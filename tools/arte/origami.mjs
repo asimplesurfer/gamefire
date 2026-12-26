@@ -64,6 +64,17 @@ function aristas(pts) {
 // Devuelve el SVG completo de una figura.
 //   figura: { caja: [x, y, w, h], papeles?, capas: [{ id, canto?, pliegues?, caras }] }
 //   opciones: ancho (px), fondo (color o null), grano (true/false), suelo (dibuja la sombra del piso)
+// Puntos de un arco de elipse, para bordes redondeados (mentón, mejillas…).
+// Ángulos en grados: 0° = derecha, 90° = abajo, 180° = izquierda.
+export function arco(cx, cy, rx, ry, desde, hasta, pasos = 16) {
+  const pts = [];
+  for (let i = 0; i <= pasos; i++) {
+    const a = (desde + (hasta - desde) * i / pasos) * Math.PI / 180;
+    pts.push(`${+(cx + rx * Math.cos(a)).toFixed(1)},${+(cy + ry * Math.sin(a)).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+
 export function svgOrigami(figura, { ancho = 350, fondo = null, grano = true, suelo = true, id = 'o' } = {}) {
   const [bx, by, bw, bh] = figura.caja;
   const papeles = { ...PAPELES, ...(figura.papeles || {}) };

@@ -1,7 +1,7 @@
 # Capítulo 1: La Poda
 
-Borrador 1. Vista interactiva del mapa: [mapa-capitulo-1.html](mapa-capitulo-1.html)
-(se abre en cualquier navegador).
+Ya es jugable: ver [cómo abrirlo](../README.md#jugar). El boceto inicial del mapa quedó en
+[mapa-capitulo-1.html](mapa-capitulo-1.html).
 
 ## Situación
 
@@ -25,9 +25,9 @@ cae).
      0         1
      01234567890123456
  0   ee###EEE#########
- 1   wwo.......###....
+ 1   wwo.........#....    <- patio del control: la puerta del fondo da acá
  2   wwo.........D....    <- puerta del fondo (3)
- 3   ww#.aa.aa.###....
+ 3   ww#.aa.aa...#....
  4   ww##.....####....
  5   ww##lllll####....    <- control: segunda fila de lanceros
  6   ww##lllll####....    <- control: primera fila de lanceros
@@ -65,10 +65,10 @@ cae).
 | `e` | salida de Lena | `c` | civil, débil (6) |
 | `E` | salida de la celda | `m` | miliciano, fuerte (8) |
 | `L` | palanca del acueducto | `l` | lancero con escudo (10) |
-| `o` | aliviadero: por ahí entra el agua | `a` | arquero (4 tras la línea, 4 en galerías) |
+| `o` | aliviadero: por ahí entra el agua | `a` | arquero (4 tras la línea) o ballestero (4 en galerías) |
 | `D` | puerta cerrada | | |
 | `s` | aspillera: se dispara a través, no se pasa | | |
-| `g` | galería de arqueros | | |
+| `g` | galería de ballesteros | | |
 | `#` | muro o edificio | | |
 
 ## Tres carriles
@@ -79,12 +79,12 @@ hacia abajo, del lado que se está cayendo. Solo ella puede accionarla, porque l
 compuertas se abre con llave del Consejo.
 
 **Avenida (columnas 3 a 9).** Cayo, Pía y 6 civiles débiles. Son 20 casillas de carrera
-bajo las flechas de las galerías A y B hasta el control: un paso de 5 casillas de ancho con
-dos filas de lanceros y 4 arqueros detrás. Desde la avenida no se puede alcanzar a los
-arqueros de las galerías.
+bajo las ballestas de las galerías A y B hasta el control: un paso de 5 casillas de ancho
+con dos filas de lanceros y 4 arqueros detrás. Desde la avenida no se puede alcanzar a los
+ballesteros de las galerías.
 
 **Callejón de servicio (columnas 13 a 16).** Urraca y 8 milicianos. Urraca abre tres
-puertas: galería B, galería A y la puerta del fondo, que deja a la milicia a espaldas de la
+puertas: galería B, galería A y la puerta del fondo, que da a un patio a espaldas de la
 línea, entre los defensores y la salida. El orden es decisión del jugador: limpiar las
 galerías protege a los civiles, ir directo al fondo llega antes a la línea.
 
@@ -108,9 +108,11 @@ Se toma moviéndola, sin menú. En cuanto cruza la salida, queda tomada.
 
 **Si tira de la palanca.** Baja hasta la casa de compuertas (3 turnos con movimiento 5) y
 vuelca el acueducto sobre la avenida. El agua entra por los aliviaderos, detrás de la
-línea, y corre calle abajo. Saca de formación a 8 de los 14 defensores del control, derriba
-a 5 y deja un hueco de tres casillas a la izquierda del paso. Después Lena tiene que
-desandar 21 casillas hasta la salida (5 turnos).
+línea, y corre calle abajo. Arrastra a 8 de los 14 defensores del control (6 lanceros y 2
+arqueros): quedan dos turnos en el suelo, pierden el escudo y 6 PV, y cuando se levantan
+vuelven a su puesto. A la izquierda del paso queda un hueco de tres casillas. Durante dos
+turnos el agua moja las cuerdas de los arcos y frena a quien cruce la parte honda. Después
+Lena tiene que desandar 20 casillas hasta la salida (4 turnos).
 
 **Si huye.** Sale por arriba en 2 turnos y el capítulo sigue sin ella. La línea queda
 intacta. Para romperla hay que limpiar las galerías, abrir la puerta del fondo y atacar por
@@ -119,12 +121,44 @@ la espalda mientras el suelo se acaba. Se puede, pero cuesta vecinos.
 **Consecuencia.** Si ayudó, la Amarra confía en ella desde el principio. Si huyó, llega al
 capítulo 2 sola y señalada: la vieron mirar e irse.
 
+## Reglas del prototipo
+
+Lo que quedó decidido al programarlo. Todo se puede cambiar: los números están en
+`src/data/classes.js` y `src/data/chapter1.js`.
+
+- **Los 14 vecinos los mueve el juego.** Los civiles siguen a Cayo sin adelantarlo, esquivan
+  las casillas a tiro y escapan en cuanto alcanzan la salida. Los milicianos atacan a la
+  Guardia que tengan a mano, siguen a Urraca cuando no hay camino y se van cuando ya no
+  queda con quién pelear o se acaba el tiempo.
+- **El jugador mueve a cuatro:** Cayo (sable), Pía (cura 10 PV), Urraca (daga, abre
+  puertas) y Lena (no combate).
+- **Muro de escudos.** Cada lancero suma +2 de defensa por lancero pegado (máximo +4)
+  contra ataques de frente, y la mitad por el costado o la espalda. Un lancero que se queda
+  solo rompe filas y sale a buscar pelea.
+- **Triángulo de armas:** espada gana a hacha, hacha a lanza, lanza a espada (±1 de daño,
+  ±15 de acierto). Con 4 de velocidad de ventaja se golpea dos veces.
+- **Ballesteros:** no se mueven y tiran por las aspilleras hasta 8 casillas, con poca
+  puntería. Solo se los alcanza entrando a la galería.
+- **Pía** no está en la condición de victoria: si cae, la partida sigue.
+- **Derrumbe:** 2 filas por turno, 16 turnos hasta que cae la salida.
+- **Cuadrícula cuadrada.**
+
+## Dificultad medida
+
+`npm run sim` hace que un bot juegue cientos de partidas con cuatro estrategias. Con las
+reglas de arriba (150 partidas cada una):
+
+| Lena | Urraca | Victorias | Vecinos a salvo |
+|---|---|---|---|
+| tira de la palanca | abre las tres puertas | 97% | 8,6 |
+| tira de la palanca | va directo a la puerta del fondo | 95% | 7,2 |
+| huye | abre las tres puertas | 28% | 3,5 |
+| huye | va directo a la puerta del fondo | 70% | 5,2 |
+
+Sin Lena se puede, pero hay que ir directo a la espalda de la línea y cuesta vecinos.
+
 ## Preguntas abiertas
 
-1. ¿Quién mueve a los 14 vecinos: el jugador, o la IA como unidades aliadas?
-2. Pía no está en la condición de victoria. ¿Su caída es derrota, cambia la historia o no
-   pasa nada?
-3. Ritmo del derrumbe. Dos filas por turno dan unos 12 turnos antes de que caiga el
-   control. Otra opción es que la Guardia se retire y cierre la puerta en un turno fijo.
-4. ¿El agua también frena a los aliados al cruzar las casillas inundadas?
-5. ¿Cuadrícula cuadrada, como está, o hexagonal, a tono con las celdas del mundo?
+1. ¿La caída de Pía debería ser derrota, o cambiar algo en el capítulo 2?
+2. ¿Conviene que el jugador pueda dar órdenes generales a los vecinos (avanzar, esperar)?
+3. ¿La dificultad sin Lena está bien así, o tiene que ser todavía más dura?

@@ -45,6 +45,7 @@ const f = n => Math.round(n * 100) / 100;
 // Aristas de una cara: el borde que mira a la luz (arriba a la izquierda) brilla un
 // poco, como el filo de un pliegue, y el opuesto queda en sombra.
 const LUZ = [-0.6, -0.8];
+const RELIEVE = [2.2, 3.2];   // hacia dónde cae la sombra de una cara en relieve
 function aristas(pts) {
   let area = 0;
   for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; area += x0 * y1 - x1 * y0; }
@@ -61,9 +62,6 @@ function aristas(pts) {
     + (oscuro ? `<path d="${oscuro}" fill="none" stroke="#000" stroke-opacity=".26" stroke-width=".7" stroke-linecap="round"/>` : '');
 }
 
-// Devuelve el SVG completo de una figura.
-//   figura: { caja: [x, y, w, h], papeles?, capas: [{ id, canto?, pliegues?, caras }] }
-//   opciones: ancho (px), fondo (color o null), grano (true/false), suelo (dibuja la sombra del piso)
 // Puntos de un arco de elipse, para bordes redondeados (mentón, mejillas…).
 // Ángulos en grados: 0° = derecha, 90° = abajo, 180° = izquierda.
 export function arco(cx, cy, rx, ry, desde, hasta, pasos = 16) {
@@ -75,6 +73,10 @@ export function arco(cx, cy, rx, ry, desde, hasta, pasos = 16) {
   return pts.join(' ');
 }
 
+// Devuelve el SVG completo de una figura.
+//   figura: { caja: [x, y, w, h], papeles?, capas: [{ id, canto?, pliegues?, caras }] }
+//   cara: [papel, tono, puntos, { g: [ángulo, diferencia], s: sombra sin canto, r: en relieve }]
+//   opciones: ancho (px), fondo (color o null), grano (true/false), suelo (dibuja la sombra del piso)
 export function svgOrigami(figura, { ancho = 350, fondo = null, grano = true, suelo = true, id = 'o' } = {}) {
   const [bx, by, bw, bh] = figura.caja;
   const papeles = { ...PAPELES, ...(figura.papeles || {}) };
@@ -83,10 +85,17 @@ export function svgOrigami(figura, { ancho = 350, fondo = null, grano = true, su
   for (const capa of figura.capas) {
     if (capa.id === 'suelo') continue;
     const canto = capa.canto === null ? null : capa.canto || '#15131a';
-    let cantos = '', caras = '';
+    let cantos = '', caras = '', silueta = '';
+    const recorte = `${id}r${figura.capas.indexOf(capa)}`;
     for (const [papel, t, txt, op = {}] of capa.caras) {
       const pts = puntos(txt), lista = pts.map(p => p.join(',')).join(' ');
       n++;
+      silueta += `<polygon points="${lista}"/>`;
+      // relieve: la cara proyecta su sombra sobre las caras de la misma capa dibujadas antes
+      if (op.r) {
+        const [sx, sy] = Array.isArray(op.r) ? op.r : RELIEVE;
+        caras += `<g clip-path="url(#${recorte})"><polygon points="${lista}" transform="translate(${sx} ${sy})" fill="#070a16" opacity=".5"/></g>`;
+      }
       // degradé: el medido, o uno suave en diagonal para que la cara no quede del todo plana
       const [ang, dif] = op.g || [[35, 145, 215, 325][Math.floor(azar(n) * 4)], 0.3 + azar(n + 50) * 0.3];
       const dx = Math.cos(ang * Math.PI / 180), dy = Math.sin(ang * Math.PI / 180);
@@ -98,6 +107,7 @@ export function svgOrigami(figura, { ancho = 350, fondo = null, grano = true, su
       caras += `<polygon points="${lista}" fill="url(#${id}g${n})" stroke="${base}" stroke-width=".4" stroke-linejoin="round"/>`;
       if (!op.s) caras += aristas(pts);
     }
+    if (capa.caras.some(c => c[3] && c[3].r)) defs += `<clipPath id="${recorte}">${silueta}</clipPath>`;
     const pliegues = (capa.pliegues || []).map(p => `<polyline points="${p}"/>`).join('');
     cuerpo += '<g>'
       + (canto ? `<g fill="${canto}" stroke="${canto}" stroke-width="${capa.grosor || 1}" stroke-linejoin="round">${cantos}</g>` : '')
@@ -109,7 +119,7 @@ export function svgOrigami(figura, { ancho = 350, fondo = null, grano = true, su
   const filtros = `
     <filter id="${id}papel" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="1.05" numOctaves="2" seed="11" result="fino"/>
-      <feColorMatrix in="fino" type="matrix" values=".3 .3 .3 0 .05  .3 .3 .3 0 .05  .3 .3 .3 0 .05  0 0 0 0 1" result="fibra"/>
+      <feColorMatrix in="fino" type="matrix" values=".24 .24 .24 0 .14  .24 .24 .24 0 .14  .24 .24 .24 0 .14  0 0 0 0 1" result="fibra"/>
       <feBlend in="fibra" in2="SourceGraphic" mode="soft-light" result="a"/>
       <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4" result="nube"/>
       <feColorMatrix in="nube" type="matrix" values=".1 .1 .1 0 .35  .1 .1 .1 0 .35  .1 .1 .1 0 .35  0 0 0 0 1" result="mancha"/>

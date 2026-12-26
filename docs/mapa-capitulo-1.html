@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lastre, capítulo 1</title>
+<meta name="claude:search" content="Borrador de diseño de Lastre, un juego táctico por turnos en una ciudad flotante de celdas hexagonales. Muestra el mapa del capítulo 1, La Poda, con el despliegue de unidades y un selector para ver qué cambia si la cartógrafa Lena tira de la palanca o huye. Incluye un plano del mundo, el arco de nueve capítulos con sus decisiones y los finales. Tiene aspecto de plano técnico gris azulado con anotaciones en magenta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Spectral:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plano de agrimensura: mapa táctico a la izquierda y su lectura a la derecha;
+     debajo, el mundo y los capítulos en una sola columna ancha. */
+  --bg:#e6ebee;
+  --surface:#f4f6f7;
+  --ink:#16212c;
+  --ink-soft:#4e5e6d;
+  --rule:#b7c2cb;
+  --accent:#a8186e;          /* magenta de estaca de agrimensor: anotaciones y decisiones */
+  --water:#2b9ccb;
+  --amber:#b97a0f;           /* cosas que se accionan: puertas y palanca */
+  --ally:#2346c0;
+  --npc:#2b7d51;
+  --npc-weak:#7dbb96;
+  --enemy:#c2372a;
+  --on-unit:#ffffff;
+  --tile-street:#dde3e7;
+  --tile-grid:#c1cbd3;
+  --tile-wall:#586675;
+  --on-wall:#e9eef2;
+  --tile-walk:#cad6e3;
+  --tile-gallery:#c6cdd4;
+  --tile-exit:#bde0cb;
+  --zone-corona:#e2d29c;
+  --zone-huertos:#b6d3ad;
+  --zone-borde:#c3cbd3;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --font-map:"Spectral",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e161e; --surface:#16212b; --ink:#e4ebf1; --ink-soft:#9aabba; --rule:#2e3d4b;
+    --accent:#ff74c0; --water:#4fc0ee; --amber:#e6a53a;
+    --ally:#7c97ff; --npc:#58bd87; --npc-weak:#2f7353; --enemy:#f07262; --on-unit:#0e161e;
+    --tile-street:#273746; --tile-grid:#35485a; --tile-wall:#0b1218; --on-wall:#93a5b5;
+    --tile-walk:#30445a; --tile-gallery:#1e2b37; --tile-exit:#1f4c3b;
+    --zone-corona:#6b5a26; --zone-huertos:#2c5234; --zone-borde:#33414e;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e161e; --surface:#16212b; --ink:#e4ebf1; --ink-soft:#9aabba; --rule:#2e3d4b;
+  --accent:#ff74c0; --water:#4fc0ee; --amber:#e6a53a;
+  --ally:#7c97ff; --npc:#58bd87; --npc-weak:#2f7353; --enemy:#f07262; --on-unit:#0e161e;
+  --tile-street:#273746; --tile-grid:#35485a; --tile-wall:#0b1218; --on-wall:#93a5b5;
+  --tile-walk:#30445a; --tile-gallery:#1e2b37; --tile-exit:#1f4c3b;
+  --zone-corona:#6b5a26; --zone-huertos:#2c5234; --zone-borde:#33414e;
+}
+
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 var(--font-body)}
+p,h1,h2,h3,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+.wrap{max-width:1140px;margin:0 auto;padding:40px 24px 80px;display:flex;flex-direction:column;gap:64px}
+
+.eyebrow{font:600 .9rem/1.2 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2.6rem,7vw,4.4rem)/.95 var(--font-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+h2{font:700 1.9rem/1.05 var(--font-display);text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+h3{font:600 1.1rem/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.08em}
+.top{display:flex;flex-direction:column;gap:12px}
+.lede{max-width:64ch;font-size:1.12rem;color:var(--ink-soft)}
+.sub{max-width:66ch;color:var(--ink-soft)}
+b,strong{font-weight:600}
+
+/* ---------- mapa + panel ---------- */
+.stage{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:40px;align-items:start}
+.map-fig{display:flex;flex-direction:column;gap:10px}
+.map-frame{background:var(--surface);border:1px solid var(--rule);padding:10px}
+.map-frame svg{display:block;width:100%;height:auto}
+figcaption{font-size:.9rem;color:var(--ink-soft);max-width:60ch}
+.panel{display:flex;flex-direction:column;gap:32px;min-width:0}
+.block{border-top:2px solid var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.views{display:flex;flex-wrap:wrap;gap:8px}
+.views button{font:600 1.02rem/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;
+  padding:10px 14px;border:1.5px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink);cursor:pointer}
+.views button:hover{background:var(--surface)}
+.views button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.views button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#view-note{min-height:7.5em;max-width:60ch}
+.goal{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.goal dt{font:600 .95rem/1.6 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.lanes{display:flex;flex-direction:column;gap:10px}
+.lanes li{max-width:62ch}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px}
+.legend li{display:flex;align-items:center;gap:8px;font-size:.92rem;line-height:1.25}
+.legend svg{flex:none}
+
+/* ---------- piezas del mapa (SVG) ---------- */
+.t{stroke-width:.75}
+.t-street{fill:var(--tile-street);stroke:var(--tile-grid)}
+.t-walk{fill:var(--tile-walk);stroke:var(--tile-grid)}
+.t-gallery{fill:var(--tile-gallery);stroke:var(--tile-grid)}
+.t-exit{fill:var(--tile-exit);stroke:var(--tile-grid)}
+.t-wall{fill:var(--tile-wall);stroke:var(--tile-wall)}
+.hatch-walk-line{stroke:var(--ink);stroke-width:1;opacity:.14}
+.hatch-crack-line{stroke:var(--ink);stroke-width:1.6;opacity:.5}
+.g-exit{fill:var(--ink)}
+.g-amber{fill:var(--amber)}
+.g-amber-line{stroke:var(--amber);stroke-width:3.2;stroke-linecap:round;fill:none}
+.g-keyhole{fill:var(--tile-wall)}
+.g-slit{stroke:var(--on-wall);stroke-width:2.4;stroke-linecap:round}
+.g-water{fill:var(--water)}
+.water{fill:var(--water)}
+.flow{stroke:var(--surface);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.crack-line{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 4}
+.frame{fill:none;stroke:var(--ink);stroke-width:1.5}
+.lbl-place{font:italic 500 15px var(--font-map);fill:var(--ink-soft)}
+.lbl-place.big{font-size:18px}
+.lbl-wall{font:600 12px var(--font-display);letter-spacing:.14em;fill:var(--on-wall)}
+.lbl-top{font:600 12px var(--font-display);letter-spacing:.14em;fill:var(--ink)}
+.clock{font:600 12px var(--font-display);letter-spacing:.04em;fill:var(--ink-soft)}
+.clock-br{stroke:var(--ink-soft);stroke-width:1;fill:none}
+.anno-halo{stroke:var(--surface);stroke-width:5;fill:none;stroke-linecap:round;opacity:.85}
+.anno{stroke:var(--accent);stroke-width:1.6;fill:none}
+.anno.dash{stroke-dasharray:5 4}
+.anno-head{fill:var(--accent)}
+.anno-text{font:600 12px var(--font-display);letter-spacing:.06em;fill:var(--accent);
+  paint-order:stroke;stroke:var(--surface);stroke-width:3.5;stroke-linejoin:round}
+.badge{fill:var(--accent)}
+.badge-n{font:700 12px var(--font-display);fill:var(--surface)}
+.start-dot{fill:var(--ally)}
+.lever-on{fill:none;stroke:var(--water);stroke-width:2.5}
+
+.u{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.u-body{stroke:var(--surface);stroke-width:2}
+.u-ally{fill:var(--ally)}
+.u-civ{fill:var(--npc-weak)}
+.u-mil{fill:var(--npc)}
+.u-enemy{fill:var(--enemy)}
+.u-letter{font:700 15px var(--font-display);fill:var(--on-unit)}
+.u-mark{stroke:var(--on-unit);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.u-mark.thin{stroke-width:1.1}
+.u-mark-fill{fill:var(--on-unit)}
+.is-down .u-body{opacity:.5;stroke:var(--enemy);stroke-dasharray:3 2.5}
+.is-down .u-mark,.is-down .u-mark-fill{opacity:.75}
+.is-gone{opacity:.45}
+
+.v{display:none}
+svg[data-view="inicio"] .v-inicio,
+svg[data-view="palanca"] .v-palanca,
+svg[data-view="huye"] .v-huye{display:inline}
+
+/* ---------- mundo ---------- */
+.world{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px;align-items:center}
+.world svg{display:block;width:100%;height:auto}
+.world-text{display:flex;flex-direction:column;gap:16px}
+.zones{display:flex;flex-direction:column;gap:8px}
+.zones li{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:baseline;max-width:60ch}
+.sw{width:16px;height:16px;border:1px solid var(--ink-soft);transform:translateY(2px)}
+.sw.corona{background:var(--zone-corona)}.sw.huertos{background:var(--zone-huertos)}.sw.borde{background:var(--zone-borde)}
+.sw.gone{background:transparent;border-style:dashed}
+.sw.today{background:var(--zone-borde);border:2px solid var(--accent)}
+.hx{stroke:var(--bg);stroke-width:1}
+.hx-corona{fill:var(--zone-corona)}.hx-huertos{fill:var(--zone-huertos)}.hx-borde{fill:var(--zone-borde)}
+.hx-gone{fill:none;stroke:var(--ink-soft);stroke-dasharray:4 4}
+.hx-today{fill:url(#hx-hatch);stroke:var(--accent);stroke-width:2.5}
+.hx-next{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 3}
+.hx-route{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+.hx-num{font:700 15px var(--font-display);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4;stroke-linejoin:round}
+
+/* ---------- capítulos ---------- */
+.arc{display:flex;flex-direction:column;gap:20px}
+.act{font:600 .9rem/1.2 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);
+  border-top:2px solid var(--ink);padding-top:10px;margin-top:8px}
+.chapters{display:flex;flex-direction:column}
+.chapters li{display:grid;grid-template-columns:2.6rem minmax(0,15rem) minmax(0,1fr);gap:4px 20px;
+  padding:14px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.chapters .num{font:700 1.9rem/1 var(--font-display);color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.chapters .place{font:italic 500 .98rem/1.3 var(--font-map);color:var(--ink-soft)}
+.chapters .what{display:flex;flex-direction:column;gap:6px;max-width:66ch}
+.decision{color:var(--accent);font-weight:500}
+.decision b{font:600 .9rem/1 var(--font-display);letter-spacing:.1em;text-transform:uppercase;margin-right:6px}
+.endings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.endings li{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.open{display:flex;flex-direction:column;gap:16px}
+.open ol{display:flex;flex-direction:column;gap:10px;counter-reset:q}
+.open li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;max-width:74ch}
+.open li::before{content:counter(q);font:700 1.2rem/1.3 var(--font-display);color:var(--accent)}
+.fine{font-size:.9rem;color:var(--ink-soft);max-width:70ch}
+
+@media (max-width:880px){
+  .stage,.world{grid-template-columns:minmax(0,1fr)}
+  .world svg{max-width:380px}
+  .endings{grid-template-columns:minmax(0,1fr)}
+  .chapters li{grid-template-columns:2.2rem minmax(0,1fr)}
+  .chapters .what{grid-column:2}
+  #view-note{min-height:0}
+}
+@media (max-width:480px){
+  .wrap{padding:28px 16px 64px;gap:48px}
+}
+@media (prefers-reduced-motion: reduce){
+  .u{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Lastre · capítulo 1 de 9 · borrador de diseño</p>
+  <h1>La Poda</h1>
+  <p class="lede">El Consejo suelta la Celda de los Aljibes con su gente adentro. Cayo y los suyos tienen que romper la línea de la Guardia y cruzar la puerta antes de que el suelo se desprenda. Lena, cartógrafa del Consejo, lo ve todo desde la pasarela: puede irse o puede ayudar.</p>
+</header>
+
+<section class="stage">
+  <figure class="map-fig">
+    <div class="map-frame">
+      <svg id="map" data-view="inicio" role="img" aria-label="Mapa táctico del capítulo 1. A la izquierda, la pasarela elevada de Lena con la salida arriba y la palanca abajo. En el centro, la avenida con el control de la Guardia delante de la salida. A la derecha, el callejón de servicio con tres puertas."></svg>
+    </div>
+    <figcaption>Los aliados aparecen en su posición inicial en las tres vistas. El margen derecho dice al final de qué turno cae cada par de filas. Los turnos suponen movimiento 5 y un derrumbe de dos filas por turno; las dos cifras son provisionales.</figcaption>
+  </figure>
+
+  <div class="panel">
+    <section class="block">
+      <h2>Qué hace Lena</h2>
+      <div class="views" role="group" aria-label="Vista del mapa según la decisión de Lena">
+        <button type="button" id="view-inicio" data-view="inicio" aria-pressed="true">Aún no decide</button>
+        <button type="button" id="view-palanca" data-view="palanca" aria-pressed="false">Tira de la palanca</button>
+        <button type="button" id="view-huye" data-view="huye" aria-pressed="false">Huye</button>
+      </div>
+      <p id="view-note" aria-live="polite"></p>
+    </section>
+
+    <section class="block">
+      <h3>Objetivo</h3>
+      <dl class="goal">
+        <dt>Victoria</dt>
+        <dd>Cayo y Lena salen de la celda, y con ellos al menos 6 de los 14 vecinos (civiles o milicianos).</dd>
+        <dt>Derrota</dt>
+        <dd>Cae Cayo, cae Lena o quedan menos de 6 vecinos con vida.</dd>
+      </dl>
+    </section>
+
+    <section class="block">
+      <h3>Tres carriles</h3>
+      <ul class="lanes">
+        <li><b>Pasarela del acueducto.</b> Lena, sola. Está elevada y aislada del resto del mapa: nadie sube y nadie baja. Solo ella puede accionar la palanca, porque la casa de compuertas se abre con llave del Consejo.</li>
+        <li><b>Avenida.</b> Cayo, Pía y 6 civiles débiles. Son 20 casillas de carrera bajo las flechas de las galerías A y B hasta el control: un paso de 5 casillas con dos filas de lanceros y 4 arqueros detrás.</li>
+        <li><b>Callejón de servicio.</b> Urraca y 8 milicianos. Urraca abre tres puertas: galería B, galería A y la puerta del fondo, que deja a la milicia a espaldas de la línea, entre los defensores y la salida. El orden es decisión del jugador.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Leyenda</h3>
+      <ul class="legend" id="legend-units"></ul>
+      <ul class="legend" id="legend-terrain"></ul>
+    </section>
+  </div>
+</section>
+
+<section class="world">
+  <svg id="world" role="img" aria-label="Plano del Panal: 37 celdas hexagonales en tres anillos. La campaña va desde una celda del Borde, abajo, hasta el centro."></svg>
+  <div class="world-text">
+    <h2>El Panal</h2>
+    <p class="sub">Una ciudad que flota, hecha de celdas hexagonales acopladas entre sí. Pierde altura desde hace años y las cosechas ya no alcanzan para todos. El Consejo decidió soltar lastre: desacopla las celdas del Borde, de afuera hacia adentro, con la gente adentro. Lo llaman la Poda.</p>
+    <ul class="zones">
+      <li><span class="sw corona"></span><span><b>La Corona.</b> El centro. El Consejo, las familias ricas y el Núcleo que mantiene todo a flote.</span></li>
+      <li><span class="sw huertos"></span><span><b>Los Huertos.</b> El anillo medio. Terrazas de cultivo y graneros.</span></li>
+      <li><span class="sw borde"></span><span><b>El Borde.</b> El anillo de afuera. Los pobres, los aljibes y los talleres.</span></li>
+      <li><span class="sw gone"></span><span>Celdas ya podadas.</span></li>
+      <li><span class="sw today"></span><span>Cae hoy: la Celda de los Aljibes. La de al lado, en línea punteada, es la siguiente de la lista.</span></li>
+    </ul>
+    <p class="sub">Los números marcan dónde ocurre cada capítulo. La campaña va de afuera hacia adentro: empieza en la celda que cae y termina en el Núcleo.</p>
+  </div>
+</section>
+
+<section class="arc">
+  <h2>Nueve capítulos, cuatro decisiones</h2>
+  <p class="sub">Las decisiones de los capítulos 1, 4, 7 y 9 van diciendo de qué lado está Lena. Ninguna es un menú suelto: cada una cambia el mapa que sigue.</p>
+
+  <p class="act">Acto I · Caer</p>
+  <ol class="chapters">
+    <li><span class="num">1</span>
+      <div><h3>La Poda</h3><p class="place">Celda de los Aljibes, el Borde</p></div>
+      <div class="what"><p>Escapar de la celda antes de que se suelte.</p>
+      <p class="decision"><b>Decisión</b>Tirar de la palanca o huir. Si ayuda, la Amarra confía en ella desde el principio. Si huye, llega al capítulo 2 sola y señalada.</p></div></li>
+    <li><span class="num">2</span>
+      <div><h3>Dada por muerta</h3><p class="place">Celda vecina, puesto de control</p></div>
+      <div class="what"><p>Lena intenta volver a casa y descubre que su nombre ya figura entre los caídos: la lista se firmó antes de la Poda. La Guardia la quiere callada. Urraca y Pía la sacan por los tejados hasta el refugio de la Amarra. Primer combate de Lena.</p></div></li>
+    <li><span class="num">3</span>
+      <div><h3>El granero</h3><p class="place">Los Huertos</p></div>
+      <div class="what"><p>Sacar los carros de grano para los refugiados antes de que llegue la Guardia. Los silos están medio vacíos: el hambre es real y el Consejo no miente en todo.</p></div></li>
+  </ol>
+
+  <p class="act">Acto II · Medir</p>
+  <ol class="chapters">
+    <li><span class="num">4</span>
+      <div><h3>Los acoples</h3><p class="place">Sala de acoples del refugio</p></div>
+      <div class="what"><p>La siguiente celda de la lista es la del refugio. Hay que trabar el mecanismo. Ahí Lena recupera sus propias mediciones: cada Poda acelera la caída.</p>
+      <p class="decision"><b>Decisión</b>A quién le lleva la prueba: a Anselmo, su maestro, para que el Consejo frene, o a Cayo, para que el Borde lo sepa.</p></div></li>
+    <li><span class="num">5</span>
+      <div><h3>La plaza</h3><p class="place">Anillo medio</p></div>
+      <div class="what"><p>Un mapa, dos versiones. Con Anselmo, la audiencia resulta una emboscada y hay que salir con él vivo. Con Cayo, el Borde se levanta y hay que sostener las barricadas contra la carga de la Guardia.</p></div></li>
+    <li><span class="num">6</span>
+      <div><h3>El Envés</h3><p class="place">Debajo del Panal</p></div>
+      <div class="what"><p>Cruzar por los andamios de abajo para entrar a la Corona sin pasar por sus puertas. Desde ahí se ve lo que los planos insinuaban: los sustentadores del Borde funcionan y los de la Corona están agotados. El lastre es la Corona.</p></div></li>
+  </ol>
+
+  <p class="act">Acto III · Soltar</p>
+  <ol class="chapters">
+    <li><span class="num">7</span>
+      <div><h3>Las puertas de la Corona</h3><p class="place">Borde interior de la Corona</p></div>
+      <div class="what"><p>Cayo quiere tomar la sala central y soltar la Corona. La Regente le ofrece a Lena una última Gran Poda de todo el Borde y amnistía para los suyos.</p>
+      <p class="decision"><b>Decisión</b>Con la Amarra o con el Consejo. Define los dos capítulos finales.</p></div></li>
+    <li><span class="num">8</span>
+      <div><h3>La Corona</h3><p class="place">Celda central</p></div>
+      <div class="what"><p>El mismo mapa en las dos rutas, desde el lado contrario: asaltar con la Amarra o defender con la Guardia contra antiguos compañeros.</p></div></li>
+    <li><span class="num">9</span>
+      <div><h3>El Núcleo</h3><p class="place">Sala de acoples central</p></div>
+      <div class="what"><p>El jefe final depende de la ruta: la Regente o Cayo. Termina como empezó, con Lena frente a una palanca.</p>
+      <p class="decision"><b>Decisión</b>Tirar o no tirar. Elige el final.</p></div></li>
+  </ol>
+</section>
+
+<section class="arc">
+  <h2>Tres finales</h2>
+  <ul class="endings">
+    <li><h3>Caiga la Corona</h3><p>Se suelta el centro. El Panal sigue a flote sin los ricos y sin el Núcleo. La venganza de Cayo.</p></li>
+    <li><h3>La Gran Poda</h3><p>Se suelta todo el Borde de una vez. La Corona gana diez años de vuelo.</p></li>
+    <li><h3>El Descenso</h3><p>No se suelta a nadie. Con lo que queda de los sustentadores, el Panal entero baja al suelo. Solo está disponible si Lena llega al final con la confianza de los dos lados.</p></li>
+  </ul>
+</section>
+
+<section class="open">
+  <h2>Lo que falta decidir</h2>
+  <ol>
+    <li><span><b>Trampa o casualidad.</b> Propongo trampa disfrazada de casualidad: en el capítulo 1 parece mala suerte y en el 2 Lena ve su nombre en la lista de caídos. Además resuelve la rama: aunque huya, ya no puede volver a casa, y la historia sigue por el mismo camino.</span></li>
+    <li><span><b>Quién mueve a los 14 vecinos.</b> El jugador, o la IA como unidades aliadas. Cambia mucho la dificultad del capítulo.</span></li>
+    <li><span><b>Pía.</b> La condición de victoria no la nombra. Falta decidir si su caída es derrota, si cambia la historia o si no pasa nada.</span></li>
+    <li><span><b>Ritmo del derrumbe.</b> Dos filas por turno dan unos 12 turnos antes de que caiga el control. Otra opción es que la Guardia se retire y cierre la puerta en un turno fijo.</span></li>
+    <li><span><b>Cuadrícula.</b> El mapa está en casillas cuadradas. Podría ser hexagonal, a tono con las celdas del mundo.</span></li>
+  </ol>
+  <p class="fine">Lena es el único nombre dado. Lastre, el Panal, la Amarra, Cayo, Pía, Urraca, Anselmo y la Regente son nombres provisionales.</p>
+</section>
+
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/* =====================================================================
+   Capítulo 1: datos del mapa. 17 columnas x 32 filas, fila 0 arriba.
+   .  calle        w  pasarela elevada   e  salida de Lena   L  palanca
+   #  muro         o  aliviadero         E  salida           D  puerta cerrada
+   s  aspillera    g  galería de arqueros
+   ===================================================================== */
+const ROWS = [
+  "ee###EEE#########",
+  "wwo.......###....",
+  "wwo.........D....",
+  "ww#.......###....",
+  "ww##.....####....",
+  "ww##.....####....",
+  "ww##.....####....",
+  "ww##.....####....",
+  "ww#.......###....",
+  "ww#.......###....",
+  "ww#.......sg#....",
+  "ww#.......sg#....",
+  "ww#.......sgD....",
+  "ww#.......sg#....",
+  "ww#.......###....",
+  "ww#.......###....",
+  "ww#.......###....",
+  "ww#.......###....",
+  "ww#.......sg#....",
+  "ww#.......sg#....",
+  "ww#.......sgD....",
+  "wL#.......sg#....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###....",
+  "###.......###...."
+];
+const C = 32, W = 17, H = ROWS.length;
+const FALL_PER_TURN = 2;
+
+/* pos: posición inicial. alt: posición en otra vista. down: derribado por el agua. */
+const UNITS = [
+  {kind:'ally', glyph:'L', name:'Lena, cartógrafa del Consejo', pos:[0,8], alt:{palanca:[0,21], huye:[0,0]}, id:'lena'},
+  {kind:'ally', glyph:'C', name:'Cayo, líder de la Amarra', pos:[6,26]},
+  {kind:'ally', glyph:'P', name:'Pía, hermana de Cayo', pos:[6,27]},
+  {kind:'ally', glyph:'U', name:'Urraca, ladrona: abre puertas', pos:[13,26]},
+  ...[[4,27],[5,27],[7,27],[8,27],[5,28],[7,28]].map(p => ({kind:'civ', name:'Civil', pos:p})),
+  ...[[13,27],[14,27],[15,27],[16,27],[13,28],[14,28],[15,28],[16,28]].map(p => ({kind:'mil', name:'Miliciano', pos:p})),
+  // segunda fila de lanceros
+  {kind:'lan', name:'Lancero con escudo', pos:[4,5], alt:{palanca:[3,9]}, down:true},
+  {kind:'lan', name:'Lancero con escudo', pos:[5,5], alt:{palanca:[5,10]}, down:true},
+  {kind:'lan', name:'Lancero con escudo', pos:[6,5], alt:{palanca:[6,8]}},
+  {kind:'lan', name:'Lancero con escudo', pos:[7,5]},
+  {kind:'lan', name:'Lancero con escudo', pos:[8,5]},
+  // primera fila de lanceros
+  {kind:'lan', name:'Lancero con escudo', pos:[4,6], alt:{palanca:[4,11]}, down:true},
+  {kind:'lan', name:'Lancero con escudo', pos:[5,6], alt:{palanca:[7,11]}},
+  {kind:'lan', name:'Lancero con escudo', pos:[6,6], alt:{palanca:[8,9]}},
+  {kind:'lan', name:'Lancero con escudo', pos:[7,6]},
+  {kind:'lan', name:'Lancero con escudo', pos:[8,6]},
+  // arqueros detrás de la línea
+  {kind:'arc', name:'Arquero', pos:[4,3], alt:{palanca:[4,7]}, down:true},
+  {kind:'arc', name:'Arquero', pos:[5,3], alt:{palanca:[5,8]}, down:true},
+  {kind:'arc', name:'Arquero', pos:[7,3]},
+  {kind:'arc', name:'Arquero', pos:[8,3]},
+  // arqueros encerrados en las galerías
+  {kind:'arc', name:'Arquero de la galería A', pos:[11,11]},
+  {kind:'arc', name:'Arquero de la galería A', pos:[11,12]},
+  {kind:'arc', name:'Arquero de la galería B', pos:[11,19]},
+  {kind:'arc', name:'Arquero de la galería B', pos:[11,20]}
+];
+
+const NOTES = {
+  inicio: 'Lena está sola en la pasarela, fuera del alcance de todos. La salida le queda a 8 casillas hacia arriba. La palanca, a 13 hacia abajo, del lado que se está cayendo. La decisión se toma moviéndola, sin menú: en cuanto cruza la salida, queda tomada.',
+  palanca: 'Lena baja hasta la casa de compuertas y vuelca el acueducto sobre la avenida. El agua entra por los aliviaderos, detrás de la línea, y corre calle abajo. Saca de formación a 8 de los 14 defensores del control, derriba a 5 y deja un hueco de tres casillas a la izquierda del paso. Después Lena tiene que desandar 21 casillas: la palanca cae al final del turno 6.',
+  huye: 'Lena sale por arriba en dos turnos y el capítulo sigue sin ella. La línea queda intacta: diez lanceros en un paso de cinco casillas y cuatro arqueros detrás. Para romperla hay que limpiar las galerías, abrir la puerta del fondo y atacar por la espalda mientras el suelo se acaba. Se puede, pero cuesta vecinos.'
+};
+
+/* ---------- dibujo de casillas y piezas (lo usa el mapa y la leyenda) ---------- */
+const TILE_KIND = {'.':'street', w:'walk', e:'walk', L:'walk', '#':'wall', o:'wall', E:'exit', D:'wall', s:'wall', g:'gallery'};
+
+function drawTile(ch, px, py, parent){
+  const cx = px + C/2, cy = py + C/2, kind = TILE_KIND[ch];
+  el('rect', {x:px, y:py, width:C, height:C, class:'t t-' + kind}, parent);
+  if (kind === 'walk') el('rect', {x:px, y:py, width:C, height:C, fill:'url(#hatch-walk)'}, parent);
+  if (ch === 'e' || ch === 'E')
+    el('path', {d:`M${cx-6},${cy+5} L${cx},${cy-6} L${cx+6},${cy+5} Z`, class:'g-exit'}, parent);
+  if (ch === 'L'){
+    el('rect', {x:cx-8, y:cy+5, width:16, height:5, rx:1, class:'g-amber'}, parent);
+    el('path', {d:`M${cx},${cy+5} L${cx+6},${cy-7}`, class:'g-amber-line'}, parent);
+    el('circle', {cx:cx+6, cy:cy-7, r:3.6, class:'g-amber'}, parent);
+  }
+  if (ch === 'o')
+    el('path', {d:`M${px+C},${cy-8} A8,8 0 0 0 ${px+C},${cy+8} Z`, class:'g-water'}, parent);
+  if (ch === 'D'){
+    el('rect', {x:px+6, y:py+3, width:C-12, height:C-6, rx:2, class:'g-amber'}, parent);
+    el('circle', {cx:cx, cy:cy, r:2.6, class:'g-keyhole'}, parent);
+  }
+  if (ch === 's')
+    el('path', {d:`M${px+6},${cy} L${px+C-6},${cy}`, class:'g-slit'}, parent);
+}
+
+function unitGlyph(kind, glyph){
+  const g = el('g', {});
+  if (kind === 'ally'){
+    el('circle', {r:12, class:'u-body u-ally'}, g);
+    const t = el('text', {class:'u-letter', 'text-anchor':'middle', 'dominant-baseline':'central'}, g);
+    t.textContent = glyph;
+  } else if (kind === 'civ'){
+    el('rect', {x:-8, y:-8, width:16, height:16, rx:3, class:'u-body u-civ'}, g);
+  } else if (kind === 'mil'){
+    el('rect', {x:-11, y:-11, width:22, height:22, rx:4, class:'u-body u-mil'}, g);
+    el('path', {d:'M-5,3 L0,-3 L5,3', class:'u-mark'}, g);
+  } else {
+    el('polygon', {points:'0,-14 14,0 0,14 -14,0', class:'u-body u-enemy'}, g);
+    if (kind === 'lan'){
+      el('path', {d:'M0,8 L0,-4', class:'u-mark'}, g);
+      el('path', {d:'M-3.4,-3.5 L0,-9.5 L3.4,-3.5 Z', class:'u-mark-fill'}, g);
+    } else {
+      el('path', {d:'M-2.5,-7 Q7.5,0 -2.5,7', class:'u-mark'}, g);
+      el('path', {d:'M-2.5,-7 L-2.5,7', class:'u-mark thin'}, g);
+    }
+  }
+  return g;
+}
+
+/* ---------- mapa ---------- */
+const svg = document.getElementById('map');
+svg.setAttribute('viewBox', `-6 -26 ${W*C + 50} ${H*C + 34}`);
+
+const defs = el('defs', {}, svg);
+const pw = el('pattern', {id:'hatch-walk', width:8, height:8, patternUnits:'userSpaceOnUse', patternTransform:'rotate(45)'}, defs);
+el('line', {x1:0, y1:0, x2:0, y2:8, class:'hatch-walk-line'}, pw);
+const pc = el('pattern', {id:'hatch-crack', width:7, height:7, patternUnits:'userSpaceOnUse', patternTransform:'rotate(-45)'}, defs);
+el('line', {x1:0, y1:0, x2:0, y2:7, class:'hatch-crack-line'}, pc);
+
+const gTiles = el('g', {}, svg);
+ROWS.forEach((row, y) => [...row].forEach((ch, x) => drawTile(ch, x*C, y*C, gTiles)));
+
+// filas ya agrietadas: caen al final del turno 1
+el('rect', {x:0, y:(H-FALL_PER_TURN)*C, width:W*C, height:FALL_PER_TURN*C, fill:'url(#hatch-crack)'}, svg);
+el('path', {d:`M0,${(H-FALL_PER_TURN)*C} H${W*C}`, class:'crack-line'}, svg);
+
+// agua (solo si Lena tira de la palanca)
+const gWater = el('g', {class:'v v-palanca'}, svg);
+const waterRow = (y, x1, x2, op) => { for (let x = x1; x <= x2; x++) el('rect', {x:x*C, y:y*C, width:C, height:C, class:'water', opacity:op}, gWater); };
+[1,2,3].forEach(y => waterRow(y, 3, 9, .55));
+waterRow(2, 10, 11, .3);
+[4,5,6,7].forEach(y => waterRow(y, 4, 8, .55));
+[[8,.45],[9,.36],[10,.27],[11,.18],[12,.1]].forEach(([y,op]) => waterRow(y, 3, 9, op));
+[[4,1],[6,2],[8,1],[5,5],[4,6],[6,6]].forEach(([x,y]) => {
+  const cx = x*C + C/2, cy = y*C + C/2;
+  el('path', {d:`M${cx-5},${cy-3} L${cx},${cy+3} L${cx+5},${cy-3}`, class:'flow'}, gWater);
+});
+el('rect', {x:1*C+2, y:21*C+2, width:C-4, height:C-4, rx:3, class:'lever-on'}, gWater);
+
+// rótulos
+const gLabels = el('g', {}, svg);
+function label(txt, x, y, cls, rot){
+  const t = el('text', {x, y, class:cls, 'text-anchor':'middle', 'dominant-baseline':'central'}, gLabels);
+  if (rot) t.setAttribute('transform', `rotate(${rot} ${x} ${y})`);
+  t.textContent = txt;
+  return t;
+}
+label('Pasarela del acueducto', 1.5*C, 12.5*C, 'lbl-place', -90);
+label('Avenida de los Aljibes', 6.5*C, 23.6*C, 'lbl-place big');
+label('Callejón de servicio', 15.5*C, 10*C, 'lbl-place', -90);
+label('CONTROL', 11*C, 6*C, 'lbl-wall');
+label('A', 12.5*C, 10.5*C, 'lbl-wall');
+label('B', 12.5*C, 18.5*C, 'lbl-wall');
+label('SALIDA', 6.5*C, -11, 'lbl-top');
+label('SALIDA', 1*C, -11, 'lbl-top');
+
+// anotaciones
+function line(pts, cls, parent, head){
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1]).join(' ');
+  el('path', {d, class:'anno-halo'}, parent);
+  el('path', {d, class:'anno ' + cls}, parent);
+  if (head){
+    const [x2, y2] = pts[pts.length-1], [x1, y1] = pts[pts.length-2];
+    const a = Math.atan2(y2-y1, x2-x1), s = 10, w = 5;
+    const bx = x2 - s*Math.cos(a), by = y2 - s*Math.sin(a);
+    const tri = [[x2,y2],[bx - w*Math.sin(a), by + w*Math.cos(a)],[bx + w*Math.sin(a), by - w*Math.cos(a)]];
+    el('polygon', {points: tri.map(p => p.join(',')).join(' '), class:'anno-head'}, parent);
+  }
+}
+function note(txt, x, y, rot, parent){
+  const t = el('text', {x, y, class:'anno-text', 'text-anchor':'middle', 'dominant-baseline':'central'}, parent);
+  if (rot) t.setAttribute('transform', `rotate(${rot} ${x} ${y})`);
+  t.textContent = txt;
+}
+const gAnno = el('g', {}, svg);
+
+// cota: de Cayo a la primera fila de lanceros
+const dimX = 3*C + 9;
+line([[dimX, 6.5*C],[dimX, 26.5*C]], '', gAnno);
+line([[dimX-5, 6.5*C],[dimX+5, 6.5*C]], '', gAnno);
+line([[dimX-5, 26.5*C],[dimX+5, 26.5*C]], '', gAnno);
+note('20 casillas', dimX + 12, 16*C, -90, gAnno);
+
+// ruta de Urraca por el callejón y las tres puertas
+line([[13.5*C, 25.9*C],[13.5*C, 2.5*C],[10.4*C, 2.5*C]], 'dash', gAnno, true);
+[[20.5,'1'],[12.5,'2'],[2.5,'3']].forEach(([y, n]) => {
+  el('circle', {cx:13.5*C, cy:y*C, r:9.5, class:'badge'}, gAnno);
+  const t = el('text', {x:13.5*C, y:y*C, class:'badge-n', 'text-anchor':'middle', 'dominant-baseline':'central'}, gAnno);
+  t.textContent = n;
+});
+
+// opciones de Lena, una capa por vista
+const lx = 0.5*C, startY = 8.5*C;
+const gIni = el('g', {class:'v v-inicio'}, svg);
+line([[lx, startY-16],[lx, 30]], 'dash', gIni, true);
+line([[lx, startY+16],[lx, 21*C+4]], 'dash', gIni, true);
+note('huir · 2 turnos', 1.5*C, 4.5*C, -90, gIni);
+note('a la palanca · 3 turnos', 1.5*C, 18.2*C, -90, gIni);
+
+const gPal = el('g', {class:'v v-palanca'}, svg);
+line([[lx, startY+5],[lx-6, startY+18],[lx-6, 21*C-2]], '', gPal, true);
+line([[lx+7, 21*C-4],[lx+7, 30]], 'dash', gPal, true);
+el('circle', {cx:lx, cy:startY, r:4, class:'start-dot'}, gPal);
+note('vuelta · 5 turnos', 1.5*C, 4.5*C, -90, gPal);
+note('ida · 3 turnos', 1.5*C, 18.2*C, -90, gPal);
+
+const gHuy = el('g', {class:'v v-huye'}, svg);
+line([[lx, startY-5],[lx, 34]], '', gHuy, true);
+el('circle', {cx:lx, cy:startY, r:4, class:'start-dot'}, gHuy);
+note('huye · 2 turnos', 1.5*C, 4.5*C, -90, gHuy);
+
+// unidades
+const gUnits = el('g', {}, svg);
+UNITS.forEach(u => {
+  u.g = el('g', {class:'u'}, gUnits);
+  el('title', {}, u.g).textContent = u.name;
+  u.g.appendChild(unitGlyph(u.kind, u.glyph));
+});
+
+// reloj del derrumbe en el margen derecho
+const gx = W*C + 6;
+for (let k = 0; k < H / FALL_PER_TURN; k++){
+  const yTop = (H - FALL_PER_TURN*(k+1)) * C;
+  el('path', {d:`M${gx},${yTop+4} h4 v${FALL_PER_TURN*C-8} h-4`, class:'clock-br'}, svg);
+  const t = el('text', {x:gx+9, y:yTop + C, class:'clock', 'dominant-baseline':'central'}, svg);
+  t.textContent = 'T' + (k+1);
+}
+el('rect', {x:0, y:0, width:W*C, height:H*C, class:'frame'}, svg);
+
+// vistas
+const buttons = [...document.querySelectorAll('.views button')];
+const noteEl = document.getElementById('view-note');
+function setView(v){
+  svg.dataset.view = v;
+  UNITS.forEach(u => {
+    const p = (u.alt && u.alt[v]) || u.pos;
+    u.g.style.transform = `translate(${p[0]*C + C/2}px, ${p[1]*C + C/2}px)`;
+    u.g.classList.toggle('is-down', v === 'palanca' && !!u.down);
+    u.g.classList.toggle('is-gone', v === 'huye' && u.id === 'lena');
+  });
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  noteEl.textContent = NOTES[v];
+}
+buttons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+setView('inicio');
+
+/* ---------- leyenda ---------- */
+function legendItem(ul, draw, text){
+  const li = document.createElement('li');
+  const s = el('svg', {viewBox:'0 0 32 32', width:26, height:26, 'aria-hidden':'true'});
+  draw(s);
+  li.appendChild(s);
+  const span = document.createElement('span');
+  span.textContent = text;
+  li.appendChild(span);
+  ul.appendChild(li);
+}
+const unitIcon = (kind, glyph, down) => s => {
+  const g = unitGlyph(kind, glyph);
+  g.setAttribute('transform', 'translate(16,16)');
+  if (down) g.setAttribute('class', 'is-down');
+  s.appendChild(g);
+};
+const LU = document.getElementById('legend-units');
+legendItem(LU, unitIcon('ally', 'L'), 'Jugables: Lena, Cayo, Pía, Urraca');
+legendItem(LU, unitIcon('civ'), 'Civiles, débiles (6)');
+legendItem(LU, unitIcon('mil'), 'Milicianos, fuertes (8)');
+legendItem(LU, unitIcon('lan'), 'Lanceros con escudo (10)');
+legendItem(LU, unitIcon('arc'), 'Arqueros (4 tras la línea, 4 en galerías)');
+legendItem(LU, unitIcon('lan', '', true), 'Derribado: pierde un turno');
+
+const tileIcon = ch => s => drawTile(ch, 0, 0, s);
+const LT = document.getElementById('legend-terrain');
+legendItem(LT, tileIcon('w'), 'Pasarela elevada');
+legendItem(LT, tileIcon('E'), 'Salida');
+legendItem(LT, tileIcon('L'), 'Palanca del acueducto');
+legendItem(LT, tileIcon('o'), 'Aliviadero: por aquí entra el agua');
+legendItem(LT, tileIcon('D'), 'Puerta cerrada, la abre Urraca');
+legendItem(LT, tileIcon('s'), 'Aspillera: se dispara a través');
+legendItem(LT, s => { drawTile('.', 0, 0, s); el('rect', {x:0, y:0, width:32, height:32, fill:'url(#hatch-crack)'}, s); }, 'Agrietado: cae al final del turno 1');
+legendItem(LT, s => {
+  el('circle', {cx:16, cy:16, r:9.5, class:'badge'}, s);
+  el('text', {x:16, y:16, class:'badge-n', 'text-anchor':'middle', 'dominant-baseline':'central'}, s).textContent = '1';
+}, 'Orden sugerido de las puertas');
+
+/* =====================================================================
+   El Panal: 37 celdas hexagonales, coordenadas axiales (q, r).
+   ===================================================================== */
+(function(){
+  const w = document.getElementById('world');
+  const S = 27, R = 3;
+  w.setAttribute('viewBox', '-172 -158 344 316');
+  const d = el('defs', {}, w);
+  const ph = el('pattern', {id:'hx-hatch', width:6, height:6, patternUnits:'userSpaceOnUse', patternTransform:'rotate(-45)'}, d);
+  el('rect', {width:6, height:6, class:'hx-borde'}, ph);
+  el('line', {x1:0, y1:0, x2:0, y2:6, class:'hatch-crack-line'}, ph);
+
+  const center = (q, r) => [S*Math.sqrt(3)*(q + r/2), S*1.5*r];
+  const hexPts = (q, r, inset) => {
+    const [cx, cy] = center(q, r);
+    return [0,1,2,3,4,5].map(i => {
+      const a = Math.PI/180 * (60*i - 30);
+      return (cx + (S-inset)*Math.cos(a)).toFixed(1) + ',' + (cy + (S-inset)*Math.sin(a)).toFixed(1);
+    }).join(' ');
+  };
+  const gone = new Set(['2,1','1,2','0,3']);     // ya podadas
+  const today = '-1,3', next = '-2,3';
+  const marks = {'-1,3':'1', '-2,3':'2·4', '-2,2':'3', '-1,2':'5', '0,2':'6', '0,1':'7', '0,0':'8·9'};
+  const route = [[-1,3],[-2,3],[-2,2],[-2,3],[-1,2],[0,2],[0,1],[0,0]];
+
+  for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++){
+    const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(q+r));
+    if (ring > R) continue;
+    const k = q + ',' + r;
+    const zone = ring <= 1 ? 'corona' : ring === 2 ? 'huertos' : 'borde';
+    if (gone.has(k)) el('polygon', {points:hexPts(q, r, 3), class:'hx-gone'}, w);
+    else if (k === today) el('polygon', {points:hexPts(q, r, 2.5), class:'hx-today'}, w);
+    else {
+      el('polygon', {points:hexPts(q, r, 1), class:'hx hx-' + zone}, w);
+      if (k === next) el('polygon', {points:hexPts(q, r, 4), class:'hx-next'}, w);
+    }
+  }
+  el('path', {d: route.map((p, i) => (i ? 'L' : 'M') + center(p[0], p[1]).map(n => n.toFixed(1)).join(',')).join(' '), class:'hx-route'}, w);
+  for (const k in marks){
+    const [q, r] = k.split(',').map(Number), [cx, cy] = center(q, r);
+    const t = el('text', {x:cx, y:cy, class:'hx-num', 'text-anchor':'middle', 'dominant-baseline':'central'}, w);
+    t.textContent = marks[k];
+  }
+})();
+</script>
+</body>
+</html>

@@ -48,12 +48,21 @@ export function tumble(cx, cy, cz, dx, dy, dz, rx, rz) {
 }
 
 // Para una pieza parada en (x, y, z): la gira sobre su eje (yaw), la vuelca de costado
-// (tilt) y la escala.
-export function pose(x, y, z, yaw, tilt, k) {
+// (tilt) y la escala. Con (lx, lz) además la inclina, la cabeza hacia ese lado, colgada
+// de un punto a la altura ph: así se balancea una pieza que se lleva en la mano.
+export function pose(x, y, z, yaw, tilt, k, lx = 0, lz = 0, ph = 0) {
   const c = Math.cos(yaw), s = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt), o = identity();
-  o[0] = c * ct * k; o[1] = st * k; o[2] = -s * ct * k;
-  o[4] = -c * st * k; o[5] = ct * k; o[6] = s * st * k;
-  o[8] = s * k; o[10] = c * k;
+  let b = [c * ct, st, -s * ct, -c * st, ct, s * st, s, 0, c];        // columnas de Ry · Rz
+  const a = Math.hypot(lx, lz);
+  if (a > 1e-4) {
+    const ax = lz / a, az = -lx / a, ca = Math.cos(a), sa = Math.sin(a), q = 1 - ca;
+    const r = [ca + q * ax * ax, -sa * az, q * ax * az, sa * az, ca, -sa * ax, q * ax * az, sa * ax, ca + q * az * az];   // filas
+    const m = [];
+    for (let col = 0; col < 3; col++) for (let row = 0; row < 3; row++) m.push(r[row * 3] * b[col * 3] + r[row * 3 + 1] * b[col * 3 + 1] + r[row * 3 + 2] * b[col * 3 + 2]);
+    b = m;
+    x -= ph * sa * lx / a; y += ph * (1 - ca); z -= ph * sa * lz / a;
+  }
+  for (let col = 0; col < 3; col++) for (let row = 0; row < 3; row++) o[col * 4 + row] = b[col * 3 + row] * k;
   o[12] = x; o[13] = y; o[14] = z;
   return o;
 }

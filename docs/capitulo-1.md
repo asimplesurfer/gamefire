@@ -108,6 +108,14 @@ Lena es así (`tools/tallas/lena.py`); el resto sigue en papel. La pieza es un o
 verdad: se la ve de frente, de costado o de espaldas según hacia dónde mire y desde dónde
 mire la cámara.
 
+En el suelo, bajo la peana, la pieza lleva solo un anillo fino y brillante del color de su
+bando (azul las del jugador), en lugar de la ficha hexagonal de las figuras de papel.
+
+Una pieza 3D no dibuja su recorrido con una flecha: se la lleva en la mano. Al elegirla se
+levanta, flota sobre la casilla que se señala (sigue al cursor con un resorte y se inclina
+hacia donde va, más cuanto más rápido), y al confirmar cae con un rebote corto. Si se
+cancela, vuelve a su casilla. Las figuras de papel siguen mostrando la flecha y caminando.
+
 ## Tres carriles
 
 **Pasarela del acueducto (columnas 0 y 1).** Lena, sola. Está elevada y aislada del resto:

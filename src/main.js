@@ -315,6 +315,7 @@ function refresh() {
 }
 
 function clearSelection() {
+  if (ui.sel && renderer.isHeld(ui.sel.id)) renderer.drop(ui.sel.id, ui.sel.x, ui.sel.y);   // la pieza vuelve a su casilla
   ui.sel = null; ui.origin = null; ui.reach = null; ui.stops = null;
   ui.kind = null; ui.targets = []; ui.target = null;
   const hl = renderer.hl;
@@ -333,6 +334,7 @@ function select(u) {
   ui.stops = new Set();
   for (const n of ui.reach.values()) if (canStop(occ, u, n.x, n.y)) ui.stops.add(key(n.x, n.y));
   renderer.hl.move = ui.stops;
+  if (renderer.isPiece(u)) renderer.hold(u.id, u.x, u.y);       // las piezas 3D se levantan del tablero
 
   // en rojo, lo que podría atacar desde cualquiera de esas casillas
   const w = weaponOf(u);
@@ -395,11 +397,16 @@ async function moveSel(x, y) {
   const u = ui.sel;
   const hl = renderer.hl;
   hl.move = hl.attack = hl.heal = hl.path = hl.targets = null;
-  if (x === u.x && y === u.y) return;
+  const held = renderer.isHeld(u.id);                           // una pieza 3D: va por el aire y cae
+  if (x === u.x && y === u.y) {
+    if (held) { setMode('busy'); await renderer.drop(u.id, x, y); }
+    return;
+  }
   const path = pathTo(ui.reach, x, y);
   setMode('busy');
   moveUnit(s, u, x, y, path);
-  await renderer.animMove(u.id, path, 60);
+  if (held) await renderer.drop(u.id, x, y);
+  else await renderer.animMove(u.id, path, 60);
 }
 
 function undoMove() {
@@ -595,10 +602,19 @@ function hover(cx, cy) {
 }
 
 // Lleva el cursor a una casilla: la marca, muestra el camino y la ficha de quien esté ahí.
+// Si lo que se mueve es una pieza 3D no hay camino dibujado: la pieza va por el aire hasta
+// la casilla señalada, ya mirando hacia donde quedaría.
 function pointAt(x, y) {
   const inside = inMap(s, x, y);
   renderer.hl.cursor = inside ? [x, y] : null;
-  if (ui.mode === 'move') renderer.hl.path = inside && ui.stops.has(key(x, y)) ? pathTo(ui.reach, x, y) : null;
+  if (ui.mode === 'move') {
+    const path = inside && ui.stops.has(key(x, y)) ? pathTo(ui.reach, x, y) : null;
+    if (!renderer.isHeld(ui.sel.id)) renderer.hl.path = path;
+    else if (path) {
+      const n = path.length;
+      renderer.hold(ui.sel.id, x, y, n > 1 ? Math.atan2(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]) : null);
+    }
+  }
   if (ui.mode === 'idle' || ui.mode === 'move') {
     const u = inside ? unitAt(s, x, y) : null;
     if (u !== ui.hoverUnit) {

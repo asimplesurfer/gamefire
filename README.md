@@ -25,9 +25,11 @@ El tablero es de papel plegado y se ve en diagonal desde arriba: las alturas cue
 pasarela solo se sube por escalera). Necesita un navegador con WebGL.
 
 **Prueba de piezas 3D.** Lena ya no es una figura de papel: es una pieza de madera pintada,
-un busto sobre una peana torneada, como una pieza de ajedrez. Queda mirando hacia donde dio
-el último paso o hacia quien atacó, y girando la cámara se la ve por todos lados. El resto
-del elenco sigue en figuras de papel hasta decidir si el estilo se queda.
+un busto sobre una peana torneada, como una pieza de ajedrez. Se mueve como una pieza de
+verdad: al elegirla se levanta del tablero, va por el aire hasta la casilla que se señala
+(inclinándose si se la lleva rápido) y cae al confirmar. Queda mirando hacia donde dio el
+último paso o hacia quien atacó, y girando la cámara se la ve por todos lados. El resto del
+elenco sigue en figuras de papel hasta decidir si el estilo se queda.
 
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
 remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del

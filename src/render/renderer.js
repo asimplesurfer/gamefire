@@ -612,6 +612,7 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.texMap); this.bind(this.bufTops); gl.drawArrays(gl.TRIANGLES, 0, this.nTops);
     gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(this.bufWalls); gl.drawArrays(gl.TRIANGLES, 0, this.nWalls);
     this.drawPieces(now);
+    this.stepPieces(now);
     const units = this.visibleUnits(now);
     this.drawTallas(units, now);
 
@@ -691,12 +692,11 @@ export class Renderer {
         if (v.yaw > Math.PI) v.yaw -= TAU; else if (v.yaw < -Math.PI) v.yaw += TAU;
       }
       const down = u.stun > 0 && onMap(u), mine = u.team === s.phase, tilt = down ? 0.62 : 0;
-      const bob = !down && mine && !u.acted && !v.fall && !this.reduced ? 0.022 + 0.022 * Math.sin(now / 300 + hash(u.x, u.y, 50) * 6) : 0;
-      gl.uniformMatrix4fv(this.u.uModel, false, M.pose(x, y + v.lift + bob + (down ? 0.1 : 0.012), z, v.yaw, tilt, TALLA));
+      const bob = v.held ? 0.03 * Math.sin(now / 380) : !down && mine && !u.acted && !v.fall && !this.reduced ? 0.022 + 0.022 * Math.sin(now / 300 + hash(u.x, u.y, 50) * 6) : 0;
+      const m = M.pose(x, y + v.lift + bob + (down ? 0.1 : 0.012), z, v.yaw, tilt, TALLA, v.lx || 0, v.lz || 0, t.alto * 0.85);
+      gl.uniformMatrix4fv(this.u.uModel, false, m);
       // la luz, llevada al espacio de la pieza
-      const c = Math.cos(v.yaw), sn = Math.sin(v.yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
-      const lx = c * L[0] - sn * L[2], lz = sn * L[0] + c * L[2];
-      gl.uniform3f(this.u.uLuz, ct * lx + st * L[1], -st * lx + ct * L[1], lz);
+      gl.uniform3f(this.u.uLuz, (m[0] * L[0] + m[1] * L[1] + m[2] * L[2]) / TALLA, (m[4] * L[0] + m[5] * L[1] + m[6] * L[2]) / TALLA, (m[8] * L[0] + m[9] * L[1] + m[10] * L[2]) / TALLA);
       gl.uniform2f(this.u.uFx, now < v.flash ? 1 : 0, u.acted && u.team === 'player' && s.phase === 'player' ? 1 : 0);
       gl.uniform1f(this.u.uAlpha, alpha);
       if (alpha < 1) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
@@ -713,6 +713,72 @@ export class Renderer {
     gl.uniform1f(this.u.uMode, 0);
     gl.uniform1f(this.u.uAlpha, 1);
     gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
+  }
+
+  /* ---------- la pieza en la mano ---------- */
+
+  isPiece(u) { return !!this.tallas[u.look]; }
+  isHeld(id) { const v = this.views.get(id); return !!(v && v.held); }
+
+  // Levanta una pieza 3D y la lleva flotando sobre la casilla (x, y), como si se la
+  // tuviera agarrada de la cabeza. face: hacia dónde quedaría mirando si se la suelta ahí.
+  hold(id, x, y, face = null) {
+    const v = this.views.get(id);
+    v.gen = (v.gen || 0) + 1;
+    if (v.held) Object.assign(v.held, { x, y, face });
+    else { v.held = { x, y, face }; v.vx = v.vy = 0; }
+  }
+
+  // La suelta sobre (x, y): termina de llegar, cae y da un rebote corto.
+  async drop(id, x, y) {
+    const v = this.views.get(id);
+    if (!v.held) return this.place(id, x, y);
+    const gen = ++v.gen, mia = () => v.gen === gen, t0 = performance.now();
+    v.held.x = x; v.held.y = y;
+    while (!this.reduced && mia() && Math.hypot(v.x - x, v.y - y) > 0.06 && performance.now() - t0 < 500) await new Promise(requestAnimationFrame);
+    if (!mia()) return;
+    v.held = null; v.face = null;
+    const x0 = v.x, y0 = v.y, l0 = v.lift, h0 = v.hy, h1 = this.stand(x, y);
+    await this.tween(140, t => { if (mia()) { v.x = x0 + (x - x0) * t; v.y = y0 + (y - y0) * t; v.lift = l0 * (1 - t * t); v.hy = h0 + (h1 - h0) * t; } });
+    if (!mia()) return;
+    this.place(id, x, y); v.lift = 0;
+    for (let i = 0; i < 6 && !this.reduced; i++) {          // el polvo del golpe, alrededor de la peana
+      const a = (i / 6) * TAU + Math.random(), sp = 0.0011 + Math.random() * 0.0008;
+      this.fx.push({ type: 'dot', x: x + 0.5 + Math.cos(a) * 0.3, y: h1 + 0.05, z: y + 0.5 + Math.sin(a) * 0.3, vx: Math.cos(a) * sp, vy: 0.0004, vz: Math.sin(a) * sp, color: '#d9d0bd', t0: performance.now(), dur: 320, size: 0.05, spin: Math.random() * 3 });
+    }
+    await this.tween(130, t => { if (mia()) v.lift = 0.05 * Math.sin(Math.PI * t); });
+    if (mia()) v.lift = 0;
+  }
+
+  // Un paso de la física de las piezas: la que está en la mano sigue a su casilla con un
+  // resorte y se inclina hacia donde va, más cuanto más rápido; al frenar, se balancea.
+  stepPieces(now) {
+    const f = Math.min(3, (now - (this.lastStep || now)) / 16.7);
+    this.lastStep = now;
+    for (const u of this.s.units) {
+      if (!this.tallas[u.look]) continue;
+      const v = this.views.get(u.id), h = v && v.held;
+      if (!v || (!h && !v.lx && !v.lz)) continue;
+      let tx = 0, tz = 0;
+      if (h) {
+        if (this.reduced) { v.x = h.x; v.y = h.y; v.vx = v.vy = 0; }
+        else {
+          v.vx += ((h.x - v.x) * 0.06 - v.vx * 0.4) * f; v.vy += ((h.y - v.y) * 0.06 - v.vy * 0.4) * f;
+          v.x += v.vx * f; v.y += v.vy * f;
+          const m = Math.hypot(v.vx, v.vy) * 3.4, k = m > 0.5 ? 0.5 / m : 1;
+          tx = v.vx * 3.4 * k; tz = v.vy * 3.4 * k;
+        }
+        const piso = Math.max(this.stand(Math.round(v.x), Math.round(v.y)), this.stand(h.x, h.y));
+        v.hy += (piso - v.hy) * Math.min(1, 0.3 * f);
+        v.lift += (0.42 - v.lift) * Math.min(1, 0.22 * f);
+        v.face = h.face;
+      }
+      if (this.reduced) { v.lx = v.lz = v.lvx = v.lvz = 0; continue; }
+      v.lvx = (v.lvx || 0) + ((tx - (v.lx || 0)) * 0.13 - (v.lvx || 0) * 0.26) * f;
+      v.lvz = (v.lvz || 0) + ((tz - (v.lz || 0)) * 0.13 - (v.lvz || 0) * 0.26) * f;
+      v.lx = (v.lx || 0) + v.lvx * f; v.lz = (v.lz || 0) + v.lvz * f;
+      if (!h && Math.abs(v.lx) + Math.abs(v.lz) + Math.abs(v.lvx) + Math.abs(v.lvz) < 0.002) v.lx = v.lz = v.lvx = v.lvz = 0;
+    }
   }
 
   // Las figuras a la vista, de la más lejana a la más cercana.
@@ -841,8 +907,21 @@ export class Renderer {
   // la ficha del bando bajo cada figura: un hexágono de papel, y su sombra
   addToken({ u, v, x, y, z, alpha }) {
     if (v.fall) return;
-    const o = this.over, base = v.hy + 0.02, t = TEAM[u.team], ancho = this.tallas[u.look] ? 1.2 : 1;   // que asome bajo la peana
-    const hex = (cx, cz, r, yy) => { const p = []; for (let i = 0; i < 6; i++) p.push([cx + Math.cos(i * 1.0472 + 0.5236) * r * ancho, yy, cz + Math.sin(i * 1.0472 + 0.5236) * r * 0.9 * ancho]); return p; };
+    const o = this.over, base = v.hy + 0.02, t = TEAM[u.team];
+    if (this.tallas[u.look]) {
+      // bajo una pieza 3D, solo un anillo fino y brillante del color del bando, con un halo
+      const aro = (r0, r1, yy, c) => {
+        for (let i = 0; i < 32; i++) {
+          const a0 = (i / 32) * TAU, a1 = ((i + 1) / 32) * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+          o.quad([x + c0 * r1, yy, z + s0 * r1], [x + c1 * r1, yy, z + s1 * r1], [x + c1 * r0, yy, z + s1 * r0], [x + c0 * r0, yy, z + s0 * r0], this.hoja, c);
+        }
+      };
+      const luz = [Math.min(1, t[0] + 0.22), Math.min(1, t[1] + 0.22), Math.min(1, t[2] + 0.1)];
+      aro(0.34, 0.47, base, [...luz, 0.2 * alpha]);
+      aro(0.385, 0.425, base + 0.004, [...luz, alpha]);
+      return;
+    }
+    const hex = (cx, cz, r, yy) => { const p = []; for (let i = 0; i < 6; i++) p.push([cx + Math.cos(i * 1.0472 + 0.5236) * r, yy, cz + Math.sin(i * 1.0472 + 0.5236) * r * 0.9]); return p; };
     const fan = (p, c) => { for (let i = 1; i < 5; i++) o.tri(p[0], p[i], p[i + 1], this.hoja, c); };
     fan(hex(x + 0.07, z + 0.06, 0.4, base), [0.06, 0.07, 0.13, 0.3 * alpha]);
     fan(hex(x, z, 0.38, base + 0.004), [t[0] * 0.42, t[1] * 0.42, t[2] * 0.42, alpha]);

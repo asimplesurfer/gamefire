@@ -101,6 +101,13 @@ La paleta es corta a propósito, para que lo primero que se vea sean las figuras
 
 Los colores de cada cosa están en `MAPA`, en `src/render/tiles.js`.
 
+**Las piezas.** Se está probando reemplazar las figuras de papel por piezas de madera
+pintada, al estilo del ajedrez: un busto facetado sobre una peana torneada con un aro de
+latón, todo del mismo taco, con la veta a la vista debajo de la pintura. Por ahora solo
+Lena es así (`tools/tallas/lena.py`); el resto sigue en papel. La pieza es un objeto 3D de
+verdad: se la ve de frente, de costado o de espaldas según hacia dónde mire y desde dónde
+mire la cámara.
+
 ## Tres carriles
 
 **Pasarela del acueducto (columnas 0 y 1).** Lena, sola. Está elevada y aislada del resto:
@@ -177,6 +184,9 @@ los diálogos en `src/data/chapter1.js`.
   la pasarela 1 y los edificios más. Una figura no pasa de una casilla a otra si hay más
   de 0,6 de diferencia: a la pasarela se sube solo por una escalera. Por eso Lena está
   aislada arriba.
+- **Hacia dónde mira cada unidad.** Cada una queda mirando hacia donde dio el último paso,
+  o hacia quien atacó, curó o le contestó el golpe. Por ahora es solo visual (se nota en
+  las piezas 3D) y no cambia el combate.
 - **Pía** no está en la condición de victoria: si cae, la partida sigue.
 - **Derrumbe:** 2 filas por turno, 16 turnos hasta que cae la salida.
 - **Cuadrícula cuadrada.**

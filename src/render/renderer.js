@@ -1,7 +1,8 @@
 // Dibuja la partida como un tablero de papel visto en diagonal desde arriba: cada casilla
 // es una caja con su altura, la cámara mira hacia el fondo del mapa y se puede girar, y
-// las figuras son carteles planos parados sobre su casilla. Todo va en WebGL; encima, un
-// lienzo 2D para lo que es cartel puro (barras de vida, números, chispas, vapor).
+// las figuras son carteles planos parados sobre su casilla o, las que ya la tienen, su
+// pieza 3D de madera. Todo va en WebGL; encima, un lienzo 2D para lo que es cartel puro
+// (barras de vida, números, chispas, vapor).
 //
 // Lleva su propia copia "visual" de cada unidad (posición, altura, PV, opacidad) para
 // poder animar lo que las reglas ya resolvieron de golpe.
@@ -9,6 +10,7 @@
 import { T, renderMap, stairDir } from './tiles.js';
 import { renderWalls } from './muros.js';
 import { buildTerrain, buildPiece, STRIDE } from './terreno.js';
+import { PASO } from './pieza.js';
 import { heightMap, BASE, hash } from './relieve.js';
 import * as M from './mat4.js';
 import { heightOf } from '../data/terrain.js';
@@ -20,6 +22,8 @@ const SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITCH);
 const TARGET_Y = 0.3;
 // El fondo es liso y apagado, para que no compita con el tablero.
 const SKY_TOP = [0.2, 0.235, 0.285], SKY_BOTTOM = [0.105, 0.125, 0.165], FOG = [0.16, 0.19, 0.235];
+const TALLA = 1.05;                       // tamaño de las piezas 3D sobre el tablero
+const TAU = Math.PI * 2;
 const TEAM = { player: [0.31, 0.5, 0.9], ally: [0.33, 0.7, 0.48], enemy: [0.86, 0.33, 0.26] };
 const TEAM_CSS = { player: '#4f80e6', ally: '#55b37b', enemy: '#db5443' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -37,15 +41,23 @@ void main() {
 }`;
 
 // uMode 0: papel teñido por el color del vértice. uMode 1: figura, y el "color" del
-// vértice trae (destello, apagado, -, opacidad).
+// vértice trae (destello, apagado, -, opacidad). uMode 2: pieza 3D; el "color" trae la
+// normal, uLuz de dónde viene la luz (en el espacio de la pieza) y uFx el destello y el
+// apagado.
 const FS = `
 precision mediump float;
-uniform sampler2D uTex; uniform vec3 uFogCol; uniform float uAlpha; uniform float uMode;
+uniform sampler2D uTex; uniform vec3 uFogCol; uniform float uAlpha; uniform float uMode; uniform vec2 uFx; uniform vec3 uLuz;
 varying vec2 vUv; varying vec4 vCol; varying float vFog;
 void main() {
   vec4 t = texture2D(uTex, vUv);
   vec4 c;
-  if (uMode > 0.5) {
+  if (uMode > 1.5) {
+    vec3 n = normalize(vCol.xyz);
+    vec3 rgb = t.rgb * (0.58 + 0.1 * n.y + 0.56 * max(0.0, dot(n, uLuz)));
+    rgb = mix(rgb, vec3(1.0), uFx.x);
+    float l = dot(rgb, vec3(0.3, 0.59, 0.11));
+    c = vec4(mix(rgb, vec3(l) * 0.74 + vec3(0.03, 0.04, 0.07), uFx.y), 1.0);
+  } else if (uMode > 0.5) {
     vec3 rgb = mix(t.rgb, vec3(t.a), vCol.r);
     float l = dot(rgb, vec3(0.3, 0.59, 0.11));
     rgb = mix(rgb, vec3(l) * 0.74 + vec3(0.03, 0.04, 0.07) * t.a, vCol.g);
@@ -127,7 +139,7 @@ export class Renderer {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     this.u = {};
-    for (const n of ['uVP', 'uModel', 'uFog', 'uFogCol', 'uAlpha', 'uMode', 'uTex']) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uVP', 'uModel', 'uFog', 'uFogCol', 'uAlpha', 'uMode', 'uTex', 'uFx', 'uLuz']) this.u[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(this.u.uTex, 0);
     gl.uniform3fv(this.u.uFogCol, FOG);
     for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
@@ -142,6 +154,15 @@ export class Renderer {
     this.hoja = [h.u0 + du, h.v0 + dv, h.u1 - du, h.v0 + dv + (h.v1 - h.v0) * 0.35];
     this.texSprites = this.texture(this.sprites.atlas);
     this.texMap = gl.createTexture();
+
+    // las piezas 3D: malla e índices fijos y su textura
+    this.tallas = {};
+    for (const [look, p] of Object.entries(this.sprites.tallas || {})) {
+      const buf = gl.createBuffer(), ibuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, p.vert, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
+      this.tallas[look] = { buf, ibuf, n: p.idx.length, alto: p.alto * TALLA, tex: this.texture(p.textura) };
+    }
 
     this.bufTops = gl.createBuffer(); this.bufWalls = gl.createBuffer(); this.bufPieces = gl.createBuffer();
     this.nTops = this.nWalls = 0;
@@ -411,11 +432,13 @@ export class Renderer {
     for (let i = 1; i < path.length; i++) {
       const [x0, y0] = path[i - 1], [x1, y1] = path[i], h0 = this.stand(x0, y0), h1 = this.stand(x1, y1);
       const hop = Math.abs(h1 - h0) > 0.05 ? 0.16 : 0;     // un saltito al cambiar de nivel
+      v.face = Math.atan2(x1 - x0, y1 - y0);               // mira hacia donde pisa
       await this.tween(msPerTile * (hop ? 1.5 : 1), t => {
         v.x = x0 + (x1 - x0) * t; v.y = y0 + (y1 - y0) * t;
         v.hy = h0 + (h1 - h0) * smooth(t) + hop * Math.sin(Math.PI * t);
       });
     }
+    v.face = null;
     if (path.length) this.place(id, path[path.length - 1][0], path[path.length - 1][1]);
   }
 
@@ -589,9 +612,10 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.texMap); this.bind(this.bufTops); gl.drawArrays(gl.TRIANGLES, 0, this.nTops);
     gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(this.bufWalls); gl.drawArrays(gl.TRIANGLES, 0, this.nWalls);
     this.drawPieces(now);
+    const units = this.visibleUnits(now);
+    this.drawTallas(units, now);
 
     // lo apoyado en el suelo y las figuras
-    const units = this.visibleUnits(now);
     this.over.reset();
     this.addWater(now);
     this.addDoomed(now);
@@ -642,6 +666,51 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, this.texWalls); gl.drawArrays(gl.TRIANGLES, p.wall0, p.wallN);
     }
     gl.disable(gl.BLEND);
+    gl.uniform1f(this.u.uAlpha, 1);
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
+  }
+
+  // Las piezas 3D: sólidas, antes que todo lo transparente. Cada una mira hacia donde
+  // camina o hacia quien ataca (u.dir), y gira sobre su peana para darse vuelta. La luz
+  // les llega siempre desde arriba y a la izquierda de la cámara.
+  drawTallas(units, now) {
+    const gl = this.gl, s = this.s, cy = Math.cos(this.cam.yaw), sy = Math.sin(this.cam.yaw);
+    const L = [-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy];
+    let alguna = false;
+    for (const { u, v, x, y, z, alpha } of units) {
+      const t = this.tallas[u.look];
+      if (!t) continue;
+      if (!alguna) {
+        alguna = true;
+        gl.uniform1f(this.u.uMode, 2);
+      }
+      const d = u.dir || [0, 1], meta = v.face ?? Math.atan2(d[0], d[1]);
+      if (v.yaw === undefined || this.reduced) v.yaw = meta;
+      else {
+        v.yaw += ((((meta - v.yaw) % TAU) + TAU * 1.5) % TAU - Math.PI) * 0.24;
+        if (v.yaw > Math.PI) v.yaw -= TAU; else if (v.yaw < -Math.PI) v.yaw += TAU;
+      }
+      const down = u.stun > 0 && onMap(u), mine = u.team === s.phase, tilt = down ? 0.62 : 0;
+      const bob = !down && mine && !u.acted && !v.fall && !this.reduced ? 0.022 + 0.022 * Math.sin(now / 300 + hash(u.x, u.y, 50) * 6) : 0;
+      gl.uniformMatrix4fv(this.u.uModel, false, M.pose(x, y + v.lift + bob + (down ? 0.1 : 0.012), z, v.yaw, tilt, TALLA));
+      // la luz, llevada al espacio de la pieza
+      const c = Math.cos(v.yaw), sn = Math.sin(v.yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+      const lx = c * L[0] - sn * L[2], lz = sn * L[0] + c * L[2];
+      gl.uniform3f(this.u.uLuz, ct * lx + st * L[1], -st * lx + ct * L[1], lz);
+      gl.uniform2f(this.u.uFx, now < v.flash ? 1 : 0, u.acted && u.team === 'player' && s.phase === 'player' ? 1 : 0);
+      gl.uniform1f(this.u.uAlpha, alpha);
+      if (alpha < 1) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, PASO * 4, 0);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, PASO * 4, 12);
+      gl.vertexAttribPointer(2, 3, gl.FLOAT, false, PASO * 4, 20);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ibuf);
+      gl.drawElements(gl.TRIANGLES, t.n, gl.UNSIGNED_SHORT, 0);
+    }
+    if (!alguna) return;
+    gl.disable(gl.BLEND);
+    gl.uniform1f(this.u.uMode, 0);
     gl.uniform1f(this.u.uAlpha, 1);
     gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
   }
@@ -772,8 +841,8 @@ export class Renderer {
   // la ficha del bando bajo cada figura: un hexágono de papel, y su sombra
   addToken({ u, v, x, y, z, alpha }) {
     if (v.fall) return;
-    const o = this.over, base = v.hy + 0.02, t = TEAM[u.team];
-    const hex = (cx, cz, r, yy) => { const p = []; for (let i = 0; i < 6; i++) p.push([cx + Math.cos(i * 1.0472 + 0.5236) * r, yy, cz + Math.sin(i * 1.0472 + 0.5236) * r * 0.9]); return p; };
+    const o = this.over, base = v.hy + 0.02, t = TEAM[u.team], ancho = this.tallas[u.look] ? 1.2 : 1;   // que asome bajo la peana
+    const hex = (cx, cz, r, yy) => { const p = []; for (let i = 0; i < 6; i++) p.push([cx + Math.cos(i * 1.0472 + 0.5236) * r * ancho, yy, cz + Math.sin(i * 1.0472 + 0.5236) * r * 0.9 * ancho]); return p; };
     const fan = (p, c) => { for (let i = 1; i < 5; i++) o.tri(p[0], p[i], p[i + 1], this.hoja, c); };
     fan(hex(x + 0.07, z + 0.06, 0.4, base), [0.06, 0.07, 0.13, 0.3 * alpha]);
     fan(hex(x, z, 0.38, base + 0.004), [t[0] * 0.42, t[1] * 0.42, t[2] * 0.42, alpha]);
@@ -787,6 +856,7 @@ export class Renderer {
   // Una figura: cartel parado sobre su casilla, de frente a la cámara. Se estira en
   // vertical lo que la cámara lo aplasta, así en pantalla conserva su proporción.
   addFigure({ u, v, x, y, z, alpha }, now) {
+    if (this.tallas[u.look]) return;                        // tiene pieza 3D
     const s = this.s, f = this.frame(u), down = u.stun > 0 && onMap(u);
     const mine = u.team === s.phase;
     const bob = !down && mine && !u.acted && !v.fall && !this.reduced && Math.floor(now / 420 + hash(u.x, u.y, 50) * 2) % 2 ? 0.035 : 0;
@@ -812,7 +882,8 @@ export class Renderer {
     for (const { u, v, x, y, z, alpha } of units) {
       if (v.fall || alpha < 0.5 || this.plain) continue;       // plain: sin carteles (pantalla de título)
       const [px, py, w] = this.project(x, y + v.lift, z), ppu = this.focal / w, f = this.frame(u);
-      const top = py - f.h * (u.stun > 0 ? 0.62 : 1) * ppu;
+      const talla = this.tallas[u.look];
+      const top = talla ? this.project(x, y + v.lift + talla.alto * (u.stun > 0 ? 0.8 : 1), z)[1] - 0.2 * ppu : py - f.h * (u.stun > 0 ? 0.62 : 1) * ppu;
       // barra de vida: una tirita de papel sobre la cabeza
       const bw = Math.max(18, 0.56 * ppu), bh = Math.max(4, Math.round(0.085 * ppu)), bx = px - bw / 2, by = top - bh - 3;
       const r = Math.max(0, v.hp / u.maxhp);

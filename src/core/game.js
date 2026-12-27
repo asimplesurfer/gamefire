@@ -37,6 +37,11 @@ export function createGame(chapter, seed = 1) {
   };
   s.flood.turns = 0;
   while (s.flood.push.length < s.w) s.flood.push.push(0);
+  // de entrada, cada bando mira hacia donde está el otro
+  for (const u of s.units) {
+    const otros = s.units.filter(o => !friendly(o, u));
+    if (otros.length) face(u, otros.reduce((a, o) => a + o.x, 0) / otros.length, otros.reduce((a, o) => a + o.y, 0) / otros.length);
+  }
   startPhase(s, 'player');
   return s;
 }
@@ -51,6 +56,7 @@ function makeUnit(def, i) {
     hp: c.hp, maxhp: c.hp, str: c.str, skl: c.skl, spd: c.spd, def: c.def, mov: c.mov,
     weapon: c.weapon,
     ai: def.ai || null, leash: def.leash ?? null,
+    dir: [0, 1],                          // hacia dónde mira: [dx, dy]
     acted: false, alive: true, escaped: false,
     stun: 0, wet: false, noShield: false
   };
@@ -257,13 +263,27 @@ export function commandsAt(s, u, x = u.x, y = u.y) {
   return c;
 }
 
-export function moveUnit(s, u, x, y) { u.x = x; u.y = y; }
+// Deja a la unidad mirando hacia una casilla (por el eje en que queda más lejos).
+export function face(u, x, y) {
+  const dx = x - u.x, dy = y - u.y;
+  if (dx || dy) u.dir = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+}
+
+// Mueve la unidad. Queda mirando hacia donde dio el último paso (con el camino, si se sabe).
+export function moveUnit(s, u, x, y, path = null) {
+  const n = path ? path.length : 0;
+  if (n > 1) u.dir = [path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]];
+  else face(u, x, y);
+  u.x = x; u.y = y;
+}
 
 export function actWait(s, u) { u.acted = true; return []; }
 
 export function actAttack(s, a, d) {
   const ev = [];
   const f = forecast(s, a, d);
+  face(a, d.x, d.y);
+  if (f.back) face(d, a.x, a.y);            // quien contesta se da vuelta
   const order = [];
   if (f.out) order.push([a, d, f.out]);
   if (f.back) order.push([d, a, f.back]);
@@ -283,6 +303,7 @@ export function actAttack(s, a, d) {
 
 export function actHeal(s, u, target) {
   const amount = Math.min(classOf(u).heal, target.maxhp - target.hp);
+  face(u, target.x, target.y);
   target.hp += amount;
   u.acted = true;
   return [{ t: 'heal', from: u.id, to: target.id, amount, hp: target.hp }];
@@ -290,6 +311,7 @@ export function actHeal(s, u, target) {
 
 export function actOpen(s, u, x, y) {
   s.tiles[y][x] = 'd';
+  face(u, x, y);
   u.acted = true;
   return [{ t: 'open', x, y, by: u.id }];
 }

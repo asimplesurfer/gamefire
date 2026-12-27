@@ -24,6 +24,11 @@ pasar a la siguiente figura, Q y E para girar la cámara, + y − para el zoom. 
 El tablero es de papel plegado y se ve en diagonal desde arriba: las alturas cuentan (a la
 pasarela solo se sube por escalera). Necesita un navegador con WebGL.
 
+**Prueba de piezas 3D.** Lena ya no es una figura de papel: es una pieza de madera pintada,
+un busto sobre una peana torneada, como una pieza de ajedrez. Queda mirando hacia donde dio
+el último paso o hacia quien atacó, y girando la cámara se la ve por todos lados. El resto
+del elenco sigue en figuras de papel hasta decidir si el estilo se queda.
+
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
 remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del
 acueducto. El mapa usa pocos colores y el fondo es liso, para que se lean las figuras.
@@ -39,13 +44,31 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
 | `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
-| `src/art/` | Las figuras de origami, descritas como capas de papel plegado: Lena y el resto del elenco (provisional) |
-| `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, la cámara y las animaciones (WebGL) |
+| `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), y las piezas 3D ya talladas (`tallas/`, por ahora solo Lena) |
+| `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
 | `assets/` | La figura de Lena en origami y sus originales en pixel art |
 | `tools/arte/` | Exporta las figuras a imagen |
+| `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
 | `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1 |
+
+## Tallar una pieza
+
+Las piezas 3D se hacen con Blender, manejado desde Python (no hace falta abrirlo):
+
+```bash
+pip install bpy pillow
+```
+
+```bash
+python3 tools/tallas/lena.py
+```
+
+`tools/tallas/taller.py` trae las herramientas (tacos facetados, partes torneadas, biseles,
+la madera pintada y el horneado) y `tools/tallas/lena.py` describe a Lena con ellas. El
+script escribe `src/art/tallas/lena.js`, con la malla, su textura y el retrato de la ficha;
+tarda unos minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
 
 ## Diseño
 

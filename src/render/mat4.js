@@ -47,6 +47,17 @@ export function tumble(cx, cy, cz, dx, dy, dz, rx, rz) {
   return o;
 }
 
+// Para una pieza parada en (x, y, z): la gira sobre su eje (yaw), la vuelca de costado
+// (tilt) y la escala.
+export function pose(x, y, z, yaw, tilt, k) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt), o = identity();
+  o[0] = c * ct * k; o[1] = st * k; o[2] = -s * ct * k;
+  o[4] = -c * st * k; o[5] = ct * k; o[6] = s * st * k;
+  o[8] = s * k; o[10] = c * k;
+  o[12] = x; o[13] = y; o[14] = z;
+  return o;
+}
+
 // Punto del mundo a coordenadas de recorte: [x, y, z, w].
 export function project(m, x, y, z) {
   return [

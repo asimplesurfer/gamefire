@@ -277,7 +277,7 @@ async function runAI(team) {
     if (!u) break;
     const plan = team === 'ally' ? planAlly(s, u) : planEnemy(s, u);
     const moved = plan.x !== u.x || plan.y !== u.y;
-    moveUnit(s, u, plan.x, plan.y);
+    moveUnit(s, u, plan.x, plan.y, plan.path);
     const kind = plan.action && plan.action.type;
     if (kind === 'attack') {
       await Promise.all(walking.splice(0));
@@ -327,6 +327,7 @@ function select(u) {
   clearSelection();
   ui.sel = u;
   ui.origin = [u.x, u.y];
+  ui.originDir = u.dir;
   const occ = occupancy(s);
   ui.reach = reachable(s, u, occ);
   ui.stops = new Set();
@@ -397,13 +398,14 @@ async function moveSel(x, y) {
   if (x === u.x && y === u.y) return;
   const path = pathTo(ui.reach, x, y);
   setMode('busy');
-  moveUnit(s, u, x, y);
+  moveUnit(s, u, x, y, path);
   await renderer.animMove(u.id, path, 60);
 }
 
 function undoMove() {
   const u = ui.sel;
   moveUnit(s, u, ui.origin[0], ui.origin[1]);
+  u.dir = ui.originDir;
   renderer.place(u.id, u.x, u.y);
   select(u);
 }

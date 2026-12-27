@@ -1,9 +1,11 @@
 // Las figuras del mapa: cada miniatura de origami (un SVG) se pinta una vez en una hoja
 // común, de la que el renderer recorta. De acá salen también los bustos de la ficha y de
-// los diálogos.
+// los diálogos, y las piezas 3D de quienes ya tienen la suya tallada.
 
 import { svgOrigami } from '../art/origami.js';
 import { ELENCO } from '../art/elenco.js';
+import { TALLAS } from '../art/tallas.js';
+import { cargarTalla } from './pieza.js';
 
 const CW = 320, CH = 512;                 // casillero de cada figura en la hoja
 const PIE = [226, 528];                   // dónde apoyan los pies, en la caja de la figura
@@ -19,7 +21,7 @@ function raster(svg) {
   });
 }
 
-// Devuelve { atlas, frames, bust(look) }.
+// Devuelve { atlas, frames, bust(look), tallas }.
 //   frames[look] = { u0, v0, u1, v1, w, h, ax }: recorte en la hoja, tamaño en casillas
 //   (tal como se ve en pantalla) y en qué fracción del ancho quedan los pies.
 export async function buildSprites() {
@@ -44,6 +46,10 @@ export async function buildSprites() {
     busts[look] = head;
   }));
 
+  // quien tiene pieza tallada usa su retrato en vez del busto de papel
+  const tallas = {};
+  await Promise.all(Object.entries(TALLAS).map(async ([look, mod]) => { tallas[look] = await cargarTalla(mod); busts[look] = tallas[look].retrato; }));
+
   // Un busto nuevo cada vez: quien lo pide lo cuelga en la página.
   const bust = look => {
     const c = document.createElement('canvas');
@@ -51,5 +57,5 @@ export async function buildSprites() {
     c.getContext('2d').drawImage(busts[look] || busts.civilA, 0, 0, BUST_PX, BUST_PX);
     return c;
   };
-  return { atlas, frames, bust };
+  return { atlas, frames, bust, tallas };
 }

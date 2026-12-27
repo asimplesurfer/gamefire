@@ -60,7 +60,7 @@ cae).
 
 | Terreno | | Unidades | |
 |---|---|---|---|
-| `.` | calle | `@` | Lena |
+| `.` | cubierta de la avenida | `@` | Lena |
 | `w` | pasarela elevada | `C` `P` `U` | Cayo, Pía, Urraca |
 | `e` | salida de Lena | `c` | civil, débil (6) |
 | `E` | salida de la celda | `m` | miliciano, fuerte (8) |
@@ -69,7 +69,33 @@ cae).
 | `D` | puerta cerrada | | |
 | `s` | aspillera: se dispara a través, no se pasa | | |
 | `g` | galería de arqueros | | |
-| `#` | muro o edificio | | |
+| `#` | edificio: contenedores apilados, o la chapa blindada de un puesto | | |
+
+En el archivo del mapa hay además montones de chatarra (casilla `c`), que cuentan como un
+edificio bajo, y el callejón va en chapa estriada (`p`).
+
+## Cómo se ve
+
+La ciudad es una nave de placas hexagonales sostenidas por rotores, y La Poda pasa en un
+distrito pobre del Borde. Todo el mapa es de ese distrito, sin zonas limpias:
+
+- **Piso:** planchas de casco remachadas, con remiendos de otra chapa, pintura de peligro
+  gastada, números de sector, manchas y basura. Cada ocho filas cruza una zanja con un
+  caño de cobre a la vista.
+- **Edificios:** contenedores de chapa acanalada en cuatro colores (óxido, petróleo,
+  mostaza, ceniza), de alturas distintas, con ventanas con luz, toldos, pintadas,
+  bajantes con válvula y reloj de presión. En los techos: lonas, escotillas, extractores,
+  tanques de agua y chimeneas que largan vapor.
+- **Puestos de guardia:** chapa blindada azul acero con una franja clara pintada, lo único
+  del mapa que no es de los vecinos.
+- **Maquinaria:** el acueducto es un caño maestro de cobre con bridas de latón y volantes
+  rojos sobre un zócalo de hierro con relojes; la pasarela de Lena es chapa perforada con
+  cordón amarillo y negro.
+- **Alrededor:** bruma arriba y fondo oscuro abajo, otras placas más bajas entre las
+  nubes, y los rotores de esta placa girando en sus brazos. Más allá de la salida sigue
+  un puente de servicio.
+
+Los colores de cada cosa están en `MAPA`, en `src/render/tiles.js`.
 
 ## Tres carriles
 

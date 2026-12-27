@@ -9,6 +9,7 @@
 import { T, renderMap, stairDir } from './tiles.js';
 import { renderWalls } from './muros.js';
 import { buildTerrain, buildPiece, STRIDE } from './terreno.js';
+import { buildBackdrop, buildOutriggers, buildRotor } from './escenario.js';
 import { heightMap, BASE, hash } from './relieve.js';
 import * as M from './mat4.js';
 import { heightOf } from '../data/terrain.js';
@@ -18,7 +19,8 @@ const FOV = (30 * Math.PI) / 180;
 const PITCH = (48 * Math.PI) / 180;      // cuánto mira hacia abajo la cámara
 const SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITCH);
 const TARGET_Y = 0.3;
-const SKY_TOP = [0.87, 0.89, 0.86], SKY_BOTTOM = [0.56, 0.69, 0.78], FOG = [0.78, 0.84, 0.86];
+// Hacia abajo no hay suelo: bruma clara a lo lejos y, bien debajo de la nave, el fondo oscuro.
+const SKY_TOP = [0.66, 0.79, 0.8], SKY_BOTTOM = [0.09, 0.2, 0.28], FOG = [0.3, 0.47, 0.53];
 const TEAM = { player: [0.31, 0.5, 0.9], ally: [0.33, 0.7, 0.48], enemy: [0.86, 0.33, 0.26] };
 const TEAM_CSS = { player: '#4f80e6', ally: '#55b37b', enemy: '#db5443' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -149,6 +151,13 @@ export class Renderer {
     this.back = new Batch(gl);        // el cielo
     this.buildClouds();
     this.identity = M.identity();
+    this.spin = M.identity();
+    this.backdrop = buildBackdrop(this.uvw);
+    this.bufScene = gl.createBuffer(); this.nScene = 0;
+    this.rotors = [];
+    const rotor = new Float32Array(buildRotor(this.uvw));
+    this.bufRotor = gl.createBuffer(); this.nRotor = rotor.length / STRIDE;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufRotor); gl.bufferData(gl.ARRAY_BUFFER, rotor, gl.STATIC_DRAW);
   }
 
   texture(canvas, tex = null) {
@@ -179,7 +188,7 @@ export class Renderer {
       const c = [cx - r * 0.25, cy, cz - r * 0.15];
       for (let k = 0; k < n; k++) {
         const tone = [1, 0.93, 0.87, 0.96][k % 4];
-        b.tri(c, pts[k], pts[(k + 1) % n], uv, [0.99 * tone, 0.975 * tone, 0.94 * tone, 1]);
+        b.tri(c, pts[k], pts[(k + 1) % n], uv, [0.95 * tone, 0.97 * tone, 0.96 * tone, 1]);
       }
     }
     this.bufClouds = gl.createBuffer();
@@ -228,6 +237,12 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufTops); gl.bufferData(gl.ARRAY_BUFFER, t.tops, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufWalls); gl.bufferData(gl.ARRAY_BUFFER, t.walls, gl.STATIC_DRAW);
     this.nTops = t.tops.length / STRIDE; this.nWalls = t.walls.length / STRIDE;
+    // alrededor: las placas vecinas y los rotores que sostienen a esta
+    const o = buildOutriggers(s, rows, this.uvw), scene = new Float32Array(this.backdrop.verts.length + o.verts.length);
+    scene.set(this.backdrop.verts); scene.set(o.verts, this.backdrop.verts.length);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufScene); gl.bufferData(gl.ARRAY_BUFFER, scene, gl.STATIC_DRAW);
+    this.nScene = scene.length / STRIDE;
+    this.rotors = [...this.backdrop.rotores, ...o.rotores];
   }
 
   // altura a la que se para una figura en una casilla
@@ -661,6 +676,17 @@ export class Renderer {
       gl.drawArrays(gl.TRIANGLES, 0, this.nClouds);
     }
     gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
+
+    // las otras placas de la nave y las hélices, que no paran
+    gl.uniform3f(this.u.uFog, this.dist + 3, 1 / 26, 0.86);
+    this.bind(this.bufScene); gl.drawArrays(gl.TRIANGLES, 0, this.nScene);
+    this.bind(this.bufRotor);
+    const t = this.reduced ? 0 : now * 0.001;
+    for (const r of this.rotors) {
+      gl.uniformMatrix4fv(this.u.uModel, false, M.spinY(this.spin, r.x, r.y, r.z, r.f + t * r.v, r.r));
+      gl.drawArrays(gl.TRIANGLES, 0, this.nRotor);
+    }
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
   }
 
   drawPieces(now) {
@@ -901,7 +927,7 @@ export class Renderer {
   ambient(now) {
     if (this.reduced || !this.chimneys.length || now - (this.lastPuff || 0) < 420) return;
     this.lastPuff = now;
-    const [x, y] = this.chimneys[Math.floor(Math.random() * this.chimneys.length)];
-    if (y < this.H.rows) this.puff(x + 0.5, this.H.at(x, y) + 0.4, y + 0.5, 2, 0.1);
+    const [x, y, kind] = this.chimneys[Math.floor(Math.random() * this.chimneys.length)];
+    if (kind === 'chimenea' && y < this.H.rows) this.puff(x + 0.5, this.H.at(x, y) + 0.86, y + 0.5, 2, 0.1);
   }
 }

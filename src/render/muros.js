@@ -3,10 +3,10 @@
 // con el suelo abajo: así una ventana queda siempre a la misma altura aunque la caja sea
 // más baja.
 //
-// Hay tres familias: contenedores (chapa acanalada en cuatro colores, con ventanas,
+// Hay tres familias: contenedores (chapa acanalada en tres tonos de óxido, con ventanas,
 // puertas, pintadas y bajantes), la chapa blindada de los puestos de guardia, y la
 // maquinaria (el zócalo del acueducto con sus relojes y válvulas, el costado de la
-// pasarela y el canto de la placa con su franja de peligro).
+// pasarela y el canto de la placa).
 
 import { T, cara, papel, granoDePapel, remache, volante } from './tiles.js';
 import { hash, COLORES } from './relieve.js';
@@ -35,8 +35,6 @@ function reloj(g, X, Y, r) {
 
 /* ---------- el Borde ---------- */
 
-const LONA = { oxido: 'crema', petroleo: 'mostaza', ceniza: 'magenta', mostaza: 'petroleo' };
-
 function contenedor(g, ox, oy, nombre, extra, salt) {
   cara(g, ox, oy, nombre, 0.2, FULL, { dif: 1.3, ang: 270, filo: 0 });
   for (let x = 1.5; x < T; x += 5) {                        // acanalado
@@ -63,7 +61,7 @@ function contenedor(g, ox, oy, nombre, extra, salt) {
     cara(g, ox, oy, 'luz', 0.3, [27.5, t, 27.5, b, 12.5, b], { filo: 0.6 });
     plano(g, ox, oy, papel('hierro', -2), 19.4, t, 20.6, b);
     plano(g, ox + 1, oy + 2, 'rgba(0,0,0,.3)', 6, t - 7, 34, t - 1.5);
-    cara(g, ox, oy, LONA[nombre], 0.9, [9, t - 8, 31, t - 8, 35, t - 2, 5, t - 2], { dif: 0.5 });   // toldito de lona
+    cara(g, ox, oy, 'arena', 1.7, [9, t - 8, 31, t - 8, 35, t - 2, 5, t - 2], { dif: 0.5 });   // toldito de lona
   } else if (extra === 'puerta') {
     const t = ly(0.8);
     plano(g, ox, oy, 'rgba(0,0,0,.5)', 10, t - 1.5, 30, HP);
@@ -71,19 +69,19 @@ function contenedor(g, ox, oy, nombre, extra, salt) {
     plano(g, ox, oy, papel('oro', 0.8), 25, ly(0.4), 27, ly(0.3));
     cara(g, ox, oy, 'crema', 0.4, caja(14, t + 4, 22, t + 9), { dif: 0, filo: 0.6 });
     for (const [rx, ry] of [[13.5, t + 2], [26.5, t + 2]]) remache(g, ox + rx, oy + ry, 0.8);
-  } else if (extra === 'pinta') {                            // la marca de la Amarra: el hexágono y el cabo
+  } else if (extra === 'pinta') {                            // la marca de la Amarra, a brocha: el hexágono y el cabo
     const cx = 20, cy = ly(0.5), r = 9.5;
     g.save();
     g.lineJoin = 'round'; g.lineCap = 'round';
+    g.globalAlpha = 0.7;
+    g.strokeStyle = papel('crema', 0);
     g.beginPath();
     for (let i = 0; i < 6; i++) { const a = i * 1.0472 + 0.5236, X = ox + cx + Math.cos(a) * r, Y = oy + cy + Math.sin(a) * r; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
     g.closePath();
-    g.strokeStyle = papel('magenta', 1.3); g.lineWidth = 2.4; g.stroke();
+    g.lineWidth = 2.2; g.stroke();
     g.beginPath(); g.moveTo(ox + cx - 13, oy + cy + 8); g.quadraticCurveTo(ox + cx - 2, oy + cy - 13, ox + cx + 13, oy + cy - 5);
-    g.strokeStyle = papel('crema', 1.4); g.lineWidth = 2; g.stroke();
+    g.lineWidth = 1.8; g.stroke();
     g.restore();
-    plano(g, ox, oy, papel('magenta', 1.3), cx - 6, cy + r - 2, cx - 4.6, cy + r + 6);
-    plano(g, ox, oy, papel('magenta', 1.3), cx + 4, cy + r - 3, cx + 5.2, cy + r + 2.5);
   } else if (extra === 'tubo') {                             // bajante de cobre con válvula y reloj
     plano(g, ox, oy, 'rgba(0,0,0,.3)', 22, 0, 24, HP);
     cara(g, ox, oy, 'cobre', 1.5, caja(15, 0, 18.5, HP), { filo: 0, dif: 0 });
@@ -101,7 +99,7 @@ function contenedor(g, ox, oy, nombre, extra, salt) {
 // Costado de un montón de chatarra.
 function chatarra(g, ox, oy) {
   cara(g, ox, oy, 'hierro', 0.2, FULL, { dif: 1, ang: 270, filo: 0 });
-  const tinta = ['oxido', 'petroleo', 'ceniza', 'mostaza', 'oxido', 'casco', 'crema'];
+  const tinta = ['oxido', 'teja', 'arena', 'teja', 'ceniza', 'hierro'];
   for (let i = 0; i < 16; i++) {
     const cx = hash(i, 5, 70) * T, cy = ly(0.44) + hash(i, 5, 71) * (HP - ly(0.44)), r = 3 + hash(i, 5, 72) * 5, a = hash(i, 5, 73) * 6.3, pts = [];
     const lados = 3 + Math.floor(hash(i, 5, 74) * 2);
@@ -163,27 +161,22 @@ function puerta(g, ox, oy) {
   plano(g, ox, oy, papel('rojo', 1.4), 18, t - 5.6, 22, t - 3.2);   // luz de cerrojo
 }
 
-// Costado de la pasarela: la viga con su franja de peligro arriba y la celosía de hierro
-// sobre el hueco.
+// Costado de la pasarela: la viga arriba y la celosía de hierro sobre el hueco.
 function celosia(g, ox, oy) {
   const t = ly(1);
   plano(g, ox, oy, '#0c1017', -PAD, 0, T + PAD, HP);
   const tira = (x0, y0, x1, y1, w, tono) => {
     const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), nx = (-dy / l) * w, ny = (dx / l) * w;
-    cara(g, ox, oy, 'ceniza', tono, [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], { dif: 0.2, filo: 0.8 });
+    cara(g, ox, oy, 'casco', tono, [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], { dif: 0.2, filo: 0.8 });
   };
-  tira(40, t + 6, 0, HP, 1.8, -2);
-  tira(0, t + 6, 40, HP, 1.8, -0.6);
-  cara(g, ox, oy, 'ceniza', -0.4, caja(-PAD, t + 6, 2.2, HP), { dif: 0, filo: 0.6 });
-  cara(g, ox, oy, 'ceniza', -2, caja(37.8, t + 6, T + PAD, HP), { dif: 0, filo: 0.6 });
-  g.save();
-  g.beginPath(); g.rect(ox - PAD, oy + t, T + PAD * 2, 6); g.clip();
-  plano(g, ox, oy, papel('mostaza', 0.2), -PAD, t, T + PAD, t + 6);
-  g.fillStyle = papel('hierro', -1.5);
-  for (let x = -20; x < T + 10; x += 10) { g.beginPath(); g.moveTo(ox + x, oy + t + 6); g.lineTo(ox + x + 5, oy + t + 6); g.lineTo(ox + x + 11, oy + t); g.lineTo(ox + x + 6, oy + t); g.closePath(); g.fill(); }
-  g.restore();
+  tira(40, t + 6, 0, HP, 1.8, -1.6);
+  tira(0, t + 6, 40, HP, 1.8, -0.2);
+  cara(g, ox, oy, 'casco', 0, caja(-PAD, t + 6, 2.2, HP), { dif: 0, filo: 0.6 });
+  cara(g, ox, oy, 'casco', -1.6, caja(37.8, t + 6, T + PAD, HP), { dif: 0, filo: 0.6 });
+  cara(g, ox, oy, 'casco', 1.2, caja(-PAD, t, T + PAD, t + 3), { dif: 0, filo: 0.5 });
+  cara(g, ox, oy, 'casco', -0.4, caja(-PAD, t + 3, T + PAD, t + 6), { dif: 0, filo: 0.5 });
   plano(g, ox, oy, 'rgba(0,0,0,.4)', -PAD, t + 6, T + PAD, t + 7.4);
-  for (const rx of [5, 20, 35]) remache(g, ox + rx, oy + HP - 5, 0.9);
+  for (const rx of [5, 20, 35]) remache(g, ox + rx, oy + t + 3, 0.9);
 }
 
 // Escalón del piso de un puesto.
@@ -215,22 +208,17 @@ function zocalo(g, ox, oy, extra) {
   }
 }
 
-// Canto de la placa, por debajo de la cubierta: el borde, la franja de peligro y las
-// costillas del casco con un caño que corre por debajo.
+// Canto de la placa, por debajo de la cubierta: el borde remachado y las costillas del
+// casco, con un caño que corre por debajo.
 function canto(g, ox, oy) {
   cara(g, ox, oy, 'hierro', -0.5, FULL, { dif: 2.4, ang: 270, filo: 0 });
-  for (const x of [-PAD, 12, 25.5]) cara(g, ox, oy, 'hierro', 0.8, caja(x, 14, x + 3.2, HP), { dif: 1.6, ang: 270, filo: 0.5 });
+  for (const x of [-PAD, 12, 25.5]) cara(g, ox, oy, 'hierro', 0.8, caja(x, 12, x + 3.2, HP), { dif: 1.6, ang: 270, filo: 0.5 });
   plano(g, ox, oy, 'rgba(0,0,0,.4)', -PAD, 37.5, T + PAD, 39.5);
-  cara(g, ox, oy, 'cobre', 0.2, caja(-PAD, 32, T + PAD, 34.6), { dif: 0, filo: 0.4 });
-  cara(g, ox, oy, 'cobre', -1.6, caja(-PAD, 34.6, T + PAD, 37.5), { dif: 0, filo: 0 });
-  g.save();
-  g.beginPath(); g.rect(ox - PAD, oy + 4, T + PAD * 2, 8); g.clip();
-  plano(g, ox, oy, papel('mostaza', 0.3), -PAD, 4, T + PAD, 12);
-  g.fillStyle = papel('hierro', -1.5);
-  for (let x = -20; x < T + 10; x += 10) { g.beginPath(); g.moveTo(ox + x, oy + 12); g.lineTo(ox + x + 5, oy + 12); g.lineTo(ox + x + 13, oy + 4); g.lineTo(ox + x + 8, oy + 4); g.closePath(); g.fill(); }
-  g.restore();
-  cara(g, ox, oy, 'casco', 1.4, caja(-PAD, 0, T + PAD, 4), { dif: 0, filo: 0.6 });
-  plano(g, ox, oy, 'rgba(0,0,0,.45)', -PAD, 12, T + PAD, 14);
+  cara(g, ox, oy, 'cobre', -0.6, caja(-PAD, 32, T + PAD, 34.6), { dif: 0, filo: 0.4 });
+  cara(g, ox, oy, 'cobre', -2, caja(-PAD, 34.6, T + PAD, 37.5), { dif: 0, filo: 0 });
+  cara(g, ox, oy, 'casco', 0.2, caja(-PAD, 0, T + PAD, 10), { dif: 0.6, ang: 270, filo: 0.6 });
+  for (const rx of [4, 14, 26, 36]) remache(g, ox + rx, oy + 5, 0.9);
+  plano(g, ox, oy, 'rgba(0,0,0,.45)', -PAD, 10, T + PAD, 12);
 }
 
 function hoja(g, ox, oy) { plano(g, ox, oy, '#f4f0e8', -PAD, 0, T + PAD, HP); }

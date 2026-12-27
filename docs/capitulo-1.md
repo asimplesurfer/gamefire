@@ -76,24 +76,28 @@ edificio bajo, y el callejón va en chapa estriada (`p`).
 
 ## Cómo se ve
 
-La ciudad es una nave de placas hexagonales sostenidas por rotores, y La Poda pasa en un
-distrito pobre del Borde. Todo el mapa es de ese distrito, sin zonas limpias:
+La ciudad es una nave y La Poda pasa en un distrito pobre del Borde. Todo el mapa es de
+ese distrito, sin zonas limpias, y el fondo es liso y oscuro: no hay nada alrededor que
+compita con el tablero.
 
-- **Piso:** planchas de casco remachadas, con remiendos de otra chapa, pintura de peligro
-  gastada, números de sector, manchas y basura. Cada ocho filas cruza una zanja con un
-  caño de cobre a la vista.
-- **Edificios:** contenedores de chapa acanalada en cuatro colores (óxido, petróleo,
-  mostaza, ceniza), de alturas distintas, con ventanas con luz, toldos, pintadas,
-  bajantes con válvula y reloj de presión. En los techos: lonas, escotillas, extractores,
-  tanques de agua y chimeneas que largan vapor.
-- **Puestos de guardia:** chapa blindada azul acero con una franja clara pintada, lo único
-  del mapa que no es de los vecinos.
+La paleta es corta a propósito, para que lo primero que se vea sean las figuras:
+
+| Qué | Color |
+|---|---|
+| Lo que se pisa: avenida, callejón (más oscuro), pasarela (más clara) | un solo gris azulado |
+| Lo de los vecinos: contenedores y chatarra | una sola familia de óxido, en tres tonos |
+| Los puestos de guardia | acero azul con una franja clara |
+| El acueducto | cobre y latón |
+| Lo que importa al jugar | rojo en la palanca y las válvulas, verde en las salidas |
+
+- **Piso:** planchas de casco remachadas, con algún remiendo del mismo metal, rejillas y
+  manchas. Una línea clara gastada marca el borde de la calle contra los edificios.
+- **Edificios:** contenedores de chapa acanalada de alturas distintas, con alguna ventana
+  con luz, toldos, puertas y bajantes. En los techos: lonas, escotillas, extractores,
+  tanques y chimeneas que largan vapor.
 - **Maquinaria:** el acueducto es un caño maestro de cobre con bridas de latón y volantes
-  rojos sobre un zócalo de hierro con relojes; la pasarela de Lena es chapa perforada con
-  cordón amarillo y negro.
-- **Alrededor:** bruma arriba y fondo oscuro abajo, otras placas más bajas entre las
-  nubes, y los rotores de esta placa girando en sus brazos. Más allá de la salida sigue
-  un puente de servicio.
+  rojos sobre un zócalo de hierro con relojes de presión.
+- Más allá de la salida sigue un puente de servicio.
 
 Los colores de cada cosa están en `MAPA`, en `src/render/tiles.js`.
 

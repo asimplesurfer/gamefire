@@ -16,15 +16,15 @@ export const STRIDE = 9;
 const SHADE = { S: 0.72, W: 0.95, E: 0.6, N: 0.86 };
 const SIDES = [['S', 0, 1], ['W', -1, 0], ['E', 1, 0], ['N', 0, -1]];
 const LIGHT = (() => { const v = [-0.5, 0.75, -0.4], l = Math.hypot(...v); return v.map(n => n / l); })();
-export const lit = (nx, ny, nz) => 0.72 + 0.3 * (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
-export const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+const lit = (nx, ny, nz) => 0.72 + 0.3 * (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 const COBRE = rgb('#d98f58'), ORO = rgb('#e6bd7e'), NOCHE = rgb('#10151f'), HIERRO = rgb('#565e6a');
-const ROJO = rgb('#dc503c'), AGUA = rgb('#6fb9d8'), VERDE = rgb('#8fe0b4'), CENIZA = rgb('#8a8f96'), MOSTAZA = rgb('#d9b043');
-const CHAPA = { oxido: rgb('#b25a38'), petroleo: rgb('#35808a'), ceniza: rgb('#8a8f96'), mostaza: rgb('#d9b043'), casco: rgb('#5b6d74'), crema: rgb('#efe6d2'), magenta: rgb('#cf5289') };
-const RESTOS = ['oxido', 'petroleo', 'ceniza', 'mostaza', 'oxido', 'casco', 'crema', 'magenta'];
+const ROJO = rgb('#dc503c'), AGUA = rgb('#6fb9d8'), VERDE = rgb('#8fe0b4'), CENIZA = rgb('#8a8f96'), CASCO = rgb('#6c7f86');
+const CHAPA = { oxido: rgb('#9a5038'), teja: rgb('#7d5a4d'), arena: rgb('#a38a6a'), ceniza: rgb('#8a8f96'), hierro: rgb('#565e6a') };
+const RESTOS = ['oxido', 'teja', 'arena', 'teja', 'ceniza', 'hierro'];
 
-export class Buf {
+class Buf {
   constructor() { this.a = []; }
   // cuatro esquinas en orden (arriba-izq, arriba-der, abajo-der, abajo-izq) con su textura y su color
   quad(p, uv, c) {
@@ -40,19 +40,19 @@ export class Buf {
 /* ---------- piezas lisas ---------- */
 
 // Un pedacito de la hoja en blanco: así las piezas lisas también llevan el grano del papel.
-export function swatch(uvw, salt = 0) {
+function swatch(uvw, salt = 0) {
   const r = uvw.hoja, du = (r.u1 - r.u0) * 0.4, dv = (r.v1 - r.v0) * 0.3;
   const f = n => n - Math.floor(n);                           // parte fraccionaria, también de los negativos
   const u = r.u0 + (r.u1 - r.u0) * (0.08 + 0.4 * f(salt * 0.37)), v = r.v0 + (r.v1 - r.v0) * (0.08 + 0.5 * f(salt * 0.61));
   return [[u, v], [u + du, v], [u + du, v + dv], [u, v + dv]];
 }
 
-export function flat(buf, pts, normal, color, uvw, k = 1) {
+function flat(buf, pts, normal, color, uvw, k = 1) {
   const s = lit(...normal) * k;
   buf.quad(pts, swatch(uvw, pts[0][0] + pts[0][2] * 3 + pts[0][1] * 7), [color[0] * s, color[1] * s, color[2] * s, 1]);
 }
 
-export function box(buf, x0, y0, z0, x1, y1, z1, color, uvw, faces = 'TSWEN') {
+function box(buf, x0, y0, z0, x1, y1, z1, color, uvw, faces = 'TSWEN') {
   if (faces.includes('T')) flat(buf, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0], color, uvw);
   if (faces.includes('S')) flat(buf, [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], [0, 0, 1], color, uvw);
   if (faces.includes('W')) flat(buf, [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], [-1, 0, 0], color, uvw);
@@ -133,10 +133,10 @@ function wallPaper(ch, s, H, x, y, dx, dy, start) {
     if (H.post(x, y)) return bajo && h < 0.28 ? 'blindado_luz' : 'blindado';
     const color = H.color(x, y);
     if (!bajo) return `${color}_liso`;
-    if (h < 0.26) return `${color}_ventana`;
-    if (h < 0.4) return `${color}_tubo`;
-    if (h < 0.5) return `${color}_pinta`;
-    if (h < 0.6 && near) return `${color}_puerta`;
+    if (h < 0.2) return `${color}_ventana`;
+    if (h < 0.28) return `${color}_tubo`;
+    if (h < 0.34) return `${color}_pinta`;
+    if (h < 0.46 && near) return `${color}_puerta`;
     return `${color}_liso`;
   }
   if (ch === 'c') return 'chatarra';
@@ -195,7 +195,7 @@ function cell(tops, walls, s, H, x, y, uvw, props, closed) {
       if (dy < 0) { z0 = y + 1 - b; z1 = y + 1 - a; } else if (dy > 0) { z0 = y + a; z1 = y + b; } else if (dx < 0) { x0 = x + 1 - b; x1 = x + 1 - a; } else { x0 = x + a; x1 = x + b; }
       const U = v => u0 + (v - x) * (u1 - u0), V = v => v0 + (v - y) * (v1 - v0);
       tops.quad([[x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1]], [[U(x0), V(z0)], [U(x1), V(z0)], [U(x1), V(z1)], [U(x0), V(z1)]], white);
-      box(walls, x0, Math.max(level, 0), z0, x1, top, z1, CENIZA, uvw, closed ? 'SWEN' : 'SWE');
+      box(walls, x0, Math.max(level, 0), z0, x1, top, z1, CASCO, uvw, closed ? 'SWEN' : 'SWE');
     }
   }
 
@@ -239,7 +239,6 @@ function cell(tops, walls, s, H, x, y, uvw, props, closed) {
       const px = side < 0 ? x + 0.05 : x + 0.79, top = 1.2;
       box(walls, px - 0.04, 0, y + 0.38, px + 0.2, 0.12, y + 0.62, HIERRO, uvw);
       box(walls, px, 0.12, y + 0.42, px + 0.16, top, y + 0.58, CENIZA, uvw);
-      box(walls, px - 0.02, 0.5, y + 0.4, px + 0.18, 0.62, y + 0.6, MOSTAZA, uvw, 'SWEN');
       box(walls, px - 0.03, top, y + 0.39, px + 0.19, top + 0.05, y + 0.61, HIERRO, uvw);
       octahedron(walls, px + 0.08, top + 0.2, y + 0.5, 0.13, VERDE, uvw);
     }
@@ -252,17 +251,17 @@ function cell(tops, walls, s, H, x, y, uvw, props, closed) {
       if (ox >= 0 && ox < s.w && oy >= 0) continue;           // solo hacia afuera del mapa
       const x0 = dx < 0 ? x - largo : dx > 0 ? x + 1 : x, x1 = dx > 0 ? x + 1 + largo : dx < 0 ? x : x + 1;
       const z0 = dy < 0 ? y - largo : y, z1 = dy < 0 ? y : y + 1;
-      box(walls, x0, h - 0.2, z0, x1, h, z1, CENIZA, uvw, dy ? 'TWE' : 'TSN');
+      box(walls, x0, h - 0.2, z0, x1, h, z1, CASCO, uvw, dy ? 'TWE' : 'TSN');
       for (let i = 1; i < largo; i++) {                      // juntas de los paños
         const e = 0.008;
         if (dy) box(walls, x, h, y - i - 0.03, x + 1, h + e, y - i + 0.03, HIERRO, uvw, 'T');
         else { const jx = dx < 0 ? x - i : x + 1 + i; box(walls, jx - 0.03, h, y, jx + 0.03, h + e, y + 1, HIERRO, uvw, 'T'); }
       }
-      for (const lado of [-1, 1]) {                          // cordón amarillo donde no sigue el puente
+      for (const lado of [-1, 1]) {                          // cordón de hierro donde no sigue el puente
         const vx = dy ? x + lado : x, vy = dy ? y : y + lado;
         if (vx >= 0 && vx < s.w && vy >= 0 && vy < H.rows && mio(s.tiles[vy][vx])) continue;
-        if (dy) { const a = lado < 0 ? x : x + 0.9; box(walls, a, h, z0, a + 0.1, h + 0.1, z1, MOSTAZA, uvw, 'TWE'); }
-        else { const a = lado < 0 ? y : y + 0.9; box(walls, x0, h, a, x1, h + 0.1, a + 0.1, MOSTAZA, uvw, 'TSN'); }
+        if (dy) { const a = lado < 0 ? x : x + 0.9; box(walls, a, h, z0, a + 0.1, h + 0.1, z1, HIERRO, uvw, 'TWE'); }
+        else { const a = lado < 0 ? y : y + 0.9; box(walls, x0, h, a, x1, h + 0.1, a + 0.1, HIERRO, uvw, 'TSN'); }
       }
     }
   }
@@ -280,11 +279,11 @@ function cell(tops, walls, s, H, x, y, uvw, props, closed) {
   const cx = x + 0.5, cz = y + 0.5;
   if (prop === 'chimenea') {                                // chimenea de escape, con el aro de latón
     box(walls, cx - 0.2, h, cz - 0.2, cx + 0.2, h + 0.06, cz + 0.2, HIERRO, uvw);
-    prismY(walls, cx, cz, 0.14, h + 0.06, h + 0.78, CHAPA.oxido, uvw, NOCHE);
+    prismY(walls, cx, cz, 0.14, h + 0.06, h + 0.78, HIERRO, uvw, NOCHE);
     prismY(walls, cx, cz, 0.17, h + 0.36, h + 0.41, HIERRO, uvw, null);
     prismY(walls, cx, cz, 0.18, h + 0.7, h + 0.782, ORO, uvw, null);
   } else if (prop === 'tanque') {                           // tanque de agua sobre cuatro patas
-    const color = CHAPA[hash(x, y, 17) < 0.5 ? 'petroleo' : 'oxido'];
+    const color = CHAPA.teja;
     for (const [ax, az] of [[-0.24, -0.24], [0.18, -0.24], [-0.24, 0.18], [0.18, 0.18]]) box(walls, cx + ax, h, cz + az, cx + ax + 0.06, h + 0.16, cz + az + 0.06, HIERRO, uvw, 'SWEN');
     prismY(walls, cx, cz, 0.36, h + 0.16, h + 0.66, color, uvw);
     prismY(walls, cx, cz, 0.375, h + 0.36, h + 0.41, ORO, uvw, null);

@@ -56,13 +56,3 @@ export function project(m, x, y, z) {
     m[3] * x + m[7] * y + m[11] * z + m[15]
   ];
 }
-
-// Deja en m la matriz que escala por k, gira a radianes sobre el eje vertical y lleva a (x, y, z).
-export function spinY(m, x, y, z, a, k = 1) {
-  const c = Math.cos(a) * k, s = Math.sin(a) * k;
-  m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0;
-  m[4] = 0; m[5] = k; m[6] = 0; m[7] = 0;
-  m[8] = s; m[9] = 0; m[10] = c; m[11] = 0;
-  m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
-  return m;
-}

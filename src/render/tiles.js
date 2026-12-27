@@ -4,10 +4,15 @@
 // sobre lo más bajo.
 //
 // La ciudad es una nave y este capítulo pasa en un distrito pobre del Borde: cubierta de
-// casco remendada, contenedores apilados que hacen de casas, chatarra. Los colores son
-// los de la chapa vieja (óxido, petróleo, mostaza, ceniza) sobre acero oscuro. Los
-// puestos de guardia son de chapa blindada, y la maquinaria que mantiene todo andando,
-// caños, válvulas y bridas, es de cobre y latón.
+// casco remendada, contenedores apilados que hacen de casas, chatarra.
+//
+// La paleta es corta a propósito, para que lo primero que se vea sean las figuras:
+//   - todo lo que se pisa es del mismo gris azulado (más oscuro el callejón, más claro
+//     la pasarela);
+//   - todo lo construido por los vecinos es de la misma familia de óxido;
+//   - los puestos de guardia son de acero azul;
+//   - el color vivo queda para lo que importa al jugar: el cobre del acueducto, el rojo
+//     de la palanca y las válvulas, el verde de las salidas.
 //
 // renderMap pinta el estado entero en un lienzo. Sirve para dos cosas: tal cual, es el
 // plano que muestra el editor; con { relieve: true } es la textura de las caras de arriba
@@ -26,19 +31,20 @@ export const T = 40;
 // Papeles del mapa, del pliegue en sombra (-3) a la cara iluminada (2).
 const MAPA = {
   ...PAPELES,
-  // el Borde
+  // lo que se pisa
   casco: ['#2c373d', '#38454c', '#45545b', '#53646b', '#63757b', '#75878c'],
-  estriada: ['#30302f', '#3d3c3b', '#4b4a48', '#5b5957', '#6c6a67', '#7e7b78'],
-  oxido: ['#56251a', '#703222', '#8b422b', '#a65536', '#bf6c48', '#d48860'],
-  petroleo: ['#12363d', '#1a474f', '#245a62', '#317078', '#45878d', '#60a0a3'],
-  mostaza: ['#7a5a14', '#97731e', '#b48d2a', '#cea73c', '#e0be58', '#eed47c'],
-  ceniza: ['#474b52', '#585c64', '#6a6f77', '#7d828a', '#91969c', '#a6aaaf'],
-  magenta: ['#6f1c47', '#8f275b', '#b03670', '#cb4f88', '#de70a1', '#ec95ba'],
+  // lo de los vecinos: contenedores y chatarra
+  oxido: ['#4a241b', '#602f22', '#783c2b', '#8f4c36', '#a56147', '#b97a5f'],
+  teja: ['#3c2b26', '#4e3730', '#61453c', '#75554a', '#8a675a', '#9e7b6d'],
+  arena: ['#544232', '#6a5540', '#816950', '#977e62', '#ab9377', '#bea98f'],
+  // lo de la Guardia
   blindaje: ['#2a3443', '#384558', '#49586e', '#5c6d85', '#72849b', '#8b9cb1'],
-  // la maquinaria
+  // metal sin pintar
+  ceniza: ['#474b52', '#585c64', '#6a6f77', '#7d828a', '#91969c', '#a6aaaf'],
+  hierro: ['#181b20', '#22262d', '#2e333b', '#3b414b', '#49505b', '#58606c'],
+  // la maquinaria y las señales
   cobre: ['#5c2f17', '#7a401f', '#9b552a', '#bb6f3a', '#d48c55', '#e8aa78'],
   verdin: ['#2f6258', '#3d7a6d', '#4e9282', '#63a896', '#7cbcaa', '#98cebd'],
-  hierro: ['#181b20', '#22262d', '#2e333b', '#3b414b', '#49505b', '#58606c'],
   luz: ['#b9842f', '#d39c3b', '#e8b64f', '#f6cf6c', '#fde295', '#fff2c4'],
   rojo: ['#6e1f17', '#8d2a1f', '#ad382a', '#c94a38', '#de6450', '#ee8672'],
   agua: ['#1c5876', '#286f90', '#3888a9', '#50a1bf', '#72bbd2', '#98d3e3']
@@ -138,7 +144,7 @@ export function volante(g, ox, oy, cx, cy, r, nombre = 'oro') {
   plano(g, ox, oy, '#141829', octo(cx, cy, r * 0.28));
 }
 
-/* ---------- suelos del Borde ---------- */
+/* ---------- suelos ---------- */
 
 // Juntas de la cubierta: las planchas miden dos casillas y van trabadas, como ladrillos.
 function juntas(g, px, py, x, y, k = 1) {
@@ -149,39 +155,25 @@ function juntas(g, px, py, x, y, k = 1) {
   if (fuerte) { g.fillStyle = `rgba(255,255,255,${0.07 * k})`; g.fillRect(px + 1, py, 0.8, T); }
 }
 
-// Un remiendo soldado: chapa de otro color, torcida, con sus cuatro remaches.
-function parche(g, px, py, x, y, nombre) {
+// Un remiendo soldado: otra plancha del mismo metal, torcida, con sus cuatro remaches.
+function parche(g, px, py, x, y, t0) {
   const k = 0.55 + hash(x, y, 20) * 0.5, cx = 20 + (hash(x, y, 18) - 0.5) * 14 * (1.05 - k) * 2, cy = 20 + (hash(x, y, 19) - 0.5) * 14 * (1.05 - k) * 2;
   const a = hash(x, y, 21) * 6, b = hash(x, y, 22) * 6, c = hash(x, y, 23) * 6, d = hash(x, y, 24) * 6;
   const pts = [7 + a, 8 + b, 31 - c, 6 + d, 33 - a, 30 - d, 9 + c, 33 - b].map((v, i) => (i % 2 ? cy : cx) + (v - 20) * k);
   plano(g, px + 1, py + 1.4, 'rgba(6,10,14,.4)', pts);
-  cara(g, px, py, nombre, -0.5 + (hash(x, y, 25) - 0.5) * 0.8, pts, { dif: 0.5, filo: 0.9 });
+  cara(g, px, py, 'casco', t0 + (hash(x, y, 25) < 0.5 ? 0.8 : -0.9), pts, { dif: 0.5, filo: 0.9 });
   for (let i = 0; i < 8; i += 2) remache(g, px + pts[i] + (pts[i] < cx ? 2.2 : -2.2), py + pts[i + 1] + (pts[i + 1] < cy ? 2.2 : -2.2), 0.75);
 }
 
-// Pintura de peligro gastada: tiras amarillas en diagonal.
-function franja(g, px, py, x, y) {
-  const vertical = hash(x, y, 26) < 0.5, o = 6 + hash(x, y, 27) * 22;
-  g.save();
-  g.beginPath(); g.rect(px + (vertical ? o : 0), py + (vertical ? 0 : o), vertical ? 7 : T, vertical ? T : 7); g.clip();
-  g.globalAlpha = 0.5 + hash(x, y, 28) * 0.3;
-  for (let i = -1; i < 7; i++) {
-    const t = i * 8 + hash(x, y, 29) * 4;
-    plano(g, px, py, papel('mostaza', 0.6), vertical ? [o, t, o + 7, t + 4, o + 7, t + 8, o, t + 4] : [t, o, t + 4, o + 7, t + 8, o + 7, t + 4, o]);
-  }
-  g.restore();
-}
-
-// Papelitos, latas y recortes tirados.
+// Algún recorte tirado, del color del piso.
 function basura(g, px, py, x, y, n) {
-  const tinta = ['crema', 'magenta', 'mostaza', 'ceniza', 'oxido', 'petroleo', 'crema'];
   for (let i = 0; i < n; i++) {
-    const cx = 5 + hash(x, y, 30 + i) * 30, cy = 5 + hash(x, y, 34 + i) * 30, r = 1.6 + hash(x, y, 38 + i) * 2.2, a = hash(x, y, 42 + i) * 6.3;
+    const cx = 5 + hash(x, y, 30 + i) * 30, cy = 5 + hash(x, y, 34 + i) * 30, r = 1.6 + hash(x, y, 38 + i) * 2, a = hash(x, y, 42 + i) * 6.3;
     const pts = [];
     const lados = hash(x, y, 46 + i) < 0.5 ? 3 : 4;
     for (let k = 0; k < lados; k++) { const an = a + (k * 6.283) / lados; pts.push(cx + Math.cos(an) * r * (k % 2 ? 0.7 : 1.15), cy + Math.sin(an) * r); }
     plano(g, px + 0.7, py + 0.9, 'rgba(6,10,14,.4)', pts);
-    cara(g, px, py, tinta[Math.floor(hash(x, y, 50 + i) * tinta.length)], 0.6, pts, { dif: 0.6, filo: 0.8 });
+    cara(g, px, py, 'casco', 1.6, pts, { dif: 0.6, filo: 0.8 });
   }
 }
 
@@ -191,13 +183,10 @@ function mancha(g, px, py, x, y, color = 'rgba(8,10,12,.2)') {
   plano(g, px, py, color, pts);
 }
 
-// Rejilla: marco de hierro, lamas y, abajo, un caño de cobre que apenas se ve.
+// Rejilla: marco de hierro y lamas sobre el hueco.
 function rejilla(g, px, py, x0, y0, x1, y1) {
   plano(g, px, py, papel('hierro', -1.6), caja(x0, y0, x1, y1));
   plano(g, px, py, '#07090d', caja(x0 + 1.5, y0 + 1.5, x1 - 1.5, y1 - 1.5));
-  const my = (y0 + y1) / 2;
-  plano(g, px, py, papel('cobre', -1.2), caja(x0 + 1.5, my - 2.6, x1 - 1.5, my + 2.6));
-  plano(g, px, py, papel('cobre', 0.2), caja(x0 + 1.5, my - 2.6, x1 - 1.5, my - 1));
   for (let lx = x0 + 3; lx < x1 - 2.5; lx += 3.6) {
     plano(g, px, py, papel('hierro', 0.9), caja(lx, y0 + 1.5, lx + 1.1, y1 - 1.5));
     plano(g, px, py, papel('hierro', -0.8), caja(lx + 1.1, y0 + 1.5, lx + 2, y1 - 1.5));
@@ -206,33 +195,10 @@ function rejilla(g, px, py, x0, y0, x1, y1) {
   g.strokeRect(px + x0 + 0.3, py + y0 + 0.3, x1 - x0 - 0.6, y1 - y0 - 0.6);
 }
 
-// Zanja que cruza la calle de lado a lado con un caño de cobre a la vista; a tramos la
-// tapa una plancha.
-const CANALETA = 8;
-function canaleta(g, px, py, x, y) {
-  plano(g, px, py, papel('hierro', -1.8), caja(0, 14.5, T, 26.5));
-  plano(g, px, py, '#07090d', caja(0, 15.8, T, 25.2));
-  plano(g, px, py, papel('cobre', 1.3), caja(0, 17.4, T, 19.4));
-  plano(g, px, py, papel('cobre', 0), caja(0, 19.4, T, 21.6));
-  plano(g, px, py, papel('cobre', -1.6), caja(0, 21.6, T, 23.6));
-  if (x % 2 === 0) {                                         // brida
-    plano(g, px, py, papel('oro', 1.4), caja(17, 16.4, 23, 18.6));
-    plano(g, px, py, papel('oro', 0.2), caja(17, 18.6, 23, 22));
-    plano(g, px, py, papel('oro', -1.6), caja(17, 22, 23, 24.6));
-  }
-  plano(g, px, py, 'rgba(255,255,255,.12)', caja(0, 26.5, T, 27.2));
-  if (hash(x, y, 95) < 0.38) {                               // plancha que la tapa
-    const a = 3 + hash(x, y, 96) * 5, b = T - 3 - hash(x, y, 97) * 5;
-    plano(g, px + 0.8, py + 1.2, 'rgba(4,6,10,.45)', caja(a, 12.5, b, 28.5));
-    cara(g, px, py, hash(x, y, 98) < 0.3 ? 'oxido' : 'casco', 0.9, caja(a, 12.5, b, 28.5), { dif: 0.5, filo: 0.8 });
-    for (const [rx, ry] of [[a + 2.5, 15], [b - 2.5, 15], [a + 2.5, 26], [b - 2.5, 26]]) remache(g, px + rx, py + ry, 0.8);
-  }
-}
-
 // Número de sector pintado con plantilla, ya medio borrado.
 function sello(g, px, py, x, y) {
   g.save();
-  g.globalAlpha = 0.5;
+  g.globalAlpha = 0.34;
   g.strokeStyle = g.fillStyle = papel('crema', 0);
   g.lineWidth = 2;
   g.setLineDash([9, 3]);
@@ -244,60 +210,50 @@ function sello(g, px, py, x, y) {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(String(11 + Math.floor(hash(x, y, 91) * 78)), px + 20, py + 21);
   g.restore();
-  mancha(g, px, py, x + 3, y + 5, 'rgba(69,84,91,.55)');     // la pintura que ya saltó
 }
 
-// Línea de seguridad, gastada, a lo largo de lo que no se pisa.
+// Línea clara, gastada, a lo largo de lo que no se pisa: marca el borde de la calle.
 function linea(g, px, py, x, y, lado) {
-  const a = lado < 0 ? 5 : T - 8;
+  const a = lado < 0 ? 5 : T - 7.5;
   g.save();
-  g.globalAlpha = 0.62;
+  g.globalAlpha = 0.26;
   for (let i = 0; i < 4; i++) {
     if (hash(x, y, 110 + i) < 0.22) continue;               // tramos que ya se borraron
     const y0 = i * 10 + (i ? 0.8 : 0), y1 = i * 10 + 10 - (i < 3 ? 0.8 : 0);
-    plano(g, px, py, papel('mostaza', 0.3 + (hash(x, y, 114 + i) - 0.5) * 1.4), caja(a, y0, a + 3, y1));
+    plano(g, px, py, papel('crema', 0), caja(a, y0, a + 2.5, y1));
   }
   g.restore();
 }
 
-// Cubierta del Borde: planchas de casco con remaches, remiendos, pintura vieja y basura.
-function cubierta(g, px, py, x, y, s) {
-  const n = (hash(x, y, 1) - 0.5) * 0.7, k = hash(x, y, 2);
-  cara(g, px, py, 'casco', n - 0.2, caja(0, 0, T, T), { dif: 0.45, filo: 0 });
+// Lo que comparten la avenida y el callejón: manchas, remiendos, líneas y juntas.
+function desgaste(g, px, py, x, y, s, t0) {
+  const k = hash(x, y, 2);
   if (hash(x, y, 5) < 0.3) mancha(g, px, py, x, y);
-  if (hash(x, y, 6) < 0.2) mancha(g, px, py, x + 7, y + 3, 'rgba(150,72,38,.2)');
-  if (hash(x, y, 7) < 0.1) mancha(g, px, py, x + 2, y + 9, 'rgba(110,170,172,.16)');       // charco
-  const zanja = y % CANALETA === 5;
-  if (zanja) canaleta(g, px, py, x, y);
-  else if (k < 0.07) parche(g, px, py, x, y, 'oxido');
-  else if (k < 0.11) parche(g, px, py, x, y, 'petroleo');
-  else if (k < 0.15) parche(g, px, py, x, y, 'ceniza');
-  else if (k < 0.2) franja(g, px, py, x, y);
-  else if (k < 0.235) sello(g, px, py, x, y);
-  else if (k < 0.27) rejilla(g, px, py, 9, 12, 31, 28);
+  if (hash(x, y, 6) < 0.16) mancha(g, px, py, x + 7, y + 3, 'rgba(120,62,36,.13)');
+  if (k < 0.09) parche(g, px, py, x, y, t0);
+  else if (k < 0.1 + 0.012) sello(g, px, py, x, y);
+  else if (k < 0.15) rejilla(g, px, py, 9, 12, 31, 28);
   const pisable = dx => { const c = tileAt(s, x + dx, y); return c === ' ' || walkable(s, x + dx, y); };
   if (!pisable(-1)) linea(g, px, py, x, y, -1);
   if (!pisable(1)) linea(g, px, py, x, y, 1);
+  if (hash(x, y, 4) < 0.1) basura(g, px, py, x, y, 1);
+}
+
+// Cubierta de la avenida: planchas de casco con remaches.
+function cubierta(g, px, py, x, y, s) {
+  const n = (hash(x, y, 1) - 0.5) * 0.6;
+  cara(g, px, py, 'casco', n - 0.1, caja(0, 0, T, T), { dif: 0.45, filo: 0 });
+  desgaste(g, px, py, x, y, s, n - 0.1);
   juntas(g, px, py, x, y);
   for (const [rx, ry] of [[3.5, 3.5], [36.5, 3.5], [3.5, 36.5], [36.5, 36.5]]) remache(g, px + rx, py + ry, 0.8);
-  const l = hash(x, y, 4);
-  if (l < 0.3) basura(g, px, py, x, y, l < 0.06 ? 4 : l < 0.16 ? 2 : 1);
 }
 
-// Tapa de registro: un disco de ocho lados con aro de latón.
-function registro(g, px, py) {
-  plano(g, px + 1, py + 1.4, 'rgba(4,6,10,.45)', octo(20, 20, 11.5));
-  plano(g, px, py, papel('oro', -1.4), octo(20, 20, 11));
-  volante(g, px, py, 20, 20, 9.4, 'hierro');
-  for (let i = 0; i < 8; i++) { const a = (i * 45) * Math.PI / 180; remache(g, px + 20 + Math.cos(a) * 10.2, py + 20 + Math.sin(a) * 10.2, 0.6); }
-}
-
-// Chapa estriada del callejón de servicio.
+// Chapa estriada del callejón de servicio: el mismo metal, más oscuro y con relieve.
 function estriada(g, px, py, x, y, s) {
-  const n = (hash(x, y, 3) - 0.5) * 0.7;
-  cara(g, px, py, 'estriada', 0.5 + n, caja(0, 0, T, T), { dif: 0.45, filo: 0 });
+  const n = (hash(x, y, 3) - 0.5) * 0.6;
+  cara(g, px, py, 'casco', n - 1.35, caja(0, 0, T, T), { dif: 0.45, filo: 0 });
   g.lineWidth = 1; g.lineCap = 'round';
-  for (const [col, off] of [['rgba(0,0,0,.3)', 0.7], ['rgba(255,255,255,.13)', 0]]) {
+  for (const [col, off] of [['rgba(0,0,0,.28)', 0.7], ['rgba(255,255,255,.1)', 0]]) {
     g.strokeStyle = col; g.beginPath();
     for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
       const cx = px + 4 + i * 8 + off, cy = py + 4 + j * 8 + off, d = (i + j) % 2 ? 1 : -1;
@@ -305,64 +261,33 @@ function estriada(g, px, py, x, y, s) {
     }
     g.stroke();
   }
-  const k = hash(x, y, 6);
-  if (y % CANALETA === 5) canaleta(g, px, py, x, y);
-  else if (k < 0.07) registro(g, px, py);
-  else if (k < 0.13) rejilla(g, px, py, 7, 11, 33, 29);
-  else if (k < 0.2) parche(g, px, py, x, y, hash(x, y, 9) < 0.5 ? 'oxido' : 'ceniza');
-  else if (k < 0.38) mancha(g, px, py, x, y, 'rgba(150,72,38,.26)');
-  else if (k < 0.5) mancha(g, px, py, x, y, 'rgba(4,6,8,.3)');
-  if (hash(x, y, 7) < 0.12) mancha(g, px, py, x + 2, y + 9, 'rgba(110,170,172,.16)');
-  const pisable = dx => { const c = tileAt(s, x + dx, y); return c === ' ' || walkable(s, x + dx, y); };
-  if (!pisable(-1)) linea(g, px, py, x, y, -1);
-  if (!pisable(1)) linea(g, px, py, x, y, 1);
+  desgaste(g, px, py, x, y, s, n - 1.35);
   juntas(g, px, py, x, y, 0.8);
-  if (hash(x, y, 4) < 0.26) basura(g, px, py, x, y, hash(x, y, 4) < 0.07 ? 3 : 1);
 }
 
 /* ---------- pasarela, salidas y puestos ---------- */
 
-// Franja de peligro: amarillo y negro en diagonal, ya gastada.
-function peligro(g, px, py, x0, y0, x1, y1, salt = 0) {
-  g.save();
-  g.beginPath(); g.rect(px + x0, py + y0, x1 - x0, y1 - y0); g.clip();
-  plano(g, px, py, papel('mostaza', 0.2), caja(x0, y0, x1, y1));
-  g.fillStyle = papel('hierro', -1.2);
-  const w = Math.max(x1 - x0, y1 - y0) + 12;
-  for (let d = -12; d < w; d += 8) {
-    g.beginPath();
-    g.moveTo(px + x0 + d, py + y1); g.lineTo(px + x0 + d + 4, py + y1); g.lineTo(px + x0 + d + 4 + (y1 - y0), py + y0); g.lineTo(px + x0 + d + (y1 - y0), py + y0);
-    g.closePath(); g.fill();
-  }
-  if (hash(px, py, 40 + salt) < 0.5) plano(g, px, py, 'rgba(120,56,28,.35)', caja(x0, y0, x0 + (x1 - x0) * 0.4, y1));
-  g.restore();
-}
-
-// Pasarela de servicio: chapa perforada en dos paños, con el cordón pintado hacia el vacío.
+// Pasarela de servicio: el mismo metal que la calle, más claro, perforado en dos paños
+// y con un cordón de hierro hacia el vacío.
 function pasarela(g, px, py, x, y, s) {
-  const n = (hash(x, y, 8) - 0.5) * 0.5;
+  const n = (hash(x, y, 8) - 0.5) * 0.4;
   plano(g, px, py, papel('hierro', -1.6), caja(0, 0, T, T));
-  cara(g, px, py, 'ceniza', 0.2 + n, caja(0.8, 0.8, T - 0.8, 19.4), { dif: 0.3, filo: 0.5 });
-  cara(g, px, py, 'ceniza', -0.25 + n, caja(0.8, 20.6, T - 0.8, T - 0.8), { dif: 0.3, filo: 0.5 });
+  cara(g, px, py, 'casco', 1.5 + n, caja(0.8, 0.8, T - 0.8, 19.4), { dif: 0.3, filo: 0.5 });
+  cara(g, px, py, 'casco', 1.1 + n, caja(0.8, 20.6, T - 0.8, T - 0.8), { dif: 0.3, filo: 0.5 });
   for (const [hy, off] of [[5, 0], [12, 3.5], [25, 0], [32, 3.5]]) {
     for (let hx = 6.5 + off; hx < T - 7; hx += 7) {
-      plano(g, px, py, 'rgba(8,10,14,.55)', caja(hx, hy, hx + 2.4, hy + 2.4));
+      plano(g, px, py, 'rgba(8,10,14,.5)', caja(hx, hy, hx + 2.4, hy + 2.4));
       plano(g, px, py, 'rgba(255,255,255,.14)', caja(hx, hy + 2.4, hx + 2.4, hy + 3));
     }
   }
-  if (hash(x, y, 15) < 0.34) mancha(g, px, py, x, y, 'rgba(140,64,30,.3)');
+  if (hash(x, y, 15) < 0.25) mancha(g, px, py, x, y, 'rgba(8,10,12,.16)');
   const mine = ch => ch === 'w' || ch === 'e' || ch === 'L' || ch === 't';
   for (const side of [-1, 1]) {
     if (mine(tileAt(s, x + side, y))) continue;
     const a = side < 0 ? 0 : T - 4.5;
-    peligro(g, px, py, a, 0, a + 4.5, T, x + y);
-    if (y % 3 === 1) {                                      // farolito
-      const lx = side < 0 ? 7 : T - 11;
-      plano(g, px, py, papel('hierro', -1.5), caja(lx - 1, 16, lx + 5, 24));
-      cara(g, px, py, 'luz', 1, caja(lx, 17, lx + 4, 23), { dif: 0.6, filo: 0.4 });
-    }
+    cara(g, px, py, 'hierro', 1.6, caja(a, 0, a + 2.2, T), { filo: 0, dif: 0 });
+    cara(g, px, py, 'hierro', -0.6, caja(a + 2.2, 0, a + 4.5, T), { filo: 0, dif: 0 });
   }
-  if (hash(x, y, 4) < 0.14) basura(g, px, py, x, y, 1);
 }
 
 // Flecha de papel plegada por el medio, apuntando a la salida.
@@ -383,10 +308,10 @@ function cartel(g, px, py, x, y, x0 = 0, y0 = 0, x1 = T, y1 = T) {
   flecha(g, px, py, 'crema', 21, 1.2);
 }
 
-// Salida: el cartel, y la franja de peligro en el umbral.
+// Salida: el cartel pintado, con una línea clara en el umbral.
 function salida(g, px, py, x, y, s, relieve) {
   cartel(g, px, py, x, y);
-  if (tileAt(s, x, y + 1) !== 'E' && tileAt(s, x, y + 1) !== ' ') peligro(g, px, py, 0, T - 4.5, T, T, x);
+  if (tileAt(s, x, y + 1) !== 'E' && tileAt(s, x, y + 1) !== ' ') plano(g, px, py, papel('crema', -0.4), caja(0, T - 3, T, T));   // el umbral
   for (const side of relieve ? [] : [-1, 1]) {              // postes en los extremos del portal
     if (tileAt(s, x + side, y) === 'E') continue;
     const a = side < 0 ? 0 : T - 6;
@@ -440,8 +365,8 @@ function tapa(g, px, py, x, y, H, bottom = T, nombre = 'ceniza', B = 5, t0 = 0) 
   return [l, t, r, b];
 }
 
-// Techo de contenedor: chapa acanalada del color del contenedor, y encima lo que haya.
-// Devuelve 'chimenea' o 'tanque' cuando lo que hay tiene volumen propio.
+// Techo de contenedor: chapa acanalada del color del contenedor y, cada tanto, algo
+// encima. Devuelve 'chimenea' o 'tanque' cuando lo que hay tiene volumen propio.
 function techoBorde(g, px, py, x, y, H, relieve, bottom = T) {
   const color = H.color(x, y);
   const [l, t, r, b] = tapa(g, px, py, x, y, H, bottom, color, 4, -0.5);
@@ -451,52 +376,46 @@ function techoBorde(g, px, py, x, y, H, relieve, bottom = T) {
     plano(g, px, py, 'rgba(0,0,0,.16)', caja(0, ly, T, ly + 1));
     plano(g, px, py, 'rgba(255,255,255,.07)', caja(0, ly + 1, T, ly + 1.8));
   }
-  if (hash(x, y, 15) < 0.4) mancha(g, px, py, x, y, 'rgba(120,52,26,.34)');
-  if (hash(x, y, 16) < 0.3) mancha(g, px, py, x + 5, y + 9, 'rgba(6,8,10,.26)');
+  if (hash(x, y, 16) < 0.35) mancha(g, px, py, x + 5, y + 9, 'rgba(6,8,10,.24)');
   g.restore();
   if (bottom < T || b - t < 26 || r - l < 26) return null;
   const h = hash(x, y, 10);
-  if (h < 0.1) {                                            // chimenea de escape
+  if (h < 0.08) {                                           // chimenea de escape
     plano(g, px + SX * 0.8, py + SY * 0.8, SOMBRA, octo(20, 20, 7.5));
     if (relieve) { plano(g, px, py, papel('hierro', -2), octo(20, 20, 6)); return 'chimenea'; }
-    volante(g, px, py, 20, 20, 7, 'oxido');
+    volante(g, px, py, 20, 20, 7, 'hierro');
     plano(g, px, py, '#07090d', octo(20, 20, 3.6));
     return 'chimenea';
   }
-  if (h < 0.17) {                                           // tanque de agua
+  if (h < 0.13) {                                           // tanque de agua
     plano(g, px + SX * 0.9, py + SY * 0.9, SOMBRA, octo(20, 20, 13.5));
     if (relieve) { plano(g, px, py, papel('hierro', -2), octo(20, 20, 11)); return 'tanque'; }
-    volante(g, px, py, 20, 20, 12.5, hash(x, y, 17) < 0.5 ? 'petroleo' : 'oxido');
+    volante(g, px, py, 20, 20, 12.5, 'teja');
     return 'tanque';
   }
-  if (h < 0.27) {                                           // escotilla con su volante
-    plano(g, px + 1.4, py + 2, SOMBRA, caja(9, 9, 31, 31));
-    cara(g, px, py, 'hierro', 1.4, caja(9, 9, 31, 31), { dif: 0.5 });
-    for (const [rx, ry] of [[11.5, 11.5], [28.5, 11.5], [11.5, 28.5], [28.5, 28.5]]) remache(g, px + rx, py + ry, 0.8);
-    volante(g, px, py, 20, 20, 5.5);
-  } else if (h < 0.42) {                                    // lona atada: un papel de otro color, plegado
-    const lona = ['crema', 'mostaza', 'crema', 'petroleo', 'ceniza', 'magenta'][Math.floor(hash(x, y, 33) * 6)];
+  if (h < 0.21) {                                           // escotilla
+    plano(g, px + 1.4, py + 2, SOMBRA, caja(10, 10, 30, 30));
+    cara(g, px, py, 'hierro', 1.4, caja(10, 10, 30, 30), { dif: 0.5 });
+    for (const [rx, ry] of [[12.5, 12.5], [27.5, 12.5], [12.5, 27.5], [27.5, 27.5]]) remache(g, px + rx, py + ry, 0.8);
+    volante(g, px, py, 20, 20, 4.8, 'ceniza');
+  } else if (h < 0.29) {                                    // lona atada, del color del papel crudo
     const a = hash(x, y, 19) * 5, c = hash(x, y, 20) * 5;
     plano(g, px + 1.5, py + 2, SOMBRA, [7 + a, 8, 33, 10 + c, 31 - a, 32, 8, 30 - c]);
-    cara(g, px, py, lona, 0.5, [7 + a, 8, 33, 10 + c, 8, 30 - c], { dif: 0.5 });
-    cara(g, px, py, lona, -0.7, [33, 10 + c, 31 - a, 32, 8, 30 - c], { dif: 0.5 });
-    for (const [rx, ry] of [[7 + a, 8], [33, 10 + c], [31 - a, 32], [8, 30 - c]]) plano(g, px, py, papel('hierro', -1), caja(rx - 1, ry - 1, rx + 1, ry + 1));
-  } else if (h < 0.52) {                                    // caño de cobre que cruza la azotea
-    plano(g, px + 1, py + SY * 0.6, SOMBRA, caja(0, 15, T, 25));
-    cara(g, px, py, 'cobre', 1.4, caja(0, 15, T, 19), { filo: 0.6, dif: 0 });
-    cara(g, px, py, 'cobre', 0, caja(0, 19, T, 22), { filo: 0, dif: 0 });
-    cara(g, px, py, 'cobre', -1.6, caja(0, 22, T, 25), { filo: 0.6, dif: 0 });
-    cara(g, px, py, 'oro', 1.2, caja(16, 13.5, 23, 20), { dif: 0 });
-    cara(g, px, py, 'oro', -1, caja(16, 20, 23, 26.5), { dif: 0 });
-  } else if (h < 0.6) {                                     // extractor: caja con hélice
-    plano(g, px + SX * 0.6, py + SY * 0.6, SOMBRA, caja(9, 9, 31, 31));
-    cara(g, px, py, 'ceniza', 0.9, caja(9, 9, 31, 31), { dif: 0.5 });
-    plano(g, px, py, '#0a0d12', octo(20, 20, 8.5));
+    cara(g, px, py, 'arena', 1.6, [7 + a, 8, 33, 10 + c, 8, 30 - c], { dif: 0.5 });
+    cara(g, px, py, 'arena', 0.5, [33, 10 + c, 31 - a, 32, 8, 30 - c], { dif: 0.5 });
+  } else if (h < 0.36) {                                    // extractor: caja con hélice
+    plano(g, px + SX * 0.6, py + SY * 0.6, SOMBRA, caja(10, 10, 30, 30));
+    cara(g, px, py, 'hierro', 1.8, caja(10, 10, 30, 30), { dif: 0.5 });
+    plano(g, px, py, '#0a0d12', octo(20, 20, 7.6));
     for (let i = 0; i < 4; i++) {
       const an = i * 1.5708 + hash(x, y, 31) * 1.5;
-      cara(g, px, py, 'ceniza', i % 2 ? 1.6 : 0.4, [20, 20, 20 + Math.cos(an) * 7.5, 20 + Math.sin(an) * 7.5, 20 + Math.cos(an + 0.8) * 7.5, 20 + Math.sin(an + 0.8) * 7.5], { filo: 0.6 });
+      cara(g, px, py, 'ceniza', i % 2 ? 0.8 : -0.4, [20, 20, 20 + Math.cos(an) * 6.8, 20 + Math.sin(an) * 6.8, 20 + Math.cos(an + 0.8) * 6.8, 20 + Math.sin(an + 0.8) * 6.8], { filo: 0.6 });
     }
-  } else if (h < 0.68) parche(g, px, py, x, y, 'oxido');
+  } else if (h < 0.46) {                                    // remiendo de la misma chapa
+    const pts = [9 + hash(x, y, 21) * 5, 9, 31, 8 + hash(x, y, 22) * 5, 30 - hash(x, y, 23) * 4, 31, 10, 29];
+    plano(g, px + 1, py + 1.4, 'rgba(6,10,14,.36)', pts);
+    cara(g, px, py, color, -1.5, pts, { dif: 0.5, filo: 0.8 });
+  }
   return null;
 }
 
@@ -541,15 +460,10 @@ function fachada(g, px, py, x, y, H) {
   cara(g, px, py, color, -0.9, caja(0, top, T, T), { dif: 0.6, ang: 270 });
   for (let lx = 2; lx < T; lx += 5) plano(g, px, py, 'rgba(0,0,0,.18)', caja(lx, top, lx + 1.2, T));
   const h = hash(x, y, 12);
-  if (h < 0.4) {                                            // ventana con luz
+  if (h < 0.22) {                                           // ventana con luz
     plano(g, px, py, papel('hierro', -2), caja(12, 18, 28, 35));
-    cara(g, px, py, 'luz', 1.3, [14, 20, 26, 20, 14, 33], { filo: 0.6 });
-    cara(g, px, py, 'luz', 0.1, [26, 20, 26, 33, 14, 33], { filo: 0.6 });
-  } else if (h < 0.62) {                                    // bajante de cobre
-    cara(g, px, py, 'cobre', 1.2, caja(16, top, 19.5, T), { filo: 0, dif: 0 });
-    cara(g, px, py, 'cobre', -0.9, caja(19.5, top, 23, T), { filo: 0, dif: 0 });
-    cara(g, px, py, 'oro', 1, caja(14.5, 24, 19.5, 28), { dif: 0 });
-    cara(g, px, py, 'oro', -1.2, caja(19.5, 24, 24.5, 28), { dif: 0 });
+    cara(g, px, py, 'luz', 0.4, [14, 20, 26, 20, 14, 33], { filo: 0.6 });
+    cara(g, px, py, 'luz', -0.8, [26, 20, 26, 33, 14, 33], { filo: 0.6 });
   }
   plano(g, px, py, 'rgba(10,12,24,.3)', caja(0, top, T, top + 2.6));   // sombra del alero
   plano(g, px, py, 'rgba(10,12,24,.22)', caja(0, T - 3, T, T));
@@ -604,13 +518,13 @@ function puerta(g, px, py, x, y, s, open) {
 // Montón de chatarra: recortes de todos los papeles, encimados.
 function chatarra(g, px, py, x, y, H) {
   tapa(g, px, py, x, y, H, T, 'hierro', 6, 0.6);
-  const tinta = ['oxido', 'petroleo', 'ceniza', 'mostaza', 'oxido', 'casco', 'crema', 'magenta'];
+  const tinta = ['oxido', 'teja', 'arena', 'teja', 'ceniza', 'hierro'];
   for (let i = 0; i < 11; i++) {
     const cx = 6 + hash(x, y, 60 + i) * 28, cy = 6 + hash(x, y, 72 + i) * 28, r = 3.5 + hash(x, y, 84 + i) * 5, a = hash(x, y, 96 + i) * 6.3;
     const lados = 3 + Math.floor(hash(x, y, 108 + i) * 2), pts = [];
     for (let k = 0; k < lados; k++) { const an = a + (k * 6.283) / lados; pts.push(cx + Math.cos(an) * r * (k % 2 ? 0.75 : 1.2), cy + Math.sin(an) * r); }
     plano(g, px + 1.2, py + 1.6, 'rgba(4,6,10,.45)', pts);
-    cara(g, px, py, tinta[Math.floor(hash(x, y, 120 + i) * (i < 8 ? 6 : 8))], (hash(x, y, 132 + i) - 0.5) * 2, pts, { dif: 0.7, filo: 0.9 });
+    cara(g, px, py, tinta[Math.floor(hash(x, y, 120 + i) * tinta.length)], (hash(x, y, 132 + i) - 0.5) * 2, pts, { dif: 0.7, filo: 0.9 });
   }
 }
 
@@ -629,10 +543,6 @@ function acueducto(g, px, py, x, y, ch, s, H, relieve) {
   // el caño: un prisma de cuatro caras a lo largo
   const tiras = [[8, 13.5, 1.7], [13.5, 20, 0.7], [20, 26, -0.5], [26, 31, -1.7]];
   for (const [a, b, t] of tiras) cara(g, px, py, 'cobre', t, caja(a, 0, b, T), { filo: 0.35, dif: 0.25, ang: 270 });
-  if (hash(x, y, 6) < 0.5) {                                 // verdín: un triangulito de papel verde
-    const vy = 12 + hash(x, y, 7) * 14, vx = hash(x, y, 8) < 0.5 ? 13.5 : 20;
-    cara(g, px, py, 'verdin', vx < 15 ? 0.6 : -0.4, [vx, vy, vx + 5.5, vy + 3, vx, vy + 10], { filo: 0.5 });
-  }
   const up = tileAt(s, x, y - 1), down = tileAt(s, x, y + 1);
   const pipe = c => c === 'a' || c === 'o';
   // brida de latón entre tramo y tramo
@@ -673,15 +583,15 @@ export function stairDir(s, x, y, H) {
   return best;
 }
 
-// Escalones de chapa con el canto pintado de amarillo.
+// Escalones de chapa, con el canto más claro.
 function escalera(g, px, py, x, y, s, H) {
   const [dx, dy] = stairDir(s, x, y, H);
   for (let i = 0; i < 4; i++) {
     // i = 0 es el escalón más bajo, el más alejado de la casilla alta
     const a = dx > 0 || dy > 0 ? i * 10 : 30 - i * 10;
-    cara(g, px, py, 'ceniza', -0.4 + i * 0.5, dx ? caja(a, 0, a + 10, T) : caja(0, a, T, a + 10), { filo: 0.8, dif: 0.25 });
-    const e = dx > 0 || dy > 0 ? a : a + 8;                  // el canto que mira hacia abajo
-    plano(g, px, py, papel('mostaza', 0.4), dx ? caja(e, 0, e + 2, T) : caja(0, e, T, e + 2));
+    cara(g, px, py, 'casco', 0.2 + i * 0.4, dx ? caja(a, 0, a + 10, T) : caja(0, a, T, a + 10), { filo: 0.8, dif: 0.25 });
+    const e = dx > 0 || dy > 0 ? a : a + 8.5;                // el canto que mira hacia abajo
+    plano(g, px, py, papel('casco', 2), dx ? caja(e, 0, e + 1.5, T) : caja(0, e, T, e + 1.5));
   }
 }
 

@@ -9,7 +9,6 @@
 import { T, renderMap, stairDir } from './tiles.js';
 import { renderWalls } from './muros.js';
 import { buildTerrain, buildPiece, STRIDE } from './terreno.js';
-import { buildBackdrop, buildOutriggers, buildRotor } from './escenario.js';
 import { heightMap, BASE, hash } from './relieve.js';
 import * as M from './mat4.js';
 import { heightOf } from '../data/terrain.js';
@@ -19,8 +18,8 @@ const FOV = (30 * Math.PI) / 180;
 const PITCH = (48 * Math.PI) / 180;      // cuánto mira hacia abajo la cámara
 const SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITCH);
 const TARGET_Y = 0.3;
-// Hacia abajo no hay suelo: bruma clara a lo lejos y, bien debajo de la nave, el fondo oscuro.
-const SKY_TOP = [0.66, 0.79, 0.8], SKY_BOTTOM = [0.09, 0.2, 0.28], FOG = [0.3, 0.47, 0.53];
+// El fondo es liso y apagado, para que no compita con el tablero.
+const SKY_TOP = [0.2, 0.235, 0.285], SKY_BOTTOM = [0.105, 0.125, 0.165], FOG = [0.16, 0.19, 0.235];
 const TEAM = { player: [0.31, 0.5, 0.9], ally: [0.33, 0.7, 0.48], enemy: [0.86, 0.33, 0.26] };
 const TEAM_CSS = { player: '#4f80e6', ally: '#55b37b', enemy: '#db5443' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -149,15 +148,7 @@ export class Renderer {
     this.over = new Batch(gl);        // lo que va apoyado sobre las casillas
     this.figs = new Batch(gl);        // las figuras
     this.back = new Batch(gl);        // el cielo
-    this.buildClouds();
     this.identity = M.identity();
-    this.spin = M.identity();
-    this.backdrop = buildBackdrop(this.uvw);
-    this.bufScene = gl.createBuffer(); this.nScene = 0;
-    this.rotors = [];
-    const rotor = new Float32Array(buildRotor(this.uvw));
-    this.bufRotor = gl.createBuffer(); this.nRotor = rotor.length / STRIDE;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufRotor); gl.bufferData(gl.ARRAY_BUFFER, rotor, gl.STATIC_DRAW);
   }
 
   texture(canvas, tex = null) {
@@ -172,29 +163,6 @@ export class Renderer {
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
     if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return t;
-  }
-
-  // Nubes de papel, muy por debajo de la placa.
-  buildClouds() {
-    const gl = this.gl, b = new Batch(gl), uv = this.hoja;
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    for (let i = 0; i < 46; i++) {
-      const cx = -50 + rnd() * 140, cz = -45 + rnd() * 150, cy = -7 - rnd() * 16, r = 2.2 + rnd() * 3.6, n = 7, pts = [];
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + rnd() * 0.5, rr = r * (0.55 + rnd() * 0.5);
-        pts.push([cx + Math.cos(a) * rr * 1.8, cy, cz + Math.sin(a) * rr]);
-      }
-      const c = [cx - r * 0.25, cy, cz - r * 0.15];
-      for (let k = 0; k < n; k++) {
-        const tone = [1, 0.93, 0.87, 0.96][k % 4];
-        b.tri(c, pts[k], pts[(k + 1) % n], uv, [0.95 * tone, 0.97 * tone, 0.96 * tone, 1]);
-      }
-    }
-    this.bufClouds = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufClouds);
-    gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n), gl.STATIC_DRAW);
-    this.nClouds = b.count;
   }
 
   bind(buf) {
@@ -237,12 +205,6 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufTops); gl.bufferData(gl.ARRAY_BUFFER, t.tops, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufWalls); gl.bufferData(gl.ARRAY_BUFFER, t.walls, gl.STATIC_DRAW);
     this.nTops = t.tops.length / STRIDE; this.nWalls = t.walls.length / STRIDE;
-    // alrededor: las placas vecinas y los rotores que sostienen a esta
-    const o = buildOutriggers(s, rows, this.uvw), scene = new Float32Array(this.backdrop.verts.length + o.verts.length);
-    scene.set(this.backdrop.verts); scene.set(o.verts, this.backdrop.verts.length);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufScene); gl.bufferData(gl.ARRAY_BUFFER, scene, gl.STATIC_DRAW);
-    this.nScene = scene.length / STRIDE;
-    this.rotors = [...this.backdrop.rotores, ...o.rotores];
   }
 
   // altura a la que se para una figura en una casilla
@@ -618,7 +580,7 @@ export class Renderer {
     gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
     gl.activeTexture(gl.TEXTURE0);
 
-    this.drawSky(now);
+    this.drawSky();
 
     // el tablero
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
@@ -653,7 +615,7 @@ export class Renderer {
     this.ambient(now);
   }
 
-  drawSky(now) {
+  drawSky() {
     const gl = this.gl, b = this.back, uv = [this.hoja[0], this.hoja[1], this.hoja[0], this.hoja[1]];
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.uniformMatrix4fv(this.u.uVP, false, this.identity);
@@ -663,30 +625,6 @@ export class Renderer {
     b.v([-1, 1, 0], uv[0], uv[1], top); b.v([1, 1, 0], uv[0], uv[1], top); b.v([1, -1, 0], uv[0], uv[1], bot);
     b.v([-1, 1, 0], uv[0], uv[1], top); b.v([1, -1, 0], uv[0], uv[1], bot); b.v([-1, -1, 0], uv[0], uv[1], bot);
     b.upload(); gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(b.buf); gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    // nubes: derivan hacia el este y vuelven a entrar por el oeste
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
-    gl.uniformMatrix4fv(this.u.uVP, false, this.vp);
-    gl.uniform3f(this.u.uFog, this.dist, 1 / 34, 0.82);
-    this.bind(this.bufClouds);
-    const period = 140, drift = this.reduced ? 0 : (now * 0.0005) % period, m = M.identity();
-    for (const off of [drift, drift - period]) {
-      m[12] = off;
-      gl.uniformMatrix4fv(this.u.uModel, false, m);
-      gl.drawArrays(gl.TRIANGLES, 0, this.nClouds);
-    }
-    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
-
-    // las otras placas de la nave y las hélices, que no paran
-    gl.uniform3f(this.u.uFog, this.dist + 3, 1 / 26, 0.86);
-    this.bind(this.bufScene); gl.drawArrays(gl.TRIANGLES, 0, this.nScene);
-    this.bind(this.bufRotor);
-    const t = this.reduced ? 0 : now * 0.001;
-    for (const r of this.rotors) {
-      gl.uniformMatrix4fv(this.u.uModel, false, M.spinY(this.spin, r.x, r.y, r.z, r.f + t * r.v, r.r));
-      gl.drawArrays(gl.TRIANGLES, 0, this.nRotor);
-    }
-    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
   }
 
   drawPieces(now) {

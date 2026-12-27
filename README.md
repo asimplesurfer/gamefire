@@ -25,8 +25,8 @@ El tablero es de papel plegado y se ve en diagonal desde arriba: las alturas cue
 pasarela solo se sube por escalera). Necesita un navegador con WebGL.
 
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
-remendada, contenedores apilados que hacen de casas, chatarra, caños de cobre a la vista y
-los rotores que sostienen la placa girando a los costados.
+remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del
+acueducto. El mapa usa pocos colores y el fondo es liso, para que se lean las figuras.
 
 **Editor de mapas**, en la pantalla de título, deja cambiar el mapa del capítulo 1:
 casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
@@ -40,7 +40,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
 | `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado: Lena y el resto del elenco (provisional) |
-| `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, lo que rodea a la placa (otras placas, rotores), la cámara y las animaciones (WebGL) |
+| `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
 | `assets/` | La figura de Lena en origami y sus originales en pixel art |
 | `tools/arte/` | Exporta las figuras a imagen |

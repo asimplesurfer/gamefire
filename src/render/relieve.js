@@ -9,7 +9,7 @@ import { heightOf, WALKABLE } from '../data/terrain.js';
 export const BASE = 1.3;        // espesor de la placa por debajo de la calle
 const PUESTO_H = 1.25;
 const PUESTO = new Set(['g', 's', 'D', 'd']);
-export const COLORES = ['oxido', 'petroleo', 'ceniza', 'oxido', 'mostaza', 'petroleo'];
+export const COLORES = ['oxido', 'teja', 'oxido', 'arena', 'teja', 'oxido'];   // una sola familia, tres tonos
 const ALTOS = [1.1, 1.3, 1.5, 1.7];
 
 // número pseudoaleatorio estable por casilla

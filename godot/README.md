@@ -71,6 +71,29 @@ Necesita `pip install pillow numpy`. Para sumar el retrato de otro personaje: gu
 lámina como `assets/<look>-origami.webp`, correr la herramienta con ese nombre y, para la
 web, anotarlo en `src/art/retratos.js`.
 
+## Publicar la versión para navegador
+
+El juego se juega online en <https://asimplesurfer.github.io/gamefire/>. Lo que se publica
+es `docs/jugar/`, que sale de exportar este proyecto con el preajuste **Web** de
+`export_presets.cfg` (sin hilos, así que no pide cabeceras especiales al servidor):
+
+```bash
+npm run godot:web                      # usa el ejecutable `godot` del PATH
+tools/godot/web.sh /ruta/a/Godot       # o el que se le pase
+```
+
+Hacen falta las plantillas de exportación Web de la misma versión de Godot (en el editor:
+*Editor → Administrar plantillas de exportación*). También se puede exportar a mano desde
+*Proyecto → Exportar*, con el preajuste Web, a `docs/jugar/index.html`. Después se suben los
+archivos de `docs/jugar/` y GitHub Pages los publica solo en un minuto o dos.
+
+- `docs/index.html` solo redirige a `docs/jugar/`.
+- El preajuste incluye los `.json` de `data/` y `art/` (no son recursos importados) y deja
+  afuera `tests/`.
+- `art/fuentes/DejaVuSans.ttf` es la letra de respaldo de la interfaz: en el navegador no
+  hay letras del sistema, y la de Godot no trae flechas ni marcas de verificación.
+- La partida guardada queda en el navegador (IndexedDB).
+
 ## Pruebas
 
 Se corren con el ejecutable de Godot, sin abrir el editor (`godot` es el binario que se

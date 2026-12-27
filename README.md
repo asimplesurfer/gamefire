@@ -5,6 +5,16 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
+## Jugar online
+
+<https://asimplesurfer.github.io/gamefire/>
+
+Es la versión de Godot exportada para navegador. La publica GitHub Pages desde la carpeta
+`docs/` de esta rama (en el repositorio: Settings → Pages → *Deploy from a branch*, esta
+rama y la carpeta `/docs`). Después de cambiar el juego hay que volver a exportarlo con
+`npm run godot:web` y subir `docs/jugar/`; está explicado en
+[godot/README.md](godot/README.md#publicar-la-versión-para-navegador).
+
 ## Jugar en Godot
 
 Abrir `godot/project.godot` con Godot 4.4 o más nuevo y apretar F5. Es el mismo capítulo
@@ -60,10 +70,10 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `assets/` | La figura de Lena en origami, su lámina de retrato (`lena-origami.webp`) y sus originales en pixel art |
 | `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
 | `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
-| `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), y escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) |
+| `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) y exporta el juego para navegador (`web.sh`) |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
-| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1 |
+| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages |
 
 ## Tallar una pieza
 

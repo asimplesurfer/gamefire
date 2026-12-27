@@ -131,6 +131,13 @@ static func _caja(color: Color, borde: Color, radio: int = 6, margen: int = 10, 
 func _tema() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 15
+	# La letra de Godot no trae flechas ni marcas de verificación, y en el navegador no hay
+	# letras del sistema a las que recurrir: las pone DejaVu Sans, que viaja con el juego.
+	var respaldos: Array[Font] = [load("res://art/fuentes/DejaVuSans.ttf") as Font]
+	var letra := FontVariation.new()
+	letra.base_font = ThemeDB.fallback_font
+	letra.fallbacks = respaldos
+	t.default_font = letra
 	t.set_stylebox("panel", "PanelContainer", _caja(FONDO, Color(ORO, 0.45)))
 	t.set_color("font_color", "Label", TINTA)
 	for estado in ["normal", "hover", "pressed", "disabled", "focus"]:

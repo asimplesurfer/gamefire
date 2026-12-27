@@ -16,7 +16,10 @@ extends RefCounted
 #   - Las unidades se comparan con is_same(a, b): == entre diccionarios compara el contenido.
 #   - Los números del estado son int de verdad. Una partida leída de JSON trae float:
 #     pasarla por Data.ints() antes de usarla.
-#   - stable_sort() hace de Array.prototype.sort; DIR_X y DIR_Y acompañan a DIRS.
+#   - Los argumentos opcionales que en JS salen del estado (occ, max_cost, ax, ay, x, y,
+#     team) acá valen null si no se pasan, y entonces se calculan igual que en JS.
+#   - Hay tres cosas que no están en JS: stable_sort(), que hace de Array.prototype.sort;
+#     DIR_X y DIR_Y, que acompañan a DIRS; y el tercer argumento de distance_field().
 #
 # Hilos: todo son funciones sin estado propio, así que se pueden llamar desde un hilo de
 # trabajo mientras nadie más toque ese estado (tests/paridad.gd juega varias partidas a la
@@ -381,8 +384,9 @@ static func line_of_sight(s: Dictionary, x0: int, y0: int, x1: int, y1: int) -> 
 	var hh: int = s.h - s.fallen
 	var opaco: Dictionary = Data.OPAQUE
 	# En JS es Math.round(x0 + (dx * i) / n), que redondea la mitad hacia arriba. Acá va
-	# con enteros: floor((dx * i + m) / n) da siempre lo mismo (n es par y m su mitad), y
-	# sumar y restar n evita dividir un negativo, que en GDScript trunca hacia el cero.
+	# con enteros: floor((dx * i + m) / n) da siempre lo mismo (n es par y m su mitad). Se
+	# suma n veces n antes de dividir y se resta n después para no dividir un negativo, que
+	# en GDScript trunca hacia el cero.
 	var base := m + n * n
 	for i in range(1, n):
 		@warning_ignore("integer_division")

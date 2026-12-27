@@ -1,0 +1,101 @@
+{
+	"ancho": 17,
+	"alto": 32,
+	"casilla": 40,
+	"q": 2,
+	"props": [
+		[
+			3,
+			0,
+			"tanque"
+		],
+		[
+			3,
+			5,
+			"chimenea"
+		],
+		[
+			10,
+			6,
+			"chimenea"
+		],
+		[
+			11,
+			6,
+			"tanque"
+		],
+		[
+			10,
+			7,
+			"chimenea"
+		],
+		[
+			12,
+			26,
+			"chimenea"
+		],
+		[
+			2,
+			27,
+			"chimenea"
+		],
+		[
+			11,
+			28,
+			"chimenea"
+		],
+		[
+			0,
+			29,
+			"chimenea"
+		],
+		[
+			12,
+			29,
+			"tanque"
+		],
+		[
+			2,
+			31,
+			"chimenea"
+		]
+	],
+	"parches": [
+		{
+			"cuando": "puerta",
+			"x": 12,
+			"y": 2,
+			"rect": [
+				945,
+				91,
+				131,
+				225
+			],
+			"archivo": "cap1_puerta_12_2_0.webp"
+		},
+		{
+			"cuando": "puerta",
+			"x": 12,
+			"y": 12,
+			"rect": [
+				959,
+				880,
+				117,
+				239
+			],
+			"archivo": "cap1_puerta_12_12_1.webp"
+		},
+		{
+			"cuando": "puerta",
+			"x": 12,
+			"y": 20,
+			"rect": [
+				959,
+				1520,
+				117,
+				239
+			],
+			"archivo": "cap1_puerta_12_20_2.webp"
+		}
+	]
+}

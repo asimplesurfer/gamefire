@@ -3,9 +3,16 @@
 Juego táctico por turnos en cuadrícula, corto: 9 capítulos y 4 decisiones, en una ciudad
 flotante de celdas hexagonales que suelta a sus pobres para no caer.
 
-El **capítulo 1, La Poda,** ya se puede jugar.
+El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
-## Jugar
+## Jugar en Godot
+
+Abrir `godot/project.godot` con Godot 4.4 o más nuevo y apretar F5. Es el mismo capítulo
+(reglas, IA, tablero, animaciones), con una interfaz provisional hecha en Godot. Los
+detalles, las herramientas que le llevan los datos y el arte, y las pruebas están en
+[godot/README.md](godot/README.md).
+
+## Jugar en el navegador
 
 No hay nada que instalar ni compilar. Desde la carpeta del repositorio:
 
@@ -29,7 +36,8 @@ un busto sobre una peana torneada, como una pieza de ajedrez. Se mueve como una 
 verdad: al elegirla se levanta del tablero, va por el aire hasta la casilla que se señala
 (inclinándose si se la lleva rápido) y cae al confirmar. Queda mirando hacia donde dio el
 último paso o hacia quien atacó, y girando la cámara se la ve por todos lados. El resto del
-elenco sigue en figuras de papel hasta decidir si el estilo se queda.
+elenco sigue en figuras de papel hasta decidir si el estilo se queda. En la ficha y en los
+diálogos Lena aparece con su retrato de origami.
 
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
 remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del
@@ -46,11 +54,13 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
 | `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
-| `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), y las piezas 3D ya talladas (`tallas/`, por ahora solo Lena) |
+| `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D ya talladas (`tallas/`, por ahora solo Lena) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
-| `assets/` | La figura de Lena en origami y sus originales en pixel art |
-| `tools/arte/` | Exporta las figuras a imagen |
+| `assets/` | La figura de Lena en origami, su lámina de retrato (`lena-origami.webp`) y sus originales en pixel art |
+| `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
+| `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
+| `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), y escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
 | `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1 |

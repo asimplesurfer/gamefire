@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "sim": "node tools/simulate.mjs",
-    "serve": "python3 -m http.server 8080"
+    "serve": "python3 -m http.server 8080",
+    "godot:datos": "node tools/godot/datos.mjs",
+    "godot:arte": "node tools/godot/arte.mjs",
+    "godot:paridad": "node tools/godot/paridad.mjs"
   }
 }

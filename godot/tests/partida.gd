@@ -1,0 +1,121 @@
+extends SceneTree
+# Juega una partida entera por la interfaz, como lo haría una persona: elige cada figura,
+# la mueve, abre el menú y actúa. Sirve para comprobar que el flujo completo (movimiento,
+# menú, pronóstico, palanca, inundación, derrumbe, turnos de la IA y final) anda sin errores.
+#
+#   godot --headless --path godot --fixed-fps 60 --script res://tests/partida.gd -- [semilla]
+#
+# Con una carpeta como segundo argumento guarda capturas de los momentos clave (hace
+# falta una pantalla: xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x800 ...).
+
+const Game = preload("res://src/core/game.gd")
+const Data = preload("res://src/data/data.gd")
+
+var main: Node
+var dir := ""
+var vistos := {}
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var semilla := int(args[0]) if args.size() > 0 else 7919
+	if args.size() > 1:
+		dir = args[1]
+		DirAccess.make_dir_recursive_absolute(dir)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	# Mientras juega no dibuja; solo unos cuadros antes de cada captura. Necesita
+	# --fixed-fps 60, y hay que sacarlo si el juego llega a tener partículas de GPU.
+	RenderingServer.render_loop_enabled = false
+	_correr(semilla)
+
+
+func foto(nombre: String) -> void:
+	if dir == "" or vistos.has(nombre):
+		return
+	vistos[nombre] = true
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	root.get_texture().get_image().save_png(dir.path_join(nombre + ".png"))
+	print("captura: ", nombre)
+
+
+# A dónde lleva el jugador automático a una figura: Lena a la palanca y después a su
+# salida; el resto, a la puerta de la celda.
+func _destino(u: Dictionary) -> Array:
+	var s: Dictionary = main.s
+	var metas := []
+	if u.id == "lena" and not s.leverPulled:
+		for y in range(s.h - s.fallen):
+			for x in range(s.w):
+				if s.tiles[y][x] == "L":
+					for d in Game.DIRS:
+						metas.append([x + d[0], y + d[1]])
+	if metas.is_empty():
+		metas = Game.exit_tiles(s, "e" if u.id == "lena" else "E")
+	var campo: Dictionary = Game.distance_field(s, metas)
+	var mejor := [u.x, u.y]
+	var nota: int = campo.get(Game.key(u.x, u.y), 999)
+	for k in main.stops:
+		var d: int = campo.get(k, 999)
+		if d < nota:
+			nota = d
+			mejor = [Game.key_x(k), Game.key_y(k)]
+	return mejor
+
+
+func _correr(semilla: int) -> void:
+	for i in 10:
+		await process_frame
+	main.new_game(semilla)
+	main.tablero.speed = 6.0 if dir == "" else 2.0
+	main.hud.speed = main.tablero.speed
+	var cuadros := 0
+	var acciones := 0
+	while main.mode != "over" and cuadros < 400000:
+		cuadros += 1
+		var hud = main.hud
+		var s: Dictionary = main.s
+		if hud.talking():
+			hud.avanzar()
+		elif hud.asking():
+			hud.responder(true)
+		elif main.mode == "idle":
+			var pend: Array = Game.pending_units(s, "player")
+			if not pend.is_empty():
+				var u: Dictionary = pend[0]
+				main.select(u)
+				var d := _destino(u)
+				main.point_at(d[0], d[1])
+				main.click_tile(d[0], d[1])
+				acciones += 1
+		elif main.mode == "menu" and hud.menu_open():
+			var ids: Array = hud._menu_items.map(func(it): return it.id)
+			for id in ["lever", "escape", "attack", "open", "heal", "wait"]:
+				if ids.has(id):
+					if id != "wait":
+						await foto("menu-" + id)
+					main.pick_menu(id)
+					break
+		elif main.mode == "target":
+			main.click_tile(main.targets[0].x, main.targets[0].y)
+		elif main.mode == "forecast":
+			await foto("pronostico")
+			main._atacar()
+		var tab = main.tablero
+		if tab._flood != null and tab.now - tab._flood.t0 > tab._flood.dur * 0.6:
+			await foto("inundacion")
+		if tab._sueltas.size() > 0 and tab.now - tab._sueltas[0].t0 > tab._sueltas[0].dur * 0.45:
+			await foto("derrumbe")
+		if s.phase == "enemy" and s.turn == 2:
+			await foto("guardia")
+		await process_frame
+	for i in 120:
+		await process_frame
+	await foto("final")
+	var s: Dictionary = main.s
+	print("resultado: %s (%s) · turno %d · vecinos a salvo %d, perdidos %d · acciones del jugador %d · cuadros %d" % [s.result, s.reason, s.turn, s.escapedNpc, s.lostNpc, acciones, cuadros])
+	quit(0 if main.mode == "over" and main.hud._fin.visible else 1)

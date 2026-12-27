@@ -1,0 +1,264 @@
+// Hornea el arte del tablero para el proyecto de Godot (godot/art/). El mapa, los muros
+// y las figuras se siguen pintando con el código de src/render y src/art; acá se los
+// pinta una vez en un navegador sin ventana y se guardan como imágenes:
+//
+//   mapa/<capítulo>.webp           el papel de arriba de todas las casillas
+//   mapa/<capítulo>_borde.webp     cada fila tal como queda cuando es la última en pie
+//   mapa/<capítulo>_grietas.webp   las rasgaduras de las filas que están por caer
+//   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada
+//                                  y con cada puerta abierta
+//   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
+//                                  dónde va cada parche
+//   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
+//   figuras/<look>.webp            las miniaturas de origami; figuras.json, su tamaño
+//   retratos/<look>.webp           los bustos de la ficha (los que no tienen lámina propia:
+//                                  esos salen de tools/arte/retrato.py)
+//   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
+//
+//   node tools/godot/arte.mjs      (necesita Playwright; los datos van con datos.mjs)
+
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { desempacar } from '../../src/render/pieza.js';
+import { TALLAS } from '../../src/art/tallas.js';
+
+const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const salida = path.join(raiz, 'godot/art');
+const Q = 2;                              // píxeles de textura por cada píxel del dibujo
+const CAPITULOS = ['chapter1'];
+const CALIDAD = 0.92;                     // de los .webp
+const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
+
+/* ---------- un navegador con el repositorio servido ---------- */
+
+const TIPOS = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.css': 'text/css', '.html': 'text/html' };
+const servidor = http.createServer((req, res) => {
+  const ruta = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (ruta === '/__arte') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><meta charset="utf-8"><body></body>'); }
+  const archivo = path.join(raiz, ruta);
+  if (!archivo.startsWith(raiz)) { res.writeHead(403); return res.end(); }
+  fs.readFile(archivo, (err, datos) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': TIPOS[path.extname(archivo)] || 'application/octet-stream' });
+    res.end(datos);
+  });
+});
+await new Promise(r => servidor.listen(0, '127.0.0.1', r));
+const { chromium } = createRequire(import.meta.url)('playwright');
+const navegador = await chromium.launch();
+const pagina = await navegador.newPage();
+pagina.on('pageerror', e => { console.error(String(e)); process.exitCode = 1; });
+await pagina.goto(`http://127.0.0.1:${servidor.address().port}/__arte`);
+
+const guardar = (rel, datos) => {
+  const archivo = path.join(salida, rel);
+  fs.mkdirSync(path.dirname(archivo), { recursive: true });
+  fs.writeFileSync(archivo, datos);
+};
+const imagen = (rel, url) => guardar(rel, Buffer.from(url.split(',')[1], 'base64'));
+const json = (rel, datos) => guardar(rel, JSON.stringify(datos, null, '\t') + '\n');
+
+/* ---------- los muros ---------- */
+
+const muros = await pagina.evaluate(async ({ q, calidad }) => {
+  const { renderWalls } = await import('/src/render/muros.js');
+  const { canvas, uv } = renderWalls(q);
+  return { url: canvas.toDataURL('image/webp', calidad), uv, ancho: canvas.width, alto: canvas.height };
+}, { q: Q, calidad: CALIDAD });
+imagen('mapa/muros.webp', muros.url);
+json('mapa/muros.json', { ancho: muros.ancho, alto: muros.alto, uv: muros.uv });
+console.log('muros', muros.ancho + 'x' + muros.alto, Object.keys(muros.uv).length, 'papeles');
+
+/* ---------- el mapa de cada capítulo ---------- */
+
+for (const nombre of CAPITULOS) {
+  const m = await pagina.evaluate(async ({ nombre, q, calidad }) => {
+    const { renderMap, drawCracks, T } = await import('/src/render/tiles.js');
+    const { createGame } = await import('/src/core/game.js');
+    const capitulo = (await import(`/src/data/${nombre}.js`))[nombre];
+    const nuevo = () => createGame(capitulo, 1);
+    const pintar = s => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(s.w * T * q); c.height = Math.round(s.h * T * q);
+      const props = renderMap(c.getContext('2d'), s, q, { relieve: true });
+      return { c, props, px: c.getContext('2d').getImageData(0, 0, c.width, c.height).data };
+    };
+    const s0 = nuevo(), base = pintar(s0), W = base.c.width, H = base.c.height, lado = T * q;
+
+    // Lo que cambia de un papel a otro, en parches: un rectángulo por cada grupo de casillas tocadas.
+    const parches = (otro, etiqueta) => {
+      const cols = s0.w, filas = s0.h, toca = new Uint8Array(cols * filas), caja = new Map();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (Math.abs(base.px[i] - otro.px[i]) + Math.abs(base.px[i + 1] - otro.px[i + 1]) + Math.abs(base.px[i + 2] - otro.px[i + 2]) < 3) continue;
+        const k = Math.floor(y / lado) * cols + Math.floor(x / lado);
+        toca[k] = 1;
+        const b = caja.get(k) || [x, y, x, y];
+        caja.set(k, [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]);
+      }
+      const out = [];
+      for (let k = 0; k < toca.length; k++) {
+        if (toca[k] !== 1) continue;
+        const grupo = [k], b = [W, H, 0, 0];
+        toca[k] = 2;
+        for (let n = 0; n < grupo.length; n++) {
+          const g = grupo[n], gx = g % cols, gy = Math.floor(g / cols), c = caja.get(g);
+          b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[2]); b[3] = Math.max(b[3], c[3]);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = gx + dx, y = gy + dy, v = y * cols + x;
+            if (x >= 0 && y >= 0 && x < cols && y < filas && toca[v] === 1) { toca[v] = 2; grupo.push(v); }
+          }
+        }
+        const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(otro.c, b[0], b[1], w, h, 0, 0, w, h);
+        out.push({ ...etiqueta, rect: [b[0], b[1], w, h], url: c.toDataURL('image/webp', calidad) });
+      }
+      return out;
+    };
+
+    const lista = [];
+    const sp = nuevo(); sp.leverPulled = true;
+    lista.push(...parches(pintar(sp), { cuando: 'palanca' }));
+    for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) {
+      if (s0.tiles[y][x] !== 'D') continue;
+      const sd = nuevo(); sd.tiles[y][x] = 'd';
+      lista.push(...parches(pintar(sd), { cuando: 'puerta', x, y }));
+    }
+
+    // Cuando se cae el fondo, la última fila en pie cambia (los techos muestran su canto):
+    // se guarda cada fila pintada como última, para poner en su lugar en ese momento.
+    const borde = document.createElement('canvas');
+    borde.width = W; borde.height = H;
+    const gb = borde.getContext('2d');
+    gb.drawImage(base.c, 0, 0);
+    for (let y = s0.h - 2; y >= 0; y--) {
+      const sf = nuevo(); sf.fallen = s0.h - 1 - y;
+      gb.drawImage(pintar(sf).c, 0, y * lado, W, lado, 0, y * lado, W, lado);
+    }
+
+    const g = document.createElement('canvas');
+    g.width = W; g.height = H;
+    const gg = g.getContext('2d');
+    gg.setTransform(q, 0, 0, q, 0, 0);
+    for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) drawCracks(gg, x, y);
+
+    return {
+      id: capitulo.id, ancho: s0.w, alto: s0.h, casilla: T, q, props: base.props, parches: lista,
+      url: base.c.toDataURL('image/webp', calidad), borde: borde.toDataURL('image/webp', calidad), grietas: g.toDataURL('image/webp', calidad)
+    };
+  }, { nombre, q: Q, calidad: CALIDAD });
+
+  imagen(`mapa/${m.id}.webp`, m.url);
+  imagen(`mapa/${m.id}_borde.webp`, m.borde);
+  imagen(`mapa/${m.id}_grietas.webp`, m.grietas);
+  const parches = m.parches.map((p, i) => {
+    const archivo = `${m.id}_${p.cuando}${p.cuando === 'puerta' ? `_${p.x}_${p.y}` : ''}_${i}.webp`;
+    imagen(`mapa/${archivo}`, p.url);
+    return { cuando: p.cuando, ...(p.cuando === 'puerta' ? { x: p.x, y: p.y } : {}), rect: p.rect, archivo };
+  });
+  json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
+  console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
+}
+
+/* ---------- las figuras de origami y sus bustos ---------- */
+
+const figuras = await pagina.evaluate(async calidad => {
+  const { svgOrigami } = await import('/src/art/origami.js');
+  const { ELENCO } = await import('/src/art/elenco.js');
+  const CW = 320, CH = 512, PIE = [226, 528], BUSTO = [112, 28, 244, 244];   // como en src/render/sprites.js
+  const raster = svg => new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      res(c.toDataURL('image/webp', calidad));
+    };
+    img.onerror = () => rej(new Error('No se pudo dibujar una figura.'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+  const out = {};
+  for (const [look, fig] of Object.entries(ELENCO)) {
+    const [bx, by, bw] = fig.caja, pie = fig.pie || PIE;
+    const cropH = pie[1] + 3 - by, k = Math.min((CW - 4) / bw, (CH - 4) / cropH), unit = fig.alto / 550;
+    out[look] = {
+      figura: await raster(svgOrigami({ ...fig, caja: [bx, by, bw, cropH] }, { ancho: Math.round(bw * k * 2), suelo: false })),
+      busto: await raster(svgOrigami({ ...fig, caja: fig.busto || BUSTO }, { ancho: 320, suelo: false })),
+      marco: { w: bw * unit, h: cropH * unit, ax: (pie[0] - bx) / bw }
+    };
+  }
+  return out;
+}, CALIDAD);
+const marcos = {};
+for (const [look, f] of Object.entries(figuras)) {
+  imagen(`figuras/${look}.webp`, f.figura);
+  if (!conLamina(look)) imagen(`retratos/${look}.webp`, f.busto);
+  marcos[look] = f.marco;
+}
+json('figuras/figuras.json', marcos);
+console.log('figuras', Object.keys(marcos).join(' '));
+
+/* ---------- las piezas 3D ---------- */
+
+// Un .glb con la malla (posición, normal y uv) y un material que apunta a la textura de al lado.
+function glb(nombre, vert, idx) {
+  const n = vert.length / 8, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) {
+    const nx = vert[i * 8 + 5], ny = vert[i * 8 + 6], nz = vert[i * 8 + 7], l = Math.hypot(nx, ny, nz) || 1;
+    nor.set([nx / l, ny / l, nz / l], i * 3);
+    uv.set([vert[i * 8 + 3], vert[i * 8 + 4]], i * 2);
+    for (let k = 0; k < 3; k++) {
+      const v = vert[i * 8 + k];
+      pos[i * 3 + k] = v; lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v);
+    }
+  }
+  const partes = [pos, nor, uv, idx].map(a => Buffer.from(a.buffer, a.byteOffset, a.byteLength));
+  const vistas = [];
+  let largo = 0;
+  for (const p of partes) { vistas.push({ buffer: 0, byteOffset: largo, byteLength: p.length }); largo += p.length + ((4 - (p.length % 4)) % 4); }
+  const bin = Buffer.alloc(largo);
+  partes.forEach((p, i) => p.copy(bin, vistas[i].byteOffset));
+  vistas[0].target = vistas[1].target = vistas[2].target = 34962; vistas[3].target = 34963;
+  const doc = {
+    asset: { version: '2.0', generator: 'Lastre: tools/godot/arte.mjs' },
+    scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: nombre, mesh: 0 }],
+    meshes: [{ name: nombre, primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
+    materials: [{ name: nombre, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.85 } }],
+    extensionsUsed: ['EXT_texture_webp'], extensionsRequired: ['EXT_texture_webp'],
+    textures: [{ sampler: 0, extensions: { EXT_texture_webp: { source: 0 } } }],
+    samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+    images: [{ uri: nombre + '.webp', mimeType: 'image/webp' }],
+    buffers: [{ byteLength: largo }], bufferViews: vistas,
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi },
+      { bufferView: 1, componentType: 5126, count: n, type: 'VEC3' },
+      { bufferView: 2, componentType: 5126, count: n, type: 'VEC2' },
+      { bufferView: 3, componentType: 5123, count: idx.length, type: 'SCALAR' }
+    ]
+  };
+  let texto = Buffer.from(JSON.stringify(doc));
+  texto = Buffer.concat([texto, Buffer.alloc((4 - (texto.length % 4)) % 4, 0x20)]);
+  const cab = Buffer.alloc(12), c1 = Buffer.alloc(8), c2 = Buffer.alloc(8);
+  cab.writeUInt32LE(0x46546c67, 0); cab.writeUInt32LE(2, 4); cab.writeUInt32LE(12 + 8 + texto.length + 8 + bin.length, 8);
+  c1.writeUInt32LE(texto.length, 0); c1.writeUInt32LE(0x4e4f534a, 4);
+  c2.writeUInt32LE(bin.length, 0); c2.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([cab, c1, texto, c2, bin]);
+}
+
+const piezas = {};
+for (const [look, mod] of Object.entries(TALLAS)) {
+  const { vert, idx, alto } = desempacar(mod.malla);
+  guardar(`piezas/${look}.glb`, glb(look, vert, idx));
+  imagen(`piezas/${look}.webp`, mod.textura);            // la textura ya viene en webp: va tal cual
+  piezas[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+}
+json('piezas/piezas.json', piezas);
+console.log('piezas', JSON.stringify(piezas));
+
+await navegador.close();
+servidor.close();

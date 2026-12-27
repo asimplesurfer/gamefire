@@ -1,0 +1,316 @@
+extends RefCounted
+# IA de la Guardia y de los vecinos. Cada plan dice a dónde va la unidad y qué hace al
+# llegar; quien lo ejecuta (el juego o el simulador) aplica el movimiento y la acción.
+#
+# Es src/core/ai.js pasado a GDScript, con los mismos nombres en snake_case. Un plan es
+#   { x, y, path: [[x, y], ...], action }      action: null, { type: "attack", target: id }
+#                                                       o { type: "escape" }
+#
+#   const AI = preload("res://src/core/ai.gd")
+
+const Data = preload("res://src/data/data.gd")
+const Game = preload("res://src/core/game.gd")
+
+
+static func _stay(u: Dictionary) -> Dictionary:
+	return {"x": u.x, "y": u.y, "path": [[u.x, u.y]], "action": null}
+
+
+static func _go(reach: Dictionary, n: Dictionary, action) -> Dictionary:
+	return {"x": n.x, "y": n.y, "path": Game.path_to(reach, n.x, n.y), "action": action}
+
+
+# ---------- la Guardia ----------
+
+static func _wall_buddies(s: Dictionary, e: Dictionary) -> int:
+	var n := 0
+	for j in range(4):
+		var o = Game.unit_at(s, e.x + Game.DIR_X[j], e.y + Game.DIR_Y[j])
+		if o != null and o.team == e.team and Game.class_of(o).get("wall", false) and not o.noShield: n += 1
+	return n
+
+
+static func _effective_mode(s: Dictionary, e: Dictionary):
+	if e.ai == "wall" and _wall_buddies(s, e) == 0: return "zone"   # se quedó solo: rompe filas
+	return e.ai
+
+
+# Casillas donde puede terminar su turno un enemigo, según su modo:
+#   guard    no se mueve                 wall     aguanta la línea, solo ataca lo adyacente
+#   support  se mueve detrás de la línea zone     ataca lo que tenga a su alcance
+#   regroup  arrastrado por el agua: vuelve a su puesto
+# Devuelve { stops, reach }; reach es null si no se mueve.
+static func _enemy_stops(s: Dictionary, e: Dictionary, occ: Dictionary) -> Dictionary:
+	var own := [{"x": e.x, "y": e.y, "cost": 0}]
+	if e.stun > 0: return {"stops": [], "reach": null}
+	var mode = _effective_mode(s, e)
+	if e.mov == 0 or mode == "guard": return {"stops": own, "reach": null}
+	if mode == "wall" and not Game.doomed(s, e.y): return {"stops": own, "reach": null}
+	var reach := Game.reachable(s, e, occ)
+	var stops := []
+	for n in reach.values():
+		if Game.can_stop(occ, e, n.x, n.y): stops.append(n)
+	if mode == "regroup":
+		# vuelve a su puesto por el camino más corto y pega solo si le queda alguien a mano
+		var safe := []
+		for n in stops:
+			if not Game.doomed(s, n.y): safe.append(n)
+		var lista: Array = stops if safe.is_empty() else safe
+		# solo hace falta la distancia de las paradas: no se recorre el mapa entero
+		var claves := {}
+		for n in lista: claves[Game.key(n.x, n.y)] = true
+		var field := Game.distance_field(s, [e.home], claves)
+		Game.stable_sort(lista, func(a, b):
+			var da: int = field.get(Game.key(a.x, a.y), 99)
+			var db: int = field.get(Game.key(b.x, b.y), 99)
+			return da - db if da != db else a.cost - b.cost)
+		return {"stops": [lista[0] if not lista.is_empty() else null], "reach": reach}
+	if mode == "support" and e.leash != null and _any_wall(s):
+		var cerca := []
+		for n in stops:
+			if n.y <= e.leash or (n.x == e.x and n.y == e.y): cerca.append(n)
+		stops = cerca
+	return {"stops": stops, "reach": reach}
+
+
+# ¿queda en el mapa alguien que todavía forma en la línea?
+static func _any_wall(s: Dictionary) -> bool:
+	for o in s.units:
+		if Game.on_map(o) and o.ai == "wall": return true
+	return false
+
+
+# Para cada enemigo, las casillas que puede atacar en su próxima fase:
+# [{ e, tiles }], con tiles como conjunto de claves (clave -> true).
+static func build_threat(s: Dictionary, occ = null) -> Array:
+	if occ == null: occ = Game.occupancy(s)
+	# walkable va escrito acá mismo, con el mapa a mano: son muchas casillas por enemigo
+	var mapa: Array = s.tiles
+	var w: int = s.w
+	var hh: int = s.h - s.fallen
+	var walk: Dictionary = Data.WALKABLE
+	var list := []
+	for e in s.units:
+		if not Game.on_map(e) or e.team != "enemy": continue
+		var arma = Game.weapon_of(e)
+		if arma == null: continue
+		var stops: Array = _enemy_stops(s, e, occ).stops
+		var tiles := {}
+		var wmin: int = arma.min
+		var wmax: int = arma.max
+		for p in stops:
+			var px: int = p.x
+			var py: int = p.y
+			for dy in range(-wmax, wmax + 1):
+				var y := py + dy
+				if y < 0 or y >= hh: continue             # fila fuera del mapa: nada que pisar
+				var ady := absi(dy)
+				for dx in range(ady - wmax, wmax - ady + 1):
+					var d := absi(dx) + ady
+					if d < wmin: continue
+					var x := px + dx
+					if x < 0 or x >= w: continue
+					var k := (y << 6) | x
+					if tiles.has(k) or not walk.has(mapa[y][x]): continue
+					if d == 1 or Game.line_of_sight(s, px, py, x, y): tiles[k] = true
+		list.append({"e": e, "tiles": tiles})
+	return list
+
+
+# Daño esperado que recibiría u si termina su turno en (x, y).
+static func threat_at(_s: Dictionary, threat: Array, u: Dictionary, x: int, y: int) -> float:
+	var sum := 0.0
+	var k := Game.key(x, y)
+	var wu = Game.weapon_of(u)
+	for th in threat:
+		if not th.tiles.has(k): continue
+		var e: Dictionary = th.e
+		var w = Game.weapon_of(e)
+		var tri: int = Data.triangle(w, wu)
+		var dmg: int = maxi(0, e.str + w.mt + tri - u.def)
+		var hit: int = maxi(0, mini(100, w.hit + e.skl * 2 + tri * 15 - u.spd * 2 - (25 if e.wet else 0)))
+		sum += float(dmg * hit) / 100.0
+	return sum
+
+
+# Todas las casillas que la Guardia tiene a tiro: conjunto de claves (clave -> true).
+static func danger_tiles(s: Dictionary) -> Dictionary:
+	var all := {}
+	for th in build_threat(s):
+		for k in th.tiles: all[k] = true
+	return all
+
+
+static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
+	if not Game.on_map(e) or e.stun > 0: return _stay(e)
+	var occ := Game.occupancy(s)
+	if e.ai == "wall" and _wall_buddies(s, e) == 0: e.ai = "zone"
+	var es := _enemy_stops(s, e, occ)
+	var stops: Array = es.stops
+	var reach = es.reach
+	var best = null
+	for p in stops:
+		var fall := 1000 if Game.doomed(s, p.y) else 0
+		for t in Game.targets_from(s, e, p.x, p.y):
+			var f := Game.forecast(s, e, t, p.x, p.y)
+			if f.out == null or f.out.dmg <= 0: continue
+			var sc: float = Game.expected_damage(f.out)
+			if f.out.dmg * f.out.times >= t.hp: sc += float(30 * f.out.hit) / 100.0
+			if t.id == "cayo": sc += 4
+			sc -= Game.expected_damage(f.back) * 0.4
+			sc -= p.cost * 0.05 + fall
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	if best == null and e.ai == "regroup" and not stops.is_empty() and reach != null:
+		return _go(reach, stops[0], null)
+	if best != null and best.sc > -500:
+		return {"x": best.p.x, "y": best.p.y,
+			"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
+			"action": {"type": "attack", "target": best.t.id}}
+	# sin nadie a tiro: aguanta, salvo que el suelo se vaya
+	if Game.doomed(s, e.y) and e.mov > 0:
+		var r := Game.reachable(s, e, occ)
+		var safe := []
+		for n in r.values():
+			if Game.can_stop(occ, e, n.x, n.y) and not Game.doomed(s, n.y): safe.append(n)
+		Game.stable_sort(safe, func(a, b): return a.y - b.y if a.y != b.y else a.cost - b.cost)
+		if not safe.is_empty(): return _go(r, safe[0], null)
+	return _stay(e)
+
+
+# ---------- los vecinos ----------
+
+static func _context(s: Dictionary) -> Dictionary:
+	var occ := Game.occupancy(s)
+	var fighters := []
+	for e in s.units:
+		if Game.on_map(e) and e.team == "enemy" and e.ai != "guard": fighters.append(e)
+	return {
+		"occ": occ,
+		"threat": build_threat(s, occ),
+		"exitField": Game.distance_field(s, Game.exit_tiles(s, "E")),
+		"cayo": Game.unit_by_id(s, "cayo"),
+		"urraca": Game.unit_by_id(s, "urraca"),
+		"left": Game.turns_left(s),
+		"fighters": fighters
+	}
+
+
+# ¿le queda el tiempo justo para llegar a la salida?
+static func _must_hurry(c: Dictionary, u: Dictionary) -> bool:
+	var d = c.exitField.get(Game.key(u.x, u.y))
+	return d != null and ceil(float(d) / float(u.mov)) >= c.left - 1
+
+
+static func _stops_of(s: Dictionary, u: Dictionary, c: Dictionary) -> Dictionary:
+	var reach := Game.reachable(s, u, c.occ)
+	var stops := []
+	var exits := []
+	for n in reach.values():
+		if not Game.can_stop(c.occ, u, n.x, n.y): continue
+		stops.append(n)
+		if Game.is_exit(s, n.x, n.y): exits.append(n)
+	Game.stable_sort(exits, func(a, b): return a.cost - b.cost)
+	return {"reach": reach, "stops": stops, "exit": exits[0] if not exits.is_empty() else null}
+
+
+# Elige la parada con mejor nota. La nota la da score(n); el suelo que cae siempre pesa.
+static func _pick(s: Dictionary, stops: Array, score: Callable):
+	var best = null
+	var best_sc := 0.0
+	for n in stops:
+		var sc: float = score.call(n) - (1000 if Game.doomed(s, n.y) else 0) - n.cost * 0.01
+		if best == null or sc > best_sc:
+			best = n
+			best_sc = sc
+	return best
+
+
+# Civiles: escapan en cuanto pueden. Mientras tanto siguen a Cayo sin adelantarlo,
+# evitando las casillas que la Guardia tiene a tiro.
+static func _plan_civil(s: Dictionary, u: Dictionary, c: Dictionary) -> Dictionary:
+	var so := _stops_of(s, u, c)
+	var reach: Dictionary = so.reach
+	if so.exit != null: return _go(reach, so.exit, {"type": "escape"})
+	var leader = c.cayo if c.cayo != null and Game.on_map(c.cayo) else null
+	var rush: bool = leader == null or _must_hurry(c, u) or c.fighters.is_empty()
+	var field: Dictionary = c.exitField if rush else Game.distance_field(s, [[leader.x, leader.y]])
+	var threat: Array = c.threat
+	var n = _pick(s, so.stops, func(p):
+		var d = field.get(Game.key(p.x, p.y))
+		var sc: float = -(60 if d == null else d) * (2.0 if rush else 1.2)
+		sc -= threat_at(s, threat, u, p.x, p.y) * 3
+		if not rush and p.y <= leader.y: sc -= 8 + (leader.y - p.y) * 4
+		return sc)
+	return _go(reach, n, null)
+
+
+# casillas libres desde las que se puede pegar a un enemigo
+static func _attack_spots(s: Dictionary, u: Dictionary, c: Dictionary) -> Array:
+	var out := []
+	for e in s.units:
+		if not Game.on_map(e) or e.team != "enemy": continue
+		for j in range(4):
+			var x: int = e.x + Game.DIR_X[j]
+			var y: int = e.y + Game.DIR_Y[j]
+			if Game.walkable(s, x, y) and Game.can_stop(c.occ, u, x, y): out.append([x, y])
+	return out
+
+
+# Milicianos: pegan al que tengan a mano; si no, van hacia el enemigo más cercano;
+# si no hay camino, siguen a Urraca. Se van cuando no queda Guardia o se acaba el tiempo.
+static func _plan_milicia(s: Dictionary, u: Dictionary, c: Dictionary) -> Dictionary:
+	var so := _stops_of(s, u, c)
+	var reach: Dictionary = so.reach
+	var stops: Array = so.stops
+	var exit = so.exit
+	var threat: Array = c.threat
+	var hurry := _must_hurry(c, u)
+	if exit != null and (hurry or c.left <= 2): return _go(reach, exit, {"type": "escape"})
+
+	var best = null
+	if not hurry:
+		for p in stops:
+			if Game.doomed(s, p.y): continue
+			for t in Game.targets_from(s, u, p.x, p.y):
+				var f := Game.forecast(s, u, t, p.x, p.y)
+				if f.out == null or f.out.dmg <= 0: continue
+				var sc: float = Game.expected_damage(f.out)
+				if f.out.dmg * f.out.times >= t.hp: sc += float(25 * f.out.hit) / 100.0
+				sc -= Game.expected_damage(f.back) * 0.5
+				sc -= threat_at(s, threat, u, p.x, p.y) * 0.25 + p.cost * 0.05
+				if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	var weak: bool = u.hp <= 6
+	if best != null and not (weak and exit != null):
+		return _go(reach, best.p, {"type": "attack", "target": best.t.id})
+	if exit != null and (c.fighters.is_empty() or weak): return _go(reach, exit, {"type": "escape"})
+
+	var field = null
+	if hurry or c.fighters.is_empty(): field = c.exitField
+	else:
+		var spots := _attack_spots(s, u, c)
+		var f = Game.distance_field(s, spots) if not spots.is_empty() else null
+		if f != null and f.has(Game.key(u.x, u.y)): field = f
+		elif c.urraca != null and Game.on_map(c.urraca): field = Game.distance_field(s, [[c.urraca.x, c.urraca.y]])
+		else: field = c.exitField
+	var n = _pick(s, stops, func(p):
+		var d = field.get(Game.key(p.x, p.y))
+		return -(60 if d == null else d) * 2 - threat_at(s, threat, u, p.x, p.y) * 0.5)
+	return _go(reach, n, null)
+
+
+static func plan_ally(s: Dictionary, u: Dictionary) -> Dictionary:
+	if not Game.on_map(u) or u.stun > 0: return _stay(u)
+	var c := _context(s)
+	return _plan_milicia(s, u, c) if u.ai == "milicia" else _plan_civil(s, u, c)
+
+
+# Orden en que actúan: primero los de más adelante, para que no se estorben.
+static func ai_order(s: Dictionary, team: String) -> Array:
+	var list := []
+	for u in s.units:
+		if u.team == team and Game.on_map(u) and not u.acted: list.append(u)
+	if team == "ally":
+		Game.stable_sort(list, func(a, b): return a.y - b.y if a.ai == b.ai else (-1 if a.ai == "milicia" else 1))
+	else:
+		Game.stable_sort(list, func(a, b): return b.y - a.y)
+	return list

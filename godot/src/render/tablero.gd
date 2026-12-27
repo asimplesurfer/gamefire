@@ -1,0 +1,1459 @@
+extends Node3D
+# Dibuja la partida como un tablero de papel visto en diagonal desde arriba: cada casilla
+# es una caja con su altura, la cámara mira hacia el fondo del mapa y se puede girar, y
+# las figuras son carteles planos parados sobre su casilla o, las que ya la tienen, su
+# pieza 3D de madera. Encima va una capa 2D para lo que es cartel puro (barras de vida,
+# números, chispas, vapor).
+#
+# Lleva su propia copia "visual" de cada unidad (posición, altura, PV, opacidad) para
+# poder animar lo que las reglas ya resolvieron de golpe.
+#
+# Las medidas en pantalla van en unidades del lienzo 2D (las mismas que usan los
+# controles y el ratón), no en píxeles reales.
+
+const Game = preload("res://src/core/game.gd")
+const Data = preload("res://src/data/data.gd")
+const Relieve = preload("res://src/render/relieve.gd")
+const Terreno = preload("res://src/render/terreno.gd")
+
+const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
+const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
+const SH_SOBRE = preload("res://src/render/shaders/sobre.gdshader")
+const SH_FIGURA = preload("res://src/render/shaders/figura.gdshader")
+const SH_PIEZA = preload("res://src/render/shaders/pieza.gdshader")
+const SH_PIEZA_TENUE = preload("res://src/render/shaders/pieza_tenue.gdshader")
+
+signal glide_done
+
+const FOV := 30.0
+const PITCH := 0.8377580409572781          # 48°: cuánto mira hacia abajo la cámara
+const SIN_P := 0.7431448254773942
+const COS_P := 0.6691306063588582
+const TARGET_Y := 0.3
+# El fondo es liso y apagado, para que no compita con el tablero.
+const SKY_TOP := Color(0.2, 0.235, 0.285)
+const SKY_BOTTOM := Color(0.105, 0.125, 0.165)
+const FOG := Vector3(0.16, 0.19, 0.235)
+const TALLA := 1.05                         # tamaño de las piezas 3D sobre el tablero
+const TEAM := {"player": Color(0.31, 0.5, 0.9), "ally": Color(0.33, 0.7, 0.48), "enemy": Color(0.86, 0.33, 0.26)}
+const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": Color("db5443")}
+
+var s: Dictionary = {}
+var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null}
+var views := {}
+var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
+var speed := 1.0
+var reduced := false
+var plain := false                          # sin carteles (pantalla de título)
+var view_fallen := 0
+var H                                       # el relieve de lo que queda en pie
+var now := 0.0
+
+var _fx: Array = []
+var _sueltas: Array = []                    # casillas que están cayendo
+var _flood = null                           # { t0, dur } mientras el agua avanza
+var _shake_until := 0.0
+var _last_puff := 0.0
+var _last_step := 0.0
+var _zoom_set := false
+var _min_zoom := 22.0
+var _max_zoom := 110.0
+var _css := Vector2(1280, 800)
+var _focal := 1.0
+var _dist := 1.0
+var _eye := Vector3.ZERO
+var _fwd := Vector3.FORWARD
+var _side := Vector2(1, 0)                  # "derecha" de la pantalla, sobre el suelo
+var _visibles: Array = []
+
+# arte
+var _uvw := {}
+var _hoja := [0.0, 0.0, 1.0, 1.0]
+var _figuras := {}
+var _tex_figuras := {}
+var _piezas := {}                           # look -> { mesh, tex, alto }
+var _tex_muros: ImageTexture
+var _tex_mapa: ImageTexture
+var _tex_grietas: ImageTexture
+var _img_mapa: Image
+var _img_borde: Image
+var _info := {}
+var _props: Array = []
+var _capitulo := ""
+
+# nodos
+var _camara: Camera3D
+var _suelo: MeshInstance3D
+var _capa_agua: MeshInstance3D
+var _capa_derrumbe: MeshInstance3D
+var _capa_resaltes: MeshInstance3D
+var _nodo_fichas: Node3D
+var _nodo_sueltas: Node3D
+var _carteles: Control
+var _mat_tops: ShaderMaterial
+var _mat_walls: ShaderMaterial
+var _mat_agua: ShaderMaterial
+var _mat_derrumbe: ShaderMaterial
+var _mat_resaltes: ShaderMaterial
+var _con_niebla: Array = []                 # materiales a los que hay que avisarles la niebla
+var _niebla := Vector3(1000, 0, 0)
+var _mallas_ficha := {}
+var _hl_firma: Array = []
+var _hl_sucio := true
+var _agua_puesta := false
+var _fuente: Font
+var _reloj := 0.0
+var _salida_lineal := false               # ver shaders/comun.gdshaderinc
+
+
+# ---------- armado ----------
+
+func _ready() -> void:
+	_fuente = ThemeDB.fallback_font
+	_salida_lineal = RenderingServer.get_current_rendering_method() != "gl_compatibility"
+	_armar_cielo()
+	_camara = Camera3D.new()
+	_camara.fov = FOV
+	_camara.keep_aspect = Camera3D.KEEP_HEIGHT
+	add_child(_camara)
+	_camara.make_current()
+
+	_cargar_arte()
+	_mat_tops = _material(SH_TERRENO, null)
+	_mat_walls = _material(SH_TERRENO, _tex_muros)
+	_mat_agua = _material(SH_SOBRE, _tex_muros, 0)
+	_mat_derrumbe = _material(SH_SOBRE, _tex_muros, 1)
+	_mat_resaltes = _material(SH_SOBRE, _tex_muros, 2)
+
+	_suelo = MeshInstance3D.new()
+	add_child(_suelo)
+	_capa_agua = _capa(_mat_agua)
+	_capa_derrumbe = _capa(_mat_derrumbe)
+	_capa_resaltes = _capa(_mat_resaltes)
+	_nodo_sueltas = Node3D.new()
+	add_child(_nodo_sueltas)
+	_nodo_fichas = Node3D.new()
+	add_child(_nodo_fichas)
+
+	var lienzo := CanvasLayer.new()
+	lienzo.layer = 0
+	add_child(lienzo)
+	_carteles = Control.new()
+	_carteles.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_carteles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carteles.draw.connect(_dibujar_carteles)
+	lienzo.add_child(_carteles)
+
+	get_viewport().size_changed.connect(resize)
+	resize()
+
+
+func _capa(mat: ShaderMaterial) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = ArrayMesh.new()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.extra_cull_margin = 1000.0
+	add_child(m)
+	return m
+
+
+# El cielo: un degradé liso detrás de todo.
+func _armar_cielo() -> void:
+	var fondo := CanvasLayer.new()
+	fondo.layer = -1
+	add_child(fondo)
+	var g := Gradient.new()
+	g.set_color(0, SKY_TOP)
+	g.set_color(1, SKY_BOTTOM)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_from = Vector2(0, 0)
+	t.fill_to = Vector2(0, 1)
+	t.width = 4
+	t.height = 256
+	var r := TextureRect.new()
+	r.texture = t
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fondo.add_child(r)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CANVAS
+	env.background_canvas_max_layer = -1
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	var mundo := WorldEnvironment.new()
+	mundo.environment = env
+	add_child(mundo)
+
+
+static func leer_json(ruta: String):
+	return JSON.parse_string(FileAccess.get_file_as_string(ruta))
+
+
+# La imagen de una textura importada, sin comprimir.
+static func imagen(ruta: String) -> Image:
+	var img: Image = (load(ruta) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+# Una textura para el tablero: con sus reducciones, para que no titile de lejos.
+static func textura3d(ruta: String) -> ImageTexture:
+	var img := imagen(ruta)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _cargar_arte() -> void:
+	var muros: Dictionary = leer_json("res://art/mapa/muros.json")
+	_uvw = muros.uv
+	_tex_muros = textura3d("res://art/mapa/muros.webp")
+	var h: Dictionary = _uvw.hoja
+	var du: float = (h.u1 - h.u0) * 0.2
+	var dv: float = (h.v1 - h.v0) * 0.2
+	_hoja = [h.u0 + du, h.v0 + dv, h.u1 - du, h.v0 + dv + (h.v1 - h.v0) * 0.35]
+	_figuras = leer_json("res://art/figuras/figuras.json")
+	for look in _figuras:
+		_tex_figuras[look] = textura3d("res://art/figuras/%s.webp" % look)
+	var piezas: Dictionary = leer_json("res://art/piezas/piezas.json")
+	for look in piezas:
+		var escena: PackedScene = load("res://art/piezas/%s.glb" % look)
+		var raiz := escena.instantiate()
+		var malla := _buscar_malla(raiz)
+		if malla:
+			_piezas[look] = {"mesh": malla.mesh, "tex": textura3d("res://art/piezas/%s.webp" % look), "alto": float(piezas[look].alto) * TALLA}
+		raiz.free()
+
+
+func _buscar_malla(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	for c in n.get_children():
+		var m := _buscar_malla(c)
+		if m:
+			return m
+	return null
+
+
+func _material(shader: Shader, tex: Texture2D, prioridad: int = 0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	if tex:
+		m.set_shader_parameter("papel", tex)
+	m.set_shader_parameter("niebla", _niebla)
+	m.set_shader_parameter("niebla_color", FOG)
+	m.set_shader_parameter("salida_lineal", _salida_lineal)
+	m.render_priority = prioridad
+	_con_niebla.append(weakref(m))
+	return m
+
+
+# ---------- estado ----------
+
+func set_state(state: Dictionary) -> void:
+	s = state
+	view_fallen = s.fallen
+	_fx.clear()
+	_soltar_sueltas()
+	_flood = null
+	if _capitulo != s.chapter:
+		_capitulo = s.chapter
+		var base := "res://art/mapa/%s" % _capitulo
+		_info = leer_json(base + ".json")
+		_props = _info.props
+		_img_mapa = imagen(base + ".webp")
+		_img_borde = imagen(base + "_borde.webp")
+		_tex_grietas = textura3d(base + "_grietas.webp")
+		_tex_mapa = null
+		for p in _info.parches:
+			p.img = imagen("res://art/mapa/%s" % p.archivo)
+		_mat_tops.set_shader_parameter("grietas", _tex_grietas)
+		_mat_tops.set_shader_parameter("filas", float(s.h))
+	rebuild()
+	sync_views()
+
+
+# repinta el papel de arriba y vuelve a armar las cajas
+func rebuild() -> void:
+	repaint()
+	remesh()
+
+
+# El papel de arriba tal como está ahora: con las puertas abiertas, la palanca volcada y
+# la última fila en pie mostrando su canto.
+func repaint() -> void:
+	var img: Image = _img_mapa.duplicate()
+	var lado := int(_info.casilla) * int(_info.q)
+	var rows: int = s.h - s.fallen
+	if s.fallen > 0 and rows > 0:
+		img.blit_rect(_img_borde, Rect2i(0, (rows - 1) * lado, img.get_width(), lado), Vector2i(0, (rows - 1) * lado))
+	for p in _info.parches:
+		var va: bool = s.leverPulled if p.cuando == "palanca" else s.tiles[int(p.y)][int(p.x)] == "d"
+		if va:
+			var pi: Image = p.img
+			img.blit_rect(pi, Rect2i(0, 0, pi.get_width(), pi.get_height()), Vector2i(int(p.rect[0]), int(p.rect[1])))
+	img.generate_mipmaps()
+	if _tex_mapa:
+		_tex_mapa.update(img)
+	else:
+		_tex_mapa = ImageTexture.create_from_image(img)
+		_mat_tops.set_shader_parameter("papel", _tex_mapa)
+	_mat_tops.set_shader_parameter("grietas_desde", float(maxi(0, rows - s.fallPerTurn)))
+
+
+func remesh() -> void:
+	var rows: int = s.h - view_fallen
+	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows))
+	H = t.H
+	var malla := ArrayMesh.new()
+	if t.tops.v.size():
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t.tops.arrays())
+		malla.surface_set_material(malla.get_surface_count() - 1, _mat_tops)
+	if t.walls.v.size():
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t.walls.arrays())
+		malla.surface_set_material(malla.get_surface_count() - 1, _mat_walls)
+	_suelo.mesh = malla
+	_suelo.extra_cull_margin = 1000.0
+
+	# las filas que caen al final del turno, en rojo
+	var b := Terreno.Buf.new()
+	for y in range(maxi(0, rows - s.fallPerTurn), rows):
+		for x in int(s.w):
+			_rect(b, x, y, 0, 0, 1, 1, 0.012, Color(0.84, 0.27, 0.13, 1))
+	_poner(_capa_derrumbe, b)
+	_hl_sucio = true
+
+
+# altura a la que se para una figura en una casilla
+func stand(x: int, y: int) -> float:
+	if y < 0 or y >= s.h or x < 0 or x >= s.w:
+		return 0.0
+	var ch: String = s.tiles[y][x]
+	return Data.height_of(ch) + (0.25 if ch == "t" else 0.0)
+
+
+# altura de la superficie de una casilla en un punto suyo (fx, fy entre 0 y 1)
+func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
+	if x < 0 or y < 0 or x >= s.w or y >= s.h:
+		return 0.0
+	var ch: String = s.tiles[y][x]
+	if ch == "t":
+		var d := Terreno.stair_dir(s, x, y, H)
+		var a: float = fx if d[0] > 0 else (1 - fx if d[0] < 0 else (fy if d[1] > 0 else 1 - fy))
+		return Data.height_of(ch) - 0.5 + 0.27 + a
+	if ch == "a" or ch == "o":
+		return Data.height_of(ch) + 0.52
+	return H.at(x, y) if y < H.rows else Data.height_of(ch)
+
+
+func sync_views() -> void:
+	for c in _nodo_fichas.get_children():
+		c.queue_free()
+	views.clear()
+	for u in s.units:
+		var v := {
+			"x": float(u.x), "y": float(u.y), "hy": stand(u.x, u.y), "hp": u.hp, "alpha": 1.0 if Game.on_map(u) else 0.0,
+			"ox": 0.0, "oz": 0.0, "lift": 0.0, "flash": 0.0, "fall": null, "face": null, "yaw": null, "held": null,
+			"vx": 0.0, "vy": 0.0, "lx": 0.0, "lz": 0.0, "lvx": 0.0, "lvz": 0.0, "gen": 0
+		}
+		_armar_ficha(u, v)
+		views[u.id] = v
+
+
+# Los nodos de una unidad: la ficha del suelo y, encima, su pieza 3D o su figura de papel.
+func _armar_ficha(u: Dictionary, v: Dictionary) -> void:
+	var pieza = _piezas.get(u.look)
+	var ficha := MeshInstance3D.new()
+	ficha.mesh = _malla_ficha(u.team, pieza != null)
+	v.mat_ficha = _material(SH_SOBRE, _tex_muros, 3)
+	ficha.material_override = v.mat_ficha
+	ficha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_nodo_fichas.add_child(ficha)
+	v.ficha = ficha
+
+	var cuerpo := MeshInstance3D.new()
+	cuerpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if pieza != null:
+		cuerpo.mesh = pieza.mesh
+		v.mat = _material(SH_PIEZA, pieza.tex)
+		v.mat_tenue = _material(SH_PIEZA_TENUE, pieza.tex, 4)
+		v.pieza = pieza
+	else:
+		var look := _look(u)
+		var f: Dictionary = _figuras[look]
+		cuerpo.mesh = _malla_figura(f)
+		v.mat = _material(SH_FIGURA, _tex_figuras[look], 4)
+		v.pieza = null
+	cuerpo.material_override = v.mat
+	_nodo_fichas.add_child(cuerpo)
+	v.cuerpo = cuerpo
+
+
+func _look(u: Dictionary) -> String:
+	return u.look if _figuras.has(u.look) else (u.cls if _figuras.has(u.cls) else "civilA")
+
+
+func frame(u: Dictionary) -> Dictionary:
+	return _figuras[_look(u)]
+
+
+# El cartel de una figura: de los pies para arriba, con el ancho repartido según dónde pisa.
+func _malla_figura(f: Dictionary) -> ArrayMesh:
+	var b := Terreno.Buf.new()
+	var x0: float = -f.ax * f.w
+	var x1: float = (1 - f.ax) * f.w
+	b.quad([Vector3(x0, f.h, 0), Vector3(x1, f.h, 0), Vector3(x1, 0, 0), Vector3(x0, 0, 0)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], Color.WHITE)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	return m
+
+
+# La ficha del bando bajo cada figura: un hexágono de papel con su sombra. Bajo una pieza
+# 3D, solo un anillo fino y brillante del color del bando, con un halo.
+func _malla_ficha(team: String, anillo: bool) -> ArrayMesh:
+	var clave := team + ("/anillo" if anillo else "")
+	if _mallas_ficha.has(clave):
+		return _mallas_ficha[clave]
+	var b := Terreno.Buf.new()
+	var t: Color = TEAM[team]
+	if anillo:
+		var luz := Color(minf(1, t.r + 0.22), minf(1, t.g + 0.22), minf(1, t.b + 0.1))
+		_aro(b, 0.34, 0.47, 0.0, Color(luz.r, luz.g, luz.b, 0.2))
+		_aro(b, 0.385, 0.425, 0.004, luz)
+	else:
+		_abanico(b, _hex(0.07, 0.06, 0.4, 0.0), Color(0.06, 0.07, 0.13, 0.3))
+		_abanico(b, _hex(0, 0, 0.38, 0.004), Color(t.r * 0.42, t.g * 0.42, t.b * 0.42, 1))
+		var p := _hex(0, 0, 0.31, 0.008)
+		var c := Vector3(0, 0.008, 0)
+		var brillo := [1.12, 1, 0.86, 0.8, 0.92, 1.06]
+		for i in 6:
+			var k: float = brillo[i]
+			_tri(b, c, p[i], p[(i + 1) % 6], Color(minf(1, t.r * k), minf(1, t.g * k), minf(1, t.b * k), 1))
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	_mallas_ficha[clave] = m
+	return m
+
+
+func _hex(cx: float, cz: float, r: float, yy: float) -> Array:
+	var p := []
+	for i in 6:
+		p.append(Vector3(cx + cos(i * 1.0472 + 0.5236) * r, yy, cz + sin(i * 1.0472 + 0.5236) * r * 0.9))
+	return p
+
+
+func _abanico(b, p: Array, c: Color) -> void:
+	for i in range(1, p.size() - 1):
+		_tri(b, p[0], p[i], p[i + 1], c)
+
+
+func _aro(b, r0: float, r1: float, yy: float, c: Color) -> void:
+	for i in 32:
+		var a0 := (i / 32.0) * TAU
+		var a1 := ((i + 1) / 32.0) * TAU
+		_quad(b, Vector3(cos(a0) * r1, yy, sin(a0) * r1), Vector3(cos(a1) * r1, yy, sin(a1) * r1), Vector3(cos(a1) * r0, yy, sin(a1) * r0), Vector3(cos(a0) * r0, yy, sin(a0) * r0), c)
+
+
+# ---------- cámara ----------
+
+func resize() -> void:
+	_css = get_viewport().get_visible_rect().size
+	_css = Vector2(maxf(1, _css.x), maxf(1, _css.y))
+	_focal = _css.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)     # unidades de pantalla por casilla a distancia 1
+	if s.is_empty():
+		return
+	# por defecto: unas 11 casillas a lo ancho, sin que queden diminutas
+	if not _zoom_set:
+		cam.zoom = maxf(30, minf(64, minf(_css.y / 11, _css.x / 10)))
+	clamp_cam()
+	_update_camera(0, 0)
+
+
+func set_zoom(z: float) -> void:
+	cam.zoom = clampf(z, _min_zoom, _max_zoom)
+	_zoom_set = true
+	clamp_cam()
+
+
+func zoom_step(dir: int) -> void:
+	set_zoom(cam.zoom * (1.15 if dir > 0 else 1 / 1.15))
+
+
+# gira la cámara un cuarto de vuelta
+func rotate_step(dir: int) -> void:
+	cam.yaw_to += dir * PI / 2
+
+
+# Para el teclado: a qué dirección del mapa corresponde "arriba" y "derecha" en pantalla.
+func screen_dirs() -> Dictionary:
+	var k := posmod(roundi(cam.yaw_to / (PI / 2)), 4)
+	return {"up": [[0, -1], [1, 0], [0, 1], [-1, 0]][k], "right": [[1, 0], [0, 1], [-1, 0], [0, -1]][k]}
+
+
+# media extensión, en casillas, de lo que la pantalla cubre del suelo
+func _extent() -> Vector2:
+	var hx: float = _css.x / cam.zoom / 2
+	var hz: float = _css.y / (cam.zoom * SIN_P) / 2
+	var c: float = absf(cos(cam.yaw))
+	var sn: float = absf(sin(cam.yaw))
+	return Vector2(c * hx + sn * hz, sn * hx + c * hz)
+
+
+func _span(size: float, e: float, lo: float, hi: float) -> Vector2:
+	if 2 * e >= size + lo + hi:
+		return Vector2((size + hi - lo) / 2, (size + hi - lo) / 2)
+	return Vector2(e - lo, size - e + hi)
+
+
+func bounds() -> Dictionary:
+	var e := _extent()
+	var bx := _span(s.w, e.x, 3.2, 3.2)
+	var bz := _span(s.h - view_fallen, e.y, 2.6, 3.4)
+	return {"min_x": bx.x, "max_x": bx.y, "min_z": bz.x, "max_z": bz.y}
+
+
+func clamp_cam() -> void:
+	var b := bounds()
+	cam.x = clampf(cam.x, b.min_x, b.max_x)
+	cam.z = clampf(cam.z, b.min_z, b.max_z)
+
+
+# corta un desplazamiento de cámara en curso y avisa a quien lo esperaba
+func stop_glide() -> void:
+	cam.tx = null
+	glide_done.emit()
+
+
+# arrastre de la pantalla, en unidades de pantalla
+func drag_by(dx: float, dy: float) -> void:
+	stop_glide()
+	var c: float = cos(cam.yaw)
+	var sn: float = sin(cam.yaw)
+	var r: float = -dx / cam.zoom
+	var f: float = dy / (cam.zoom * SIN_P)
+	cam.x += c * r + sn * f
+	cam.z += sn * r - c * f
+	clamp_cam()
+
+
+# Mueve la cámara hasta centrar una casilla. Si ya se ve con margen, no hace nada.
+func focus(x: int, y: int, force: bool = false) -> void:
+	if not force:
+		var p := project(x + 0.5, surf(x, y), y + 0.5)
+		var mx := minf(_css.x * 0.2, cam.zoom * 2)
+		var my := minf(_css.y * 0.25, cam.zoom * 3)
+		if p.x > mx and p.x < _css.x - mx and p.y > my and p.y < _css.y - my:
+			return
+	var b := bounds()
+	var tx := clampf(x + 0.5, b.min_x, b.max_x)
+	var tz := clampf(y + 0.5, b.min_z, b.max_z)
+	if absf(tx - cam.x) + absf(tz - cam.z) < 0.05:
+		return
+	stop_glide()
+	cam.tx = tx
+	cam.tz = tz
+	await glide_done
+
+
+# Paseo lento por el mapa, para la pantalla de título.
+func title(t: float) -> void:
+	var b := bounds()
+	cam.z = b.min_z + (b.max_z - b.min_z) * (0.5 - 0.5 * cos(t / 9000.0))
+	cam.sway = 0.16 * sin(t / 6500.0)
+
+
+func _update_camera(sx: float, sz: float) -> void:
+	var yaw: float = cam.yaw + cam.sway
+	var f := Vector3(COS_P * sin(yaw), -SIN_P, -COS_P * cos(yaw))
+	_dist = _focal / cam.zoom
+	var target := Vector3(cam.x + sx, TARGET_Y, cam.z + sz)
+	_eye = target - f * _dist
+	_fwd = f
+	_side = Vector2(cos(yaw), sin(yaw))
+	_camara.near = maxf(0.5, _dist * 0.3)
+	_camara.far = _dist * 3 + 70
+	_camara.look_at_from_position(_eye, target, Vector3.UP)
+	var niebla := Vector3(_dist + 3, 1.0 / 30.0, 0.5)
+	if not niebla.is_equal_approx(_niebla):
+		_niebla = niebla
+		var vivos := []
+		for r in _con_niebla:
+			var m = r.get_ref()
+			if m:
+				m.set_shader_parameter("niebla", niebla)
+				vivos.append(r)
+		_con_niebla = vivos
+
+
+# punto del mundo -> (x, y) en pantalla, y en z a qué distancia queda de la cámara
+func project(x: float, y: float, z: float) -> Vector3:
+	var p := Vector3(x, y, z)
+	var q := _camara.unproject_position(p)
+	return Vector3(q.x, q.y, (p - _eye).dot(_fwd))
+
+
+# Casilla bajo un punto de la pantalla: sigue el rayo hasta que toca una caja.
+func pick(cx: float, cy: float) -> Array:
+	var o := _camara.project_ray_origin(Vector2(cx, cy))
+	var d := _camara.project_ray_normal(Vector2(cx, cy))
+	if d.y >= -1e-4:
+		return [-1, -1]
+	var t0 := maxf(0, (2.4 - o.y) / d.y)
+	var t1 := (-0.02 - o.y) / d.y
+	var rows: int = s.h - view_fallen
+	var px := 0.0
+	var pz := 0.0
+	var t := t0
+	while t <= t1:
+		px = o.x + d.x * t
+		pz = o.z + d.z * t
+		var x := floori(px)
+		var y := floori(pz)
+		if x >= 0 and y >= 0 and x < s.w and y < rows and o.y + d.y * t <= surf(x, y, px - x, pz - y):
+			return [x, y]
+		t += 0.015
+	return [floori(px), floori(pz)]
+
+
+func _en(lista, k: int) -> bool:
+	return lista != null and lista.has(k)
+
+
+# Casilla que el jugador quiso tocar. Si el dedo cae sobre una figura y la casilla de
+# atrás no dice nada (no está resaltada ni ocupada), vale la casilla de la figura.
+func tile_at_css(cx: float, cy: float) -> Array:
+	var p := pick(cx, cy)
+	var x: int = p[0]
+	var y: int = p[1]
+	var k := Game.key(x, y)
+	var inside: bool = x >= 0 and y >= 0 and x < s.w and y < s.h - view_fallen
+	if inside:
+		if _en(hl.move, k) or _en(hl.attack, k) or _en(hl.heal, k):
+			return [x, y]
+		if hl.targets != null:
+			for t in hl.targets:
+				if t[0] == x and t[1] == y:
+					return [x, y]
+		for u in s.units:
+			if Game.on_map(u) and u.x == x and u.y == y:
+				return [x, y]
+	var best = null
+	var best_w := INF
+	for u in s.units:
+		var v = views.get(u.id)
+		if not Game.on_map(u) or v == null or v.alpha <= 0:
+			continue
+		var q := project(v.x + 0.5, v.hy, v.y + 0.5)
+		var ppu := _focal / q.z
+		var f := frame(u)
+		if absf(cx - q.x) < 0.27 * ppu and cy < q.y + 0.06 * ppu and cy > q.y - f.h * 0.94 * ppu and q.z < best_w:
+			best = u
+			best_w = q.z
+	return [best.x, best.y] if best != null else [x, y]
+
+
+# Dónde poner un cartel sobre la figura de una casilla: [x, y de arriba de la cabeza, tamaño de la casilla].
+func css_of_tile(x: int, y: int) -> Array:
+	var q := project(x + 0.5, stand(x, y), y + 0.5)
+	var ppu := _focal / q.z
+	return [q.x, q.y - 1.35 * ppu, ppu]
+
+
+# ---------- animaciones ----------
+
+# El reloj de las animaciones, en milisegundos de juego (no de pared): avanza con cada cuadro.
+func _ahora() -> float:
+	return _reloj
+
+
+static func _ease(t: float) -> float:
+	return 1 - (1 - t) * (1 - t)
+
+
+static func _smooth(t: float) -> float:
+	return t * t * (3 - 2 * t)
+
+
+# Llama a fn(t) en cada cuadro, con t de 0 a 1, durante ms milisegundos.
+func tween(ms: float, fn: Callable) -> void:
+	var dur := 0.0 if reduced else ms / speed
+	var t0 := _ahora()
+	while true:
+		var t := 1.0 if dur <= 0 else minf(1.0, (_ahora() - t0) / dur)
+		fn.call(t)
+		if t >= 1.0:
+			break
+		await get_tree().process_frame
+
+
+func pause(ms: float) -> void:
+	var dur := 0.0 if reduced else ms / speed
+	if dur > 0:
+		await get_tree().create_timer(dur / 1000.0).timeout
+
+
+func shake(ms: float) -> void:
+	if not reduced:
+		_shake_until = _ahora() + ms
+
+
+func anim_move(id: String, path: Array, ms_per_tile: float = 75) -> void:
+	var v: Dictionary = views[id]
+	for i in range(1, path.size()):
+		var a: Array = path[i - 1]
+		var b: Array = path[i]
+		var h0 := stand(a[0], a[1])
+		var h1 := stand(b[0], b[1])
+		var hop := 0.16 if absf(h1 - h0) > 0.05 else 0.0       # un saltito al cambiar de nivel
+		v.face = atan2(b[0] - a[0], b[1] - a[1])                # mira hacia donde pisa
+		var paso := func(t: float) -> void:
+			v.x = a[0] + (b[0] - a[0]) * t
+			v.y = a[1] + (b[1] - a[1]) * t
+			v.hy = h0 + (h1 - h0) * _smooth(t) + hop * sin(PI * t)
+		await tween(ms_per_tile * (1.5 if hop > 0 else 1.0), paso)
+	v.face = null
+	if path.size():
+		place(id, path[-1][0], path[-1][1])
+
+
+func place(id: String, x: int, y: int) -> void:
+	var v: Dictionary = views[id]
+	v.x = float(x)
+	v.y = float(y)
+	v.hy = stand(x, y)
+
+
+# la cabeza de una figura, en el mundo
+func _head(v: Dictionary) -> Vector3:
+	return Vector3(v.x + 0.5, v.hy + 1.3 / COS_P, v.y + 0.5)
+
+
+func number(v: Dictionary, text: String, color: Color) -> void:
+	var p := _head(v)
+	_fx.append({"type": "num", "x": p.x, "y": p.y, "z": p.z, "text": text, "color": color, "t0": _ahora(), "dur": 800.0 / speed})
+
+
+func sparks(v: Dictionary, color: Color, n: int = 7) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var sp := 0.0012 + randf() * 0.002
+		_fx.append({"type": "dot", "x": v.x + 0.5, "y": v.hy + 0.9, "z": v.y + 0.5, "vx": cos(a) * sp, "vy": 0.001 + randf() * 0.002, "vz": sin(a) * sp, "color": color, "t0": _ahora(), "dur": 420.0, "size": 0.07, "spin": randf() * 3})
+
+
+func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25) -> void:
+	for i in n:
+		_fx.append({"type": "puff", "x": x + (randf() - 0.5) * spread, "y": y, "z": z + (randf() - 0.5) * spread, "vx": (randf() - 0.5) * 0.0002, "vy": 0.0005 + randf() * 0.0005, "vz": 0.0, "color": Color("f4efe4"), "t0": _ahora() + i * 40, "dur": 1400 + randf() * 600, "size": 0.09 + randf() * 0.08, "spin": randf() * 3})
+
+
+func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
+	var a: Dictionary = views[from.id]
+	var d: Dictionary = views[to.id]
+	var dx: float = signf(d.x - a.x) * 0.28
+	var dz: float = signf(d.y - a.y) * 0.28
+	var ida := func(t: float) -> void:
+		a.ox = dx * _ease(t)
+		a.oz = dz * _ease(t)
+	await tween(110, ida)
+	if ev.hit:
+		d.flash = _ahora() + 130
+		d.hp = ev.hp
+		number(d, "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
+		sparks(d, Color("d8d2c4") if ev.dmg == 0 else Color("ffe7a3"))
+		if ev.dmg >= 8:
+			shake(140)
+	else:
+		number(d, "falla", Color("dbe6ec"))
+	var vuelta := func(t: float) -> void:
+		a.ox = dx * (1 - t)
+		a.oz = dz * (1 - t)
+	await tween(150, vuelta)
+	a.ox = 0.0
+	a.oz = 0.0
+	await pause(120)
+
+
+func anim_die(id: String) -> void:
+	var v: Dictionary = views[id]
+	v.flash = _ahora() + 160
+	var paso := func(t: float) -> void:
+		v.alpha = 1 - t
+		v.lift = 0.15 * t
+	await tween(420, paso)
+	v.alpha = 0.0
+	v.lift = 0.0
+
+
+func anim_escape(id: String) -> void:
+	var v: Dictionary = views[id]
+	var paso := func(t: float) -> void:
+		v.alpha = 1 - t
+		v.lift = 0.55 * t
+	await tween(360, paso)
+	v.alpha = 0.0
+	v.lift = 0.0
+
+
+func anim_heal(id: String, amount: int, hp: int) -> void:
+	var v: Dictionary = views[id]
+	v.hp = hp
+	number(v, "+%d" % amount, Color("a8f0bf"))
+	sparks(v, Color("a8f0bf"), 9)
+	await pause(380)
+
+
+func anim_open(x: int, y: int) -> void:
+	rebuild()
+	puff(x + 0.5, 0.5, y + 0.5, 8, 0.7)
+	shake(120)
+	await pause(320)
+
+
+# el agua no se dibuja hasta que arranca anim_flood
+func hold_flood() -> void:
+	_flood = {"t0": INF, "dur": 1.0}
+
+
+func anim_flood() -> void:
+	rebuild()
+	_flood = {"t0": _ahora(), "dur": (1.0 if reduced else 1500.0) / speed}
+	shake(900)
+	for sp in spouts():
+		puff(sp[0] + 0.5 + sp[2] * 0.7, 0.9, sp[1] + 0.5, 14, 0.7)
+	await pause(1500)
+	_flood = null
+
+
+# bocas del acueducto que quedan en pie: [x, y, hacia dónde tiran (+1 este, -1 oeste)]
+func spouts() -> Array:
+	var out := []
+	var rows: int = s.h - view_fallen
+	for y in rows:
+		for x in int(s.w):
+			if s.tiles[y][x] == "o":
+				out.append([x, y, 1 if _bajo(x + 1, y) or not _bajo(x - 1, y) else -1])
+	return out
+
+
+func _bajo(x: int, y: int) -> bool:
+	return x >= 0 and x < s.w and Data.height_of(s.tiles[y][x]) < 0.3 and not "#sDao".contains(s.tiles[y][x])
+
+
+func anim_push(list: Array) -> void:
+	var datos := []
+	for ev in list:
+		datos.append({"ev": ev, "v": views[ev.id], "y0": float(ev.from[1]), "y1": float(ev.to[1]), "h0": stand(ev.from[0], ev.from[1]), "h1": stand(ev.to[0], ev.to[1])})
+	var paso := func(t: float) -> void:
+		for d in datos:
+			d.v.y = d.y0 + (d.y1 - d.y0) * _ease(t)
+			d.v.hy = d.h0 + (d.h1 - d.h0) * _ease(t)
+	await tween(520, paso)
+	for d in datos:
+		d.v.y = d.y1
+		d.v.hy = d.h1
+		d.v.hp = d.ev.hp
+		if d.ev.swept:
+			d.v.flash = _ahora() + 140
+			sparks(d.v, Color("c8ecf8"), 8)
+	await pause(250)
+
+
+# Las filas se sueltan casilla a casilla, con lo que tengan encima.
+func anim_collapse(rows: Array, victims: Array) -> void:
+	shake(650)
+	await pause(420)
+	var t0 := _ahora()
+	var dur := 1000.0 / speed
+	_soltar_sueltas()
+	var desde: float = _mat_tops.get_shader_parameter("grietas_desde")
+	for y in rows:
+		for x in int(s.w):
+			var p := Terreno.build_piece(s, H, x, y, _uvw, _props)
+			var delay: float = (Relieve.azar(x, y, 31) * 380 + (rows[0] - y) * 160) / speed
+			var malla := ArrayMesh.new()
+			var mats := []
+			for par in [[p.tops, _tex_mapa, true], [p.walls, _tex_muros, false]]:
+				if par[0].v.size() == 0:
+					continue
+				malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, par[0].arrays())
+				var m := _material(SH_SUELTO, par[1], -1)
+				if par[2]:
+					m.set_shader_parameter("grietas", _tex_grietas)
+					m.set_shader_parameter("filas", float(s.h))
+					m.set_shader_parameter("grietas_desde", desde)
+				malla.surface_set_material(malla.get_surface_count() - 1, m)
+				mats.append(m)
+			var nodo := MeshInstance3D.new()
+			nodo.mesh = malla
+			nodo.position = p.center
+			nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_nodo_sueltas.add_child(nodo)
+			_sueltas.append({"nodo": nodo, "mats": mats, "t0": t0 + delay, "dur": dur, "center": p.center, "rx": (Relieve.azar(x, y, 32) - 0.5) * 1.6, "rz": (Relieve.azar(x, y, 33) - 0.5) * 1.6})
+			for id in victims:
+				var u = Game.unit_by_id(s, id)
+				if u.x == x and u.y == y:
+					views[id].fall = {"t0": t0 + delay, "dur": dur}
+	view_fallen += rows.size()
+	remesh()                               # las cajas que quedan; el papel de arriba se repinta al final
+	await pause(1350)
+	for id in victims:
+		views[id].alpha = 0.0
+		views[id].fall = null
+	_soltar_sueltas()
+	rebuild()
+	clamp_cam()
+
+
+func _soltar_sueltas() -> void:
+	for p in _sueltas:
+		p.nodo.queue_free()
+	_sueltas.clear()
+
+
+# ---------- la pieza en la mano ----------
+
+func is_piece(u: Dictionary) -> bool:
+	return _piezas.has(u.look)
+
+
+func is_held(id: String) -> bool:
+	var v = views.get(id)
+	return v != null and v.held != null
+
+
+# Levanta una pieza 3D y la lleva flotando sobre la casilla (x, y), como si se la
+# tuviera agarrada de la cabeza. face: hacia dónde quedaría mirando si se la suelta ahí.
+func hold(id: String, x: int, y: int, face = null) -> void:
+	var v: Dictionary = views[id]
+	v.gen += 1
+	if v.held != null:
+		v.held.x = x
+		v.held.y = y
+		v.held.face = face
+	else:
+		v.held = {"x": x, "y": y, "face": face}
+		v.vx = 0.0
+		v.vy = 0.0
+
+
+# La suelta sobre (x, y): termina de llegar, cae y da un rebote corto.
+func drop(id: String, x: int, y: int) -> void:
+	var v: Dictionary = views[id]
+	if v.held == null:
+		place(id, x, y)
+		return
+	v.gen += 1
+	var gen: int = v.gen
+	var t0 := _ahora()
+	v.held.x = x
+	v.held.y = y
+	while not reduced and v.gen == gen and Vector2(v.x - x, v.y - y).length() > 0.06 and _ahora() - t0 < 500:
+		await get_tree().process_frame
+	if v.gen != gen:
+		return
+	v.held = null
+	v.face = null
+	var x0: float = v.x
+	var y0: float = v.y
+	var l0: float = v.lift
+	var h0: float = v.hy
+	var h1 := stand(x, y)
+	var caer := func(t: float) -> void:
+		if v.gen == gen:
+			v.x = x0 + (x - x0) * t
+			v.y = y0 + (y - y0) * t
+			v.lift = l0 * (1 - t * t)
+			v.hy = h0 + (h1 - h0) * t
+	await tween(140, caer)
+	if v.gen != gen:
+		return
+	place(id, x, y)
+	v.lift = 0.0
+	if not reduced:                                       # el polvo del golpe, alrededor de la peana
+		for i in 6:
+			var a := (i / 6.0) * TAU + randf()
+			var sp := 0.0011 + randf() * 0.0008
+			_fx.append({"type": "dot", "x": x + 0.5 + cos(a) * 0.3, "y": h1 + 0.05, "z": y + 0.5 + sin(a) * 0.3, "vx": cos(a) * sp, "vy": 0.0004, "vz": sin(a) * sp, "color": Color("d9d0bd"), "t0": _ahora(), "dur": 320.0, "size": 0.05, "spin": randf() * 3})
+	var rebote := func(t: float) -> void:
+		if v.gen == gen:
+			v.lift = 0.05 * sin(PI * t)
+	await tween(130, rebote)
+	if v.gen == gen:
+		v.lift = 0.0
+
+
+# Un paso de la física de las piezas: la que está en la mano sigue a su casilla con un
+# resorte y se inclina hacia donde va, más cuanto más rápido; al frenar, se balancea.
+func _step_pieces() -> void:
+	var f := minf(3, (now - (_last_step if _last_step > 0 else now)) / 16.7)
+	_last_step = now
+	for u in s.units:
+		if not _piezas.has(u.look):
+			continue
+		var v = views.get(u.id)
+		if v == null:
+			continue
+		var h = v.held
+		if h == null and v.lx == 0 and v.lz == 0:
+			continue
+		var tx := 0.0
+		var tz := 0.0
+		if h != null:
+			if reduced:
+				v.x = float(h.x)
+				v.y = float(h.y)
+				v.vx = 0.0
+				v.vy = 0.0
+			else:
+				v.vx += ((h.x - v.x) * 0.06 - v.vx * 0.4) * f
+				v.vy += ((h.y - v.y) * 0.06 - v.vy * 0.4) * f
+				v.x += v.vx * f
+				v.y += v.vy * f
+				var m: float = Vector2(v.vx, v.vy).length() * 3.4
+				var k: float = 0.5 / m if m > 0.5 else 1.0
+				tx = v.vx * 3.4 * k
+				tz = v.vy * 3.4 * k
+			var piso := maxf(stand(roundi(v.x), roundi(v.y)), stand(h.x, h.y))
+			v.hy += (piso - v.hy) * minf(1, 0.3 * f)
+			v.lift += (0.42 - v.lift) * minf(1, 0.22 * f)
+			v.face = h.face
+		if reduced:
+			v.lx = 0.0
+			v.lz = 0.0
+			v.lvx = 0.0
+			v.lvz = 0.0
+			continue
+		v.lvx += ((tx - v.lx) * 0.13 - v.lvx * 0.26) * f
+		v.lvz += ((tz - v.lz) * 0.13 - v.lvz * 0.26) * f
+		v.lx += v.lvx * f
+		v.lz += v.lvz * f
+		if h == null and absf(v.lx) + absf(v.lz) + absf(v.lvx) + absf(v.lvz) < 0.002:
+			v.lx = 0.0
+			v.lz = 0.0
+			v.lvx = 0.0
+			v.lvz = 0.0
+
+
+# ---------- cada cuadro ----------
+
+func _process(delta: float) -> void:
+	_reloj += delta * 1000.0
+	if s.is_empty():
+		return
+	now = _reloj
+	var f := delta * 60.0                                 # los ritmos están medidos a 60 cuadros por segundo
+	if cam.tx != null:
+		var k := 1 - pow(0.8, f)
+		cam.x += (cam.tx - cam.x) * k
+		cam.z += (cam.tz - cam.z) * k
+		if absf(cam.tx - cam.x) + absf(cam.tz - cam.z) < 0.03 or reduced:
+			cam.x = cam.tx
+			cam.z = cam.tz
+			stop_glide()
+	if cam.yaw != cam.yaw_to:
+		cam.yaw += (cam.yaw_to - cam.yaw) * (1.0 if reduced else 1 - pow(0.84, f))
+		if absf(cam.yaw_to - cam.yaw) < 0.002:
+			cam.yaw = cam.yaw_to
+		clamp_cam()
+	var sx := 0.0
+	var sz := 0.0
+	if now < _shake_until:
+		sx = (randf() - 0.5) * 0.12
+		sz = (randf() - 0.5) * 0.12
+	_update_camera(sx, sz)
+
+	_step_pieces()
+	_visibles = _visible_units()
+	_poner_unidades(f)
+	_mover_sueltas()
+	_poner_agua()
+	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))
+	_poner_resaltes()
+	_carteles.queue_redraw()
+	_ambient()
+
+
+# Las figuras a la vista, de la más lejana a la más cercana.
+func _visible_units() -> Array:
+	var out := []
+	for u in s.units:
+		var v = views.get(u.id)
+		if v == null:
+			continue
+		var alpha: float = v.alpha
+		var caida := 0.0
+		var se_ve := alpha > 0
+		if se_ve and v.fall != null:
+			var t: float = (now - v.fall.t0) / v.fall.dur
+			if t >= 1:
+				se_ve = false
+			elif t > 0:
+				caida = t * t * 9
+				alpha *= 1 - t * t * t
+		v.ficha.visible = se_ve and v.fall == null
+		v.cuerpo.visible = se_ve
+		if not se_ve:
+			continue
+		var p := Vector3(v.x + 0.5 + v.ox, v.hy - caida, v.y + 0.5 + v.oz)
+		out.append({"u": u, "v": v, "p": p, "alpha": alpha, "depth": (p - _eye).dot(_fwd)})
+	out.sort_custom(func(a, b): return a.depth > b.depth)
+	return out
+
+
+# Para una pieza parada en p: la gira sobre su eje (yaw), la vuelca de costado (tilt) y
+# la escala. Con (lx, lz) además la inclina, la cabeza hacia ese lado, colgada de un
+# punto a la altura ph: así se balancea una pieza que se lleva en la mano.
+static func pose(p: Vector3, yaw: float, tilt: float, k: float, lx: float = 0.0, lz: float = 0.0, ph: float = 0.0) -> Transform3D:
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, tilt)
+	var a := Vector2(lx, lz).length()
+	if a > 1e-4:
+		b = Basis(Vector3(lz / a, 0, -lx / a), a) * b
+		p += Vector3(-ph * sin(a) * lx / a, ph * (1 - cos(a)), -ph * sin(a) * lz / a)
+	return Transform3D(b.scaled(Vector3(k, k, k)), p)
+
+
+# Coloca la ficha y el cuerpo de cada unidad a la vista.
+func _poner_unidades(f: float) -> void:
+	var cy: float = cos(cam.yaw)
+	var sy: float = sin(cam.yaw)
+	var luz := Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
+	for it in _visibles:
+		var u: Dictionary = it.u
+		var v: Dictionary = it.v
+		var p: Vector3 = it.p
+		var alpha: float = it.alpha
+		var down: bool = u.stun > 0 and Game.on_map(u)
+		var mine: bool = u.team == s.phase
+		var destello := 1.0 if now < v.flash else 0.0
+		var apagado := 1.0 if u.acted and u.team == "player" and s.phase == "player" else 0.0
+
+		v.ficha.position = Vector3(p.x, v.hy + 0.02, p.z)
+		v.mat_ficha.set_shader_parameter("alfa", alpha)
+
+		var cuerpo: MeshInstance3D = v.cuerpo
+		if v.pieza != null:
+			# la pieza mira hacia donde camina o hacia quien ataca (u.dir), y gira sobre su peana
+			var d: Array = u.get("dir", [0, 1])
+			var meta: float = v.face if v.face != null else atan2(d[0], d[1])
+			if v.yaw == null or reduced:
+				v.yaw = meta
+			else:
+				v.yaw += wrapf(meta - v.yaw, -PI, PI) * (1 - pow(0.76, f))
+				v.yaw = wrapf(v.yaw, -PI, PI)
+			var bob := 0.0
+			if v.held != null:
+				bob = 0.03 * sin(now / 380.0)
+			elif not down and mine and not u.acted and v.fall == null and not reduced:
+				bob = 0.022 + 0.022 * sin(now / 300.0 + Relieve.azar(u.x, u.y, 50) * 6)
+			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012), p.z), v.yaw, 0.62 if down else 0.0, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
+			cuerpo.transform = t
+			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else v.mat
+			if cuerpo.material_override != mat:
+				cuerpo.material_override = mat
+			mat.set_shader_parameter("luz", t.basis.orthonormalized().transposed() * luz)
+			mat.set_shader_parameter("destello", destello)
+			mat.set_shader_parameter("apagado", apagado)
+			mat.set_shader_parameter("alfa", alpha)
+		else:
+			# Una figura: cartel parado sobre su casilla, de frente a la cámara. Se estira en
+			# vertical lo que la cámara lo aplasta, así en pantalla conserva su proporción.
+			var bob := 0.0
+			if not down and mine and not u.acted and v.fall == null and not reduced and floori(now / 420.0 + Relieve.azar(u.x, u.y, 50) * 2) % 2:
+				bob = 0.035
+			var ancho := -1.0 if u.team == "enemy" else 1.0
+			var alto := (0.62 if down else 1.0) / COS_P
+			cuerpo.transform = Transform3D(Basis(Vector3(_side.x * ancho, 0, _side.y * ancho), Vector3(0, alto, 0), Vector3(-_side.y, 0, _side.x)), Vector3(p.x, p.y + v.lift + bob + 0.012, p.z))
+			v.mat.set_shader_parameter("destello", destello)
+			v.mat.set_shader_parameter("apagado", apagado)
+			v.mat.set_shader_parameter("alfa", alpha)
+
+
+func _mover_sueltas() -> void:
+	for p in _sueltas:
+		var t: float = (now - p.t0) / p.dur
+		if t >= 1:
+			p.nodo.visible = false
+			continue
+		var k := maxf(0, t)
+		p.nodo.transform = Transform3D(Basis(Vector3.BACK, p.rz * k) * Basis(Vector3.RIGHT, p.rx * k), p.center + Vector3(0, -k * k * 9, 0))
+		for m in p.mats:
+			m.set_shader_parameter("alfa", 1 - k * k * k)
+
+
+# ---------- lo apoyado en las casillas ----------
+
+func _poner(capa: MeshInstance3D, b) -> void:
+	var m: ArrayMesh = capa.mesh
+	m.clear_surfaces()
+	if b != null and b.v.size():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+
+
+func _quad(b, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, c: Color) -> void:
+	b.quad([p0, p1, p2, p3], [Vector2(_hoja[0], _hoja[1]), Vector2(_hoja[2], _hoja[1]), Vector2(_hoja[2], _hoja[3]), Vector2(_hoja[0], _hoja[3])], c)
+
+
+func _tri(b, p0: Vector3, p1: Vector3, p2: Vector3, c: Color) -> void:
+	b.tri([p0, p1, p2], [Vector2(_hoja[0], _hoja[1]), Vector2(_hoja[2], _hoja[1]), Vector2(_hoja[2], _hoja[3])], c)
+
+
+# polígono apoyado sobre una casilla; pts en coordenadas de la casilla (0 a 1)
+func _lay(b, x: int, y: int, pts: Array, lift: float, c: Color) -> void:
+	var p := []
+	for q in pts:
+		p.append(Vector3(x + q[0], surf(x, y, clampf(q[0], 0, 1), clampf(q[1], 0, 1)) + lift, y + q[1]))
+	if p.size() == 4:
+		_quad(b, p[0], p[1], p[2], p[3], c)
+	else:
+		for i in range(1, p.size() - 1):
+			_tri(b, p[0], p[i], p[i + 1], c)
+
+
+func _rect(b, x: int, y: int, x0: float, y0: float, x1: float, y1: float, lift: float, c: Color) -> void:
+	_lay(b, x, y, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], lift, c)
+
+
+func _poner_agua() -> void:
+	var prog := 1.0
+	if _flood != null:
+		prog = minf(1, (now - _flood.t0) / _flood.dur)
+	if s.flood.turns <= 0 or prog <= 0:
+		if _agua_puesta:
+			_poner(_capa_agua, null)
+			_agua_puesta = false
+		return
+	var b := Terreno.Buf.new()
+	var rows: int = s.h - view_fallen
+	var fl: Dictionary = s.flood
+	var y0: int = fl.deep.y0
+	var y1: int = fl.shallow.y1
+	for y in range(y0, mini(y1, rows - 1) + 1):
+		if float(y - y0) / (y1 - y0 + 1) > prog:
+			break
+		for x in int(s.w):
+			var d: int = Game.water_at(s, x, y)
+			if d == 0:
+				continue
+			var lift := 0.1 if d == 2 else 0.05
+			_rect(b, x, y, 0, 0, 1, 1, lift, Color(0.22, 0.56, 0.76, 0.66) if d == 2 else Color(0.32, 0.66, 0.84, 0.4))
+			for i in 3:                                        # pliegues de luz que corren con el agua
+				var off := fposmod(now / (700.0 if d == 2 else 1400.0) + Relieve.azar(x, y, 40 + i), 1.0)
+				var sx := 0.1 + i * 0.3 + Relieve.azar(x, y, 43 + i) * 0.08
+				_lay(b, x, y, [[sx, off], [sx + 0.2, off], [sx + 0.16, minf(1, off + 0.07)], [sx + 0.04, minf(1, off + 0.07)]], lift + 0.006, Color(0.86, 0.95, 0.99, 0.7 if d == 2 else 0.45))
+	# chorros de los aliviaderos: una lámina que cae de la boca a la calle
+	for sp in spouts():
+		var x: int = sp[0]
+		var y: int = sp[1]
+		var dir: int = sp[2]
+		var top: float = Data.height_of("o") + 0.2
+		var mx := x + 0.5 + dir * 0.63
+		for i in 4:
+			var ka := i / 4.0
+			var kb := (i + 1) / 4.0
+			var ax := mx + dir * (0.05 + 0.42 * ka * ka)
+			var ay := top - (top - 0.1) * ka
+			var bx := mx + dir * (0.05 + 0.42 * kb * kb)
+			var by := top - (top - 0.1) * kb
+			var w := 0.15 + i * 0.03
+			var wb := 0.15 + (i + 1) * 0.03
+			_quad(b, Vector3(ax, ay, y + 0.5 - w), Vector3(ax, ay, y + 0.5 + w), Vector3(bx, by, y + 0.5 + wb), Vector3(bx, by, y + 0.5 - wb), Color(0.78, 0.92, 0.98, 0.86) if i % 2 else Color(0.9, 0.97, 1, 0.9))
+		var fx := mx + dir * 0.47
+		var r := 0.24 + 0.03 * sin(now / 90.0)
+		var foam := []
+		for i in 6:
+			foam.append(Vector3(fx + cos(i * 1.047) * r, 0.13, y + 0.5 + sin(i * 1.047) * r))
+		_abanico(b, foam, Color(1, 1, 1, 0.8))
+	_poner(_capa_agua, b)
+	_agua_puesta = true
+
+
+func _claves(lista) -> Array:
+	return lista.keys() if lista is Dictionary else lista
+
+
+# Los resaltados solo se rearman cuando cambian (o cuando titilan los blancos).
+func _poner_resaltes() -> void:
+	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
+	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1]]
+	for k in ["danger", "attack", "move", "heal", "path", "targets"]:
+		var val = hl[k]
+		firma.append(val)
+		firma.append(-1 if val == null else val.size())
+	var igual := not _hl_sucio and firma.size() == _hl_firma.size()
+	if igual:
+		for i in firma.size():
+			var a = firma[i]
+			var c = _hl_firma[i]
+			if typeof(a) != typeof(c):
+				igual = false
+			elif a is Dictionary or a is Array:
+				igual = is_same(a, c)
+			else:
+				igual = a == c
+			if not igual:
+				break
+	if igual:
+		return
+	_hl_firma = firma
+	_hl_sucio = false
+
+	var b := Terreno.Buf.new()
+	_rellenar(b, hl.danger, Color(0.89, 0.29, 0.2, 0.2), Color(0.89, 0.29, 0.2, 0.34))
+	_rellenar(b, hl.attack, Color(0.91, 0.31, 0.24, 0.36), Color(1, 0.7, 0.62, 0.62))
+	_rellenar(b, hl.move, Color(0.27, 0.5, 0.98, 0.36), Color(0.72, 0.84, 1, 0.66))
+	_rellenar(b, hl.heal, Color(0.35, 0.8, 0.51, 0.36), Color(0.74, 0.97, 0.8, 0.66))
+
+	if hl.path != null and hl.path.size() > 1:
+		var c := Color(1, 0.96, 0.78, 0.96)
+		var w := 0.07
+		for i in range(1, hl.path.size()):
+			var p0: Array = hl.path[i - 1]
+			var p1: Array = hl.path[i]
+			var dx: int = p1[0] - p0[0]
+			var dy: int = p1[1] - p0[1]
+			# media tira en cada casilla, cada una a su altura
+			for tramo in [[p0[0], p0[1], 0.0, 0.5], [p1[0], p1[1], -0.5, 0.0]]:
+				var ax: float = 0.5 + dx * tramo[2]
+				var ay: float = 0.5 + dy * tramo[2]
+				var bx: float = 0.5 + dx * tramo[3]
+				var by: float = 0.5 + dy * tramo[3]
+				_rect(b, tramo[0], tramo[1], minf(ax, bx) - w, minf(ay, by) - w, maxf(ax, bx) + w, maxf(ay, by) + w, 0.024, c)
+		var fin: Array = hl.path[-1]
+		_lay(b, fin[0], fin[1], [[0.5, 0.3], [0.7, 0.5], [0.5, 0.7], [0.3, 0.5]], 0.027, c)
+	if hl.targets != null:
+		for t in hl.targets:
+			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
+	if hl.cursor != null:
+		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.02, Color(0.95, 0.82, 0.48, 1))
+	_poner(_capa_resaltes, b)
+
+
+func _rellenar(b, lista, c: Color, borde: Color) -> void:
+	if lista == null:
+		return
+	var rows: int = s.h - view_fallen
+	for k in _claves(lista):
+		var x := Game.key_x(k)
+		var y := Game.key_y(k)
+		if y >= rows:
+			continue
+		_rect(b, x, y, 0.04, 0.04, 0.96, 0.96, 0.016, c)
+		_rect(b, x, y, 0.04, 0.04, 0.96, 0.09, 0.019, borde)
+		_rect(b, x, y, 0.04, 0.91, 0.96, 0.96, 0.019, borde)
+		_rect(b, x, y, 0.04, 0.09, 0.09, 0.91, 0.019, borde)
+		_rect(b, x, y, 0.91, 0.09, 0.96, 0.91, 0.019, borde)
+
+
+# cuatro esquineros de papel alrededor de una casilla
+func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
+	if x < 0 or y < 0 or x >= s.w or y >= s.h - view_fallen:
+		return
+	var l := 0.3
+	var w := 0.08
+	var dark := Color(0.07, 0.09, 0.16, 0.9)
+	var a := inset
+	var z := 1 - inset
+	for e in [[a, a, 1, 1], [z, a, -1, 1], [a, z, 1, -1], [z, z, -1, -1]]:
+		var cx: float = e[0]
+		var cy: float = e[1]
+		var sx: float = e[2]
+		var sy: float = e[3]
+		for capa in [[dark, 0.02, 0.03], [c, 0.0, 0.034]]:
+			var g: float = capa[1]
+			var xa := minf(cx - sx * g, cx + sx * (l + g))
+			var xb := maxf(cx - sx * g, cx + sx * (l + g))
+			var ya := minf(cy - sy * g, cy + sy * (w + g))
+			var yb := maxf(cy - sy * g, cy + sy * (w + g))
+			var xc := minf(cx - sx * g, cx + sx * (w + g))
+			var xd := maxf(cx - sx * g, cx + sx * (w + g))
+			var yc := minf(cy - sy * g, cy + sy * (l + g))
+			var yd := maxf(cy - sy * g, cy + sy * (l + g))
+			_rect(b, x, y, xa, ya, xb, yb, capa[2], capa[0])
+			_rect(b, x, y, xc, yc, xd, yd, capa[2], capa[0])
+
+
+# ---------- carteles 2D ----------
+
+func _dibujar_carteles() -> void:
+	var g := _carteles
+	for it in _visibles:
+		var u: Dictionary = it.u
+		var v: Dictionary = it.v
+		if v.fall != null or it.alpha < 0.5 or plain:           # plain: sin carteles (pantalla de título)
+			continue
+		var p: Vector3 = it.p
+		var q := project(p.x, p.y + v.lift, p.z)
+		if q.z <= 0:
+			continue
+		var ppu := _focal / q.z
+		var top: float
+		if v.pieza != null:
+			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), p.z).y - 0.2 * ppu
+		else:
+			top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
+		# barra de vida: una tirita de papel sobre la cabeza
+		var bw := maxf(18, 0.56 * ppu)
+		var bh := maxf(4, roundf(0.085 * ppu))
+		var bx := q.x - bw / 2
+		var by := top - bh - 3
+		var r := maxf(0, float(v.hp) / u.maxhp)
+		g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
+		g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
+		if r > 0:
+			g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
+		g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)]), TEAM_CSS[u.team])
+		if u.stun > 0 and Game.on_map(u):                      # aturdido: estrellitas de papel
+			for i in 3:
+				var a := now / 260.0 + (i * TAU) / 3
+				var sx := q.x + cos(a) * 0.24 * ppu
+				var sy := by - 0.12 * ppu + sin(a) * 0.07 * ppu
+				var k := 0.055 * ppu
+				g.draw_colored_polygon(PackedVector2Array([Vector2(sx, sy - k), Vector2(sx + k, sy), Vector2(sx, sy + k), Vector2(sx - k, sy)]), Color("ffe07a"))
+
+	var vivos := []
+	for f in _fx:
+		var t: float = (now - f.t0) / f.dur
+		if t >= 1:
+			continue
+		vivos.append(f)
+		if t < 0:
+			continue
+		var el: float = now - f.t0
+		if f.type == "num":
+			var q := project(f.x, f.y, f.z)
+			if q.z <= 0:
+				continue
+			var size := int(clampf(0.38 * (_focal / q.z), 14, 26))
+			var alfa := 1.0 if t < 0.7 else 1 - (t - 0.7) / 0.3
+			var pos := Vector2(q.x - 100, q.y - 10 - 24 * _ease(t))
+			g.draw_string_outline(_fuente, pos, f.text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, 5, Color(0.063, 0.075, 0.133, 0.92 * alfa))
+			g.draw_string(_fuente, pos, f.text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, Color(f.color.r, f.color.g, f.color.b, alfa))
+		else:
+			var wy: float = f.y + f.vy * el - (0.000004 * el * el if f.type == "dot" else 0.0)
+			var q := project(f.x + f.vx * el, wy, f.z + f.vz * el)
+			if q.z <= 0:
+				continue
+			var ppu := _focal / q.z
+			var size: float = (f.size * (1 + t * 1.6) if f.type == "puff" else f.size) * ppu
+			var alfa := 0.62 * (1 - t) if f.type == "puff" else 1 - t
+			var a: float = f.spin + t * 2
+			var pts := PackedVector2Array()
+			for i in 4:
+				var ang := a + i * PI / 2
+				pts.append(Vector2(q.x + cos(ang) * size, q.y + sin(ang) * size * 0.8))
+			g.draw_colored_polygon(pts, Color(f.color.r, f.color.g, f.color.b, alfa))
+	_fx = vivos
+
+
+# vapor de las chimeneas
+func _ambient() -> void:
+	if reduced or _props.is_empty() or now - _last_puff < 420:
+		return
+	_last_puff = now
+	var c: Array = _props[randi() % _props.size()]
+	if c[2] == "chimenea" and c[1] < H.rows:
+		puff(c[0] + 0.5, H.at(int(c[0]), int(c[1])) + 0.86, c[1] + 0.5, 2, 0.1)

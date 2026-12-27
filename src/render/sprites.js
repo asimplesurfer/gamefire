@@ -1,10 +1,12 @@
 // Las figuras del mapa: cada miniatura de origami (un SVG) se pinta una vez en una hoja
 // común, de la que el renderer recorta. De acá salen también los bustos de la ficha y de
-// los diálogos, y las piezas 3D de quienes ya tienen la suya tallada.
+// los diálogos (el retrato de origami de quien tenga lámina propia) y las piezas 3D de
+// quienes ya tienen la suya tallada.
 
 import { svgOrigami } from '../art/origami.js';
 import { ELENCO } from '../art/elenco.js';
 import { TALLAS } from '../art/tallas.js';
+import { RETRATOS } from '../art/retratos.js';
 import { cargarTalla } from './pieza.js';
 
 const CW = 320, CH = 512;                 // casillero de cada figura en la hoja
@@ -12,14 +14,15 @@ const PIE = [226, 528];                   // dónde apoyan los pies, en la caja 
 const BUSTO = [112, 28, 244, 244];        // recorte de la cabeza
 const BUST_PX = 160;
 
-function raster(svg) {
+function imagen(src) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
     img.onerror = () => rej(new Error('No se pudo dibujar una figura.'));
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    img.src = src;
   });
 }
+const raster = svg => imagen('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
 
 // Devuelve { atlas, frames, bust(look), tallas }.
 //   frames[look] = { u0, v0, u1, v1, w, h, ax }: recorte en la hoja, tamaño en casillas
@@ -49,12 +52,17 @@ export async function buildSprites() {
   // quien tiene pieza tallada usa su retrato en vez del busto de papel
   const tallas = {};
   await Promise.all(Object.entries(TALLAS).map(async ([look, mod]) => { tallas[look] = await cargarTalla(mod); busts[look] = tallas[look].retrato; }));
+  // y quien tiene lámina de origami, la cara de su lámina antes que cualquier otro busto
+  const caras = {};
+  await Promise.all(Object.entries(RETRATOS).map(async ([look, mod]) => { busts[look] = await imagen(mod.retrato); caras[look] = mod.cara; }));
 
   // Un busto nuevo cada vez: quien lo pide lo cuelga en la página.
   const bust = look => {
     const c = document.createElement('canvas');
     c.width = c.height = BUST_PX;
-    c.getContext('2d').drawImage(busts[look] || busts.civilA, 0, 0, BUST_PX, BUST_PX);
+    const img = busts[look] || busts.civilA, r = busts[look] && caras[look];
+    if (r) c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[2], 0, 0, BUST_PX, BUST_PX);
+    else c.getContext('2d').drawImage(img, 0, 0, BUST_PX, BUST_PX);
     return c;
   };
   return { atlas, frames, bust, tallas };

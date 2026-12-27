@@ -1,0 +1,21 @@
+// Pasa los datos del juego (clases, armas, casillas y capítulos) a JSON para el proyecto
+// de Godot. Los datos se siguen editando en src/data/ y con el editor de mapas; después
+// de cambiarlos:   node tools/godot/datos.mjs
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CLASSES, WEAPONS } from '../../src/data/classes.js';
+import { TERRAIN, MAX_STEP } from '../../src/data/terrain.js';
+import { chapter1 } from '../../src/data/chapter1.js';
+
+const salida = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../godot/data');
+fs.mkdirSync(salida, { recursive: true });
+const escribir = (nombre, datos) => {
+  fs.writeFileSync(path.join(salida, nombre), JSON.stringify(datos, null, '\t') + '\n');
+  console.log(nombre);
+};
+
+escribir('classes.json', { classes: CLASSES, weapons: WEAPONS });
+escribir('terrain.json', { maxStep: MAX_STEP, terrain: TERRAIN });
+escribir('chapter1.json', chapter1);

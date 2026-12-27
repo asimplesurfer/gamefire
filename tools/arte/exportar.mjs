@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { svgOrigami } from './origami.mjs';
-import { lena } from './lena.mjs';
+import { svgOrigami } from '../../src/art/origami.js';
+import { lena } from '../../src/art/lena.js';
 
 const FIGURAS = { lena };
 const escala = Number(process.argv[2] || 2);

@@ -3,6 +3,7 @@
 // lista de eventos que la capa visual anima.
 
 import { CLASSES, WEAPONS, triangle } from '../data/classes.js';
+import { WALKABLE, OPAQUE, EXITS, MAX_STEP, heightOf } from '../data/terrain.js';
 import { nextRandom } from './rng.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -10,15 +11,11 @@ export const key = (x, y) => (y << 6) | x;
 export const keyX = k => k & 63;
 export const keyY = k => k >> 6;
 
-const WALKABLE = new Set(['.', 'w', 'e', 'E', 'g', 'd']);
-const OPAQUE = new Set(['#', 'o', 'D', 'L', ' ']);
-const EXITS = new Set(['E', 'e']);
-
 /* ---------- creación ---------- */
 
 export function createGame(chapter, seed = 1) {
   const s = {
-    v: 1,
+    v: 2,
     chapter: chapter.id,
     seed, rng: seed >>> 0,
     w: chapter.rows[0].length,
@@ -39,6 +36,7 @@ export function createGame(chapter, seed = 1) {
     flags: {}
   };
   s.flood.turns = 0;
+  while (s.flood.push.length < s.w) s.flood.push.push(0);
   startPhase(s, 'player');
   return s;
 }
@@ -70,6 +68,10 @@ export const unitById = (s, id) => s.units.find(u => u.id === id);
 export function inMap(s, x, y) { return x >= 0 && y >= 0 && x < s.w && y < s.h - s.fallen; }
 export function tileAt(s, x, y) { return inMap(s, x, y) ? s.tiles[y][x] : ' '; }
 export function walkable(s, x, y) { return WALKABLE.has(tileAt(s, x, y)); }
+// ¿se puede dar el paso de una casilla a la de al lado? No, si hay más de medio piso de desnivel.
+export function canStep(s, x0, y0, x1, y1) {
+  return walkable(s, x1, y1) && Math.abs(heightOf(tileAt(s, x1, y1)) - heightOf(tileAt(s, x0, y0))) <= MAX_STEP;
+}
 export function isExit(s, x, y) { return EXITS.has(tileAt(s, x, y)); }
 export function unitAt(s, x, y) { return s.units.find(u => onMap(u) && u.x === x && u.y === y) || null; }
 
@@ -110,7 +112,7 @@ export function reachable(s, u, occ = occupancy(s), maxCost = u.mov) {
     const n = out.get(k);
     for (const [dx, dy] of DIRS) {
       const x = n.x + dx, y = n.y + dy;
-      if (!walkable(s, x, y)) continue;
+      if (!canStep(s, n.x, n.y, x, y)) continue;
       const o = occ.get(key(x, y));
       if (o && o !== u && !friendly(o, u)) continue;
       const c = n.cost + moveCost(s, x, y);
@@ -156,7 +158,7 @@ export function distanceField(s, goals) {
     const d = out.get(key(cx, cy));
     for (const [dx, dy] of DIRS) {
       const x = cx + dx, y = cy + dy;
-      if (!walkable(s, x, y) || out.has(key(x, y))) continue;
+      if (!canStep(s, cx, cy, x, y) || out.has(key(x, y))) continue;
       out.set(key(x, y), d + 1);
       q.push([x, y]);
     }
@@ -315,7 +317,7 @@ export function actLever(s, u) {
   for (const o of hit) {
     const want = f.push[o.x] || 0;
     let y = o.y, moved = 0;
-    while (moved < want && walkable(s, o.x, y + 1) && !unitAt(s, o.x, y + 1)) { y++; moved++; }
+    while (moved < want && canStep(s, o.x, y, o.x, y + 1) && !unitAt(s, o.x, y + 1)) { y++; moved++; }
     if (weaponOf(o) && weaponOf(o).type === 'arco') o.wet = true;
     const swept = moved >= 2;
     if (swept) {
@@ -348,10 +350,10 @@ function checkResult(s, ev) {
   const npcs = s.units.filter(u => u.team === 'ally');
   const stillPossible = npcs.filter(u => u.alive).length;   // vivos en el mapa + ya escapados
   let result = null, reason = null;
-  if (!cayo.alive) { result = 'defeat'; reason = 'cayo'; }
-  else if (!lena.alive) { result = 'defeat'; reason = 'lena'; }
+  if (cayo && !cayo.alive) { result = 'defeat'; reason = 'cayo'; }
+  else if (lena && !lena.alive) { result = 'defeat'; reason = 'lena'; }
   else if (stillPossible < s.npcNeeded) { result = 'defeat'; reason = 'npc'; }
-  else if (cayo.escaped && lena.escaped && s.escapedNpc >= s.npcNeeded) { result = 'victory'; }
+  else if ((!cayo || cayo.escaped) && (!lena || lena.escaped) && s.escapedNpc >= s.npcNeeded) { result = 'victory'; }
   if (result) {
     s.result = result;
     s.reason = reason;

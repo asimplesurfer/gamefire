@@ -1,23 +1,31 @@
 // Arranque, entrada del jugador y flujo de turnos. Las reglas viven en core/, el dibujo
 // en render/ y los paneles en ui/; acá solo se decide qué pasa con cada toque.
 
-import { chapter1 as chapter } from './data/chapter1.js';
+import { chapter1 } from './data/chapter1.js';
+import { loadStoredMap, withMap, sameMap } from './data/mapio.js';
 import {
   createGame, key, keyX, keyY, onMap, unitAt, unitById, classOf, weaponOf, friendly, reachable, canStop, pathTo,
   occupancy, commandsAt, moveUnit, actWait, actAttack, actHeal, actOpen, actEscape, actLever, pendingUnits,
   endPhase, forecast, canHit, wallBonus, walkable, lineOfSight, turnsLeft, tileAt, inMap
 } from './core/game.js';
 import { planAlly, planEnemy, aiOrder, buildThreat, dangerTiles } from './core/ai.js';
-import { T } from './render/tiles.js';
 import { buildSprites } from './render/sprites.js';
 import { Renderer } from './render/renderer.js';
 import { Hud } from './ui/hud.js';
 
-const SAVE_KEY = 'lastre.cap1.v1';
+const SAVE_KEY = 'lastre.cap1.v2';
 const $ = id => document.getElementById(id);
 
+// El capítulo con el mapa que haya dejado guardado el editor, si hay uno.
+let chapter = chapter1, edited = false;
+function loadChapter(given) {
+  const map = given || loadStoredMap();
+  edited = !!map && !sameMap(map, chapter1);
+  chapter = edited ? withMap(chapter1, map) : chapter1;
+}
+
 let s = null;          // estado de la partida
-let renderer, hud;
+let renderer, hud, sprites;
 let saved = null;      // último punto de guardado, como JSON
 const ui = {
   mode: 'title',       // title | idle | move | menu | target | forecast | busy | over
@@ -28,7 +36,7 @@ const ui = {
 
 /* ---------- guardado ---------- */
 
-const valid = d => !!d && d.v === 1 && d.chapter === chapter.id && Array.isArray(d.units) && !d.result && d.phase === 'player';
+const valid = d => !!d && d.v === 2 && d.chapter === chapter.id && Array.isArray(d.units) && !d.result && d.phase === 'player';
 
 function checkpoint() {
   saved = JSON.stringify(s);
@@ -47,24 +55,18 @@ function loadSave() {
 
 /* ---------- arranque ---------- */
 
-function loadImage(url) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = () => rej(new Error('No se pudo cargar ' + url));
-    img.src = url;
-  });
-}
-
 async function boot(data) {
-  const [lenaSprite, lenaPortrait] = await Promise.all([
-    loadImage(new URL('../assets/lena-sprite.png', import.meta.url).href),
-    loadImage(new URL('../assets/lena-portrait.png', import.meta.url).href)
-  ]);
-  const sprites = buildSprites(lenaSprite);
+  loadChapter();
+  sprites = await buildSprites();
   const canvas = $('view');
-  renderer = new Renderer(canvas, chapter, sprites);
-  hud = new Hud({ sprites, lenaPortrait });
+  try {
+    renderer = new Renderer({ gl: canvas, fx: $('fx') }, sprites);
+  } catch (err) {
+    $('nogl').hidden = false;
+    $('title').hidden = true;
+    throw err;
+  }
+  hud = new Hud({ sprites });
   bindInput(canvas);
   bindButtons();
   new ResizeObserver(() => renderer.resize()).observe($('stage'));
@@ -73,24 +75,28 @@ async function boot(data) {
 
   const live = data && valid(data.game) ? data.game : null;
   if (live) resume(live);
-  else {
-    s = createGame(chapter, 1);          // de fondo, detrás del título
-    renderer.setState(s);
-    renderer.resize();
-    hud.sync(s);
-    hud.showTitle(true, !!loadSave());
-  }
+  else showTitle();
   requestAnimationFrame(frame);
 }
 
+// La pantalla de título, con el mapa de fondo.
+function showTitle() {
+  s = createGame(chapter, 1);
+  renderer.setState(s);
+  renderer.resize();
+  clearSelection();
+  hud.showUnit(s, null);
+  hud.sync(s);
+  ui.mode = 'title';
+  hud.showTitle(true, !!loadSave(), edited);
+}
+
 function frame(now) {
-  if (ui.mode === 'title' && !renderer.reduced) {
-    renderer.cam.y = renderer.bounds().maxY * (0.5 - 0.5 * Math.cos(now / 9000));
-  }
-  renderer.draw(now);
-  if (hud.menuOpen && ui.sel) {
-    const [cx, cy] = renderer.cssOfTile(ui.sel.x, ui.sel.y);
-    hud.placeMenu(cx, cy, T * renderer.cam.zoom);
+  if (ui.mode !== 'editor') {
+    renderer.plain = ui.mode === 'title';
+    if (ui.mode === 'title' && !renderer.reduced) renderer.title(now);
+    renderer.draw(now);
+    if (hud.menuOpen && ui.sel) hud.placeMenu(...renderer.cssOfTile(ui.sel.x, ui.sel.y));
   }
   requestAnimationFrame(frame);
 }
@@ -102,6 +108,7 @@ function setMode(m) {
 }
 
 async function newGame() {
+  renderer.cam.sway = 0;
   hud.showTitle(false);
   hud.hideEnd();
   hud.clearLog();
@@ -120,6 +127,7 @@ async function newGame() {
 }
 
 async function resume(state) {
+  renderer.cam.sway = 0;
   hud.showTitle(false);
   hud.hideEnd();
   hud.clearLog();
@@ -137,11 +145,21 @@ async function resume(state) {
 /* ---------- escenas ---------- */
 
 function scene(name) {
-  const lines = chapter.script[name].filter(l => !l.who || unitById(s, l.who).alive);
+  const rows = s.fallPerTurn === 1 ? 'se suelta una fila' : `se sueltan ${s.fallPerTurn} filas`;
+  const folk = `${s.npcNeeded} vecino${s.npcNeeded === 1 ? '' : 's'}`;
+  const lines = (chapter.script[name] || [])
+    .filter(l => !l.who || unitById(s, l.who)?.alive)
+    .map(l => ({ ...l, text: l.text.replace('{vecinos}', folk).replace('{filas}', rows) }));
   if (!lines.length) return Promise.resolve();
   hud.toast('');
   return hud.say(s, lines, (line, u) => {
     if (Array.isArray(line.at)) return renderer.focus(line.at[0], line.at[1], true);
+    if (line.at === 'guardia') {
+      const g = s.units.filter(o => o.team === 'enemy' && onMap(o) && o.ai !== 'guard');
+      const all = g.length ? g : s.units.filter(o => o.team === 'enemy' && onMap(o));
+      if (!all.length) return null;
+      return renderer.focus(Math.round(all.reduce((n, o) => n + o.x, 0) / all.length), Math.round(all.reduce((n, o) => n + o.y, 0) / all.length), true);
+    }
     const who = typeof line.at === 'string' ? unitById(s, line.at) : u;
     return who && onMap(who) ? renderer.focus(who.x, who.y, true) : null;
   });
@@ -191,7 +209,7 @@ async function play(events) {
         await renderer.pause(450);
         break;
       case 'flood':
-        await renderer.focus(6, 4, true);
+        await renderer.focus(Math.round((s.flood.deep.x0 + s.flood.deep.x1) / 2), Math.round((s.flood.deep.y0 + s.flood.deep.y1) / 2), true);
         await renderer.animFlood();
         hud.log('El acueducto se vuelca sobre la avenida');
         break;
@@ -204,7 +222,7 @@ async function play(events) {
         break;
       }
       case 'collapse':
-        if (ev.victims.length || s.turn === 1) await renderer.focus(8, ev.rows[ev.rows.length - 1] - 2, true);
+        await renderer.focus(Math.floor(s.w / 2), Math.max(0, Math.min(...ev.rows) - 2), ev.victims.length > 0);   // que el derrumbe siempre se vea
         hud.log(ev.rows.length === 1 ? 'Se suelta una fila del fondo' : `Se sueltan ${ev.rows.length} filas del fondo`);
         await renderer.animCollapse(ev.rows, ev.victims);
         break;
@@ -236,7 +254,7 @@ async function beginPlayerPhase(first) {
   const lead = pending.find(u => u.id === 'cayo') || pending[0];
   await renderer.focus(lead.x, lead.y, first);
   setMode('idle');
-  if (s.turn === 1) hud.toast('Tocá una unidad de base azul para moverla. Los vecinos, de base verde, se mueven solos.');
+  if (s.turn === 1) hud.toast('Tocá una figura de ficha azul para moverla. Los vecinos, de ficha verde, se mueven solos.');
 }
 
 // Cierra el turno del jugador: vecinos, Guardia, derrumbe y vuelta a empezar.
@@ -569,8 +587,13 @@ async function clickMove(x, y, u) {
 }
 
 function hover(cx, cy) {
-  if (!s || ui.mode === 'title') return;
+  if (!s || ui.mode === 'title' || ui.mode === 'editor') return;
   const [x, y] = renderer.tileAtCss(cx, cy);
+  pointAt(x, y);
+}
+
+// Lleva el cursor a una casilla: la marca, muestra el camino y la ficha de quien esté ahí.
+function pointAt(x, y) {
   const inside = inMap(s, x, y);
   renderer.hl.cursor = inside ? [x, y] : null;
   if (ui.mode === 'move') renderer.hl.path = inside && ui.stops.has(key(x, y)) ? pathTo(ui.reach, x, y) : null;
@@ -582,6 +605,20 @@ function hover(cx, cy) {
       else if (ui.sel) hud.showUnit(s, ui.sel);
     }
   }
+}
+
+// El cursor con las flechas: "arriba" es hacia el fondo de la pantalla, gire como gire la cámara.
+function stepCursor(sx, sy) {
+  const d = renderer.screenDirs();
+  let [x, y] = renderer.hl.cursor || (ui.sel ? [ui.sel.x, ui.sel.y] : null) || (() => {
+    const u = pendingUnits(s, 'player')[0] || s.units.find(onMap);
+    return u ? [u.x, u.y] : [Math.floor(s.w / 2), Math.floor((s.h - s.fallen) / 2)];
+  })();
+  if (renderer.hl.cursor) { x += d.right[0] * sx + d.up[0] * sy; y += d.right[1] * sx + d.up[1] * sy; }
+  x = Math.max(0, Math.min(s.w - 1, x));
+  y = Math.max(0, Math.min(s.h - s.fallen - 1, y));
+  pointAt(x, y);
+  renderer.focus(x, y);
 }
 
 function cancel() {
@@ -599,6 +636,7 @@ function nextUnit() {
   const i = ui.sel ? list.indexOf(ui.sel) : -1;
   const u = list[(i + 1) % list.length];
   select(u);
+  pointAt(u.x, u.y);                 // el cursor de teclado sale desde la figura elegida
   renderer.focus(u.x, u.y, true);
 }
 
@@ -657,25 +695,33 @@ function bindInput(canvas) {
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', () => { renderer.hl.cursor = null; renderer.hl.path = null; ui.hoverUnit = null; });
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { renderer.hl.cursor = null; renderer.hl.path = null; ui.hoverUnit = null; } });
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) renderer.zoomStep(e.deltaY < 0 ? 1 : -1);
+    if (e.ctrlKey || e.metaKey || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 50 && !e.deltaX)) renderer.zoomStep(e.deltaY < 0 ? 1 : -1);
     else renderer.dragBy(-e.deltaX, -e.deltaY);
   }, { passive: false });
 
   window.addEventListener('keydown', e => {
-    if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (ui.mode === 'editor') return;
+    const tag = e.target instanceof HTMLElement ? e.target.tagName : '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     if (e.key === 'Escape') { if (!$('help').hidden) $('help').hidden = true; else cancel(); return; }
     if (hud.modalOpen || hud.talking || !s) return;
+    const arrow = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] }[e.key];
     if (e.key === 'Tab') { e.preventDefault(); nextUnit(); }
     else if (e.key === '+' || e.key === '=') renderer.zoomStep(1);
     else if (e.key === '-') renderer.zoomStep(-1);
-    else if (e.key === 'ArrowUp') renderer.dragBy(0, 80);
-    else if (e.key === 'ArrowDown') renderer.dragBy(0, -80);
-    else if (e.key === 'ArrowLeft') renderer.dragBy(80, 0);
-    else if (e.key === 'ArrowRight') renderer.dragBy(-80, 0);
+    else if (e.key === 'q' || e.key === 'Q') renderer.rotateStep(-1);
+    else if (e.key === 'e' || e.key === 'E') renderer.rotateStep(1);
+    else if (arrow && hud.menuOpen) {                       // con el menú abierto, las flechas eligen la opción
+      e.preventDefault();
+      const items = [...$('menu').querySelectorAll('button')], i = items.indexOf(document.activeElement);
+      items[(i + (arrow[1] > 0 || arrow[0] < 0 ? -1 : 1) + items.length) % items.length]?.focus();
+    }
+    else if (arrow && ['idle', 'move', 'target', 'forecast'].includes(ui.mode)) { e.preventDefault(); stepCursor(arrow[0], arrow[1]); }
+    else if ((e.key === 'Enter' || e.key === ' ') && tag !== 'BUTTON' && renderer.hl.cursor) { e.preventDefault(); clickTile(renderer.hl.cursor[0], renderer.hl.cursor[1]); }
   });
 }
 
@@ -699,11 +745,40 @@ function bindButtons() {
     hud.setDanger(ui.danger);
     refresh();
   });
+  $('btn-rot-left').addEventListener('click', () => renderer.rotateStep(-1));
+  $('btn-rot-right').addEventListener('click', () => renderer.rotateStep(1));
+  $('btn-editor').addEventListener('click', openEditor);
+  $('btn-editor-2').addEventListener('click', async () => {
+    hud.toggleMore(false);
+    if (ui.mode !== 'idle' && ui.mode !== 'move' && ui.mode !== 'over') return;
+    if (await hud.ask('¿Abrir el editor de mapas? La partida en curso queda guardada en el último turno.', 'Abrir el editor', 'Seguir jugando')) openEditor();
+  });
   $('btn-zoom-in').addEventListener('click', () => renderer.zoomStep(1));
   $('btn-zoom-out').addEventListener('click', () => renderer.zoomStep(-1));
   $('btn-end').addEventListener('click', endTurn);
   $('btn-next').addEventListener('click', nextUnit);
   $('end-again').addEventListener('click', () => newGame());
+}
+
+/* ---------- editor de mapas ---------- */
+
+// El editor se carga recién cuando se pide. Al cerrarlo se vuelve al título con el mapa
+// que haya quedado guardado; si eligió probarlo, arranca la partida.
+async function openEditor() {
+  const { openEditor: open } = await import('./editor/editor.js');
+  hud.showTitle(false);
+  hud.hideEnd();
+  clearSelection();
+  ui.mode = 'editor';
+  open({
+    root: $('editor'), base: chapter1, map: chapter, sprites,
+    onClose({ play, changed, map }) {
+      if (changed) clearSave();
+      loadChapter(map);
+      if (play) newGame();
+      else showTitle();
+    }
+  });
 }
 
 // Para pruebas automáticas: abrir con ?debug deja el estado a mano en la consola.

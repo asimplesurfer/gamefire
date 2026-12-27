@@ -65,10 +65,10 @@ cae).
 | `e` | salida de Lena | `c` | civil, débil (6) |
 | `E` | salida de la celda | `m` | miliciano, fuerte (8) |
 | `L` | palanca del acueducto | `l` | lancero con escudo (10) |
-| `o` | aliviadero: por ahí entra el agua | `a` | arquero (4 tras la línea) o ballestero (4 en galerías) |
+| `o` | aliviadero: por ahí entra el agua | `a` | arquero de arco corto (4 tras la línea) o arquero de galería, de arco largo (4) |
 | `D` | puerta cerrada | | |
 | `s` | aspillera: se dispara a través, no se pasa | | |
-| `g` | galería de ballesteros | | |
+| `g` | galería de arqueros | | |
 | `#` | muro o edificio | | |
 
 ## Tres carriles
@@ -79,9 +79,9 @@ hacia abajo, del lado que se está cayendo. Solo ella puede accionarla, porque l
 compuertas se abre con llave del Consejo.
 
 **Avenida (columnas 3 a 9).** Cayo, Pía y 6 civiles débiles. Son 20 casillas de carrera
-bajo las ballestas de las galerías A y B hasta el control: un paso de 5 casillas de ancho
+bajo los arcos largos de las galerías A y B hasta el control: un paso de 5 casillas de ancho
 con dos filas de lanceros y 4 arqueros detrás. Desde la avenida no se puede alcanzar a los
-ballesteros de las galerías.
+arqueros de las galerías.
 
 **Callejón de servicio (columnas 13 a 16).** Urraca y 8 milicianos. Urraca abre tres
 puertas: galería B, galería A y la puerta del fondo, que da a un patio a espaldas de la
@@ -123,8 +123,9 @@ capítulo 2 sola y señalada: la vieron mirar e irse.
 
 ## Reglas del prototipo
 
-Lo que quedó decidido al programarlo. Todo se puede cambiar: los números están en
-`src/data/classes.js` y `src/data/chapter1.js`.
+Lo que quedó decidido al programarlo. Todo se puede cambiar: las clases y las armas están
+en `src/data/classes.js`, el mapa en `src/data/chapter1.map.js` (lo escribe el editor) y
+los diálogos en `src/data/chapter1.js`.
 
 - **Los 14 vecinos los mueve el juego.** Los civiles siguen a Cayo sin adelantarlo, esquivan
   las casillas a tiro y escapan en cuanto alcanzan la salida. Los milicianos atacan a la
@@ -137,8 +138,15 @@ Lo que quedó decidido al programarlo. Todo se puede cambiar: los números está
   solo rompe filas y sale a buscar pelea.
 - **Triángulo de armas:** espada gana a hacha, hacha a lanza, lanza a espada (±1 de daño,
   ±15 de acierto). Con 4 de velocidad de ventaja se golpea dos veces.
-- **Ballesteros:** no se mueven y tiran por las aspilleras hasta 8 casillas, con poca
-  puntería. Solo se los alcanza entrando a la galería.
+- **Arqueros de la línea:** arco corto, que solo alcanza a 2 casillas justas. Detrás de
+  las dos filas de lanceros no llegan a quien ataca la línea de frente: tiran cuando la
+  línea se abre o cuando alguien les llega por la espalda.
+- **Arqueros de galería:** no se mueven y tiran con arco largo por las aspilleras, de 2 a
+  8 casillas, con poca puntería. Solo se los alcanza entrando a la galería.
+- **Alturas.** Cada casilla tiene una altura: la calle 0, la galería 0,4, la escalera 0,5,
+  la pasarela 1 y los edificios más. Una figura no pasa de una casilla a otra si hay más
+  de 0,6 de diferencia: a la pasarela se sube solo por una escalera. Por eso Lena está
+  aislada arriba.
 - **Pía** no está en la condición de victoria: si cae, la partida sigue.
 - **Derrumbe:** 2 filas por turno, 16 turnos hasta que cae la salida.
 - **Cuadrícula cuadrada.**
@@ -146,16 +154,33 @@ Lo que quedó decidido al programarlo. Todo se puede cambiar: los números está
 ## Dificultad medida
 
 `npm run sim` hace que un bot juegue cientos de partidas con cuatro estrategias. Con las
-reglas de arriba (150 partidas cada una):
+reglas de arriba (300 partidas cada una):
 
 | Lena | Urraca | Victorias | Vecinos a salvo |
 |---|---|---|---|
 | tira de la palanca | abre las tres puertas | 97% | 8,6 |
-| tira de la palanca | va directo a la puerta del fondo | 95% | 7,2 |
-| huye | abre las tres puertas | 28% | 3,5 |
-| huye | va directo a la puerta del fondo | 70% | 5,2 |
+| tira de la palanca | va directo a la puerta del fondo | 80% | 6,1 |
+| huye | abre las tres puertas | 45% | 4,0 |
+| huye | va directo a la puerta del fondo | 82% | 5,6 |
 
-Sin Lena se puede, pero hay que ir directo a la espalda de la línea y cuesta vecinos.
+Sin Lena se puede, pero hay que ir directo a la espalda de la línea y cuesta vecinos. Con
+el arco corto, los arqueros de la línea ya no castigan a quien pelea de frente contra los
+lanceros, pero sí a quien aparece por el patio del fondo: por eso, con Lena, ir directo al
+fondo rinde menos que antes (era 95%) y sin ella rinde algo más (era 70%).
+
+## Editor de mapas
+
+En la pantalla de título, **Editor de mapas** abre el mapa del capítulo visto desde
+arriba. Se pueden pintar casillas, poner, mover y sacar figuras (con su nombre y su
+conducta), marcar las zonas de agua y el arrastre de cada columna, agregar o quitar filas
+y columnas, y cambiar cuántas filas caen por turno y cuántos vecinos hay que salvar. La
+pestaña **Revisar** avisa si falta algo para que el mapa se pueda jugar.
+
+- **Probar** guarda el mapa en el navegador y arranca el capítulo con él.
+- **Guardar** lo deja en ese navegador: el juego lo usa desde ahí en adelante.
+- **Exportar** da el mapa como texto. Para dejarlo fijo en el juego hay que reemplazar con
+  ese texto el archivo `src/data/chapter1.map.js`.
+- **Restaurar original** vuelve al mapa del repositorio.
 
 ## Preguntas abiertas
 

@@ -4,21 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lastre · Capítulo 1: La Poda</title>
-<meta name="claude:search" content="Lastre es un juego de rol táctico por turnos en una ciudad flotante steampunk. En el capítulo 1, La Poda, se mueven cuatro personajes por una cuadrícula para sacar a los vecinos de un distrito que se desprende fila a fila, con una decisión: abrir el acueducto o huir. Pixel art con ladrillo, cobre y latón; táctica estilo Fire Emblem, SRPG, estrategia por casillas.">
+<meta name="claude:search" content="Lastre es un juego de rol táctico por turnos en una ciudad flotante. En el capítulo 1, La Poda, se mueven cuatro personajes por un tablero de papel plegado, visto en diagonal y con alturas, para sacar a los vecinos de un distrito que se desprende fila a fila, con una decisión: abrir el acueducto o huir. Figuras y mapa en estilo origami; incluye un editor de mapas del capítulo. Táctica estilo Fire Emblem, SRPG, estrategia por casillas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Josefin+Sans:wght@500..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/ui/hud.css">
+<link rel="stylesheet" href="src/editor/editor.css">
 </head>
 <body>
 <div id="app">
 
-  <header id="top" class="plate">
+  <header id="top">
     <div class="brand"><span class="brand-name">Lastre</span><span class="brand-chapter">Cap. 1 · La Poda</span></div>
     <div class="chips">
       <span class="chip" id="chip-turn" title="Turno actual">Turno 1</span>
       <span class="chip warn" id="chip-floor" title="Turnos hasta que caiga toda la celda">Suelo 16</span>
-      <span class="chip" id="chip-npc" title="Vecinos que ya escaparon, de los 6 que hacen falta">Vecinos 0/6</span>
+      <span class="chip" id="chip-npc" title="Vecinos que ya escaparon, de los que hacen falta">Vecinos 0/6</span>
     </div>
     <div class="tools">
       <button class="btn iron" id="btn-danger" type="button" aria-pressed="false" title="Muestra las casillas que la Guardia puede atacar">Peligro</button>
@@ -27,14 +28,19 @@
     <div id="more" class="plate" hidden>
       <button class="btn iron" id="btn-speed" type="button">Velocidad ×1</button>
       <button class="btn iron" id="btn-help" type="button">Cómo se juega</button>
+      <button class="btn iron" id="btn-editor-2" type="button">Editor de mapas</button>
       <button class="btn iron" id="btn-restart" type="button">Reiniciar capítulo</button>
     </div>
   </header>
 
   <main id="stage">
-    <canvas id="view" aria-label="Mapa del capítulo"></canvas>
+    <canvas id="view" aria-label="Tablero del capítulo"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <p id="nogl" class="plate" hidden>Este navegador no tiene WebGL activado y el tablero lo necesita para dibujarse. Probá con otro navegador o activá la aceleración por hardware.</p>
 
     <div id="zoom">
+      <button class="btn iron sq" id="btn-rot-left" type="button" aria-label="Girar la cámara a la izquierda" title="Girar la cámara (Q)">⟲</button>
+      <button class="btn iron sq" id="btn-rot-right" type="button" aria-label="Girar la cámara a la derecha" title="Girar la cámara (E)">⟳</button>
       <button class="btn iron sq" id="btn-zoom-in" type="button" aria-label="Acercar">+</button>
       <button class="btn iron sq" id="btn-zoom-out" type="button" aria-label="Alejar">−</button>
     </div>
@@ -119,7 +125,9 @@
         <button class="btn big" id="btn-start" type="button">Empezar</button>
         <button class="btn iron big" id="btn-continue" type="button" hidden>Continuar</button>
         <button class="btn iron big" id="btn-howto" type="button">Cómo se juega</button>
+        <button class="btn iron big" id="btn-editor" type="button">Editor de mapas</button>
       </div>
+      <p class="title-note" id="title-note" hidden>Estás jugando un mapa editado.</p>
     </div>
   </section>
 
@@ -129,27 +137,30 @@
       <div class="help-grid">
         <div>
           <h3>Tu turno</h3>
-          <p>Manejás a <b>Cayo</b>, <b>Pía</b>, <b>Urraca</b> y <b>Lena</b> (base azul). Tocá una unidad, después una casilla azul para moverla y elegí qué hace. Tocar a un guardia a tu alcance te lleva directo al ataque.</p>
-          <p>Los <b>vecinos</b> (base verde) se mueven solos: los civiles siguen a Cayo y los milicianos buscan pelea.</p>
+          <p>Manejás a <b>Cayo</b>, <b>Pía</b>, <b>Urraca</b> y <b>Lena</b> (ficha azul). Tocá una figura, después una casilla azul para moverla y elegí qué hace. Tocar a un guardia a tu alcance te lleva directo al ataque.</p>
+          <p>Los <b>vecinos</b> (ficha verde) se mueven solos: los civiles siguen a Cayo y los milicianos buscan pelea.</p>
         </div>
         <div>
           <h3>El suelo</h3>
-          <p>Al final de cada turno se sueltan las <b>dos filas del fondo</b>, las que se ven agrietadas. Lo que quede encima, cae.</p>
+          <p>Al final de cada turno <b id="help-rows">se sueltan las dos filas</b> del fondo, las que se ven rasgadas. Lo que quede encima, cae.</p>
           <h3>Para ganar</h3>
-          <p>Tienen que escapar por una salida <b>Cayo</b>, <b>Lena</b> y al menos <b>6 vecinos</b>. Se pierde si cae Cayo, si cae Lena o si ya no quedan 6 vecinos.</p>
+          <p>Tienen que escapar por una salida <b>Cayo</b>, <b>Lena</b> y al menos <b id="help-npc">6 vecinos</b>. Se pierde si cae Cayo, si cae Lena o si ya no quedan vecinos suficientes.</p>
         </div>
         <div>
           <h3>Combate</h3>
           <p>Espada gana a hacha, hacha a lanza y lanza a espada. Quien tiene 4 de velocidad más que su rival golpea dos veces.</p>
           <p><b>Muro de escudos:</b> cada lancero suma defensa por los lanceros que tiene pegados. De frente es casi imposible romperlo; por la espalda aguanta la mitad.</p>
+          <p><b>Arcos:</b> los arqueros de la formación tiran a 2 casillas justas. Los de las galerías tienen arco largo y llegan hasta 8.</p>
         </div>
         <div>
+          <h3>Las alturas</h3>
+          <p>La pasarela está un piso por encima de la calle: no se sube ni se baja de una casilla a otra si hay más de medio piso de desnivel.</p>
           <h3>Las puertas y el agua</h3>
-          <p><b>Urraca</b> abre las puertas del callejón: dos dan a las galerías de los ballesteros y la del fondo sale detrás de la Guardia.</p>
+          <p><b>Urraca</b> abre las puertas del callejón: dos dan a las galerías de los arqueros y la del fondo sale detrás de la Guardia.</p>
           <p><b>Lena</b> está sola en la pasarela. Puede cruzar por arriba, o bajar hasta la palanca y volcar el acueducto sobre la avenida.</p>
         </div>
       </div>
-      <p class="help-keys">Arrastrá o usá la rueda para mover el mapa · botones + y − para el zoom · Esc o clic derecho para cancelar · Tab para la siguiente unidad</p>
+      <p class="help-keys">Arrastrá para mover el tablero · rueda o + y − para el zoom · Q y E giran la cámara · flechas mueven el cursor y Enter elige · Esc o clic derecho cancela · Tab pasa a la siguiente unidad</p>
       <div class="sheet-actions"><button class="btn" id="help-close" type="button">Entendido</button></div>
     </div>
   </section>
@@ -176,6 +187,8 @@
       </div>
     </div>
   </section>
+
+  <section id="editor" hidden aria-label="Editor de mapas"></section>
 
 </div>
 <script type="module" src="src/main.js"></script>

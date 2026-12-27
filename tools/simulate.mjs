@@ -2,14 +2,25 @@
 // dificultad con y sin la palanca.   node tools/simulate.mjs [partidas]
 import { chapter1 } from '../src/data/chapter1.js';
 import {
-  createGame, endPhase, key, onMap, occupancy, reachable, canStop, distanceField, exitTiles, tileAt,
+  DIRS, createGame, endPhase, key, onMap, occupancy, reachable, canStop, distanceField, exitTiles,
   doomed, turnsLeft, isExit, commandsAt, moveUnit, actWait, actAttack, actEscape, actOpen, actLever,
   actHeal, unitById, targetsFrom, forecast, expectedDamage
 } from '../src/core/game.js';
 import { planAlly, planEnemy, aiOrder, buildThreat, threatAt } from '../src/core/ai.js';
 
-const DOORS = [[12, 20, 13, 20], [12, 12, 13, 12], [12, 2, 13, 2]];   // puerta, casilla desde donde se abre
-const LEVER_STAND = [0, 21];
+// Casillas de un tipo a las que la unidad puede arrimarse: [x, y, desdeX, desdeY].
+function standsFor(s, u, ch) {
+  const field = distanceField(s, [[u.x, u.y]]);
+  const out = [];
+  for (let y = 0; y < s.h - s.fallen; y++) for (let x = 0; x < s.w; x++) {
+    if (s.tiles[y][x] !== ch) continue;
+    const stand = DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(p => field.has(key(p[0], p[1])))
+      .sort((a, b) => field.get(key(a[0], a[1])) - field.get(key(b[0], b[1])))[0];
+    if (stand) out.push([x, y, stand[0], stand[1]]);
+  }
+  return out;
+}
+const FAR_DOOR = new WeakMap();   // por partida: la puerta más cercana a la salida
 
 function apply(s, u, p) {
   moveUnit(s, u, p.x, p.y);
@@ -28,8 +39,10 @@ const nearest = (s, stops, field) => stops.filter(p => !doomed(s, p.y))
   .sort((a, b) => (field.get(key(a.x, a.y)) ?? 99) - (field.get(key(b.x, b.y)) ?? 99) || a.cost - b.cost)[0];
 
 function botLena(s, u, st) {
-  const want = st.lever && !s.leverPulled && tileAt(s, 1, 21) === 'L';
-  const field = distanceField(s, want ? [LEVER_STAND] : exitTiles(s, 'e'));
+  const lever = st.lever && !s.leverPulled ? standsFor(s, u, 'L')[0] : null;
+  const want = !!lever;
+  const high = exitTiles(s, 'e');
+  const field = distanceField(s, want ? [[lever[2], lever[3]]] : high.length ? high : exitTiles(s, 'E'));
   const n = nearest(s, stopsOf(s, u), field);
   if (n) moveUnit(s, u, n.x, n.y);
   const c = commandsAt(s, u);
@@ -39,7 +52,10 @@ function botLena(s, u, st) {
 }
 
 function botUrraca(s, u, st) {
-  const doors = (st.rush ? [DOORS[2]] : DOORS).filter(([dx, dy]) => tileAt(s, dx, dy) === 'D');
+  // de la más cercana al fondo a la más lejana; con rush, solo la que da detrás de la Guardia
+  const closed = standsFor(s, u, 'D').sort((a, b) => b[1] - a[1]);
+  if (!FAR_DOOR.has(s)) FAR_DOOR.set(s, closed.length ? closed[closed.length - 1].slice(0, 2).join() : '');
+  const doors = st.rush ? closed.filter(d => d.slice(0, 2).join() === FAR_DOOR.get(s)) : closed;
   if (!doors.length) { u.ai = 'milicia'; const p = planAlly(s, u); u.ai = null; return apply(s, u, p); }
   const [dx, dy, sx, sy] = doors[0];
   const n = nearest(s, stopsOf(s, u), distanceField(s, [[sx, sy]]));

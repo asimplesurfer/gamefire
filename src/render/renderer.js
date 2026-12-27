@@ -1,53 +1,258 @@
-// Dibuja la partida en el lienzo: cielo, mapa, agua, resaltados, unidades y efectos.
-// Lleva su propia copia "visual" de cada unidad (posición, PV, opacidad) para poder
-// animar lo que las reglas ya resolvieron de golpe.
+// Dibuja la partida como un tablero de papel visto en diagonal desde arriba: cada casilla
+// es una caja con su altura, la cámara mira hacia el fondo del mapa y se puede girar, y
+// las figuras son carteles planos parados sobre su casilla. Todo va en WebGL; encima, un
+// lienzo 2D para lo que es cartel puro (barras de vida, números, chispas, vapor).
+//
+// Lleva su propia copia "visual" de cada unidad (posición, altura, PV, opacidad) para
+// poder animar lo que las reglas ya resolvieron de golpe.
 
-import { T, renderMap, drawCracks, hash } from './tiles.js';
-import { SW, GROUND } from './sprites.js';
-import { onMap, waterAt, tileAt, keyX, keyY } from '../core/game.js';
+import { T, renderMap, stairDir } from './tiles.js';
+import { renderWalls } from './muros.js';
+import { buildTerrain, buildPiece, STRIDE } from './terreno.js';
+import { heightMap, BASE, hash } from './relieve.js';
+import * as M from './mat4.js';
+import { heightOf } from '../data/terrain.js';
+import { onMap, waterAt, keyX, keyY, key } from '../core/game.js';
 
-const TEAM = { player: '#5b8cff', ally: '#5fc98a', enemy: '#e8594a' };
-const TEAM_DARK = { player: '#1d2f66', ally: '#1c4a30', enemy: '#5e1c16' };
+const FOV = (30 * Math.PI) / 180;
+const PITCH = (48 * Math.PI) / 180;      // cuánto mira hacia abajo la cámara
+const SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITCH);
+const TARGET_Y = 0.3;
+const SKY_TOP = [0.87, 0.89, 0.86], SKY_BOTTOM = [0.56, 0.69, 0.78], FOG = [0.78, 0.84, 0.86];
+const TEAM = { player: [0.31, 0.5, 0.9], ally: [0.33, 0.7, 0.48], enemy: [0.86, 0.33, 0.26] };
+const TEAM_CSS = { player: '#4f80e6', ally: '#55b37b', enemy: '#db5443' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ease = t => 1 - (1 - t) * (1 - t);
+const smooth = t => t * t * (3 - 2 * t);
+
+const VS = `
+attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol;
+uniform mat4 uVP; uniform mat4 uModel; uniform vec3 uFog;
+varying vec2 vUv; varying vec4 vCol; varying float vFog;
+void main() {
+  vec4 p = uVP * (uModel * vec4(aPos, 1.0));
+  gl_Position = p; vUv = aUv; vCol = aCol;
+  vFog = clamp((p.w - uFog.x) * uFog.y, 0.0, 1.0) * uFog.z;
+}`;
+
+// uMode 0: papel teñido por el color del vértice. uMode 1: figura, y el "color" del
+// vértice trae (destello, apagado, -, opacidad).
+const FS = `
+precision mediump float;
+uniform sampler2D uTex; uniform vec3 uFogCol; uniform float uAlpha; uniform float uMode;
+varying vec2 vUv; varying vec4 vCol; varying float vFog;
+void main() {
+  vec4 t = texture2D(uTex, vUv);
+  vec4 c;
+  if (uMode > 0.5) {
+    vec3 rgb = mix(t.rgb, vec3(t.a), vCol.r);
+    float l = dot(rgb, vec3(0.3, 0.59, 0.11));
+    rgb = mix(rgb, vec3(l) * 0.74 + vec3(0.03, 0.04, 0.07) * t.a, vCol.g);
+    c = vec4(rgb, t.a) * vCol.a;
+  } else {
+    c = vec4(t.rgb * vCol.rgb, t.a) * vCol.a;
+  }
+  c.rgb = mix(c.rgb, uFogCol * c.a, vFog);
+  gl_FragColor = c * uAlpha;
+}`;
+
+// Vértices que cambian cada cuadro.
+class Batch {
+  constructor(gl) { this.gl = gl; this.buf = gl.createBuffer(); this.a = new Float32Array(STRIDE * 6 * 256); this.n = 0; }
+  reset() { this.n = 0; }
+  v(p, u, w, c) {
+    if (this.n + STRIDE > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    const A = this.a, o = this.n;
+    A[o] = p[0]; A[o + 1] = p[1]; A[o + 2] = p[2]; A[o + 3] = u; A[o + 4] = w; A[o + 5] = c[0]; A[o + 6] = c[1]; A[o + 7] = c[2]; A[o + 8] = c[3];
+    this.n += STRIDE;
+  }
+  // esquinas en orden: arriba-izq, arriba-der, abajo-der, abajo-izq; uv = [u0, v0, u1, v1]
+  quad(p0, p1, p2, p3, uv, c) {
+    this.v(p0, uv[0], uv[1], c); this.v(p1, uv[2], uv[1], c); this.v(p2, uv[2], uv[3], c);
+    this.v(p0, uv[0], uv[1], c); this.v(p2, uv[2], uv[3], c); this.v(p3, uv[0], uv[3], c);
+  }
+  tri(p0, p1, p2, uv, c) { this.v(p0, uv[0], uv[1], c); this.v(p1, uv[2], uv[1], c); this.v(p2, uv[2], uv[3], c); }
+  upload() { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.a.subarray(0, this.n), gl.DYNAMIC_DRAW); }
+  get count() { return this.n / STRIDE; }
+}
 
 export class Renderer {
-  constructor(canvas, chapter, sprites) {
-    this.canvas = canvas;
-    this.g = canvas.getContext('2d');
-    this.chapter = chapter;
+  // el: { gl: lienzo del tablero, fx: lienzo 2D de encima }. sprites: lo que arma sprites.js.
+  constructor(el, sprites) {
+    this.canvas = el.gl;
+    this.fxCanvas = el.fx;
+    this.g2 = el.fx.getContext('2d');
     this.sprites = sprites;
     this.map = document.createElement('canvas');
-    this.cam = { x: 0, y: 0, zoom: 1, tx: null, ty: null, done: null };
+    this.cam = { x: 0, z: 0, yaw: 0, yawTo: 0, sway: 0, zoom: 48, tx: null, tz: null, done: null };
     this.views = new Map();
     this.fx = [];
+    this.pieces = [];
     this.hl = { move: null, attack: null, heal: null, danger: null, path: null, cursor: null, targets: null };
     this.speed = 1;
     this.shakeUntil = 0;
     this.flood = null;
     this.viewFallen = 0;
     this.chimneys = [];
-    this.clouds = makeClouds();
     this.now = 0;
     this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.initGL();
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+    this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.initGL(); if (this.s) this.rebuild(); });
   }
+
+  /* ---------- WebGL ---------- */
+
+  initGL() {
+    const opts = { antialias: true, alpha: false, depth: true, premultipliedAlpha: true };
+    const gl = this.canvas.getContext('webgl2', opts) || this.canvas.getContext('webgl', opts);
+    if (!gl) throw new Error('sin-webgl');
+    this.gl = gl;
+    this.gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    this.maxTex = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+
+    const shader = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      return sh;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aUv'); gl.bindAttribLocation(prog, 2, 'aCol');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    this.u = {};
+    for (const n of ['uVP', 'uModel', 'uFog', 'uFogCol', 'uAlpha', 'uMode', 'uTex']) this.u[n] = gl.getUniformLocation(prog, n);
+    gl.uniform1i(this.u.uTex, 0);
+    gl.uniform3fv(this.u.uFogCol, FOG);
+    for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthFunc(gl.LEQUAL);
+
+    const walls = renderWalls(2);
+    this.uvw = walls.uv;
+    this.texWalls = this.texture(walls.canvas);
+    const h = walls.uv.hoja, du = (h.u1 - h.u0) * 0.2, dv = (h.v1 - h.v0) * 0.2;
+    this.hoja = [h.u0 + du, h.v0 + dv, h.u1 - du, h.v0 + dv + (h.v1 - h.v0) * 0.35];
+    this.texSprites = this.texture(this.sprites.atlas);
+    this.texMap = gl.createTexture();
+
+    this.bufTops = gl.createBuffer(); this.bufWalls = gl.createBuffer(); this.bufPieces = gl.createBuffer();
+    this.nTops = this.nWalls = 0;
+    this.over = new Batch(gl);        // lo que va apoyado sobre las casillas
+    this.figs = new Batch(gl);        // las figuras
+    this.back = new Batch(gl);        // el cielo
+    this.buildClouds();
+    this.identity = M.identity();
+  }
+
+  texture(canvas, tex = null) {
+    const gl = this.gl, t = tex || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    const pot = n => (n & (n - 1)) === 0, mip = this.gl2 || (pot(canvas.width) && pot(canvas.height));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    return t;
+  }
+
+  // Nubes de papel, muy por debajo de la placa.
+  buildClouds() {
+    const gl = this.gl, b = new Batch(gl), uv = this.hoja;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (let i = 0; i < 46; i++) {
+      const cx = -50 + rnd() * 140, cz = -45 + rnd() * 150, cy = -7 - rnd() * 16, r = 2.2 + rnd() * 3.6, n = 7, pts = [];
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + rnd() * 0.5, rr = r * (0.55 + rnd() * 0.5);
+        pts.push([cx + Math.cos(a) * rr * 1.8, cy, cz + Math.sin(a) * rr]);
+      }
+      const c = [cx - r * 0.25, cy, cz - r * 0.15];
+      for (let k = 0; k < n; k++) {
+        const tone = [1, 0.93, 0.87, 0.96][k % 4];
+        b.tri(c, pts[k], pts[(k + 1) % n], uv, [0.99 * tone, 0.975 * tone, 0.94 * tone, 1]);
+      }
+    }
+    this.bufClouds = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufClouds);
+    gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n), gl.STATIC_DRAW);
+    this.nClouds = b.count;
+  }
+
+  bind(buf) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE * 4, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE * 4, 12);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, STRIDE * 4, 20);
+  }
+
+  /* ---------- estado ---------- */
 
   setState(s) {
     this.s = s;
-    this.map.width = s.w * T;
-    this.map.height = s.h * T;
+    const q = Math.max(0.5, Math.min(2, Math.floor((this.maxTex / (Math.max(s.w, s.h) * T)) * 4) / 4));
+    this.q = q;
+    this.map.width = Math.round(s.w * T * q);
+    this.map.height = Math.round(s.h * T * q);
     this.viewFallen = s.fallen;
     this.fx.length = 0;
+    this.pieces.length = 0;
     this.flood = null;
     this.rebuild();
     this.syncViews();
   }
 
-  rebuild() { this.chimneys = renderMap(this.map.getContext('2d'), this.s, this.chapter); }
+  // repinta el papel de arriba y vuelve a armar las cajas
+  rebuild() { this.repaint(); this.remesh(); }
+
+  repaint() {
+    const s = this.s;
+    this.chimneys = renderMap(this.map.getContext('2d'), s, this.q, { relieve: true, grietas: true });
+    this.texture(this.map, this.texMap);
+  }
+
+  remesh() {
+    const gl = this.gl, s = this.s, rows = s.h - this.viewFallen;
+    const t = buildTerrain(s, rows, this.uvw, this.chimneys.filter(c => c[1] < rows));
+    this.H = t.H;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufTops); gl.bufferData(gl.ARRAY_BUFFER, t.tops, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufWalls); gl.bufferData(gl.ARRAY_BUFFER, t.walls, gl.STATIC_DRAW);
+    this.nTops = t.tops.length / STRIDE; this.nWalls = t.walls.length / STRIDE;
+  }
+
+  // altura a la que se para una figura en una casilla
+  stand(x, y) {
+    const row = this.s.tiles[y], ch = row ? row[x] : null;
+    return ch == null ? 0 : heightOf(ch) + (ch === 't' ? 0.25 : 0);
+  }
+
+  // altura de la superficie de una casilla en un punto suyo (fx, fy entre 0 y 1)
+  surf(x, y, fx = 0.5, fy = 0.5) {
+    const s = this.s;
+    if (x < 0 || y < 0 || x >= s.w || y >= s.h) return 0;
+    const ch = s.tiles[y][x];
+    if (ch === 't') {
+      const [dx, dy] = stairDir(s, x, y, this.H);
+      const a = dx > 0 ? fx : dx < 0 ? 1 - fx : dy > 0 ? fy : 1 - fy;
+      return heightOf(ch) - 0.5 + 0.27 + a;
+    }
+    if (ch === 'a' || ch === 'o') return heightOf(ch) + 0.52;
+    return y < this.H.rows ? this.H.at(x, y) : heightOf(ch);
+  }
 
   syncViews() {
     for (const u of this.s.units) {
-      this.views.set(u.id, { x: u.x, y: u.y, hp: u.hp, alpha: onMap(u) ? 1 : 0, ox: 0, oy: 0, flash: 0, fall: null });
+      this.views.set(u.id, { x: u.x, y: u.y, hy: this.stand(u.x, u.y), hp: u.hp, alpha: onMap(u) ? 1 : 0, ox: 0, oz: 0, lift: 0, flash: 0, fall: null });
     }
   }
 
@@ -55,53 +260,57 @@ export class Renderer {
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.cssW = Math.max(1, r.width);
     this.cssH = Math.max(1, r.height);
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
-    if (!this.s) return;
-    this.minZoom = 0.5;
-    this.maxZoom = 2;
-    if (!this.zoomSet) {
-      // por defecto: unas 12 filas a la vista, sin que las casillas queden diminutas
-      const tile = Math.max(30, Math.min(64, this.cssH / 12, this.cssW / 10));
-      this.cam.zoom = this.snap(tile / T);
+    for (const c of [this.canvas, this.fxCanvas]) {
+      c.width = Math.round(this.cssW * this.dpr);
+      c.height = Math.round(this.cssH * this.dpr);
     }
+    this.focal = this.cssH / 2 / Math.tan(FOV / 2);       // píxeles por casilla a distancia 1
+    if (!this.s) return;
+    this.minZoom = 22;
+    this.maxZoom = 110;
+    // por defecto: unas 11 casillas a lo ancho, sin que queden diminutas
+    if (!this.zoomSet) this.cam.zoom = Math.max(30, Math.min(64, this.cssH / 11, this.cssW / 10));
     this.clamp();
-  }
-
-  // El zoom va en pasos de medio píxel de pantalla por píxel de dibujo, para que no baile.
-  snap(z) {
-    const k = Math.max(1, Math.round(z * this.dpr * 2)) / 2 / this.dpr;
-    return Math.max(this.minZoom, Math.min(this.maxZoom, k));
+    this.updateCamera(0, 0);
   }
 
   setZoom(z) {
-    const cx = this.cam.x + this.cssW / this.cam.zoom / 2, cy = this.cam.y + this.cssH / this.cam.zoom / 2;
-    this.cam.zoom = this.snap(z);
+    this.cam.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, z));
     this.zoomSet = true;
-    this.cam.x = cx - this.cssW / this.cam.zoom / 2;
-    this.cam.y = cy - this.cssH / this.cam.zoom / 2;
-    this.stopGlide();
     this.clamp();
   }
+  zoomStep(dir) { this.setZoom(this.cam.zoom * (dir > 0 ? 1.15 : 1 / 1.15)); }
 
-  zoomStep(dir) {
-    const step = 0.5 / this.dpr * Math.max(1, Math.round(this.dpr / 2));
-    this.setZoom(this.cam.zoom + dir * step);
+  // gira la cámara un cuarto de vuelta
+  rotateStep(dir) { this.cam.yawTo += (dir * Math.PI) / 2; }
+
+  // Para el teclado: a qué dirección del mapa corresponde "arriba" y "derecha" en pantalla.
+  screenDirs() {
+    const k = ((Math.round(this.cam.yawTo / (Math.PI / 2)) % 4) + 4) % 4;
+    return { up: [[0, -1], [1, 0], [0, 1], [-1, 0]][k], right: [[1, 0], [0, 1], [-1, 0], [0, -1]][k] };
+  }
+
+  // media extensión, en casillas, de lo que la pantalla cubre del suelo
+  extent() {
+    const hx = this.cssW / this.cam.zoom / 2, hz = this.cssH / (this.cam.zoom * SIN_P) / 2;
+    const c = Math.abs(Math.cos(this.cam.yaw)), sn = Math.abs(Math.sin(this.cam.yaw));
+    return [c * hx + sn * hz, sn * hx + c * hz];
   }
 
   bounds() {
-    const vw = this.cssW / this.cam.zoom, vh = this.cssH / this.cam.zoom;
-    const W = this.s.w * T, H = (this.s.h - this.viewFallen) * T + 110;
-    return { vw, vh, minX: vw >= W ? (W - vw) / 2 : 0, maxX: vw >= W ? (W - vw) / 2 : W - vw, minY: 0, maxY: Math.max(0, H - vh) };
+    const [ex, ez] = this.extent(), w = this.s.w, rows = this.s.h - this.viewFallen;
+    const span = (size, e, lo, hi) => (2 * e >= size + lo + hi ? [(size + hi - lo) / 2, (size + hi - lo) / 2] : [e - lo, size - e + hi]);
+    const [minX, maxX] = span(w, ex, 3.2, 3.2), [minZ, maxZ] = span(rows, ez, 2.6, 3.4);
+    return { minX, maxX, minZ, maxZ };
   }
 
   clamp() {
     const b = this.bounds();
     this.cam.x = Math.max(b.minX, Math.min(b.maxX, this.cam.x));
-    this.cam.y = Math.max(b.minY, Math.min(b.maxY, this.cam.y));
+    this.cam.z = Math.max(b.minZ, Math.min(b.maxZ, this.cam.z));
   }
 
   // corta un desplazamiento de cámara en curso y avisa a quien lo esperaba
@@ -114,32 +323,94 @@ export class Renderer {
 
   dragBy(dxCss, dyCss) {
     this.stopGlide();
-    this.cam.x -= dxCss / this.cam.zoom;
-    this.cam.y -= dyCss / this.cam.zoom;
+    const c = Math.cos(this.cam.yaw), sn = Math.sin(this.cam.yaw);
+    const r = -dxCss / this.cam.zoom, f = dyCss / (this.cam.zoom * SIN_P);
+    this.cam.x += c * r + sn * f;
+    this.cam.z += sn * r - c * f;
     this.clamp();
   }
 
   // Mueve la cámara hasta centrar una casilla. Si ya se ve con margen, no hace nada.
   focus(x, y, force = false) {
+    if (!force) {
+      const [px, py] = this.project(x + 0.5, this.surf(x, y), y + 0.5);
+      const mx = Math.min(this.cssW * 0.2, this.cam.zoom * 2), my = Math.min(this.cssH * 0.25, this.cam.zoom * 3);
+      if (px > mx && px < this.cssW - mx && py > my && py < this.cssH - my) return Promise.resolve();
+    }
     const b = this.bounds();
-    const px = x * T + T / 2, py = y * T + T / 2;
-    const mx = Math.min(b.vw * 0.2, T * 2), my = Math.min(b.vh * 0.25, T * 3);
-    const visible = px > this.cam.x + mx && px < this.cam.x + b.vw - mx && py > this.cam.y + my && py < this.cam.y + b.vh - my;
-    if (visible && !force) return Promise.resolve();
-    const tx = Math.max(b.minX, Math.min(b.maxX, px - b.vw / 2)), ty = Math.max(b.minY, Math.min(b.maxY, py - b.vh / 2));
-    if (Math.abs(tx - this.cam.x) + Math.abs(ty - this.cam.y) < 2) return Promise.resolve();
+    const tx = Math.max(b.minX, Math.min(b.maxX, x + 0.5)), tz = Math.max(b.minZ, Math.min(b.maxZ, y + 0.5));
+    if (Math.abs(tx - this.cam.x) + Math.abs(tz - this.cam.z) < 0.05) return Promise.resolve();
     this.stopGlide();
-    return new Promise(res => { this.cam.tx = tx; this.cam.ty = ty; this.cam.done = res; });
+    return new Promise(res => { this.cam.tx = tx; this.cam.tz = tz; this.cam.done = res; });
   }
 
+  // Paseo lento por el mapa, para la pantalla de título.
+  title(now) {
+    const b = this.bounds();
+    this.cam.z = b.minZ + (b.maxZ - b.minZ) * (0.5 - 0.5 * Math.cos(now / 9000));
+    this.cam.sway = 0.16 * Math.sin(now / 6500);
+  }
+
+  updateCamera(sx, sz) {
+    const cam = this.cam, yaw = cam.yaw + cam.sway;
+    const f = [COS_P * Math.sin(yaw), -SIN_P, -COS_P * Math.cos(yaw)];
+    const d = this.focal / cam.zoom;
+    const target = [cam.x + sx, TARGET_Y, cam.z + sz];
+    const eye = [target[0] - f[0] * d, target[1] - f[1] * d, target[2] - f[2] * d];
+    const view = M.lookAt(eye, target);
+    const proj = M.perspective(FOV, this.cssW / this.cssH, Math.max(0.5, d * 0.3), d * 3 + 70);
+    this.vp = M.multiply(proj, view.m);
+    this.eye = eye; this.fwd = view.forward; this.right = view.right; this.up = view.up; this.dist = d;
+    this.sideX = Math.cos(yaw); this.sideZ = Math.sin(yaw);   // "derecha" de la pantalla, sobre el suelo
+  }
+
+  // punto del mundo -> [x, y] en píxeles CSS, y a qué distancia queda de la cámara
+  project(x, y, z) {
+    const p = M.project(this.vp, x, y, z);
+    return [(p[0] / p[3] * 0.5 + 0.5) * this.cssW, (0.5 - p[1] / p[3] * 0.5) * this.cssH, p[3]];
+  }
+
+  // Casilla bajo un punto de la pantalla: sigue el rayo hasta que toca una caja.
+  pick(cx, cy) {
+    const tan = Math.tan(FOV / 2), nx = ((cx / this.cssW) * 2 - 1) * tan * (this.cssW / this.cssH), ny = (1 - (cy / this.cssH) * 2) * tan;
+    const d = [0, 1, 2].map(i => this.fwd[i] + this.right[i] * nx + this.up[i] * ny), o = this.eye;
+    if (d[1] >= -1e-4) return [-1, -1];
+    const t0 = Math.max(0, (2.4 - o[1]) / d[1]), t1 = (-0.02 - o[1]) / d[1];
+    const s = this.s, rows = s.h - this.viewFallen;
+    let px = 0, pz = 0;
+    for (let t = t0; t <= t1; t += 0.02) {
+      px = o[0] + d[0] * t; pz = o[2] + d[2] * t;
+      const x = Math.floor(px), y = Math.floor(pz);
+      if (x < 0 || y < 0 || x >= s.w || y >= rows) continue;
+      if (o[1] + d[1] * t <= this.surf(x, y, px - x, pz - y)) return [x, y];
+    }
+    return [Math.floor(px), Math.floor(pz)];
+  }
+
+  // Casilla que el jugador quiso tocar. Si el dedo cae sobre una figura y la casilla de
+  // atrás no dice nada (no está resaltada ni ocupada), vale la casilla de la figura.
   tileAtCss(cx, cy) {
-    const x = Math.floor((cx / this.cam.zoom + this.cam.x) / T), y = Math.floor((cy / this.cam.zoom + this.cam.y) / T);
-    return [x, y];
+    const [x, y] = this.pick(cx, cy), s = this.s, hl = this.hl, k = key(x, y);
+    const inside = x >= 0 && y >= 0 && x < s.w && y < s.h - this.viewFallen;
+    if (inside && ((hl.move && hl.move.has(k)) || (hl.attack && hl.attack.has(k)) || (hl.heal && hl.heal.has(k))
+      || (hl.targets && hl.targets.some(t => t[0] === x && t[1] === y)) || s.units.some(u => onMap(u) && u.x === x && u.y === y))) return [x, y];
+    let best = null, bestW = Infinity;
+    for (const u of s.units) {
+      const v = this.views.get(u.id);
+      if (!onMap(u) || !v || v.alpha <= 0) continue;
+      const [px, py, w] = this.project(v.x + 0.5, v.hy, v.y + 0.5), ppu = this.focal / w, f = this.frame(u);
+      if (Math.abs(cx - px) < 0.27 * ppu && cy < py + 0.06 * ppu && cy > py - f.h * 0.94 * ppu && w < bestW) { best = u; bestW = w; }
+    }
+    return best ? [best.x, best.y] : [x, y];
   }
 
+  // Dónde poner un cartel sobre la figura de una casilla: [x, y de arriba de la cabeza, tamaño de la casilla].
   cssOfTile(x, y) {
-    return [(x * T + T / 2 - this.cam.x) * this.cam.zoom, (y * T - this.cam.y) * this.cam.zoom];
+    const [px, py, w] = this.project(x + 0.5, this.stand(x, y), y + 0.5), ppu = this.focal / w;
+    return [px, py - 1.35 * ppu, ppu];
   }
+
+  frame(u) { return this.sprites.frames[u.look] || this.sprites.frames[u.cls] || this.sprites.frames.civilA; }
 
   /* ---------- animaciones ---------- */
 
@@ -161,69 +432,76 @@ export class Renderer {
   async animMove(id, path, msPerTile = 75) {
     const v = this.views.get(id);
     for (let i = 1; i < path.length; i++) {
-      const [x0, y0] = path[i - 1], [x1, y1] = path[i];
-      await this.tween(msPerTile, t => { v.x = x0 + (x1 - x0) * t; v.y = y0 + (y1 - y0) * t; });
+      const [x0, y0] = path[i - 1], [x1, y1] = path[i], h0 = this.stand(x0, y0), h1 = this.stand(x1, y1);
+      const hop = Math.abs(h1 - h0) > 0.05 ? 0.16 : 0;     // un saltito al cambiar de nivel
+      await this.tween(msPerTile * (hop ? 1.5 : 1), t => {
+        v.x = x0 + (x1 - x0) * t; v.y = y0 + (y1 - y0) * t;
+        v.hy = h0 + (h1 - h0) * smooth(t) + hop * Math.sin(Math.PI * t);
+      });
     }
-    if (path.length) { v.x = path[path.length - 1][0]; v.y = path[path.length - 1][1]; }
+    if (path.length) this.place(id, path[path.length - 1][0], path[path.length - 1][1]);
   }
 
-  place(id, x, y) { const v = this.views.get(id); v.x = x; v.y = y; }
+  place(id, x, y) { const v = this.views.get(id); v.x = x; v.y = y; v.hy = this.stand(x, y); }
 
-  number(x, y, text, color) { this.fx.push({ type: 'num', x: x * T + T / 2, y: y * T + 2, text, color, t0: performance.now(), dur: 800 / this.speed }); }
+  // la cabeza de una figura, en el mundo
+  head(v) { return [v.x + 0.5, v.hy + 1.3 / COS_P, v.y + 0.5]; }
 
-  sparks(x, y, color, n = 7) {
+  number(v, text, color) { const [x, y, z] = this.head(v); this.fx.push({ type: 'num', x, y, z, text, color, t0: performance.now(), dur: 800 / this.speed }); }
+
+  sparks(v, color, n = 7) {
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 0.03 + Math.random() * 0.06;
-      this.fx.push({ type: 'dot', x: x * T + T / 2, y: y * T + T / 2 - 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.03, color, t0: performance.now(), dur: 380, size: 2 });
+      const a = Math.random() * Math.PI * 2, sp = 0.0012 + Math.random() * 0.002;
+      this.fx.push({ type: 'dot', x: v.x + 0.5, y: v.hy + 0.9, z: v.y + 0.5, vx: Math.cos(a) * sp, vy: 0.001 + Math.random() * 0.002, vz: Math.sin(a) * sp, color, t0: performance.now(), dur: 420, size: 0.07, spin: Math.random() * 3 });
     }
   }
 
-  puff(px, py, n = 6, spread = 10) {
+  puff(x, y, z, n = 6, spread = 0.25) {
     for (let i = 0; i < n; i++) {
-      this.fx.push({ type: 'puff', x: px + (Math.random() - 0.5) * spread, y: py, vx: (Math.random() - 0.5) * 0.008, vy: -0.012 - Math.random() * 0.012, t0: performance.now() + i * 40, dur: 1400 + Math.random() * 600, size: 3 + Math.random() * 3 });
+      this.fx.push({ type: 'puff', x: x + (Math.random() - 0.5) * spread, y, z: z + (Math.random() - 0.5) * spread, vx: (Math.random() - 0.5) * 0.0002, vy: 0.0005 + Math.random() * 0.0005, vz: 0, t0: performance.now() + i * 40, dur: 1400 + Math.random() * 600, size: 0.09 + Math.random() * 0.08, spin: Math.random() * 3 });
     }
   }
 
   async animStrike(ev, from, to) {
     const a = this.views.get(from.id), d = this.views.get(to.id);
-    const dx = Math.sign(d.x - a.x) * 11, dy = Math.sign(d.y - a.y) * 11;
-    await this.tween(110, t => { a.ox = dx * ease(t); a.oy = dy * ease(t); });
+    const dx = Math.sign(d.x - a.x) * 0.28, dz = Math.sign(d.y - a.y) * 0.28;
+    await this.tween(110, t => { a.ox = dx * ease(t); a.oz = dz * ease(t); });
     if (ev.hit) {
       d.flash = performance.now() + 130;
       d.hp = ev.hp;
-      this.number(d.x, d.y, '-' + ev.dmg, ev.dmg === 0 ? '#c9c2b3' : '#ffd9c9');
-      this.sparks(d.x, d.y, ev.dmg === 0 ? '#c9c2b3' : '#ffe7a3');
+      this.number(d, '-' + ev.dmg, ev.dmg === 0 ? '#d8d2c4' : '#ffd9c9');
+      this.sparks(d, ev.dmg === 0 ? '#d8d2c4' : '#ffe7a3');
       if (ev.dmg >= 8) this.shake(140);
-    } else this.number(d.x, d.y, 'falla', '#c9d6dd');
-    await this.tween(150, t => { a.ox = dx * (1 - t); a.oy = dy * (1 - t); });
-    a.ox = a.oy = 0;
+    } else this.number(d, 'falla', '#dbe6ec');
+    await this.tween(150, t => { a.ox = dx * (1 - t); a.oz = dz * (1 - t); });
+    a.ox = a.oz = 0;
     await this.pause(120);
   }
 
   async animDie(id) {
     const v = this.views.get(id);
     v.flash = performance.now() + 160;
-    await this.tween(420, t => { v.alpha = 1 - t; v.oy = -6 * t; });
-    v.alpha = 0; v.oy = 0;
+    await this.tween(420, t => { v.alpha = 1 - t; v.lift = 0.15 * t; });
+    v.alpha = 0; v.lift = 0;
   }
 
   async animEscape(id) {
     const v = this.views.get(id);
-    await this.tween(360, t => { v.alpha = 1 - t; v.oy = -22 * t; });
-    v.alpha = 0; v.oy = 0;
+    await this.tween(360, t => { v.alpha = 1 - t; v.lift = 0.55 * t; });
+    v.alpha = 0; v.lift = 0;
   }
 
   async animHeal(id, amount, hp) {
     const v = this.views.get(id);
     v.hp = hp;
-    this.number(v.x, v.y, '+' + amount, '#9ff0b8');
-    this.sparks(v.x, v.y, '#9ff0b8', 9);
+    this.number(v, '+' + amount, '#a8f0bf');
+    this.sparks(v, '#a8f0bf', 9);
     await this.pause(380);
   }
 
   async animOpen(x, y) {
     this.rebuild();
-    this.puff(x * T + T / 2, y * T + T / 2, 8, 26);
+    this.puff(x + 0.5, 0.5, y + 0.5, 8, 0.7);
     this.shake(120);
     await this.pause(320);
   }
@@ -235,19 +513,28 @@ export class Renderer {
     this.rebuild();
     this.flood = { t0: performance.now(), dur: (this.reduced ? 1 : 1500) / this.speed };
     this.shake(900);
-    const aq = this.chapter.aqueduct;
-    for (let y = 0; y < this.s.h; y++) if (this.s.tiles[y][aq.x] === 'o') this.puff((aq.x + 1) * T, y * T + 20, 14, 30);
+    for (const [x, y, dir] of this.spouts()) this.puff(x + 0.5 + dir * 0.7, 0.9, y + 0.5, 14, 0.7);
     await this.pause(1500);
     this.flood = null;
+  }
+
+  // bocas del acueducto que quedan en pie: [x, y, hacia dónde tiran (+1 este, -1 oeste)]
+  spouts() {
+    const s = this.s, out = [], rows = s.h - this.viewFallen;
+    const walk = (x, y) => x >= 0 && x < s.w && heightOf(s.tiles[y][x]) < 0.3 && !'#sDao'.includes(s.tiles[y][x]);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < s.w; x++) {
+      if (s.tiles[y][x] === 'o') out.push([x, y, walk(x + 1, y) || !walk(x - 1, y) ? 1 : -1]);
+    }
+    return out;
   }
 
   async animPush(list) {
     await Promise.all(list.map(ev => {
       const v = this.views.get(ev.id);
-      const y0 = ev.from[1], y1 = ev.to[1];
-      return this.tween(520, t => { v.y = y0 + (y1 - y0) * ease(t); }).then(() => {
-        v.y = y1; v.hp = ev.hp;
-        if (ev.swept) { v.flash = performance.now() + 140; this.sparks(v.x, v.y, '#bfe9f7', 8); }
+      const y0 = ev.from[1], y1 = ev.to[1], h0 = this.stand(ev.from[0], y0), h1 = this.stand(ev.to[0], y1);
+      return this.tween(520, t => { v.y = y0 + (y1 - y0) * ease(t); v.hy = h0 + (h1 - h0) * ease(t); }).then(() => {
+        v.y = y1; v.hy = h1; v.hp = ev.hp;
+        if (ev.swept) { v.flash = performance.now() + 140; this.sparks(v, '#c8ecf8', 8); }
       });
     }));
     await this.pause(250);
@@ -255,252 +542,355 @@ export class Renderer {
 
   // Las filas se sueltan casilla a casilla, con lo que tengan encima.
   async animCollapse(rows, victims) {
-    const s = this.s, mg = this.map.getContext('2d');
+    const s = this.s, gl = this.gl;
     this.shake(650);
     await this.pause(420);
-    const t0 = performance.now();
+    const t0 = performance.now(), data = [], dur = 1000 / this.speed;
+    this.pieces.length = 0;
     for (const y of rows) {
       for (let x = 0; x < s.w; x++) {
-        const piece = document.createElement('canvas');
-        piece.width = T; piece.height = T;
-        piece.getContext('2d').drawImage(this.map, x * T, y * T, T, T, 0, 0, T, T);
+        const p = buildPiece(s, this.H, x, y, this.uvw, this.chimneys);
         const delay = (hash(x, y, 31) * 380 + (rows[0] - y) * 160) / this.speed;
-        this.fx.push({ type: 'fall', img: piece, x: x * T, y: y * T, t0: t0 + delay, dur: 900 / this.speed, spin: (hash(x, y, 32) - 0.5) * 0.5 });
+        const piece = { t0: t0 + delay, dur, center: p.center, rx: (hash(x, y, 32) - 0.5) * 1.6, rz: (hash(x, y, 33) - 0.5) * 1.6 };
+        piece.top0 = data.length / STRIDE; data.push(...p.tops); piece.topN = p.tops.length / STRIDE;
+        piece.wall0 = data.length / STRIDE; data.push(...p.walls); piece.wallN = p.walls.length / STRIDE;
+        this.pieces.push(piece);
         for (const id of victims) {
-          const u = s.units.find(o => o.id === id), v = this.views.get(id);
-          if (u.x === x && u.y === y) v.fall = { t0: t0 + delay, dur: 900 / this.speed };
+          const u = s.units.find(o => o.id === id);
+          if (u.x === x && u.y === y) this.views.get(id).fall = { t0: t0 + delay, dur };
         }
       }
-      mg.clearRect(0, y * T, s.w * T, T);
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPieces);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
     this.viewFallen += rows.length;
-    await this.pause(1250);
+    this.remesh();                       // las cajas que quedan; el papel de arriba se repinta al final
+    await this.pause(1350);
     for (const id of victims) { const v = this.views.get(id); v.alpha = 0; v.fall = null; }
+    this.pieces.length = 0;
+    this.rebuild();
     this.clamp();
   }
 
   /* ---------- dibujo ---------- */
 
   draw(now) {
-    const g = this.g, s = this.s;
-    if (!s) return;
+    const s = this.s, gl = this.gl;
+    if (!s || this.lost || !this.cssW) return;
     this.now = now;
     const cam = this.cam;
     if (cam.tx !== null) {
-      cam.x += (cam.tx - cam.x) * 0.2; cam.y += (cam.ty - cam.y) * 0.2;
-      if (Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) < 1 || this.reduced) {
-        cam.x = cam.tx; cam.y = cam.ty;
+      cam.x += (cam.tx - cam.x) * 0.2; cam.z += (cam.tz - cam.z) * 0.2;
+      if (Math.abs(cam.tx - cam.x) + Math.abs(cam.tz - cam.z) < 0.03 || this.reduced) {
+        cam.x = cam.tx; cam.z = cam.tz;
         this.stopGlide();
       }
     }
-    const k = cam.zoom * this.dpr;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.imageSmoothingEnabled = false;
-    this.drawSky(g, now);
+    if (cam.yaw !== cam.yawTo) {
+      cam.yaw += (cam.yawTo - cam.yaw) * (this.reduced ? 1 : 0.16);
+      if (Math.abs(cam.yawTo - cam.yaw) < 0.002) cam.yaw = cam.yawTo;
+      this.clamp();
+    }
+    let sx = 0, sz = 0;
+    if (now < this.shakeUntil) { sx = (Math.random() - 0.5) * 0.12; sz = (Math.random() - 0.5) * 0.12; }
+    this.updateCamera(sx, sz);
 
-    let sx = 0, sy = 0;
-    if (now < this.shakeUntil) { sx = (Math.random() - 0.5) * 5; sy = (Math.random() - 0.5) * 5; }
-    g.setTransform(k, 0, 0, k, Math.round((-cam.x + sx) * k), Math.round((-cam.y + sy) * k));
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(FOG[0], FOG[1], FOG[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(this.u.uAlpha, 1);
+    gl.uniform1f(this.u.uMode, 0);
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
+    gl.activeTexture(gl.TEXTURE0);
 
-    const rowsLeft = s.h - this.viewFallen;
-    this.drawUnderside(g, rowsLeft);
-    g.drawImage(this.map, 0, 0);
-    this.drawWater(g, now, rowsLeft);
-    this.drawDoomed(g, now, rowsLeft);
-    this.drawHighlights(g, now);
-    this.drawFalling(g, now);
-    this.drawUnits(g, now);
-    this.drawFx(g, now);
+    this.drawSky(now);
+
+    // el tablero
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.uniformMatrix4fv(this.u.uVP, false, this.vp);
+    gl.uniform3f(this.u.uFog, this.dist + 3, 1 / 30, 0.5);
+    gl.bindTexture(gl.TEXTURE_2D, this.texMap); this.bind(this.bufTops); gl.drawArrays(gl.TRIANGLES, 0, this.nTops);
+    gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(this.bufWalls); gl.drawArrays(gl.TRIANGLES, 0, this.nWalls);
+    this.drawPieces(now);
+
+    // lo apoyado en el suelo y las figuras
+    const units = this.visibleUnits(now);
+    this.over.reset();
+    this.addWater(now);
+    this.addDoomed(now);
+    this.addHighlights(now);
+    for (const it of units) this.addToken(it);
+    gl.enable(gl.BLEND); gl.depthMask(false);
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
+    gl.uniform1f(this.u.uAlpha, 1);
+    if (this.over.count) { this.over.upload(); gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(this.over.buf); gl.drawArrays(gl.TRIANGLES, 0, this.over.count); }
+
+    this.figs.reset();
+    for (const it of units) this.addFigure(it, now);
+    if (this.figs.count) {
+      gl.uniform1f(this.u.uMode, 1);
+      this.figs.upload(); gl.bindTexture(gl.TEXTURE_2D, this.texSprites); this.bind(this.figs.buf); gl.drawArrays(gl.TRIANGLES, 0, this.figs.count);
+      gl.uniform1f(this.u.uMode, 0);
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+
+    this.drawOverlay(units, now);
     this.ambient(now);
   }
 
-  drawSky(g, now) {
-    const w = this.canvas.width, h = this.canvas.height;
-    const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#7fa3bd'); grad.addColorStop(1, '#b9cdd8');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    const span = h + 300, sc = Math.max(2, Math.round(this.cam.zoom * this.dpr * 2));
-    for (const c of this.clouds) {
-      const x = ((c.x * (w + 400) + now * c.v * this.dpr) % (w + 400)) - 200;
-      const y = ((((c.y * span - this.cam.y * 0.3 * this.cam.zoom * this.dpr) % span) + span) % span) - 150;
-      g.globalAlpha = c.a;
-      g.drawImage(c.img, Math.round(x), Math.round(y), c.img.width * sc, c.img.height * sc);
+  drawSky(now) {
+    const gl = this.gl, b = this.back, uv = [this.hoja[0], this.hoja[1], this.hoja[0], this.hoja[1]];
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.uniformMatrix4fv(this.u.uVP, false, this.identity);
+    gl.uniform3f(this.u.uFog, 0, 0, 0);
+    b.reset();
+    const top = [...SKY_TOP, 1], bot = [...SKY_BOTTOM, 1];
+    b.v([-1, 1, 0], uv[0], uv[1], top); b.v([1, 1, 0], uv[0], uv[1], top); b.v([1, -1, 0], uv[0], uv[1], bot);
+    b.v([-1, 1, 0], uv[0], uv[1], top); b.v([1, -1, 0], uv[0], uv[1], bot); b.v([-1, -1, 0], uv[0], uv[1], bot);
+    b.upload(); gl.bindTexture(gl.TEXTURE_2D, this.texWalls); this.bind(b.buf); gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // nubes: derivan hacia el este y vuelven a entrar por el oeste
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.uniformMatrix4fv(this.u.uVP, false, this.vp);
+    gl.uniform3f(this.u.uFog, this.dist, 1 / 34, 0.82);
+    this.bind(this.bufClouds);
+    const period = 140, drift = this.reduced ? 0 : (now * 0.0005) % period, m = M.identity();
+    for (const off of [drift, drift - period]) {
+      m[12] = off;
+      gl.uniformMatrix4fv(this.u.uModel, false, m);
+      gl.drawArrays(gl.TRIANGLES, 0, this.nClouds);
     }
-    g.globalAlpha = 1;
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
   }
 
-  // el canto de la placa: vigas bajo la última fila que queda
-  drawUnderside(g, rowsLeft) {
-    const y = rowsLeft * T, w = this.s.w * T;
-    g.fillStyle = '#1c1f24'; g.fillRect(0, y, w, 18);
-    g.fillStyle = '#343a42'; g.fillRect(0, y, w, 4);
-    g.fillStyle = '#565f6a'; g.fillRect(0, y, w, 1);
-    for (let x = 0; x < w; x += 20) {
-      g.fillStyle = '#2a2f36'; g.fillRect(x + 8, y + 4, 4, 14);
-      g.fillStyle = '#8a6a25'; g.fillRect(x + 2, y + 6, 2, 2);
-    }
-    const grad = g.createLinearGradient(0, y + 18, 0, y + 46);
-    grad.addColorStop(0, 'rgba(20,22,28,.55)'); grad.addColorStop(1, 'rgba(20,22,28,0)');
-    g.fillStyle = grad; g.fillRect(0, y + 18, w, 28);
-  }
-
-  drawWater(g, now, rowsLeft) {
-    const s = this.s;
-    if (s.flood.turns <= 0) return;
-    const f = s.flood, y0 = f.deep.y0, y1 = f.shallow.y1;
-    const prog = this.flood ? Math.min(1, (now - this.flood.t0) / this.flood.dur) : 1;
-    for (let y = y0; y <= Math.min(y1, rowsLeft - 1); y++) {
-      if ((y - y0) / (y1 - y0 + 1) > prog) break;
-      for (let x = f.deep.x0; x <= f.deep.x1; x++) {
-        const d = waterAt(s, x, y);
-        if (!d) continue;
-        const px = x * T, py = y * T;
-        g.fillStyle = d === 2 ? 'rgba(52,142,190,.6)' : 'rgba(70,160,205,.32)';
-        g.fillRect(px, py, T, T);
-        g.fillStyle = d === 2 ? 'rgba(214,241,250,.65)' : 'rgba(214,241,250,.4)';
-        for (let i = 0; i < 3; i++) {
-          const off = Math.floor(now / (d === 2 ? 28 : 55) + hash(x, y, 40 + i) * T) % T;
-          g.fillRect(px + 4 + i * 12 + Math.floor(hash(x, y, 43 + i) * 4), py + off, 7, 1);
-        }
-      }
-    }
-    // chorros de los aliviaderos
-    const aq = this.chapter.aqueduct;
-    for (let y = 0; y < rowsLeft; y++) {
-      if (s.tiles[y][aq.x] !== 'o') continue;
-      const px = (aq.x + 1) * T, py = y * T + 14;
-      g.fillStyle = 'rgba(190,232,246,.9)'; g.fillRect(px - 2, py, 16, 13);
-      g.fillStyle = 'rgba(255,255,255,.9)';
-      for (let i = 0; i < 4; i++) g.fillRect(px + ((Math.floor(now / 30) + i * 5) % 16), py + 1 + i * 3, 4, 1);
-    }
-  }
-
-  drawDoomed(g, now, rowsLeft) {
-    const s = this.s, pulse = 0.2 + 0.1 * Math.sin(now / 260);
-    for (let y = Math.max(0, rowsLeft - s.fallPerTurn); y < rowsLeft; y++) {
-      for (let x = 0; x < s.w; x++) drawCracks(g, x, y);
-      g.fillStyle = `rgba(214,70,34,${pulse})`;
-      g.fillRect(0, y * T, s.w * T, T);
-    }
-  }
-
-  drawHighlights(g, now) {
-    const hl = this.hl;
-    const fill = (set, color, edge) => {
-      if (!set) return;
-      for (const k of set) {
-        const px = keyX(k) * T, py = keyY(k) * T;
-        g.fillStyle = color; g.fillRect(px + 1, py + 1, T - 2, T - 2);
-        if (edge) { g.fillStyle = edge; g.fillRect(px + 1, py + 1, T - 2, 1); g.fillRect(px + 1, py + T - 2, T - 2, 1); g.fillRect(px + 1, py + 1, 1, T - 2); g.fillRect(px + T - 2, py + 1, 1, T - 2); }
-      }
-    };
-    fill(hl.danger, 'rgba(226,74,52,.2)', 'rgba(226,74,52,.4)');
-    fill(hl.attack, 'rgba(232,80,60,.34)', 'rgba(255,170,150,.55)');
-    fill(hl.move, 'rgba(70,130,255,.36)', 'rgba(170,205,255,.6)');
-    fill(hl.heal, 'rgba(90,205,130,.36)', 'rgba(180,245,200,.6)');
-    if (hl.path && hl.path.length > 1) {
-      g.fillStyle = '#fff3c4';
-      for (let i = 1; i < hl.path.length; i++) {
-        const [x0, y0] = hl.path[i - 1], [x1, y1] = hl.path[i];
-        const ax = Math.min(x0, x1) * T + T / 2 - 2, ay = Math.min(y0, y1) * T + T / 2 - 2;
-        g.fillRect(ax, ay, Math.abs(x1 - x0) * T + 4, Math.abs(y1 - y0) * T + 4);
-      }
-      const [ex, ey] = hl.path[hl.path.length - 1];
-      g.fillRect(ex * T + T / 2 - 5, ey * T + T / 2 - 5, 10, 10);
-    }
-    if (hl.targets) {
-      const r = 2 + Math.floor((now / 180) % 3);
-      for (const [x, y] of hl.targets) corners(g, x * T + r, y * T + r, T - r * 2, '#fff1c2');
-    }
-    if (hl.cursor) corners(g, hl.cursor[0] * T + 1, hl.cursor[1] * T + 1, T - 2, '#f0d68a');
-  }
-
-  drawFalling(g, now) {
-    for (const f of this.fx) {
-      if (f.type !== 'fall') continue;
-      const t = (now - f.t0) / f.dur;
-      if (t <= 0) { g.drawImage(f.img, f.x, f.y); continue; }
+  drawPieces(now) {
+    if (!this.pieces.length) return;
+    const gl = this.gl;
+    gl.enable(gl.BLEND);
+    this.bind(this.bufPieces);
+    for (const p of this.pieces) {
+      const t = (now - p.t0) / p.dur;
       if (t >= 1) continue;
-      g.save();
-      g.globalAlpha = 1 - t * t;
-      g.translate(f.x + T / 2, f.y + T / 2 + t * t * 260);
-      g.rotate(f.spin * t);
-      const sc = 1 - t * 0.35;
-      g.scale(sc, sc);
-      g.drawImage(f.img, -T / 2, -T / 2);
-      g.restore();
+      const k = Math.max(0, t), fall = k * k * 9;
+      gl.uniformMatrix4fv(this.u.uModel, false, M.tumble(p.center[0], p.center[1], p.center[2], 0, -fall, 0, p.rx * k, p.rz * k));
+      gl.uniform1f(this.u.uAlpha, 1 - k * k * k);
+      gl.bindTexture(gl.TEXTURE_2D, this.texMap); gl.drawArrays(gl.TRIANGLES, p.top0, p.topN);
+      gl.bindTexture(gl.TEXTURE_2D, this.texWalls); gl.drawArrays(gl.TRIANGLES, p.wall0, p.wallN);
     }
+    gl.disable(gl.BLEND);
+    gl.uniform1f(this.u.uAlpha, 1);
+    gl.uniformMatrix4fv(this.u.uModel, false, this.identity);
   }
 
-  drawUnits(g, now) {
-    const s = this.s;
-    const list = s.units.map(u => [u, this.views.get(u.id)]).filter(([, v]) => v && v.alpha > 0)
-      .sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
-    for (const [u, v] of list) {
-      let fy = 0, alpha = v.alpha, scale = 1;
+  // Las figuras a la vista, de la más lejana a la más cercana.
+  visibleUnits(now) {
+    const out = [];
+    for (const u of this.s.units) {
+      const v = this.views.get(u.id);
+      if (!v || v.alpha <= 0) continue;
+      let alpha = v.alpha, drop = 0;
       if (v.fall) {
         const t = (now - v.fall.t0) / v.fall.dur;
         if (t >= 1) continue;
-        if (t > 0) { fy = t * t * 260; alpha *= 1 - t * t; scale = 1 - t * 0.35; }
+        if (t > 0) { drop = t * t * 9; alpha *= 1 - t * t * t; }
       }
-      const cx = v.x * T + T / 2 + v.ox, base = v.y * T + T - 5 + v.oy + fy;
-      const set = this.sprites[u.look] || this.sprites.civilA;
-      const mine = u.team === s.phase;
-      const img = now < v.flash ? set.flash : (u.acted && u.team === 'player' && s.phase === 'player' ? set.done : set.base);
-      g.globalAlpha = alpha;
-      // base de color del bando
-      g.fillStyle = TEAM_DARK[u.team]; ellipse(g, cx, base - 1, 14, 6);
-      g.fillStyle = TEAM[u.team]; ellipse(g, cx, base - 2, 12, 4);
-      const down = u.stun > 0 && onMap(u);
-      const bob = !down && mine && !u.acted && !v.fall && Math.floor(now / 420 + hash(u.x, u.y, 50) * 2) % 2 ? -1 : 0;
-      g.save();
-      g.translate(Math.round(cx), Math.round(base + bob));
-      if (u.team === 'enemy') g.scale(-1, 1);
-      if (down) g.scale(1, 0.62);
-      g.scale(scale, scale);
-      g.drawImage(img, -SW / 2, -GROUND);
-      g.restore();
-      if (down) {
-        g.fillStyle = '#ffe07a';
-        for (let i = 0; i < 3; i++) {
-          const a = now / 260 + (i * Math.PI * 2) / 3;
-          g.fillRect(Math.round(cx + Math.cos(a) * 9) - 1, Math.round(base - 38 + Math.sin(a) * 3) - 1, 3, 3);
+      const x = v.x + 0.5 + v.ox, y = v.hy - drop, z = v.y + 0.5 + v.oz;
+      const depth = (x - this.eye[0]) * this.fwd[0] + (y - this.eye[1]) * this.fwd[1] + (z - this.eye[2]) * this.fwd[2];
+      out.push({ u, v, x, y, z, alpha, depth });
+    }
+    return out.sort((a, b) => b.depth - a.depth);
+  }
+
+  /* ---------- lo apoyado en las casillas ---------- */
+
+  // polígono apoyado sobre una casilla; pts en coordenadas de la casilla (0 a 1)
+  lay(x, y, pts, lift, c) {
+    const p = pts.map(([fx, fy]) => [x + fx, this.surf(x, y, Math.max(0, Math.min(1, fx)), Math.max(0, Math.min(1, fy))) + lift, y + fy]);
+    if (p.length === 4) this.over.quad(p[0], p[1], p[2], p[3], this.hoja, c);
+    else for (let i = 1; i < p.length - 1; i++) this.over.tri(p[0], p[i], p[i + 1], this.hoja, c);
+  }
+
+  rect(x, y, x0, y0, x1, y1, lift, c) { this.lay(x, y, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], lift, c); }
+
+  addWater(now) {
+    const s = this.s, rows = s.h - this.viewFallen;
+    if (s.flood.turns <= 0) return;
+    const f = s.flood, y0 = f.deep.y0, y1 = f.shallow.y1;
+    const prog = this.flood ? Math.min(1, (now - this.flood.t0) / this.flood.dur) : 1;
+    if (prog <= 0) return;
+    for (let y = y0; y <= Math.min(y1, rows - 1); y++) {
+      if ((y - y0) / (y1 - y0 + 1) > prog) break;
+      for (let x = 0; x < s.w; x++) {
+        const d = waterAt(s, x, y);
+        if (!d) continue;
+        const lift = d === 2 ? 0.1 : 0.05;
+        this.rect(x, y, 0, 0, 1, 1, lift, d === 2 ? [0.22, 0.56, 0.76, 0.66] : [0.32, 0.66, 0.84, 0.4]);
+        for (let i = 0; i < 3; i++) {                       // pliegues de luz que corren con el agua
+          const off = ((now / (d === 2 ? 700 : 1400) + hash(x, y, 40 + i)) % 1), sx = 0.1 + i * 0.3 + hash(x, y, 43 + i) * 0.08;
+          this.lay(x, y, [[sx, off], [sx + 0.2, off], [sx + 0.16, Math.min(1, off + 0.07)], [sx + 0.04, Math.min(1, off + 0.07)]], lift + 0.006, [0.86, 0.95, 0.99, d === 2 ? 0.7 : 0.45]);
         }
       }
-      // barra de vida
-      if (!v.fall) {
-        const w = 26, r = Math.max(0, v.hp / u.maxhp);
-        g.fillStyle = '#15130f'; g.fillRect(Math.round(cx - w / 2) - 1, Math.round(base) + 1, w + 2, 5);
-        g.fillStyle = r > 0.5 ? '#6fd08a' : r > 0.25 ? '#e8c14a' : '#e8594a';
-        g.fillRect(Math.round(cx - w / 2), Math.round(base) + 2, Math.max(r > 0 ? 1 : 0, Math.round(w * r)), 3);
+    }
+    // chorros de los aliviaderos: una lámina que cae de la boca a la calle
+    for (const [x, y, dir] of this.spouts()) {
+      const top = heightOf('o') + 0.2, mx = x + 0.5 + dir * 0.63, o = this.over, c = [0.78, 0.92, 0.98, 0.86];
+      const p = k => [mx + dir * (0.05 + 0.42 * k * k), top - (top - 0.1) * k, 0];
+      for (let i = 0; i < 4; i++) {
+        const a = p(i / 4), b = p((i + 1) / 4), w = 0.15 + i * 0.03, wb = 0.15 + (i + 1) * 0.03;
+        o.quad([a[0], a[1], y + 0.5 - w], [a[0], a[1], y + 0.5 + w], [b[0], b[1], y + 0.5 + wb], [b[0], b[1], y + 0.5 - wb], this.hoja, i % 2 ? c : [0.9, 0.97, 1, 0.9]);
       }
-      g.globalAlpha = 1;
+      const fx = mx + dir * 0.47, r = 0.24 + 0.03 * Math.sin(now / 90);
+      const foam = [];
+      for (let i = 0; i < 6; i++) foam.push([fx + Math.cos(i * 1.047) * r, 0.13, y + 0.5 + Math.sin(i * 1.047) * r]);
+      for (let i = 1; i < 5; i++) o.tri(foam[0], foam[i], foam[i + 1], this.hoja, [1, 1, 1, 0.8]);
     }
   }
 
-  drawFx(g, now) {
+  addDoomed(now) {
+    const s = this.s, rows = s.h - this.viewFallen, pulse = 0.2 + 0.1 * Math.sin(now / 260);
+    for (let y = Math.max(0, rows - s.fallPerTurn); y < rows; y++) {
+      for (let x = 0; x < s.w; x++) this.rect(x, y, 0, 0, 1, 1, 0.012, [0.84, 0.27, 0.13, pulse]);
+    }
+  }
+
+  addHighlights(now) {
+    const hl = this.hl;
+    const fill = (set, c, edge) => {
+      if (!set) return;
+      for (const k of set) {
+        const x = keyX(k), y = keyY(k);
+        this.rect(x, y, 0.04, 0.04, 0.96, 0.96, 0.016, c);
+        if (edge) {
+          this.rect(x, y, 0.04, 0.04, 0.96, 0.09, 0.019, edge); this.rect(x, y, 0.04, 0.91, 0.96, 0.96, 0.019, edge);
+          this.rect(x, y, 0.04, 0.09, 0.09, 0.91, 0.019, edge); this.rect(x, y, 0.91, 0.09, 0.96, 0.91, 0.019, edge);
+        }
+      }
+    };
+    fill(hl.danger, [0.89, 0.29, 0.2, 0.2], [0.89, 0.29, 0.2, 0.34]);
+    fill(hl.attack, [0.91, 0.31, 0.24, 0.36], [1, 0.7, 0.62, 0.62]);
+    fill(hl.move, [0.27, 0.5, 0.98, 0.36], [0.72, 0.84, 1, 0.66]);
+    fill(hl.heal, [0.35, 0.8, 0.51, 0.36], [0.74, 0.97, 0.8, 0.66]);
+
+    if (hl.path && hl.path.length > 1) {
+      const c = [1, 0.96, 0.78, 0.96], w = 0.07;
+      for (let i = 1; i < hl.path.length; i++) {
+        const [x0, y0] = hl.path[i - 1], [x1, y1] = hl.path[i], dx = x1 - x0, dy = y1 - y0;
+        // media tira en cada casilla, cada una a su altura
+        for (const [x, y, a, b] of [[x0, y0, 0, 0.5], [x1, y1, -0.5, 0]]) {
+          const ax = 0.5 + dx * a, ay = 0.5 + dy * a, bx = 0.5 + dx * b, by = 0.5 + dy * b;
+          this.rect(x, y, Math.min(ax, bx) - w, Math.min(ay, by) - w, Math.max(ax, bx) + w, Math.max(ay, by) + w, 0.024, c);
+        }
+      }
+      const [ex, ey] = hl.path[hl.path.length - 1];
+      this.lay(ex, ey, [[0.5, 0.3], [0.7, 0.5], [0.5, 0.7], [0.3, 0.5]], 0.027, c);
+    }
+    if (hl.targets) {
+      const r = 0.05 + 0.03 * ((Math.floor(now / 180) % 3));
+      for (const [x, y] of hl.targets) this.corners(x, y, r, [1, 0.95, 0.76, 1]);
+    }
+    if (hl.cursor) this.corners(hl.cursor[0], hl.cursor[1], 0.02, [0.95, 0.82, 0.48, 1]);
+  }
+
+  // cuatro esquineros de papel alrededor de una casilla
+  corners(x, y, inset, c) {
+    const l = 0.3, w = 0.08, dark = [0.07, 0.09, 0.16, 0.9], a = inset, b = 1 - inset;
+    for (const [cx, cy, sx, sy] of [[a, a, 1, 1], [b, a, -1, 1], [a, b, 1, -1], [b, b, -1, -1]]) {
+      for (const [col, g, lift] of [[dark, 0.02, 0.03], [c, 0, 0.034]]) {
+        const X = (p, q) => [Math.min(cx + sx * p, cx + sx * q), Math.max(cx + sx * p, cx + sx * q)];
+        const Y = (p, q) => [Math.min(cy + sy * p, cy + sy * q), Math.max(cy + sy * p, cy + sy * q)];
+        const [x0, x1] = X(-g, l + g), [y0, y1] = Y(-g, w + g), [x2, x3] = X(-g, w + g), [y2, y3] = Y(-g, l + g);
+        this.rect(x, y, x0, y0, x1, y1, lift, col);
+        this.rect(x, y, x2, y2, x3, y3, lift, col);
+      }
+    }
+  }
+
+  // la ficha del bando bajo cada figura: un hexágono de papel, y su sombra
+  addToken({ u, v, x, y, z, alpha }) {
+    if (v.fall) return;
+    const o = this.over, base = v.hy + 0.02, t = TEAM[u.team];
+    const hex = (cx, cz, r, yy) => { const p = []; for (let i = 0; i < 6; i++) p.push([cx + Math.cos(i * 1.0472 + 0.5236) * r, yy, cz + Math.sin(i * 1.0472 + 0.5236) * r * 0.9]); return p; };
+    const fan = (p, c) => { for (let i = 1; i < 5; i++) o.tri(p[0], p[i], p[i + 1], this.hoja, c); };
+    fan(hex(x + 0.07, z + 0.06, 0.4, base), [0.06, 0.07, 0.13, 0.3 * alpha]);
+    fan(hex(x, z, 0.38, base + 0.004), [t[0] * 0.42, t[1] * 0.42, t[2] * 0.42, alpha]);
+    const p = hex(x, z, 0.31, base + 0.008), c = [x, base + 0.008, z];
+    for (let i = 0; i < 6; i++) {
+      const k = [1.12, 1, 0.86, 0.8, 0.92, 1.06][i];
+      o.tri(c, p[i], p[(i + 1) % 6], this.hoja, [Math.min(1, t[0] * k), Math.min(1, t[1] * k), Math.min(1, t[2] * k), alpha]);
+    }
+  }
+
+  // Una figura: cartel parado sobre su casilla, de frente a la cámara. Se estira en
+  // vertical lo que la cámara lo aplasta, así en pantalla conserva su proporción.
+  addFigure({ u, v, x, y, z, alpha }, now) {
+    const s = this.s, f = this.frame(u), down = u.stun > 0 && onMap(u);
+    const mine = u.team === s.phase;
+    const bob = !down && mine && !u.acted && !v.fall && !this.reduced && Math.floor(now / 420 + hash(u.x, u.y, 50) * 2) % 2 ? 0.035 : 0;
+    const h = (f.h * (down ? 0.62 : 1)) / COS_P, flip = u.team === 'enemy';
+    const left = (flip ? 1 - f.ax : f.ax) * f.w, right = f.w - left;
+    const y0 = y + v.lift + bob + 0.012, rx = this.sideX, rz = this.sideZ;
+    const u0 = flip ? f.u1 : f.u0, u1 = flip ? f.u0 : f.u1;
+    const col = [now < v.flash ? 1 : 0, u.acted && u.team === 'player' && s.phase === 'player' ? 1 : 0, 0, alpha];
+    this.figs.quad(
+      [x - rx * left, y0 + h, z - rz * left], [x + rx * right, y0 + h, z + rz * right],
+      [x + rx * right, y0, z + rz * right], [x - rx * left, y0, z - rz * left],
+      [u0, f.v0, u1, f.v1], col
+    );
+  }
+
+  /* ---------- carteles 2D ---------- */
+
+  drawOverlay(units, now) {
+    const g = this.g2;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, this.cssW, this.cssH);
+
+    for (const { u, v, x, y, z, alpha } of units) {
+      if (v.fall || alpha < 0.5 || this.plain) continue;       // plain: sin carteles (pantalla de título)
+      const [px, py, w] = this.project(x, y + v.lift, z), ppu = this.focal / w, f = this.frame(u);
+      const top = py - f.h * (u.stun > 0 ? 0.62 : 1) * ppu;
+      // barra de vida: una tirita de papel sobre la cabeza
+      const bw = Math.max(18, 0.56 * ppu), bh = Math.max(4, Math.round(0.085 * ppu)), bx = px - bw / 2, by = top - bh - 3;
+      const r = Math.max(0, v.hp / u.maxhp);
+      g.fillStyle = 'rgba(16,19,34,.88)';
+      g.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+      g.fillStyle = '#3b3f52'; g.fillRect(bx, by, bw, bh);
+      g.fillStyle = r > 0.5 ? '#7ed492' : r > 0.25 ? '#ecc65a' : '#e8604f';
+      g.fillRect(bx, by, r > 0 ? Math.max(1.5, bw * r) : 0, bh);
+      g.fillStyle = TEAM_CSS[u.team];
+      g.beginPath(); g.moveTo(bx - 1.5, by - 1.5); g.lineTo(bx - 1.5 - bh * 0.9, by + bh / 2); g.lineTo(bx - 1.5, by + bh + 1.5); g.closePath(); g.fill();
+      if (u.stun > 0 && onMap(u)) {                          // aturdido: estrellitas de papel
+        g.fillStyle = '#ffe07a';
+        for (let i = 0; i < 3; i++) {
+          const a = now / 260 + (i * Math.PI * 2) / 3, sx = px + Math.cos(a) * 0.24 * ppu, sy = by - 0.12 * ppu + Math.sin(a) * 0.07 * ppu, k = 0.055 * ppu;
+          g.beginPath(); g.moveTo(sx, sy - k); g.lineTo(sx + k, sy); g.lineTo(sx, sy + k); g.lineTo(sx - k, sy); g.closePath(); g.fill();
+        }
+      }
+    }
+
     for (const f of this.fx) {
       const t = (now - f.t0) / f.dur;
-      if (t < 0 || t >= 1 || f.type === 'fall') continue;
+      if (t < 0 || t >= 1) continue;
+      const el = now - f.t0;
       if (f.type === 'num') {
+        const [px, py, w] = this.project(f.x, f.y, f.z), size = Math.max(14, Math.min(26, 0.38 * (this.focal / w)));
         g.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-        g.font = '700 15px "Pixelify Sans", monospace';
+        g.font = `700 ${size}px "DM Sans", system-ui, sans-serif`;
         g.textAlign = 'center';
-        const y = f.y - 22 * ease(t);
-        g.fillStyle = '#15130f';
-        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) g.fillText(f.text, f.x + ox, y + oy);
-        g.fillStyle = f.color; g.fillText(f.text, f.x, y);
-      } else if (f.type === 'dot') {
-        const el = now - f.t0;
-        g.globalAlpha = 1 - t;
-        g.fillStyle = f.color;
-        g.fillRect(Math.round(f.x + f.vx * el), Math.round(f.y + f.vy * el + 0.00012 * el * el), f.size, f.size);
-      } else if (f.type === 'puff') {
-        const el = now - f.t0;
-        g.globalAlpha = 0.5 * (1 - t);
-        g.fillStyle = '#ece7dc';
-        const sz = Math.round(f.size + t * 5);
-        g.fillRect(Math.round(f.x + f.vx * el - sz / 2), Math.round(f.y + f.vy * el - sz / 2), sz, sz);
+        const yy = py - 10 - 24 * ease(t);
+        g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,19,34,.92)';
+        g.strokeText(f.text, px, yy);
+        g.fillStyle = f.color; g.fillText(f.text, px, yy);
+      } else {
+        const wy = f.y + f.vy * el - (f.type === 'dot' ? 0.000004 * el * el : 0);
+        const [px, py, w] = this.project(f.x + f.vx * el, wy, f.z + f.vz * el), ppu = this.focal / w;
+        const size = (f.type === 'puff' ? f.size * (1 + t * 1.6) : f.size) * ppu;
+        g.globalAlpha = f.type === 'puff' ? 0.62 * (1 - t) : 1 - t;
+        g.fillStyle = f.type === 'puff' ? '#f4efe4' : f.color;
+        const a = f.spin + t * 2;
+        g.beginPath();
+        for (let i = 0; i < 4; i++) { const ang = a + (i * Math.PI) / 2; g.lineTo(px + Math.cos(ang) * size, py + Math.sin(ang) * size * 0.8); }
+        g.closePath(); g.fill();
       }
     }
     g.globalAlpha = 1;
@@ -511,55 +901,7 @@ export class Renderer {
   ambient(now) {
     if (this.reduced || !this.chimneys.length || now - (this.lastPuff || 0) < 420) return;
     this.lastPuff = now;
-    const rowsLeft = this.s.h - this.viewFallen;
     const [x, y] = this.chimneys[Math.floor(Math.random() * this.chimneys.length)];
-    if (y < rowsLeft * T) this.puff(x, y, 2, 4);
+    if (y < this.H.rows) this.puff(x + 0.5, this.H.at(x, y) + 0.4, y + 0.5, 2, 0.1);
   }
-}
-
-function ellipse(g, cx, cy, rx, ry) {
-  // elipse de píxeles, sin suavizado
-  for (let y = -ry; y <= ry; y++) {
-    const w = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry + 0.5)));
-    g.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2, 1);
-  }
-}
-
-function corners(g, x, y, size, color) {
-  const l = 8;
-  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + size, y, -1, 1], [x, y + size, 1, -1], [x + size, y + size, -1, -1]]) {
-    g.fillStyle = '#15130f';
-    g.fillRect(Math.min(cx, cx + dx * l) - 1, Math.min(cy, cy + dy * 3) - 1, l + 2, 5);
-    g.fillRect(Math.min(cx, cx + dx * 3) - 1, Math.min(cy, cy + dy * l) - 1, 5, l + 2);
-    g.fillStyle = color;
-    g.fillRect(Math.min(cx, cx + dx * l), Math.min(cy, cy + dy * 3), l, 3);
-    g.fillRect(Math.min(cx, cx + dx * 3), Math.min(cy, cy + dy * l), 3, l);
-  }
-}
-
-function makeClouds() {
-  const shapes = [];
-  for (let n = 0; n < 4; n++) {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 22;
-    const g = c.getContext('2d');
-    let seed = n * 97 + 13;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    const blobs = [];
-    for (let i = 0; i < 7; i++) blobs.push([8 + rnd() * 48, 11 + rnd() * 5, 5 + rnd() * 6]);
-    for (let y = 0; y < 22; y++) for (let x = 0; x < 64; x++) {
-      let inside = false, top = false;
-      for (const [bx, by, r] of blobs) {
-        const d = (x - bx) * (x - bx) + (y - by) * (y - by) * 2.2;
-        if (d < r * r) { inside = true; if (y < by - r * 0.25) top = true; }
-      }
-      if (inside && y < 18) { g.fillStyle = top ? '#f6f1e6' : '#d7dee3'; g.fillRect(x, y, 1, 1); }
-    }
-    shapes.push(c);
-  }
-  const out = [];
-  for (let i = 0; i < 11; i++) {
-    out.push({ img: shapes[i % shapes.length], x: (i * 0.37) % 1, y: (i * 0.61 + 0.07) % 1, v: 0.004 + (i % 3) * 0.003, a: 0.55 + (i % 4) * 0.1 });
-  }
-  return out;
 }

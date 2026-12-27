@@ -16,9 +16,9 @@ export const CLASSES = {
   lancero: { name: 'Lancero', hp: 20, str: 6, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanza', wall: true,
     note: 'Muro de escudos: +2 Def por lancero adyacente (máx. +4) de frente; la mitad por la espalda.' },
   arquero: { name: 'Arquero', hp: 15, str: 5, skl: 7, spd: 5, def: 2, mov: 4, weapon: 'arco',
-    note: 'Dispara por encima de la línea. No responde cuerpo a cuerpo.' },
-  ballestero: { name: 'Ballestero', hp: 11, str: 4, skl: 6, spd: 3, def: 1, mov: 0, weapon: 'ballesta',
-    note: 'Encerrado en la galería. Dispara por las aspilleras y no se mueve.' }
+    note: 'Arco corto: solo alcanza a 2 casillas justas. No responde cuerpo a cuerpo.' },
+  arqueroGaleria: { name: 'Arquero de galería', hp: 11, str: 4, skl: 6, spd: 3, def: 1, mov: 0, weapon: 'arcoLargo',
+    note: 'Encerrado en la galería. Tira con arco largo por las aspilleras, hasta 8 casillas, y no se mueve.' }
 };
 
 export const WEAPONS = {
@@ -26,8 +26,8 @@ export const WEAPONS = {
   daga: { name: 'Daga', type: 'espada', mt: 3, hit: 95, min: 1, max: 1 },
   llave: { name: 'Llave de fragua', type: 'hacha', mt: 6, hit: 75, min: 1, max: 1 },
   lanza: { name: 'Lanza', type: 'lanza', mt: 5, hit: 80, min: 1, max: 1 },
-  arco: { name: 'Arco largo', type: 'arco', mt: 4, hit: 80, min: 2, max: 3 },
-  ballesta: { name: 'Ballesta de torno', type: 'arco', mt: 3, hit: 62, min: 2, max: 8 }
+  arco: { name: 'Arco', type: 'arco', mt: 4, hit: 80, min: 2, max: 2 },
+  arcoLargo: { name: 'Arco largo', type: 'arco', mt: 3, hit: 62, min: 2, max: 8 }
 };
 
 // espada > hacha > lanza > espada

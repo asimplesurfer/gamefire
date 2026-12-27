@@ -16,8 +16,17 @@ python3 -m http.server 8080
 y abrir <http://localhost:8080>. Hace falta el servidor porque el juego usa módulos de
 JavaScript, que el navegador no carga desde `file://`.
 
-Se juega con ratón o con el dedo: tocar una unidad de base azul, tocar una casilla azul y
-elegir la acción. El botón **Cómo se juega** explica el resto.
+Se juega con ratón o con el dedo: tocar una figura de ficha azul, tocar una casilla azul y
+elegir la acción. Con teclado: flechas para mover el cursor, Enter para elegir, Tab para
+pasar a la siguiente figura, Q y E para girar la cámara, + y − para el zoom. El botón
+**Cómo se juega** explica el resto.
+
+El tablero es de papel plegado y se ve en diagonal desde arriba: las alturas cuentan (a la
+pasarela solo se sube por escalera). Necesita un navegador con WebGL.
+
+**Editor de mapas**, en la pantalla de título, deja cambiar el mapa del capítulo 1:
+casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
+`src/data/chapter1.map.js` para que el cambio quede fijo.
 
 ## Qué hay en el repositorio
 
@@ -25,9 +34,12 @@ elegir la acción. El botón **Cómo se juega** explica el resto.
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases, armas y el capítulo 1 (mapa, unidades, diálogos) |
-| `src/render/` | El dibujo: baldosas y figuras hechas por código, cámara, animaciones |
-| `assets/` | El retrato y la figura de Lena |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
+| `src/art/` | Las figuras de origami, descritas como capas de papel plegado: Lena y el resto del elenco (provisional) |
+| `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, la cámara y las animaciones (WebGL) |
+| `src/editor/` | El editor de mapas |
+| `assets/` | La figura de Lena en origami y sus originales en pixel art |
+| `tools/arte/` | Exporta las figuras a imagen |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
 | `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1 |
 

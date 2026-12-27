@@ -2,17 +2,15 @@
 // pronóstico de combate, diálogos, carteles de fase y pantallas de título y final.
 
 import { classOf, weaponOf, onMap, turnsLeft, unitById } from '../core/game.js';
-import { SW } from '../render/sprites.js';
 
 const $ = id => document.getElementById(id);
 const TEAM_LABEL = { player: 'A tus órdenes', ally: 'Vecino', enemy: 'Guardia' };
 const TYPE_LABEL = { espada: 'espada', hacha: 'hacha', lanza: 'lanza', arco: 'arco' };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class Hud {
-  constructor({ sprites, lenaPortrait }) {
+  constructor({ sprites }) {
     this.sprites = sprites;
-    this.lenaPortrait = lenaPortrait;
-    this.busts = {};
     this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.speed = 1;
     this.logItems = [];
@@ -28,36 +26,13 @@ export class Hud {
 
   /* ---------- retratos ---------- */
 
-  // Busto recortado de la figura del mapa, para quien no tiene retrato propio.
-  bust(look) {
-    if (look === 'lena') {
-      const img = new Image();
-      img.src = this.lenaPortrait.src;
-      img.alt = '';
-      return img;
-    }
-    if (!this.busts[look]) {
-      const src = (this.sprites[look] || this.sprites.civilA).base;
-      const data = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
-      let top = 0;
-      outer: for (let y = 0; y < src.height; y++) for (let x = 8; x < 32; x++) if (data[(y * src.width + x) * 4 + 3]) { top = y; break outer; }
-      const c = document.createElement('canvas');
-      c.width = 32; c.height = 32;
-      const g = c.getContext('2d');
-      g.fillStyle = '#3a342d'; g.fillRect(0, 0, 32, 32);
-      g.fillStyle = '#4a433a'; g.fillRect(0, 0, 32, 14);
-      g.drawImage(src, (SW - 32) / 2, Math.max(0, top - 3), 32, 32, 0, 0, 32, 32);
-      this.busts[look] = c;
-    }
-    const copy = document.createElement('canvas');
-    copy.width = 32; copy.height = 32;
-    copy.getContext('2d').drawImage(this.busts[look], 0, 0);
-    return copy;
-  }
+  // Busto recortado de la miniatura de origami.
+  bust(look) { return this.sprites.bust(look); }
 
   /* ---------- barra y objetivo ---------- */
 
   sync(s) {
+    this.state = s;
     const chip = (el, long, short, value) => {
       const a = document.createElement('span'), b = document.createElement('span');
       a.className = 'lbl-long'; a.textContent = long;
@@ -78,11 +53,13 @@ export class Hud {
       el.className = u.escaped ? 'done' : !u.alive ? 'lost' : '';
       el.textContent = label;
     };
-    mark($('goal-cayo'), unitById(s, 'cayo'), 'Cayo escapa');
-    mark($('goal-lena'), unitById(s, 'lena'), 'Lena escapa');
+    const cayo = unitById(s, 'cayo'), lena = unitById(s, 'lena');
+    $('goal-cayo').hidden = !cayo; $('goal-lena').hidden = !lena;
+    if (cayo) mark($('goal-cayo'), cayo, 'Cayo escapa');
+    if (lena) mark($('goal-lena'), lena, 'Lena escapa');
     const g = $('goal-npc');
     g.className = s.escapedNpc >= s.npcNeeded ? 'done' : '';
-    g.textContent = `${s.npcNeeded} vecinos escapan (${s.escapedNpc}/${s.npcNeeded})`;
+    g.textContent = `${plural(s.npcNeeded, 'vecino escapa', 'vecinos escapan')} (${s.escapedNpc}/${s.npcNeeded})`;
     const standing = s.units.filter(u => u.team === 'ally' && onMap(u)).length;
     $('goal-foot').textContent = `Vecinos en el mapa: ${standing} · perdidos: ${s.lostNpc}`;
     if (this.shown) this.showUnit(s, this.shown);
@@ -229,7 +206,7 @@ export class Hud {
 
   banner(text, team, sub = '') {
     const el = $('banner');
-    const color = { player: 'var(--blue)', ally: 'var(--green)', enemy: 'var(--red)', floor: 'var(--amber)' }[team] || 'var(--brass)';
+    const color = { player: '#5b8ae8', ally: '#58b47c', enemy: '#e0604e', floor: '#e0b050' }[team] || 'var(--gold)';
     el.style.setProperty('--bn', color);
     $('banner-text').textContent = text;
     $('banner-sub').textContent = sub;
@@ -259,6 +236,8 @@ export class Hud {
   async say(s, lines, focus) {
     const box = $('dialog'), text = $('dlg-text'), next = $('dlg-next'), skip = $('dlg-skip');
     let skipped = false;
+    const skipAll = () => { skipped = true; };     // vale también mientras la cámara viaja
+    skip.addEventListener('click', skipAll);
     skip.hidden = lines.length < 2;
     box.hidden = false;
     for (const line of lines) {
@@ -268,6 +247,7 @@ export class Hud {
       $('dlg-portrait').replaceChildren(...(u ? [this.bust(u.look)] : []));
       text.textContent = '';
       if (focus) await focus(line, u);
+      if (skipped) break;
       await new Promise(res => {
         let i = 0, timer = null;
         const full = line.text;
@@ -293,6 +273,7 @@ export class Hud {
         next.focus({ preventScroll: true });
       });
     }
+    skip.removeEventListener('click', skipAll);
     box.hidden = true;
   }
   get talking() { return !$('dialog').hidden; }
@@ -312,13 +293,22 @@ export class Hud {
 
   /* ---------- pantallas ---------- */
 
-  showTitle(show, canContinue = false) {
+  showTitle(show, canContinue = false, edited = false) {
     $('title').hidden = !show;
     $('btn-continue').hidden = !canContinue;
+    $('title-note').hidden = !edited;
     if (show) $('btn-start').focus({ preventScroll: true });
   }
-  showHelp() { $('help').hidden = false; $('help-close').focus({ preventScroll: true }); }
-  get modalOpen() { return !$('help').hidden || !$('ask').hidden || !$('end').hidden || !$('title').hidden; }
+  showHelp() {
+    const s = this.state;
+    if (s) {
+      $('help-rows').textContent = s.fallPerTurn === 1 ? 'se suelta la fila' : `se sueltan las ${s.fallPerTurn} filas`;
+      $('help-npc').textContent = plural(s.npcNeeded, 'vecino', 'vecinos');
+    }
+    $('help').hidden = false;
+    $('help-close').focus({ preventScroll: true });
+  }
+  get modalOpen() { return !$('help').hidden || !$('ask').hidden || !$('end').hidden || !$('title').hidden || !$('editor').hidden; }
 
   showEnd(s) {
     const win = s.result === 'victory';
@@ -329,11 +319,11 @@ export class Hud {
     const reasons = {
       cayo: 'Cayo cayó, y sin él la columna se deshizo antes de llegar a la puerta.',
       lena: 'Lena se fue al vacío con la celda.',
-      npc: 'Ya no quedan seis vecinos para cruzar la puerta.'
+      npc: `Ya no quedan ${plural(s.npcNeeded, 'vecino', 'vecinos')} para cruzar la puerta.`
     };
     const saved = s.escapedNpc;
     $('end-text').textContent = win
-      ? `La celda de los Aljibes se desprende del Panal, pero ${saved} vecinos cruzaron la puerta con Cayo.`
+      ? `La celda de los Aljibes se desprende del Panal, pero ${plural(saved, 'vecino cruzó', 'vecinos cruzaron')} la puerta con Cayo.`
       : reasons[s.reason] || 'La celda cayó.';
     const stats = [
       ['Turno', s.turn], ['Vecinos a salvo', saved], ['Vecinos perdidos', s.lostNpc],
@@ -347,7 +337,7 @@ export class Hud {
     const tips = {
       cayo: 'Cayo no tiene que ir al frente: la milicia puede romper la línea por la espalda si Urraca le abre la puerta del fondo.',
       lena: 'La pasarela también se desprende. Lena tiene que estar arriba antes de que el fondo la alcance.',
-      npc: 'Los civiles siguen a Cayo: si él espera lejos de las ballestas y de las lanzas, ellos también.'
+      npc: 'Los civiles siguen a Cayo: si él espera lejos de los arcos y de las lanzas, ellos también.'
     };
     $('end-choice').textContent = !win
       ? tips[s.reason] || ''

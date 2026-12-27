@@ -1,7 +1,7 @@
 // Lena, la cartógrafa, en miniatura de origami.
 // Cada cara: [papel, tono, puntos]. Las capas van de atrás hacia adelante.
 
-import { arco } from './origami.mjs';
+import { arco } from './origami.js';
 
 // Mentón redondo: media elipse bajo la cara. Su sombra es una medialuna del mismo ancho
 // (más gruesa abajo, se afina hacia las mejillas) para que no agrande la cara.

@@ -1,354 +1,552 @@
-// Baldosas del mapa, dibujadas por código a 40 px: ladrillo, cobre, latón y chapa remachada.
-// renderMap pinta el estado actual entero en un lienzo; el renderer lo reutiliza cada cuadro.
+// El mapa en papel plegado, visto desde arriba. Cada casilla se arma con caras planas
+// (polígonos) de un papel de color: la cara que mira a la luz, arriba a la izquierda, va
+// más clara, y cada pliegue lleva un filo. Lo más alto proyecta una sombra recortada
+// sobre lo más bajo.
+//
+// renderMap pinta el estado entero en un lienzo. Sirve para dos cosas: tal cual, es el
+// plano que muestra el editor; con { relieve: true } es la textura de las caras de arriba
+// del tablero 3D, y entonces deja afuera lo que ahí tiene volumen propio (paredes, caño,
+// palanca, postes).
 
 import { tileAt, walkable } from '../core/game.js';
+import { WALLS } from '../data/terrain.js';
+import { PAPELES, tono } from '../art/origami.js';
+import { hash, heightMap } from './relieve.js';
+
+export { hash };
 
 export const T = 40;
 
-const C = {
-  joint: '#3f3832', sett: ['#74695f', '#6d6259', '#7b7066', '#685e55'], settHi: '#8a7f73', settLo: '#544b44',
-  plate: '#515860', plateHi: '#69727c', plateLo: '#3a4047', rivet: '#8d97a2',
-  iron: '#31363d', ironHi: '#59616b', ironLo: '#1e2126',
-  brass: '#b58b34', brassHi: '#ecd286', brassLo: '#7a5c1f',
-  copper: ['#4f2717', '#7c4026', '#a85a34', '#cf8b5c', '#b5673c', '#8a4829', '#5e2f1c'], verdigris: '#5fa08f',
-  roof: '#434b57', roofHi: '#5a6472', roofLo: '#2f353e', rim: '#6b7684', rimLo: '#1f2329',
-  brick: ['#7a4a3a', '#6c4033', '#845241'], mortar: '#3a241d',
-  stone: '#5d5852', stoneHi: '#77716a', stoneLo: '#3e3a36',
-  wood: ['#4d3a2d', '#584333', '#463428'],
-  glow: '#ffcf6b', glowHi: '#fff1c2', cream: '#efe6cf', red: '#c8442e', dark: '#15130f'
+// Papeles del mapa, del pliegue en sombra (-3) a la cara iluminada (2).
+const MAPA = {
+  ...PAPELES,
+  calle: ['#6d655d', '#827970', '#968c82', '#a69c91', '#b5ab9f', '#c3b9ad'],
+  chapa: ['#4d5964', '#5d6a76', '#6d7b88', '#7d8b98', '#8c9aa6', '#9aa8b3'],
+  techo: ['#1b2130', '#252c3e', '#30394e', '#3c4660', '#4a5673', '#5a6787'],
+  ladrillo: ['#693629', '#824434', '#9a5441', '#b06650', '#c37a62', '#d38f77'],
+  cobre: ['#653619', '#824823', '#a25d30', '#c07843', '#d6935e', '#e7ae7d'],
+  verdin: ['#2f6258', '#3d7a6d', '#4e9282', '#63a896', '#7cbcaa', '#98cebd'],
+  pasarela: ['#5c4a2c', '#735e38', '#8b7346', '#a28856', '#b89d68', '#cbb17c'],
+  madera: ['#33261f', '#402f26', '#4e3a2e', '#5d4638', '#6c5343', '#7b604e'],
+  piedra: ['#45423f', '#55514d', '#65615c', '#75706a', '#858079', '#959088'],
+  hierro: ['#1e2126', '#292d34', '#353a43', '#424853', '#505763', '#5f6773'],
+  luz: ['#b9842f', '#d39c3b', '#e8b64f', '#f6cf6c', '#fde295', '#fff2c4'],
+  rojo: ['#6e1f17', '#8d2a1f', '#ad382a', '#c94a38', '#de6450', '#ee8672'],
+  agua: ['#1c5876', '#286f90', '#3888a9', '#50a1bf', '#72bbd2', '#98d3e3']
 };
+export const papel = (nombre, t = 0) => tono(nombre, t, MAPA);
 
-// número pseudoaleatorio estable por casilla
-export function hash(x, y, salt = 0) {
-  let h = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+const LUZ = [-0.6, -0.8];
+const SOMBRA = 'rgba(16,19,34,.3)';
+const SX = 8, SY = 6;            // sombra corta de los adornos
+const KX = 0.36 * T, KY = 0.3 * T;   // cuánto corre la sombra por cada casilla de altura
+
+/* ---------- caras de papel ---------- */
+
+// Una cara: polígono con un degradé leve hacia la luz, sellado contra las vecinas, y con
+// filo claro u oscuro en cada borde según hacia dónde mire. pts es [x0, y0, x1, y1, …]
+// relativo a (ox, oy). Opciones: dif (tonos de punta a punta), ang (hacia dónde aclara,
+// en grados), filo (0 = sin filo, 1 = normal).
+export function cara(g, ox, oy, nombre, t, pts, o = {}) {
+  const dif = o.dif ?? 0.3, ang = ((o.ang ?? 235) * Math.PI) / 180;
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  let a = Infinity, b = -Infinity;
+  g.beginPath();
+  for (let i = 0; i < pts.length; i += 2) {
+    const X = ox + pts[i], Y = oy + pts[i + 1];
+    if (i) g.lineTo(X, Y); else g.moveTo(X, Y);
+    const p = X * dx + Y * dy;
+    if (p < a) a = p;
+    if (p > b) b = p;
+  }
+  g.closePath();
+  let fill = papel(nombre, t);
+  if (dif && b - a > 0.5) {
+    const gr = g.createLinearGradient(dx * a, dy * a, dx * b, dy * b);
+    gr.addColorStop(0, papel(nombre, t - dif / 2));
+    gr.addColorStop(1, papel(nombre, t + dif / 2));
+    fill = gr;
+  }
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = fill; g.lineWidth = 0.5; g.lineJoin = 'round';
+  g.stroke();
+  const k = o.filo ?? 1;
+  if (k) filos(g, ox, oy, pts, k);
 }
 
-const isWall = ch => ch === '#' || ch === 'o' || ch === 's' || ch === 'D' || ch === 'd';
-
-function rivet(g, x, y) { g.fillStyle = C.ironLo; g.fillRect(x, y + 1, 2, 2); g.fillStyle = C.rivet; g.fillRect(x, y, 2, 2); }
-
-function setts(g, px, py, x, y) {
-  g.fillStyle = C.joint; g.fillRect(px, py, T, T);
-  for (let r = 0; r < 5; r++) {
-    const off = r % 2 ? -5 : 0;
-    for (let c = -1; c < 5; c++) {
-      const bx = px + off + c * 10, by = py + r * 8;
-      const x0 = Math.max(px, bx), x1 = Math.min(px + T, bx + 9);
-      if (x1 <= x0) continue;
-      g.fillStyle = C.sett[Math.floor(hash(x * 5 + c, y * 5 + r, 1) * C.sett.length)];
-      g.fillRect(x0, by, x1 - x0, 7);
-      g.fillStyle = C.settHi; g.fillRect(x0, by, x1 - x0, 1);
-      g.fillStyle = C.settLo; g.fillRect(x0, by + 6, x1 - x0, 1);
+function filos(g, ox, oy, pts, k) {
+  const n = pts.length / 2;
+  let area = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += pts[i * 2] * pts[j * 2 + 1] - pts[j * 2] * pts[i * 2 + 1]; }
+  const giro = area > 0 ? 1 : -1;
+  for (const lit of [true, false]) {
+    g.beginPath();
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const x0 = pts[i * 2], y0 = pts[i * 2 + 1], x1 = pts[j * 2], y1 = pts[j * 2 + 1], l = Math.hypot(x1 - x0, y1 - y0);
+      if (l < 1.5) continue;
+      const d = ((y1 - y0) * giro * LUZ[0] - (x1 - x0) * giro * LUZ[1]) / l;   // normal hacia afuera · luz
+      if (lit ? d > 0.25 : d < -0.25) { g.moveTo(ox + x0, oy + y0); g.lineTo(ox + x1, oy + y1); any = true; }
     }
-  }
-  const h = hash(x, y, 2);
-  if (h < 0.06) {                     // rejilla de desagüe de latón
-    g.fillStyle = C.ironLo; g.fillRect(px + 13, py + 13, 14, 14);
-    g.fillStyle = C.brassLo; g.fillRect(px + 14, py + 14, 12, 12);
-    g.fillStyle = C.dark; for (let i = 0; i < 4; i++) g.fillRect(px + 15, py + 15 + i * 3, 10, 1);
-    g.fillStyle = C.brassHi; g.fillRect(px + 14, py + 14, 12, 1);
-  } else if (h < 0.11) {              // mancha de aceite
-    g.fillStyle = 'rgba(20,16,12,.28)'; g.fillRect(px + 9, py + 16, 18, 9); g.fillRect(px + 13, py + 13, 11, 15);
+    if (!any) continue;
+    g.strokeStyle = lit ? `rgba(255,255,255,${0.2 * k})` : `rgba(0,0,0,${0.28 * k})`;
+    g.lineWidth = 0.6; g.lineCap = 'round';
+    g.stroke();
   }
 }
 
-function rails(g, px, py) {
-  g.fillStyle = '#3b2f27';
-  for (let i = 0; i < 4; i++) { g.fillRect(px + 5, py + 3 + i * 10, 30, 4); }
-  for (const rx of [10, 27]) {
-    g.fillStyle = C.ironLo; g.fillRect(px + rx, py, 4, T);
-    g.fillStyle = C.ironHi; g.fillRect(px + rx + 1, py, 1, T);
-    g.fillStyle = '#9aa3ad'; g.fillRect(px + rx + 2, py, 1, T);
-  }
-}
-
-function plating(g, px, py, x, y) {
-  g.fillStyle = C.plate; g.fillRect(px, py, T, T);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-    const bx = px + i * 20, by = py + j * 20;
-    g.fillStyle = hash(x * 2 + i, y * 2 + j, 3) < 0.5 ? '#555c65' : '#4d545c'; g.fillRect(bx, by, 20, 20);
-    g.fillStyle = C.plateHi; g.fillRect(bx, by, 20, 1); g.fillRect(bx, by, 1, 20);
-    g.fillStyle = C.plateLo; g.fillRect(bx, by + 19, 20, 1); g.fillRect(bx + 19, by, 1, 20);
-    rivet(g, bx + 3, by + 3); rivet(g, bx + 15, by + 3); rivet(g, bx + 3, by + 15); rivet(g, bx + 15, by + 15);
-  }
-  if (hash(x, y, 4) < 0.1) {          // chapa antideslizante
-    g.fillStyle = C.plateLo;
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) g.fillRect(px + 7 + i * 6 + (j % 2) * 3, py + 7 + j * 6, 3, 1);
-  }
-}
-
-function grating(g, px, py, x) {
-  g.fillStyle = '#1d1915'; g.fillRect(px, py, T, T);
-  for (let r = 0; r < 8; r++) {
-    const by = py + r * 5;
-    g.fillStyle = '#5c4619'; g.fillRect(px, by, T, 3);
-    g.fillStyle = '#7d6228'; g.fillRect(px, by, T, 2);
-    g.fillStyle = '#9c7d36'; g.fillRect(px, by, T, 1);
-  }
-  g.fillStyle = '#1d1915'; for (let c = 0; c < 4; c++) g.fillRect(px + 9 + c * 10, py, 1, T);
-  const beam = bx => {
-    g.fillStyle = C.iron; g.fillRect(px + bx, py, 4, T);
-    g.fillStyle = C.ironHi; g.fillRect(px + bx, py, 1, T);
-    g.fillStyle = C.ironLo; g.fillRect(px + bx + 3, py, 1, T);
-    rivet(g, px + bx + 1, py + 8); rivet(g, px + bx + 1, py + 28);
-  };
-  if (x === 0) beam(0); else beam(T - 4);
-}
-
-function chevrons(g, px, py, color) {
+function plano(g, ox, oy, color, pts) {
+  g.beginPath();
+  for (let i = 0; i < pts.length; i += 2) { if (i) g.lineTo(ox + pts[i], oy + pts[i + 1]); else g.moveTo(ox + pts[i], oy + pts[i + 1]); }
+  g.closePath();
   g.fillStyle = color;
-  for (const oy of [9, 21]) for (let i = 0; i < 9; i++) {
-    g.fillRect(px + 20 - i - 1, py + oy + i, 2, 3); g.fillRect(px + 19 + i, py + oy + i, 2, 3);
+  g.fill();
+}
+
+/* ---------- suelos ---------- */
+
+// Calle: una hoja plegada en diagonal, alternando el sentido como un teselado.
+function calle(g, px, py, x, y) {
+  const n = (hash(x, y, 1) - 0.5) * 0.5, m = (hash(x, y, 2) - 0.5) * 0.3;
+  if ((x + y) % 2 === 0) {
+    cara(g, px, py, 'calle', 0.3 + n, [0, 0, T, 0, 0, T], { filo: 0.55 });
+    cara(g, px, py, 'calle', -0.3 + n + m, [T, 0, T, T, 0, T], { filo: 0.55 });
+  } else {
+    cara(g, px, py, 'calle', 0.05 + n, [0, 0, T, 0, T, T], { filo: 0.55 });
+    cara(g, px, py, 'calle', -0.05 + n + m, [0, 0, T, T, 0, T], { filo: 0.55 });
   }
 }
 
-function aqueduct(g, px, py, x, y, ch, s, last) {
-  // mampostería de fondo
-  g.fillStyle = C.stoneLo; g.fillRect(px, py, T, T);
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) {
-    g.fillStyle = hash(x * 2 + c, y * 4 + r, 5) < 0.5 ? '#4a4540' : '#433e3a';
-    g.fillRect(px + c * 20 + (r % 2 ? 0 : 0), py + r * 10, 19, 9);
+function vias(g, px, py) {
+  for (const sy of [3, 16.3, 29.6]) {                       // durmientes
+    cara(g, px, py, 'madera', 0.6, [5, sy, 35, sy, 35, sy + 4, 5, sy + 4], { filo: 0.7 });
+    cara(g, px, py, 'madera', -1.2, [5, sy + 4, 35, sy + 4, 35, sy + 6.5, 5, sy + 6.5], { filo: 0 });
   }
-  // tubo de cobre
-  const w = [2, 3, 5, 3, 4, 3, 2];
-  let cx = px + 9;
-  C.copper.forEach((col, i) => { g.fillStyle = col; g.fillRect(cx, py, w[i], T); cx += w[i]; });
-  if (hash(x, y, 6) < 0.55) {         // verdín
-    const vx = px + 11 + Math.floor(hash(x, y, 7) * 16), len = 8 + Math.floor(hash(x, y, 8) * 18);
-    g.fillStyle = C.verdigris; g.fillRect(vx, py + 8, 1, len); g.fillRect(vx + 1, py + 10, 1, len - 6);
-  }
-  // brida de latón
-  g.fillStyle = C.brassLo; g.fillRect(px + 6, py, 28, 6);
-  g.fillStyle = C.brass; g.fillRect(px + 6, py, 28, 4);
-  g.fillStyle = C.brassHi; g.fillRect(px + 6, py, 28, 1); g.fillRect(px + 13, py + 1, 4, 2);
-  for (const rx of [8, 15, 23, 30]) rivet(g, px + rx, py + 2);
-  if (ch === 'o') {                   // aliviadero: boca hacia la avenida
-    g.fillStyle = C.copper[1]; g.fillRect(px + 22, py + 13, 18, 16);
-    g.fillStyle = C.copper[2]; g.fillRect(px + 22, py + 14, 18, 9);
-    g.fillStyle = C.copper[3]; g.fillRect(px + 22, py + 15, 18, 3);
-    g.fillStyle = C.brassLo; g.fillRect(px + 33, py + 10, 7, 22);
-    g.fillStyle = C.brass; g.fillRect(px + 33, py + 10, 6, 20);
-    g.fillStyle = C.brassHi; g.fillRect(px + 33, py + 10, 6, 2);
-    g.fillStyle = C.dark; g.fillRect(px + 37, py + 14, 3, 13);
-    if (s.leverPulled) { g.fillStyle = '#8fd3ea'; g.fillRect(px + 37, py + 15, 3, 11); }
-  }
-  if (last) {                         // remate con volante de válvula
-    g.fillStyle = C.stoneLo; g.fillRect(px, py + 30, T, 10);
-    g.fillStyle = C.brassLo; g.fillRect(px + 7, py + 24, 26, 10);
-    g.fillStyle = C.brass; g.fillRect(px + 7, py + 24, 26, 7);
-    g.fillStyle = C.brassHi; g.fillRect(px + 7, py + 24, 26, 1);
-    for (const rx of [9, 19, 29]) rivet(g, px + rx, py + 27);
+  for (const rx of [10, 27]) {                              // rieles: un pliegue en V invertida
+    plano(g, px, py, 'rgba(16,19,34,.3)', [rx + 3.5, 0, rx + 5.5, 0, rx + 5.5, T, rx + 3.5, T]);
+    cara(g, px, py, 'hierro', 1.9, [rx, 0, rx + 2, 0, rx + 2, T, rx, T], { filo: 0, dif: 0 });
+    cara(g, px, py, 'hierro', -0.6, [rx + 2, 0, rx + 4, 0, rx + 4, T, rx + 2, T], { filo: 0, dif: 0 });
   }
 }
 
-function roof(g, px, py, x, y, s) {
-  g.fillStyle = C.roof; g.fillRect(px, py, T, T);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-    const bx = px + i * 20, by = py + j * 20;
-    g.fillStyle = hash(x * 2 + i, y * 2 + j, 9) < 0.5 ? '#464e5b' : '#404854'; g.fillRect(bx, by, 20, 20);
-    g.fillStyle = C.roofHi; g.fillRect(bx, by, 20, 1); g.fillRect(bx, by, 1, 20);
-    g.fillStyle = C.roofLo; g.fillRect(bx, by + 19, 20, 1); g.fillRect(bx + 19, by, 1, 20);
-    g.fillStyle = '#7d8792'; g.fillRect(bx + 2, by + 2, 1, 1); g.fillRect(bx + 17, by + 17, 1, 1);
+// Chapa del callejón: plegada en cruz, como una punta de diamante muy chata.
+function chapa(g, px, py, x, y) {
+  const n = (hash(x, y, 3) - 0.5) * 0.4, c = T / 2;
+  cara(g, px, py, 'chapa', 0.5 + n, [0, 0, T, 0, c, c], { filo: 0.5 });
+  cara(g, px, py, 'chapa', 0.15 + n, [0, 0, c, c, 0, T], { filo: 0.5 });
+  cara(g, px, py, 'chapa', -0.25 + n, [T, 0, T, T, c, c], { filo: 0.5 });
+  cara(g, px, py, 'chapa', -0.6 + n, [0, T, c, c, T, T], { filo: 0.5 });
+}
+
+// Pasarela: papel plegado en acordeón, con un larguero de hierro del lado de afuera.
+function pasarela(g, px, py, x, y, s) {
+  for (let i = 0; i < 5; i++) {
+    const y0 = i * 8;
+    cara(g, px, py, 'pasarela', i % 2 ? -0.75 : 0.7, [0, y0, T, y0, T, y0 + 8, 0, y0 + 8], { filo: 0.6, dif: 0.25, ang: i % 2 ? 90 : 270 });
   }
-  const open = (dx, dy) => !isWall(tileAt(s, x + dx, y + dy)) && tileAt(s, x + dx, y + dy) !== ' ';
-  const rimV = bx => { g.fillStyle = C.rimLo; g.fillRect(px + bx, py, 4, T); g.fillStyle = C.rim; g.fillRect(px + bx + (bx ? 0 : 1), py, 3, T); g.fillStyle = '#8b96a4'; g.fillRect(px + bx + (bx ? 0 : 1), py, 1, T); };
-  const rimH = by => { g.fillStyle = C.rimLo; g.fillRect(px, py + by, T, 4); g.fillStyle = C.rim; g.fillRect(px, py + by + (by ? 0 : 1), T, 3); g.fillStyle = '#8b96a4'; g.fillRect(px, py + by + (by ? 0 : 1), T, 1); };
-  if (open(-1, 0)) rimV(0);
-  if (open(1, 0)) rimV(T - 4);
-  if (open(0, -1)) rimH(0);
+  const mine = ch => ch === 'w' || ch === 'e' || ch === 'L';
+  for (const side of [-1, 1]) {
+    if (mine(tileAt(s, x + side, y))) continue;
+    const a = side < 0 ? 0 : T - 5;
+    cara(g, px, py, 'hierro', 1.3, [a, 0, a + 2.5, 0, a + 2.5, T, a, T], { filo: 0, dif: 0 });
+    cara(g, px, py, 'hierro', -0.9, [a + 2.5, 0, a + 5, 0, a + 5, T, a + 2.5, T], { filo: 0, dif: 0 });
+  }
+}
+
+// Flecha de papel plegada por el medio, apuntando a la salida.
+function flecha(g, px, py, nombre, cy = 20) {
+  plano(g, px + 1.6, py + 2.2, 'rgba(16,19,34,.3)', [20, cy - 14, 32, cy, 25, cy, 25, cy + 13, 15, cy + 13, 15, cy, 8, cy]);
+  cara(g, px, py, nombre, 1.4, [20, cy - 14, 20, cy + 13, 15, cy + 13, 15, cy, 8, cy], { dif: 0.2 });
+  cara(g, px, py, nombre, -0.4, [20, cy - 14, 32, cy, 25, cy, 25, cy + 13, 20, cy + 13], { dif: 0.2 });
+}
+
+function salida(g, px, py, x, y, s, relieve) {
+  const c = T / 2;
+  cara(g, px, py, 'luz', 1.6, [0, 0, T, 0, c, c]);
+  cara(g, px, py, 'luz', 0.9, [0, 0, c, c, 0, T]);
+  cara(g, px, py, 'luz', 0.3, [T, 0, T, T, c, c]);
+  cara(g, px, py, 'luz', -0.4, [0, T, c, c, T, T]);
+  flecha(g, px, py, 'navy', 21);
+  for (const side of relieve ? [] : [-1, 1]) {              // postes en los extremos del portal
+    if (tileAt(s, x + side, y) === 'E') continue;
+    const a = side < 0 ? 0 : T - 6;
+    cara(g, px, py, 'oro', 1.4, [a, 0, a + 3, 0, a + 3, T, a, T], { filo: 0.6, dif: 0 });
+    cara(g, px, py, 'oro', -1.4, [a + 3, 0, a + 6, 0, a + 6, T, a + 3, T], { filo: 0.6, dif: 0 });
+  }
+}
+
+function galeria(g, px, py, x, y) {
+  for (let i = 0; i < 4; i++) {
+    const n = (hash(x * 4 + i, y, 14) - 0.5) * 0.6;
+    cara(g, px, py, 'madera', (i % 2 ? -0.5 : 0.3) + n, [i * 10, 0, i * 10 + 10, 0, i * 10 + 10, T, i * 10, T], { filo: 0.5 });
+  }
+}
+
+function palanca(g, px, py, pulled, relieve) {
+  plano(g, px + 2, py + 3, 'rgba(16,19,34,.32)', [7, 24, 33, 24, 33, 36, 7, 36]);
+  if (relieve) return;
+  cara(g, px, py, 'oro', 1.3, [10, 22, 30, 22, 33, 29, 7, 29]);
+  cara(g, px, py, 'oro', -1.2, [7, 29, 33, 29, 33, 36, 7, 36]);
+  plano(g, px, py, '#141829', [14, 24.5, 26, 24.5, 27, 27, 13, 27]);
+  const dir = pulled ? 1 : -1, kx = 20 + dir * 10, ky = 9;
+  cara(g, px, py, 'hierro', 1.9, [19, 26, 21.4, 26, kx + 1.2, ky, kx - 1.2, ky], { dif: 0 });
+  const p = pulled ? 'agua' : 'rojo';
+  plano(g, px + 1.4, py + 2, 'rgba(16,19,34,.3)', [kx, ky - 6, kx + 6, ky, kx, ky + 6, kx - 6, ky]);
+  cara(g, px, py, p, 1.6, [kx, ky - 6, kx, ky, kx - 6, ky]);
+  cara(g, px, py, p, 0.4, [kx, ky - 6, kx + 6, ky, kx, ky]);
+  cara(g, px, py, p, -0.3, [kx - 6, ky, kx, ky, kx, ky + 6]);
+  cara(g, px, py, p, -1.4, [kx, ky, kx + 6, ky, kx, ky + 6]);
+}
+
+/* ---------- edificios ---------- */
+
+const masa = ch => WALLS.has(ch);                              // lo que forma parte de un edificio
+
+// Tapa de una caja vista desde arriba: plana, con chaflán hacia cada lado que da a algo
+// más bajo. bottom recorta la tapa cuando debajo va la fachada. Devuelve true si no
+// tiene ningún chaflán (está en el interior de la manzana).
+function tapa(g, px, py, x, y, H, bottom = T, nombre = 'techo', B = 9) {
+  const mine = H.at(x, y);
+  const open = (dx, dy) => H.at(x + dx, y + dy) < mine - 0.15;
+  const N = open(0, -1), W = open(-1, 0), E = open(1, 0), S = bottom === T && open(0, 1);
+  const l = W ? B : 0, r = E ? T - B : T, t = N ? Math.min(B, bottom - 4) : 0, b = S ? T - B : bottom;
+  const n = (hash(x, y, 9) - 0.5) * 0.35;
+  if ((x + y) % 2 === 0) {
+    cara(g, px, py, nombre, 0.25 + n, [l, t, r, t, l, b], { filo: 0.5 });
+    cara(g, px, py, nombre, -0.2 + n, [r, t, r, b, l, b], { filo: 0.5 });
+  } else {
+    cara(g, px, py, nombre, 0.1 + n, [l, t, r, t, r, b], { filo: 0.5 });
+    cara(g, px, py, nombre, -0.05 + n, [l, t, r, b, l, b], { filo: 0.5 });
+  }
+  if (N) cara(g, px, py, nombre, 1.9, [0, 0, T, 0, r, t, l, t], { dif: 0.5, ang: 270 });
+  if (W) cara(g, px, py, nombre, 1.2, [0, 0, l, t, l, b, 0, bottom], { dif: 0.5, ang: 180 });
+  if (E) cara(g, px, py, nombre, -1.4, [T, 0, T, bottom, r, b, r, t], { dif: 0.5, ang: 180 });
+  if (S) cara(g, px, py, nombre, -2.1, [0, T, l, b, r, b, T, T], { dif: 0.5, ang: 270 });
+  return !N && !W && !E && !S && bottom === T;
+}
+
+// Detalle de azotea, solo en casillas del interior. Devuelve 'chimney' si puso una.
+function azotea(g, px, py, x, y, relieve) {
   const h = hash(x, y, 10);
-  if (h < 0.11) {                     // chimenea
-    g.fillStyle = C.ironLo; g.fillRect(px + 12, py + 12, 16, 16);
-    g.fillStyle = C.brassLo; g.fillRect(px + 13, py + 13, 14, 14);
-    g.fillStyle = C.brass; g.fillRect(px + 13, py + 13, 14, 12);
-    g.fillStyle = C.brassHi; g.fillRect(px + 13, py + 13, 14, 1); g.fillRect(px + 13, py + 13, 1, 12);
-    g.fillStyle = C.dark; g.fillRect(px + 16, py + 16, 8, 7);
+  if (h < 0.1) {                                            // chimenea: caja de papel dorado
+    plano(g, px + SX * 0.7, py + SY * 0.7, SOMBRA, [13, 12, 27, 12, 27, 30, 13, 30]);
+    if (relieve) { plano(g, px, py, papel('techo', -2.4), [13, 13, 27, 13, 27, 27, 13, 27]); return 'chimney'; }
+    cara(g, px, py, 'oro', -1.6, [13, 24, 27, 24, 27, 30, 13, 30]);
+    cara(g, px, py, 'oro', 1.4, [13, 10, 27, 10, 27, 24, 13, 24]);
+    plano(g, px, py, '#141829', [16, 13, 24, 13, 24, 21, 16, 21]);
+    plano(g, px, py, 'rgba(255,255,255,.12)', [16, 19, 24, 19, 24, 21, 16, 21]);
     return 'chimney';
   }
-  if (h < 0.19) {                     // claraboya encendida
-    g.fillStyle = C.ironLo; g.fillRect(px + 10, py + 12, 20, 16);
-    g.fillStyle = C.glow; g.fillRect(px + 12, py + 14, 16, 12);
-    g.fillStyle = C.glowHi; g.fillRect(px + 12, py + 14, 16, 2); g.fillRect(px + 12, py + 14, 2, 12);
-    g.fillStyle = C.ironLo; g.fillRect(px + 19, py + 14, 2, 12); g.fillRect(px + 12, py + 19, 16, 2);
-  } else if (h < 0.26) {              // ventilador
-    g.fillStyle = C.ironLo; g.fillRect(px + 11, py + 11, 18, 18);
-    g.fillStyle = C.iron; g.fillRect(px + 12, py + 12, 16, 16);
-    g.fillStyle = C.ironHi; g.fillRect(px + 19, py + 13, 2, 14); g.fillRect(px + 13, py + 19, 14, 2);
-    g.fillStyle = C.brass; g.fillRect(px + 18, py + 18, 4, 4);
-  } else if (h < 0.3) {               // engranaje de latón a la vista
-    g.fillStyle = C.ironLo; g.fillRect(px + 9, py + 9, 22, 22);
-    g.fillStyle = C.brassLo;
-    g.fillRect(px + 17, py + 10, 6, 20); g.fillRect(px + 10, py + 17, 20, 6);
-    g.fillRect(px + 12, py + 12, 4, 4); g.fillRect(px + 24, py + 12, 4, 4); g.fillRect(px + 12, py + 24, 4, 4); g.fillRect(px + 24, py + 24, 4, 4);
-    g.fillStyle = C.brass; g.fillRect(px + 13, py + 13, 14, 14);
-    g.fillStyle = C.brassHi; g.fillRect(px + 13, py + 13, 14, 1); g.fillRect(px + 13, py + 13, 1, 14);
-    g.fillStyle = C.ironLo; g.fillRect(px + 17, py + 17, 6, 6);
-    g.fillStyle = C.brassHi; g.fillRect(px + 19, py + 19, 2, 2);
-  } else if (h < 0.36) {              // tubería que cruza el techo
-    g.fillStyle = C.copper[1]; g.fillRect(px, py + 15, T, 9);
-    g.fillStyle = C.copper[2]; g.fillRect(px, py + 16, T, 5);
-    g.fillStyle = C.copper[3]; g.fillRect(px, py + 17, T, 2);
-    g.fillStyle = C.brass; g.fillRect(px + 17, py + 13, 5, 13); g.fillStyle = C.brassHi; g.fillRect(px + 17, py + 13, 5, 1);
+  if (h < 0.19) {                                           // claraboya: cuatro vidrios encendidos en su marco
+    plano(g, px, py, papel('techo', -2.8), [8, 9, 32, 9, 32, 31, 8, 31]);
+    cara(g, px, py, 'luz', 1.5, [10, 11, 19.5, 11, 19.5, 19.5, 10, 19.5]);
+    cara(g, px, py, 'luz', 0.6, [20.5, 11, 30, 11, 30, 19.5, 20.5, 19.5]);
+    cara(g, px, py, 'luz', 0.1, [10, 20.5, 19.5, 20.5, 19.5, 29, 10, 29]);
+    cara(g, px, py, 'luz', -0.9, [20.5, 20.5, 30, 20.5, 30, 29, 20.5, 29]);
+  } else if (h < 0.25) {                                    // caño de cobre que cruza la azotea
+    plano(g, px + 1, py + SY * 0.6, SOMBRA, [0, 15, T, 15, T, 25, 0, 25]);
+    cara(g, px, py, 'cobre', 1.4, [0, 15, T, 15, T, 19, 0, 19], { filo: 0.6, dif: 0 });
+    cara(g, px, py, 'cobre', 0, [0, 19, T, 19, T, 22, 0, 22], { filo: 0, dif: 0 });
+    cara(g, px, py, 'cobre', -1.6, [0, 22, T, 22, T, 25, 0, 25], { filo: 0.6, dif: 0 });
+    cara(g, px, py, 'oro', 1.2, [16, 13.5, 23, 13.5, 23, 20, 16, 20], { dif: 0 });
+    cara(g, px, py, 'oro', -1, [16, 20, 23, 20, 23, 26.5, 16, 26.5], { dif: 0 });
   }
   return null;
 }
 
 // Pared vista de frente: se dibuja cuando debajo hay suelo.
-function facade(g, px, py, x, y) {
-  g.fillStyle = C.rimLo; g.fillRect(px, py, T, 12);
-  g.fillStyle = C.rim; g.fillRect(px, py, T, 9);
-  g.fillStyle = '#8b96a4'; g.fillRect(px, py, T, 1);
-  g.fillStyle = C.mortar; g.fillRect(px, py + 12, T, 28);
-  for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) {
-    const bx = px + c * 12 + (r % 2 ? 6 : 0), by = py + 13 + r * 7;
-    const x0 = Math.max(px, bx), x1 = Math.min(px + T, bx + 11);
-    if (x1 <= x0) continue;
-    g.fillStyle = C.brick[Math.floor(hash(x * 4 + c, y * 4 + r, 11) * 3)]; g.fillRect(x0, by, x1 - x0, 6);
-    g.fillStyle = 'rgba(255,220,190,.12)'; g.fillRect(x0, by, x1 - x0, 1);
-  }
+function fachada(g, px, py, x, y, H) {
+  const top = 13;
+  const fold = 12 + Math.floor(hash(x, y, 11) * 16);
+  cara(g, px, py, 'ladrillo', 0.35, [0, top, fold, top, fold, T, 0, T], { dif: 0.5, ang: 270 });
+  cara(g, px, py, 'ladrillo', -0.35, [fold, top, T, top, T, T, fold, T], { dif: 0.5, ang: 270 });
   const h = hash(x, y, 12);
-  if (h < 0.45) {                     // ventana con luz
-    g.fillStyle = C.ironLo; g.fillRect(px + 13, py + 16, 14, 17);
-    g.fillStyle = C.glow; g.fillRect(px + 15, py + 18, 10, 13);
-    g.fillStyle = C.glowHi; g.fillRect(px + 15, py + 18, 10, 2);
-    g.fillStyle = C.ironLo; g.fillRect(px + 19, py + 18, 2, 13); g.fillRect(px + 15, py + 23, 10, 2);
-  } else if (h < 0.75) {              // bajante de cobre
-    g.fillStyle = C.copper[1]; g.fillRect(px + 16, py + 12, 8, 28);
-    g.fillStyle = C.copper[2]; g.fillRect(px + 17, py + 12, 5, 28);
-    g.fillStyle = C.copper[3]; g.fillRect(px + 18, py + 12, 2, 28);
-    g.fillStyle = C.brass; g.fillRect(px + 14, py + 24, 12, 4); g.fillStyle = C.brassHi; g.fillRect(px + 14, py + 24, 12, 1);
+  if (h < 0.42) {                                           // ventana con luz
+    plano(g, px, py, papel('ladrillo', -3), [12, 18, 28, 18, 28, 35, 12, 35]);
+    cara(g, px, py, 'luz', 1.3, [14, 20, 26, 20, 14, 33], { filo: 0.6 });
+    cara(g, px, py, 'luz', 0.1, [26, 20, 26, 33, 14, 33], { filo: 0.6 });
+    plano(g, px, py, papel('ladrillo', -3), [19.3, 20, 20.7, 20, 20.7, 33, 19.3, 33]);
+  } else if (h < 0.7) {                                     // bajante de cobre
+    cara(g, px, py, 'cobre', 1.2, [16, top, 19.5, top, 19.5, T, 16, T], { filo: 0, dif: 0 });
+    cara(g, px, py, 'cobre', -0.9, [19.5, top, 23, top, 23, T, 19.5, T], { filo: 0, dif: 0 });
+    cara(g, px, py, 'oro', 1, [14.5, 24, 19.5, 24, 19.5, 28, 14.5, 28], { dif: 0 });
+    cara(g, px, py, 'oro', -1.2, [19.5, 24, 24.5, 24, 24.5, 28, 19.5, 28], { dif: 0 });
   }
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(px, py + 37, T, 3);
+  plano(g, px, py, 'rgba(10,12,24,.3)', [0, top, T, top, T, top + 2.6, 0, top + 2.6]);   // sombra del alero
+  plano(g, px, py, 'rgba(10,12,24,.22)', [0, T - 3, T, T - 3, T, T, 0, T]);
+  tapa(g, px, py, x, y, H, top);
 }
 
-function slit(g, px, py, x, y) {
-  g.fillStyle = C.stoneLo; g.fillRect(px, py, T, T);
-  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
-    const bx = px + c * 20 + (r % 2 ? 10 : 0), by = py + r * 10;
-    const x0 = Math.max(px, bx), x1 = Math.min(px + T, bx + 19);
-    if (x1 <= x0) continue;
-    g.fillStyle = hash(x * 3 + c, y * 4 + r, 13) < 0.5 ? C.stone : '#56514b'; g.fillRect(x0, by, x1 - x0, 9);
-    g.fillStyle = C.stoneHi; g.fillRect(x0, by, x1 - x0, 1);
+// Aspillera: un murete de piedra con la ranura por donde tiran los arqueros.
+function aspillera(g, px, py, x, y, s) {
+  const horizontal = walkable(s, x - 1, y) || walkable(s, x + 1, y) || !(walkable(s, x, y - 1) || walkable(s, x, y + 1));
+  const n = (hash(x, y, 13) - 0.5) * 0.4;
+  if (horizontal) {
+    cara(g, px, py, 'piedra', 0.9 + n, [0, 0, T, 0, T, 14, 0, 14], { dif: 0.4, ang: 270 });
+    cara(g, px, py, 'piedra', -0.7 + n, [0, 26, T, 26, T, T, 0, T], { dif: 0.4, ang: 270 });
+    plano(g, px, py, '#10131f', [0, 14, T, 14, T, 26, 0, 26]);
+    cara(g, px, py, 'oro', 0.9, [2, 12, 38, 12, 38, 15, 2, 15], { dif: 0, filo: 0.7 });
+    cara(g, px, py, 'oro', -1.8, [2, 25, 38, 25, 38, 28, 2, 28], { dif: 0, filo: 0.7 });
+  } else {
+    cara(g, px, py, 'piedra', 0.9 + n, [0, 0, 14, 0, 14, T, 0, T], { dif: 0.4, ang: 180 });
+    cara(g, px, py, 'piedra', -0.7 + n, [26, 0, T, 0, T, T, 26, T], { dif: 0.4, ang: 180 });
+    plano(g, px, py, '#10131f', [14, 0, 26, 0, 26, T, 14, T]);
+    cara(g, px, py, 'oro', 0.9, [12, 2, 15, 2, 15, 38, 12, 38], { dif: 0, filo: 0.7 });
+    cara(g, px, py, 'oro', -1.8, [25, 2, 28, 2, 28, 38, 25, 38], { dif: 0, filo: 0.7 });
   }
-  g.fillStyle = C.brassLo; g.fillRect(px + 2, py + 13, 36, 14);
-  g.fillStyle = C.brass; g.fillRect(px + 2, py + 13, 36, 2);
-  g.fillStyle = C.dark; g.fillRect(px + 4, py + 16, 32, 8);
-  g.fillStyle = '#3b2a1a'; g.fillRect(px + 4, py + 19, 32, 2);
 }
 
-function planks(g, px, py, x, y) {
-  g.fillStyle = C.wood[2]; g.fillRect(px, py, T, T);
-  for (let c = 0; c < 5; c++) {
-    g.fillStyle = C.wood[Math.floor(hash(x * 5 + c, y, 14) * 3)]; g.fillRect(px + c * 8, py, 7, T);
-    g.fillStyle = 'rgba(255,230,200,.07)'; g.fillRect(px + c * 8, py, 1, T);
-    g.fillStyle = '#2e2119'; g.fillRect(px + c * 8 + 3, py + 4 + Math.floor(hash(x * 5 + c, y, 15) * 28), 1, 1);
-  }
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(px, py, T, 5);
-}
-
-function door(g, px, py, open) {
+// Puerta: un sobre de papel de hierro con el volante de latón en el medio.
+function puerta(g, px, py, x, y, s, open) {
+  const pasoEO = walkable(s, x - 1, y) || walkable(s, x + 1, y) || !(walkable(s, x, y - 1) || walkable(s, x, y + 1));
   if (open) {
-    g.fillStyle = C.plateLo; g.fillRect(px, py, T, T);
-    g.fillStyle = '#454b53'; g.fillRect(px, py + 8, T, 26);
-    g.fillStyle = C.iron; g.fillRect(px, py, T, 7); g.fillStyle = C.ironHi; g.fillRect(px, py, T, 1);
-    g.fillStyle = C.iron; g.fillRect(px, py + 34, T, 6);
-    g.fillStyle = C.brass; g.fillRect(px, py + 7, T, 1); g.fillRect(px, py + 33, T, 1);
+    cara(g, px, py, 'hierro', -1.8, [0, 0, T, 0, T, T, 0, T], { filo: 0 });
+    cara(g, px, py, 'chapa', -1.6, pasoEO ? [0, 8, T, 8, T, 32, 0, 32] : [8, 0, 32, 0, 32, T, 8, T], { filo: 0.5 });
+    if (pasoEO) {
+      cara(g, px, py, 'hierro', 1.3, [0, 0, T, 0, T, 5, 0, 5], { dif: 0 }); cara(g, px, py, 'oro', 0.6, [0, 5, T, 5, T, 8, 0, 8], { dif: 0 });
+      cara(g, px, py, 'oro', -1.2, [0, 32, T, 32, T, 35, 0, 35], { dif: 0 }); cara(g, px, py, 'hierro', -0.6, [0, 35, T, 35, T, T, 0, T], { dif: 0 });
+    } else {
+      cara(g, px, py, 'hierro', 1.3, [0, 0, 5, 0, 5, T, 0, T], { dif: 0 }); cara(g, px, py, 'oro', 0.6, [5, 0, 8, 0, 8, T, 5, T], { dif: 0 });
+      cara(g, px, py, 'oro', -1.2, [32, 0, 35, 0, 35, T, 32, T], { dif: 0 }); cara(g, px, py, 'hierro', -0.6, [35, 0, T, 0, T, T, 35, T], { dif: 0 });
+    }
     return;
   }
-  g.fillStyle = C.ironLo; g.fillRect(px, py, T, T);
-  g.fillStyle = C.iron; g.fillRect(px + 2, py + 2, 36, 36);
-  g.fillStyle = C.ironHi; g.fillRect(px + 2, py + 2, 36, 1); g.fillRect(px + 2, py + 2, 1, 36);
-  for (const [rx, ry] of [[5, 5], [33, 5], [5, 33], [33, 33], [19, 5], [19, 33]]) rivet(g, px + rx, py + ry);
-  // volante de latón
-  g.fillStyle = C.brassLo; g.fillRect(px + 12, py + 12, 16, 16);
-  g.fillStyle = C.brass; g.fillRect(px + 13, py + 11, 14, 2); g.fillRect(px + 13, py + 27, 14, 2); g.fillRect(px + 11, py + 13, 2, 14); g.fillRect(px + 27, py + 13, 2, 14);
-  g.fillStyle = C.iron; g.fillRect(px + 14, py + 14, 12, 12);
-  g.fillStyle = C.brass; g.fillRect(px + 19, py + 13, 2, 14); g.fillRect(px + 13, py + 19, 14, 2);
-  g.fillStyle = C.brassHi; g.fillRect(px + 18, py + 18, 4, 4); g.fillRect(px + 13, py + 11, 14, 1);
-}
-
-function lever(g, px, py, pulled) {
-  g.fillStyle = C.ironLo; g.fillRect(px + 7, py + 25, 26, 11);
-  g.fillStyle = C.brassLo; g.fillRect(px + 8, py + 24, 24, 10);
-  g.fillStyle = C.brass; g.fillRect(px + 8, py + 24, 24, 7);
-  g.fillStyle = C.brassHi; g.fillRect(px + 8, py + 24, 24, 1);
-  rivet(g, px + 10, py + 27); rivet(g, px + 28, py + 27);
-  g.fillStyle = C.dark; g.fillRect(px + 14, py + 26, 12, 3);
-  const dir = pulled ? 1 : -1;
-  for (let i = 0; i < 16; i++) {
-    const lx = px + 19 + Math.round((dir * i * 9) / 16), ly = py + 27 - i;
-    g.fillStyle = C.ironLo; g.fillRect(lx - 1, ly, 4, 1);
-    g.fillStyle = '#9aa3ad'; g.fillRect(lx, ly, 2, 1);
+  const c = T / 2;
+  plano(g, px, py, papel('hierro', -3), [0, 0, T, 0, T, T, 0, T]);
+  cara(g, px, py, 'hierro', 1.5, [2, 2, 38, 2, c, c]);
+  cara(g, px, py, 'hierro', 0.7, [2, 2, c, c, 2, 38]);
+  cara(g, px, py, 'hierro', -0.5, [38, 2, 38, 38, c, c]);
+  cara(g, px, py, 'hierro', -1.4, [2, 38, c, c, 38, 38]);
+  // volante: un molinete de ocho caras
+  plano(g, px + 1.2, py + 1.8, 'rgba(8,10,20,.45)', octo(c, c, 8.5));
+  const o = octo(c, c, 8);
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    cara(g, px, py, 'oro', [1.6, 1.0, 0.2, -0.7, -1.6, -1.1, -0.2, 0.8][i], [c, c, o[i * 2], o[i * 2 + 1], o[j * 2], o[j * 2 + 1]], { dif: 0.2, filo: 0.6 });
   }
-  const kx = px + 19 + dir * 9, ky = py + 9;
-  g.fillStyle = C.dark; g.fillRect(kx - 3, ky - 3, 8, 8);
-  g.fillStyle = pulled ? '#4aa3c9' : C.red; g.fillRect(kx - 2, ky - 2, 6, 6);
-  g.fillStyle = pulled ? '#b9e6f5' : '#f08a6a'; g.fillRect(kx - 2, ky - 2, 3, 2);
+  plano(g, px, py, '#141829', octo(c, c, 2.2));
 }
 
-function gate(g, px, py, x, s) {
-  g.fillStyle = '#2b2620'; g.fillRect(px, py, T, T);
-  g.fillStyle = '#4a4138'; for (let i = 0; i < 4; i++) g.fillRect(px, py + i * 10, T, 9);
-  const grad = g.createLinearGradient(0, py, 0, py + T);
-  grad.addColorStop(0, 'rgba(255,233,176,.85)'); grad.addColorStop(1, 'rgba(255,233,176,0)');
-  g.fillStyle = grad; g.fillRect(px, py, T, T);
-  chevrons(g, px, py, '#fff6d8');
-  const post = bx => { g.fillStyle = C.brassLo; g.fillRect(px + bx, py, 5, T); g.fillStyle = C.brass; g.fillRect(px + bx, py, 4, T); g.fillStyle = C.brassHi; g.fillRect(px + bx, py, 1, T); };
-  if (tileAt(s, x - 1, 0) !== 'E') post(0);
-  if (tileAt(s, x + 1, 0) !== 'E') post(T - 5);
+function octo(cx, cy, r) {
+  const out = [];
+  for (let i = 0; i < 8; i++) { const a = ((i * 45 - 112.5) * Math.PI) / 180; out.push(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  return out;
 }
 
-// Pinta el mapa entero. Devuelve dónde hay chimeneas, para el vapor.
-export function renderMap(g, s, chapter) {
-  g.clearRect(0, 0, s.w * T, s.h * T);
+/* ---------- acueducto ---------- */
+
+function acueducto(g, px, py, x, y, ch, s, H, relieve) {
+  const n = (hash(x, y, 5) - 0.5) * 0.4;
+  if (relieve) {                                            // solo el muro: el caño va con volumen
+    tapa(g, px, py, x, y, H, T, 'piedra', 5);
+    plano(g, px, py, 'rgba(8,10,20,.42)', [13, 0, 36, 0, 36, T, 13, T]);
+    return;
+  }
+  cara(g, px, py, 'piedra', -1.9 + n, [0, 0, T, 0, T, T, 0, T], { filo: 0.4 });
+  plano(g, px, py, 'rgba(8,10,20,.35)', [28, 0, 35, 0, 35, T, 28, T]);              // sombra del caño
+  // el caño: un prisma de cuatro caras a lo largo
+  const tiras = [[8, 13.5, 1.7], [13.5, 20, 0.7], [20, 26, -0.5], [26, 31, -1.7]];
+  for (const [a, b, t] of tiras) cara(g, px, py, 'cobre', t, [a, 0, b, 0, b, T, a, T], { filo: 0.35, dif: 0.25, ang: 270 });
+  if (hash(x, y, 6) < 0.5) {                                 // verdín: un triangulito de papel verde
+    const vy = 12 + hash(x, y, 7) * 14, vx = hash(x, y, 8) < 0.5 ? 13.5 : 20;
+    cara(g, px, py, 'verdin', vx < 15 ? 0.6 : -0.4, [vx, vy, vx + 5.5, vy + 3, vx, vy + 10], { filo: 0.5 });
+  }
+  const up = tileAt(s, x, y - 1), down = tileAt(s, x, y + 1);
+  const pipe = c => c === 'a' || c === 'o';
+  // brida de latón entre tramo y tramo
+  cara(g, px, py, 'oro', 1.5, [5, 0, 13.5, 0, 13.5, 6, 5, 6], { dif: 0, filo: 0.7 });
+  cara(g, px, py, 'oro', 0.5, [13.5, 0, 20, 0, 20, 6, 13.5, 6], { dif: 0, filo: 0.7 });
+  cara(g, px, py, 'oro', -0.8, [20, 0, 26, 0, 26, 6, 20, 6], { dif: 0, filo: 0.7 });
+  cara(g, px, py, 'oro', -2, [26, 0, 34, 0, 34, 6, 26, 6], { dif: 0, filo: 0.7 });
+  if (!pipe(up) && up !== ' ') plano(g, px, py, papel('piedra', -1.9), [0, 0, T, 0, T, 1.5, 0, 1.5]);
+  if (ch === 'o') {                                         // aliviadero: boca hacia la avenida
+    const east = walkable(s, x + 1, y) || !walkable(s, x - 1, y);
+    const fx = v => (east ? v : T - v);
+    plano(g, px, py + 3, 'rgba(8,10,20,.35)', [fx(24), 12, fx(T), 9, fx(T), 31, fx(24), 28]);
+    cara(g, px, py, 'cobre', 1.5, [fx(22), 13, fx(35), 11, fx(35), 17, fx(22), 18], { dif: 0.2 });
+    cara(g, px, py, 'cobre', 0.3, [fx(22), 18, fx(35), 17, fx(35), 23, fx(22), 23], { dif: 0.2 });
+    cara(g, px, py, 'cobre', -1.4, [fx(22), 23, fx(35), 23, fx(35), 29, fx(22), 27], { dif: 0.2 });
+    cara(g, px, py, 'oro', 1.4, [fx(34), 9, fx(T), 9, fx(T), 20, fx(34), 20], { dif: 0 });
+    cara(g, px, py, 'oro', -1.5, [fx(34), 20, fx(T), 20, fx(T), 31, fx(34), 31], { dif: 0 });
+    plano(g, px, py, s.leverPulled ? papel('agua', 1) : '#10131f', [fx(37), 13, fx(T), 13, fx(T), 27, fx(37), 27]);
+  }
+  if (!pipe(down)) {                                        // remate con la tapa de la válvula
+    cara(g, px, py, 'piedra', -1.2, [0, 31, T, 31, T, T, 0, T], { filo: 0.5 });
+    cara(g, px, py, 'oro', 1.2, [6, 24, 20, 24, 20, 33, 6, 33], { dif: 0.2 });
+    cara(g, px, py, 'oro', -0.9, [20, 24, 34, 24, 34, 33, 20, 33], { dif: 0.2 });
+    cara(g, px, py, 'oro', -2.2, [6, 33, 34, 33, 34, 36, 6, 36], { dif: 0, filo: 0 });
+  }
+}
+
+/* ---------- escalera ---------- */
+
+// Cuatro escalones que suben hacia la casilla vecina más alta.
+export function stairDir(s, x, y, H) {
+  let best = [0, -1], top = -Infinity;
+  for (const d of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    const h = H.at(x + d[0], y + d[1]);
+    if (walkable(s, x + d[0], y + d[1]) && h > top) { top = h; best = d; }
+  }
+  return best;
+}
+
+function escalera(g, px, py, x, y, s, H) {
+  const [dx, dy] = stairDir(s, x, y, H);
+  for (let i = 0; i < 4; i++) {
+    // i = 0 es el escalón más bajo, el más alejado de la casilla alta
+    const a = dx > 0 || dy > 0 ? i * 10 : 30 - i * 10;
+    const pts = dx ? [a, 0, a + 10, 0, a + 10, T, a, T] : [0, a, T, a, T, a + 10, 0, a + 10];
+    cara(g, px, py, 'piedra', 0.2 + i * 0.5, pts, { filo: 0.8, dif: 0.25 });
+  }
+}
+
+/* ---------- sombras ---------- */
+
+// Sombra recortada de lo más alto sobre una casilla. La luz viene de arriba a la
+// izquierda: cada borde corre su sombra hacia la derecha y hacia abajo, más lejos cuanto
+// más alto es el desnivel. Se unen las de la casilla de la izquierda, la de arriba y la
+// de la esquina en un solo trazo, para que no se oscurezcan dos veces.
+function sombras(g, px, py, x, y, H) {
+  const h = H.at(x, y);
+  const lim = d => [Math.min(T, d * KX), Math.min(T, d * KY)];
+  const dW = H.at(x - 1, y) - h, dN = H.at(x, y - 1) - h, dNW = H.at(x - 1, y - 1) - h;
+  if (dW < 0.15 && dN < 0.15 && dNW < 0.15) return;
+  g.beginPath();
+  const poly = pts => { for (let i = 0; i < pts.length; i += 2) { if (i) g.lineTo(px + pts[i], py + pts[i + 1]); else g.moveTo(px + pts[i], py + pts[i + 1]); } g.closePath(); };
+  if (dW >= 0.15) { const [a, b] = lim(dW); poly([0, 0, a, b, a, T, 0, T]); }
+  if (dN >= 0.15) { const [a, b] = lim(dN); poly([0, 0, T, 0, T, b, a, b]); }
+  if (dNW >= 0.15) { const [a, b] = lim(dNW); poly([0, 0, a, 0, a, b, 0, b]); }
+  g.fillStyle = SOMBRA;
+  g.fill('nonzero');
+}
+
+/* ---------- grano del papel ---------- */
+
+let grano = null;
+function texturas() {
+  if (grano) return grano;
+  const fino = document.createElement('canvas');
+  fino.width = fino.height = 256;
+  let seed = 20240519;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  let g = fino.getContext('2d');
+  let img = g.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + (rnd() + rnd() - 1) * 46;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const nube = document.createElement('canvas');
+  nube.width = nube.height = 48;
+  g = nube.getContext('2d');
+  img = g.createImageData(48, 48);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + (rnd() - 0.5) * 70;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  grano = { fino, nube };
+  return grano;
+}
+
+// Fibra fina y manchas suaves sobre un rectángulo ya pintado (todo opaco).
+export function granoDePapel(g, w, h, q) {
+  const { fino, nube } = texturas();
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.beginPath(); g.rect(0, 0, w * q, h * q); g.clip();
+  g.globalCompositeOperation = 'soft-light';
+  g.globalAlpha = 0.55;
+  g.fillStyle = g.createPattern(fino, 'repeat');
+  g.fillRect(0, 0, w * q, h * q);
+  g.globalAlpha = 0.5;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  const cell = 48 * 7 * q;                                   // cada punto de la nube ocupa 7 px lógicos
+  for (let y = 0; y < h * q; y += cell) for (let x = 0; x < w * q; x += cell) g.drawImage(nube, x, y, cell, cell);
+  g.restore();
+}
+
+/* ---------- el mapa entero ---------- */
+
+// Pinta el mapa a q píxeles por unidad. Opciones: relieve (textura para el tablero 3D)
+// y grietas (marca las filas que caen al final del turno). Devuelve dónde hay
+// chimeneas, en casillas, para el vapor.
+export function renderMap(g, s, q = 1, o = {}) {
+  const relieve = !!o.relieve;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, s.w * T * q, s.h * T * q);
+  g.setTransform(q, 0, 0, q, 0, 0);
+  const rows = s.h - s.fallen;
+  const H = heightMap(s, rows);
   const chimneys = [];
-  const aq = chapter.aqueduct, rl = chapter.rails, pl = chapter.plating;
-  for (let y = 0; y < s.h - s.fallen; y++) {
+  for (let y = 0; y < rows; y++) {
     for (let x = 0; x < s.w; x++) {
       const ch = s.tiles[y][x], px = x * T, py = y * T;
-      const floor = () => {
-        if (pl && x >= pl.x0 && x <= pl.x1) plating(g, px, py, x, y);
-        else { setts(g, px, py, x, y); if (rl && x === rl.x && y >= rl.y0 && y <= rl.y1) rails(g, px, py); }
-      };
-      if (ch === '.') floor();
-      else if (ch === 'w') grating(g, px, py, x);
-      else if (ch === 'e') { grating(g, px, py, x); chevrons(g, px, py, C.cream); }
-      else if (ch === 'L') { grating(g, px, py, x); lever(g, px, py, s.leverPulled); }
-      else if (ch === 'E') gate(g, px, py, x, s);
-      else if (ch === 'g') planks(g, px, py, x, y);
-      else if (ch === 's') slit(g, px, py, x, y);
-      else if (ch === 'D') door(g, px, py, false);
-      else if (ch === 'd') door(g, px, py, true);
-      else if (aq && x === aq.x && y >= aq.y0 && y <= aq.y1) aqueduct(g, px, py, x, y, ch, s, y === aq.y1);
-      else if (walkable(s, x, y + 1) && tileAt(s, x, y + 1) !== 'g') facade(g, px, py, x, y);
-      else if (roof(g, px, py, x, y, s) === 'chimney') chimneys.push([px + 20, py + 16]);
+      if (ch === '.') calle(g, px, py, x, y);
+      else if (ch === 'r') { calle(g, px, py, x, y); vias(g, px, py); }
+      else if (ch === 'p') chapa(g, px, py, x, y);
+      else if (ch === 'w') pasarela(g, px, py, x, y, s);
+      else if (ch === 'e') { pasarela(g, px, py, x, y, s); flecha(g, px, py, 'crema'); }
+      else if (ch === 'L') { pasarela(g, px, py, x, y, s); palanca(g, px, py, s.leverPulled, relieve); }
+      else if (ch === 'E') salida(g, px, py, x, y, s, relieve);
+      else if (ch === 'g') galeria(g, px, py, x, y);
+      else if (ch === 't') escalera(g, px, py, x, y, s, H);
+      else if (ch === 's') { if (relieve) tapa(g, px, py, x, y, H, T, 'piedra', 6); else aspillera(g, px, py, x, y, s); }
+      else if (ch === 'D') { if (relieve) tapa(g, px, py, x, y, H, T, 'hierro', 6); else puerta(g, px, py, x, y, s, false); }
+      else if (ch === 'd') puerta(g, px, py, x, y, s, true);
+      else if (ch === 'a' || ch === 'o') acueducto(g, px, py, x, y, ch, s, H, relieve);
+      else {
+        const below = tileAt(s, x, y + 1);
+        if (!relieve && walkable(s, x, y + 1) && below !== 'g' && !masa(below)) fachada(g, px, py, x, y, H);
+        else if (tapa(g, px, py, x, y, H) && azotea(g, px, py, x, y, relieve) === 'chimney') chimneys.push([x, y]);
+      }
+      sombras(g, px, py, x, y, H);
     }
   }
+  if (o.grietas) for (let y = Math.max(0, rows - s.fallPerTurn); y < rows; y++) for (let x = 0; x < s.w; x++) drawCracks(g, x, y);
+  granoDePapel(g, s.w * T, rows * T, q);
+  g.setTransform(1, 0, 0, 1, 0, 0);
   return chimneys;
 }
 
-// Grietas de las filas que caen al final del turno: una quebrada por casilla.
+// Una casilla suelta, con vecinos razonables, para la paleta del editor.
+export function previewTile(ch, size = 44) {
+  const side = { w: 'w', e: 'w', L: 'w', a: 'a', o: 'a', E: 'E', t: 'w' }[ch];
+  const wallish = WALLS.has(ch);
+  const mid = wallish && ch !== '#' ? ['.', ch, 'g'] : ch === '#' ? ['#', '#', '#'] : [side === 'w' ? 'w' : '.', ch, '.'];
+  const top = ch === '#' ? ['#', '#', '#'] : wallish ? ['#', '#', '#'] : side === 'a' ? ['.', 'a', '.'] : side === 'w' ? ['w', 'w', '.'] : ['.', '.', '.'];
+  const bottom = ch === '#' ? ['.', '.', '.'] : wallish ? ['#', '#', '#'] : side === 'a' ? ['.', ch === 'o' ? 'a' : '#', '.'] : top;
+  const s = { w: 3, h: 3, fallen: 0, fallPerTurn: 1, tiles: [top, mid, bottom], leverPulled: false };
+  const q = Math.max(1, Math.ceil((size * 2) / T));
+  const full = document.createElement('canvas');
+  full.width = full.height = 3 * T * q;
+  renderMap(full.getContext('2d'), s, q);
+  const c = document.createElement('canvas');
+  c.width = c.height = size * 2;
+  const cg = c.getContext('2d');
+  cg.imageSmoothingQuality = 'high';
+  cg.drawImage(full, T * q, T * q, T * q, T * q, 0, 0, size * 2, size * 2);
+  return c;
+}
+
+// Rasgaduras de las filas que caen al final del turno: el papel se abre en zigzag.
 export function drawCracks(g, x, y) {
   const px = x * T, py = y * T;
   const line = (salt, vertical) => {
-    let a = 6 + Math.floor(hash(x, y, salt) * 26), b = 0;
-    while (b < T) {
-      const len = 4 + Math.floor(hash(x + b, y, salt + 1) * 6);
-      const jog = hash(x, y + b, salt + 2) < 0.5 ? -2 : 2;
-      g.fillStyle = 'rgba(10,7,5,.8)';
-      if (vertical) { g.fillRect(px + a, py + b, 1, Math.min(len, T - b)); g.fillRect(px + Math.min(a, a + jog), py + Math.min(T - 1, b + len), 3, 1); }
-      else { g.fillRect(px + b, py + a, Math.min(len, T - b), 1); g.fillRect(px + Math.min(T - 1, b + len), py + Math.min(a, a + jog), 1, 3); }
-      g.fillStyle = 'rgba(255,214,170,.16)';
-      if (vertical) g.fillRect(px + a + 1, py + b, 1, Math.min(len, T - b));
-      else g.fillRect(px + b, py + a + 1, Math.min(len, T - b), 1);
-      b += len;
-      a = Math.max(3, Math.min(T - 5, a + jog));
+    const pts = [];
+    let a = 8 + hash(x, y, salt) * 24;
+    for (let b = 0; b <= T; b += 5) {
+      pts.push(vertical ? [px + a, py + b] : [px + b, py + a]);
+      a = Math.max(4, Math.min(T - 4, a + (hash(x + b, y, salt + 1) - 0.5) * 9));
     }
+    const path = (ox, oy) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X + ox, Y + oy) : g.moveTo(X + ox, Y + oy))); };
+    g.lineJoin = 'miter'; g.lineCap = 'butt';
+    path(0.9, 1.1); g.strokeStyle = 'rgba(255,238,214,.5)'; g.lineWidth = 1; g.stroke();
+    path(0, 0); g.strokeStyle = 'rgba(14,10,18,.85)'; g.lineWidth = 1.5; g.stroke();
   };
   line(20, hash(x, y, 26) < 0.5);
   if (hash(x, y, 27) < 0.35) line(30, hash(x, y, 26) >= 0.5);
 }
-
-export const COLORS = C;

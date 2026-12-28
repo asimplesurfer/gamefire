@@ -128,10 +128,15 @@ func _correr() -> void:
 	hud.responder(false)
 	await cuadros(5)
 
-	# la ficha de una pieza propia: Cayo elegido, con su alcance
+	# la mini ficha de una pieza propia con arma: Cayo elegido, con la cámara ya acercada.
+	# Mientras se puede mover, el fondo de la ficha deja ver las casillas de atrás.
 	main.click_tile(cayo.x, cayo.y)
-	await cuadros(30)
+	await cuadros(50)
 	await foto("10-ficha-propia")
+	hud.toggle_stats()
+	await cuadros(8)
+	await foto("11-ficha-desplegada")
+	hud.toggle_stats()
 	var destino = null
 	for k in main.stops:
 		if absi(Game.key_x(k) - cayo.x) + absi(Game.key_y(k) - cayo.y) == 2 and Game.key_y(k) < cayo.y:
@@ -141,49 +146,50 @@ func _correr() -> void:
 		await cuadros(12)
 		main.click_tile(destino[0], destino[1])
 		await hasta("menu")
-		await cuadros(20)
-		await foto("11-menu-de-acciones")
+		await cuadros(40)
+		await foto("12-menu-de-acciones")
 		main.cancel()
 	main.cancel()
-
-	# la ficha de Lena, con su retrato de origami
-	var lena: Dictionary = Game.unit_by_id(main.s, "lena")
-	tab.focus(lena.x, lena.y, true)
-	await cuadros(50)
-	main.click_tile(lena.x, lena.y)
 	await cuadros(30)
-	await foto("12-ficha-lena")
-	main.cancel()
 
-	# la ficha de un guardia, con hasta dónde llega
+	# Lena, sin arma: la ficha no lleva ese renglón
+	var lena: Dictionary = Game.unit_by_id(main.s, "lena")
+	main.click_tile(lena.x, lena.y)
+	await cuadros(70)
+	await foto("13-ficha-lena")
+	main.cancel()
+	await cuadros(30)
+
+	# un guardia: su ficha y hasta dónde llega; y la misma, desplegada
 	var guardia = null
 	for u in main.s.units:
 		if u.team == "enemy" and Game.on_map(u) and u.cls == "lancero":
 			guardia = u
-	tab.focus(guardia.x, guardia.y, true)
-	await cuadros(60)
 	main.click_tile(guardia.x, guardia.y)
-	await cuadros(30)
-	await foto("13-ficha-enemigo")
+	await cuadros(70)
+	await foto("14-ficha-enemigo")
+	hud.toggle_stats()
+	await cuadros(8)
+	await foto("15-ficha-enemigo-desplegada")
 	main.cancel()
+	await cuadros(30)
 
-	# la ficha de un vecino
+	# un vecino
 	var vecino = null
 	for u in main.s.units:
 		if u.team == "ally" and Game.on_map(u) and u.cls == "civil":
 			vecino = u
 			break
-	tab.focus(vecino.x, vecino.y, true)
-	await cuadros(60)
 	main.click_tile(vecino.x, vecino.y)
-	await cuadros(30)
-	await foto("14-ficha-vecino")
+	await cuadros(70)
+	await foto("16-ficha-vecino")
 	main.cancel()
+	await cuadros(30)
 
 	# la zona de peligro
 	main._pedido("danger")
 	await cuadros(20)
-	await foto("15-zona-de-peligro")
+	await foto("17-zona-de-peligro")
 	main._pedido("danger")
 
 	# el pronóstico: para la foto, un lancero se para a dos pasos de Cayo
@@ -198,7 +204,7 @@ func _correr() -> void:
 	main.click_tile(guardia.x, guardia.y)
 	await hasta("forecast")
 	await cuadros(20)
-	await foto("16-pronostico")
+	await foto("18-pronostico")
 	main.back_to_menu()
 	main.cancel()
 	main.cancel()
@@ -206,18 +212,18 @@ func _correr() -> void:
 	# un aviso de los que se van solos
 	main.avisar("Rosa escapa · Vecinos a salvo: 1/6", "ally")
 	await cuadros(15)
-	await foto("17-aviso")
+	await foto("19-aviso")
 	hud.toast("")
 
 	hud.show_help()
 	await cuadros(15)
-	await foto("18-ayuda")
+	await foto("20-ayuda")
 	hud.close_help()
 	main.s.result = "victory"
 	main.s.escapedNpc = 7
 	main.s.flags.lenaHelped = true
 	main.finish()
 	await cuadros(80)
-	await foto("19-final")
+	await foto("21-final")
 	main.clear_save()
 	quit()

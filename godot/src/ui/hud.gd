@@ -13,7 +13,6 @@ const Game = preload("res://src/core/game.gd")
 
 signal pedido(nombre: String)
 
-const TEAM_LABEL := {"player": "A tus órdenes", "ally": "Vecino", "enemy": "Guardia"}
 const TEAM_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676")}
 const BANNER_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676"), "floor": Color("e0b050")}
 
@@ -27,11 +26,14 @@ const AMBAR := Color("ecc65a")
 const ROJO := Color("e8604f")
 
 const MARGEN := 8                           # de los paneles al borde de la pantalla
+const PUNTA := 7.0                          # la punta con que la mini ficha señala a su unidad
 const RENGLON := 40.0                       # alto de una entrada de menú: que se pueda tocar con el dedo
 
 var speed := 1.0
 var reduced := false
-var shown = null                            # la unidad que muestra la ficha; null si está cerrada
+var shown = null                            # la unidad de la mini ficha; null si no hay ninguna
+var stats_open := false                     # la mini ficha, con los cinco números desplegados
+var cede := Callable()                      # (punto de la pantalla) -> bool: ese toque sobre la ficha es para el mapa
 var state: Dictionary = {}
 
 var _retratos := {}
@@ -41,17 +43,24 @@ var _pantallas: Array = []                  # las que tapan todo: { v, ancho }
 var _apariciones := {}
 
 var _ficha: PanelContainer
-var _ficha_abajo := false
+var _ficha_margen: MarginContainer
+var _ficha_capa: Control                    # donde se dibuja la punta, por encima de la ficha
+var _ficha_lugar := Rect2()                 # lo que ocupa la ficha en la pantalla
+var _ficha_punta: Array = []                # [x, y, hacia abajo] de la punta; vacío si no va
+var _ficha_apretada := false
+var _ficha_desde := Vector2.ZERO            # dónde se apretó
+var _punta_velo := 1.0                      # la transparencia con que se dibujó la punta
 var _marco: PanelContainer
 var _retrato: TextureRect
 var _nombre: Label
-var _clase: Label
 var _pv_barra: ProgressBar
 var _pv: Label
+var _arma: HBoxContainer
+var _arma_nombre: Label
+var _arma_datos: Label
+var _detalle: VBoxContainer                 # lo que se despliega: los números y el estado
 var _stats: Array = []                      # las etiquetas de Fue, Hab, Vel, Def y Mov
-var _arma: Label
 var _marcas: Label
-var _nota: Label
 
 var _menu: PanelContainer
 var _menu_margen: MarginContainer
@@ -70,7 +79,6 @@ var _al_ok: Callable
 var _al_volver: Callable
 
 var _aviso: PanelContainer
-var _aviso_margen: MarginContainer
 var _aviso_txt: Label
 var _aviso_resta := 0.0
 var _cartel: PanelContainer
@@ -283,35 +291,43 @@ func _aparecer(nodo: CanvasItem) -> void:
 	_apariciones[nodo] = t
 
 
-# La ficha de la unidad tocada: el retrato a un lado y, al otro, nombre, clase, PV, los
-# cinco números y el arma; debajo, la nota de la clase.
+# La mini ficha de la unidad tocada: flota encima de ella y la sigue. Lleva el retrato, el
+# nombre, los PV y el arma, si tiene; al tocarla (o con la tecla I) despliega debajo los
+# cinco números. Lo demás (clase, bando, notas) lo da el juego.
 func _armar_ficha() -> void:
 	_ficha = PanelContainer.new()
 	_ficha.visible = false
-	_ficha.mouse_filter = Control.MOUSE_FILTER_STOP
-	_colgar(_ficha, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	# Deja pasar el movimiento del puntero, así el cursor del mapa sigue andando por debajo;
+	# los toques se los queda (ver _toque_en_ficha).
+	_ficha.mouse_filter = Control.MOUSE_FILTER_PASS
+	_ficha.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 5, 7))
+	_ficha.gui_input.connect(_toque_en_ficha)
+	_ficha_margen = _colgar(_ficha, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN)
+	_ficha_capa = Control.new()
+	_ficha_capa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ficha_capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ficha_capa.draw.connect(_dibujar_punta)
+	_raiz.add_child(_ficha_capa)
 	var v := _columna(6)
 	_ficha.add_child(v)
-	var f := _fila(10)
+	var f := _fila(9)
 	v.add_child(f)
 	_marco = PanelContainer.new()
-	_marco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_marco.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(_marco)
-	_retrato = _retratera(96, 116)
+	_retrato = _retratera(68, 68)
 	_marco.add_child(_retrato)
-	var d := _columna(3)
+	var d := _columna(4)
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(d)
-	_nombre = _texto_corto(20)
+	_nombre = _texto("", 18)
 	d.add_child(_nombre)
-	_clase = _texto_corto(13, TENUE)
-	d.add_child(_clase)
 	var pv := _fila(8)
 	d.add_child(pv)
-	pv.add_child(_texto("PV", 12, TENUE))
 	_pv_barra = ProgressBar.new()
 	_pv_barra.show_percentage = false
-	_pv_barra.custom_minimum_size = Vector2(0, 8)
+	_pv_barra.custom_minimum_size = Vector2(96, 8)
 	_pv_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pv_barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_pv_barra.add_theme_stylebox_override("background", _caja(Color(1, 1, 1, 0.14), Color.TRANSPARENT, 2, 0, 0))
@@ -319,22 +335,43 @@ func _armar_ficha() -> void:
 	pv.add_child(_pv_barra)
 	_pv = _texto("", 14)
 	pv.add_child(_pv)
-	var grilla := _fila(4)
-	d.add_child(grilla)
+	_arma = _fila(0)
+	d.add_child(_arma)
+	_arma_nombre = _texto("", 13)
+	_arma.add_child(_arma_nombre)
+	_arma_datos = _texto("", 12, TENUE)
+	_arma.add_child(_arma_datos)
+	# plegado: los cinco números y, si lo hay, el estado que no se ve en el tablero
+	_detalle = _columna(5)
+	_detalle.visible = false
+	v.add_child(_detalle)
+	var raya := ColorRect.new()
+	raya.color = FILO
+	raya.custom_minimum_size = Vector2(0, 1)
+	_detalle.add_child(raya)
+	var grilla := _fila(6)
+	_detalle.add_child(grilla)
 	for rotulo in ["Fue", "Hab", "Vel", "Def", "Mov"]:
-		var par := _fila(4)
+		var par := _fila(3)
 		par.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		par.alignment = BoxContainer.ALIGNMENT_CENTER
 		grilla.add_child(par)
 		par.add_child(_texto(rotulo, 11, TENUE))
-		var valor := _texto("", 15)
+		var valor := _texto("", 14)
 		par.add_child(valor)
 		_stats.append(valor)
-	_arma = _texto_corto(13)
-	d.add_child(_arma)
-	_marcas = _texto("", 12, AMBAR, true)
-	v.add_child(_marcas)
-	_nota = _texto("", 12, TENUE, true)
-	v.add_child(_nota)
+	_marcas = _texto("", 12, AMBAR)
+	_marcas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle.add_child(_marcas)
+	_sin_raton(v)
+
+
+# Que nada de adentro de un panel se quede con el puntero: lo atiende el panel.
+func _sin_raton(nodo: Node) -> void:
+	if nodo is Control:
+		(nodo as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in nodo.get_children():
+		_sin_raton(c)
 
 
 # El menú: una lista de renglones planos con el elegido resaltado. Sirve para las acciones
@@ -437,7 +474,7 @@ func _armar_avisos() -> void:
 	_aviso.visible = false
 	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aviso.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 8))
-	_aviso_margen = _colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	_colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 	_aviso_txt = _texto("", 14)
 	_aviso_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.add_child(_aviso_txt)
@@ -632,8 +669,8 @@ func _acomodar() -> void:
 	for p in _pantallas:
 		var col: VBoxContainer = p.v
 		col.custom_minimum_size.x = minf(p.ancho, libre - 40)
-	_ficha.custom_minimum_size.x = minf(400, libre)
-	_retrato.custom_minimum_size = Vector2(84, 104) if chica else Vector2(96, 116)
+	_retrato.custom_minimum_size = Vector2(56, 56) if chica else Vector2(68, 68)
+	_nombre.add_theme_font_size_override("font_size", 16 if chica else 18)
 	_dlg.custom_minimum_size = Vector2(minf(780, libre), 0)
 	_dlg_retrato.custom_minimum_size = Vector2(92, 112) if chica else Vector2(132, 158)
 	_dlg_txt.custom_minimum_size.y = 66 if chica else 80
@@ -698,39 +735,36 @@ func sync(s: Dictionary) -> void:
 
 # ---------- ficha de unidad ----------
 
-# Abre la ficha de una unidad, o la cierra con null.
+# Abre la mini ficha de una unidad, o la cierra con null. Dónde va lo dice place_unit.
 func show_unit(s: Dictionary, u) -> void:
-	shown = u
 	if u == null:
+		shown = null
 		_ficha.visible = false
+		_ficha_apretada = false
+		_ficha_capa.queue_redraw()
 		return
-	var cls: Dictionary = Game.class_of(u)
+	if shown == null or not is_same(shown, u):
+		stats_open = false                              # cada ficha nueva arranca plegada
+	shown = u
 	var w = Game.weapon_of(u)
 	var color: Color = TEAM_COLOR[u.team]
 	_retrato.texture = retrato(u.look)
 	_marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 3, 2))
 	_nombre.text = u.name
 	_nombre.add_theme_color_override("font_color", color)
-	_clase.text = TEAM_LABEL[u.team] if cls.name == u.name else "%s · %s" % [cls.name, TEAM_LABEL[u.team]]
 	var r: float = float(u.hp) / u.maxhp
 	_pv_barra.value = r * 100
 	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
 	_pv.text = "%d/%d" % [u.hp, u.maxhp]
+	_arma.visible = w != null                           # sin arma, sin renglón
+	if w != null:
+		_arma_nombre.text = w.name
+		_arma_datos.text = " · %d · alc. %s" % [w.mt, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]]
 	var numeros := [u.str, u.skl, u.spd, u.def - (2 if u.noShield else 0), u.mov]
 	for i in 5:
 		_stats[i].text = str(numeros[i])
-	if w != null:
-		var alcance: String = "alcance %d" % w.min if w.min == w.max else "alcance %d–%d" % [w.min, w.max]
-		_arma.text = "%s · %s · poder %d · %s" % [w.name, w.type, w.mt, alcance]
-	else:
-		_arma.text = "Sin arma"
+	# el estado que cambia las cuentas y no se ve en el tablero
 	var marcas := []
-	if not u.alive:
-		marcas.append("Fuera de combate")
-	elif u.escaped:
-		marcas.append("A salvo")
-	elif u.team == "player" and u.acted and s.phase == "player":
-		marcas.append("Ya actuó este turno")
 	if u.stun > 0:
 		marcas.append("En el suelo (%d)" % u.stun)
 	if u.noShield:
@@ -739,38 +773,107 @@ func show_unit(s: Dictionary, u) -> void:
 		marcas.append("Cuerda mojada")
 	_marcas.text = " · ".join(marcas)
 	_marcas.visible = not marcas.is_empty()
-	_nota.text = cls.get("note", "")
-	_nota.visible = _nota.text != ""
-	if not _ficha.visible:
-		_poner_ficha(false)
-		_aparecer(_ficha)
+	_detalle.visible = stats_open
 
 
+# La mini ficha está a la vista (puede haber una unidad elegida y la ficha tapada: ver place_unit).
 func unit_open() -> bool:
 	return _ficha.visible
 
 
-func _poner_ficha(abajo: bool) -> void:
-	_ficha_abajo = abajo
-	_ficha.size_flags_vertical = Control.SIZE_SHRINK_END if abajo else Control.SIZE_SHRINK_BEGIN
+# Lo que mide la mini ficha, con su punta.
+func unit_size() -> Vector2:
+	return _ficha.get_combined_minimum_size() + Vector2(0, PUNTA + 1)
 
 
-# El lugar que ocupa la ficha en un borde de la pantalla.
-func _lugar_ficha(abajo: bool) -> Rect2:
-	var tam := _ficha.get_combined_minimum_size()
-	tam = Vector2(maxf(tam.x, _ficha.size.x), maxf(tam.y, _ficha.size.y))
-	return Rect2(Vector2(MARGEN, _raiz.size.y - MARGEN - tam.y if abajo else float(MARGEN)), tam)
-
-
-# La ficha va arriba; si ahí tapa a la unidad que muestra (r es lo que ocupa su pieza en
-# la pantalla), pasa abajo, y al revés.
-func place_unit(r: Rect2) -> void:
-	if not _ficha.visible:
+# Despliega o pliega los cinco números de la mini ficha.
+func toggle_stats() -> void:
+	if shown == null:
 		return
-	var aca := _lugar_ficha(_ficha_abajo).grow(6)
-	var alla := _lugar_ficha(not _ficha_abajo).grow(6)
-	if aca.intersects(r) and not alla.intersects(r):
-		_poner_ficha(not _ficha_abajo)
+	stats_open = not stats_open
+	_detalle.visible = stats_open
+
+
+# Un toque sobre la mini ficha despliega o pliega sus números. Si quien manda dice que ese
+# punto es para el mapa (hay debajo una casilla a la que la pieza puede ir), lo deja pasar.
+func _toque_en_ficha(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if e.pressed:
+		_ficha_apretada = not (cede.is_valid() and cede.call(e.global_position))
+		if _ficha_apretada:
+			_ficha_desde = e.global_position
+			_ficha.accept_event()
+	elif _ficha_apretada:
+		_ficha_apretada = false
+		_ficha.accept_event()
+		if e.global_position.distance_to(_ficha_desde) < 14:        # un toque, no un arrastre
+			toggle_stats()
+
+
+# Pone la mini ficha sobre su unidad. ancla: [x del centro, y de arriba de su barra de
+# vida, y del pie de su casilla], en la pantalla; vacío si la unidad no se ve. Va encima
+# y centrada; si arriba no entra, debajo; y siempre dentro de la pantalla. Con tapada se
+# esconde sin olvidar a quién muestra. Con tenue el fondo se aclara para que se vea el
+# tablero de atrás (la pieza elegida todavía puede ir a esas casillas).
+func place_unit(ancla: Array, tapada: bool = false, tenue: bool = false) -> void:
+	if shown == null:
+		return
+	var ver: bool = not tapada and ancla.size() >= 3
+	if ver != _ficha.visible:
+		if ver:
+			_aparecer(_ficha)
+		else:
+			_ficha.visible = false
+			_ficha_apretada = false
+		_ficha_capa.queue_redraw()
+	if not ver:
+		return
+	var alfa := 0.72 if tenue else 1.0
+	if _ficha.self_modulate.a != alfa:
+		_ficha.self_modulate.a = alfa
+		_ficha_capa.queue_redraw()
+	var tam := _raiz.size
+	var m := _ficha.get_combined_minimum_size()
+	var cx: float = ancla[0]
+	var x := clampf(roundf(cx - m.x / 2), MARGEN, maxf(MARGEN, tam.x - m.x - MARGEN))
+	var arriba := roundf(ancla[1] - PUNTA - 1 - m.y)
+	var debajo := roundf(ancla[2] + PUNTA + 1)
+	var tope := maxf(MARGEN, tam.y - m.y - MARGEN)
+	var y := arriba
+	var hacia_abajo := true                             # la punta, hacia la unidad
+	if arriba < MARGEN and debajo <= tope:
+		y = debajo
+		hacia_abajo = false
+	y = clampf(y, MARGEN, tope)
+	var punta := []
+	if y == (arriba if hacia_abajo else debajo) and cx >= x + 14 and cx <= x + m.x - 14:
+		punta = [roundf(cx), y + m.y if hacia_abajo else y, hacia_abajo]
+	var lugar := Rect2(x, y, m.x, m.y)
+	if lugar != _ficha_lugar or punta != _ficha_punta:
+		_ficha_lugar = lugar
+		_ficha_punta = punta
+		_ficha_margen.add_theme_constant_override("margin_left", int(x))
+		_ficha_margen.add_theme_constant_override("margin_top", int(y))
+		_ficha_capa.queue_redraw()
+
+
+# La punta de la mini ficha: un triángulo del color del panel, con su filo, que tapa el
+# borde por donde sale.
+func _dibujar_punta() -> void:
+	if not _ficha.visible or _ficha_punta.is_empty():
+		return
+	var x: float = _ficha_punta[0]
+	var y: float = _ficha_punta[1]
+	var k := 1.0 if _ficha_punta[2] else -1.0
+	var a := Vector2(x - PUNTA, y - k)
+	var b := Vector2(x + PUNTA, y - k)
+	var c := Vector2(x, y + k * (PUNTA - 1))
+	var velo: float = _ficha.modulate.a
+	_punta_velo = velo
+	_ficha_capa.draw_colored_polygon(PackedVector2Array([a, b, c]), Color(FONDO, FONDO.a * _ficha.self_modulate.a * velo))
+	_ficha_capa.draw_line(a, c, Color(FILO, FILO.a * velo), 1.0, true)
+	_ficha_capa.draw_line(b, c, Color(FILO, FILO.a * velo), 1.0, true)
 
 
 # ---------- menú ----------
@@ -886,19 +989,23 @@ func elegir_menu(id = null) -> void:
 
 # Coloca el menú al lado de una casilla (cx, cy: arriba de la cabeza de quien la ocupa;
 # tile: cuánto mide la casilla en pantalla). Prueba a la derecha, a la izquierda, debajo
-# y encima, y se queda con el primer lugar donde entra sin tapar la ficha.
+# y encima, y se queda con el primer lugar donde entra sin tapar la mini ficha.
 func place_menu(cx: float, cy: float, tile: float) -> void:
 	if not _menu.visible:
 		return
 	var tam := _raiz.size
 	var m := _menu.get_combined_minimum_size()
 	var tope := Vector2(maxf(MARGEN, tam.x - m.x - MARGEN), maxf(MARGEN, tam.y - m.y - MARGEN))
-	var al_lado := clampf(cy - m.y / 2 + tile / 2, MARGEN, tope.y)
+	var ficha := _ficha_lugar.grow(6)
+	var al_lado := cy - m.y / 2 + tile / 2
+	if _ficha.visible:
+		# la mini ficha está encima (o debajo) de la pieza: al costado, el menú arranca donde ella termina
+		al_lado = maxf(al_lado, ficha.end.y) if ficha.get_center().y < cy + tile else minf(al_lado, ficha.position.y - m.y)
+	al_lado = clampf(al_lado, MARGEN, tope.y)
 	var al_medio := clampf(cx - m.x / 2, MARGEN, tope.x)
 	var lugares := [
 		Vector2(cx + tile * 0.7, al_lado), Vector2(cx - tile * 0.7 - m.x, al_lado),
 		Vector2(al_medio, cy + tile * 2.1), Vector2(al_medio, cy - m.y - tile * 0.2)]
-	var ficha := _lugar_ficha(_ficha_abajo).grow(6)
 	var p := Vector2(-1, -1)
 	for l in lugares:
 		var entra: bool = l.x >= MARGEN and l.x <= tope.x and l.y >= MARGEN and l.y <= tope.y
@@ -909,7 +1016,7 @@ func place_menu(cx: float, cy: float, tile: float) -> void:
 		# no entra en ningún lado: al costado, hasta donde se pueda, y corrido de la ficha
 		p = Vector2(clampf(lugares[0].x, MARGEN, tope.x), al_lado)
 		if _ficha.visible and ficha.intersects(Rect2(p, m)):
-			p.y = clampf(ficha.position.y - m.y if _ficha_abajo else ficha.end.y, MARGEN, tope.y)
+			p.y = clampf(ficha.end.y, MARGEN, tope.y)
 	_menu_margen.add_theme_constant_override("margin_left", roundi(p.x))
 	_menu_margen.add_theme_constant_override("margin_top", roundi(p.y))
 
@@ -993,14 +1100,8 @@ func _process(delta: float) -> void:
 		_aviso_resta -= delta * 1000.0
 		if _aviso_resta <= 0:
 			_aviso.visible = false
-	# el aviso va arriba y al centro; si ahí está la ficha, justo debajo
-	var arriba := MARGEN
-	if _aviso.visible and _ficha.visible and not _ficha_abajo:
-		var f := _lugar_ficha(false)
-		if (_raiz.size.x - _aviso.size.x) / 2 < f.end.x + MARGEN:
-			arriba = roundi(f.end.y) + MARGEN
-	if _aviso_margen.get_theme_constant("margin_top") != arriba:
-		_aviso_margen.add_theme_constant_override("margin_top", arriba)
+	if _ficha.visible and _ficha.modulate.a != _punta_velo:
+		_ficha_capa.queue_redraw()                      # la punta entra junto con la ficha
 
 
 # Cartel de fase: una banda que cruza la pantalla un momento y se va. Se puede esperar
@@ -1126,7 +1227,7 @@ func show_help() -> void:
 	_ayuda_txt.text = "\n".join([
 		"Ganás si escapan Cayo, Lena y al menos %s. Al final de cada turno %s, con quien esté parado encima." % [vecinos, filas],
 		"",
-		"• Tocá una pieza para ver su ficha: retrato, números y arma. Si es tuya (azul) y todavía no actuó, queda elegida: tocá una casilla azul para moverla y después elegí la acción.",
+		"• Tocá una pieza para ver su ficha encima: retrato, vida y arma. Tocá la ficha (o la tecla I) para ver sus números. Si la pieza es tuya (azul) y todavía no actuó, queda elegida: tocá una casilla azul para moverla y después elegí la acción.",
 		"• Tocá una casilla vacía para abrir el menú del mapa: terminar el turno, ver la zona de peligro o el objetivo, girar la cámara, cambiar la velocidad o reiniciar.",
 		"• Cuando ya movieron todas tus piezas, el turno termina solo. Los vecinos (verde) y la Guardia (rojo) se mueven solos.",
 		"• Urraca abre las puertas del callejón; Pía cura a quien tenga al lado; Lena puede tirar de la palanca del acueducto o cruzar sola a la celda vecina.",

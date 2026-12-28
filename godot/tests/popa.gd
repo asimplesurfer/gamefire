@@ -2,7 +2,9 @@ extends SceneTree
 # La sala de popa (campaña de la nave, capítulo 1). Primero comprueba las reglas propias
 # del nivel: el desnivel, la lanza que atraviesa, sellar, la racha, el enjambre que entra
 # y los tres finales. Después lo juega muchas veces con un jugador automático sencillo,
-# para medir la dificultad.
+# para medir la dificultad. El jugador automático avanza en grupo, rota la punta (adelante
+# va el más entero), y el herido se aleja del enjambre, se arrima a sus compañeros y busca
+# a la médica, que sale a su encuentro para curarlo. No planea más de un turno.
 #
 #   godot --headless --path godot --script res://tests/popa.gd -- [partidas] [ver]
 #
@@ -208,6 +210,34 @@ func reglas() -> void:
 	for id in ORDEN: Game._kill(s, Game.unit_by_id(s, id), ev, "combat")
 	ok(s.result == "defeat", "sin tripulación: derrota")
 
+	# el jugador automático: un herido se aleja del enjambre, se arrima a los suyos y busca a la médica
+	s = nueva()
+	var bicho: Dictionary = solo(s, [[7, 5]])[0]
+	quiroga = poner(s, "quiroga", 7, 6)
+	quiroga.hp = 8
+	noemi = poner(s, "noemi", 5, 9)
+	poner(s, "ibarra", 6, 9)
+	ok(_herido(quiroga) and not _herido(noemi), "con 8 de 26 PV el capitán cuenta como herido")
+	var d_bicho := absi(bicho.x - quiroga.x) + absi(bicho.y - quiroga.y)
+	var d_medica := absi(noemi.x - quiroga.x) + absi(noemi.y - quiroga.y)
+	var d_suyos := _solo(s, quiroga, quiroga.x, quiroga.y)
+	_replegar(s, quiroga, AI.build_threat(s))
+	ok(absi(bicho.x - quiroga.x) + absi(bicho.y - quiroga.y) > d_bicho, "el herido se aleja del enjambre")
+	ok(_solo(s, quiroga, quiroga.x, quiroga.y) < d_suyos, "se arrima a sus compañeros")
+	ok(absi(noemi.x - quiroga.x) + absi(noemi.y - quiroga.y) < d_medica, "y va hacia la médica")
+	ok(quiroga.acted and quiroga.hp == 8, "sin pegar: no se expone a un contragolpe")
+	_curar(s, noemi, [], AI.build_threat(s), null)
+	ok(quiroga.hp > 8, "y la médica lo cura (queda en %d)" % quiroga.hp)
+	# la médica sale a buscar al herido que no alcanza
+	s = nueva()
+	solo(s, [[7, 1]])
+	quiroga = poner(s, "quiroga", 7, 5)
+	quiroga.hp = 8
+	noemi = Game.unit_by_id(s, "noemi")
+	d_medica = absi(noemi.x - quiroga.x) + absi(noemi.y - quiroga.y)
+	_curar(s, noemi, [], AI.build_threat(s), null)
+	ok(quiroga.hp == 8 and absi(noemi.x - quiroga.x) + absi(noemi.y - quiroga.y) < d_medica, "si no lo alcanza, la médica va a su encuentro")
+
 
 # ---------- el jugador automático ----------
 
@@ -228,12 +258,33 @@ static func _racha(s: Dictionary, u: Dictionary, x: int, y: int) -> float:
 	return 1000.0 if p.out else 1.5
 
 
+# A cuántas casillas de (x, y) queda el compañero más cercano de u (99 si no queda ninguno).
+static func _solo(s: Dictionary, u: Dictionary, x: int, y: int) -> int:
+	var cerca := 99
+	for o in s.units:
+		if o.team != "enemy" and Game.on_map(o) and o.id != u.id:
+			cerca = mini(cerca, absi(o.x - x) + absi(o.y - y))
+	return cerca
+
+
+# Con 40% de la vida o menos, la pieza deja de pelear y se retira.
+static func _herido(u: Dictionary) -> bool:
+	return u.hp * 5 <= u.maxhp * 2
+
+
+# Lo que cuesta terminar el turno en (x, y): el daño que puede recibir ahí (pesa más cuanto
+# más herida está), pararse junto a una abertura y adelantarse sola. El grupo avanza junto:
+# cada casilla de más que se aleja del compañero más cercano, a partir de la segunda, cuenta.
 static func _riesgo(s: Dictionary, threat: Array, u: Dictionary, x: int, y: int) -> float:
 	var a := AI.threat_at(s, threat, u, x, y)
-	var r := a * 0.5 + (20.0 if a >= u.hp else 0.0)
+	var herida := 1.0 - float(u.hp) / float(u.maxhp)
+	var r := a * (0.5 + herida) + (20.0 if a >= u.hp else 0.0)
 	if u.id != "greta":                        # el puesto desde donde se sella es de Greta
 		for b in Game.open_breaches(s):
 			if absi(b.x - x) + absi(b.y - y) == 1: r += 3.0
+	if JUNTOS > 0.0:
+		var cerca := _solo(s, u, x, y)
+		if cerca < 99: r += JUNTOS * maxf(0.0, cerca - 2.0)
 	return r
 
 
@@ -280,6 +331,41 @@ static func _pelear(s: Dictionary, u: Dictionary, metas: Array, threat: Array, e
 		_acercar(s, u, metas, threat)
 
 
+# Un herido se retira: se aleja del enjambre, se arrima a sus compañeros y busca a la
+# médica para que lo cure. Desde donde quede, solo pega si no le pueden contestar.
+static func _replegar(s: Dictionary, u: Dictionary, threat: Array) -> void:
+	var noemi = Game.unit_by_id(s, "noemi")
+	var hay_medica: bool = Game.on_map(noemi)
+	var a_la_medica := Game.distance_field(s, _al_lado(s, noemi)) if hay_medica else {}
+	var bichos := enjambre(s)
+	var mejor = null
+	for n in _paradas(s, u):
+		var castigo := _racha(s, u, n.x, n.y)
+		if castigo >= 1000.0: continue
+		var a := AI.threat_at(s, threat, u, n.x, n.y)
+		var sc: float = -a * 2.0 - (40.0 if a >= u.hp else 0.0) - castigo - n.cost * 0.01
+		var lejos := 6                                      # lejos del enjambre (más de seis casillas ya da igual)
+		for e in bichos: lejos = mini(lejos, absi(e.x - n.x) + absi(e.y - n.y))
+		sc += 0.6 * lejos
+		var cerca := _solo(s, u, n.x, n.y)                  # junto a un compañero
+		if cerca < 99: sc -= 0.8 * maxf(0.0, cerca - 1.0)
+		if hay_medica: sc -= 0.5 * float(a_la_medica.get(Game.key(n.x, n.y), 30))      # y camino de la médica
+		if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n}
+	if mejor != null: Game.move_unit(s, u, mejor.n.x, mejor.n.y)
+	var golpe = null
+	for t in Game.targets_from(s, u, u.x, u.y):
+		var f := Game.forecast(s, u, t, u.x, u.y)
+		if f.out == null or f.back != null: continue
+		var hiere_a_uno_propio := false
+		for g in f.get("also", []):
+			if g.u.team != "enemy": hiere_a_uno_propio = true
+		if hiere_a_uno_propio: continue
+		var sc: float = Game.expected_damage(f.out)
+		if golpe == null or sc > golpe.sc: golpe = {"sc": sc, "t": t}
+	if golpe != null: Game.act_attack(s, u, golpe.t)
+	else: Game.act_wait(s, u)
+
+
 static func _curar(s: Dictionary, u: Dictionary, metas: Array, threat: Array, estorbo) -> void:
 	var mejor = null
 	for n in _paradas(s, u):
@@ -288,11 +374,19 @@ static func _curar(s: Dictionary, u: Dictionary, metas: Array, threat: Array, es
 		for o in Game.commands_at(s, u, n.x, n.y).heal:
 			var falta: int = o.maxhp - o.hp
 			if falta < 6: continue
-			var sc: float = float(mini(falta, 10)) - _riesgo(s, threat, u, n.x, n.y) - castigo
+			var sc: float = float(mini(falta, 10)) + (6.0 if _herido(o) else 0.0) - _riesgo(s, threat, u, n.x, n.y) - castigo
 			if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n, "o": o}
 	if mejor != null and mejor.sc > 0:
 		Game.move_unit(s, u, mejor.n.x, mejor.n.y)
 		Game.act_heal(s, u, mejor.o)
+		return
+	# nadie a mano para curar: va al encuentro del más herido, que viene retirándose
+	var peor = null
+	for o in s.units:
+		if o.team == "enemy" or not Game.on_map(o) or o.id == u.id or o.maxhp - o.hp < 6: continue
+		if peor == null or o.hp * peor.maxhp < peor.hp * o.maxhp: peor = o
+	if peor != null:
+		_acercar(s, u, _al_lado(s, peor), threat)
 	else:
 		_pelear(s, u, metas, threat, estorbo)
 
@@ -313,6 +407,16 @@ static func _sellar(s: Dictionary, u: Dictionary, threat: Array) -> bool:
 	return true
 
 
+# Las casillas pisables pegadas a una pieza: desde ahí se la alcanza (para curarla).
+static func _al_lado(s: Dictionary, o: Dictionary) -> Array:
+	var out := []
+	for j in range(4):
+		var x: int = o.x + Game.DIR_X[j]
+		var y: int = o.y + Game.DIR_Y[j]
+		if Game.can_step(s, o.x, o.y, x, y): out.append([x, y])
+	return out
+
+
 # Dónde hay que pararse para sellar cada abertura abierta: [x, y, abertura].
 static func _puestos(s: Dictionary) -> Array:
 	var out := []
@@ -322,6 +426,23 @@ static func _puestos(s: Dictionary) -> Array:
 			var y: int = b.y + Game.DIR_Y[j]
 			if Game.walkable(s, x, y): out.append([x, y, b])
 	return out
+
+
+# En qué orden mueve la tripulación este turno. Primero se retiran los heridos, así dejan
+# libre el frente; después avanza el resto, el más entero adelante (la punta va rotando);
+# después Greta, con el camino ya cubierto, y al final Noemí, que cura a quien haga falta.
+static func _fila(s: Dictionary) -> Array:
+	var con_nota := []
+	for i in range(ORDEN.size()):
+		var u = Game.unit_by_id(s, ORDEN[i])
+		if not Game.on_map(u) or u.acted: continue
+		var nota := 1000.0 - float(u.hp)
+		if u.id == "noemi": nota = 3000.0
+		elif u.id == "greta": nota = 2000.0
+		elif _herido(u): nota = float(u.hp)
+		con_nota.append([nota + i * 0.001, u])
+	con_nota.sort_custom(func(a, b): return a[0] < b[0])
+	return con_nota.map(func(par): return par[1])
 
 
 static func turno(s: Dictionary) -> void:
@@ -348,10 +469,11 @@ static func turno(s: Dictionary) -> void:
 				var x: int = e.x + Game.DIR_X[j]
 				var y: int = e.y + Game.DIR_Y[j]
 				if Game.can_step(s, e.x, e.y, x, y): metas.append([x, y])
-	for id in ORDEN:
+	JUNTOS = 0.0 if huir else 1.0              # en la retirada nadie espera a nadie
+	for u in _fila(s):
 		if s.result != null: return
-		var u = Game.unit_by_id(s, id)
 		if not Game.on_map(u) or u.acted: continue
+		var id: String = u.id
 		var threat := AI.build_threat(s)
 		if huir:
 			var sale = null
@@ -370,6 +492,8 @@ static func turno(s: Dictionary) -> void:
 					_acercar(s, u, metas, threat)
 		elif id == "noemi":
 			_curar(s, u, metas, threat, estorbo)
+		elif _herido(u):
+			_replegar(s, u, threat)
 		else:
 			_pelear(s, u, metas, threat, estorbo)
 
@@ -382,6 +506,7 @@ static func _aplicar(s: Dictionary, u: Dictionary, p: Dictionary) -> Array:
 
 
 static var DEPURAR := false
+static var JUNTOS := 1.0                       # cuánto le pesa al jugador automático adelantarse solo
 static var causas := {}                        # de qué muere la tripulación, en todas las partidas
 
 
@@ -448,9 +573,12 @@ func medir(n: int, ver: bool) -> void:
 		n, round(100.0 * cuenta.victory / fn), round(100.0 * cuenta.retreat / fn), round(100.0 * cuenta.defeat / fn), cuenta.tiempo,
 		turnos / float(maxi(1, cuenta.victory)), caidos / fn, (Time.get_ticks_msec() - t0) / 1000.0])
 	var lista := []
-	for id in ORDEN: lista.append("%s %d%%" % [id, round(100.0 * bajas.get(id, 0) / fn)])
+	var total := 0
+	for id in ORDEN:
+		lista.append("%s %d%%" % [id, round(100.0 * bajas.get(id, 0) / fn)])
+		total += bajas.get(id, 0)
 	print("causas: %s" % [causas])
-	print("bajas: " + " · ".join(lista) + " · PV perdidos por los que quedan en pie: %.1f" % (heridas / fn))
+	print("bajas por partida: %.2f · %s · PV perdidos por los que quedan en pie: %.1f" % [total / fn, " · ".join(lista), heridas / fn])
 
 
 func _init() -> void:

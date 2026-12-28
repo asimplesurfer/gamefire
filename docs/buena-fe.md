@@ -69,6 +69,27 @@ el capitán pierde prestigio para el resto de la partida.
 El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripulación, y un
 **perforador**, grande y lento, que cuida la abertura del fondo.
 
+### Dificultad medida
+
+Con el bot de `godot/tests/popa.gd` (avanza en grupo, rota la punta, retira a los heridos
+hacia sus compañeros y la médica; no planea más de un turno), en 200 partidas:
+
+| | |
+|---|---|
+| Sala asegurada | 95% |
+| Retirada | 5% |
+| Derrota | 0% |
+| Turno medio de la victoria | 14 |
+| Bajas por partida | 0,30 |
+
+Quién cae: Nico 12%, Greta 5%, Ibarra 4%, Maidana 4%, Noemí 3%, Quiroga 2%. Nico es el más
+frágil del grupo (18 PV, defensa 3) y es el que más cae.
+
+Lo que más pesa es avanzar juntos. Un bot que manda a cada pieza por su cuenta, siempre en
+el mismo orden, pierde 1,1 tripulantes por partida, y casi siempre al que mueve primero:
+llega solo a la abertura, que es por donde entra el enjambre nuevo, con el compañero más
+cercano a ocho casillas.
+
 Las reglas están en `godot/src/core/game.gd` (todo lo que es de la nave cuelga de claves
 que solo tiene este capítulo, así que Lastre no cambia) y se prueban con
 `godot/tests/popa.gd`, que además juega partidas enteras con un bot para medir la

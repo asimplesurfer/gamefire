@@ -237,7 +237,10 @@ godot --headless --path godot --script res://tests/popa.gd -- 30
 
 Comprueba las reglas de la sala de popa (aberturas, sellar, la racha y los anclajes, la
 zona de succión, la lanza que atraviesa, las alturas, la retirada y qué pasa si cae la
-ingeniera) y juega 30 partidas con un bot para medir la dificultad.
+ingeniera) y juega 30 partidas con un bot para medir la dificultad. El bot avanza en grupo
+y rota la punta (adelante va el más entero); el que queda herido se aleja del enjambre, se
+arrima a sus compañeros y busca a la médica, que sale a su encuentro. No planea más de un
+turno.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd

@@ -126,12 +126,22 @@ func reglas() -> void:
 	ok(Game.gust_pull(s, quiroga).out, "pegado a la abertura sobre panel liso: sale despedido")
 	ok(Game.gust_pull(s, ibarra) == null, "sobre un anclaje no lo mueve")
 	ok(Game.gust_pull(s, par[0]) == null, "al enjambre no lo mueve")
-	var tiron = Game.gust_pull(s, greta)
-	ok(tiron != null and not tiron.out and absi(tiron.x - 5) + absi(tiron.y - 3) == 2, "en el foso la arrastra dos casillas")
+	var tiron = Game.gust_pull(s, greta, 7, 8)
+	ok(tiron != null and not tiron.out and absi(tiron.x - 7) + absi(tiron.y - 8) == 4, "en medio de la sala la arrastra cuatro casillas")
 	ok(Game.gust_pull(s, greta, 7, 3) == null, "el anclaje del foso también agarra")
 	ok(Game.gust_pull(s, greta, 1, 9).out, "un bicho en medio no salva de la succión")
-	tiron = Game.gust_pull(s, greta, 6, 2)
-	ok(tiron != null and not tiron.out and tiron.x == 7 and tiron.y == 1, "a quien arrastra hasta la abertura no lo saca en la misma racha")
+	ok(Game.suction_at(s, 4, 9) == null and Game.gust_pull(s, greta, 4, 9).out, "a quien el arrastre mete en la zona de succión lo saca en esa misma racha")
+	ok(Game.gust_pull(s, greta).out, "desde el foso, también")
+	# un compañero en el camino la frena... mientras se quede ahí
+	var s2 := nueva()
+	for u in s2.units:
+		if u.team == "enemy": u.alive = false
+	var freno := poner(s2, "nico", 5, 1)
+	var atras := poner(s2, "maidana", 4, 1)
+	ok(Game.gust_pull(s2, atras) == null, "con un compañero en el camino, la racha no la mueve")
+	var sin_freno = Game.gust_pull(s2, atras, null, null, true)
+	ok(sin_freno != null and sin_freno.out, "pero si el compañero se corre, la saca de la nave: el aviso lo cuenta")
+	ok(freno.x == 5 and atras.x == 4, "y preguntar no mueve a nadie")
 	ok(Game.suction_tiles(s).size() == 16, "dieciséis casillas de succión, cuatro por abertura (%d)" % Game.suction_tiles(s).size())
 	s.turn = 3
 	s.phase = "enemy"
@@ -188,16 +198,63 @@ func reglas() -> void:
 	Game._kill(s, par[0], ev, "combat")
 	ok(s.result == "victory", "sellado y limpio: victoria")
 
-	# sin Greta hay que retirarse
+	# sin Greta, Nico toma el soplete y sella a mitad de ritmo; sin los dos, a retirarse
 	s = nueva()
 	greta = Game.unit_by_id(s, "greta")
+	nico = Game.unit_by_id(s, "nico")
+	ok(nico.cls == "grumete" and nico.weapon == "espada" and nico.str < Game.unit_by_id(s, "greta").str, "Nico empieza de grumete, con espada y más flojo que nadie")
+	Game.act_seal(s, greta, s.breaches[3])
 	ev = []
 	Game._kill(s, greta, ev, "combat")
-	ok(s.flags.get("mustFlee", false) and s.result == null, "si cae Greta, a retirarse")
+	ok(nico.cls == "relevo" and nico.weapon == "soplete" and Game.class_of(nico).get("seals", false), "si cae Greta, Nico deja la espada y toma el soplete")
+	ok(ev.any(func(e): return e.t == "relief") and not s.flags.get("mustFlee", false) and s.result == null, "y la sala sigue en juego")
+	ok(s.breaches[0].need == 2 and s.breaches[3].need == 4 and s.breaches[3].done == 2, "le lleva el doble: dos pasadas las chicas y cuatro la grande, y lo ya hecho vale")
+	nico = poner(s, "nico", 1, 8)
+	ok(Game.commands_at(s, nico, 1, 8).seal.size() == 1, "sella desde la casilla de al lado, como Greta")
+	ev = Game.act_seal(s, nico, s.breaches[0])
+	ok(not ev[0].closed and s.breaches[0].open, "una pasada suya no alcanza")
+	ev = Game.act_seal(s, nico, s.breaches[0])
+	ok(ev[0].closed and not s.breaches[0].open, "con la segunda queda sellada")
+	ev = []
+	Game._kill(s, nico, ev, "combat")
+	ok(s.flags.get("mustFlee", false) and s.result == null and not ev.any(func(e): return e.t == "relief"), "si cae también Nico no hay otro relevo: a retirarse")
 	for id in ORDEN:
 		var u = Game.unit_by_id(s, id)
 		if u.alive: Game.act_escape(s, u)
 	ok(s.result == "retreat" and s.reason == "sin_ingeniera", "y la sala se pierde (%s, %s)" % [s.result, s.reason])
+
+	# el casco cede: si la abertura del fondo sigue abierta al llegar el turno, se ensancha
+	s = nueva()
+	ok(Game.widen_in(s) == 19 and s.breaches.size() == 4 and s.spawn.max == 9, "la abertura del fondo cede en el turno 20")
+	var antes_zona := Game.suction_tiles(s).size()
+	var bichos_antes := 0
+	for u in s.units:
+		if u.team == "enemy" and Game.on_map(u): bichos_antes += 1
+	s.turn = 19
+	s.phase = "enemy"
+	ev = Game.end_phase(s)
+	ok(s.turn == 20 and ev.any(func(e): return e.t == "widen") and s.breaches.size() == 6, "llegado el turno, se abren dos casillas más")
+	ok(Game.tile_at(s, 6, 0) == "B" and Game.tile_at(s, 8, 0) == "B" and Game.open_breaches(s).size() == 6, "queda de tres de ancho")
+	ok(s.spawn.max == 16 and Game.widen_in(s) == -1, "entra más enjambre, y no vuelve a ceder")
+	var perfos := []
+	for u in s.units:
+		if u.team == "enemy" and Game.on_map(u) and u.cls == "perforador" and u.id != "perforador": perfos.append(u)
+	ok(perfos.size() == 2 and perfos.all(func(u): return u.y == 1 and absi(u.x - 7) <= 2 and u.ai == "hunt") and perfos[0].x < 7 and perfos[1].x > 7, "entran dos perforadores, uno por cada casilla nueva, y salen a cazar")
+	ok(Game.reach_of(s, s.breaches[3]) == 3 and Game.drag_of(s, s.breaches[4]) == 6 and Game.reach_of(s, s.breaches[0]) == 2 and Game.drag_of(s, s.breaches[0]) == 4, "el boquete tira más fuerte y más lejos; las otras aberturas, como siempre")
+	ok(Game.suction_tiles(s).size() > antes_zona, "la zona de la que saca de la nave crece")
+	var lejos := poner(s, "maidana", 7, 6)
+	var jalon = Game.gust_pull(s, lejos)
+	ok(jalon != null and jalon.out, "desde seis casillas, el boquete ya saca de la nave")
+	greta = poner(s, "greta", 6, 1)
+	ok(Game.commands_at(s, greta, 6, 1).seal.size() >= 1, "las casillas nuevas también se sellan")
+	s = nueva()
+	greta = Game.unit_by_id(s, "greta")
+	Game.act_seal(s, greta, s.breaches[3])
+	Game.act_seal(s, greta, s.breaches[3])
+	s.turn = 19
+	s.phase = "enemy"
+	ev = Game.end_phase(s)
+	ok(Game.widen_in(s) == -1 and s.breaches.size() == 4 and not ev.any(func(e): return e.t == "widen"), "con la del fondo sellada a tiempo, el casco no cede")
 
 	# retirada por decisión propia
 	s = nueva()
@@ -250,12 +307,18 @@ static func _paradas(s: Dictionary, u: Dictionary) -> Array:
 	return out
 
 
-# Lo que cuesta terminar el turno en (x, y) si la racha sopla al final de este.
+# Lo que cuesta terminar el turno en (x, y) por la racha. Si sopla al final de este: salir
+# despedida no tiene precio, y que la arrastre cuesta un poco. Si sopla al final del que
+# viene: quedar donde ya no llega a ningún anclaje es dejarla a su suerte.
 static func _racha(s: Dictionary, u: Dictionary, x: int, y: int) -> float:
-	if Game.gust_in(s) != 0: return 0.0
+	var falta := Game.gust_in(s)
+	if falta == 1:
+		return 6.0 if int(ANCLAS.get(Game.key(x, y), 99)) > int(u.mov) else 0.0
+	if falta != 0: return 0.0
 	var p = Game.gust_pull(s, u, x, y)
-	if p == null: return 0.0
-	return 1000.0 if p.out else 1.5
+	var q = Game.gust_pull(s, u, x, y, true)                # y si los que hoy la frenan se corren
+	if p == null and q == null: return 0.0
+	return 1000.0 if (p != null and p.out) or (q != null and q.out) else 1.5
 
 
 # A cuántas casillas de (x, y) queda el compañero más cercano de u (99 si no queda ninguno).
@@ -279,7 +342,7 @@ static func _riesgo(s: Dictionary, threat: Array, u: Dictionary, x: int, y: int)
 	var a := AI.threat_at(s, threat, u, x, y)
 	var herida := 1.0 - float(u.hp) / float(u.maxhp)
 	var r := a * (0.5 + herida) + (20.0 if a >= u.hp else 0.0)
-	if u.id != "greta":                        # el puesto desde donde se sella es de Greta
+	if not _sella(u):                          # el puesto desde donde se sella es de quien sella
 		for b in Game.open_breaches(s):
 			if absi(b.x - x) + absi(b.y - y) == 1: r += 3.0
 	if JUNTOS > 0.0:
@@ -398,7 +461,16 @@ static func _sellar(s: Dictionary, u: Dictionary, threat: Array) -> bool:
 	for n in _paradas(s, u):
 		for b in Game.commands_at(s, u, n.x, n.y).seal:
 			var cierra: bool = b.done + 1 >= b.need
-			if Game.gust_in(s) == 0 and not cierra: continue        # a medias y con racha: afuera
+			if Game.gust_in(s) == 0:
+				if not cierra: continue                             # a medias y con racha: afuera
+				# y si la cierra, que la racha no la saque por otra abertura
+				var era: String = s.tiles[b.y][b.x]
+				b.open = false
+				s.tiles[b.y][b.x] = "b"
+				var tiron = Game.gust_pull(s, u, n.x, n.y)
+				b.open = true
+				s.tiles[b.y][b.x] = era
+				if tiron != null and tiron.out: continue
 			var sc: float = 50.0 + (5.0 if cierra else 0.0) - _riesgo(s, threat, u, n.x, n.y) - n.cost * 0.01
 			if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n, "b": b}
 	if mejor == null or mejor.sc < 35.0: return false
@@ -438,21 +510,33 @@ static func _fila(s: Dictionary) -> Array:
 		if not Game.on_map(u) or u.acted: continue
 		var nota := 1000.0 - float(u.hp)
 		if u.id == "noemi": nota = 3000.0
-		elif u.id == "greta": nota = 2000.0
+		elif _sella(u): nota = 2000.0
 		elif _herido(u): nota = float(u.hp)
 		con_nota.append([nota + i * 0.001, u])
 	con_nota.sort_custom(func(a, b): return a[0] < b[0])
 	return con_nota.map(func(par): return par[1])
 
 
+# Puede sellar: la ingeniera o su relevo.
+static func _sella(u: Dictionary) -> bool:
+	return Game.class_of(u).get("seals", false)
+
+
 static func turno(s: Dictionary) -> void:
-	var greta = Game.unit_by_id(s, "greta")
+	var greta = null                           # quien sella: Greta o, si cayó, su relevo
+	for o in s.units:
+		if o.team == "player" and Game.on_map(o) and _sella(o): greta = o
 	var huir: bool = s.flags.get("mustFlee", false)
 	var metas := []
 	var estorbo = null
+	var anclajes := []
+	for y in int(s.h):
+		for x in int(s.w):
+			if Game.has_grip(s, x, y) and Game.walkable(s, x, y): anclajes.append([x, y])
+	ANCLAS = Game.distance_field(s, anclajes)
 	if huir:
 		metas = Game.exit_tiles(s, "F")
-	elif not Game.open_breaches(s).is_empty() and Game.on_map(greta):
+	elif not Game.open_breaches(s).is_empty() and greta != null:
 		# todos van hacia la abertura que le queda más cerca a Greta
 		var campo := Game.distance_field(s, [[greta.x, greta.y]])
 		var mejor = null
@@ -484,7 +568,7 @@ static func turno(s: Dictionary) -> void:
 				Game.act_escape(s, u)
 			else:
 				_acercar(s, u, metas, threat)
-		elif id == "greta":
+		elif _sella(u):
 			if not _sellar(s, u, threat):
 				if Game.open_breaches(s).is_empty():
 					_pelear(s, u, metas, threat, estorbo)
@@ -507,6 +591,7 @@ static func _aplicar(s: Dictionary, u: Dictionary, p: Dictionary) -> Array:
 
 static var DEPURAR := false
 static var JUNTOS := 1.0                       # cuánto le pesa al jugador automático adelantarse solo
+static var ANCLAS := {}                        # a cuántos pasos queda el anclaje más cercano de cada casilla
 static var causas := {}                        # de qué muere la tripulación, en todas las partidas
 
 
@@ -515,12 +600,19 @@ static func jugar(semilla: int, ver: bool = false) -> Dictionary:
 	while s.result == null and s.turn <= TOPE:
 		turno(s)
 		if s.result != null: break
+		if Game.gust_in(s) == 0:                # ¿a quién dejó el bot donde la racha lo saca?
+			for u in s.units:
+				if u.team != "enemy" and Game.on_map(u):
+					var p = Game.gust_pull(s, u, null, null, true)
+					if p != null and p.out:
+						causas["racha: lo dejó el bot"] = causas.get("racha: lo dejó el bot", 0) + 1
+						if DEPURAR: print("turno %d: el bot deja a %s en %d,%d (anclaje más cercano a %d)\n%s" % [s.turn, u.id, u.x, u.y, int(ANCLAS.get(Game.key(u.x, u.y), 99)), dibujo(s)])
 		Game.end_phase(s)                       # le toca al enjambre
 		for u in AI.ai_order(s, "enemy"):
 			if s.result != null: break
 			if Game.on_map(u) and not u.acted:
 				for e in _aplicar(s, u, AI.plan_enemy(s, u)):
-					if e.t == "die" and not str(e.id).begins_with("cortador") and e.id != "perforador":
+					if e.t == "die" and not str(e.id).begins_with("cortador") and not str(e.id).begins_with("perforador"):
 						causas[u.cls] = causas.get(u.cls, 0) + 1
 		if ver: print("— turno %d · racha en %d\n%s" % [s.turn, Game.gust_in(s), dibujo(s)])
 		if s.result == null:                    # racha, enjambre que entra y turno nuevo

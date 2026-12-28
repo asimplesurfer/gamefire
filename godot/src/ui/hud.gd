@@ -12,6 +12,11 @@ extends CanvasLayer
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
+const IconoMenu = preload("res://src/ui/icono_menu.gd")
+const FichaHex = preload("res://src/ui/ficha_hex.gd")
+const Riel = preload("res://src/ui/riel.gd")
+const Marcador = preload("res://src/ui/marcador.gd")
+const Tema = preload("res://src/ui/tema.gd")
 
 signal pedido(nombre: String)
 
@@ -41,6 +46,7 @@ var state: Dictionary = {}
 
 var _retratos := {}
 var _fuente: Font
+var _fuente_fuerte: Font                    # la misma letra con más cuerpo: el rótulo de la ficha elegida
 var _raiz: Control
 var _pantallas: Array = []                  # las que tapan todo: { v, ancho }
 var _apariciones := {}
@@ -70,8 +76,11 @@ var _menu: PanelContainer
 var _menu_margen: MarginContainer
 var _menu_cab: HFlowContainer
 var _menu_sangria: MarginContainer
-var _menu_raya: ColorRect
-var _menu_caja: VBoxContainer
+var _menu_caja: Container               # el riel con las fichas
+var _marcador: Control                  # el objetivo, siempre a la vista arriba a la derecha
+var _menu_velo: StyleBoxFlat
+var claro := false                      # los menús y el marcador en modo claro (ver tema.gd y set_claro)
+var _aviso_margen: MarginContainer
 var _menu_items: Array = []
 var _menu_i := 0
 var _al_elegir: Callable
@@ -138,6 +147,7 @@ func _ready() -> void:
 	_raiz.theme = _tema()
 	add_child(_raiz)
 	# de atrás para adelante
+	_armar_marcador()
 	_armar_ficha()
 	_armar_avisos()
 	_armar_menu()
@@ -175,6 +185,11 @@ func _tema() -> Theme:
 	letra.base_font = ThemeDB.fallback_font
 	letra.fallbacks = respaldos
 	_fuente = letra
+	var fuerte := FontVariation.new()
+	fuerte.base_font = ThemeDB.fallback_font
+	fuerte.fallbacks = respaldos
+	fuerte.variation_embolden = 0.6
+	_fuente_fuerte = fuerte
 	t.default_font = letra
 	t.set_stylebox("panel", "PanelContainer", _caja(FONDO, FILO))
 	t.set_color("font_color", "Label", TINTA)
@@ -386,34 +401,102 @@ func _sin_raton(nodo: Node) -> void:
 		_sin_raton(c)
 
 
-# El menú: una lista de renglones planos con el elegido resaltado. Sirve para las acciones
-# de una pieza y para el menú del mapa, que además lleva una cabecera con el estado.
+# El marcador: el objetivo del mapa y cómo viene, siempre a la vista arriba a la derecha
+# (ver marcador.gd). Va detrás de todo lo demás: una ficha o un menú que caigan ahí lo tapan.
+func _armar_marcador() -> void:
+	_marcador = Marcador.new()
+	_marcador.visible = false
+	_marcador.fuente = _fuente
+	_marcador.fuente_fuerte = _fuente_fuerte
+	_colgar(_marcador, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+
+
+# Lo que dice el marcador. En la nave: sellar, limpiar, la salida que queda siempre a mano y,
+# desde que la avisan, cuánto falta para la racha. En Lastre: quién tiene que salir y cuánto
+# aguanta el suelo.
+func _filas_del_marcador(s: Dictionary) -> Array:
+	var filas := []
+	if s.has("kind"):
+		var abiertas: int = Game.open_breaches(s).size()
+		var total: int = s.breaches.size()
+		var bichos := 0
+		for u in s.units:
+			if u.team == "enemy" and Game.on_map(u):
+				bichos += 1
+		if s.flags.get("mustFlee", false):
+			filas.append({"marca": "mal", "texto": "Sin ingenieros: ya nadie sella", "color": ROJO})
+			filas.append({"marca": "pend", "texto": "Retirarse por el pasillo"})
+		else:
+			filas.append({"marca": "hecho" if abiertas == 0 else "pend", "texto": "Sellar las aberturas", "valor": "%d/%d" % [total - abiertas, total], "valor_color": VERDE if abiertas == 0 else TINTA})
+			filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
+			filas.append({"icono": "salida", "texto": "o retirarse por el pasillo", "color": Color("b9c1ce")})
+		var racha: int = Game.gust_in(s)
+		var con_racha: bool = s.flags.get("sawGust", false) and racha >= 0      # de la racha no se habla hasta que la avisan
+		if con_racha:
+			filas.append({"icono": "viento", "aparte": true, "color": AMBAR if racha == 0 else TINTA,
+				"texto": "Racha al final de este turno" if racha == 0 else "Racha en %s" % _plural(racha, "turno", "turnos")})
+		var cede: int = Game.widen_in(s)
+		if cede >= 1 and cede <= 4:                         # el casco está por ceder: avisa con tiempo
+			filas.append({"icono": "peligro", "aparte": not con_racha, "color": AMBAR, "texto": "El casco del fondo cede en %s" % _plural(cede, "turno", "turnos")})
+		return filas
+	for id in ["cayo", "lena"]:
+		var u = Game.unit_by_id(s, id)
+		if u != null:
+			filas.append({"marca": "hecho" if u.escaped else ("mal" if not u.alive else "pend"), "texto": "%s escapa" % u.name, "color": ROJO if not u.alive else TINTA})
+	var hecho: bool = s.escapedNpc >= s.npcNeeded
+	filas.append({"marca": "hecho" if hecho else "pend", "texto": "Vecinos a salvo", "valor": "%d/%d" % [s.escapedNpc, s.npcNeeded], "valor_color": VERDE if hecho else TINTA})
+	var left: int = Game.turns_left(s)
+	filas.append({"icono": "peligro", "aparte": true, "color": ROJO if left <= 4 else TINTA, "texto": "El suelo aguanta %s" % _plural(left, "turno", "turnos")})
+	return filas
+
+
+# El marcador se ve mientras hay una partida en el tablero.
+func _ver_marcador() -> void:
+	var antes := _marcador.visible
+	_marcador.visible = state != null and not _titulo.visible and not _fin.visible
+	if _marcador.visible:
+		_marcador.filas = _filas_del_marcador(state)
+	if antes != _marcador.visible or _aviso.visible:
+		_acomodar_aviso()
+
+
+# El menú: fichas hexagonales sobre un riel, cada una con su símbolo y su nombre debajo,
+# sin panel: apenas un velo suave detrás para que los rótulos se lean sobre cualquier piso
+# (ver ficha_hex.gd y riel.gd). Sirve para las acciones de una pieza y para el menú del
+# mapa, que además lleva arriba un renglón con el estado.
 func _armar_menu() -> void:
 	_menu = PanelContainer.new()
 	_menu.visible = false
 	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-	_menu.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 5))
+	var velo := StyleBoxFlat.new()
+	_menu_velo = velo
+	velo.bg_color = Tema.velo()
+	velo.set_corner_radius_all(30)
+	velo.shadow_color = Tema.sombra()
+	velo.shadow_size = 26
+	velo.content_margin_left = 10
+	velo.content_margin_right = 10
+	velo.content_margin_top = 2
+	velo.content_margin_bottom = 0
+	_menu.add_theme_stylebox_override("panel", velo)
 	_menu_margen = _colgar(_menu, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN)
-	var v := _columna(3)
+	var v := _columna(0)
 	_menu.add_child(v)
 	_menu_cab = HFlowContainer.new()
+	_menu_cab.alignment = FlowContainer.ALIGNMENT_CENTER
 	_menu_cab.add_theme_constant_override("h_separation", 6)
 	_menu_cab.add_theme_constant_override("v_separation", 0)
 	_menu_cab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_menu_sangria = MarginContainer.new()
 	_menu_sangria.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_menu_sangria.add_theme_constant_override("margin_left", 9)
-	_menu_sangria.add_theme_constant_override("margin_right", 9)
-	_menu_sangria.add_theme_constant_override("margin_top", 3)
-	_menu_sangria.add_theme_constant_override("margin_bottom", 2)
+	_menu_sangria.add_theme_constant_override("margin_left", 4)
+	_menu_sangria.add_theme_constant_override("margin_right", 4)
+	_menu_sangria.add_theme_constant_override("margin_top", 6)
+	_menu_sangria.add_theme_constant_override("margin_bottom", 0)
 	_menu_sangria.add_child(_menu_cab)
 	v.add_child(_menu_sangria)
-	_menu_raya = ColorRect.new()
-	_menu_raya.color = FILO
-	_menu_raya.custom_minimum_size = Vector2(0, 1)
-	_menu_raya.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(_menu_raya)
-	_menu_caja = _columna(1)
+	_menu_caja = Riel.new()
+	_menu_caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_menu_caja)
 
 
@@ -490,7 +573,7 @@ func _armar_avisos() -> void:
 	_aviso.visible = false
 	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aviso.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 8))
-	_colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	_aviso_margen = _colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 	_aviso_txt = _texto("", 14)
 	_aviso_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.add_child(_aviso_txt)
@@ -744,6 +827,7 @@ func _acomodar() -> void:
 		var cab: HBoxContainer = c.cab
 		cab.custom_minimum_size.x = minf(168, (libre - 20 - 64 - 20) / 2)
 	_pron_nota.custom_minimum_size.x = minf(340, libre - 24)
+	_marcador.chica = chica
 	_acomodar_ayuda()
 	_acomodar_aviso()
 
@@ -789,6 +873,7 @@ static func _plural(n: int, uno: String, varios: String) -> String:
 # El estado de la partida, para lo que se muestre de acá en más. Refresca la ficha abierta.
 func sync(s: Dictionary) -> void:
 	state = s
+	_ver_marcador()
 	if shown != null:
 		show_unit(s, shown)
 	if _meta.visible:
@@ -944,9 +1029,11 @@ func _dibujar_punta() -> void:
 
 # ---------- menú ----------
 
-# Abre el menú. items: [{ id, label, nota? (un dato a la derecha), color? (el de la nota) }].
-# cabecera: los trozos de un renglón chico de estado, cada uno [texto, color]. Al elegir
-# una entrada llama a on_pick(id).
+# Abre el menú. items: [{ id, label, corto? (el nombre bajo la ficha; si no, label), nota?
+# (un dato chico debajo; "Sí" y "No" son una luz prendida o apagada en la ficha), color?
+# (el de la nota), dato? (otro dato chico, que no cuenta como nota), icono? (si no, el de
+# su id) }]. cabecera: los trozos de un renglón chico
+# de estado, cada uno [texto, color]. Al elegir una entrada llama a on_pick(id).
 func show_menu(items: Array, on_pick: Callable, cabecera: Array = [], elegido: int = 0) -> void:
 	for c in _menu_caja.get_children():
 		_menu_caja.remove_child(c)
@@ -956,52 +1043,76 @@ func show_menu(items: Array, on_pick: Callable, cabecera: Array = [], elegido: i
 		c.queue_free()
 	_menu_items = []
 	_al_elegir = on_pick
-	var ancho := 190.0
-	var de_cabecera := 0.0
 	for i in cabecera.size():
 		var trozo: Array = cabecera[i]
 		if i > 0:
-			_menu_cab.add_child(_texto("·", 12, TENUE))
-			de_cabecera += _ancho_de("·", 12) + 12
-		_menu_cab.add_child(_texto(trozo[0], 12, trozo[1]))
-		de_cabecera += _ancho_de(trozo[0], 12)
+			_menu_cab.add_child(_con_contorno(_texto("·", 12, TENUE)))
+		_menu_cab.add_child(_con_contorno(_texto(trozo[0], 12, trozo[1])))
 	_menu_sangria.visible = not cabecera.is_empty()
-	_menu_raya.visible = not cabecera.is_empty()
+	# cada cuánto va una ficha: lo justo para que los nombres no se pisen
+	var paso := 70.0
+	var con_nota := false
+	var anchos := []                                    # de cada rótulo: [normal, elegido]
 	for it in items:
+		var rotulo: String = it.get("corto", it.label)
+		anchos.append([_ancho_de(rotulo, 12), _fuente_fuerte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x])
 		var nota: String = it.get("nota", "")
-		ancho = maxf(ancho, _ancho_de(it.label, 16) + (_ancho_de(nota, 13) + 22 if nota != "" else 0.0) + 30)
-	ancho = minf(maxf(ancho, de_cabecera + 20), _raiz.size.x - 2 * MARGEN - 12)
+		if (nota != "" and nota != "Sí" and nota != "No") or it.get("dato", "") != "":
+			con_nota = true
+	for i in anchos.size() - 1:
+		paso = maxf(paso, maxf(anchos[i][1] + anchos[i + 1][0], anchos[i][0] + anchos[i + 1][1]) / 2 + 10)
+	paso = minf(roundf(paso), 100.0)
+	_menu_caja.ancho_max = _raiz.size.x - 2 * MARGEN - 20
 	for i in items.size():
 		var it: Dictionary = items[i]
-		var b := Button.new()
-		b.text = it.label
-		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		b.custom_minimum_size = Vector2(ancho, RENGLON)
-		b.add_theme_font_size_override("font_size", 16)
 		var id: String = it.id
+		var nota: String = it.get("nota", "")
+		var b: Button = FichaHex.new()
+		b.icono = it.get("icono", IconoMenu.DE.get(id, ""))
+		b.rotulo = it.get("corto", it.label)
+		b.apagada = id == "cancel"
+		b.paso = paso
+		b.con_nota = con_nota
+		b.fuente = _fuente
+		b.fuente_fuerte = _fuente_fuerte
+		b.claro = claro
+		if nota == "Sí" or nota == "No":
+			b.estado = "si" if nota == "Sí" else "no"
+		elif nota != "":
+			b.nota = nota
+			if it.has("color"):
+				b.nota_color = it.color
+		elif it.get("dato", "") != "":
+			b.nota = it.dato
 		b.pressed.connect(func(): elegir_menu(id))
 		# el resaltado sigue al ratón, pero solo cuando se mueve: no le gana al teclado
 		b.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseMotion and _menu_i != i:
 				_menu_i = i
 				_marcar_menu())
-		var nota: String = it.get("nota", "")
-		if nota != "":
-			var l := _texto(nota, 13, it.get("color", TENUE))
-			l.set_anchors_preset(Control.PRESET_FULL_RECT)
-			l.offset_right = -12
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(l)
 		_menu_caja.add_child(b)
 		_menu_items.append({"id": id, "boton": b, "texto": it.label, "nota": nota})
 	_menu_i = clampi(elegido, 0, maxi(0, _menu_items.size() - 1))
 	_marcar_menu()
 	if not _menu.visible:
 		_aparecer(_menu)
+
+
+# Sin panel detrás, la letra lleva contorno.
+func _con_contorno(l: Label) -> Label:
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Tema.contorno())
+	return l
+
+
+# Los menús y el marcador, en modo claro o en oscuro. Un menú abierto toma el modo la
+# próxima vez que se arma (el del mapa se rearma al elegir la entrada que lo cambia).
+func set_claro(v: bool) -> void:
+	claro = v
+	_menu_caja.claro = claro
+	_marcador.claro = claro
+	for it in _menu_items:
+		it.boton.claro = claro
 
 
 func hide_menu() -> void:
@@ -1016,25 +1127,10 @@ func menu_index() -> int:
 	return _menu_i
 
 
-# El renglón elegido lleva un fondo claro y una raya dorada a la izquierda.
+# La ficha elegida se ve clara, más grande y con su aro.
 func _marcar_menu() -> void:
 	for i in _menu_items.size():
-		var b: Button = _menu_items[i].boton
-		var caja := StyleBoxFlat.new()
-		caja.bg_color = Color(1, 1, 1, 0.11) if i == _menu_i else Color.TRANSPARENT
-		caja.border_color = ORO if i == _menu_i else Color.TRANSPARENT
-		caja.border_width_left = 3
-		caja.set_corner_radius_all(2)
-		caja.content_margin_left = 11
-		caja.content_margin_right = 12
-		var apretada: StyleBoxFlat = caja.duplicate()
-		apretada.bg_color = Color(1, 1, 1, 0.2)
-		for estado in ["normal", "hover", "focus"]:
-			b.add_theme_stylebox_override(estado, caja)
-		b.add_theme_stylebox_override("pressed", apretada)
-		var tinta := Color.WHITE if i == _menu_i else Color(TINTA, 0.86)
-		for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-			b.add_theme_color_override(c, tinta)
+		_menu_items[i].boton.elegida = i == _menu_i
 
 
 # con el menú abierto, las flechas eligen la opción
@@ -1059,9 +1155,9 @@ func elegir_menu(id = null) -> void:
 		_al_elegir.call(cual)
 
 
-# Coloca el menú al lado de una casilla (cx, cy: arriba de la cabeza de quien la ocupa;
-# tile: cuánto mide la casilla en pantalla). Prueba a la derecha, a la izquierda, debajo
-# y encima, y se queda con el primer lugar donde entra sin tapar la mini ficha.
+# Coloca el menú junto a una casilla (cx, cy: arriba de la cabeza de quien la ocupa; tile:
+# cuánto mide la casilla en pantalla). El riel va debajo de la pieza, centrado; si ahí no
+# entra, encima, y si no a un costado: el primer lugar donde entra sin tapar la mini ficha.
 func place_menu(cx: float, cy: float, tile: float) -> void:
 	if not _menu.visible:
 		return
@@ -1069,15 +1165,19 @@ func place_menu(cx: float, cy: float, tile: float) -> void:
 	var m := _menu.get_combined_minimum_size()
 	var tope := Vector2(maxf(MARGEN, tam.x - m.x - MARGEN), maxf(MARGEN, tam.y - m.y - MARGEN))
 	var ficha := _ficha_lugar.grow(6)
-	var al_lado := cy - m.y / 2 + tile / 2
+	var debajo := cy + tile * 1.66 + 4                  # pasado el pie de la pieza
+	var encima := cy - m.y - tile * 0.12
+	var al_lado := cy - m.y / 2 + tile * 0.8
 	if _ficha.visible:
-		# la mini ficha está encima (o debajo) de la pieza: al costado, el menú arranca donde ella termina
-		al_lado = maxf(al_lado, ficha.end.y) if ficha.get_center().y < cy + tile else minf(al_lado, ficha.position.y - m.y)
-	al_lado = clampf(al_lado, MARGEN, tope.y)
-	var al_medio := clampf(cx - m.x / 2, MARGEN, tope.x)
+		# la mini ficha está encima (o debajo) de la pieza: el riel va del otro lado, o pasada la ficha
+		if ficha.get_center().y < cy + tile:
+			encima = minf(encima, ficha.position.y - m.y)
+		else:
+			debajo = maxf(debajo, ficha.end.y)
+	var al_medio := clampf(roundf(cx - m.x / 2), MARGEN, tope.x)
 	var lugares := [
-		Vector2(cx + tile * 0.7, al_lado), Vector2(cx - tile * 0.7 - m.x, al_lado),
-		Vector2(al_medio, cy + tile * 2.1), Vector2(al_medio, cy - m.y - tile * 0.2)]
+		Vector2(al_medio, debajo), Vector2(al_medio, encima),
+		Vector2(cx + tile * 0.7, al_lado), Vector2(cx - tile * 0.7 - m.x, al_lado)]
 	var p := Vector2(-1, -1)
 	for l in lugares:
 		var entra: bool = l.x >= MARGEN and l.x <= tope.x and l.y >= MARGEN and l.y <= tope.y
@@ -1085,10 +1185,10 @@ func place_menu(cx: float, cy: float, tile: float) -> void:
 			p = l
 			break
 	if p.x < 0:
-		# no entra en ningún lado: al costado, hasta donde se pueda, y corrido de la ficha
-		p = Vector2(clampf(lugares[0].x, MARGEN, tope.x), al_lado)
+		# no entra en ningún lado: debajo, hasta donde se pueda, y corrido de la ficha
+		p = Vector2(al_medio, clampf(debajo, MARGEN, tope.y))
 		if _ficha.visible and ficha.intersects(Rect2(p, m)):
-			p.y = clampf(ficha.end.y, MARGEN, tope.y)
+			p.y = clampf(ficha.end.y if ficha.end.y <= tope.y else ficha.position.y - m.y, MARGEN, tope.y)
 	_menu_margen.add_theme_constant_override("margin_left", roundi(p.x))
 	_menu_margen.add_theme_constant_override("margin_top", roundi(p.y))
 
@@ -1163,8 +1263,17 @@ func toast_open() -> bool:
 
 
 # El aviso mide lo que su texto, hasta un tope; pasado el tope, se parte en renglones.
+# Si centrado pisa al marcador, se centra en lo que queda libre a su izquierda.
 func _acomodar_aviso() -> void:
-	var tope := minf(560, _raiz.size.x - 2 * MARGEN - 20)
+	var libre := _raiz.size.x - 2 * MARGEN - 20
+	var tope := minf(560, libre)
+	var corre := 0.0
+	if _marcador != null and _marcador.visible:
+		var ocupa: float = _marcador.get_combined_minimum_size().x + 12
+		if minf(_ancho_de(_aviso_txt.text, 14) + 22, tope + 20) > _raiz.size.x - 2 * (MARGEN + ocupa):
+			corre = ocupa
+			tope = minf(560, maxf(160, libre - ocupa))
+	_aviso_margen.add_theme_constant_override("margin_right", MARGEN + roundi(corre))
 	var natural := _ancho_de(_aviso_txt.text, 14) + 2
 	_aviso_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > tope else TextServer.AUTOWRAP_OFF
 	_aviso_txt.custom_minimum_size.x = minf(natural, tope)
@@ -1290,6 +1399,7 @@ func responder(si: bool) -> void:
 func show_title(show: bool, can_continue: bool = false) -> void:
 	_titulo.visible = show
 	_btn_continuar.visible = can_continue
+	_ver_marcador()
 
 
 func title_open() -> bool:
@@ -1303,18 +1413,21 @@ func continue_offered() -> bool:
 func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel":
-		_ayuda_txt.text = "\n".join([
+		var renglones := [
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
 			"",
-			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, ya nadie puede sellar: hay que retirarse.",
-			"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. A quien no esté sobre uno lo arrastra dos casillas hacia la abertura más cercana, y a quien esté junto a una abertura lo saca de la nave. Al enjambre no lo mueve.",
+			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de pasadas. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
 			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
 			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
 			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza se abre su ficha; al tocar una casilla vacía, el menú del mapa.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
-		])
+		]
+		if state != null and state.flags.get("sawGust", false):     # de la racha no se habla hasta que la avisan
+			renglones.insert(3,
+				"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. A quien no esté sobre uno lo arrastra cuatro casillas hacia la abertura más cercana, y si con eso queda a dos casillas o menos de ella, lo saca de la nave en esa misma racha. Al enjambre no lo mueve.")
+		_ayuda_txt.text = "\n".join(renglones)
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
 		_aparecer(_ayuda)
@@ -1387,13 +1500,14 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_lena.text = "%s Limpiar la sala (queda enjambre: %d)" % ["✔" if bichos == 0 else "·", bichos]
 		_meta_lena.add_theme_color_override("font_color", VERDE if bichos == 0 else TINTA)
 		if s.flags.get("mustFlee", false):
-			_meta_vecinos.text = "✘ Sin ingeniera: hay que retirarse"
+			_meta_vecinos.text = "✘ Sin ingenieros: hay que retirarse"
 			_meta_vecinos.add_theme_color_override("font_color", ROJO)
 		else:
 			_meta_vecinos.text = "· O retirarse por el pasillo (la sala se pierde)"
 			_meta_vecinos.add_theme_color_override("font_color", TENUE)
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		var racha: int = Game.gust_in(s)
+		_meta_suelo.visible = s.flags.get("sawGust", false)      # de la racha no se habla hasta que la avisan
 		_meta_suelo.text = "La racha sopla al final de este turno." if racha == 0 else ("La racha ya no sopla." if racha < 0 else "La racha sopla en %s." % _plural(racha, "turno", "turnos"))
 		_meta_suelo.add_theme_color_override("font_color", ROJO if racha == 0 else TENUE)
 		return
@@ -1416,6 +1530,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 	var left: int = Game.turns_left(s)
 	var filas: int = s.h - s.fallen
 	var suelo: String = "Queda 1 fila de suelo" if filas == 1 else "Quedan %d filas de suelo" % filas
+	_meta_suelo.visible = true
 	_meta_suelo.text = "%s: aguanta %s más." % [suelo, _plural(left, "turno", "turnos")]
 	_meta_suelo.add_theme_color_override("font_color", ROJO if left <= 4 else TENUE)
 
@@ -1480,6 +1595,7 @@ func show_end(s: Dictionary) -> void:
 		_fin_eleccion.text = "Lena cruzó sola. Nadie abajo supo que alguien miraba desde la pasarela."
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
+	_ver_marcador()
 
 
 # El final de la sala de popa: asegurada, perdida (retirada) o sin sobrevivientes.
@@ -1526,6 +1642,7 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
+	_ver_marcador()
 
 
 # Un dato con su rótulo arriba, para la grilla del final.
@@ -1542,3 +1659,4 @@ func end_open() -> bool:
 
 func hide_end() -> void:
 	_fin.visible = false
+	_ver_marcador()

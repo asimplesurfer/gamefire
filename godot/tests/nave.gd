@@ -44,6 +44,11 @@ func hasta(modo: String, tope: int = 9000) -> void:
 	print("no llegó al modo ", modo, " (quedó en ", main.mode, ")")
 
 
+# Todo lo que dice el marcador de arriba a la derecha.
+func marcador() -> String:
+	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + f.get("valor", "")).strip_edges()))
+
+
 func ids_del_menu() -> Array:
 	return main.hud._menu_items.map(func(it): return it.id)
 
@@ -87,6 +92,9 @@ func _correr() -> void:
 	ok(hud._cartel_txt.text == "Turno 1" and hud._cartel_sub.text.contains("Aberturas sin sellar: 4"), "el cartel del turno cuenta las aberturas")
 	ok(hud.toast_open() and not hud._aviso_txt.text.contains("Tocá"), "el aviso del primer turno está en neutro")
 	ok(not tab.aviso_racha, "todavía no hay aviso de racha")
+	ok(hud._marcador.visible and marcador().contains("Sellar las aberturas 0/4") and marcador().contains("Limpiar la sala") and marcador().contains("o retirarse por el pasillo"), "arriba a la derecha está el objetivo: sellar, limpiar o retirarse (%s)" % marcador())
+	ok(not marcador().contains("acha") and not hud._cartel_sub.text.contains("acha"), "de la racha todavía no se dice nada")
+	ok(Rect2(Vector2.ZERO, hud._raiz.size).encloses(hud._marcador.get_global_rect()) and hud._marcador.get_global_rect().end.x > hud._raiz.size.x - 40, "y entra en la pantalla, contra el borde derecho")
 	ok(Game.unit_by_id(s, "quiroga").look == "quiroga" and tab._piezas.has("quiroga") and tab._piezas.has("cortador"), "la tripulación y el enjambre tienen sus piezas")
 
 	# --- el icono del arma ---
@@ -152,8 +160,9 @@ func _correr() -> void:
 	ok(s.flags.get("sawGust", false), "y queda anotado que ya se vio")
 	ok(tab.aviso_racha, "los anclajes quedan encendidos")
 	ok(tab._nave_puesta, "la capa de luces está puesta")
-	ok(hud.toast_open() and hud._aviso_txt.text.contains("anclaje"), "un aviso explica los anclajes")
-	ok(hud._cartel_sub.text.contains("La racha sopla al final de este turno"), "el cartel del turno la anuncia")
+	ok(not hud.toast_open(), "ya no hay aviso arriba: la racha se ve en el marcador")
+	ok(not hud._cartel_sub.text.contains("acha"), "el cartel de ese turno, que sale antes del aviso, no la nombra")
+	ok(marcador().contains("Racha al final de este turno"), "después del aviso, el marcador cuenta cuánto falta para la racha (%s)" % marcador())
 	var dichos: Array = main.chapter.script.racha.map(func(l): return l.text)
 	ok(not " ".join(dichos).contains(" acá") and not " ".join(dichos).contains("ustedes"), "el diálogo no usa giros rioplatenses")
 
@@ -161,10 +170,11 @@ func _correr() -> void:
 	for u in s.units:
 		if u.team == "enemy":
 			u.alive = false
-	var nico: Dictionary = llevar("nico", 4, 9)
-	main.click_tile(4, 9)
+	maidana = llevar("maidana", 8, 3)      # a cuatro casillas de la abertura del fondo: el arrastre lo mete en la zona de succión
+	var nico: Dictionary = llevar("nico", 7, 8)
+	main.click_tile(7, 8)
 	await cuadros(20)
-	main.click_tile(4, 9)
+	main.click_tile(7, 8)
 	await hasta("menu")
 	var cab := ""
 	for c in hud._menu_cab.get_children():
@@ -185,7 +195,9 @@ func _correr() -> void:
 		await process_frame
 	ok(soplo, "la racha tiene su animación")
 	ok(s.turn == 4 and not tab.aviso_racha, "turno 4: el aviso se apaga")
-	ok(nico.alive and (nico.x != 4 or nico.y != 9), "a Nico, sin anclaje, lo arrastró (quedó en %d,%d)" % [nico.x, nico.y])
+	ok(nico.alive and absi(nico.x - 7) + absi(nico.y - 8) == 4, "a Nico, sin anclaje, lo arrastró cuatro casillas (quedó en %d,%d)" % [nico.x, nico.y])
+	ok(not maidana.alive, "a Maidana el arrastre lo dejó al alcance de la abertura: lo sacó en esa misma racha")
+	ok(hud._cartel_sub.text.contains("Racha en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s)" % hud._cartel_sub.text)
 	ok(Game.unit_by_id(s, "quiroga").x == 7 and Game.unit_by_id(s, "quiroga").y == 12, "al capitán, anclado, no")
 
 	# --- la retirada ---
@@ -238,6 +250,54 @@ func _correr() -> void:
 	ok(s.result == "retreat" and hud.end_open(), "la retirada termina la partida")
 	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_eleccion.text.contains("prestigio"), "la pantalla final dice que la sala se perdió y lo que cuesta")
 	ok(hud._fin_antetitulo.text.contains("CIMBEL"), "y de qué campaña es")
+	main.clear_save()
+
+	# --- sin Greta: el relevo, y un aviso de racha en el que nadie le habla a quien no está ---
+	hud.hide_end()
+	main.new_game(7)
+	await hasta("idle")
+	s = main.s
+	var caida := []
+	Game._kill(s, Game.unit_by_id(s, "greta"), caida, "combat")
+	main.set_mode("busy")
+	await main.play(caida)
+	main.set_mode("idle")
+	nico = Game.unit_by_id(s, "nico")
+	ok(nico.cls == "relevo" and Arma.de(Game.weapon_of(nico)) == "soplete", "si cae Greta, Nico pasa a ingeniero de relevo, con el soplete")
+	ok(hud._cartel_txt.text == "Nico toma el soplete" and not s.flags.get("mustFlee", false), "el cartel lo cuenta, y no hay que retirarse")
+	ok(marcador().contains("Sellar las aberturas 0/4") and not marcador().contains("Sin ingenieros"), "el objetivo sigue siendo sellar")
+	var voces := {}
+	var lineas := []
+	for turno in [2, 3]:
+		for u in s.units:
+			if u.team == "enemy":
+				u.alive = false
+		main.end_turn()
+		for i in 9000:
+			if hud.talking():
+				voces[hud._dlg_nombre.text] = true
+				if not lineas.has(hud._dlg_txt.text):
+					lineas.append(hud._dlg_txt.text)
+				if i % 4 == 0:
+					hud.avanzar()
+			if main.mode == "idle" and s.turn == turno and not hud.talking():
+				break
+			await process_frame
+	ok(s.turn == 3 and voces.size() == 2 and voces.has("Quiroga") and not voces.has("Greta"), "sin Greta, el aviso lo dan el capitán y otro tripulante (%s)" % [voces.keys()])
+	ok(lineas == main.chapter.script.rachaSinGreta.map(func(l): return l.text), "con sus propias líneas")
+	var versiones := ["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSolo"]
+	var quiroga: Dictionary = Game.unit_by_id(s, "quiroga")
+	quiroga.alive = false
+	ok(main._version(versiones) == "rachaSolo", "sin Greta ni el capitán, lo dice quien quede")
+	Game.unit_by_id(s, "greta").alive = true
+	ok(main._version(versiones) == "rachaSinCapitan", "sin el capitán, Greta avisa y otro da la orden")
+	quiroga.alive = true
+	ok(main._version(versiones) == "racha", "con los dos, la conversación de siempre")
+	var todas := []
+	for v in versiones:
+		for l in main.chapter.script[v]:
+			todas.append(l.text)
+	ok(not " ".join(todas).contains(" acá") and not " ".join(todas).contains("ustedes"), "ninguna versión usa giros rioplatenses")
 	main.clear_save()
 
 	# --- volver a Lastre ---

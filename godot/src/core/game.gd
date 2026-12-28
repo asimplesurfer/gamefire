@@ -147,7 +147,9 @@ static func _crear_brecha(s: Dictionary, chapter: Dictionary) -> void:
 		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true})
 	s["breaches"] = lista
 	s["spawn"] = Data.ints(chapter.get("spawn", {"cls": "cortador", "every": 2, "max": 9}).duplicate(true))
-	s["gust"] = Data.ints(chapter.get("gust", {"every": 3, "drag": 2}).duplicate(true))
+	s["gust"] = Data.ints(chapter.get("gust", {"every": 3, "drag": 4, "reach": 2}).duplicate(true))
+	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	if chapter.has("widen"): s["widen"] = Data.ints(chapter.widen.duplicate(true))
 	s["born"] = 0                             # cuántos entraron ya por las aberturas
 	for u in s.units:                         # la tripulación entra mirando a popa
 		if u.team != "enemy": u.dir = [0, -1]
@@ -815,6 +817,7 @@ static func end_phase(s: Dictionary) -> Array:
 		if s.result != null: return ev
 		s.turn += 1
 		ev.append({"t": "turn", "n": s.turn})
+		_widen(s, ev)
 		start_phase(s, "player")
 		ev.append({"t": "phase", "team": "player"})
 		return ev
@@ -853,11 +856,15 @@ static func end_phase(s: Dictionary) -> Array:
 # Un capítulo con kind "brecha" (la sala de popa). El casco tiene aberturas (s.breaches):
 # mientras una siga abierta entra enjambre por ella, y solo quien tenga seals en su clase
 # (la ingeniera) la sella, desde la casilla de al lado. Cada s.gust.every turnos, al final
-# del turno, sopla la racha: arrastra hacia la abertura abierta más cercana a quien no
-# esté parado sobre rejilla (al enjambre no lo mueve), y a quien esté en la zona de
-# succión (el panel liso pegado a la abertura) lo saca de la nave. Se gana con todas selladas y la sala limpia. Cualquiera
+# del turno, sopla la racha: arrastra s.gust.drag casillas hacia la abertura abierta más
+# cercana a quien no esté parado sobre rejilla (al enjambre no lo mueve), y a quien esté
+# en la zona de succión (el panel liso a s.gust.reach casillas de la abertura), o el
+# arrastre lo meta en ella, lo saca de la nave en esa misma racha. Se gana con todas selladas y la sala limpia. Cualquiera
 # puede retirarse por las flechas: si no queda nadie adentro, la sala se da por perdida
-# (result "retreat"). Sin nadie que selle hay que retirarse (flags.mustFlee).
+# (result "retreat"). Si cae quien sella, su relevo (s.relief) cambia de clase y toma el
+# soplete, a mitad de ritmo; sin nadie que selle hay que retirarse (flags.mustFlee). Y si
+# la abertura del fondo sigue abierta al llegar el turno s.widen.turn, el casco cede: se
+# ensancha a tres casillas, tira más fuerte y más lejos, y entra más enjambre (ver _widen).
 
 static func breach_at(s: Dictionary, x: int, y: int) -> Variant:
 	if not s.has("breaches"): return null
@@ -881,11 +888,64 @@ static func gust_in(s: Dictionary) -> int:
 	return (e - (s.turn % e)) % e
 
 
+# Cuántos turnos faltan para que el casco ceda y la abertura del fondo se ensanche (ver
+# s.widen), o -1 si no va a pasar: ya cedió, o esa abertura ya está sellada.
+static func widen_in(s: Dictionary) -> int:
+	if not s.has("widen") or s.flags.get("widened", false): return -1
+	if not s.breaches[int(s.widen.breach)].open: return -1
+	return maxi(0, int(s.widen.turn) - int(s.turn))
+
+
+# El casco cede: las casillas de s.widen.add pasan a ser aberturas (con el doble de pasadas
+# si quien sella es el relevo) y con la del fondo forman un solo boquete, que tira más fuerte
+# y desde más lejos. Por cada casilla nueva entra un s.widen.arrive, y sube el tope de
+# bichos en la sala.
+static func _widen(s: Dictionary, ev: Array) -> void:
+	if widen_in(s) != 0: return
+	s.flags["widened"] = true
+	var w: Dictionary = s.widen
+	var boquete := [s.breaches[int(w.breach)]]
+	var nuevas := []
+	for a in w.add:
+		if tile_at(s, int(a.x), int(a.y)) == "B": continue
+		s.tiles[int(a.y)][int(a.x)] = "B"
+		var need := int(a.get("need", 1)) * (2 if s.flags.get("relief", false) else 1)
+		var b := {"id": s.breaches.size(), "x": int(a.x), "y": int(a.y), "need": need, "done": 0, "open": true}
+		s.breaches.append(b)
+		boquete.append(b)
+		nuevas.append([int(a.x), int(a.y)])
+	for b in boquete:
+		if w.has("drag"): b["drag"] = int(w.drag)
+		if w.has("reach"): b["reach"] = int(w.reach)
+	s.spawn.max = int(w.get("max", s.spawn.max))
+	ev.append({"t": "widen", "tiles": nuevas, "breach": int(w.breach)})
+	if not w.has("arrive"): return
+	for b in boquete.slice(1):                              # uno por cada casilla nueva
+		var p = _free_near(s, b)
+		if p == null: continue
+		s.born += 1
+		var u := _make_unit({"cls": w.arrive, "team": "enemy", "x": p[0], "y": p[1], "ai": "hunt"}, 0)
+		u.id = "%s_n%d" % [w.arrive, s.born]
+		u.dir = [_sign(p[0] - b.x), _sign(p[1] - b.y) if p[0] == b.x else 0]
+		s.units.append(u)
+		ev.append({"t": "spawn", "id": u.id, "x": p[0], "y": p[1], "breach": b.id})
+
+
 static func has_grip(s: Dictionary, x: int, y: int) -> bool:
 	return Data.GRIP.has(tile_at(s, x, y))
 
 
 # La abertura abierta más cercana a (x, y), o null.
+# Desde cuántas casillas saca de la nave la abertura b, y cuántas arrastra la racha hacia
+# ella: lo de s.gust, salvo que la abertura traiga lo suyo (el boquete ensanchado tira más).
+static func reach_of(s: Dictionary, b: Dictionary) -> int:
+	return int(b.get("reach", s.gust.get("reach", 2)))
+
+
+static func drag_of(s: Dictionary, b: Dictionary) -> int:
+	return int(b.get("drag", s.gust.drag))
+
+
 static func nearest_breach(s: Dictionary, x: int, y: int) -> Variant:
 	var best = null
 	var bd := 0
@@ -928,7 +988,7 @@ static func suction_at(s: Dictionary, x: int, y: int) -> Variant:
 	if not s.has("gust") or has_grip(s, x, y) or not walkable(s, x, y): return null
 	var b = nearest_breach(s, x, y)
 	if b == null: return null
-	for i in range(int(s.gust.drag)):
+	for i in range(reach_of(s, b)):
 		if absi(b.x - x) + absi(b.y - y) == 1: return b
 		var p = _pull_step(s, b, x, y)
 		if p == null: return null
@@ -941,9 +1001,9 @@ static func suction_at(s: Dictionary, x: int, y: int) -> Variant:
 static func suction_tiles(s: Dictionary) -> Array:
 	var out := []
 	if not s.has("gust"): return out
-	var r := int(s.gust.drag)
 	for b in s.breaches:
 		if not b.open: continue
+		var r := reach_of(s, b)
 		for y in range(b.y - r, b.y + r + 1):
 			for x in range(b.x - r, b.x + r + 1):
 				if suction_at(s, x, y) != null: out.append([x, y])
@@ -952,9 +1012,12 @@ static func suction_tiles(s: Dictionary) -> Array:
 
 # A dónde iría a parar u si la racha soplara ahora y estuviera en (x, y) (sin x e y, donde
 # está): { x, y, out, breach }, o null si no la mueve (está sobre rejilla, es del enjambre
-# o no queda ninguna abertura abierta). out: estaba en la zona de succión y sale despedida
-# de la nave. Fuera de la zona, la arrastra hasta s.gust.drag casillas y ahí queda.
-static func gust_pull(s: Dictionary, u: Dictionary, x0 = null, y0 = null) -> Variant:
+# o no queda ninguna abertura abierta). La arrastra hasta s.gust.drag casillas hacia la
+# abertura más cercana, mientras haya por dónde (otra unidad en el camino la frena). out:
+# estaba en la zona de succión, o el arrastre la mete en ella, y sale despedida de la nave
+# en esa misma racha. Con libre, como si nadie estorbara en el camino: lo que pasaría si
+# quienes hoy la frenan se corren antes de que sople.
+static func gust_pull(s: Dictionary, u: Dictionary, x0 = null, y0 = null, libre: bool = false) -> Variant:
 	if x0 == null: x0 = u.x
 	if y0 == null: y0 = u.y
 	if not s.has("gust") or u.team == "enemy" or has_grip(s, x0, y0): return null
@@ -964,12 +1027,14 @@ static func gust_pull(s: Dictionary, u: Dictionary, x0 = null, y0 = null) -> Var
 	if b == null: return null
 	var x: int = x0
 	var y: int = y0
-	for i in range(int(s.gust.drag)):
+	for i in range(drag_of(s, b)):
 		if absi(b.x - x) + absi(b.y - y) == 1: break
-		var p = _pull_step(s, b, x, y, u)
+		var p = _pull_step(s, b, x, y, null if libre else u)
 		if p == null: break
 		x = p[0]
 		y = p[1]
+		var z = suction_at(s, x, y)
+		if z != null: return {"x": z.x, "y": z.y, "out": true, "breach": z.id}
 	if x == x0 and y == y0: return null
 	return {"x": x, "y": y, "out": false, "breach": b.id}
 
@@ -1072,6 +1137,22 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 		else:
 			adentro += 1
 			if puede: sella = true
+	# Sin nadie que selle, el relevo (s.relief: quién, y a qué clase pasa) deja su arma y toma
+	# el soplete. Le lleva el doble: lo que falta de cada abertura cuenta dos veces. Es una
+	# sola vez: si cae también el relevo, no hay otro.
+	if not ingeniera and s.has("relief") and not s.flags.get("relief", false):
+		var r = unit_by_id(s, s.relief.id)
+		if r != null and r.alive and r.team != "enemy":
+			s.flags["relief"] = true
+			r.cls = s.relief.cls
+			r.weapon = Data.CLASSES[r.cls].weapon
+			for b in s.breaches:
+				if b.open:
+					b.need = int(b.need) * 2
+					b.done = int(b.done) * 2
+			ev.append({"t": "relief", "id": r.id, "cls": r.cls})
+			ingeniera = true
+			if not r.escaped: sella = true
 	var abiertas := open_breaches(s).size()
 	var result = null
 	var reason = null

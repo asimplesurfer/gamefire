@@ -26,7 +26,16 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   zoom que tenía; si mientras tanto el jugador lo cambió, queda el suyo.
 - **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
   vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
-  Velocidad, Sonido, Cómo se juega y Reiniciar. Si había una ficha abierta, ese toque solo la cierra.
+  Velocidad, Sonido, el modo de los menús (claro u oscuro), Cómo se juega y Reiniciar. Si
+  había una ficha abierta, ese toque solo la cierra.
+- **Los menús** no son una lista en un panel: cada entrada es una ficha hexagonal con su
+  símbolo y su nombre debajo, unidas por un riel, sueltas sobre el tablero. La elegida se
+  ve más grande y con un aro. Van debajo de la pieza (o donde entren sin tapar su ficha).
+  Hay dos modos, que se cambian en el menú del mapa: fichas oscuras (la elegida, crema) o
+  fichas blancas (la elegida, azul). La letra y el velo suave de atrás son los mismos.
+- **El objetivo del mapa** está siempre arriba a la derecha: qué hay que lograr y cómo
+  viene (en la nave: aberturas selladas, enjambre que queda, la retirada y, desde que la
+  avisan, cuánto falta para la racha; en Lastre: quién tiene que salir y cuánto aguanta el suelo).
 - **El turno termina solo** cuando ya movieron todas tus piezas. Al empezar el siguiente, un
   cartel dice el número de turno, las filas de suelo que quedan y los vecinos a salvo. Lo
   que pasa en el medio (alguien escapa o cae, se suelta una fila) sale como un aviso corto
@@ -82,7 +91,10 @@ un mapa editado).
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
-| `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
+| `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
+| `src/ui/ficha_hex.gd`, `riel.gd`, `icono_menu.gd` | El menú: una ficha hexagonal por entrada, con su símbolo y su nombre debajo, unidas por un riel y sin panel |
+| `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
+| `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
 | `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
 | `data/` | Los datos del juego en JSON. **No se editan a mano**: salen de `src/data/` de la web |
 | `art/` | Las imágenes del tablero y los retratos. Tampoco se editan a mano: se hornean |
@@ -203,7 +215,7 @@ limpia. Termina con `fallas 0` si todo anduvo.
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 134 cosas: la pantalla
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 138 cosas: la pantalla
 limpia, que pasar el cursor no abra nada, la mini ficha encima de una pieza propia, un
 guardia o un vecino (qué dice, dónde queda, que sigue a su unidad, que se despliega al
 tocarla y con la tecla I, que se esconde con la pieza en la mano), la cámara que se acerca
@@ -236,8 +248,8 @@ godot --headless --path godot --script res://tests/popa.gd -- 30
 ```
 
 Comprueba las reglas de la sala de popa (aberturas, sellar, la racha y los anclajes, la
-zona de succión, la lanza que atraviesa, las alturas, la retirada y qué pasa si cae la
-ingeniera) y juega 30 partidas con un bot para medir la dificultad. El bot avanza en grupo
+zona de succión, la lanza que atraviesa, las alturas, la retirada, el relevo de la
+ingeniera y el casco que cede) y juega 30 partidas con un bot para medir la dificultad. El bot avanza en grupo
 y rota la punta (adelante va el más entero); el que queda herido se aleja del enjambre, se
 arrima a sus compañeros y busca a la médica, que sale a su encuentro. No planea más de un
 turno.
@@ -246,9 +258,11 @@ turno.
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
 ```
 
-Juega la sala por la interfaz y comprueba 42 cosas: elegir la campaña en el título, el
+Juega la sala por la interfaz y comprueba 57 cosas: elegir la campaña en el título, el
+marcador del objetivo, el
 icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
-primera racha (hablan Greta y el capitán, se encienden los anclajes), el menú que dice qué
+primera racha (hablan Greta y el capitán, o quien quede si alguno cayó; se encienden los
+anclajes; hasta entonces la interfaz no nombra la racha), el relevo de Nico, el menú que dice qué
 le haría la racha a cada pieza, la racha que arrastra, la retirada con sus preguntas y la
 pantalla final.
 

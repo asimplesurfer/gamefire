@@ -57,6 +57,12 @@ static func _arco(desde: float, hasta: float, cx: float, cy: float, rx: float, r
 	return out
 
 
+# Un punto sobre la diagonal que va de abajo a la izquierda a arriba a la derecha: t a lo
+# largo (0 en el centro), k a los costados.
+static func _eje(t: float, k: float) -> Array:
+	return [DIAG * (t + k), DIAG * (k - t)]
+
+
 # Dibuja el icono en ci, centrado en c, dentro de un cuadro de lado 2r.
 static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: Color) -> void:
 	var w := maxf(1.4, r * 0.24)
@@ -75,13 +81,20 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			_linea(ci, c, r, [[-0.42, -0.12], [0.12, 0.42]], color, w)
 			_linea(ci, c, r, [[-0.2, 0.2], [-0.7, 0.7]], color, w)
 		"lanza", "lanzaLaser", "lanzaDoble":
-			_linea(ci, c, r, [[-0.88, 0.88], [0.44, -0.44]], color, w)
-			_forma(ci, c, r, [[0.96, -0.96], [0.62, -0.24], [0.24, -0.62]], color)
-			if icono == "lanzaDoble":                       # atraviesa: una segunda punta, más atrás
-				_forma(ci, c, r, [[0.34, -0.34], [0.0, 0.38], [-0.38, 0.0]], color)
-			elif icono == "lanzaLaser":                     # el filo encendido
-				_linea(ci, c, r, [[0.18, -0.92], [0.34, -0.76]], color, fino)
-				_linea(ci, c, r, [[0.92, -0.18], [0.76, -0.34]], color, fino)
+			# Un asta larga y, en la punta, una hoja angosta: lo que la distingue de un hacha.
+			# La de luz lleva el emisor (un nudo redondo) y la hoja suelta; la que atraviesa,
+			# dos hojas en fila.
+			var asta := 0.5 if icono != "lanzaLaser" else 0.2
+			_linea(ci, c, r, [_eje(-1.22, 0), _eje(asta, 0)], color, w * 0.85)
+			if icono == "lanzaLaser":
+				var nudo: Array = _eje(0.3, 0)
+				ci.draw_circle(c + Vector2(nudo[0], nudo[1]) * r, maxf(w * 0.85, r * 0.19), color)
+				_forma(ci, c, r, [_eje(1.36, 0), _eje(0.9, 0.18), _eje(0.56, 0), _eje(0.9, -0.18)], color)
+			elif icono == "lanzaDoble":
+				_forma(ci, c, r, [_eje(1.34, 0), _eje(0.86, 0.19), _eje(0.52, 0), _eje(0.86, -0.19)], color)
+				_forma(ci, c, r, [_eje(0.5, 0), _eje(0.06, 0.19), _eje(-0.28, 0), _eje(0.06, -0.19)], color)
+			else:
+				_forma(ci, c, r, [_eje(1.34, 0), _eje(0.8, 0.2), _eje(0.4, 0), _eje(0.8, -0.2)], color)
 		"hacha":
 			_linea(ci, c, r, [[-0.62, 0.88], [0.3, -0.78]], color, w)
 			_forma(ci, c, r, [[0.14, -0.84], [0.74, -0.74], [0.94, -0.16], [0.62, 0.2], [0.34, -0.14], [-0.06, -0.36]], color)

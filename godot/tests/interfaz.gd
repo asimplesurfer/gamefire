@@ -15,7 +15,7 @@ extends SceneTree
 
 const Game = preload("res://src/core/game.gd")
 
-const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "help", "restart"]
+const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "theme", "help", "restart"]
 
 var main: Node
 var fallas := 0
@@ -402,7 +402,7 @@ func _correr() -> void:
 	await clic(en_pantalla(libre[0], libre[1]))
 	await cuadros(3)
 	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
-	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus ocho entradas")
+	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus nueve entradas")
 	var cabecera := " ".join(hud._menu_cab.get_children().map(func(l): return l.text))
 	ok(cabecera.contains("Turno 1") and cabecera.contains("Suelo: quedan 32 filas") and cabecera.contains("Vecinos 0/6"), "y una cabecera con el turno, el suelo y los vecinos")
 	ok(entrada("end").nota == "faltan 4" and entrada("danger").nota == "No" and entrada("speed").texto == "Velocidad ×1", "las entradas muestran cuántas piezas faltan, la zona de peligro y la velocidad")
@@ -452,6 +452,12 @@ func _correr() -> void:
 	await tecla(KEY_UP)
 	await elegir("sound")
 	ok(son.activo and entrada("sound").nota == "Sí", "y lo vuelve a prender")
+	ok(not hud.claro and entrada("theme").texto == "Menús oscuros", "los menús arrancan en modo oscuro")
+	await elegir("theme")
+	ok(hud.claro and hud._marcador.claro and main.mode == "map" and entrada("theme").texto == "Menús claros" and entrada("theme").boton.claro, "la entrada del modo los pasa a claro y deja el menú abierto")
+	await elegir("theme")
+	ok(not hud.claro and not hud._marcador.claro and entrada("theme").texto == "Menús oscuros", "y de vuelta a oscuro")
+	ok(hud._marcador.visible and hud._marcador.filas.size() == 4 and hud._marcador.filas[0].texto == "Cayo escapa" and hud._marcador.filas[2].valor == "0/6", "arriba a la derecha está siempre el objetivo del mapa")
 	await tecla(KEY_DOWN)
 	ok(veces("cursor") == ticks + 1, "prendido, moverse por el menú suena")
 	await tecla(KEY_UP)

@@ -290,6 +290,9 @@ static func _viga(buf: Buf, a: Vector3, b: Vector3, g: float, color: Color, uvw:
 # arriba), con las capas de la chapa a la vista en el corte; la piel blanca, doblada hacia
 # adentro; costillas torcidas y cables que cruzan el hueco, y esquirlas en el piso. Nada
 # sobresale por encima del mamparo. Por el hueco se ve el espacio.
+# Dos aberturas pegadas son un solo boquete: entre ellas no queda mamparo ni nada que lo
+# cruce; solo las chapas abolladas de los dos bordes de afuera, que son del casco y no se
+# mueven: si se sella una casilla del boquete, del lado de la plancha el hueco queda limpio.
 static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary) -> void:
 	var ix := 0
 	var iy := 0
@@ -312,8 +315,15 @@ static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionar
 	var largo: Vector3 = P.call(1.0, 0.0, 0.0) - P.call(0.0, 0.0, 0.0)
 	var piel := _tint(PERLA, 0.9)
 	var n := 5
+	# si la casilla de al lado, a lo largo del mamparo, también es una abertura (abierta o ya
+	# sellada), de ese lado no hay casco roto: sigue el hueco, o está la plancha
+	var sigue := [
+		"Bb".contains(Game.tile_at(s, x - (0 if ix != 0 else 1), y - (1 if ix != 0 else 0))),
+		"Bb".contains(Game.tile_at(s, x + (0 if ix != 0 else 1), y + (1 if ix != 0 else 0)))]
 
 	for lado in 2:
+		if sigue[lado]:
+			continue
 		var A := func(a: float) -> float: return a if lado == 0 else 1.0 - a
 		var hacia_hueco: Vector3 = largo if lado == 0 else -largo
 		var hs := [0.0]
@@ -352,12 +362,21 @@ static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionar
 		var e: Vector3 = hacia_hueco * 0.014
 		_cara(buf, [b1 + e, o1 + e, o0 + e, b0 + e], TIZNE, uvw, hacia_hueco)
 
-	# costillas torcidas y cables que cruzan el hueco
-	_viga(buf, P.call(0.14, 0.42, alto - 0.14), P.call(0.9, 0.6, 0.42), 0.035, _tint(GRAFITO, 1.5), uvw)
-	_viga(buf, P.call(0.9, 0.28, alto - 0.04), P.call(0.6, 0.44, alto - 0.78), 0.03, _tint(GRAFITO, 1.3), uvw)
-	_viga(buf, P.call(0.1, 0.7, 0.5), P.call(0.5, 0.52, 0.86), 0.028, _tint(GRAFITO, 1.2), uvw)
-	_viga(buf, P.call(0.16, 0.8, alto - 0.22), P.call(0.3, 0.86, alto - 0.9), 0.011, Color("3fc6dd"), uvw)
-	_viga(buf, P.call(0.82, 0.72, alto - 0.1), P.call(0.72, 0.78, alto - 0.66), 0.011, ROJO, uvw)
+	if not sigue[0] and not sigue[1]:
+		# costillas torcidas y cables que cruzan el hueco
+		_viga(buf, P.call(0.14, 0.42, alto - 0.14), P.call(0.9, 0.6, 0.42), 0.035, _tint(GRAFITO, 1.5), uvw)
+		_viga(buf, P.call(0.9, 0.28, alto - 0.04), P.call(0.6, 0.44, alto - 0.78), 0.03, _tint(GRAFITO, 1.3), uvw)
+		_viga(buf, P.call(0.1, 0.7, 0.5), P.call(0.5, 0.52, 0.86), 0.028, _tint(GRAFITO, 1.2), uvw)
+		_viga(buf, P.call(0.16, 0.8, alto - 0.22), P.call(0.3, 0.86, alto - 0.9), 0.011, Color("3fc6dd"), uvw)
+		_viga(buf, P.call(0.82, 0.72, alto - 0.1), P.call(0.72, 0.78, alto - 0.66), 0.011, ROJO, uvw)
+	else:
+		# un boquete ancho: nada lo cruza; del borde que queda en pie cuelgan una costilla corta y un cable
+		for lado in 2:
+			if sigue[lado]:
+				continue
+			var A := func(a: float) -> float: return a if lado == 0 else 1.0 - a
+			_viga(buf, P.call(A.call(0.12), 0.45, alto - 0.16), P.call(A.call(0.44), 0.62, alto * 0.52), 0.032, _tint(GRAFITO, 1.4), uvw)
+			_viga(buf, P.call(A.call(0.16), 0.8, alto - 0.22), P.call(A.call(0.28), 0.86, alto - 0.9), 0.011, Color("3fc6dd") if lado == 0 else ROJO, uvw)
 
 	# esquirlas en el piso de la sala
 	for q in [[0.1, 1.1, PERLA], [0.9, 1.16, TIZNE], [0.15, 1.36, TIZNE], [0.88, 1.42, PERLA]]:

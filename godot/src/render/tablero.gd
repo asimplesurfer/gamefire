@@ -2090,6 +2090,18 @@ func anim_spawn(lista: Array) -> void:
 	await pause(160)
 
 
+# El casco cede: la abertura del fondo se ensancha. ev.tiles: las casillas que se abren.
+func anim_widen(ev: Dictionary) -> void:
+	_son("derrumbe")
+	shake(260)
+	rebuild()
+	_hl_sucio = true
+	for t in ev.tiles:
+		var boca := _boca({"x": t[0], "y": t[1]})
+		puff(t[0] + 0.5, boca.piso + 0.6, t[1] + 0.5 + boca.dy * 0.5, 8, 0.6)
+	await pause(620)
+
+
 # La ingeniera suelda una abertura: chispas y, cuando queda cerrada, la plancha en su lugar.
 func anim_seal(ev: Dictionary) -> void:
 	var boca := _boca({"x": ev.x, "y": ev.y})

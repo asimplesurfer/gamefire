@@ -162,14 +162,26 @@
 		},
 		"grumete": {
 			"name": "Grumete",
-			"hp": 18,
-			"str": 5,
-			"skl": 9,
-			"spd": 12,
-			"def": 3,
+			"hp": 15,
+			"str": 4,
+			"skl": 6,
+			"spd": 9,
+			"def": 2,
 			"mov": 6,
 			"weapon": "espada",
-			"note": "Rápido: suele pegar dos veces. Su espada es la respuesta al perforador."
+			"note": "Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada."
+		},
+		"relevo": {
+			"name": "Ingeniero de relevo",
+			"hp": 15,
+			"str": 4,
+			"skl": 6,
+			"spd": 9,
+			"def": 2,
+			"mov": 6,
+			"weapon": "soplete",
+			"seals": true,
+			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas."
 		},
 		"cortador": {
 			"name": "Cortador",

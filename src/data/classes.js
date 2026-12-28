@@ -31,8 +31,12 @@ export const CLASSES = {
     note: 'Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca.' },
   artillero: { name: 'Artillero', hp: 24, str: 8, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanzaAbordaje',
     note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
-  grumete: { name: 'Grumete', hp: 18, str: 5, skl: 9, spd: 12, def: 3, mov: 6, weapon: 'espada',
-    note: 'Rápido: suele pegar dos veces. Su espada es la respuesta al perforador.' },
+  grumete: { name: 'Grumete', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada',
+    note: 'Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada.' },
+  // El relevo de la ingeniera: si Greta cae, Nico deja la espada y toma su soplete (ver
+  // relief en nave1.map.js). Conserva sus números; lo que cambia es el arma y el oficio.
+  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true,
+    note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas.' },
   // El enjambre.
   cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras',
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },

@@ -33,9 +33,9 @@ Once tripulantes; seis están despiertos al empezar y el resto va despertando.
 | Quiroga | Capitán | Lanza láser |
 | Ibarra | Segundo al mando | Lanza láser |
 | Noemí | Médica | Pistola láser (dispara sin que importe el desnivel) |
-| Greta | Ingeniera: la única que sella aberturas | Soplete de plasma |
+| Greta | Ingeniera: la que sella aberturas | Soplete de plasma |
 | Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea |
-| Nico | Grumete | Espada |
+| Nico | Grumete: el más flojo al empezar y el que más crece. Si Greta cae, la releva | Espada (el único) |
 
 Dormidos todavía: Robles, Dante, Clara, Vera y Duarte.
 
@@ -52,17 +52,31 @@ el capitán pierde prestigio para el resto de la partida.
 - **Aberturas.** Mientras una siga abierta, cada dos turnos entra por ella un cortador
   (hasta nueve bichos en la sala). Greta las sella desde la casilla de al lado; la del
   fondo lleva dos pasadas.
-- **Si Greta cae**, nadie más puede sellar en este nivel: hay que retirarse.
+- **Si Greta cae**, Nico deja la espada y toma su soplete: pasa a ingeniero de relevo.
+  Sella igual, pero le lleva el doble de pasadas (dos las aberturas chicas, cuatro la del
+  fondo). Se pierde así la única espada del grupo, que además es quien más iba a crecer. Si
+  cae también Nico, ya no queda quien selle: hay que retirarse.
 - **La racha.** La sala está perdiendo presión. Cada tres turnos, al final del turno, el
   aire sale de golpe. A quien no esté sobre un **anclaje** (las placas del piso, que
-  sujetan las botas magnéticas) lo arrastra dos casillas hacia la abertura más cercana. A
-  quien esté en la **zona de succión**, las casillas pegadas a una abertura, lo saca de la
-  nave. Al enjambre no lo mueve. Los anclajes son pocos y están separados: la tripulación
-  no puede pasar la racha amontonada.
+  sujetan las botas magnéticas) lo arrastra cuatro casillas hacia la abertura más cercana.
+  A quien esté en la **zona de succión** (a dos casillas de una abertura), o el arrastre
+  lo meta en ella, lo saca de la nave en esa misma racha. En la práctica, casi toda la sala
+  es mortal fuera de un anclaje. Al enjambre no lo mueve. Los anclajes son pocos y están
+  separados: la tripulación no puede pasar la racha amontonada.
+- **El casco cede.** Si la abertura del fondo sigue abierta al empezar el turno 20, se
+  ensancha: pasa a ser un solo boquete de tres casillas (las dos nuevas llevan una pasada
+  cada una). Ese boquete tira más fuerte y desde más lejos (arrastra seis casillas y saca
+  de la nave a quien quede a tres o menos, contra cuatro y dos de las demás), por cada
+  casilla nueva entra un perforador, y el tope de enjambre en la sala sube de nueve a
+  dieciséis. El marcador lo avisa cuatro turnos antes. Todavía se puede sellar, pero a esa
+  altura suele convenir retirarse: es para que nadie se quede en la sala cazando sin fin.
 - **El aviso.** En el turno en que va a soplar se encienden los anclajes, y nada más: lo
   peligroso es toda la sala, no unas casillas sueltas. La primera vez, Greta y el capitán
-  lo explican y de cada anclaje sale un haz de luz. El menú de cada pieza dice qué le
-  haría la racha donde está parada.
+  lo explican y de cada anclaje sale un haz de luz; si alguno de los dos ya cayó, el aviso
+  lo da quien quede, con sus propias líneas. Hasta ese aviso la interfaz no nombra la
+  racha; después, el objetivo de arriba a la derecha cuenta cuánto falta. El menú de cada pieza dice qué le
+  haría la racha donde está parada, y avisa también cuando solo la salva que un compañero
+  esté en el camino (si ese compañero se corre, sale de la nave).
 - **Alturas.** La sala tiene tres niveles (foso, repisa y pasarelas), unidos por
   escaleras. Cuerpo a cuerpo solo se golpea a la misma altura o a un escalón; la pistola no
   tiene ese límite.
@@ -75,18 +89,25 @@ El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripula
 ### Dificultad medida
 
 Con el bot de `godot/tests/popa.gd` (avanza en grupo, rota la punta, retira a los heridos
-hacia sus compañeros y la médica; no planea más de un turno), en 200 partidas:
+hacia sus compañeros y la médica, y el turno de racha busca anclaje sin contar con que un
+compañero la frene; no planea más de un turno), en 200 partidas:
 
 | | |
 |---|---|
-| Sala asegurada | 95% |
-| Retirada | 5% |
-| Derrota | 0% |
-| Turno medio de la victoria | 14 |
-| Bajas por partida | 0,30 |
+| Sala asegurada | 85% |
+| Retirada | 12% |
+| Derrota | 3% |
+| Turno medio de la victoria | 17 |
+| Bajas por partida | 0,99 |
 
-Quién cae: Nico 12%, Greta 5%, Ibarra 4%, Maidana 4%, Noemí 3%, Quiroga 2%. Nico es el más
-frágil del grupo (18 PV, defensa 3) y es el que más cae.
+Quién cae: Nico 33%, Greta 20%, Noemí 15%, Quiroga 12%, Maidana 11%, Ibarra 10%. Nico
+empieza siendo el más flojo del grupo (15 PV, defensa 2) y es el que más cae. De cada diez
+bajas, casi cinco son del enjambre, cuatro del perforador y una de la racha.
+
+Con la racha de antes (arrastraba dos casillas y solo sacaba de la nave a quien ya estaba
+junto a una abertura) y Nico más fuerte, el mismo bot aseguraba la sala el 95% de las veces
+con 0,30 bajas: la sala quedó bastante más dura. El turno 20, cuando el casco cede, casi
+nunca llega con un bot que va derecho a sellar: es un castigo para quien se queda.
 
 Lo que más pesa es avanzar juntos. Un bot que manda a cada pieza por su cuenta, siempre en
 el mismo orden, pierde 1,1 tripulantes por partida, y casi siempre al que mueve primero:

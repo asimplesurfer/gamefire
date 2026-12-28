@@ -34,8 +34,20 @@ export default {
   ],
   spawn: { cls: 'cortador', every: 2, max: 9 },
   // La racha: cada every turnos, al final del turno, arrastra drag casillas hacia la
-  // abertura abierta más cercana a quien no esté sobre un anclaje. Al enjambre no.
-  gust: { every: 3, drag: 2 },
+  // abertura abierta más cercana a quien no esté sobre un anclaje, y a quien quede a reach
+  // casillas de ella (por panel liso) lo saca de la nave en esa misma racha. Al enjambre no.
+  gust: { every: 3, drag: 4, reach: 2 },
+  // El relevo: si cae quien sella y no queda otro, id pasa a la clase cls y toma su lugar.
+  // Le lleva el doble: lo que falte sellar de cada abertura cuenta dos veces.
+  relief: { id: 'nico', cls: 'relevo' },
+  // El casco cede: si la abertura breach (la del fondo) sigue abierta al empezar el turno
+  // turn, se abren también las casillas add (queda un solo boquete de tres de ancho), cada
+  // una con sus need pasadas. Ese boquete tira más fuerte (drag) y desde más lejos (reach),
+  // por cada casilla nueva entra un arrive, y el tope de enjambre en la sala sube a max.
+  // Sellarlo todavía se puede, pero a esa altura suele convenir retirarse: es para que nadie
+  // se quede a vivir en la sala.
+  widen: { breach: 3, turn: 20, add: [{ x: 6, y: 0, need: 1 }, { x: 8, y: 0, need: 1 }],
+    drag: 6, reach: 3, arrive: 'perforador', max: 16 },
   units: [
     { id: 'quiroga', cls: 'capitan', team: 'player', name: 'Quiroga', x: 7, y: 12, look: 'quiroga' },
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 6, y: 12, look: 'ibarra' },

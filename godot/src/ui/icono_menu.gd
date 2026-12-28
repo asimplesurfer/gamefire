@@ -1,0 +1,94 @@
+extends RefCounted
+# Los símbolos de las entradas de menú: dibujos de línea, en un cuadro de -1 a 1 como los
+# de las armas (ver arma.gd), así salen nítidos a cualquier tamaño.
+
+const Arma = preload("res://src/ui/arma.gd")
+
+# El símbolo de cada entrada, por su id. Lo que no está acá no lleva ninguno.
+const DE := {
+	"attack": "espada", "heal": "cruz", "open": "puerta", "lever": "palanca", "seal": "chapa",
+	"escape": "salida", "wait": "reloj", "cancel": "volver",
+	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
+	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar"}
+
+
+# Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
+static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: Color) -> void:
+	var w := maxf(1.5, r * 0.19)
+	match icono:
+		"":
+			pass
+		"cruz":
+			Arma._linea(ci, c, r, [[0, -0.72], [0, 0.72]], color, w * 1.25)
+			Arma._linea(ci, c, r, [[-0.72, 0], [0.72, 0]], color, w * 1.25)
+		"puerta":
+			Arma._linea(ci, c, r, [[-0.56, 0.86], [-0.56, -0.86], [0.56, -0.86], [0.56, 0.86]], color, w)
+			Arma._linea(ci, c, r, [[-0.9, 0.86], [0.9, 0.86]], color, w)
+			ci.draw_circle(c + Vector2(0.22, 0.06) * r, w * 0.75, color)
+		"chapa":                                            # la placa que tapa una abertura, con sus cuatro remaches
+			Arma._linea(ci, c, r, [[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8], [-0.8, -0.8]], color, w)
+			for e in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+				ci.draw_circle(c + Vector2(e[0], e[1]) * r * 0.36, w * 0.62, color)
+		"palanca":
+			Arma._linea(ci, c, r, [[-0.8, 0.8], [0.8, 0.8]], color, w)
+			Arma._linea(ci, c, r, [[-0.1, 0.8], [0.42, -0.5]], color, w)
+			ci.draw_circle(c + Vector2(0.5, -0.64) * r, w * 1.5, color)
+		"salida":
+			Arma._linea(ci, c, r, [[-0.06, -0.86], [-0.84, -0.86], [-0.84, 0.86], [-0.06, 0.86]], color, w)
+			Arma._linea(ci, c, r, [[-0.3, 0], [0.9, 0]], color, w)
+			Arma._linea(ci, c, r, [[0.46, -0.44], [0.9, 0], [0.46, 0.44]], color, w)
+		"reloj":
+			ci.draw_arc(c, r * 0.84, 0, TAU, 40, color, w, true)
+			Arma._linea(ci, c, r, [[0, -0.46], [0, 0], [0.34, 0.2]], color, w)
+		"volver":
+			Arma._linea(ci, c, r, [[0.8, 0], [-0.76, 0]], color, w)
+			Arma._linea(ci, c, r, [[-0.2, -0.56], [-0.76, 0], [-0.2, 0.56]], color, w)
+		"fin":
+			Arma._linea(ci, c, r, [[-0.76, 0.06], [-0.26, 0.56], [0.78, -0.5]], color, w * 1.2)
+		"peligro":
+			Arma._linea(ci, c, r, [[0, -0.8], [0.88, 0.72], [-0.88, 0.72], [0, -0.8]], color, w)
+			Arma._linea(ci, c, r, [[0, -0.26], [0, 0.2]], color, w)
+			ci.draw_circle(c + Vector2(0, 0.46) * r, w * 0.6, color)
+		"bandera":
+			Arma._linea(ci, c, r, [[-0.56, 0.9], [-0.56, -0.86]], color, w)
+			Arma._linea(ci, c, r, [[-0.56, -0.8], [0.78, -0.42], [-0.56, 0.02]], color, w)
+		"girar":                                            # una media vuelta con dos puntas, sobre su eje
+			var o := c + Vector2(0, 0.2) * r
+			ci.draw_arc(o, r * 0.78, deg_to_rad(200), deg_to_rad(340), 24, color, w, true)
+			for lado in [-1.0, 1.0]:
+				var p: Vector2 = o + Vector2(lado * 0.733, -0.267) * r
+				Arma._linea(ci, Vector2.ZERO, 1.0, [[p.x + lado * 0.15 * r, p.y - 0.42 * r], [p.x, p.y], [p.x - lado * 0.39 * r, p.y - 0.22 * r]], color, w)
+			ci.draw_circle(o + Vector2(0, 0.34) * r, w * 0.9, color)
+		"rapido":
+			Arma._linea(ci, c, r, [[-0.78, -0.56], [-0.14, 0], [-0.78, 0.56]], color, w)
+			Arma._linea(ci, c, r, [[0.06, -0.56], [0.7, 0], [0.06, 0.56]], color, w)
+		"sonido":
+			Arma._forma(ci, c, r, [[-0.86, -0.26], [-0.46, -0.26], [0.0, -0.66], [0.0, 0.66], [-0.46, 0.26], [-0.86, 0.26]], color)
+			ci.draw_arc(c + Vector2(0.06, 0) * r, r * 0.46, deg_to_rad(-48), deg_to_rad(48), 14, color, w * 0.9, true)
+			ci.draw_arc(c + Vector2(0.06, 0) * r, r * 0.82, deg_to_rad(-42), deg_to_rad(42), 16, color, w * 0.9, true)
+		"ayuda":
+			ci.draw_arc(c, r * 0.86, 0, TAU, 40, color, w, true)
+			ci.draw_arc(c + Vector2(0, -0.2) * r, r * 0.26, deg_to_rad(-180), deg_to_rad(70), 14, color, w, true)
+			Arma._linea(ci, c, r, [[0.09, 0.05], [0, 0.2]], color, w)
+			ci.draw_circle(c + Vector2(0, 0.5) * r, w * 0.62, color)
+		"viento":                                           # tres ráfagas que se enrulan en la punta
+			Arma._linea(ci, c, r, [[-0.92, -0.36], [0.2, -0.36]], color, w)
+			ci.draw_arc(c + Vector2(0.2, -0.62) * r, r * 0.26, deg_to_rad(90), deg_to_rad(-150), 12, color, w, true)
+			Arma._linea(ci, c, r, [[-0.92, 0.1], [0.56, 0.1]], color, w)
+			ci.draw_arc(c + Vector2(0.56, -0.2) * r, r * 0.3, deg_to_rad(90), deg_to_rad(-150), 12, color, w, true)
+			Arma._linea(ci, c, r, [[-0.92, 0.54], [0.08, 0.54]], color, w)
+			ci.draw_arc(c + Vector2(0.08, 0.76) * r, r * 0.22, deg_to_rad(-90), deg_to_rad(150), 12, color, w, true)
+		"sol":
+			ci.draw_arc(c, r * 0.36, 0, TAU, 24, color, w, true)
+			for i in 8:
+				var a := TAU * i / 8.0
+				var d := Vector2(cos(a), sin(a))
+				ci.draw_line(c + d * r * 0.64, c + d * r * 0.92, color, w, true)
+		"luna":                                             # una media luna llena
+			Arma._forma(ci, c, r, Arma._arco(55, 305, -0.06, 0.0, 0.82, 0.82, 16) + Arma._arco(277.7, 82.3, 0.32, 0.0, 0.676, 0.676, 14), color)
+		"reiniciar":                                        # una vuelta entera que vuelve al principio
+			ci.draw_arc(c, r * 0.74, deg_to_rad(120), deg_to_rad(400), 32, color, w, true)
+			var q := c + Vector2(cos(deg_to_rad(120)), sin(deg_to_rad(120))) * r * 0.74
+			Arma._linea(ci, Vector2.ZERO, 1.0, [[q.x - r * 0.17, q.y - r * 0.47], [q.x, q.y], [q.x - r * 0.49, q.y + r * 0.09]], color, w)
+		_:
+			Arma.dibujar(ci, icono, c, r * 0.9, color)      # el de un arma

@@ -13,7 +13,7 @@
 //   figuras/<look>.webp            las miniaturas de origami; figuras.json, su tamaño
 //   retratos/<look>.webp           los bustos de la ficha (los que no tienen lámina propia:
 //                                  esos salen de tools/arte/retrato.py; los de la nave son la
-//                                  foto de su pieza)
+//                                  foto de su pieza, hasta que tienen lámina)
 //   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
 //
 //   node tools/godot/arte.mjs      (necesita Playwright; los datos van con datos.mjs)

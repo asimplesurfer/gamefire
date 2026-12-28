@@ -44,6 +44,9 @@ LIMPIAS = {
     'ceja': L('#3b2f36'),
     'brillo': L('#fbf7ee', rugoso=0.3),
     'vidrio': L('#2f4f5c', rugoso=0.2),
+    'lente': L('#3b3438', rugoso=0.22),            # las antiparras de Greta: vidrio ahumado
+    'correa': L('#5e5152', rugoso=0.6),
+    'hollin': L('#54403f', rugoso=0.6),
     # el enjambre
     'pizarra': L('#3a3f49', rugoso=0.5),           # su peana
     'brasa': L('#a23a5a'),                         # el aro de su peana
@@ -227,14 +230,33 @@ def mechon(t, cab, puntos):
 
 
 def antiparras_soldar(t):
-    """Antiparras de soldar, levantadas sobre el casco."""
-    F.banda(t, CASCO, 10.42, 10.84, 'acento', k=1.03, grosor=0.14, pasos=2, bisel=0.03)
+    """Antiparras de soldar, levantadas sobre el casco: hexagonales, de vidrio ahumado, en
+    su correa."""
+    F.banda(t, CASCO, 10.44, 10.92, 'correa', k=1.03, grosor=0.14, pasos=2, bisel=0.03)
     z = lambda x, y: CASCO.z(x, y)
-    ocho = lambda cx, cy, r: [(cx + r * math.sin((i + 0.5) / 8 * TAU), cy + r * math.cos((i + 0.5) / 8 * TAU)) for i in range(8)]
+    # hexágono con un lado arriba y otro abajo, y una punta a cada costado
+    seis = lambda cx, cy, r: [(cx + r * math.sin((i + 0.5) / 6 * TAU), cy + r * math.cos((i + 0.5) / 6 * TAU)) for i in range(6)]
     for espejo in (False, True):
         with t.con(espejo=espejo):
-            t.calco(z, ocho(0.84, 10.66, 0.6), 'acento', alto=0.3, bisel=0.04)
-            t.calco(z, ocho(0.84, 10.66, 0.4), 'vidrio', alto=0.38, bisel=0.03)
+            t.calco(z, seis(0.93, 10.7, 0.76), 'acento', alto=0.3, bisel=0.04)
+            t.calco(z, seis(0.93, 10.7, 0.5), 'lente', alto=0.38, bisel=0.03)
+
+
+def flequillo_greta(t, cab):
+    """El pelo de Greta: flequillo en puntas, con una que baja entre los ojos, y un mechón
+    a cada lado de la cara (el de su izquierda, más largo)."""
+    mechon(t, cab, [(-1.5, 9.95), (-1.52, 9.5), (-1.05, 9.66), (-0.62, 9.44), (-0.32, 9.6), (-0.02, 8.78), (0.3, 9.62),
+                    (0.72, 9.46), (1.08, 9.66), (1.5, 9.46), (1.5, 9.95)])
+    mechon(t, cab, [(-1.42, 9.95), (-1.52, 9.2), (-1.6, 8.5), (-1.82, 7.85), (-1.96, 8.6), (-1.94, 9.95)])
+    mechon(t, cab, [(1.42, 9.95), (1.5, 9.25), (1.58, 8.4), (1.8, 7.6), (1.97, 8.5), (1.94, 9.95)])
+
+
+def hollin(t, cab):
+    """Las dos rayas de hollín en cada mejilla."""
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            for y in (7.79, 7.57):
+                t.calco(cab.z, [(0.9, y), (1.48, y + 0.07), (1.48, y + 0.2), (0.9, y + 0.13)], 'hollin', alto=0.05, anillos=2, bisel=0.01)
 
 
 # ---------- las armas ----------
@@ -340,12 +362,13 @@ def astronauta(t, quien):
                 mechon(t, cab, [(-1.3, 9.9), (-1.2, 9.42), (-0.7, 9.7), (-0.3, 9.3), (0.2, 9.68), (0.7, 9.4), (1.1, 9.72), (1.35, 9.5), (1.4, 9.9)])
             elif quien in ('quiroga', 'ibarra', 'maidana'):
                 cara(t, cab, ceja='firme')
+            elif quien == 'greta':             # como en su lámina: seria, pelirroja y tiznada
+                cara(t, cab, ceja='firme', ojo=((0.6, 1.44), (8.04, 8.74)))
+                flequillo_greta(t, cab)
+                hollin(t, cab)
             else:
                 cara(t, cab)
-                if quien == 'noemi':
-                    mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
-                else:
-                    mechon(t, cab, [(-1.5, 9.9), (-0.6, 9.8), (0.3, 9.7), (1.1, 9.5), (1.6, 9.15), (1.5, 9.9)])
+                mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
             cofia(t, cab)
             with t.con(mover=(0, 9.14 * -0.05, 0) if chico else (0, 0, 0), escala=1.05 if chico else 1.0):
                 casco(t)
@@ -492,7 +515,7 @@ NAVE = {
     'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
     'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
     'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#e2b48a', '#5fd0a4', ('#4f8f6c', '#2b5140', '#9ccdb2'), pelo='#2d2622')),
-    'greta': (lambda t: astronauta(t, 'greta'), tripulante('#dcab7e', '#f28a2e', ('#a8742c', '#5f3f18', '#dbb070'), pelo='#9a4a2a')),
+    'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
     'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
     'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'cortador': (cortador, {}),

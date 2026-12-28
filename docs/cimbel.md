@@ -176,3 +176,19 @@ Las reglas están en `godot/src/core/game.gd` (todo lo que es de la nave cuelga 
 que solo tiene este capítulo, así que Lastre no cambia) y se prueban con
 `godot/tests/popa.gd`, que además juega partidas enteras con un bot para medir la
 dificultad.
+
+## Para más adelante
+
+Ideas ya decididas que todavía no tienen capítulo.
+
+### Final del motín: el planeta
+
+Uno de los capítulos finales posibles, si gana el bando del motín: la tripulación ya está
+asentada en el planeta al que se desvió la nave y el enjambre cae sobre el asentamiento en
+oleadas que no se terminan. Tiene que sentirse la desesperación: un capítulo casi imposible.
+
+- **Perder ahí es un final**, no una pantalla de reintento.
+- **Ganar tiene que ser una hazaña**: abatir 100 o 150 bichos del enjambre, o aguantar 100
+  turnos. Algo que parezca imposible, pero que le dé sentido a pelear de verdad.
+- **El destino del capitán lo deciden los del motín**: pueden perdonarle la vida y llevarlo
+  prisionero, o matarlo si creen que es el castigo que corresponde por lo que les hizo.

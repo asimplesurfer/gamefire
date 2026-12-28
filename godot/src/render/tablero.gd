@@ -1280,7 +1280,7 @@ func _velar(lista: Array, f: float) -> void:
 		var velo: float = v.get("velo", 0.0)
 		velo = meta if reduced else velo + (meta - velo) * (1 - pow(0.72, f))
 		v.velo = 0.0 if velo < 0.01 else velo
-		it.alpha *= 1.0 - 0.74 * v.velo
+		it.alpha *= 1.0 - 0.58 * v.velo
 
 
 # Las figuras a la vista, de la más lejana a la más cercana.

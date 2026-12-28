@@ -308,6 +308,47 @@ function parcheSoldado(g, ox, oy) {
   for (const [bx, by] of [[7, t + 5], [T - 7, t + 5], [7, b - 5], [T - 7, b - 5]]) remache(g, ox + bx, oy + by, 1.3);
 }
 
+// La boca de un conducto de aire en un mamparo: el marco, la garganta oscura y las lamas,
+// dos de ellas vencidas hacia afuera por lo que salió. Soldada: una plancha con su cordón.
+function bocaConducto(g, ox, oy, soldada) {
+  mamparo(g, ox, oy);
+  const t = ly(1.38), b = ly(0.66), x0 = 5.5, x1 = T - 5.5;
+  g.beginPath(); g.roundRect(ox + x0 - 2.5, oy + t - 2.5, x1 - x0 + 5, b - t + 5, 3.5);
+  g.fillStyle = papel('grafito', 0.7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 0.7; g.stroke();
+  if (soldada) {
+    g.beginPath(); g.roundRect(ox + x0 - 0.5, oy + t - 0.5, x1 - x0 + 1, b - t + 1, 2);
+    g.fillStyle = papel('bruma', 0.9); g.fill();
+    g.strokeStyle = papel('ambar', 0.3); g.lineWidth = 2.2; g.stroke();
+    g.strokeStyle = papel('ambar', 2); g.lineWidth = 0.8; g.setLineDash([2.2, 1.6]); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(24,36,54,.28)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(ox + x0 + 4, oy + t + 4); g.lineTo(ox + x1 - 4, oy + b - 4); g.moveTo(ox + x1 - 4, oy + t + 4); g.lineTo(ox + x0 + 4, oy + b - 4); g.stroke();
+    for (const [bx, by] of [[x0 + 3.5, t + 3.5], [x1 - 3.5, t + 3.5], [x0 + 3.5, b - 3.5], [x1 - 3.5, b - 3.5]]) remache(g, ox + bx, oy + by, 1.2);
+    return;
+  }
+  const garganta = g.createLinearGradient(0, oy + t, 0, oy + b);
+  garganta.addColorStop(0, '#04060a'); garganta.addColorStop(1, '#161c27');
+  g.beginPath(); g.roundRect(ox + x0, oy + t, x1 - x0, b - t, 2);
+  g.fillStyle = garganta; g.fill();
+  const paso = (b - t - 7) / 4;
+  for (let i = 0; i < 5; i++) {
+    const y = t + 3.5 + i * paso;
+    if (i === 1 || i === 2) {                                         // vencida: quedó colgando de un extremo
+      const cae = i === 1 ? 7 : 5.5, largo = i === 1 ? 0.52 : 0.66;
+      g.strokeStyle = papel('bruma', -0.4); g.lineWidth = 1.7; g.lineCap = 'round';
+      g.beginPath();
+      if (i === 1) { g.moveTo(ox + x0 + 1, oy + y); g.lineTo(ox + x0 + (x1 - x0) * largo, oy + y + cae); }
+      else { g.moveTo(ox + x1 - 1, oy + y); g.lineTo(ox + x1 - (x1 - x0) * largo, oy + y + cae); }
+      g.stroke(); g.lineCap = 'butt';
+    } else {
+      plano(g, ox, oy, papel('bruma', -0.2), x0 + 1, y - 0.85, x1 - 1, y + 0.85);
+      plano(g, ox, oy, 'rgba(255,255,255,.3)', x0 + 1, y - 0.85, x1 - 1, y - 0.4);
+    }
+  }
+  plano(g, ox, oy, 'rgba(236,160,60,.28)', T / 2 - 7.5, t - 7.6, T / 2 + 7.5, t - 3.6);     // el testigo: abierto
+  plano(g, ox, oy, papel('ambar', 1), T / 2 - 6, t - 6.3, T / 2 + 6, t - 4.9);
+}
+
 // El casco roto visto de canto, en los costados de una abertura: las capas de la chapa
 // (la piel clara, el aislante, la estructura), costillas torcidas y cables colgando.
 function rotura(g, ox, oy) {
@@ -418,7 +459,9 @@ PAPELES_MURO.push(
   ['nave_exterior_luz', (g, x, y) => cascoExterior(g, x, y, 'luz')],
   ['nave_casco_grieta_izq', (g, x, y) => mamparoRoto(g, x, y, -1)],
   ['nave_casco_grieta_der', (g, x, y) => mamparoRoto(g, x, y, 1)],
-  ['nave_canto', cantoNave]
+  ['nave_canto', cantoNave],
+  ['nave_conducto', (g, x, y) => bocaConducto(g, x, y, false)],
+  ['nave_conducto_soldado', (g, x, y) => bocaConducto(g, x, y, true)]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

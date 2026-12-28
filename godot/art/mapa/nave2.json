@@ -1,0 +1,93 @@
+{
+	"ancho": 17,
+	"alto": 12,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "sellada",
+			"x": 4,
+			"y": 0,
+			"rect": [
+				336,
+				69,
+				48,
+				8
+			],
+			"archivo": "nave2_sellada_4_0_0.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 12,
+			"y": 0,
+			"rect": [
+				976,
+				69,
+				48,
+				8
+			],
+			"archivo": "nave2_sellada_12_0_1.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 0,
+			"y": 3,
+			"rect": [
+				69,
+				256,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_0_3_2.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 16,
+			"y": 3,
+			"rect": [
+				1283,
+				256,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_16_3_3.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 8,
+			"y": 4,
+			"rect": [
+				648,
+				328,
+				64,
+				64
+			],
+			"archivo": "nave2_sellada_8_4_4.webp"
+		},
+		{
+			"cuando": "reventado",
+			"x": 8,
+			"y": 4,
+			"rect": [
+				639,
+				319,
+				81,
+				81
+			],
+			"archivo": "nave2_reventado_8_4_5.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 8,
+			"y": 0,
+			"rect": [
+				656,
+				69,
+				48,
+				8
+			],
+			"archivo": "nave2_sellada_8_0_6.webp"
+		}
+	]
+}

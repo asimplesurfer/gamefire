@@ -102,7 +102,7 @@ function mamparo(g, px, py, x, y, s) {
   plano(g, px, py, 'rgba(255,255,255,.06)', caja(0, 0, 0.6, T));
   plano(g, px, py, 'rgba(0,0,0,.2)', caja(0, T - 0.6, T, T));
   plano(g, px, py, 'rgba(0,0,0,.2)', caja(T - 0.6, 0, T, T));
-  const sala = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && !'HBb'.includes(s.tiles[yy][xx]); };
+  const sala = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && !'HBbVv'.includes(s.tiles[yy][xx]); };
   const G = 4.5;                                              // grosor de la piel
   const piel = (pts) => { plano(g, px, py, papel('perla', 0.6), pts); };
   if (sala(0, -1)) { piel(caja(0, 0, T, G)); plano(g, px, py, 'rgba(24,36,54,.3)', caja(0, G, T, G + 0.7)); }
@@ -222,6 +222,122 @@ function chamusco(g, px, py, x, y, s) {
   g.restore();
 }
 
+/* ---------- la sala de relevo ---------- */
+
+// Hacia dónde queda la sala desde una casilla del casco: el primer lado que no es casco.
+function haciaLaSala(s, x, y) {
+  const casco = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy < 0 || yy >= s.h || xx < 0 || xx >= s.w || 'HBbVv'.includes(s.tiles[yy][xx]); };
+  return [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([dx, dy]) => !casco(dx, dy)) || [0, 1];
+}
+
+// Un conducto de aire, sobre la tapa del mamparo: el lomo del caño que viene del interior
+// de la nave y entra en la sala. La boca, con sus lamas, va en la cara del mamparo (ver
+// muros.js). Soldado, lleva el cordón de la soldadura donde antes estaba el testigo.
+function conducto(g, px, py, x, y, s, soldado) {
+  mamparo(g, px, py, x, y, s);
+  const [dx, dy] = haciaLaSala(s, x, y);
+  g.save();
+  g.translate(px + T / 2, py + T / 2);
+  g.rotate(Math.atan2(dy, dx) - Math.PI / 2);                 // en el dibujo, la sala queda abajo
+  const m = T / 2, a = 11;                                     // a: medio ancho del caño
+  const lomo = g.createLinearGradient(-a, 0, a, 0);
+  lomo.addColorStop(0, papel('bruma', -1.8)); lomo.addColorStop(0.36, papel('perla', 0.2)); lomo.addColorStop(1, papel('bruma', -1.4));
+  g.fillStyle = lomo; g.fillRect(-a, -m, 2 * a, T);
+  g.fillStyle = 'rgba(24,36,54,.34)'; g.fillRect(-a - 0.8, -m, 0.8, T); g.fillRect(a, -m, 0.8, T);
+  for (let i = 0; i < 4; i++) {                                // los aros
+    const c = -m + 5 + i * 9;
+    g.fillStyle = 'rgba(24,36,54,.3)'; g.fillRect(-a, c, 2 * a, 1.4);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(-a, c + 1.4, 2 * a, 0.6);
+  }
+  g.fillStyle = papel('grafito', 0.8); g.fillRect(-a - 2.5, m - 7, 2 * a + 5, 7);     // el collar con que entra en el mamparo
+  g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(-a - 2.5, m - 7, 2 * a + 5, 0.7);
+  if (soldado) {
+    g.fillStyle = papel('ambar', 0.4); g.fillRect(-a - 1, m - 4.6, 2 * a + 2, 2.4);
+    g.fillStyle = papel('ambar', 2);
+    for (let i = 0; i < 6; i++) g.fillRect(-a + 0.5 + i * 3.8, m - 3.9, 2.2, 0.9);
+  } else {
+    g.fillStyle = 'rgba(236,160,60,.3)'; g.fillRect(-6.5, m - 5.4, 13, 3.6);
+    g.fillStyle = papel('ambar', 1); g.fillRect(-5, m - 4.3, 10, 1.4);              // el testigo: abierto
+  }
+  g.restore();
+}
+
+// El registro del piso. G: la tapa de rejilla en su marco, con las bandas de aviso. Z: una
+// plancha soldada encima. O: lo que queda cuando revienta, el fondo de la cubierta de
+// abajo (la casilla va hundida: ver terrain.js).
+function registro(g, px, py, x, y, ch) {
+  if (ch === 'O') {
+    const hondo = g.createRadialGradient(px + T / 2, py + T / 2, 3, px + T / 2, py + T / 2, 30);
+    hondo.addColorStop(0, '#05070b'); hondo.addColorStop(1, '#161b25');
+    plano(g, px, py, hondo, caja(0, 0, T, T));
+    plano(g, px, py, papel('grafito', -0.4), caja(0, 15, T, 19));            // un larguero de la cubierta de abajo
+    plano(g, px, py, 'rgba(255,255,255,.08)', caja(0, 15, T, 15.7));
+    plano(g, px, py, papel('grafito', -0.8), caja(24, 0, 27.5, T));
+    for (let i = 0; i < 5; i++) {                                              // pedazos de la tapa, caídos
+      const cx = 6 + hash(x + i, y, 61) * 28, cy = 6 + hash(x, y + i, 62) * 28, r = 2.2 + hash(i, x + y, 63) * 3, giro = hash(i, x, 64) * 6.3;
+      const p = k => [cx + Math.cos(giro + k) * r, cy + Math.sin(giro + k) * r * 0.7];
+      plano(g, px, py, papel(i % 2 ? 'grafito' : 'bruma', i % 2 ? 1.2 : -1.8), [...p(0), ...p(1.7), ...p(3.4), ...p(4.9)]);
+    }
+    return;
+  }
+  panel(g, px, py, x, y, 'bruma', -0.9);
+  redondo(g, px + 3.5, py + 3.5, T - 7, T - 7, 2.5);                           // el marco
+  g.fillStyle = papel('grafito', 0.9); g.fill();
+  g.save();
+  redondo(g, px + 3.5, py + 3.5, T - 7, T - 7, 2.5); g.clip();
+  g.fillStyle = papel('ambar', 0.1);
+  for (let i = -T; i < T * 2; i += 8) {                                        // bandas de aviso, al sesgo
+    g.beginPath(); g.moveTo(px + i, py); g.lineTo(px + i + 4, py); g.lineTo(px + i + 4 - T, py + T); g.lineTo(px + i - T, py + T); g.fill();
+  }
+  g.restore();
+  redondo(g, px + 7.5, py + 7.5, T - 15, T - 15, 1.6);
+  g.fillStyle = papel('grafito', 1.6); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 0.6; g.stroke();
+  if (ch === 'G') {                                                            // la rejilla: abajo está oscuro
+    for (let i = 0; i < 5; i++) {
+      const by = 10.4 + i * 4.2;
+      plano(g, px, py, '#090c12', caja(10.5, by, T - 10.5, by + 2.3));
+      plano(g, px, py, 'rgba(255,255,255,.2)', caja(10.5, by + 2.3, T - 10.5, by + 2.9));
+    }
+    plano(g, px, py, papel('grafito', 1.6), caja(19, 9.5, 21, T - 9.5));
+    return;
+  }
+  redondo(g, px + 5.5, py + 5.5, T - 11, T - 11, 2);                           // soldado: la plancha encima
+  g.fillStyle = papel('bruma', 0.5); g.fill();
+  g.strokeStyle = papel('ambar', 0.4); g.lineWidth = 2.2; g.stroke();
+  g.strokeStyle = papel('ambar', 2); g.lineWidth = 0.8; g.setLineDash([2.2, 1.6]); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(24,36,54,.3)'; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(px + 11, py + 11); g.lineTo(px + T - 11, py + T - 11); g.moveTo(px + T - 11, py + 11); g.lineTo(px + 11, py + T - 11); g.stroke();
+  for (const [bx, by] of [[10, 10], [T - 10, 10], [10, T - 10], [T - 10, T - 10]]) {
+    g.fillStyle = papel('grafito', 1.5); g.beginPath(); g.arc(px + bx, py + by, 1.4, 0, 7); g.fill();
+  }
+}
+
+// El zócalo de una cápsula blindada: grafito, con un aro de luz fría. La cápsula va de
+// bulto encima (ver tablero.gd).
+function zocaloCapsula(g, px, py) {
+  cara(g, px, py, 'grafito', 1.3, caja(0, 0, T, T), { dif: 0.4, filo: 0.5 });
+  redondo(g, px + 6, py + 3.5, T - 12, T - 7, 9);
+  g.fillStyle = papel('grafito', 0.3); g.fill();
+  g.strokeStyle = 'rgba(63,198,221,.24)'; g.lineWidth = 3.2; g.stroke();
+  g.strokeStyle = papel('cian', 0.4); g.lineWidth = 1; g.stroke();
+}
+
+// El muelle de una cápsula en deshielo: el panel de la repisa con la placa donde calza la
+// cápsula y un aro tibio alrededor.
+function muelle(g, px, py, x, y, nombre, t) {
+  panel(g, px, py, x, y, nombre, t);
+  redondo(g, px + 6, py + 3.5, T - 12, T - 7, 9);
+  g.fillStyle = papel(nombre, t - 0.6); g.fill();
+  g.strokeStyle = 'rgba(236,160,60,.26)'; g.lineWidth = 3.6; g.stroke();
+  g.strokeStyle = papel('ambar', 0.9); g.lineWidth = 1.1; g.stroke();
+  for (let i = 0; i < 4; i++) {
+    const by = 12.4 + i * 4.4;
+    plano(g, px, py, 'rgba(24,36,54,.3)', caja(13, by, T - 13, by + 1.2));
+    plano(g, px, py, 'rgba(255,255,255,.3)', caja(13, by + 1.2, T - 13, by + 1.8));
+  }
+}
+
 // Pinta una casilla de la nave. Devuelve false si la letra no es de la nave.
 export function pintarNave(g, px, py, x, y, ch, s, H) {
   const nivel = NIVEL[ch];
@@ -235,6 +351,10 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'M') maquina(g, px, py, x, y);
   else if (ch === 'B') abertura(g, px, py, x, y, s);
   else if (ch === 'b') sellada(g, px, py, x, y);
+  else if (ch === 'V' || ch === 'v') conducto(g, px, py, x, y, s, ch === 'v');
+  else if (ch === 'G' || ch === 'Z' || ch === 'O') registro(g, px, py, x, y, ch);
+  else if (ch === 'C') zocaloCapsula(g, px, py);
+  else if (ch === 'P') muelle(g, px, py, x, y, 'bruma', 0.55);
   else return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

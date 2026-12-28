@@ -62,7 +62,27 @@ export const CLASSES = {
   cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1,
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
   perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula', lvl: 4,
-    note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' }
+    note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' },
+  // Chico y veloz: cae de un golpe. No pelea: va derecho a lo que esté caliente (ver "roe"
+  // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
+  roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1,
+    note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a las cápsulas calientes y las roe.' },
+
+  // La tropa, que despierta en la sala de relevo.
+  teniente: { name: 'Teniente de infantería', hp: 24, str: 7, skl: 9, spd: 6, def: 5, mov: 5, weapon: 'fusil',
+    lvl: 4, grow: { hp: 50, str: 40, skl: 45, spd: 30, def: 30 },
+    skills: [['punteria', 'plantado'], ['mando', 'aplomo'], ['remate', 'vigor']],
+    note: 'Dispara su fusil a 2 o 3 casillas, sin que importe el desnivel. A quien tiene pegado no puede tirarle.' },
+  infante: { name: 'Infante', hp: 30, str: 8, skl: 5, spd: 5, def: 8, mov: 4, weapon: 'maza',
+    lvl: 3, grow: { hp: 60, str: 40, skl: 30, spd: 25, def: 45 },
+    skills: [['guardia', 'cobertura'], ['blindaje', 'temple'], ['empuje', 'vigor']],
+    note: 'Coraza pesada y maza de asalto: el que más aguanta. Lento.' },
+
+  // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
+  // mueve, no pelea, no se cura y nadie pasa por su casilla; lo que la golpea no falla ni
+  // pega dos veces. Está del lado de la tripulación: el enjambre la puede romper.
+  capsula: { name: 'Cápsula en deshielo', hp: 12, str: 0, skl: 0, spd: 0, def: 3, mov: 0, weapon: null, cosa: true,
+    note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, no despierta.' }
 };
 
 // Las habilidades que se eligen al subir de nivel. Todas son pasivas y usan solo lo que hay
@@ -127,7 +147,11 @@ export const WEAPONS = {
   soplete: { name: 'Soplete de plasma', type: 'hacha', icon: 'soplete', mt: 8, hit: 70, min: 1, max: 1 },
   espada: { name: 'Espada', type: 'espada', icon: 'espada', mt: 5, hit: 90, min: 1, max: 1 },
   garras: { name: 'Garras', type: 'espada', icon: 'garras', mt: 4, hit: 80, min: 1, max: 1 },
-  mandibula: { name: 'Mandíbula', type: 'hacha', icon: 'mandibula', mt: 7, hit: 75, min: 1, max: 1 }
+  mandibula: { name: 'Mandíbula', type: 'hacha', icon: 'mandibula', mt: 7, hit: 75, min: 1, max: 1 },
+  dientes: { name: 'Dientes', type: 'diente', icon: 'dientes', mt: 4, hit: 90, min: 1, max: 1 },
+  // La tropa. El fusil no sirve contra quien está pegado (min: 2).
+  fusil: { name: 'Fusil de pulso', type: 'tiro', icon: 'fusil', mt: 5, hit: 85, min: 2, max: 3, tiro: true },
+  maza: { name: 'Maza de asalto', type: 'hacha', icon: 'maza', mt: 7, hit: 80, min: 1, max: 1 }
 };
 
 // espada > hacha > lanza > espada

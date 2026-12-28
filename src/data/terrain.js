@@ -40,7 +40,16 @@ export const TERRAIN = {
   H: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Casco y mamparos de la nave. No se pisa y tapa los disparos.' },
   B: { name: 'Abertura', group: 'Nave', nave: true, opaque: true, wall: true, h: 0, hint: 'Un tajo en el casco. Mientras siga abierto entra enjambre; la ingeniera lo sella desde al lado.' },
   b: { name: 'Abertura sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Una abertura ya soldada.' },
-  M: { name: 'Maquinaria', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.75, hint: 'Un bloque de maquinaria. No se pisa y tapa los disparos.' }
+  M: { name: 'Maquinaria', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.75, hint: 'Un bloque de maquinaria. No se pisa y tapa los disparos.' },
+
+  // La nave: la sala de relevo, donde duerme el resto de la tripulación.
+  V: { name: 'Conducto', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'La rejilla de un conducto de aire. Mientras siga abierta sale enjambre por ella; la ingeniera la suelda desde al lado.' },
+  v: { name: 'Conducto soldado', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Un conducto ya soldado.' },
+  G: { name: 'Registro del piso', group: 'Nave', nave: true, h: 0, hint: 'La tapa de un registro que da a la cubierta de abajo. No se pisa. Algo grande puede reventarla; soldada, aguanta.' },
+  O: { name: 'Registro reventado', group: 'Nave', nave: true, h: -0.5, hint: 'Un boquete en el piso, donde estaba la tapa del registro. No se pisa.' },
+  Z: { name: 'Registro soldado', group: 'Nave', nave: true, h: 0, hint: 'La tapa del registro, soldada al piso. No se pisa.' },
+  C: { name: 'Cápsula blindada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.14, hint: 'Una cápsula de sueño cerrada y fría, con el blindaje puesto. No se pisa, tapa los disparos y al enjambre no le interesa.' },
+  P: { name: 'Muelle de cápsula', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'El muelle donde va una cápsula de sueño.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

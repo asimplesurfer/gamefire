@@ -1,11 +1,12 @@
 """Las piezas de la campaña de la nave: la tripulación de la Buena Fe, en traje de
-astronauta, y el enjambre que la aborda.
+astronauta, el enjambre que la aborda y las cápsulas de sueño de la bodega.
 
 Son de la misma familia que el resto del elenco (busto sobre peana torneada, mismas
 medidas), pero con otra terminación: pintura lisa que cubre del todo, sin veta ni cantos
 gastados. Traje blanco y gris claro, y un solo color de acento por tripulante, que se
 repite en el aro de la peana, en el marco del visor y en una marca sobre el casco para
-reconocerlo desde arriba. El enjambre va en quitina oscura sobre peana de grafito.
+reconocerlo desde arriba. El enjambre va en quitina oscura sobre peana de grafito. Las
+cápsulas no son personajes, pero ocupan una casilla y el juego las trata como una pieza.
 
     python3 tools/tallas/nave.py <look> --fotos <carpeta> [--borrador]   # vistas de prueba
     python3 tools/tallas/nave.py <look>                                  # hornea y escribe src/art/tallas/<look>.js
@@ -54,6 +55,8 @@ LIMPIAS = {
     'placa': L('#43396a', rugoso=0.3),
     'filo': L('#d8479a', rugoso=0.3),
     'ambar': L('#ffb648', rugoso=0.25),
+    # las cápsulas
+    'siesta': L('#d9792a', rugoso=0.3),            # el que duerme, a contraluz tras el vidrio encendido
 }
 CARA = F.CARA
 
@@ -97,6 +100,13 @@ def franja(t, forma, x0, x1, a0, a1, mat, k=1.02, grosor=0.14, paso=7.0, nx=2, b
     """Una tira sobre el casco, de adelante hacia atrás, entre x0 y x1."""
     n = max(2, round(abs(a1 - a0) / paso))
     filas = [[punto(forma, x0 + (x1 - x0) * i / nx, a0 + (a1 - a0) * j / n, k) for i in range(nx + 1)] for j in range(n + 1)]
+    return t.malla(filas, mat, cerrada=False, grosor=grosor, ref=forma.c, bisel=bisel)
+
+
+def uve(t, forma, mat, ancho=1.62, a0=52, a1=106, cinta=20, k=1.02, grosor=0.14, n=8, bisel=0.03):
+    """Una banda en V sobre el casco: la punta adelante, en el medio, y un brazo que se
+    abre hacia atrás a cada lado. cinta: el grueso de la banda, en grados de perfil."""
+    filas = [[punto(forma, ancho * i / n, a0 + (a1 - a0) * abs(i) / n + cinta * j / 2, k) for i in range(-n, n + 1)] for j in range(3)]
     return t.malla(filas, mat, cerrada=False, grosor=grosor, ref=forma.c, bisel=bisel)
 
 
@@ -365,11 +375,14 @@ def espada_corta(t):
 
 # ---------- la tripulación ----------
 
+MACIZOS = ('maidana', 'robles', 'dante')      # los de complexión de tropa: torso ancho y hombreras grandes
+
+
 def astronauta(t, quien):
     F.peana(t, 'perla', aro='acento', gema='acento')
     chico = quien == 'nico'
     with t.con(mover=(0, 3.9 * 0.07, 0) if chico else (0, 0, 0), escala=0.93 if chico else 1.0):
-        macizo = quien == 'maidana'
+        macizo = quien in MACIZOS
         F.torso(t, 'traje', TUN_ANCHO if macizo else F.TUN)
         if quien == 'quiroga':
             panel(t, luces=())
@@ -381,6 +394,11 @@ def astronauta(t, quien):
             z = F.sobre_torso()
             t.calco(z, rrect(-0.15, 4.42, 0.15, 5.16, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
             t.calco(z, rrect(-0.37, 4.64, 0.37, 4.94, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
+        elif quien == 'robles':             # las dos barras de teniente, como en el casco
+            panel(t, luces=(), tun=TUN_ANCHO)
+            z = F.sobre_torso(TUN_ANCHO)
+            for x in (-0.3, 0.3):
+                t.calco(z, rrect(x - 0.14, 4.46, x + 0.14, 5.12, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
         else:
             panel(t, tun=TUN_ANCHO if macizo else F.TUN)
         if macizo:
@@ -401,8 +419,11 @@ def astronauta(t, quien):
             if quien == 'nico':
                 cara(t, cab, ojo=((0.54, 1.52), (7.7, 8.7)))
                 mechon(t, cab, [(-1.3, 9.9), (-1.2, 9.42), (-0.7, 9.7), (-0.3, 9.3), (0.2, 9.68), (0.7, 9.4), (1.1, 9.72), (1.35, 9.5), (1.4, 9.9)])
-            elif quien in ('quiroga', 'ibarra', 'maidana'):
+            elif quien in ('quiroga', 'ibarra', 'maidana', 'robles'):
                 cara(t, cab, ceja='firme')
+            elif quien == 'dante':             # el hermano mayor de Nico: su mismo pelo, más corto
+                cara(t, cab, ceja='firme')
+                mechon(t, cab, [(-1.4, 9.9), (-1.32, 9.52), (-0.85, 9.74), (-0.35, 9.44), (0.25, 9.72), (0.8, 9.5), (1.25, 9.74), (1.42, 9.56), (1.45, 9.9)])
             elif quien == 'greta':             # como en su lámina: seria, pelirroja y tiznada
                 cara(t, cab, ceja='firme', ojo=((0.6, 1.44), (8.04, 8.74)))
                 flequillo_greta(t, cab)
@@ -431,6 +452,11 @@ def astronauta(t, quien):
                     F.vara(t, (-2.3, 10.2, -0.6), (-2.75, 12.2, -0.9), 0.07, 'grafito', n=6, bisel=0.01)
                     with t.con(mover=(-2.75, 12.1, -0.9)):
                         t.torno([(0.0, 0), (0.2, 0.1), (0.2, 0.3), (0.0, 0.4)], 8, 'acento', bisel=0.03)
+                elif quien == 'robles':         # dos franjas finas y parejas: los galones de teniente
+                    for s in (-1, 1):
+                        franja(t, CASCO, s * 0.3, s * 0.66, 47, 152, 'acento', nx=1)
+                elif quien == 'dante':          # una banda en V, con la punta adelante
+                    uve(t, CASCO, 'acento')
     if F.ARMAS:
         if quien in ('quiroga', 'ibarra'):
             lanza_laser(t)
@@ -550,6 +576,136 @@ def cuerpo_perforador(t):
             F.pua(t, (2.7, 3.7, 2.2), (2.8, 2.75, 2.75), 0.4, 'filo', bisel=0.04)
 
 
+def arco(w, h, z, y0, n=6, p=0.8):
+    """Medio aro facetado, parado en y0: el corte de una placa del lomo."""
+    pts = []
+    for i in range(n + 1):
+        a = math.pi * i / n
+        pts.append((w * math.copysign(abs(math.cos(a)) ** p, math.cos(a)), y0 + h * math.sin(a) ** p, z))
+    return pts
+
+
+def roedor(t):
+    """El más chico: bajo y alargado, sin cuchillas. Un lomo en gota de placas encimadas,
+    seis patitas cortas y, adelante, una boca redonda con su corona de dientes: no pelea,
+    roe las cápsulas."""
+    peana_enjambre(t)
+    k = 1.15
+    with t.con(mover=(0, 3.8 * (1 - k), -0.1), escala=k):
+        cuerpo_roedor(t)
+
+
+def cuerpo_roedor(t):
+    y0 = 3.78
+    # el lomo: de la cola a los hombros, cada placa monta sobre la de atrás
+    for zc, w, h, d in ((-2.0, 0.72, 0.78, 0.52), (-1.25, 1.05, 1.1, 0.58), (-0.4, 1.36, 1.42, 0.64), (0.55, 1.6, 1.72, 0.72)):
+        t.bloque(arco(w, h, zc - d, y0) + arco(w * 0.86, h * 0.84, zc + d, y0), 'quitina', bisel=0.08)
+        # el canto de atrás de cada placa, de otro tono
+        t.bloque(arco(w * 1.035, h * 1.035, zc - d - 0.05, y0) + arco(w * 1.01, h * 1.01, zc - d + 0.26, y0), 'placa', bisel=0.04)
+    # la cola
+    F.pua(t, (0, 4.2, -2.3), (0, 4.55, -2.8), 0.3, 'quitina', bisel=0.05)
+    F.pua(t, (0, 4.45, -2.62), (0, 4.75, -3.0), 0.14, 'filo', bisel=0.02)
+    # la cabeza: un capuchón que mira hacia adelante y un poco hacia arriba, con la boca
+    with t.con(mover=(0, 4.5, 1.3), girar=(68, 0, 0)):
+        t.torno([(1.4, -0.5), (1.48, 0.3), (1.3, 0.92), (1.02, 1.14), (0.8, 1.0), (0.62, 0.5), (0, 0.4)], 8, 'quitina', ez=0.84, fase=22.5, bisel=0.08)
+        t.torno([(1.3, 0.9), (1.36, 1.02), (1.1, 1.26), (0.96, 1.12)], 8, 'placa', ez=0.84, fase=22.5, bisel=0.03)
+        for i in range(8):                 # la corona de dientes
+            g = (i + 0.5) / 8 * TAU
+            F.pua(t, (math.sin(g) * 0.84, 1.0, math.cos(g) * 0.84 * 0.84), (math.sin(g) * 0.4, 1.78, math.cos(g) * 0.4 * 0.84), 0.21, 'filo', bisel=0.03)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            # los dos puntos de luz: en las esquinas de arriba de la boca, mirando hacia afuera
+            with t.con(mover=(0, 4.5, 1.3), girar=(68, 0, 0)):
+                with t.con(mover=(0.82, 1.1, -0.69), girar=(-47, 140, 0)):
+                    punto_de_luz(t, (0, 0, 0), 0.23)
+            # las patitas: muslo corto y una púa que pisa la peana
+            for zc, w in ((0.85, 1.5), (-0.15, 1.36), (-1.15, 1.02)):
+                rodilla = (w + 0.4, 4.72, zc + 0.08)
+                F.gajo(t, (w * 0.7, 4.4, zc), rodilla, 0.3, 0.24, 'quitina', n=4, bisel=0.05)
+                F.pua(t, rodilla, (w + 0.46, 3.74, zc + 0.2), 0.22, 'placa', bisel=0.04)
+
+
+# ---------- las cápsulas de sueño ----------
+
+class Pastilla(Forma):
+    """Un óvalo alargado y de puntas romas: la carcasa de una cápsula."""
+
+    @staticmethod
+    def perfil(s):
+        return max(0.0, 1 - abs(s) ** 3.2) ** (1 / 3.2)
+
+
+POD = Pastilla(c=(0, 5.1, 0), rx=2.05, ry=5.1, rz=1.75, n=2.3, mandibula=0.0)
+OJO_POD = (40, 4.3, 8.95)             # la ventana: media apertura, y de qué altura a qué altura
+PIE_POD = (0, 1.5, 0.9)               # dónde apoya la punta de abajo: adelante del medio, porque se reclina
+RECLINA = -16                         # echada hacia atrás, para que la ventana se vea desde arriba
+
+
+def afinar(contorno, paso=0.3):
+    """El mismo contorno con un punto cada `paso`: lo que se calca sobre una superficie
+    curva necesita lados cortos, o los largos se hunden en ella."""
+    pts = []
+    for (x0, y0), (x1, y1) in zip(contorno, contorno[1:] + contorno[:1]):
+        n = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / paso))
+        pts += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+    return pts
+
+
+def muelle(t, aro):
+    """La base de una cápsula: el pie y el aro de las peanas (la misma huella) y, en vez de
+    la cintura y la copa, un zócalo bajo donde encaja."""
+    t.torno([(2.8, 0), (3, 0.2), (3, 1.2), (2.86, 1.48), (2.6, 1.6)], 48, 'perla', liso=True, bisel=0.06, angulo=20)
+    t.torno([(2.5, 1.56), (2.66, 1.66), (2.66, 2.08), (2.5, 2.18)], 48, aro, liso=True, bisel=0.04, angulo=20)
+    t.torno([(2.4, 2.12), (2.32, 2.34), (1.9, 2.5), (0, 2.5)], 48, 'perla', liso=True)
+    # el zócalo: un aro que abraza la cápsula reclinada. Cada vuelta es el corte de la
+    # cápsula a esa altura (corrido hacia atrás, como ella) y un poco más
+    ca, ta = math.cos(math.radians(RECLINA)), math.tan(math.radians(RECLINA))
+
+    def vuelta(y, m, n=24):
+        r = POD.perfil(((y - PIE_POD[1]) / ca - POD.c[1]) / POD.ry)
+        zc = PIE_POD[2] + ta * (y - PIE_POD[1]) - 0.08
+        return [(math.sin(i / n * TAU) * (POD.rx * r + m), y, zc + math.cos(i / n * TAU) * (POD.rz * r / ca + m)) for i in range(n)]
+    t.tramo([vuelta(y, m) for y, m in ((2.2, 0.18), (2.4, 0.3), (2.95, 0.3), (3.12, 0.18), (3.12, -0.4))], 'grafito', bisel=0.05)
+
+
+def capsula(t, caliente=True):
+    """Una cápsula de sueño criogénico, parada y reclinada sobre su muelle. caliente: en
+    deshielo, con la ventana encendida y las luces en ámbar; si no, dormida y blindada: la
+    ventana tapada por persianas y un solo testigo de luz fría."""
+    muelle(t, 'ambar' if caliente else 'grafito')
+    ap, y0, y1 = OJO_POD
+    with t.con(mover=PIE_POD, girar=(RECLINA, 0, 0)):
+        cascara(t, POD, 'traje', ventana=OJO_POD)
+        cascara(t, POD, 'grafito', ventana=OJO_POD, marco=True, k=1.03, grosor=0.2, bisel=0.04)
+        # el fondo de la ventana: la luz de adentro, o el respaldo del blindaje
+        t.malla([POD.contorno(y0 - 0.6 + (y1 - y0 + 1.2) * j / 10, 0.9, 14, -ap - 10, ap + 10) for j in range(11)], 'ambar' if caliente else 'grafito',
+                cerrada=False, grosor=0.1, ref=POD.c, liso=True)
+        if caliente:
+            fondo = lambda x, y: 0.9 * POD.z(x / 0.9, y)
+            # el que duerme adentro, a contraluz: la cabeza y los hombros
+            t.calco(fondo, [(math.sin(i / 14 * TAU) * 0.6, 7.22 - math.cos(i / 14 * TAU) * 0.66) for i in range(14)], 'siesta', alto=0.03, bisel=0.01)
+            t.calco(fondo, afinar([(-0.98, 3.9), (0.98, 3.9), (0.98, 5.55), (0.82, 5.95), (0.5, 6.18), (-0.5, 6.18), (-0.82, 5.95), (-0.98, 5.55)]), 'siesta', alto=0.03, bisel=0.01)
+            # el reflejo del vidrio, arriba y a un lado
+            for dx, w in ((0.0, 0.2), (0.32, 0.09)):
+                t.calco(fondo, [(0.42 + dx, 7.95), (0.42 + dx + w, 7.95), (0.74 + dx + w, 8.7), (0.74 + dx, 8.7)], 'brillo', alto=0.07, anillos=2, bisel=0.01)
+        else:
+            # las persianas del blindaje: cada tabla monta sobre la de abajo
+            n = round((y1 - y0) / 0.6)
+            for j in range(n):
+                ya, yb = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n
+                t.malla([POD.contorno(ya - 0.05, 1.02, 14, -ap, ap), POD.contorno(yb + (0.2 if j == n - 1 else 0), 0.955, 14, -ap, ap)], 'grafito', cerrada=False, grosor=0.16, ref=POD.c, bisel=0.03)
+        # las juntas de la carcasa
+        for y in (3.45, 9.42):
+            F.banda(t, POD, y, y + 0.13, 'grafito', k=1.012, grosor=0.1, pasos=1, n=32, bisel=0.02)
+        # el tablero, bajo la ventana
+        t.calco(POD.z, rrect(-0.8, 2.42, 0.8, 3.12, 0.14), 'gris', alto=0.08, bisel=0.03)
+        for i in range(3):
+            cx = -0.46 + 0.46 * i
+            t.calco(POD.z, rrect(cx - 0.14, 2.64, cx + 0.14, 2.9, 0.05, 2), 'ambar' if caliente else 'grafito', alto=0.15, anillos=2, bisel=0.02)
+        # el testigo, sobre la ventana
+        t.calco(POD.z, rrect(-0.24, 9.62, 0.24, 9.9, 0.08, 2), 'ambar' if caliente else 'luz', alto=0.16, anillos=2, bisel=0.02)
+
+
 # ---------- cada pieza ----------
 
 NAVE = {
@@ -559,10 +715,23 @@ NAVE = {
     'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
     'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
     'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
+    'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
+    'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
+    'roedor': (roedor, {}),
+    'capsula': (lambda t: capsula(t, caliente=True), {}),
+    'capsulaFria': (lambda t: capsula(t, caliente=False), {}),
 }
-ENJAMBRE = ('cortador', 'perforador')
+# Los que no tienen cara: el retrato toma el cuerpo entero. Para cada uno, hacia dónde
+# mira la cámara, desde qué distancia, y qué pinturas merecen más textura.
+ENTEROS = {
+    'cortador': dict(centro=(0, 6.1, 0.7), dist=34, densas=('ambar', 'filo')),
+    'perforador': dict(centro=(0, 8.2, 0.4), dist=44, densas=('ambar', 'filo')),
+    'roedor': dict(centro=(0, 4.3, 0.3), dist=24, densas=('ambar', 'filo')),
+    'capsula': dict(centro=(0, 5.9, -0.3), dist=38, densas=('ambar', 'siesta', 'brillo')),
+    'capsulaFria': dict(centro=(0, 5.9, -0.3), dist=38, densas=('luz',)),
+}
 
 
 def construir(look):
@@ -578,10 +747,10 @@ if __name__ == '__main__':
         print(' '.join(NAVE))
     else:
         look = sys.argv[1]
-        if look in ENJAMBRE:
-            # no tienen cara: el retrato toma el cuerpo entero
-            cuadro = dict(centro=(0, 6.1, 0.7), dist=34) if look == 'cortador' else dict(centro=(0, 8.2, 0.4), dist=44)
-            F.principal(look, lambda: construir(look), densas=('ambar', 'filo'), hornear=dict(tam=512, muestras=48),
+        if look in ENTEROS:
+            cuadro = dict(ENTEROS[look])
+            densas = cuadro.pop('densas')
+            F.principal(look, lambda: construir(look), densas=densas, hornear=dict(tam=512, muestras=48),
                         retrato=dict(cuadro, giro=-24, cabeceo=14))
         else:
             F.principal(look, lambda: construir(look), hornear=dict(tam=512, muestras=48))

@@ -14,7 +14,19 @@ var fallas := 0
 var cuenta := 0
 
 
+# Lo que deja guardado Cimbel. Si quedara de una corrida anterior, la campaña arrancaría en
+# el capítulo 2 (el título va al capítulo más avanzado al que se llegó).
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json"]
+
+
+func limpiar() -> void:
+	for a in ARCHIVOS:
+		if FileAccess.file_exists(a):
+			DirAccess.remove_absolute(a)
+
+
 func _initialize() -> void:
+	limpiar()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	RenderingServer.render_loop_enabled = false        # no dibuja: solo importa la lógica. Necesita --fixed-fps 60
@@ -447,5 +459,6 @@ func _correr() -> void:
 	await cuadros(10)
 	ok(main.chapter.id == "cap1" and hud._titulo_nombre.text == "LASTRE" and not main.s.has("kind"), "volver a Lastre deja todo como estaba")
 
+	limpiar()
 	print("comprobaciones: %d · fallas: %d" % [cuenta, fallas])
 	quit(1 if fallas > 0 else 0)

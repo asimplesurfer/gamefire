@@ -89,6 +89,16 @@
 		"vertices": 10425,
 		"triangulos": 13538
 	},
+	"robles": {
+		"alto": 1.15907,
+		"vertices": 9454,
+		"triangulos": 12247
+	},
+	"dante": {
+		"alto": 1.15969,
+		"vertices": 10096,
+		"triangulos": 12596
+	},
 	"cortador": {
 		"alto": 0.84718,
 		"vertices": 4231,
@@ -98,5 +108,20 @@
 		"alto": 1.25485,
 		"vertices": 6767,
 		"triangulos": 7901
+	},
+	"roedor": {
+		"alto": 0.6161,
+		"vertices": 5814,
+		"triangulos": 6916
+	},
+	"capsula": {
+		"alto": 1.14146,
+		"vertices": 6172,
+		"triangulos": 8275
+	},
+	"capsulaFria": {
+		"alto": 1.14146,
+		"vertices": 6173,
+		"triangulos": 8302
 	}
 }

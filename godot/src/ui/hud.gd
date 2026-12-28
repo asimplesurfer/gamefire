@@ -147,7 +147,11 @@ var _titulo_ante: Label
 var _titulo_sub: Label
 var _titulo_txt: Label
 var _btn_camp := {}                         # id de campaña -> su botón en la pantalla de título
+var _fila_caps: HFlowContainer              # los capítulos de la campaña elegida, si tiene más de uno
+var _btn_cap: Array = []
+var _titulo_nota: Label                     # con qué tripulación arranca el capítulo
 var campania := "lastre"
+var capitulo := 0
 var _btn_continuar: Button
 var _ayuda: Control
 var _ayuda_rollo: ScrollContainer
@@ -159,6 +163,7 @@ var _fin_txt: Label
 var _fin_stats: GridContainer
 var _fin_eleccion: Label
 var _fin_otra: Button
+var _fin_sigue: Button                      # al capítulo que sigue, si lo hay
 
 
 # ---------- armado ----------
@@ -249,6 +254,14 @@ func _destacar(b: Button) -> void:
 	b.add_theme_color_override("font_color", Color("f1dcae"))
 	for c in ["font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(c, Color("fff3d6"))
+
+
+# Le saca a un botón el realce de principal.
+func _opacar(b: Button) -> void:
+	for estado in ["normal", "hover", "pressed", "focus"]:
+		b.remove_theme_stylebox_override(estado)
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.remove_theme_color_override(c)
 
 
 func _boton(texto: String, nombre: String = "", principal: bool = false) -> Button:
@@ -466,6 +479,8 @@ func _armar_marcador() -> void:
 # aguanta el suelo.
 func _filas_del_marcador(s: Dictionary) -> Array:
 	var filas := []
+	if s.get("kind") == "deshielo":
+		return _filas_del_deshielo(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -497,6 +512,51 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 	filas.append({"marca": "hecho" if hecho else "pend", "texto": "Vecinos a salvo", "valor": "%d/%d" % [s.escapedNpc, s.npcNeeded], "valor_color": VERDE if hecho else TINTA})
 	var left: int = Game.turns_left(s)
 	filas.append({"icono": "peligro", "aparte": true, "color": ROJO if left <= 4 else TINTA, "texto": "El suelo aguanta %s" % _plural(left, "turno", "turnos")})
+	return filas
+
+
+# La sala de relevo: aguantar el deshielo, cada cápsula con su vida, después limpiar la
+# sala, la salida que queda siempre a mano y, aparte, los conductos y el registro del piso.
+func _filas_del_deshielo(s: Dictionary) -> Array:
+	var filas := []
+	var falta: int = Game.thaw_in(s)
+	var listo: bool = s.flags.get("thawed", false)
+	if listo:
+		filas.append({"marca": "hecho", "texto": "Deshielo terminado"})
+	else:
+		filas.append({"marca": "pend", "texto": "Aguantar el deshielo", "valor": "último turno" if falta == 1 else "%d turnos" % falta, "valor_color": AMBAR if falta == 1 else TINTA})
+	for u in s.units:
+		if not u.has("cosa"):
+			continue
+		var quien: String = u.wakes.name
+		if not u.alive:
+			filas.append({"marca": "mal", "texto": "Cápsula de %s" % quien, "valor": "rota", "color": ROJO})
+		elif u.escaped:
+			var despierto = Game.unit_by_id(s, u.wakes.id)
+			var en_pie: bool = despierto != null and despierto.alive
+			filas.append({"marca": "hecho" if en_pie else "mal", "texto": "%s despertó" % quien if en_pie else "%s cayó" % quien, "color": TINTA if en_pie else ROJO})
+		else:
+			var r: float = float(u.hp) / u.maxhp
+			filas.append({"marca": "pend", "texto": "Cápsula de %s" % quien, "valor": "%d/%d" % [u.hp, u.maxhp], "valor_color": VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO)})
+	if listo:
+		var bichos := 0
+		for u in s.units:
+			if u.team == "enemy" and Game.on_map(u):
+				bichos += 1
+		filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
+	filas.append({"icono": "salida", "texto": "o retirarse por el pasillo", "color": Color("b9c1ce")})
+	if not listo:
+		var abiertos := 0
+		var revienta := -1
+		for b in s.breaches:
+			if b.open and not b.get("floor", false):
+				abiertos += 1
+			if b.get("floor", false):
+				revienta = Game.entry_in(s, b)
+		filas.append({"icono": "chapa", "aparte": true, "texto": "Conductos abiertos", "valor": str(abiertos), "valor_color": VERDE if abiertos == 0 else TINTA,
+			"color": TINTA})
+		if revienta >= 0 and s.flags.get("sawHatch", false):            # del registro no se habla hasta que avisan
+			filas.append({"icono": "peligro", "color": AMBAR, "texto": "El registro revienta al final de este turno" if revienta == 0 else "El registro revienta en %s" % _plural(revienta, "turno", "turnos")})
 	return filas
 
 
@@ -824,9 +884,17 @@ func _armar_fin() -> void:
 	v.add_child(_fin_stats)
 	_fin_eleccion = _texto("", 14, AMBAR, true)
 	v.add_child(_fin_eleccion)
+	var botones := HFlowContainer.new()
+	botones.alignment = FlowContainer.ALIGNMENT_END
+	botones.add_theme_constant_override("h_separation", 8)
+	botones.add_theme_constant_override("v_separation", 8)
+	v.add_child(botones)
+	botones.add_child(_boton("Volver al título", "title"))
 	_fin_otra = _boton("Jugar de nuevo", "again", true)
-	_fin_otra.size_flags_horizontal = Control.SIZE_SHRINK_END
-	v.add_child(_fin_otra)
+	botones.add_child(_fin_otra)
+	_fin_sigue = _boton("Seguir", "onward", true)
+	_fin_sigue.visible = false
+	botones.add_child(_fin_sigue)
 
 
 func _armar_ayuda() -> void:
@@ -862,6 +930,18 @@ func _armar_titulo() -> void:
 		bc.add_theme_font_size_override("font_size", 13)
 		camps.add_child(bc)
 		_btn_camp[par[0]] = bc
+	# y, dentro de la campaña, el capítulo
+	_fila_caps = HFlowContainer.new()
+	_fila_caps.add_theme_constant_override("h_separation", 6)
+	_fila_caps.add_theme_constant_override("v_separation", 6)
+	_fila_caps.visible = false
+	v.add_child(_fila_caps)
+	_fila_caps.add_child(_texto("CAPÍTULO", 11, TENUE))
+	for i in 9:
+		var bk := _boton(str(i + 1), "cap_%d" % i)
+		bk.add_theme_font_size_override("font_size", 13)
+		_fila_caps.add_child(bk)
+		_btn_cap.append(bk)
 	var aire := Control.new()
 	aire.custom_minimum_size.y = 6
 	v.add_child(aire)
@@ -873,6 +953,9 @@ func _armar_titulo() -> void:
 	v.add_child(_titulo_sub)
 	_titulo_txt = _texto("", 15, TINTA, true)
 	v.add_child(_titulo_txt)
+	_titulo_nota = _texto("", 13, AMBAR, true)
+	_titulo_nota.visible = false
+	v.add_child(_titulo_nota)
 	var hueco := Control.new()
 	hueco.custom_minimum_size.y = 4
 	v.add_child(hueco)
@@ -886,30 +969,48 @@ func _armar_titulo() -> void:
 	b.add_child(_boton("Cómo se juega", "howto"))
 
 
-# Los textos de cada campaña en la pantalla de título.
+# Los textos de cada campaña en la pantalla de título, capítulo por capítulo.
 const TITULOS := {
-	"lastre": ["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."],
-	"cimbel": ["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."]
+	"lastre": [
+		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
+	"cimbel": [
+		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "El enjambre va por los conductos hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda despertar a la tropa: hay que cuidar las dos cápsulas durante los ocho turnos del deshielo y después limpiar la sala."]]
 }
 
 
-# Qué campaña muestra la pantalla de título (y con qué textos sigue la interfaz).
-func set_campaign(id: String) -> void:
+# Qué campaña y qué capítulo muestra la pantalla de título (y con qué textos sigue la
+# interfaz). cuantos: los capítulos que tiene la campaña. nota: con qué tripulación arranca.
+func set_campaign(id: String, cap: int = 0, cuantos: int = 1, nota: String = "") -> void:
 	campania = id
-	var t: Array = TITULOS.get(id, TITULOS.lastre)
+	var lista: Array = TITULOS.get(id, TITULOS.lastre)
+	capitulo = clampi(cap, 0, lista.size() - 1)
+	var t: Array = lista[capitulo]
 	_titulo_ante.text = t[0]
 	_titulo_nombre.text = t[1]
 	_titulo_sub.text = t[2]
 	_titulo_txt.text = t[3]
+	_titulo_nota.text = nota
+	_titulo_nota.visible = nota != ""
 	for k in _btn_camp:
-		var b: Button = _btn_camp[k]
-		var elegida: bool = k == id
-		for estado in ["normal", "hover", "pressed", "focus"]:
-			var caja := _caja(Color(ORO, 0.2) if elegida else Color(1, 1, 1, 0.05 if estado == "normal" else 0.12), Color(ORO, 0.85) if elegida else FILO, 3, 5)
-			caja.content_margin_left = 10
-			caja.content_margin_right = 10
-			b.add_theme_stylebox_override(estado, caja)
-		b.add_theme_color_override("font_color", Color("f1dcae") if elegida else TENUE)
+		_ficha_de_titulo(_btn_camp[k], k == id)
+	_fila_caps.visible = cuantos > 1
+	for i in _btn_cap.size():
+		var b: Button = _btn_cap[i]
+		b.visible = i < cuantos and i < lista.size()
+		if b.visible:
+			b.text = "%d · %s" % [i + 1, lista[i][2]]
+			_ficha_de_titulo(b, i == capitulo)
+
+
+# Una ficha de la pantalla de título (una campaña, un capítulo): dorada si es la elegida.
+func _ficha_de_titulo(b: Button, elegida: bool) -> void:
+	for estado in ["normal", "hover", "pressed", "focus"]:
+		var caja := _caja(Color(ORO, 0.2) if elegida else Color(1, 1, 1, 0.05 if estado == "normal" else 0.12), Color(ORO, 0.85) if elegida else FILO, 3, 5)
+		caja.content_margin_left = 10
+		caja.content_margin_right = 10
+		b.add_theme_stylebox_override(estado, caja)
+	b.add_theme_color_override("font_color", Color("f1dcae") if elegida else TENUE)
 
 
 # La campaña de la nave: otros carteles.
@@ -1668,6 +1769,27 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
+	if campania == "cimbel" and capitulo == 1:
+		_ayuda_txt.text = "\n".join([
+			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. Si se rompen las dos, o la tripulación se retira por las flechas del pasillo, la sala se da por perdida y el capitán pierde prestigio.",
+			"",
+			"• Las dos cápsulas tibias tienen vida y nadie las cura. Si una se rompe, quien dormía adentro no despierta.",
+			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y salen uno tras otro. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
+			"• Mientras dure el deshielo, por cada conducto abierto sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado: los dos del fondo llevan dos pasadas; los de los costados y el del medio, una. No es obligatorio.",
+			"• El registro del piso revienta al final del turno 4: por ahí sube un perforador, que se queda cuidando el centro de la sala. Soldado antes (dos pasadas), aguanta.",
+			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
+			"• Las tres cápsulas frías del centro están blindadas: nadie pasa por ellas.",
+			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	if campania == "cimbel":
 		var renglones := [
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
@@ -1733,6 +1855,39 @@ func show_goal(s: Dictionary) -> void:
 
 
 func _llenar_objetivo(s: Dictionary) -> void:
+	if s.get("kind") == "deshielo":
+		var falta: int = Game.thaw_in(s)
+		var listo: bool = s.flags.get("thawed", false)
+		var bichos := 0
+		var adentro := 0
+		var afuera := 0
+		var caidos := 0
+		var capsulas := []
+		for u in s.units:
+			if u.team == "enemy":
+				if Game.on_map(u):
+					bichos += 1
+			elif u.has("cosa"):
+				capsulas.append("%s %s" % [u.wakes.name, "rota" if not u.alive else ("abierta" if u.escaped else "%d/%d" % [u.hp, u.maxhp])])
+			elif u.escaped:
+				afuera += 1
+			elif u.alive:
+				adentro += 1
+			else:
+				caidos += 1
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_cayo.text = "✔ Deshielo terminado" if listo else "· Aguantar el deshielo (%s)" % ("se abren al final de este turno" if falta == 1 else "faltan %d turnos" % falta)
+		_meta_cayo.add_theme_color_override("font_color", VERDE if listo else TINTA)
+		_meta_lena.text = "· Cápsulas: %s" % " · ".join(capsulas)
+		_meta_lena.add_theme_color_override("font_color", TINTA)
+		_meta_vecinos.text = "%s %s (queda enjambre: %d)" % ["✔" if listo and bichos == 0 else "·", "Limpiar la sala" if listo else "Después, limpiar la sala", bichos]
+		_meta_vecinos.add_theme_color_override("font_color", VERDE if listo and bichos == 0 else TINTA)
+		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
+		_meta_suelo.visible = true
+		_meta_suelo.text = "O retirarse por el pasillo: la sala se pierde%s." % ("" if listo else " y quien duerme no despierta")
+		_meta_suelo.add_theme_color_override("font_color", TENUE)
+		return
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -1811,10 +1966,22 @@ func modal_open() -> bool:
 	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible
 
 
-func show_end(s: Dictionary) -> void:
+# sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.
+func show_end(s: Dictionary, sigue: bool = false) -> void:
 	toast("")                                   # que no quede un aviso viejo detrás del velo
+	_fin_sigue.visible = sigue
+	_fin_sigue.text = "Seguir al capítulo %d" % (capitulo + 2)
+	if sigue:
+		_opacar(_fin_otra)                      # el botón principal es seguir
+	else:
+		_destacar(_fin_otra)
+	if s.get("kind") == "deshielo":
+		_fin_del_relevo(s, sigue)
+		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
+		if sigue:
+			_fin_otra.text = "Jugar de nuevo"
 		return
 	var win: bool = s.result == "victory"
 	_fin_antetitulo.text = "CAPÍTULO 1 · LA PODA"
@@ -1900,6 +2067,78 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
+
+
+# El final de la sala de relevo: asegurada (con las cápsulas que hayan llegado a abrirse),
+# perdida (las dos cápsulas rotas, o la retirada) o sin sobrevivientes.
+func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	var retirada: bool = s.result == "retreat"
+	_fin_antetitulo.text = "CIMBEL · DESHIELO"
+	_fin_titulo.text = "Sala asegurada" if win else ("Sala perdida" if retirada else "Sin sobrevivientes")
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
+	var caidos := []
+	var bichos := 0
+	var despiertos := []                    # los que salieron de su cápsula
+	var dormidos := []                      # los que no llegaron a despertar
+	var capsulas := 0
+	for u in s.units:
+		if u.team == "enemy":
+			if not u.alive:
+				bichos += 1
+		elif u.has("cosa"):
+			capsulas += 1
+			if u.alive and u.escaped:
+				despiertos.append(u.wakes.name)
+			else:
+				dormidos.append(u.wakes.name)
+		elif not u.alive:
+			caidos.append(u.name)
+	if win:
+		if dormidos.is_empty():
+			_fin_txt.text = "Las cápsulas se abrieron a tiempo y en la sala de relevo no queda nada vivo que no sea de la tripulación. %s." % ("%s ya está en pie" % despiertos[0] if despiertos.size() == 1 else "%s ya están en pie" % _enumerar(despiertos))
+		else:
+			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s no despertó." % [_enumerar(despiertos), _enumerar(dormidos)]
+	elif retirada and s.reason == "capsulas":
+		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo. Ya no queda a quién despertar: la tripulación cierra la compuerta y da la sala por perdida."
+	elif retirada:
+		_fin_txt.text = "La tripulación cierra la compuerta del pasillo y da la sala de relevo por perdida. Lo que salió de los conductos se queda con ella."
+	else:
+		_fin_txt.text = "Nadie salió de la sala de relevo."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Cápsulas abiertas", "%d/%d" % [despiertos.size(), capsulas]], ["Enjambre abatido", bichos], ["Bajas", caidos.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if not dormidos.is_empty() and not (win and despiertos.size() > 0):
+		notas.append("%s: %s." % ["No despertó" if dormidos.size() == 1 else "No despertaron", _enumerar(dormidos)])
+	if win:
+		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
+	elif retirada:
+		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")
+	else:
+		notas.append("Conviene retirarse a tiempo: una sala perdida cuesta prestigio, no la tripulación entera.")
+	if (win or retirada) and not sigue:
+		notas.append("La campaña sigue en el capítulo 3, que todavía no está hecho.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# "Robles", "Robles y Dante", "Robles, Dante y Clara".
+static func _enumerar(nombres: Array) -> String:
+	if nombres.size() <= 1:
+		return "" if nombres.is_empty() else str(nombres[0])
+	return "%s y %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), nombres[nombres.size() - 1]]
+
+
+# El botón para seguir al capítulo que viene está a la vista.
+func onward_offered() -> bool:
+	return _fin.visible and _fin_sigue.visible
 
 
 # Un dato con su rótulo arriba, para la grilla del final.

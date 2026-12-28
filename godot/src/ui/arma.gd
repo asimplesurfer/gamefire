@@ -126,5 +126,21 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			_linea(ci, c, r, [[-0.14, 0.86], [-0.7, 0.42], [-0.84, -0.2], [-0.5, -0.74], [-0.12, -0.5]], color, w)
 			_linea(ci, c, r, [[0.14, 0.86], [0.7, 0.42], [0.84, -0.2], [0.5, -0.74], [0.12, -0.5]], color, w)
 			_linea(ci, c, r, [[-0.3, 0.16], [0.0, 0.34], [0.3, 0.16]], color, fino)
+		"dientes":                                          # una boca redonda, con los dientes hacia adentro
+			ci.draw_arc(c, r * 0.82, 0, TAU, 32, color, fino * 1.15, true)
+			for i in 6:
+				var a := TAU * i / 6.0 + 0.26
+				var d := Vector2(cos(a), sin(a))
+				var n := Vector2(-d.y, d.x)
+				ci.draw_colored_polygon(PackedVector2Array([c + (d * 0.82 + n * 0.25) * r, c + (d * 0.82 - n * 0.25) * r, c + d * 0.2 * r]), color)
+		"fusil":                                            # largo: caño, caja, culata y cargador
+			_forma(ci, c, r, [[-0.4, -0.36], [1.0, -0.36], [1.0, -0.14], [-0.4, -0.14]], color)
+			_forma(ci, c, r, [[-0.96, -0.44], [0.22, -0.44], [0.22, 0.06], [-0.96, 0.06]], color)
+			_forma(ci, c, r, [[-1.0, 0.0], [-0.62, 0.0], [-0.76, 0.62], [-1.0, 0.62]], color)
+			_forma(ci, c, r, [[-0.3, 0.02], [0.04, 0.02], [-0.04, 0.72], [-0.36, 0.72]], color)
+			_linea(ci, c, r, [[0.62, -0.62], [0.62, -0.4]], color, fino)
+		"maza":                                             # un mango corto y una cabeza maciza
+			_linea(ci, c, r, [_eje(-1.2, 0), _eje(0.1, 0)], color, w)
+			_forma(ci, c, r, [_eje(0.02, -0.46), _eje(0.02, 0.46), _eje(0.9, 0.46), _eje(0.9, -0.46)], color)
 		_:
 			ci.draw_circle(c, r * 0.3, color)

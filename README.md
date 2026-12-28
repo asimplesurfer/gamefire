@@ -6,8 +6,9 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugable su primer nivel, **La sala de popa** (solo en
-Godot): se elige en la pantalla de título. Está descrita en
+en una nave espacial y ya tiene jugables sus dos primeros niveles, **La sala de popa** y
+**Deshielo** (solo en Godot): se elige en la pantalla de título, y lo que pasa en un nivel
+(quién cayó, si la sala se perdió) sigue en el otro. Está descrita en
 [docs/cimbel.md](docs/cimbel.md).
 
 ## Jugar online
@@ -68,7 +69,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, y la sala de popa de la Buena Fe (`nave1.map.js`, `nave1.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, y los dos niveles de la nave: la sala de popa (`nave1.map.js`, `nave1.js`) y la sala de relevo (`nave2.map.js`, `nave2.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -118,4 +119,4 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 - [docs/capitulo-1.md](docs/capitulo-1.md): el capítulo 1 en detalle, con las reglas del
   prototipo y la dificultad medida.
 - [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco y las
-  reglas de su primer nivel, la sala de popa.
+  reglas de sus dos primeros niveles, la sala de popa y la de relevo.

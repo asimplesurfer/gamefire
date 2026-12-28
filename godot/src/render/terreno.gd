@@ -230,6 +230,12 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if not bajo:
 			return "nave_casco"
 		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	if ch == "V" or ch == "v":                              # un conducto: la boca da a la sala
+		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
+			return "nave_exterior"
+		if not near:
+			return "nave_casco"
+		return "nave_conducto" if ch == "V" else "nave_conducto_soldado"
 	if ch == "b":
 		return "nave_parche"
 	if ch == "M":

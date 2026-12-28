@@ -37,7 +37,14 @@ Once tripulantes; seis están despiertos al empezar y el resto va despertando.
 | Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea |
 | Nico | Grumete: el más flojo al empezar y el que más crece. Si Greta cae, la releva | Espada (el único) |
 
-Dormidos todavía: Robles, Dante, Clara, Vera y Duarte.
+Los dos primeros en despertar, en el nivel 2 (si su cápsula llega entera):
+
+| Quién | Qué hace | Arma |
+|---|---|---|
+| Robles | Teniente de infantería. Obedece al puesto, no a la persona | Fusil de pulso (alcance 2 a 3; de cerca no sirve) |
+| Dante | Infante, hermano mayor de Nico. Quiere a Nico vivo | Maza de asalto |
+
+Siguen dormidos: Clara, Vera y Duarte.
 
 ## Experiencia
 
@@ -176,6 +183,118 @@ Las reglas están en `godot/src/core/game.gd` (todo lo que es de la nave cuelga 
 que solo tiene este capítulo, así que Lastre no cambia) y se prueban con
 `godot/tests/popa.gd`, que además juega partidas enteras con un bot para medir la
 dificultad.
+
+## Nivel 2: Deshielo
+
+Minutos después de la sala de popa. Lo que se escapó del enjambre va por los conductos
+hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda iniciar
+el relevo: se despierta de a dos, y primero a la tropa.
+
+Hay dos cápsulas en deshielo, una en cada ala de la sala: la de Robles a babor y la de
+Dante a estribor. El deshielo dura **ocho turnos**. Al terminar el octavo, cada cápsula que
+siga entera se abre y quien dormía adentro sale listo para pelear, y por los conductos no
+entra nada más. **Se gana** cuando, ya terminado el deshielo, no queda enjambre en la sala.
+**Retirarse** por el pasillo sigue siendo una salida, y si se rompen las dos cápsulas la
+sala también se da por perdida.
+
+- **Las cápsulas** son piezas con vida (12, defensa 3) del lado de la tripulación: no se
+  mueven, no esquivan, no se curan y cortan el paso. Una cápsula rota no despierta a nadie:
+  ese tripulante se pierde para toda la campaña.
+- **Los roedores** (6 de vida, 6 de movimiento) no pelean con la tripulación: van derecho a
+  la cápsula más cercana y la muerden. Cada cápsula tiene tres costados libres (el cuarto es
+  su consola): pararse en ellos es la forma más simple de cubrirla.
+- **Los conductos** son seis entradas. Mientras dure el deshielo, de cada una que siga
+  abierta sale enjambre al final del turno (hasta doce bichos en la sala):
+
+  | Entrada | Qué sale | Cada cuánto | Pasadas para soldarla |
+  |---|---|---|---|
+  | Fondo de cada ala (2) | Un roedor | Cada turno | 2 |
+  | Costado de cada ala (2) | Un roedor | Cada dos turnos | 1 |
+  | Fondo del centro | Un cortador | Cada dos turnos | 1 |
+  | Registro del piso | Un perforador | Una sola vez | 2 |
+
+  Greta los suelda desde la casilla de al lado. No es obligatorio: sin nadie que suelde, el
+  nivel es más duro pero se puede.
+- **El registro del piso**, en el centro, no suelta nada hasta el final del turno 4: ahí lo
+  revienta un perforador, que se queda cuidando el centro y corta el paso entre las dos
+  alas. Queda un boquete en el piso que ya no se puede pisar. Al empezar el turno 3 la
+  tripulación avisa que el registro vibra, y desde ahí el marcador cuenta cuánto falta.
+  Soldado antes, aguanta.
+- **Tres cápsulas blindadas** en el centro (los que siguen dormidos) sirven de cobertura.
+- **La lanza de abordaje** también atraviesa cápsulas: Maidana tiene que mirar qué hay
+  detrás del bicho al que le pega.
+- **Si Greta cae**, igual que en popa, Nico deja la espada y suelda al doble de pasadas.
+
+### Lo que viene del nivel 1
+
+Al terminar la sala de popa (asegurada o perdida) el juego ofrece seguir al capítulo 2, y
+la sala de relevo se juega con lo que quedó:
+
+- **Quien cayó, no está.** Los diálogos se arman con quien quede: cada línea tiene a quién
+  le toca decirla y, si esa persona ya no está, la dice otra o se saltea.
+- **Niveles, experiencia y habilidades** pasan tal cual. La vida empieza completa.
+- **Sala de popa perdida:** lo que quedó adentro llega antes. El nivel empieza con dos
+  roedores y un cortador más ya en la sala.
+- **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las alas frente a la
+  puerta: lo hace Ibarra, y el capitán acata.
+- **Sin Greta**, Nico llega ya como ingeniero de relevo.
+
+El capítulo 2 también se puede elegir suelto desde el título: sin partida anterior, se
+juega con la tripulación entera y la sala de popa asegurada. Volver a jugar un capítulo
+borra lo que venía después de él.
+
+De este nivel pasa al siguiente quién despertó y quién no. Si Nico cayó, Dante pregunta
+quién dio la orden.
+
+### Diálogos
+
+Tres momentos, además del aviso del registro:
+
+- **Antes de entrar.** El recuento en el pasillo de popa (cuántos salieron, si la sala se
+  cerró o se perdió), Nico que pregunta cuánto falta para la colonia («once semanas»),
+  Ibarra que pide ayuda por radio y el capitán que contesta que la radio de largo alcance
+  no responde desde antes del abordaje. Suena la alarma de los conductos. Frente a la sala,
+  Ibarra discute que solo se despierte a dos.
+- **Al abrirse las cápsulas.** Robles pregunta quién está al mando y se pone a la orden de
+  quien se lo diga. Dante pregunta por Nico.
+- **Con la sala limpia.** Las cápsulas ya están frías y el enjambre sigue rascando el piso.
+  Debajo está la bodega. «Carga para la colonia», dice el capitán.
+
+Toda la tripulación habla en español neutro: `godot/tests/deshielo.gd` revisa palabra por
+palabra que no se cuele ningún voseo.
+
+### Dificultad medida
+
+Con el bot de `godot/tests/deshielo.gd` (reparte a la tripulación en las dos alas, mata
+primero al roedor que tiene una cápsula a tiro, suelda los conductos de su ala con quien
+suelde y no planea más de un turno), en 200 partidas por caso:
+
+| | Tripulación entera | Sala de popa perdida | Sin Greta |
+|---|---|---|---|
+| Sala asegurada | 98% | 86% | 73% |
+| Sala perdida | 3% | 15% | 27% |
+| Se abren las dos cápsulas | 76% | 40% | 24% |
+| Se abre una sola | 22% | 46% | 50% |
+| No se abre ninguna | 3% | 15% | 27% |
+| Bajas por partida | 0,34 | 0,65 | 0,66 |
+| Turno medio de la victoria | 9,4 | 9,4 | 10,4 |
+
+(Los porcentajes están redondeados, por eso alguna columna suma 101.) El bot no pierde por
+quedarse sin tripulación en ningún caso: cuando pierde, es porque le rompen las dos
+cápsulas. Ganar no es lo difícil; lo difícil es que despierten los dos. Lo que se hizo en
+popa pesa: con la sala perdida las dos cápsulas llegan enteras en cuatro de cada diez
+partidas, y sin ingeniera, en una de cada cuatro (el bot, con Nico de relevo, no llega a
+soldar nada).
+
+Quién cae: con la tripulación entera, casi siempre Greta (21% de las partidas; con la sala
+de popa perdida, 41%), porque el bot la manda sola a soldar junto a un conducto. Sin ella
+caen Nico (32%) y Noemí (34%). Casi todas las bajas son de los cortadores del centro; los
+roedores casi no lastiman a nadie. Es un bot sencillo: una persona va a cuidar mejor a
+quien suelda, así que estos números son una referencia y no un pronóstico.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: el deshielo»), el paso de
+un capítulo al otro en `legado()` y en `godot/src/main.gd`, y se prueban con
+`godot/tests/deshielo.gd` (reglas y bot) y `godot/tests/relevo.gd` (por la interfaz).
 
 ## Para más adelante
 

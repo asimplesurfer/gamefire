@@ -2,7 +2,10 @@
 // astronauta sobre peana clara, y el enjambre que la aborda, en quitina oscura.
 // Cada módulo lo genera tools/tallas/nave.py.
 
+import * as capsula from './tallas/capsula.js';
+import * as capsulaFria from './tallas/capsulaFria.js';
 import * as cortador from './tallas/cortador.js';
+import * as dante from './tallas/dante.js';
 import * as greta from './tallas/greta.js';
 import * as ibarra from './tallas/ibarra.js';
 import * as maidana from './tallas/maidana.js';
@@ -10,6 +13,9 @@ import * as nico from './tallas/nico.js';
 import * as noemi from './tallas/noemi.js';
 import * as perforador from './tallas/perforador.js';
 import * as quiroga from './tallas/quiroga.js';
+import * as robles from './tallas/robles.js';
+import * as roedor from './tallas/roedor.js';
 
-// look -> módulo de la pieza.
-export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, cortador, perforador };
+// look -> módulo de la pieza. capsula es la cápsula de sueño en deshielo (una pieza con
+// vida, del lado de la tripulación) y capsulaFria la blindada, que es solo un adorno.
+export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, cortador, perforador, roedor, capsula, capsulaFria };

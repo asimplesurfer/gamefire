@@ -6,7 +6,8 @@
 //   mapa/<capítulo>_borde.webp     cada fila tal como queda cuando es la última en pie
 //   mapa/<capítulo>_grietas.webp   las rasgaduras de las filas que están por caer
 //   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada,
-//                                  con cada puerta abierta y con cada abertura sellada
+//                                  con cada puerta abierta, con cada abertura o conducto
+//                                  sellado y con el registro del piso reventado
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
@@ -30,7 +31,7 @@ import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-const CAPITULOS = ['chapter1', 'nave1'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2'];
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -128,11 +129,16 @@ for (const nombre of CAPITULOS) {
     const lista = [];
     const sp = nuevo(); sp.leverPulled = true;
     lista.push(...parches(pintar(sp), { cuando: 'palanca' }));
-    // Cada abertura del casco, ya sellada.
+    // Cada abertura del casco, ya sellada. En la sala de relevo son conductos, y el registro
+    // del piso además puede reventar.
     for (const b of capitulo.breaches || []) {
       const sb = nuevo();
-      sb.tiles[b.y][b.x] = 'b';
+      sb.tiles[b.y][b.x] = capitulo.kind === 'deshielo' ? (b.floor ? 'Z' : 'v') : 'b';
       lista.push(...parches(pintar(sb), { cuando: 'sellada', x: b.x, y: b.y }));
+      if (!b.floor) continue;
+      const so = nuevo();
+      so.tiles[b.y][b.x] = 'O';
+      lista.push(...parches(pintar(so), { cuando: 'reventado', x: b.x, y: b.y }));
     }
     // Una puerta de varias casillas se abre entera (ver doorTiles en game.js): un parche
     // por puerta, anotado en su primera casilla.

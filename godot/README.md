@@ -5,8 +5,11 @@ y las mismas animaciones que la versión web. La interfaz es propia de esta vers
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
-nave, con su primer nivel: la sala de popa ([docs/cimbel.md](../docs/cimbel.md)). Ese
-nivel existe solo en Godot.
+nave, con sus dos primeros niveles: la sala de popa y la sala de relevo
+([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
+de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
+(quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
+`user://cimbel.avance.v1.json` y sigue en el otro.
 
 ## Abrir y jugar
 
@@ -265,7 +268,7 @@ turno. Al subir de nivel se queda con la primera de las dos habilidades.
 godot --headless --path godot --script res://tests/experiencia.gd
 ```
 
-Comprueba la experiencia (209 cosas): los niveles con que arranca cada uno, lo que deja
+Comprueba la experiencia (221 cosas): los niveles con que arranca cada uno, lo que deja
 derribar, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
 de habilidad, lo que hace cada una de las 32 habilidades, el relevo, las partidas guardadas
 y que Lastre no junte experiencia.
@@ -285,13 +288,36 @@ subida de nivel, elegir habilidad con el ratón o el teclado, una partida guarda
 elección pendiente, y las habilidades que dejan seguir después de atacar).
 
 ```bash
+godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
+```
+
+Comprueba las reglas de la sala de relevo (1282 cosas: las cápsulas, el roedor, los
+conductos y lo que sale por cada uno, soldarlos, el registro del piso, el deshielo, los
+finales, lo que pasa de un capítulo al otro y que los diálogos estén en español neutro) y
+juega 30 partidas por caso con un bot: con la tripulación entera, con la sala de popa
+perdida y sin Greta. Con `-- 0` solo comprueba las reglas.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
+```
+
+Juega la sala de relevo por la interfaz y comprueba 74 cosas: los capítulos en el título,
+el diálogo de entrada, el marcador, la ficha de una cápsula, soldar un conducto desde el
+menú, el aviso y el reventón del registro, una cápsula que se rompe, las que se abren, el
+final, y el paso desde el capítulo 1 con una baja y la sala perdida (el botón de seguir,
+lo que se hereda, los diálogos que cambian y la partida guardada). Como `nave.gd`, borra
+al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
+
+```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida
 ```
 
 Juega el arranque del nivel por la interfaz y guarda capturas: el título con las campañas,
 el primer turno, la ficha con el icono del arma, el aviso de la primera racha (el diálogo y
 los anclajes con su haz de luz) y la racha. `tests/vista_nave.gd` saca vistas de la sala
-vacía, para mirar el mapa.
+vacía, para mirar el mapa. `tests/captura_relevo.gd` hace lo mismo con la sala de relevo:
+el título con los capítulos, el primer turno, la ficha de una cápsula, un conducto
+soldado, el registro que revienta, las cápsulas que se abren y el final.
 
 ## Notas
 

@@ -99,6 +99,8 @@ var _capa_agua: MeshInstance3D
 var _capa_derrumbe: MeshInstance3D
 var _capa_resaltes: MeshInstance3D
 var _nodo_fichas: Node3D
+var _nodo_adornos: Node3D                   # lo que va de bulto sobre el tablero y no es de nadie
+var _adornos: Array = []                    # { nodo, mat }
 var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
@@ -163,6 +165,8 @@ func _ready() -> void:
 	add_child(_nodo_sueltas)
 	_nodo_fichas = Node3D.new()
 	add_child(_nodo_fichas)
+	_nodo_adornos = Node3D.new()
+	add_child(_nodo_adornos)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -361,6 +365,41 @@ func rebuild() -> void:
 	repaint()
 	remesh()
 	_armar_muros_casco()
+	_armar_adornos()
+
+
+# Las cápsulas blindadas de la sala de relevo: una pieza sobre cada zócalo (casilla C). No
+# son de ningún bando ni se tocan; están para cubrirse detrás.
+func _armar_adornos() -> void:
+	var sitios := []
+	var pieza = _piezas.get("capsulaFria")
+	if pieza != null:
+		for y in int(s.h) - view_fallen:
+			for x in int(s.w):
+				if s.tiles[y][x] == "C":
+					sitios.append(Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5))
+	if sitios.size() == _adornos.size():
+		var iguales := true
+		for i in sitios.size():
+			if not _adornos[i].nodo.position.is_equal_approx(sitios[i]):
+				iguales = false
+		if iguales:
+			return
+	for a in _adornos:
+		a.nodo.queue_free()
+	_adornos.clear()
+	for p in sitios:
+		var nodo := MeshInstance3D.new()
+		nodo.mesh = pieza.mesh
+		nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := _material(SH_PIEZA, pieza.tex)
+		mat.set_shader_parameter("destello", 0.0)
+		mat.set_shader_parameter("apagado", 0.0)
+		mat.set_shader_parameter("alfa", 1.0)
+		nodo.material_override = mat
+		nodo.transform = pose(p, 0.0, 0.0, TALLA)
+		_nodo_adornos.add_child(nodo)
+		_adornos.append({"nodo": nodo, "mat": mat})
 
 
 # Los muros del casco a los dos costados del mapa. Se arman una vez por mapa: no caen con
@@ -413,7 +452,8 @@ func repaint() -> void:
 	for p in _info.parches:
 		var va: bool
 		if p.cuando == "palanca": va = s.leverPulled
-		elif p.cuando == "sellada": va = s.tiles[int(p.y)][int(p.x)] == "b"
+		elif p.cuando == "sellada": va = s.tiles[int(p.y)][int(p.x)] in ["b", "v", "Z"]
+		elif p.cuando == "reventado": va = s.tiles[int(p.y)][int(p.x)] == "O"
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
 		if va:
 			var pi: Image = p.img
@@ -1487,6 +1527,8 @@ func _poner_unidades(f: float) -> void:
 			v.mat.set_shader_parameter("destello", destello)
 			v.mat.set_shader_parameter("apagado", apagado)
 			v.mat.set_shader_parameter("alfa", alpha)
+	for a in _adornos:
+		a.mat.set_shader_parameter("luz", a.nodo.transform.basis.orthonormalized().transposed() * luz)
 
 
 func _mover_sueltas() -> void:
@@ -1730,7 +1772,8 @@ func _dibujar_carteles() -> void:
 		var by := top - bh - 3
 		var r := maxf(0, float(v.hp) / u.maxhp)
 		var aca := [int(u.x), int(u.y)]
-		var con_barra: bool = v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
+		# una cápsula en deshielo lleva la suya siempre: es lo que hay que cuidar
+		var con_barra: bool = v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
 		var icono: String = Arma.de(Game.weapon_of(u))
 		if u.id != con_ficha and icono != "":
 			var ir := clampf(0.15 * ppu, 6.5, 11.0)             # medio lado de la chapita
@@ -1841,7 +1884,7 @@ func _dibujar_carteles() -> void:
 # vapor de las chimeneas; en la nave, el aire que se escapa por las aberturas
 func _ambient() -> void:
 	var soplo := _racha_k()
-	if _en_nave and not reduced and not plain and now - _last_wisp > (24.0 if soplo > 0.0 else 300.0):
+	if _en_nave and s.get("kind") == "brecha" and not reduced and not plain and now - _last_wisp > (24.0 if soplo > 0.0 else 300.0):
 		_last_wisp = now
 		var abiertas: Array = Game.open_breaches(s)
 		if not abiertas.is_empty():
@@ -2065,7 +2108,7 @@ func anim_spawn(lista: Array) -> void:
 		if u == null or b == null:
 			continue
 		var v := add_view(u)
-		var h0: float = _boca(b).piso
+		var h0: float = _boca(b).piso - (0.7 if b.get("floor", false) else 0.0)      # del registro sale desde abajo
 		v.x = float(b.x)
 		v.y = float(b.y)
 		v.hy = h0
@@ -2088,6 +2131,55 @@ func anim_spawn(lista: Array) -> void:
 		e.v.hy = e.h1
 		e.v.alpha = 1.0
 	await pause(160)
+
+
+# El registro del piso revienta: la tapa salta y queda el boquete. ev: { id, x, y }.
+func anim_burst(ev: Dictionary) -> void:
+	_son("revienta")
+	shake(320)
+	rebuild()
+	_hl_sucio = true
+	for i in 3:
+		puff(ev.x + 0.5, 0.25 + 0.2 * i, ev.y + 0.5, 6, 0.9)
+	for i in 10:                                            # los pedazos de la tapa
+		var a := randf() * TAU
+		var sp := 0.0012 + randf() * 0.0022
+		_fx.append({"type": "dot", "x": ev.x + 0.5, "y": 0.15, "z": ev.y + 0.5, "vx": cos(a) * sp, "vy": 0.003 + randf() * 0.003, "vz": sin(a) * sp,
+			"color": Color("59616e") if i % 2 else Color("b4bdc8"), "t0": _ahora(), "dur": 520.0 + randf() * 260.0, "size": 0.07, "spin": randf() * 3})
+	await pause(520)
+
+
+# Termina el deshielo: cada cápsula entera se abre con una bocanada de vapor frío y quien
+# dormía adentro queda de pie en su muelle. lista: eventos wake ({ pod, id, x, y }).
+func anim_wake(lista: Array) -> void:
+	var abren := []
+	for ev in lista:
+		var u = Game.unit_by_id(s, ev.id)
+		if u == null or not views.has(ev.pod):
+			continue
+		var v := add_view(u)
+		v.alpha = 0.0
+		abren.append({"capsula": views[ev.pod], "v": v, "x": int(ev.x), "y": int(ev.y)})
+	if abren.is_empty():
+		return
+	_son("deshielo")
+	var paso := func(t: float) -> void:
+		for a in abren:
+			a.capsula.alpha = 1.0 - _smooth(minf(1.0, t * 1.7))
+			a.capsula.lift = 0.3 * t
+			a.v.alpha = _smooth(clampf(t * 1.7 - 0.6, 0.0, 1.0))
+	for a in abren:
+		puff(a.x + 0.5, stand(a.x, a.y) + 0.35, a.y + 0.5, 9, 0.8)
+	await tween(520, func(t: float) -> void: paso.call(t * 0.5))
+	for a in abren:
+		puff(a.x + 0.5, stand(a.x, a.y) + 0.7, a.y + 0.5, 7, 0.6)
+	await tween(520, func(t: float) -> void: paso.call(0.5 + t * 0.5))
+	for a in abren:
+		a.capsula.alpha = 0.0
+		a.capsula.lift = 0.0
+		a.v.alpha = 1.0
+		a.v.flash = _ahora() + 220
+	await pause(300)
 
 
 # El casco cede: la abertura del fondo se ensancha. ev.tiles: las casillas que se abren.

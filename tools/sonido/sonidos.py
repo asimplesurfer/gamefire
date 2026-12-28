@@ -433,6 +433,26 @@ def laser(rng):
     return poner(y, ruido(rng, 0.12, 3000, 9000) * caida(0.12, 0.03), 0, 0.25)
 
 
+def deshielo(rng):
+    """Una cápsula de sueño que se abre: el sello que cede, el vapor frío y el tono de listo."""
+    y = tambor(0.25, 150, 70, 0.07) * 0.6
+    y = poner(y, soplo(rng, 1.3, (900, 5200), (2600, 11000), 0.16, 0.8), 0.04, 0.9)
+    y = poner(y, ruido(rng, 1.1, 200, 900) * loma(1.1, 0.2, 1.4), 0.05, 0.25)
+    for i, f in enumerate([523.25, 659.25, 987.77]):
+        y = poner(y, campana(f, 0.34), 0.55 + i * 0.11, 0.42 - 0.07 * i)
+    return y
+
+
+def revienta(rng):
+    """La tapa del registro que salta: un golpe sordo de chapa gruesa y los pedazos que caen."""
+    y = tambor(0.5, 95, 38, 0.13)
+    y = poner(y, chapa(rng, [(140, 1.0, 0.3), (377, 0.7, 0.22), (820, 0.45, 0.14), (1490, 0.25, 0.09)], 0.5), 0, 0.8)
+    y = poner(y, ruido(rng, 0.5, 300, 5000, 1) * caida(0.5, 0.1), 0, 0.5)
+    for _ in range(6):
+        y = poner(y, chapa(rng, [(rng.uniform(500, 1400), 1.0, 0.07), (rng.uniform(1800, 3200), 0.5, 0.05)], 0.25), rng.uniform(0.25, 0.85), rng.uniform(0.12, 0.3))
+    return y
+
+
 def experiencia(rng):
     """La barra de experiencia que se llena: una escalerita corta, de madera."""
     y = np.zeros(1)
@@ -465,6 +485,7 @@ SONIDOS = {
     'turno': (turno, -10), 'turno_vecinos': (turno_vecinos, -14), 'turno_guardia': (turno_guardia, -9),
     'victoria': (victoria, -9), 'derrota': (derrota, -10),
     'exp': (experiencia, -17), 'nivel': (nivel, -10),
+    'deshielo': (deshielo, -9), 'revienta': (revienta, -5),
 }
 
 

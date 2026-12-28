@@ -96,8 +96,10 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 	var walk: Dictionary = Data.WALKABLE
 	var alturas: bool = s.has("alturas")
 	var list := []
+	var hay_capsulas: bool = s.has("thaw") and not Game.pods(s).is_empty()
 	for e in s.units:
 		if not Game.on_map(e) or e.team != "enemy": continue
+		if hay_capsulas and e.ai == "roe": continue     # mientras haya cápsulas, el roedor no ataca a la gente
 		var arma = Game.weapon_of(e)
 		if arma == null: continue
 		var stops: Array = _enemy_stops(s, e, occ).stops
@@ -151,6 +153,7 @@ static func danger_tiles(s: Dictionary) -> Dictionary:
 
 static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	if not Game.on_map(e) or e.stun > 0: return _stay(e)
+	if e.ai == "roe": return _plan_roedor(s, e)
 	if e.ai == "hunt" or e.ai == "lair": return _plan_swarm(s, e)
 	var occ := Game.occupancy(s)
 	if e.ai == "wall" and _wall_buddies(s, e) == 0: e.ai = "zone"
@@ -199,6 +202,7 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 	var best = null
 	for p in stops:
 		for t in Game.targets_from(s, e, p.x, p.y):
+			if t.has("cosa"): continue                  # las cápsulas son cosa de los roedores
 			var f := Game.forecast(s, e, t, p.x, p.y)
 			if f.out == null or f.out.dmg <= 0: continue
 			var sc: float = Game.expected_damage(f.out)
@@ -217,11 +221,17 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 		metas.append(e.home)
 	else:
 		for u in s.units:
-			if not Game.on_map(u) or u.team == "enemy": continue
+			if not Game.on_map(u) or u.team == "enemy" or u.has("cosa"): continue
 			for j in range(4):
 				var x: int = u.x + Game.DIR_X[j]
 				var y: int = u.y + Game.DIR_Y[j]
 				if Game.can_step(s, u.x, u.y, x, y): metas.append([x, y])
+	return _acercarse(s, e, reach, stops, metas)
+
+
+# Va a la parada que lo deje más cerca de alguna de las metas (a igual distancia, la que
+# menos camino le lleve). Si ya está en la mejor, se queda.
+static func _acercarse(s: Dictionary, e: Dictionary, reach, stops: Array, metas: Array) -> Dictionary:
 	if metas.is_empty(): return _stay(e)
 	var field := Game.distance_field(s, metas)
 	var mejor = null
@@ -233,6 +243,35 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 			md = d
 	if mejor == null or (mejor.x == e.x and mejor.y == e.y): return _stay(e)
 	return _go(reach, mejor, null)
+
+
+# roe: el roedor no busca pelea. Va derecho a una cápsula en deshielo y la muerde: de las
+# que tenga a mano, la más rota. Si no queda ninguna, se porta como el resto del enjambre.
+static func _plan_roedor(s: Dictionary, e: Dictionary) -> Dictionary:
+	var capsulas: Array = Game.pods(s)
+	if capsulas.is_empty(): return _plan_swarm(s, e)
+	var occ := Game.occupancy(s)
+	var es := _enemy_stops(s, e, occ)
+	var stops: Array = es.stops
+	var reach = es.reach
+	var best = null
+	for p in stops:
+		for c in capsulas:
+			if not Game.can_hit(s, e, p.x, p.y, c.x, c.y): continue
+			var sc: float = -float(c.hp) - p.cost * 0.05
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": c}
+	if best != null:
+		return {"x": best.p.x, "y": best.p.y,
+			"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
+			"action": {"type": "attack", "target": best.t.id}}
+	if reach == null or stops.is_empty(): return _stay(e)
+	var metas := []
+	for c in capsulas:
+		for j in range(4):
+			var x: int = c.x + Game.DIR_X[j]
+			var y: int = c.y + Game.DIR_Y[j]
+			if Game.can_step(s, c.x, c.y, x, y): metas.append([x, y])
+	return _acercarse(s, e, reach, stops, metas)
 
 
 # ---------- los vecinos ----------

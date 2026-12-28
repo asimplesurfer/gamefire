@@ -360,6 +360,96 @@
 			"weapon": "mandibula",
 			"lvl": 4,
 			"note": "El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas."
+		},
+		"roedor": {
+			"name": "Roedor",
+			"hp": 6,
+			"str": 2,
+			"skl": 4,
+			"spd": 10,
+			"def": 0,
+			"mov": 6,
+			"weapon": "dientes",
+			"lvl": 1,
+			"note": "Chico y veloz: cae de un golpe. No busca pelea: va derecho a las cápsulas calientes y las roe."
+		},
+		"teniente": {
+			"name": "Teniente de infantería",
+			"hp": 24,
+			"str": 7,
+			"skl": 9,
+			"spd": 6,
+			"def": 5,
+			"mov": 5,
+			"weapon": "fusil",
+			"lvl": 4,
+			"grow": {
+				"hp": 50,
+				"str": 40,
+				"skl": 45,
+				"spd": 30,
+				"def": 30
+			},
+			"skills": [
+				[
+					"punteria",
+					"plantado"
+				],
+				[
+					"mando",
+					"aplomo"
+				],
+				[
+					"remate",
+					"vigor"
+				]
+			],
+			"note": "Dispara su fusil a 2 o 3 casillas, sin que importe el desnivel. A quien tiene pegado no puede tirarle."
+		},
+		"infante": {
+			"name": "Infante",
+			"hp": 30,
+			"str": 8,
+			"skl": 5,
+			"spd": 5,
+			"def": 8,
+			"mov": 4,
+			"weapon": "maza",
+			"lvl": 3,
+			"grow": {
+				"hp": 60,
+				"str": 40,
+				"skl": 30,
+				"spd": 25,
+				"def": 45
+			},
+			"skills": [
+				[
+					"guardia",
+					"cobertura"
+				],
+				[
+					"blindaje",
+					"temple"
+				],
+				[
+					"empuje",
+					"vigor"
+				]
+			],
+			"note": "Coraza pesada y maza de asalto: el que más aguanta. Lento."
+		},
+		"capsula": {
+			"name": "Cápsula en deshielo",
+			"hp": 12,
+			"str": 0,
+			"skl": 0,
+			"spd": 0,
+			"def": 3,
+			"mov": 0,
+			"weapon": null,
+			"cosa": true,
+			"note": "Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, no despierta."
 		}
 	},
 	"weapons": {
@@ -479,6 +569,34 @@
 			"icon": "mandibula",
 			"mt": 7,
 			"hit": 75,
+			"min": 1,
+			"max": 1
+		},
+		"dientes": {
+			"name": "Dientes",
+			"type": "diente",
+			"icon": "dientes",
+			"mt": 4,
+			"hit": 90,
+			"min": 1,
+			"max": 1
+		},
+		"fusil": {
+			"name": "Fusil de pulso",
+			"type": "tiro",
+			"icon": "fusil",
+			"mt": 5,
+			"hit": 85,
+			"min": 2,
+			"max": 3,
+			"tiro": true
+		},
+		"maza": {
+			"name": "Maza de asalto",
+			"type": "hacha",
+			"icon": "maza",
+			"mt": 7,
+			"hit": 80,
 			"min": 1,
 			"max": 1
 		}

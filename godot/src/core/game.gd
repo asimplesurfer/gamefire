@@ -85,8 +85,11 @@ static func _sign(v) -> int:
 
 # ---------- creación ----------
 
+# legado: lo que dejó el capítulo anterior de la campaña (ver legado()): quién cayó, con
+# qué nivel y habilidades sigue cada uno, y si se perdió alguna sala. Sin legado, el
+# capítulo arranca con su gente tal como viene en los datos.
 @warning_ignore("shadowed_global_identifier")
-static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
+static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Dictionary:
 	var tiles := []
 	for r in chapter.rows:
 		tiles.append(Array(str(r).split("")))
@@ -96,8 +99,18 @@ static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
 	flood.merge(Data.ints(agua.duplicate(true)), true)
 	flood["duration"] = int(agua.turns)
 	var units := []
-	for i in range(chapter.units.size()):
-		units.append(_make_unit(chapter.units[i], i))
+	var defs: Array = chapter.units
+	if legado != null and legado.get("perdida", false) and chapter.has("extra"):
+		defs = defs + chapter.extra               # lo que quedó en la sala perdida llega antes
+	var caidos := {}
+	if legado != null:
+		for c in legado.get("caidos", []): caidos[c.id] = true
+	for i in range(defs.size()):
+		var def: Dictionary = defs[i]
+		if def.team == "player" and caidos.has(def.get("id")): continue
+		var u := _make_unit(def, i)
+		if legado != null and def.team == "player": _heredar(u, legado.get("tripulacion", {}).get(u.id))
+		units.append(u)
 	var s := {
 		"v": 2,
 		"chapter": chapter.id,
@@ -132,9 +145,24 @@ static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
 			sx += o.x
 			sy += o.y
 		if n > 0: face(u, float(sx) / n, float(sy) / n)
+	if legado != null:
+		s["legado"] = {"perdida": legado.get("perdida", false), "prestigio": int(legado.get("prestigio", 0)),
+			"caidos": legado.get("caidos", []).duplicate(true), "tripulacion": legado.get("tripulacion", {}).duplicate(true),
+			"salas": legado.get("salas", []).duplicate()}
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
+	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
 	start_phase(s, "player")
 	return s
+
+
+# Lo que un tripulante trae del capítulo anterior: su oficio, su nivel, sus números y lo que
+# aprendió. Entra con la vida llena.
+static func _heredar(u: Dictionary, e) -> void:
+	if not (e is Dictionary): return
+	for k in ["cls", "weapon", "lvl", "xp", "picks", "pend", "maxhp", "str", "skl", "spd", "def", "mov"]:
+		if e.has(k): u[k] = e[k]
+	if e.has("skills"): u["skills"] = e.skills.duplicate()
+	u.hp = u.maxhp
 
 
 # Lo propio de un capítulo de aberturas (la sala de popa): ver la sección «la nave».
@@ -144,7 +172,7 @@ static func _crear_brecha(s: Dictionary, chapter: Dictionary) -> void:
 	var lista := []
 	for i in range(chapter.breaches.size()):
 		var b: Dictionary = chapter.breaches[i]
-		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true})
+		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true, "shut": "b"})
 	s["breaches"] = lista
 	s["spawn"] = Data.ints(chapter.get("spawn", {"cls": "cortador", "every": 2, "max": 9}).duplicate(true))
 	s["gust"] = Data.ints(chapter.get("gust", {"every": 3, "drag": 4, "reach": 2}).duplicate(true))
@@ -176,6 +204,7 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 		"acted": false, "alive": true, "escaped": false,
 		"stun": 0, "wet": false, "noShield": false
 	}
+	if c.get("cosa", false): u["cosa"] = true     # no es gente: una cápsula (ver «el deshielo»)
 	# la experiencia (ver «la experiencia»): solo donde la clase la trae, así las partidas de
 	# las campañas que no la usan quedan como estaban
 	if c.has("lvl") or def.has("lvl"): u["lvl"] = int(def.get("lvl", c.get("lvl", 1)))
@@ -342,7 +371,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			if not walk.has(ch) or absf(alt.get(ch, 0.0) - h0) > max_step: continue
 			var kk := (y << 6) | x
 			var o = occ.get(kk)
-			if o != null and not pasa and not is_same(o, u) and (o.team == "enemy") != enemigo: continue
+			if o != null and not is_same(o, u) and (o.has("cosa") or (not pasa and (o.team == "enemy") != enemigo)): continue
 			var c := nc + (2 if agua and x >= hondo.x0 and x <= hondo.x1 and y >= hondo.y0 and y <= hondo.y1 else 1)
 			if c > max_cost: continue
 			var old = out.get(kk)
@@ -575,6 +604,9 @@ static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, a
 	hit = maxi(0, mini(100, hit))
 	var times := 2 if a.spd - d.spd >= ventaja else 1
 	if times == 2 and d.has("xp") and d.skills.has("aplomo"): times = 1
+	if d.has("cosa"):                         # una cápsula no esquiva: el golpe entra, y entra una vez
+		hit = 100
+		times = 1
 	return {"dmg": dmg, "hit": hit, "times": times, "tri": tri}
 
 
@@ -584,7 +616,7 @@ static func _al_lado(s: Dictionary, u: Dictionary, x: int, y: int) -> Dictionary
 	var out := {}
 	var enemigo: bool = u.team == "enemy"
 	for o in s.units:
-		if not o.alive or o.escaped or (o.team == "enemy") != enemigo or is_same(o, u): continue
+		if not o.alive or o.escaped or (o.team == "enemy") != enemigo or is_same(o, u) or o.has("cosa"): continue
 		if absi(o.x - x) + absi(o.y - y) != 1: continue
 		out["alguien"] = true
 		if o.has("xp"):
@@ -675,13 +707,13 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 		if libre and cls.get("lever", false) and t == "L" and not s.leverPulled: c.lever = true
 		if cura:
 			var o = unit_at(s, tx, ty)
-			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp: c.heal.append(o)
+			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and not o.has("cosa"): c.heal.append(o)
 		if sella:
 			var b = breach_at(s, tx, ty)
 			if b != null and b.open: c.seal.append(b)
 	if cura and _sabe(u, "curaLejos"):            # también a dos casillas
 		for o in s.units:
-			if on_map(o) and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and absi(o.x - x) + absi(o.y - y) == 2: c.heal.append(o)
+			if on_map(o) and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and not o.has("cosa") and absi(o.x - x) + absi(o.y - y) == 2: c.heal.append(o)
 	c.escape = is_exit(s, x, y)
 	return c
 
@@ -880,6 +912,9 @@ static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> voi
 
 static func _check_result(s: Dictionary, ev: Array) -> void:
 	if s.result != null: return
+	if s.get("kind") == "deshielo":
+		_check_deshielo(s, ev)
+		return
 	if s.has("breaches"):
 		_check_brecha(s, ev)
 		return
@@ -948,6 +983,7 @@ static func end_phase(s: Dictionary) -> Array:
 	for u in s.units:
 		if u.team == s.phase and u.stun > 0: u.stun -= 1
 	# el orden de las fases: player, ally, enemy
+	if s.get("kind") == "deshielo": return _fin_de_fase_deshielo(s, ev)
 	if s.has("breaches"):
 		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
 		# entra más enjambre por las aberturas que sigan abiertas
@@ -1474,11 +1510,30 @@ static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 	u.acted = true
 	if b.done >= b.need:
 		b.open = false
-		s.tiles[b.y][b.x] = "b"
+		b["sealed"] = true
+		s.tiles[b.y][b.x] = b.get("shut", "b")
 	var ev := [{"t": "seal", "id": b.id, "x": b.x, "y": b.y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open}]
 	_check_result(s, ev)
 	gain_xp(s, u, XP_OBJETIVO, ev)
 	return ev
+
+
+# Sin nadie que selle, el relevo (s.relief: quién, y a qué clase pasa) deja su arma y toma
+# el soplete. Le lleva el doble: lo que falta de cada abertura cuenta dos veces. Es una
+# sola vez: si cae también el relevo, no hay otro. Devuelve al relevo, o null.
+static func _relevar(s: Dictionary, ev: Array) -> Variant:
+	if not s.has("relief") or s.flags.get("relief", false): return null
+	var r = unit_by_id(s, s.relief.id)
+	if r == null or not r.alive or r.team == "enemy": return null
+	s.flags["relief"] = true
+	r.cls = s.relief.cls
+	r.weapon = Data.CLASSES[r.cls].weapon
+	for b in s.breaches:
+		if b.open:
+			b.need = int(b.need) * 2
+			b.done = int(b.done) * 2
+	ev.append({"t": "relief", "id": r.id, "cls": r.cls})
+	return r
 
 
 static func _check_brecha(s: Dictionary, ev: Array) -> void:
@@ -1498,20 +1553,9 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 		else:
 			adentro += 1
 			if puede: sella = true
-	# Sin nadie que selle, el relevo (s.relief: quién, y a qué clase pasa) deja su arma y toma
-	# el soplete. Le lleva el doble: lo que falta de cada abertura cuenta dos veces. Es una
-	# sola vez: si cae también el relevo, no hay otro.
-	if not ingeniera and s.has("relief") and not s.flags.get("relief", false):
-		var r = unit_by_id(s, s.relief.id)
-		if r != null and r.alive and r.team != "enemy":
-			s.flags["relief"] = true
-			r.cls = s.relief.cls
-			r.weapon = Data.CLASSES[r.cls].weapon
-			for b in s.breaches:
-				if b.open:
-					b.need = int(b.need) * 2
-					b.done = int(b.done) * 2
-			ev.append({"t": "relief", "id": r.id, "cls": r.cls})
+	if not ingeniera:
+		var r = _relevar(s, ev)
+		if r != null:
 			ingeniera = true
 			if not r.escaped: sella = true
 	var abiertas := open_breaches(s).size()
@@ -1534,3 +1578,254 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 		s.result = result
 		s.reason = reason
 		ev.append({"t": "result", "result": result, "reason": reason})
+
+
+# ---------- la nave: el deshielo ----------
+#
+# Un capítulo con kind "deshielo" (la sala de relevo). Hay cápsulas de sueño en deshielo:
+# cada una es una cosa con vida (clase capsula, u.cosa), del lado de la tripulación, que no
+# se mueve ni se cura y por cuya casilla no pasa nadie. El deshielo dura s.thaw.turns
+# turnos. Mientras dura, por los conductos (s.breaches, que acá no son tajos del casco) sale
+# enjambre: cada conducto abierto suelta lo que dice su cls, uno cada every turnos desde el
+# turno first, al final del turno. Los roedores (ai "roe") no pelean: van derecho a la
+# cápsula más cercana y la muerden; el resto caza a la tripulación y a las cápsulas no las
+# toca. Quien tenga seals suelda un conducto desde la casilla de al lado y por ahí no sale
+# nada más; el registro del piso (floor) no suelta nada hasta que lo revienta un perforador
+# al final del turno burst, salvo que ya esté soldado. Al terminar el último turno del
+# deshielo las cápsulas que sigan enteras se abren (ver _despertar): quien dormía adentro
+# pasa a ser de la tripulación, y ya no entra más enjambre. Se gana con el deshielo
+# terminado y la sala limpia. Si se rompen todas las cápsulas, o la tripulación se retira,
+# la sala se da por perdida (result "retreat") y quien no llegó a despertar no despierta.
+
+static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
+	s["kind"] = "deshielo"
+	s["alturas"] = true
+	var lista := []
+	for i in range(chapter.breaches.size()):
+		var b: Dictionary = chapter.breaches[i]
+		var piso: bool = b.get("floor", false)
+		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true,
+			"shut": "Z" if piso else "v", "cls": b.get("cls", ["cortador"]).duplicate(), "first": int(b.get("first", 1)),
+			"every": int(b.get("every", 2)), "floor": piso, "burst": int(b.get("burst", 0)), "leash": int(b.get("leash", 0)), "out": 0})
+	s["breaches"] = lista
+	s["spawn"] = Data.ints(chapter.get("spawn", {"max": 12}).duplicate(true))
+	s["thaw"] = Data.ints(chapter.get("thaw", {"turns": 8}).duplicate(true))
+	s["born"] = 0
+	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	var caidos := {}
+	if s.has("legado"):
+		for c in s.legado.caidos: caidos[c.id] = true
+	for p in chapter.get("pods", []):
+		if caidos.has(p.wakes.id): continue
+		var u := _make_unit({"cls": "capsula", "team": "ally", "id": p.id, "name": p.name, "x": p.x, "y": p.y, "look": "capsula"}, 0)
+		u["wakes"] = p.wakes.duplicate(true)
+		s.units.append(u)
+	for u in s.units:                             # la tripulación entra mirando al fondo de la sala
+		if u.team == "player": u.dir = [0, -1]
+	# Quien ya venía de relevo sigue soldando a su ritmo: el doble de pasadas. Y si no queda
+	# quien suelde, el relevo toma el soplete ahora.
+	var entera := false
+	var relevo := false
+	for u in s.units:
+		if u.team != "player": continue
+		if s.has("relief") and u.cls == s.relief.cls: relevo = true
+		elif class_of(u).get("seals", false): entera = true
+	if relevo and not entera:
+		s.flags["relief"] = true
+		for b in lista: b.need = int(b.need) * 2
+	elif not entera: _relevar(s, [])
+
+
+# Las cápsulas que siguen enteras y sin abrir.
+static func pods(s: Dictionary) -> Array:
+	var out := []
+	for u in s.units:
+		if u.has("cosa") and u.alive and not u.escaped: out.append(u)
+	return out
+
+
+# Turnos que le quedan al deshielo contando este: 1 si termina al final de este turno. 0 si
+# ya terminó (o el capítulo no tiene).
+static func thaw_in(s: Dictionary) -> int:
+	if not s.has("thaw") or s.flags.get("thawed", false): return 0
+	return maxi(1, int(s.thaw.turns) - int(s.turn) + 1)
+
+
+# Cuántas aberturas o conductos quedaron soldados.
+static func sealed_count(s: Dictionary) -> int:
+	var n := 0
+	for b in s.get("breaches", []):
+		if b.get("sealed", false) or (not b.open and not b.has("cls")): n += 1
+	return n
+
+
+# Cuántos turnos faltan para que salga algo por el conducto b: 0 si sale al final de este
+# turno. -1 si por ahí ya no sale nada: está soldado, ya reventó o se termina antes el deshielo.
+static func entry_in(s: Dictionary, b: Dictionary) -> int:
+	if not b.open or s.flags.get("thawed", false) or not s.has("thaw"): return -1
+	var ultimo: int = int(s.thaw.turns) - 1       # al final del último turno se abren las cápsulas: ya no entra nada
+	var t: int = s.turn
+	if int(b.burst) > 0:
+		return int(b.burst) - t if t <= int(b.burst) and int(b.burst) <= ultimo else -1
+	var e: int = maxi(1, int(b.every))
+	var cuando: int = maxi(t, int(b.first))
+	cuando += (e - ((cuando - int(b.first)) % e)) % e
+	return cuando - t if cuando <= ultimo else -1
+
+
+# Qué sale la próxima vez por el conducto b.
+static func entry_class(b: Dictionary) -> String:
+	var cls: Array = b.cls
+	return cls[int(b.out) % cls.size()]
+
+
+static func _entrar(s: Dictionary, b: Dictionary, p: Array, ev: Array) -> void:
+	var cls := entry_class(b)
+	b.out = int(b.out) + 1
+	s.born += 1
+	var u := _make_unit({"cls": cls, "team": "enemy", "x": p[0], "y": p[1], "ai": "roe" if cls == "roedor" else "hunt"}, 0)
+	u.id = "%s_n%d" % [cls, s.born]
+	u.dir = [_sign(p[0] - b.x), _sign(p[1] - b.y) if p[0] == b.x else 0]
+	if int(b.get("leash", 0)) > 0:                # el que sale se queda cerca de su boca
+		u.ai = "lair"
+		u.leash = int(b.leash)
+		u.home = [b.x, b.y]
+	s.units.append(u)
+	ev.append({"t": "spawn", "id": u.id, "x": p[0], "y": p[1], "breach": b.id})
+
+
+# Lo que sale por los conductos al final del turno.
+static func _entradas(s: Dictionary, ev: Array) -> void:
+	var vivos := 0
+	for u in s.units:
+		if u.team == "enemy" and on_map(u): vivos += 1
+	for b in s.breaches:
+		if entry_in(s, b) != 0: continue
+		var p = _free_near(s, b)
+		if int(b.burst) > 0:
+			if p == null:                         # con todo ocupado alrededor, empuja un turno más
+				b.burst = int(b.burst) + 1
+				continue
+			b.open = false                        # la tapa revienta: ya no hay qué soldar
+			b["burst_done"] = true
+			s.tiles[b.y][b.x] = "O"
+			ev.append({"t": "burst", "id": b.id, "x": b.x, "y": b.y})
+			_entrar(s, b, p, ev)
+			vivos += 1
+			continue
+		if p == null or vivos >= int(s.spawn.max): continue
+		_entrar(s, b, p, ev)
+		vivos += 1
+
+
+# Termina el deshielo: cada cápsula entera se abre y quien dormía adentro queda parado en
+# su muelle, listo para pelear en el turno que empieza.
+static func _despertar(s: Dictionary, ev: Array) -> void:
+	s.flags["thawed"] = true
+	for pod in pods(s):
+		pod.escaped = true                        # sale del tablero sin caer
+		var w: Dictionary = pod.wakes
+		var u := _make_unit({"cls": w.cls, "team": "player", "id": w.id, "name": w.name, "look": w.get("look", w.cls), "x": pod.x, "y": pod.y}, 0)
+		s.units.append(u)
+		ev.append({"t": "wake", "pod": pod.id, "id": u.id, "x": u.x, "y": u.y})
+	ev.append({"t": "thawed"})
+
+
+static func _fin_de_fase_deshielo(s: Dictionary, ev: Array) -> Array:
+	if s.phase != "enemy":
+		start_phase(s, "enemy")
+		ev.append({"t": "phase", "team": "enemy"})
+		return ev
+	if not s.flags.get("thawed", false):
+		if int(s.turn) >= int(s.thaw.turns): _despertar(s, ev)
+		else: _entradas(s, ev)
+	_check_result(s, ev)
+	if s.result != null: return ev
+	s.turn += 1
+	ev.append({"t": "turn", "n": s.turn})
+	var arranque := []
+	start_phase(s, "player", arranque)
+	ev.append({"t": "phase", "team": "player"})
+	ev.append_array(arranque)
+	return ev
+
+
+static func _check_deshielo(s: Dictionary, ev: Array) -> void:
+	var adentro := 0                          # tripulantes en pie en la sala
+	var afuera := 0                           # los que ya se retiraron
+	var bichos := 0
+	var capsulas := 0                         # enteras y sin abrir
+	var ingeniera := false
+	for u in s.units:
+		if not u.alive: continue
+		if u.team == "enemy":
+			if not u.escaped: bichos += 1
+			continue
+		if u.has("cosa"):
+			if not u.escaped: capsulas += 1
+			continue
+		if class_of(u).get("seals", false): ingeniera = true
+		if u.escaped: afuera += 1
+		else: adentro += 1
+	if not ingeniera: _relevar(s, ev)
+	var listo: bool = s.flags.get("thawed", false)
+	var result = null
+	var reason = null
+	if adentro == 0:
+		if afuera > 0:
+			result = "retreat"
+			reason = "retirada"
+		else:
+			result = "defeat"
+			reason = "todos"
+	elif not listo and capsulas == 0:
+		result = "retreat"                    # no queda a quién despertar: la sala se da por perdida
+		reason = "capsulas"
+	elif listo and bichos == 0:
+		result = "victory"
+		reason = "deshielo"
+	if result != null:
+		s.result = result
+		s.reason = reason
+		ev.append({"t": "result", "result": result, "reason": reason})
+
+
+# ---------- de un capítulo al siguiente ----------
+
+# Lo que esta partida, ya terminada, le deja al capítulo que sigue (ver create_game): quién
+# cayó (caidos, que se acumula de capítulo en capítulo), con qué oficio, nivel, números y
+# habilidades sigue cada tripulante (tripulacion), si se perdió la sala de popa (perdida),
+# qué salas se perdieron (salas) y el prestigio del capitán, que baja uno por cada sala que
+# se da por perdida. Quien dormía en una cápsula que no llegó a abrirse cuenta como caído.
+static func legado(s: Dictionary) -> Dictionary:
+	var antes: Dictionary = s.get("legado", {})
+	var caidos: Array = antes.get("caidos", []).duplicate(true)
+	var trip: Dictionary = antes.get("tripulacion", {}).duplicate(true)
+	var ya := {}
+	for c in caidos: ya[c.id] = true
+	var listo: bool = s.flags.get("thawed", false)
+	for u in s.units:
+		if u.team == "enemy": continue
+		if u.has("cosa"):
+			if not (listo and u.alive and u.escaped) and u.has("wakes") and not ya.has(u.wakes.id):
+				caidos.append({"id": u.wakes.id, "name": u.wakes.name, "dormido": true})
+			continue
+		if u.team != "player": continue
+		if not u.alive:
+			if not ya.has(u.id): caidos.append({"id": u.id, "name": u.name})
+			trip.erase(u.id)
+			continue
+		var e := {"name": u.name, "cls": u.cls, "weapon": u.weapon, "maxhp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def, "mov": u.mov}
+		if u.has("lvl"): e["lvl"] = u.lvl
+		if u.has("xp"):
+			e["xp"] = u.xp
+			e["skills"] = u.skills.duplicate()
+			e["picks"] = u.picks
+			e["pend"] = u.pend
+		trip[u.id] = e
+	var retirada: bool = s.result == "retreat"
+	var salas: Array = antes.get("salas", []).duplicate()
+	if retirada: salas.append(s.chapter)
+	return {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas,
+		"perdida": antes.get("perdida", false) or (retirada and s.get("kind") == "brecha"),
+		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}

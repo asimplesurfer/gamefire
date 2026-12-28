@@ -9,10 +9,15 @@ const Tablero = preload("res://src/render/tablero.gd")
 const Hud = preload("res://src/ui/hud.gd")
 const Sonido = preload("res://src/audio/sonido.gd")
 
-# El juego es un contenedor de campañas. Cada una tiene su capítulo y su guardado.
+# El juego es un contenedor de campañas. Cada una tiene sus capítulos, cada capítulo su
+# guardado, y la campaña entera un archivo de avance: lo que cada capítulo le deja al que
+# sigue (ver "el avance de la campaña").
 const CAMPANIAS := [
-	{"id": "lastre", "capitulo": "chapter1", "save": "user://lastre.cap1.v2.json", "lider": "cayo"},
-	{"id": "cimbel", "capitulo": "chapter_nave1", "save": "user://cimbel.cap1.v1.json", "lider": "quiroga"}]
+	{"id": "lastre", "lider": "cayo", "capitulos": [
+		{"datos": "chapter1", "save": "user://lastre.cap1.v2.json"}]},
+	{"id": "cimbel", "lider": "quiroga", "avance": "user://cimbel.avance.v1.json", "capitulos": [
+		{"datos": "chapter_nave1", "save": "user://cimbel.cap1.v1.json"},
+		{"datos": "chapter_nave2", "save": "user://cimbel.cap2.v1.json"}]}]
 const PREFERENCIA := "user://campania.json"     # la última campaña elegida
 const LADOS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
@@ -35,6 +40,7 @@ class Tareas:
 
 
 var campania: Dictionary = CAMPANIAS[0]
+var cap := 0                            # qué capítulo de la campaña, desde 0
 var chapter: Dictionary = {}
 var s: Dictionary = {}                  # estado de la partida
 var tablero: Node3D
@@ -76,7 +82,8 @@ var _ancla_mapa: Array = [0.0, 0.0, 0.0]    # dónde se abrió el menú del mapa
 
 func _ready() -> void:
 	campania = _campania_preferida()
-	chapter = Data.chapter(campania.capitulo)
+	cap = _capitulo_sugerido()
+	chapter = Data.chapter(_cap().datos)
 	get_tree().root.size_changed.connect(_ajustar_escala)
 	_ajustar_escala()
 	tablero = Tablero.new()
@@ -92,7 +99,6 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
 	claro = _preferencias().get("claro", false) == true
 	hud.set_claro(claro)
-	hud.set_campaign(campania.id)
 	show_title()
 
 
@@ -131,19 +137,111 @@ func elegir_campania(id: String, recordar: bool = true) -> void:
 	for c in CAMPANIAS:
 		if c.id == id:
 			campania = c
-	chapter = Data.chapter(campania.capitulo)
-	hud.set_campaign(campania.id)
 	if recordar:
 		_recordar()
+	elegir_capitulo(_capitulo_sugerido())
+
+
+# Cambia de capítulo dentro de la campaña, desde la pantalla de título.
+func elegir_capitulo(n: int) -> void:
+	cap = clampi(n, 0, campania.capitulos.size() - 1)
+	chapter = Data.chapter(_cap().datos)
 	_zoom_elegido = false
 	_zoom_antes = null
 	tablero.forget_zoom()
 	show_title()
 
 
+func _cap() -> Dictionary:
+	return campania.capitulos[cap]
+
+
+# El capítulo en que arranca la pantalla de título: el que tiene una partida a medias y, si
+# no hay ninguna, el más avanzado al que ya se llegó.
+func _capitulo_sugerido() -> int:
+	var n: int = campania.capitulos.size()
+	for i in range(n - 1, -1, -1):
+		if FileAccess.file_exists(campania.capitulos[i].save):
+			return i
+	for i in range(n - 1, 0, -1):
+		if legado_de(i) != null:
+			return i
+	return 0
+
+
 # La campaña de la nave: otras reglas, otros carteles.
 func _nave() -> bool:
 	return s.has("kind")
+
+
+# Dentro de la nave, cada sala trae lo suyo: la de popa (aberturas en el casco, la racha y
+# los anclajes) y la de relevo (cápsulas en deshielo y conductos).
+func _popa() -> bool:
+	return s.get("kind") == "brecha"
+
+
+func _deshielo() -> bool:
+	return s.get("kind") == "deshielo"
+
+
+# ---------- el avance de la campaña ----------
+
+# Lo que la campaña recuerda de un capítulo al otro: para cada capítulo, lo que le dejó el
+# anterior (ver Game.legado): quién cayó, con qué nivel y habilidades sigue cada uno, qué
+# salas se perdieron. Sin eso, un capítulo se juega con la tripulación entera.
+func _avance() -> Dictionary:
+	var ruta: String = campania.get("avance", "")
+	if ruta != "" and FileAccess.file_exists(ruta):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+		if d is Dictionary and d.get("v") == 1 and d.get("legados") is Dictionary:
+			return Data.ints(d)
+	return {"v": 1, "legados": {}}
+
+
+# Con qué arranca el capítulo n: lo que dejó el anterior, o null si no se jugó.
+func legado_de(n: int):
+	var l = _avance().legados.get(str(n))
+	return l if l is Dictionary and l.get("v") == 1 else null
+
+
+# Guarda lo que deja el capítulo anterior al n. Lo que venía después ya no vale: salió de
+# otra partida.
+func dejar_legado(n: int, l) -> void:
+	var ruta: String = campania.get("avance", "")
+	if ruta == "":
+		return
+	var a := _avance()
+	for k in a.legados.keys():
+		if int(k) >= n:
+			a.legados.erase(k)
+	if l != null:
+		a.legados[str(n)] = l
+	var f := FileAccess.open(ruta, FileAccess.WRITE)
+	if f != null:                        # sin dónde guardar, el capítulo que sigue arranca de cero
+		f.store_string(JSON.stringify(a))
+		f.close()
+
+
+# Con quiénes arranca el capítulo elegido, para decirlo en la pantalla de título.
+func _nota_del_legado() -> String:
+	if cap == 0:
+		return ""
+	var l = legado_de(cap)
+	if l == null:
+		return "Sin partida anterior: se juega con la tripulación entera."
+	var partes := []
+	var caidos: Array = l.get("caidos", []).map(func(c): return c.name)
+	partes.append("sin bajas" if caidos.is_empty() else "sin %s" % _lista(caidos))
+	if l.get("perdida", false):
+		partes.append("con la sala de popa perdida")
+	return "Sigue la partida anterior: %s." % ", ".join(partes)
+
+
+# "Greta", "Greta y Nico", "Greta, Nico y Maidana".
+static func _lista(nombres: Array) -> String:
+	if nombres.size() <= 1:
+		return "" if nombres.is_empty() else str(nombres[0])
+	return "%s y %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), nombres[nombres.size() - 1]]
 
 
 # La interfaz se mide en unidades propias, no en píxeles: acá se decide cuántos píxeles
@@ -215,6 +313,7 @@ func show_title() -> void:
 	hud.sync(s)
 	hud.toast("")
 	mode = "title"
+	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
 	hud.show_title(true, load_save() != null)
 
 
@@ -302,7 +401,7 @@ func valid(d) -> bool:
 
 func checkpoint() -> void:
 	saved = JSON.stringify(s)
-	var f := FileAccess.open(campania.save, FileAccess.WRITE)
+	var f := FileAccess.open(_cap().save, FileAccess.WRITE)
 	if f != null:                        # sin dónde guardar se juega igual
 		f.store_string(saved)
 		f.close()
@@ -310,14 +409,14 @@ func checkpoint() -> void:
 
 func clear_save() -> void:
 	saved = ""
-	if FileAccess.file_exists(campania.save):
-		DirAccess.remove_absolute(campania.save)
+	if FileAccess.file_exists(_cap().save):
+		DirAccess.remove_absolute(_cap().save)
 
 
 func load_save():
-	if not FileAccess.file_exists(campania.save):
+	if not FileAccess.file_exists(_cap().save):
 		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(campania.save))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(_cap().save))
 	if not (d is Dictionary):
 		return null
 	d = Data.ints(d)
@@ -333,7 +432,7 @@ func new_game(semilla: int = 0) -> void:
 	clear_save()
 	if semilla == 0:
 		semilla = randi() & 0x7fffffff
-	s = Game.create_game(chapter, semilla if semilla != 0 else 1)
+	s = Game.create_game(chapter, semilla if semilla != 0 else 1, legado_de(cap))
 	tablero.set_state(s)
 	tablero.resize()
 	_zoom_de_dedo()
@@ -376,6 +475,16 @@ func resume(state: Dictionary) -> void:
 # El cartel que abre cada turno del jugador: el número de turno y, en chico, lo que antes
 # estaba siempre a la vista (cuánto suelo queda y cuántos vecinos ya salieron).
 func cartel_de_turno() -> void:
+	if _deshielo():
+		var falta: int = Game.thaw_in(s)
+		var enteras: int = Game.pods(s).size()
+		var texto := "Las cápsulas ya se abrieron: hay que limpiar la sala"
+		if falta == 1:
+			texto = "Las cápsulas se abren al final de este turno"
+		elif falta > 1:
+			texto = "Deshielo: faltan %d turnos · %s" % [falta, "queda 1 cápsula" if enteras == 1 else "quedan %d cápsulas" % enteras]
+		await hud.banner("Turno %d" % s.turn, "player", texto)
+		return
 	if _nave():
 		var racha: int = Game.gust_in(s) if s.flags.get("sawGust", false) else -1      # de la racha no se habla hasta que la avisan
 		var sub := "Aberturas sin sellar: %d" % Game.open_breaches(s).size()
@@ -397,6 +506,8 @@ func scene(nombre: String) -> void:
 	var gente := "%d vecino%s" % [s.npcNeeded, "" if s.npcNeeded == 1 else "s"]
 	var lines := []
 	for l in chapter.script.get(nombre, []):
+		if l.get("si", []).any(func(c): return not _cumple(c)):
+			continue
 		var linea: Dictionary = l.duplicate()
 		if l.has("who"):
 			if l.who is Array:
@@ -404,12 +515,55 @@ func scene(nombre: String) -> void:
 			var quien = Game.unit_by_id(s, linea.who)
 			if quien == null or not quien.alive:
 				continue
-		linea.text = str(l.text).replace("{vecinos}", gente).replace("{filas}", filas)
+		linea.text = _con_legado(str(l.text)).replace("{vecinos}", gente).replace("{filas}", filas)
 		lines.append(linea)
 	if lines.is_empty():
 		return
 	hud.toast("")
 	await hud.say(s, lines, _enfocar)
+
+
+# Los que cayeron antes de este capítulo (sin contar a quien no llegó a despertar).
+func _bajas_de_antes() -> Array:
+	return s.get("legado", {}).get("caidos", []).filter(func(c): return not c.get("dormido", false))
+
+
+# Una condición de una línea de diálogo (ver src/data/nave2.js). Con ! adelante, lo contrario.
+func _cumple(cond: String) -> bool:
+	if cond.begins_with("!"):
+		return not _cumple(cond.substr(1))
+	if cond.begins_with("con:"):
+		return _voz(cond.substr(4)) != ""
+	if cond.begins_with("sin:"):
+		return _voz(cond.substr(4)) == ""
+	var l: Dictionary = s.get("legado", {})
+	match cond:
+		"perdida":
+			return l.get("perdida", false)
+		"bajas":
+			return _bajas_de_antes().size() > 0
+		"una_baja":
+			return _bajas_de_antes().size() == 1
+		"varias_bajas":
+			return _bajas_de_antes().size() > 1
+		"desprestigio":
+			return int(l.get("prestigio", 0)) < 0
+		"relevo":
+			return s.flags.get("relief", false)
+	return false
+
+
+# Lo que una línea dice de la partida anterior: cuántos salieron y quiénes no.
+func _con_legado(texto: String) -> String:
+	if not texto.contains("{"):
+		return texto
+	var caidos: Array = _bajas_de_antes().map(func(c): return c.name)
+	var salieron: int = chapter.get("crew", []).size() - caidos.size()
+	var numeros := ["ninguno", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"]
+	var cuantos: String = numeros[salieron] if salieron >= 0 and salieron < numeros.size() else str(salieron)
+	return (texto.replace("{salieron}", "Salí yo" if salieron == 1 else "Salimos %s" % cuantos)
+		.replace("{caidos}", _lista(caidos))
+		.replace("{quedaron}", "se quedó" if caidos.size() == 1 else "se quedaron"))
 
 
 # Quién dice una línea: who es un id o una lista de candidatos, y habla el primero que siga
@@ -438,7 +592,14 @@ func _version(nombres: Array) -> String:
 
 # lleva la cámara a quien habla, o a donde diga la línea
 func _enfocar(line: Dictionary, u) -> void:
+	if line.has("sound"):
+		sonido.tocar(line.sound)
 	var at = line.get("at")
+	if at is String and at == "registro":                   # el registro del piso de la sala de relevo
+		for b in s.get("breaches", []):
+			if b.get("floor", false):
+				await tablero.focus(b.x, b.y, true)
+		return
 	if at is Array:
 		await tablero.focus(at[0], at[1], true)
 		return
@@ -489,6 +650,10 @@ func play(events: Array) -> void:
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				if ev.cause == "void":                              # la racha ya se la llevó (ver "gust")
 					avisar("La racha saca a %s de la nave" % short(u), u.team)
+				elif u.has("cosa"):                                 # una cápsula: adentro dormía alguien
+					await tablero.anim_die(ev.id)
+					sonido.tocar("alarma", -3.0)
+					await hud.banner("Se rompe la cápsula", "enemy", "%s ya no va a despertar" % u.wakes.name)
 				else:
 					if ev.cause != "fall":
 						await tablero.anim_die(ev.id)
@@ -557,7 +722,9 @@ func play(events: Array) -> void:
 			"seal":
 				await tablero.focus(ev.x, ev.y)
 				await tablero.anim_seal(ev)
-				if ev.closed:
+				if ev.closed and _deshielo():
+					avisar("Registro soldado: por ahí no sube nada" if Game.breach_at(s, ev.x, ev.y).floor else "Conducto soldado: por ahí no sale nada más", "player")
+				elif ev.closed:
 					var quedan: int = Game.open_breaches(s).size()
 					avisar("Abertura sellada" + (" · quedan %d" % quedan if quedan > 0 else " · no queda ninguna"), "player")
 				else:
@@ -585,9 +752,42 @@ func play(events: Array) -> void:
 				while i + 1 < events.size() and events[i + 1].t == "spawn":
 					i += 1
 					entran.append(events[i])
-				await tablero.focus(ev.x, ev.y)
-				await tablero.anim_spawn(entran)
-				avisar("Entra más enjambre por las aberturas" if entran.size() > 1 else "Entra más enjambre por una abertura", "enemy")
+				if _deshielo():
+					await tablero.focus(int(s.w) / 2, 2)             # todos los conductos dan a la mitad del fondo
+					await tablero.anim_spawn(entran)
+					var roen: int = entran.filter(func(e): return Game.unit_by_id(s, e.id).cls == "roedor").size()
+					var cazan: int = entran.size() - roen
+					var partes := []
+					if roen > 0:
+						partes.append("1 roedor" if roen == 1 else "%d roedores" % roen)
+					if cazan > 0:
+						partes.append("1 cortador" if cazan == 1 else "%d cortadores" % cazan)
+					avisar("Por los conductos: %s" % " y ".join(partes), "enemy")
+				else:
+					await tablero.focus(ev.x, ev.y)
+					await tablero.anim_spawn(entran)
+					avisar("Entra más enjambre por las aberturas" if entran.size() > 1 else "Entra más enjambre por una abertura", "enemy")
+			"burst":
+				# el registro del piso revienta, y lo que empujaba sube a la sala
+				hud.toast("")
+				await tablero.focus(ev.x, ev.y, true)
+				await tablero.anim_burst(ev)
+				if i + 1 < events.size() and events[i + 1].t == "spawn":
+					i += 1
+					await tablero.anim_spawn([events[i]])
+				await hud.banner("Revienta el registro", "enemy", "Un perforador sube por el piso y se planta en el centro de la sala")
+			"wake":
+				var abren := [ev]
+				while i + 1 < events.size() and events[i + 1].t == "wake":
+					i += 1
+					abren.append(events[i])
+				hud.toast("")
+				await tablero.focus(int(s.w) / 2, 3, true)
+				await tablero.anim_wake(abren)
+			"thawed":
+				var tropa: Array = s.units.filter(func(o): return o.team == "player" and Game.on_map(o) and (o.id == "robles" or o.id == "dante"))
+				await hud.banner("Termina el deshielo", "player", "No queda ninguna cápsula por abrir" if tropa.is_empty() else "%s: ahora, a limpiar la sala" % ("Despierta %s" % tropa[0].name if tropa.size() == 1 else "Despiertan %s" % _lista(tropa.map(func(o): return o.name))))
+				await scene("despertar")
 			"widen":
 				var fondo: Dictionary = s.breaches[int(ev.breach)]
 				hud.toast("")
@@ -598,7 +798,7 @@ func play(events: Array) -> void:
 				var relevo = Game.unit_by_id(s, ev.id)
 				if Game.on_map(relevo):
 					await tablero.focus(relevo.x, relevo.y)
-				await hud.banner("%s toma el soplete" % short(relevo), "player", "Deja la espada: ahora sella las aberturas, pero le lleva el doble de pasadas")
+				await hud.banner("%s toma el soplete" % short(relevo), "player", "Deja la espada: ahora suelda los conductos, pero le lleva el doble de pasadas" if _deshielo() else "Deja la espada: ahora sella las aberturas, pero le lleva el doble de pasadas")
 			"must_flee":
 				await hud.banner("Sin ingenieros", "floor", "Nadie más puede sellar las aberturas: hay que retirarse por el pasillo")
 			"phase":
@@ -646,9 +846,15 @@ func begin_player_phase(first: bool) -> void:
 	for u in pending:
 		if u.id == campania.lider:
 			lead = u
-	await tablero.focus(lead.x, lead.y, first)
+	if first and _deshielo() and s.turn == 1:               # la sala entera: lo que hay que cuidar está al fondo
+		await tablero.focus(int(s.w) / 2, 5, true)
+	else:
+		await tablero.focus(lead.x, lead.y, first)
 	if _nave():
-		await _aviso_de_racha(lead)
+		if _popa():
+			await _aviso_de_racha(lead)
+		elif _deshielo():
+			await _aviso_del_registro(lead)
 		set_mode("idle")
 		if s.turn == 1:
 			hud.toast("Para mover una pieza con aro azul hay que tocarla. Al tocar una casilla vacía se abre el menú.", 9000.0)
@@ -677,6 +883,21 @@ func _aviso_de_racha(lead: Dictionary) -> void:
 	else:
 		sonido.tocar("alarma", -4.0)
 		tablero.anim_anclajes(lead.x, lead.y)                  # el haz de cada anclaje, sin frenar el turno
+
+
+# En la sala de relevo, dos turnos antes de que reviente el registro del piso, quien sepa
+# soldar avisa: todavía se llega a cerrarlo.
+func _aviso_del_registro(lead: Dictionary) -> void:
+	if s.flags.get("sawHatch", false):
+		return
+	for b in s.breaches:
+		if b.get("floor", false) and b.open and int(b.burst) > 0 and int(b.burst) - int(s.turn) <= 1:
+			s.flags["sawHatch"] = true
+			set_mode("busy")
+			sonido.tocar("alarma", -4.0)
+			await scene("registro")
+			hud.sync(s)                                         # desde acá el marcador cuenta cuánto falta
+			await tablero.focus(lead.x, lead.y)
 
 
 # Cierra el turno del jugador: vecinos, Guardia, derrumbe y vuelta a empezar.
@@ -741,13 +962,34 @@ func run_ai(team: String) -> void:
 
 func finish() -> void:
 	clear_selection()
-	set_mode("over")
+	set_mode("busy")
 	clear_save()
 	hud.sync(s)
 	await tablero.pause(600)
 	tablero.aviso_racha = false
+	if _deshielo() and s.result == "victory":
+		await scene("final")
+	# la sala ganada o perdida le deja lo suyo al capítulo que sigue; una derrota no deja nada
+	var sigue := false
+	if s.result == "victory" or s.result == "retreat":
+		dejar_legado(cap + 1, Game.legado(s))
+		sigue = cap + 1 < campania.capitulos.size()
+	set_mode("over")
 	sonido.tocar("victoria" if s.result == "victory" else "derrota")
-	hud.show_end(s)
+	hud.show_end(s, sigue)
+
+
+# Del final de un capítulo al que sigue, con lo que quedó de la tripulación.
+func seguir() -> void:
+	if cap + 1 >= campania.capitulos.size():
+		return
+	cap += 1
+	chapter = Data.chapter(_cap().datos)
+	_zoom_elegido = false
+	_zoom_antes = null
+	tablero.forget_zoom()
+	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
+	await new_game()
 
 
 # ---------- selección y acciones del jugador ----------
@@ -937,7 +1179,12 @@ func open_menu() -> void:
 		items.append({"id": "lever", "label": "Tirar de la palanca", "corto": "Palanca"})
 	if not c.seal.is_empty():
 		var b: Dictionary = c.seal[0]
-		items.append({"id": "seal", "label": "Sellar la abertura", "corto": "Sellar", "nota": "2 pasadas" if b.need - b.done > 1 and c.seal.size() == 1 else ""})
+		var faltan: int = int(b.need) - int(b.done)
+		var pasadas := ("%d pasadas" % faltan) if faltan > 1 and c.seal.size() == 1 else ""
+		if _deshielo():
+			items.append({"id": "seal", "label": "Soldar el registro" if b.get("floor", false) and c.seal.size() == 1 else "Soldar el conducto", "corto": "Soldar", "nota": pasadas})
+		else:
+			items.append({"id": "seal", "label": "Sellar la abertura", "corto": "Sellar", "nota": pasadas})
 	if c.escape:
 		items.append({"id": "escape", "label": "Retirarse" if _nave() else "Escapar"})
 	items.append({"id": "wait", "label": "Esperar"})
@@ -1004,7 +1251,7 @@ func pick_menu(id: String) -> void:
 	tablero.hl.targets = lista.map(func(t): return [t.x, t.y])
 	hud.hide_menu()
 	if _nave():
-		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "open": "¿Qué puerta abrir?", "seal": "¿Qué abertura sellar?"}[id])
+		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "open": "¿Qué puerta abrir?", "seal": "¿Qué conducto soldar?" if _deshielo() else "¿Qué abertura sellar?"}[id])
 	else:
 		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
@@ -1133,9 +1380,15 @@ func do_escape() -> void:
 	if _nave():
 		var adentro: int = s.units.filter(func(o): return o.team == "player" and Game.on_map(o)).size()
 		var aviso := ""
-		if adentro == 1:
+		if adentro == 1 and _deshielo():
+			var duermen: Array = Game.pods(s).map(func(c): return c.wakes.name)
+			if duermen.is_empty():
+				aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala de relevo se da por perdida y el capitán pierde prestigio. ¿Retirarse?" % u.name
+			else:
+				aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala de relevo se da por perdida, %s y el capitán pierde prestigio. ¿Retirarse?" % [u.name, "%s no despierta" % duermen[0] if duermen.size() == 1 else "%s no despiertan" % _lista(duermen)]
+		elif adentro == 1:
 			aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala de popa se da por perdida y el capitán pierde prestigio. ¿Retirarse?" % u.name
-		elif Game.class_of(u).get("seals", false) and not Game.open_breaches(s).is_empty():
+		elif _popa() and Game.class_of(u).get("seals", false) and not Game.open_breaches(s).is_empty():
 			aviso = "Solo %s puede sellar las aberturas. Si se retira, quedan abiertas y el resto tendrá que retirarse también. ¿Retirarse?" % u.name
 		if aviso != "" and not await hud.ask(aviso, "Retirarse", "Todavía no"):
 			open_menu()
@@ -1294,7 +1547,16 @@ func _menu_del_mapa(elegido: int) -> void:
 		["Turno %d" % s.turn, Hud.TINTA],
 		["Suelo: queda 1 fila" if filas == 1 else "Suelo: quedan %d filas" % filas, Hud.ROJO if Game.turns_left(s) <= 4 else Hud.TINTA],
 		["Vecinos %d/%d" % [s.escapedNpc, s.npcNeeded], Hud.VERDE if s.escapedNpc >= s.npcNeeded else Hud.TINTA]]
-	if _nave():
+	if _deshielo():
+		var falta: int = Game.thaw_in(s)
+		var enteras: int = Game.pods(s).size()
+		cabecera = [["Turno %d" % s.turn, Hud.TINTA]]
+		if falta == 0:
+			cabecera.append(["Deshielo terminado: limpiar la sala", Hud.VERDE])
+		else:
+			cabecera.append(["Deshielo: se abren al final de este turno" if falta == 1 else "Deshielo: faltan %d turnos" % falta, Hud.TINTA])
+			cabecera.append(["Cápsulas enteras: %d" % enteras, Hud.TINTA if enteras > 1 else Hud.AMBAR])
+	elif _nave():
 		var racha: int = Game.gust_in(s)
 		var abiertas: int = Game.open_breaches(s).size()
 		cabecera = [
@@ -1457,6 +1719,19 @@ func _pedido(nombre: String) -> void:
 			if mode == "title":
 				sonido.tocar("pagina")
 				elegir_campania(nombre.trim_prefix("camp_"))
+		"cap_0", "cap_1", "cap_2", "cap_3", "cap_4", "cap_5", "cap_6", "cap_7", "cap_8":
+			if mode == "title":
+				sonido.tocar("pagina")
+				elegir_capitulo(int(nombre.trim_prefix("cap_")))
+		"onward":
+			if mode == "over":
+				sonido.tocar("confirmar")
+				seguir()
+		"title":
+			if mode == "over":
+				sonido.tocar("pagina")
+				hud.hide_end()
+				elegir_capitulo(cap)
 		"start", "again":
 			new_game()
 		"continue":
@@ -1618,7 +1893,7 @@ func _tecla(e: InputEventKey) -> void:
 			elif hud.choosing():
 				hud.elegir_habilidad()
 			elif hud.end_open():
-				_pedido("again")
+				_pedido("onward" if hud.onward_offered() else "again")
 			elif hud.title_open():
 				_pedido("continue" if hud.continue_offered() else "start")
 		get_viewport().set_input_as_handled()

@@ -5,6 +5,11 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
+El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Buena Fe**, pasa
+en una nave espacial y ya tiene jugable su primer nivel, **La sala de popa** (solo en
+Godot): se elige en la pantalla de título. Está descrita en
+[docs/buena-fe.md](docs/buena-fe.md).
+
 ## Jugar online
 
 <https://asimplesurfer.github.io/gamefire/>
@@ -63,7 +68,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, y la sala de popa de la Buena Fe (`nave1.map.js`, `nave1.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -99,7 +104,10 @@ python3 tools/tallas/elenco.py pia
 `tools/tallas/taller.py` trae las herramientas (tacos facetados, partes torneadas, biseles,
 la madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las
 piezas (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el
-resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay). Cada
+resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la
+tripulación de la Buena Fe y el enjambre, en `tools/tallas/nave.py`. Las piezas no llevan
+el arma tallada (con `--armas` se la tallan igual, para fotos de referencia): en el juego,
+el arma de cada una la dice un icono junto a su vida. Cada
 script escribe `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la
 ficha; tarda unos minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
 Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
@@ -109,3 +117,5 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 - [docs/historia.md](docs/historia.md): mundo, personajes, decisiones y los 9 capítulos.
 - [docs/capitulo-1.md](docs/capitulo-1.md): el capítulo 1 en detalle, con las reglas del
   prototipo y la dificultad medida.
+- [docs/buena-fe.md](docs/buena-fe.md): la campaña de la nave: la premisa, el elenco y las
+  reglas de su primer nivel, la sala de popa.

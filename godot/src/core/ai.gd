@@ -65,6 +65,11 @@ static func _enemy_stops(s: Dictionary, e: Dictionary, occ: Dictionary) -> Dicti
 			var db: int = field.get(Game.key(b.x, b.y), 99)
 			return da - db if da != db else a.cost - b.cost)
 		return {"stops": [lista[0] if not lista.is_empty() else null], "reach": reach}
+	if mode == "lair" and e.leash != null:      # no se aleja de su guarida
+		var guarida := []
+		for n in stops:
+			if absi(n.x - e.home[0]) + absi(n.y - e.home[1]) <= e.leash: guarida.append(n)
+		return {"stops": guarida, "reach": reach}
 	if mode == "support" and e.leash != null and _any_wall(s):
 		var cerca := []
 		for n in stops:
@@ -89,6 +94,7 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 	var w: int = s.w
 	var hh: int = s.h - s.fallen
 	var walk: Dictionary = Data.WALKABLE
+	var alturas: bool = s.has("alturas")
 	var list := []
 	for e in s.units:
 		if not Game.on_map(e) or e.team != "enemy": continue
@@ -112,7 +118,9 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 					if x < 0 or x >= w: continue
 					var k := (y << 6) | x
 					if tiles.has(k) or not walk.has(mapa[y][x]): continue
-					if d == 1 or Game.line_of_sight(s, px, py, x, y): tiles[k] = true
+					if alturas:
+						if Game.weapon_reaches(s, arma, px, py, x, y): tiles[k] = true
+					elif d == 1 or Game.line_of_sight(s, px, py, x, y): tiles[k] = true
 		list.append({"e": e, "tiles": tiles})
 	return list
 
@@ -143,6 +151,7 @@ static func danger_tiles(s: Dictionary) -> Dictionary:
 
 static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	if not Game.on_map(e) or e.stun > 0: return _stay(e)
+	if e.ai == "hunt" or e.ai == "lair": return _plan_swarm(s, e)
 	var occ := Game.occupancy(s)
 	if e.ai == "wall" and _wall_buddies(s, e) == 0: e.ai = "zone"
 	var es := _enemy_stops(s, e, occ)
@@ -175,6 +184,55 @@ static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 		Game.stable_sort(safe, func(a, b): return a.y - b.y if a.y != b.y else a.cost - b.cost)
 		if not safe.is_empty(): return _go(r, safe[0], null)
 	return _stay(e)
+
+
+# ---------- el enjambre ----------
+
+# hunt: pega a lo que tenga a mano y, si no, va hacia el tripulante más cercano.
+# lair: lo mismo, pero sin alejarse de su guarida (leash casillas): si no tiene a quién
+# pegarle, vuelve a ella. A igual daño prefieren a quien sella las aberturas.
+static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
+	var occ := Game.occupancy(s)
+	var es := _enemy_stops(s, e, occ)
+	var stops: Array = es.stops
+	var reach = es.reach
+	var best = null
+	for p in stops:
+		for t in Game.targets_from(s, e, p.x, p.y):
+			var f := Game.forecast(s, e, t, p.x, p.y)
+			if f.out == null or f.out.dmg <= 0: continue
+			var sc: float = Game.expected_damage(f.out)
+			if f.out.dmg * f.out.times >= t.hp: sc += float(30 * f.out.hit) / 100.0
+			if Game.class_of(t).get("seals", false): sc += 2.5
+			sc -= Game.expected_damage(f.back) * 0.3
+			sc -= p.cost * 0.05
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	if best != null:
+		return {"x": best.p.x, "y": best.p.y,
+			"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
+			"action": {"type": "attack", "target": best.t.id}}
+	if reach == null or stops.is_empty(): return _stay(e)
+	var metas := []
+	if e.ai == "lair":
+		metas.append(e.home)
+	else:
+		for u in s.units:
+			if not Game.on_map(u) or u.team == "enemy": continue
+			for j in range(4):
+				var x: int = u.x + Game.DIR_X[j]
+				var y: int = u.y + Game.DIR_Y[j]
+				if Game.can_step(s, u.x, u.y, x, y): metas.append([x, y])
+	if metas.is_empty(): return _stay(e)
+	var field := Game.distance_field(s, metas)
+	var mejor = null
+	var md := 0
+	for n in stops:
+		var d: int = field.get(Game.key(n.x, n.y), 99)
+		if mejor == null or d < md or (d == md and n.cost < mejor.cost):
+			mejor = n
+			md = d
+	if mejor == null or (mejor.x == e.x and mejor.y == e.y): return _stay(e)
+	return _go(reach, mejor, null)
 
 
 # ---------- los vecinos ----------

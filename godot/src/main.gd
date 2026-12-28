@@ -9,7 +9,11 @@ const Tablero = preload("res://src/render/tablero.gd")
 const Hud = preload("res://src/ui/hud.gd")
 const Sonido = preload("res://src/audio/sonido.gd")
 
-const SAVE := "user://lastre.cap1.v2.json"
+# El juego es un contenedor de campañas. Cada una tiene su capítulo y su guardado.
+const CAMPANIAS := [
+	{"id": "lastre", "capitulo": "chapter1", "save": "user://lastre.cap1.v2.json", "lider": "cayo"},
+	{"id": "buenafe", "capitulo": "chapter_nave1", "save": "user://buenafe.cap1.v1.json", "lider": "quiroga"}]
+const PREFERENCIA := "user://campania.json"     # la última campaña elegida
 const LADOS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
 
@@ -30,6 +34,7 @@ class Tareas:
 			await vacio
 
 
+var campania: Dictionary = CAMPANIAS[0]
 var chapter: Dictionary = {}
 var s: Dictionary = {}                  # estado de la partida
 var tablero: Node3D
@@ -69,7 +74,8 @@ var _ancla_mapa: Array = [0.0, 0.0, 0.0]    # dónde se abrió el menú del mapa
 # ---------- arranque ----------
 
 func _ready() -> void:
-	chapter = Data.chapter("chapter1")
+	campania = _campania_preferida()
+	chapter = Data.chapter(campania.capitulo)
 	get_tree().root.size_changed.connect(_ajustar_escala)
 	_ajustar_escala()
 	tablero = Tablero.new()
@@ -83,7 +89,43 @@ func _ready() -> void:
 	hud.pedido.connect(_pedido)
 	hud.cede = _toque_para_el_mapa
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
+	hud.set_campaign(campania.id)
 	show_title()
+
+
+# ---------- campañas ----------
+
+func _campania_preferida() -> Dictionary:
+	if DisplayServer.get_name() != "headless" and FileAccess.file_exists(PREFERENCIA):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(PREFERENCIA))
+		if d is Dictionary:
+			for c in CAMPANIAS:
+				if c.id == d.get("id"):
+					return c
+	return CAMPANIAS[0]
+
+
+# Cambia de campaña desde la pantalla de título. recordar: que la próxima vez arranque en esta.
+func elegir_campania(id: String, recordar: bool = true) -> void:
+	for c in CAMPANIAS:
+		if c.id == id:
+			campania = c
+	chapter = Data.chapter(campania.capitulo)
+	hud.set_campaign(campania.id)
+	if recordar:
+		var f := FileAccess.open(PREFERENCIA, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify({"id": campania.id}))
+			f.close()
+	_zoom_elegido = false
+	_zoom_antes = null
+	tablero.forget_zoom()
+	show_title()
+
+
+# La campaña de la nave: otras reglas, otros carteles.
+func _nave() -> bool:
+	return s.has("kind")
 
 
 # La interfaz se mide en unidades propias, no en píxeles: acá se decide cuántos píxeles
@@ -242,7 +284,7 @@ func valid(d) -> bool:
 
 func checkpoint() -> void:
 	saved = JSON.stringify(s)
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(campania.save, FileAccess.WRITE)
 	if f != null:                        # sin dónde guardar se juega igual
 		f.store_string(saved)
 		f.close()
@@ -250,14 +292,14 @@ func checkpoint() -> void:
 
 func clear_save() -> void:
 	saved = ""
-	if FileAccess.file_exists(SAVE):
-		DirAccess.remove_absolute(SAVE)
+	if FileAccess.file_exists(campania.save):
+		DirAccess.remove_absolute(campania.save)
 
 
 func load_save():
-	if not FileAccess.file_exists(SAVE):
+	if not FileAccess.file_exists(campania.save):
 		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(campania.save))
 	if not (d is Dictionary):
 		return null
 	d = Data.ints(d)
@@ -305,6 +347,15 @@ func resume(state: Dictionary) -> void:
 # El cartel que abre cada turno del jugador: el número de turno y, en chico, lo que antes
 # estaba siempre a la vista (cuánto suelo queda y cuántos vecinos ya salieron).
 func cartel_de_turno() -> void:
+	if _nave():
+		var racha: int = Game.gust_in(s)
+		var sub := "Aberturas sin sellar: %d" % Game.open_breaches(s).size()
+		if racha == 0:
+			sub += " · La racha sopla al final de este turno"
+		elif racha > 0:
+			sub += " · Racha en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)
+		await hud.banner("Turno %d" % s.turn, "player", sub)
+		return
 	var filas: int = s.h - s.fallen
 	var suelo: String = "Queda 1 fila de suelo" if filas == 1 else "Quedan %d filas de suelo" % filas
 	await hud.banner("Turno %d" % s.turn, "player", "%s · Vecinos a salvo: %d/%d" % [suelo, s.escapedNpc, s.npcNeeded])
@@ -381,13 +432,18 @@ func play(events: Array) -> void:
 				await tablero.anim_strike(ev, a, d)
 			"die":
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
-				if ev.cause != "fall":
-					await tablero.anim_die(ev.id)
-				avisar("%s cae al vacío" % short(u) if ev.cause == "fall" else "%s queda fuera de combate" % short(u), u.team)
+				if ev.cause == "void":                              # la racha ya se la llevó (ver "gust")
+					avisar("La racha saca a %s de la nave" % short(u), u.team)
+				else:
+					if ev.cause != "fall":
+						await tablero.anim_die(ev.id)
+					avisar("%s cae al vacío" % short(u) if ev.cause == "fall" else "%s queda fuera de combate" % short(u), u.team)
 			"escape":
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				await tablero.anim_escape(ev.id)
-				if u.team == "ally":
+				if _nave():
+					avisar("%s se retira por el pasillo" % u.name, u.team)
+				elif u.team == "ally":
 					avisar("%s escapa · Vecinos a salvo: %d/%d" % [u.name, s.escapedNpc, s.npcNeeded], u.team)
 				else:
 					avisar("%s escapa" % u.name, u.team)
@@ -421,11 +477,46 @@ func play(events: Array) -> void:
 				await tablero.anim_collapse(ev.rows, ev.victims)
 			"drain":
 				avisar("El agua se escurre")
+			"seal":
+				await tablero.focus(ev.x, ev.y)
+				await tablero.anim_seal(ev)
+				if ev.closed:
+					var quedan: int = Game.open_breaches(s).size()
+					avisar("Abertura sellada" + (" · quedan %d" % quedan if quedan > 0 else " · no queda ninguna"), "player")
+				else:
+					avisar("Soldadura a medias: falta otra pasada", "player")
+			"gust":
+				# la racha y todo lo que arrastra, de una vez
+				var arrastres := []
+				var j := i + 1
+				while j < events.size() and (events[j].t == "drag" or (events[j].t == "die" and events[j].get("cause") == "void")):
+					if events[j].t == "drag":
+						arrastres.append(events[j])
+					j += 1
+				tablero.aviso_racha = false
+				hud.toast("")
+				await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
+				await hud.banner("La racha", "floor")
+				await tablero.anim_gust(arrastres)
+				if arrastres.is_empty():
+					avisar("Nadie se movió: todos estaban anclados", "player")
+			"drag":
+				pass                                                # ya lo mostró la racha
+			"spawn":
+				var entran := [ev]
+				while i + 1 < events.size() and events[i + 1].t == "spawn":
+					i += 1
+					entran.append(events[i])
+				await tablero.focus(ev.x, ev.y)
+				await tablero.anim_spawn(entran)
+				avisar("Entra más enjambre por las aberturas" if entran.size() > 1 else "Entra más enjambre por una abertura", "enemy")
+			"must_flee":
+				await hud.banner("Sin ingeniera", "floor", "Nadie más puede sellar las aberturas: hay que retirarse por el pasillo")
 			"phase":
 				if ev.team == "ally" and _queda("ally"):
 					await hud.banner("Los vecinos", "ally")
 				elif ev.team == "enemy" and _queda("enemy"):
-					await hud.banner("La Guardia", "enemy")
+					await hud.banner("El enjambre" if _nave() else "La Guardia", "enemy")
 				elif ev.team == "player":
 					hud.toast("")
 					await cartel_de_turno()
@@ -452,12 +543,40 @@ func begin_player_phase(first: bool) -> void:
 		return
 	var lead: Dictionary = pending[0]
 	for u in pending:
-		if u.id == "cayo":
+		if u.id == campania.lider:
 			lead = u
 	await tablero.focus(lead.x, lead.y, first)
+	if _nave():
+		await _aviso_de_racha(lead)
+		set_mode("idle")
+		if s.turn == 1:
+			hud.toast("Para mover una pieza con aro azul hay que tocarla. Al tocar una casilla vacía se abre el menú.", 9000.0)
+		return
 	set_mode("idle")
 	if s.turn == 1:
 		hud.toast("Tocá una de tus piezas (aro azul) para moverla, o una casilla vacía para abrir el menú.", 9000.0)
+
+
+# En el turno en que va a soplar la racha quedan encendidos los anclajes, los únicos lugares
+# seguros de la sala. La primera vez, Greta y el capitán lo explican y de cada anclaje sale
+# un haz de luz.
+func _aviso_de_racha(lead: Dictionary) -> void:
+	var sopla: bool = Game.gust_in(s) == 0
+	tablero.aviso_racha = sopla
+	if not sopla:
+		return
+	if not s.flags.get("sawGust", false):
+		s.flags["sawGust"] = true
+		set_mode("busy")
+		sonido.tocar("alarma")
+		await scene("racha")
+		await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
+		await tablero.anim_anclajes(lead.x, lead.y)
+		hud.toast("La racha sopla al final de este turno. Solo los anclajes (luz cian) son seguros: en el resto de la sala la racha arrastra, y junto a una abertura saca de la nave.", 14000.0)
+	else:
+		sonido.tocar("alarma", -4.0)
+		tablero.anim_anclajes(lead.x, lead.y)                  # el haz de cada anclaje, sin frenar el turno
+		hud.toast("La racha sopla al final de este turno: todos a los anclajes.", 6000.0)
 
 
 # Cierra el turno del jugador: vecinos, Guardia, derrumbe y vuelta a empezar.
@@ -526,6 +645,7 @@ func finish() -> void:
 	clear_save()
 	hud.sync(s)
 	await tablero.pause(600)
+	tablero.aviso_racha = false
 	sonido.tocar("victoria" if s.result == "victory" else "derrota")
 	hud.show_end(s)
 
@@ -601,7 +721,7 @@ func select(u: Dictionary) -> void:
 					var kk: int = Game.key(x, y)
 					if stops.has(kk) or borde.has(kk):
 						continue
-					if d == 1 or Game.line_of_sight(s, px, py, x, y):
+					if Game.weapon_reaches(s, w, px, py, x, y) if _nave() else (d == 1 or Game.line_of_sight(s, px, py, x, y)):
 						borde[kk] = true
 		tablero.hl.attack = borde
 	# en verde, a quién podría curar; con esquinas, las puertas o la palanca a mano
@@ -622,6 +742,12 @@ func select(u: Dictionary) -> void:
 				if ((t == "D" and abre) or (t == "L" and palanca and not s.leverPulled)) and _cerca(x, y):
 					marcas.append([x, y])
 		tablero.hl.targets = marcas if not marcas.is_empty() else null
+	if cls.get("seals", false) and _nave():                 # con esquinas, las aberturas que alcanza a soldar
+		var bocas := []
+		for b in Game.open_breaches(s):
+			if _cerca(b.x, b.y):
+				bocas.append([b.x, b.y])
+		tablero.hl.targets = bocas if not bocas.is_empty() else null
 	set_mode("move")
 	_llevada = false
 	_acercar(u)
@@ -704,10 +830,22 @@ func open_menu() -> void:
 		items.append({"id": "open", "label": "Abrir puerta"})
 	if c.lever:
 		items.append({"id": "lever", "label": "Tirar de la palanca"})
+	if not c.seal.is_empty():
+		var b: Dictionary = c.seal[0]
+		items.append({"id": "seal", "label": "Sellar la abertura", "nota": "2 pasadas" if b.need - b.done > 1 and c.seal.size() == 1 else ""})
 	if c.escape:
-		items.append({"id": "escape", "label": "Escapar"})
+		items.append({"id": "escape", "label": "Retirarse" if _nave() else "Escapar"})
 	items.append({"id": "wait", "label": "Esperar"})
 	items.append({"id": "cancel", "label": "Cancelar"})
+	var cabecera := []
+	if _nave() and Game.gust_in(s) == 0:                    # qué le hace la racha si termina el turno acá
+		var tiron = Game.gust_pull(s, sel)
+		if tiron == null:
+			cabecera.append(["Sobre un anclaje: la racha no la mueve", Hud.VERDE])
+		elif tiron.out:
+			cabecera.append(["Junto a una abertura: la racha la saca de la nave", Hud.ROJO])
+		else:
+			cabecera.append(["Sin anclaje: la racha la arrastra", Hud.AMBAR])
 	_limpiar_resaltes()
 	hud.hide_forecast()
 	hud.toast("")
@@ -716,7 +854,7 @@ func open_menu() -> void:
 		_acercar(sel)
 	_mostrar_ficha(sel)
 	sonido.tocar("menu")
-	hud.show_menu(items, pick_menu)
+	hud.show_menu(items, pick_menu, cabecera)
 	_ubicar_menu()
 
 
@@ -744,6 +882,9 @@ func pick_menu(id: String) -> void:
 	if id == "open":
 		for p in c.open:
 			lista.append({"x": p[0], "y": p[1]})
+	elif id == "seal":
+		for b in c.seal:
+			lista.append({"x": b.x, "y": b.y, "breach": b})
 	else:
 		for t in c[id]:
 			lista.append({"x": t.x, "y": t.y, "unit": t})
@@ -754,7 +895,10 @@ func pick_menu(id: String) -> void:
 	targets = lista
 	tablero.hl.targets = lista.map(func(t): return [t.x, t.y])
 	hud.hide_menu()
-	hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "open": "Elegí qué puerta abrir."}[id])
+	if _nave():
+		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "open": "¿Qué puerta abrir?", "seal": "¿Qué abertura sellar?"}[id])
+	else:
+		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
 
 
@@ -764,6 +908,8 @@ func run_target(k: String, t: Dictionary) -> void:
 		show_forecast(t.unit)
 	elif k == "heal":
 		act(func(): return Game.act_heal(s, u, t.unit))
+	elif k == "seal":
+		act(func(): return Game.act_seal(s, u, t.breach))
 	else:
 		act(func(): return Game.act_open(s, u, t.x, t.y))
 
@@ -785,6 +931,12 @@ func show_forecast(t: Dictionary) -> void:
 		notas.append("Desventaja de arma")
 	if f.back == null:
 		notas.append("Está en el suelo: no responde" if t.stun > 0 else "No puede responder")
+	for otro in f.get("also", []):                          # la lanza que atraviesa
+		var o: Dictionary = otro.u
+		if Game.friendly(o, u):
+			notas.append("¡Cuidado! La lanza también golpea a %s: −%d" % [o.name, otro.st.dmg])
+		else:
+			notas.append("Atraviesa: también golpea a %s, −%d" % [short(o), otro.st.dmg])
 	set_mode("forecast")
 	sonido.tocar("menu")
 	hud.show_forecast(u, t, f, " · ".join(notas), _atacar, back_to_menu)
@@ -857,6 +1009,22 @@ func do_escape() -> void:
 	var lena: bool = u.id == "lena"
 	set_mode("busy")
 	hud.hide_menu()
+	if _nave():
+		var adentro: int = s.units.filter(func(o): return o.team == "player" and Game.on_map(o)).size()
+		var aviso := ""
+		if adentro == 1:
+			aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala de popa se da por perdida y el capitán pierde prestigio. ¿Retirarse?" % u.name
+		elif Game.class_of(u).get("seals", false) and not Game.open_breaches(s).is_empty():
+			aviso = "Solo %s puede sellar las aberturas. Si se retira, quedan abiertas y el resto tendrá que retirarse también. ¿Retirarse?" % u.name
+		if aviso != "" and not await hud.ask(aviso, "Retirarse", "Todavía no"):
+			open_menu()
+			return
+		hud.show_unit(s, null)
+		_alejar()
+		var eventos: Array = Game.act_escape(s, u)
+		await play(eventos)
+		await after_action(u, eventos)
+		return
 	if lena and not s.leverPulled:
 		var ok: bool = await hud.ask("Si Lena cruza ahora, el acueducto queda cerrado y los de abajo se arreglan solos. ¿Cruzar?", "Cruzar", "Todavía no")
 		if not ok:
@@ -953,6 +1121,13 @@ func click_move(x: int, y: int, u) -> void:
 			await move_sel(spot.x, spot.y)
 			act(func(): return Game.act_open(s, me, x, y))
 			return
+	var abertura = Game.breach_at(s, x, y) if _nave() else null
+	if abertura != null and abertura.open and cls.get("seals", false):
+		var spot = best_spot(_al_lado(x, y))
+		if spot != null:
+			await move_sel(spot.x, spot.y)
+			act(func(): return Game.act_seal(s, me, abertura))
+			return
 	if t == "L" and cls.get("lever", false) and not s.leverPulled:
 		var spot = best_spot(_al_lado(x, y))
 		if spot != null:
@@ -995,6 +1170,13 @@ func _menu_del_mapa(elegido: int) -> void:
 		["Turno %d" % s.turn, Hud.TINTA],
 		["Suelo: queda 1 fila" if filas == 1 else "Suelo: quedan %d filas" % filas, Hud.ROJO if Game.turns_left(s) <= 4 else Hud.TINTA],
 		["Vecinos %d/%d" % [s.escapedNpc, s.npcNeeded], Hud.VERDE if s.escapedNpc >= s.npcNeeded else Hud.TINTA]]
+	if _nave():
+		var racha: int = Game.gust_in(s)
+		var abiertas: int = Game.open_breaches(s).size()
+		cabecera = [
+			["Turno %d" % s.turn, Hud.TINTA],
+			["Aberturas sin sellar: %d" % abiertas, Hud.VERDE if abiertas == 0 else Hud.TINTA],
+			["Racha: al final de este turno" if racha == 0 else ("Racha: ya no sopla" if racha < 0 else "Racha: en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)), Hud.ROJO if racha == 0 else Hud.TINTA]]
 	var items := [
 		{"id": "end", "label": "Fin del turno", "nota": ("falta 1" if faltan == 1 else "faltan %d" % faltan) if faltan > 0 else ""},
 		{"id": "danger", "label": "Zona de peligro", "nota": "Sí" if danger else "No", "color": Hud.VERDE if danger else Hud.TENUE},
@@ -1141,6 +1323,10 @@ func _pedido(nombre: String) -> void:
 		"sound":
 			sonido.alternar()
 			sonido.tocar("confirmar")                   # si quedó prendido, se oye
+		"camp_lastre", "camp_buenafe":
+			if mode == "title":
+				sonido.tocar("pagina")
+				elegir_campania(nombre.trim_prefix("camp_"))
 		"start", "again":
 			new_game()
 		"continue":

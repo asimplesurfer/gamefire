@@ -5,6 +5,8 @@
 //   walk    se puede pisar            opaque  tapa la línea de tiro
 //   exit    desde ahí se escapa       wall    forma parte de un edificio
 //   h       altura del piso, en casillas (la de un edificio la decide el dibujo: relieve.js)
+//   grip    anclaje: las botas imantadas agarran y la racha no mueve a quien esté encima
+//   nave    casilla de la campaña de la nave (otro juego de papeles: limpio y claro)
 
 export const TERRAIN = {
   '.': { name: 'Cubierta', group: 'Suelo', walk: true, h: 0, hint: 'Cubierta de la avenida: chapa de casco remendada.' },
@@ -22,7 +24,23 @@ export const TERRAIN = {
   D: { name: 'Puerta', group: 'Muros', opaque: true, wall: true, h: 1.25, hint: 'Cerrada. La abre Urraca desde una casilla de al lado.' },
   d: { name: 'Puerta abierta', group: 'Muros', walk: true, wall: true, h: 0, hint: 'Una puerta que ya arranca abierta.' },
   a: { name: 'Acueducto', group: 'Agua', opaque: true, h: 0.7, hint: 'El caño maestro de cobre sobre su zócalo. No se pisa.' },
-  o: { name: 'Aliviadero', group: 'Agua', opaque: true, h: 0.7, hint: 'Boca del acueducto: por acá sale el agua cuando Lena tira de la palanca.' }
+  o: { name: 'Aliviadero', group: 'Agua', opaque: true, h: 0.7, hint: 'Boca del acueducto: por acá sale el agua cuando Lena tira de la palanca.' },
+
+  // La nave: la sala de popa de la Buena Fe.
+  n: { name: 'Foso', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Piso bajo de la sala. Panel liso: la racha arrastra a quien esté encima.' },
+  j: { name: 'Anclaje del foso', group: 'Nave', nave: true, walk: true, grip: true, h: 0, hint: 'Punto de anclaje del piso bajo: las botas agarran y la racha no mueve.' },
+  m: { name: 'Repisa', group: 'Nave', nave: true, walk: true, h: 0.5, hint: 'Piso medio, a la entrada. De acá se baja al foso o se sube a las pasarelas.' },
+  q: { name: 'Anclaje de la repisa', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'Punto de anclaje del piso medio: las botas agarran.' },
+  k: { name: 'Pasarela', group: 'Nave', nave: true, walk: true, h: 1, hint: 'Piso alto. Panel liso: la racha arrastra a quien esté encima.' },
+  y: { name: 'Anclaje de la pasarela', group: 'Nave', nave: true, walk: true, grip: true, h: 1, hint: 'Punto de anclaje del piso alto: las botas agarran.' },
+  u: { name: 'Escalera de la sala', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'Une el foso con la pasarela. La baranda sirve de anclaje.' },
+  f: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'El pasillo por donde entra la tripulación. Acá no llega la racha.' },
+  X: { name: 'Umbral', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'La puerta de la sala, abierta.' },
+  F: { name: 'Retirada', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0.5, hint: 'Por acá se retira la tripulación. Si se van todos, la sala se da por perdida.' },
+  H: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Casco y mamparos de la nave. No se pisa y tapa los disparos.' },
+  B: { name: 'Abertura', group: 'Nave', nave: true, opaque: true, wall: true, h: 0, hint: 'Un tajo en el casco. Mientras siga abierto entra enjambre; la ingeniera lo sella desde al lado.' },
+  b: { name: 'Abertura sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Una abertura ya soldada.' },
+  M: { name: 'Maquinaria', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.75, hint: 'Un bloque de maquinaria. No se pisa y tapa los disparos.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);
@@ -31,6 +49,8 @@ export const WALKABLE = set('walk');
 export const OPAQUE = new Set([...set('opaque'), ' ']);   // ' ' es fuera del mapa
 export const EXITS = set('exit');
 export const WALLS = set('wall');
+export const GRIP = set('grip');
+export const NAVE = set('nave');
 
 // De una casilla a la de al lado no se sube ni se baja más que esto.
 export const MAX_STEP = 0.6;

@@ -223,6 +223,171 @@ function canto(g, ox, oy) {
 
 function hoja(g, ox, oy) { plano(g, ox, oy, '#f4f0e8', -PAD, 0, T + PAD, HP); }
 
+/* ---------- la nave ---------- */
+
+// Una tira de luz cian a una altura del mundo, con su halo.
+function tiraDeLuz(g, ox, oy, wy, x0 = -PAD, x1 = T + PAD) {
+  const y = ly(wy);
+  const halo = g.createLinearGradient(0, oy + y - 5, 0, oy + y + 6);
+  halo.addColorStop(0, 'rgba(63,198,221,0)'); halo.addColorStop(0.5, 'rgba(63,198,221,.22)'); halo.addColorStop(1, 'rgba(63,198,221,0)');
+  plano(g, ox, oy, halo, x0, y - 5, x1, y + 6);
+  plano(g, ox, oy, papel('cian', 0.4), x0, y - 0.9, x1, y + 0.9);
+  plano(g, ox, oy, papel('cian', 2), x0, y - 0.9, x1, y - 0.2);
+}
+
+// Mamparo del casco: paneles blancos, zócalo de grafito y una tira de luz corrida. La
+// tira queda justo por encima de las pasarelas (altura 1).
+function mamparo(g, ox, oy, extra) {
+  cara(g, ox, oy, 'perla', 0.1, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(24,36,54,.16)', T - 0.7, 0, T, HP);        // junta entre paneles
+  plano(g, ox, oy, 'rgba(255,255,255,.4)', 0, 0, 0.7, HP);
+  const y1 = ly(0.62);
+  plano(g, ox, oy, 'rgba(24,36,54,.14)', -PAD, y1, T + PAD, y1 + 0.7);
+  plano(g, ox, oy, 'rgba(255,255,255,.3)', -PAD, y1 + 0.7, T + PAD, y1 + 1.3);
+  tiraDeLuz(g, ox, oy, 1.22);
+  const z = ly(0.16);                                               // zócalo
+  cara(g, ox, oy, 'grafito', 1.2, caja(-PAD, z, T + PAD, HP), { dif: 0.6, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.14)', -PAD, z, T + PAD, z + 0.6);
+  if (extra === 'panel') {                                          // un tablero de estado
+    const t = ly(1.02), b = ly(0.74);
+    g.beginPath(); g.roundRect(ox + 9, oy + t, 22, b - t, 2);
+    g.fillStyle = papel('grafito', 0.2); g.fill();
+    g.strokeStyle = 'rgba(24,36,54,.3)'; g.lineWidth = 0.7; g.stroke();
+    for (let i = 0; i < 3; i++) plano(g, ox, oy, papel('cian', i === 1 ? 1.2 : -0.6), 12, t + 2.4 + i * 2.6, 12 + [14, 9, 16][i], t + 3.6 + i * 2.6);
+  } else if (extra === 'reja') {                                    // una reja de ventilación
+    const t = ly(0.52), b = ly(0.26);
+    g.beginPath(); g.roundRect(ox + 8, oy + t, 24, b - t, 2);
+    g.fillStyle = papel('perla', -1.4); g.fill();
+    g.strokeStyle = 'rgba(24,36,54,.22)'; g.lineWidth = 0.7; g.stroke();
+    for (let ry = t + 2; ry < b - 1.6; ry += 2.6) plano(g, ox, oy, papel('grafito', 1), 10.5, ry, 29.5, ry + 1.2);
+  }
+}
+
+// Costado de una pasarela (de 0 a 1): el canto blanco, la luz por debajo y las costillas.
+function costadoPasarela(g, ox, oy) {
+  cara(g, ox, oy, 'bruma', -0.2, FULL, { dif: 1.1, ang: 270, filo: 0 });
+  for (const x of [6, 20, 34]) {
+    plano(g, ox, oy, 'rgba(24,36,54,.26)', x - 1.4, ly(0.8), x + 1.4, HP);
+    plano(g, ox, oy, 'rgba(255,255,255,.18)', x - 1.4, ly(0.8), x - 0.8, HP);
+  }
+  cara(g, ox, oy, 'perla', 0.5, caja(-PAD, ly(1), T + PAD, ly(0.86)), { dif: 0.2, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(24,36,54,.3)', -PAD, ly(0.86), T + PAD, ly(0.86) + 0.8);
+  tiraDeLuz(g, ox, oy, 0.78);
+  const z = ly(0.1);
+  cara(g, ox, oy, 'grafito', 1.2, caja(-PAD, z, T + PAD, HP), { dif: 0.4, ang: 270, filo: 0 });
+}
+
+// Costado de la repisa, del pasillo y de la escalera (de 0 a 0,5).
+function costadoRepisa(g, ox, oy) {
+  cara(g, ox, oy, 'bruma', 0.5, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  cara(g, ox, oy, 'perla', 0.2, caja(-PAD, ly(0.5), T + PAD, ly(0.4)), { dif: 0.2, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(24,36,54,.3)', -PAD, ly(0.4), T + PAD, ly(0.4) + 0.8);
+  tiraDeLuz(g, ox, oy, 0.33);
+  const z = ly(0.08);
+  cara(g, ox, oy, 'grafito', 1.2, caja(-PAD, z, T + PAD, HP), { dif: 0.4, ang: 270, filo: 0 });
+}
+
+// Costado de un bloque de maquinaria (de 0 a 0,75).
+function costadoMaquina(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 1, FULL, { dif: 1.2, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.12)', -PAD, ly(0.75), T + PAD, ly(0.75) + 0.8);
+  for (let ry = ly(0.62); ry < ly(0.36); ry += 2.8) plano(g, ox, oy, papel('grafito', -1.8), 7, ry, 33, ry + 1.3);
+  tiraDeLuz(g, ox, oy, 0.2, 6, 34);
+}
+
+// Plancha soldada sobre una abertura: el cordón de soldadura, todavía tibio, y los bulones.
+function parcheSoldado(g, ox, oy) {
+  cara(g, ox, oy, 'bruma', 0.2, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  const t = ly(1.5), b = ly(0.08);
+  g.beginPath(); g.roundRect(ox + 2.5, oy + t, T - 5, b - t, 2);
+  g.fillStyle = papel('bruma', 0.9); g.fill();
+  g.strokeStyle = papel('ambar', 0.3); g.lineWidth = 2.2; g.stroke();
+  g.strokeStyle = papel('ambar', 2); g.lineWidth = 0.8; g.setLineDash([2.2, 1.6]); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(24,36,54,.28)'; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(ox + 7, oy + t + 5); g.lineTo(ox + T - 7, oy + b - 5); g.moveTo(ox + T - 7, oy + t + 5); g.lineTo(ox + 7, oy + b - 5); g.stroke();
+  for (const [bx, by] of [[7, t + 5], [T - 7, t + 5], [7, b - 5], [T - 7, b - 5]]) remache(g, ox + bx, oy + by, 1.3);
+}
+
+// El casco roto visto de canto, en los costados de una abertura: las capas de la chapa
+// (la piel clara, el aislante, la estructura), costillas torcidas y cables colgando.
+function rotura(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 0.1, FULL, { dif: 1.4, ang: 270, filo: 0 });
+  for (const [x, w, t] of [[-PAD, 4.5, 'perla'], [T - 3, 3 + PAD, 'perla'], [3.5, 3, 'ambar'], [T - 6.5, 3, 'ambar']]) {
+    for (let y = 0, i = 0; y < HP; i++) {                              // cada capa, a jirones
+      const h = 5 + hash(i, x | 0, 61) * 9, sale = hash(i, x | 0, 62) * 2.4;
+      plano(g, ox, oy, papel(t, t === 'ambar' ? -2.2 - hash(i, 3, 63) : -1.6 - hash(i, 5, 64) * 0.8), x - (x < 20 ? 0 : sale), y, x + w + (x < 20 ? sale : 0), y + h - 0.8);
+      y += h;
+    }
+  }
+  for (const [x0, y0, x1, y1] of [[9, 0, 14, HP], [24, 0, 21, HP], [31, 8, 27, HP]]) {    // costillas torcidas
+    g.strokeStyle = papel('grafito', 1.9); g.lineWidth = 2.6; g.lineCap = 'butt';
+    g.beginPath(); g.moveTo(ox + x0, oy + y0); g.lineTo(ox + x1, oy + y1); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(ox + x0 - 1.2, oy + y0); g.lineTo(ox + x1 - 1.2, oy + y1); g.stroke();
+  }
+  g.lineCap = 'round';
+  for (const [x, y, l, c] of [[17, 6, 20, 'cian'], [19.5, 4, 27, 'rojo'], [28, 20, 16, 'cian']]) {   // cables
+    g.strokeStyle = papel(c, -1.2); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(ox + x, oy + y); g.quadraticCurveTo(ox + x + 5, oy + y + l * 0.7, ox + x + 1.5, oy + y + l); g.stroke();
+  }
+  const hollin = g.createLinearGradient(0, oy, 0, oy + HP);
+  hollin.addColorStop(0, 'rgba(10,8,8,.1)'); hollin.addColorStop(1, 'rgba(10,8,8,.45)');
+  plano(g, ox, oy, hollin, -PAD, 0, T + PAD, HP);
+}
+
+// El mamparo de al lado de una abertura: el mismo panel, tiznado, con la luz cortada de
+// ese lado y grietas que salen del borde roto. lado: -1, la abertura a la izquierda.
+function mamparoRoto(g, ox, oy, lado) {
+  mamparo(g, ox, oy);
+  const bx = lado < 0 ? 0 : T, dir = -lado;
+  const hollin = g.createRadialGradient(ox + bx, oy + ly(0.9), 2, ox + bx, oy + ly(0.9), 46);
+  hollin.addColorStop(0, 'rgba(20,16,14,.7)'); hollin.addColorStop(0.5, 'rgba(20,16,14,.32)'); hollin.addColorStop(1, 'rgba(20,16,14,0)');
+  plano(g, ox, oy, hollin, -PAD, 0, T + PAD, HP);
+  const y = ly(1.22);                                                 // la tira de luz, muerta de ese lado
+  plano(g, ox, oy, papel('grafito', 0.6), lado < 0 ? -PAD : T - 17, y - 1.2, lado < 0 ? 17 : T + PAD, y + 1.2);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0; i < 4; i++) {                                       // grietas
+    let px = bx, py = ly(1.45 - i * 0.36);
+    g.beginPath(); g.moveTo(ox + px, oy + py);
+    for (let k = 0; k < 4; k++) {
+      px += dir * (3 + hash(i, k, 71) * 5); py += (hash(i, k, 72) - 0.5) * 9;
+      g.lineTo(ox + px, oy + py);
+    }
+    g.strokeStyle = 'rgba(12,14,20,.7)'; g.lineWidth = 1.1 - i * 0.12; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.4; g.translate(0.7, 0.7); g.stroke(); g.translate(-0.7, -0.7);
+  }
+  for (let i = 0; i < 5; i++) {                                       // el borde, mellado
+    const y0 = (HP / 5) * i, d = 2 + hash(i, lado + 3, 73) * 5;
+    g.fillStyle = papel('grafito', -0.4);
+    g.beginPath(); g.moveTo(ox + bx, oy + y0); g.lineTo(ox + bx, oy + y0 + HP / 5); g.lineTo(ox + bx + dir * d, oy + y0 + HP / 10); g.closePath(); g.fill();
+  }
+}
+
+// El casco por fuera: planchas de grafito con sus juntas y, cada tanto, una luz de posición.
+function cascoExterior(g, ox, oy, extra) {
+  cara(g, ox, oy, 'grafito', 2, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(0,0,0,.28)', T - 0.8, 0, T, HP);
+  plano(g, ox, oy, 'rgba(255,255,255,.07)', 0, 0, 0.7, HP);
+  for (const wy of [1.18, 0.6]) {
+    plano(g, ox, oy, 'rgba(0,0,0,.26)', -PAD, ly(wy), T + PAD, ly(wy) + 0.8);
+    plano(g, ox, oy, 'rgba(255,255,255,.07)', -PAD, ly(wy) + 0.8, T + PAD, ly(wy) + 1.4);
+  }
+  plano(g, ox, oy, 'rgba(255,255,255,.1)', -PAD, 0, T + PAD, 0.8);
+  if (extra === 'luz') {
+    plano(g, ox, oy, 'rgba(63,198,221,.2)', 13, ly(0.98), 27, ly(0.8));
+    plano(g, ox, oy, papel('cian', 0.8), 15, ly(0.92), 25, ly(0.86));
+  }
+}
+
+// El canto de la nave por debajo del piso: casco oscuro, liso, con una sola línea de luz.
+function cantoNave(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 0.6, FULL, { dif: 2.2, ang: 270, filo: 0 });
+  cara(g, ox, oy, 'bruma', -0.6, caja(-PAD, 0, T + PAD, 5), { dif: 0.3, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(0,0,0,.4)', -PAD, 5, T + PAD, 6.2);
+  plano(g, ox, oy, papel('cian', -0.8), -PAD, 10, T + PAD, 11);
+  plano(g, ox, oy, 'rgba(255,255,255,.05)', T - 0.7, 6, T, HP);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -240,7 +405,20 @@ PAPELES_MURO.push(
   ['zocalo_valvula', (g, x, y) => zocalo(g, x, y, 'valvula')],
   ['chatarra', chatarra],
   ['canto', canto],
-  ['hoja', hoja]
+  ['hoja', hoja],
+  ['nave_casco', (g, x, y) => mamparo(g, x, y)],
+  ['nave_casco_panel', (g, x, y) => mamparo(g, x, y, 'panel')],
+  ['nave_casco_reja', (g, x, y) => mamparo(g, x, y, 'reja')],
+  ['nave_pasarela', costadoPasarela],
+  ['nave_repisa', costadoRepisa],
+  ['nave_maquina', costadoMaquina],
+  ['nave_parche', parcheSoldado],
+  ['nave_rotura', rotura],
+  ['nave_exterior', cascoExterior],
+  ['nave_exterior_luz', (g, x, y) => cascoExterior(g, x, y, 'luz')],
+  ['nave_casco_grieta_izq', (g, x, y) => mamparoRoto(g, x, y, -1)],
+  ['nave_casco_grieta_der', (g, x, y) => mamparoRoto(g, x, y, 1)],
+  ['nave_canto', cantoNave]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

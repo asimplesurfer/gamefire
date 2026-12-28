@@ -1,0 +1,54 @@
+// Mapa del capítulo 1 de la campaña de la nave: la sala de popa. Casillas, unidades y
+// aberturas. La leyenda de las casillas está en src/data/terrain.js (grupo «Nave»).
+//
+//   arriba (fila 0) está el casco de popa; abajo, el pasillo por donde entra la tripulación
+//   foso n (bajo) · repisa m (medio) · pasarelas k (alto) · escaleras u
+//   j, q, y: los anclajes de cada piso, donde agarran las botas. Son pocos y no se tocan
+//   entre sí: cuando sopla la racha, la tripulación tiene que repartirse.
+
+export default {
+  rows: [
+    'HHHHHHHBHHHHHHH',
+    'HkkunnnnnnnukyH',
+    'BkknnjnnnjnnkkH',
+    'HkynnnnjnnnnykH',
+    'HkknMnnnnnMnkkH',
+    'HyknjnnnnnjnkkB',
+    'HkknnMnnnMnnkkH',
+    'HkynnnjnjnnnykH',
+    'BkknnnnnnnnnkkH',
+    'HkymmqmmmqmmkyH',
+    'HHHmmmmqmmmmHHH',
+    'HHHHHHXXXHHHHHH',
+    'HHHHfffffffHHHH',
+    'HHHHfffffffHHHH',
+    'HHHHFFFFFFFHHHH'
+  ],
+  // Las aberturas del casco, en el orden en que conviene sellarlas. need: acciones de la
+  // ingeniera que lleva cerrarla. Por cada una abierta entra un bicho cada spawn.every turnos.
+  breaches: [
+    { x: 0, y: 8, need: 1 },
+    { x: 14, y: 5, need: 1 },
+    { x: 0, y: 2, need: 1 },
+    { x: 7, y: 0, need: 2 }
+  ],
+  spawn: { cls: 'cortador', every: 2, max: 9 },
+  // La racha: cada every turnos, al final del turno, arrastra drag casillas hacia la
+  // abertura abierta más cercana a quien no esté sobre un anclaje. Al enjambre no.
+  gust: { every: 3, drag: 2 },
+  units: [
+    { id: 'quiroga', cls: 'capitan', team: 'player', name: 'Quiroga', x: 7, y: 12, look: 'quiroga' },
+    { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 6, y: 12, look: 'ibarra' },
+    { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 8, y: 12, look: 'maidana' },
+    { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 5, y: 12, look: 'nico' },
+    { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 6, y: 13, look: 'noemi' },
+    { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 8, y: 13, look: 'greta' },
+    { cls: 'cortador', team: 'enemy', x: 1, y: 7, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 2, y: 3, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 13, y: 6, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 5, y: 5, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 9, y: 3, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 7, y: 6, ai: 'hunt' },
+    { id: 'perforador', cls: 'perforador', team: 'enemy', x: 7, y: 1, ai: 'lair', leash: 3 }
+  ]
+};

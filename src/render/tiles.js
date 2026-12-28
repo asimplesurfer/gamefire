@@ -20,7 +20,8 @@
 // palanca, postes, chimeneas).
 
 import { tileAt, walkable } from '../core/game.js';
-import { WALLS } from '../data/terrain.js';
+import { WALLS, NAVE } from '../data/terrain.js';
+import { pintarNave } from './nave.js';
 import { PAPELES, tono } from '../art/origami.js';
 import { hash, heightMap } from './relieve.js';
 
@@ -47,7 +48,14 @@ const MAPA = {
   verdin: ['#2f6258', '#3d7a6d', '#4e9282', '#63a896', '#7cbcaa', '#98cebd'],
   luz: ['#b9842f', '#d39c3b', '#e8b64f', '#f6cf6c', '#fde295', '#fff2c4'],
   rojo: ['#6e1f17', '#8d2a1f', '#ad382a', '#c94a38', '#de6450', '#ee8672'],
-  agua: ['#1c5876', '#286f90', '#3888a9', '#50a1bf', '#72bbd2', '#98d3e3']
+  agua: ['#1c5876', '#286f90', '#3888a9', '#50a1bf', '#72bbd2', '#98d3e3'],
+  // la nave (campaña de la Buena Fe): blancos y grises fríos, grafito y una sola luz, cian
+  perla: ['#aab4bf', '#bcc5ce', '#cdd4dc', '#dde3e9', '#eaeef2', '#f6f8fa'],
+  bruma: ['#5f6c7c', '#707d8d', '#83909f', '#97a3b0', '#acb6c1', '#c1c9d2'],
+  grafito: ['#10141a', '#181d25', '#222832', '#2d3440', '#3a4250', '#495261'],
+  cian: ['#0c6b82', '#1289a4', '#1fa9c4', '#3fc6dd', '#7cdcec', '#bdf0f7'],
+  ambar: ['#8a4b12', '#b0651a', '#d48424', '#ee9f38', '#f8bb60', '#fdd794'],
+  menta: ['#136b4c', '#1b8a61', '#27a877', '#43c591', '#78dbb0', '#b4eed3']
 };
 export const papel = (nombre, t = 0) => tono(nombre, t, MAPA);
 
@@ -601,7 +609,7 @@ function escalera(g, px, py, x, y, s, H) {
 // izquierda: cada borde corre su sombra hacia la derecha y hacia abajo, más lejos cuanto
 // más alto es el desnivel. Se unen las de la casilla de la izquierda, la de arriba y la
 // de la esquina en un solo trazo, para que no se oscurezcan dos veces.
-function sombras(g, px, py, x, y, H) {
+function sombras(g, px, py, x, y, H, color = SOMBRA) {
   const h = H.at(x, y);
   const lim = d => [Math.min(T, d * KX), Math.min(T, d * KY)];
   const dW = H.at(x - 1, y) - h, dN = H.at(x, y - 1) - h, dNW = H.at(x - 1, y - 1) - h;
@@ -611,7 +619,7 @@ function sombras(g, px, py, x, y, H) {
   if (dW >= 0.15) { const [a, b] = lim(dW); poly([0, 0, a, b, a, T, 0, T]); }
   if (dN >= 0.15) { const [a, b] = lim(dN); poly([0, 0, T, 0, T, b, a, b]); }
   if (dNW >= 0.15) { const [a, b] = lim(dNW); poly([0, 0, a, 0, a, b, 0, b]); }
-  g.fillStyle = SOMBRA;
+  g.fillStyle = color;
   g.fill('nonzero');
 }
 
@@ -645,16 +653,16 @@ function texturas() {
 }
 
 // Fibra fina y manchas suaves sobre un rectángulo ya pintado (todo opaco).
-export function granoDePapel(g, w, h, q) {
+export function granoDePapel(g, w, h, q, fuerza = 1) {
   const { fino, nube } = texturas();
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.beginPath(); g.rect(0, 0, w * q, h * q); g.clip();
   g.globalCompositeOperation = 'soft-light';
-  g.globalAlpha = 0.55;
+  g.globalAlpha = 0.55 * fuerza;
   g.fillStyle = g.createPattern(fino, 'repeat');
   g.fillRect(0, 0, w * q, h * q);
-  g.globalAlpha = 0.5;
+  g.globalAlpha = 0.5 * fuerza;
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   const cell = 48 * 7 * q;                                   // cada punto de la nube ocupa 7 px lógicos
@@ -675,9 +683,16 @@ export function renderMap(g, s, q = 1, o = {}) {
   const rows = s.h - s.fallen;
   const H = heightMap(s, rows);
   const props = [];
+  let nave = 0;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < s.w; x++) {
       const ch = s.tiles[y][x], px = x * T, py = y * T;
+      if (NAVE.has(ch)) {                                    // la nave tiene sus papeles: nave.js
+        pintarNave(g, px, py, x, y, ch, s, H);
+        sombras(g, px, py, x, y, H, 'rgba(18,28,46,.24)');
+        nave++;
+        continue;
+      }
       if (ch === '.') cubierta(g, px, py, x, y, s);
       else if (ch === 'r') { cara(g, px, py, 'casco', -0.4, caja(0, 0, T, T), { filo: 0 }); rejilla(g, px, py, 2, 2, T - 2, T - 2); }
       else if (ch === 'p') estriada(g, px, py, x, y, s);
@@ -702,7 +717,7 @@ export function renderMap(g, s, q = 1, o = {}) {
     }
   }
   if (o.grietas) for (let y = Math.max(0, rows - s.fallPerTurn); y < rows; y++) for (let x = 0; x < s.w; x++) drawCracks(g, x, y);
-  granoDePapel(g, s.w * T, rows * T, q);
+  granoDePapel(g, s.w * T, rows * T, q, nave * 2 > rows * s.w ? 0.4 : 1);   // la nave va más lisa
   g.setTransform(1, 0, 0, 1, 0, 0);
   return props;
 }

@@ -10,6 +10,8 @@ extends CanvasLayer
 # main.gd quien decide.
 
 const Game = preload("res://src/core/game.gd")
+const Arma = preload("res://src/ui/arma.gd")
+const IconoArma = preload("res://src/ui/icono_arma.gd")
 
 signal pedido(nombre: String)
 
@@ -57,6 +59,7 @@ var _nombre: Label
 var _pv_barra: ProgressBar
 var _pv: Label
 var _arma: HBoxContainer
+var _arma_icono: Control                    # el símbolo del arma, al lado de la vida
 var _arma_nombre: Label
 var _arma_datos: Label
 var _detalle: VBoxContainer                 # lo que se despliega: los números y el estado
@@ -107,6 +110,11 @@ var _meta_pie: Label
 var _meta_suelo: Label
 var _titulo: Control
 var _titulo_nombre: Label
+var _titulo_ante: Label
+var _titulo_sub: Label
+var _titulo_txt: Label
+var _btn_camp := {}                         # id de campaña -> su botón en la pantalla de título
+var campania := "lastre"
 var _btn_continuar: Button
 var _ayuda: Control
 var _ayuda_rollo: ScrollContainer
@@ -140,6 +148,7 @@ func _ready() -> void:
 	_armar_objetivo()
 	_armar_ayuda()
 	_armar_pregunta()
+	set_campaign("lastre")
 	_raiz.resized.connect(_acomodar)
 	_acomodar()
 
@@ -336,6 +345,8 @@ func _armar_ficha() -> void:
 	pv.add_child(_pv_barra)
 	_pv = _texto("", 14)
 	pv.add_child(_pv)
+	_arma_icono = IconoArma.new(24)
+	pv.add_child(_arma_icono)
 	_arma = _fila(0)
 	d.add_child(_arma)
 	_arma_nombre = _texto("", 13)
@@ -429,12 +440,16 @@ func _armar_pronostico() -> void:
 		var nombre := _texto_corto(17)
 		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		var arma := IconoArma.new(22)
 		if lado == 0:
 			cab.add_child(cara)
 			cab.add_child(nombre)
+			cab.add_child(arma)
 		else:
+			cab.add_child(arma)
 			cab.add_child(nombre)
 			cab.add_child(cara)
+		_pron_caras[lado].arma = arma
 		_pron_caras[lado].cab = cab
 		_pron_caras[lado].retrato = cara
 		_pron_caras[lado].nombre = nombre
@@ -640,11 +655,26 @@ func _armar_titulo() -> void:
 	_titulo = r[0]
 	var v: VBoxContainer = r[1]
 	v.add_theme_constant_override("separation", 6)
-	v.add_child(_texto("CAPÍTULO 1", 12, ORO))
+	# las campañas: el juego es un contenedor, se elige cuál jugar
+	var camps := _fila(6)
+	v.add_child(camps)
+	camps.add_child(_texto("CAMPAÑA", 11, TENUE))
+	for par in [["lastre", "Lastre"], ["buenafe", "Buena Fe"]]:
+		var bc := _boton(par[1], "camp_" + par[0])
+		bc.add_theme_font_size_override("font_size", 13)
+		camps.add_child(bc)
+		_btn_camp[par[0]] = bc
+	var aire := Control.new()
+	aire.custom_minimum_size.y = 6
+	v.add_child(aire)
+	_titulo_ante = _texto("CAPÍTULO 1", 12, ORO)
+	v.add_child(_titulo_ante)
 	_titulo_nombre = _texto("LASTRE", 60)
 	v.add_child(_titulo_nombre)
-	v.add_child(_texto("La Poda", 22, TENUE))
-	v.add_child(_texto("El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine.", 15, TINTA, true))
+	_titulo_sub = _texto("La Poda", 22, TENUE)
+	v.add_child(_titulo_sub)
+	_titulo_txt = _texto("", 15, TINTA, true)
+	v.add_child(_titulo_txt)
 	var hueco := Control.new()
 	hueco.custom_minimum_size.y = 4
 	v.add_child(hueco)
@@ -656,6 +686,37 @@ func _armar_titulo() -> void:
 	_btn_continuar = _boton("Continuar", "continue")
 	b.add_child(_btn_continuar)
 	b.add_child(_boton("Cómo se juega", "howto"))
+
+
+# Los textos de cada campaña en la pantalla de título.
+const TITULOS := {
+	"lastre": ["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."],
+	"buenafe": ["CAPÍTULO 1", "BUENA FE", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."]
+}
+
+
+# Qué campaña muestra la pantalla de título (y con qué textos sigue la interfaz).
+func set_campaign(id: String) -> void:
+	campania = id
+	var t: Array = TITULOS.get(id, TITULOS.lastre)
+	_titulo_ante.text = t[0]
+	_titulo_nombre.text = t[1]
+	_titulo_sub.text = t[2]
+	_titulo_txt.text = t[3]
+	for k in _btn_camp:
+		var b: Button = _btn_camp[k]
+		var elegida: bool = k == id
+		for estado in ["normal", "hover", "pressed", "focus"]:
+			var caja := _caja(Color(ORO, 0.2) if elegida else Color(1, 1, 1, 0.05 if estado == "normal" else 0.12), Color(ORO, 0.85) if elegida else FILO, 3, 5)
+			caja.content_margin_left = 10
+			caja.content_margin_right = 10
+			b.add_theme_stylebox_override(estado, caja)
+		b.add_theme_color_override("font_color", Color("f1dcae") if elegida else TENUE)
+
+
+# La campaña de la nave: otros carteles.
+func _nave() -> bool:
+	return state.has("kind")
 
 
 # Acomoda los anchos al tamaño de la pantalla: lo mismo sirve para una ventana de
@@ -758,6 +819,9 @@ func show_unit(s: Dictionary, u) -> void:
 	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
 	_pv.text = "%d/%d" % [u.hp, u.maxhp]
 	_arma.visible = w != null                           # sin arma, sin renglón
+	_arma_icono.icono = Arma.de(w)
+	_arma_icono.color = color.lerp(Color.WHITE, 0.55)
+	_arma_icono.fondo = Color(color, 0.2)
 	if w != null:
 		_arma_nombre.text = w.name
 		_arma_datos.text = " · %d · alc. %s" % [w.mt, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]]
@@ -1048,6 +1112,9 @@ func _lado(lado: int, u: Dictionary, st, otro) -> void:
 	c.retrato.texture = retrato(u.look)
 	c.nombre.text = u.name
 	c.nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
+	c.arma.icono = Arma.de(Game.weapon_of(u))
+	c.arma.color = TEAM_COLOR[u.team].lerp(Color.WHITE, 0.55)
+	c.arma.fondo = Color(TEAM_COLOR[u.team], 0.2)
 	var total: int = mini(u.hp, otro.dmg * otro.times) if otro != null else 0
 	c.pv.text = "%d → %d" % [u.hp, u.hp - total] if total > 0 else str(u.hp)
 	c.pv.add_theme_color_override("font_color", ROJO if total >= u.hp else TINTA)
@@ -1235,6 +1302,25 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
+	if campania == "buenafe":
+		_ayuda_txt.text = "\n".join([
+			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
+			"",
+			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, ya nadie puede sellar: hay que retirarse.",
+			"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. A quien no esté sobre uno lo arrastra dos casillas hacia la abertura más cercana, y a quien esté junto a una abertura lo saca de la nave. Al enjambre no lo mueve.",
+			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
+			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
+			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza se abre su ficha; al tocar una casilla vacía, el menú del mapa.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	var filas := "se sueltan las filas del fondo"
 	var vecinos := "los vecinos"
 	if not state.is_empty():
@@ -1277,6 +1363,40 @@ func show_goal(s: Dictionary) -> void:
 
 
 func _llenar_objetivo(s: Dictionary) -> void:
+	if s.has("kind"):
+		var abiertas: int = Game.open_breaches(s).size()
+		var total: int = s.breaches.size()
+		var bichos := 0
+		var adentro := 0
+		var afuera := 0
+		var caidos := 0
+		for u in s.units:
+			if u.team == "enemy":
+				if Game.on_map(u):
+					bichos += 1
+			elif u.escaped:
+				afuera += 1
+			elif u.alive:
+				adentro += 1
+			else:
+				caidos += 1
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_cayo.text = "%s Sellar las aberturas (%d/%d)" % ["✔" if abiertas == 0 else "·", total - abiertas, total]
+		_meta_cayo.add_theme_color_override("font_color", VERDE if abiertas == 0 else TINTA)
+		_meta_lena.text = "%s Limpiar la sala (queda enjambre: %d)" % ["✔" if bichos == 0 else "·", bichos]
+		_meta_lena.add_theme_color_override("font_color", VERDE if bichos == 0 else TINTA)
+		if s.flags.get("mustFlee", false):
+			_meta_vecinos.text = "✘ Sin ingeniera: hay que retirarse"
+			_meta_vecinos.add_theme_color_override("font_color", ROJO)
+		else:
+			_meta_vecinos.text = "· O retirarse por el pasillo (la sala se pierde)"
+			_meta_vecinos.add_theme_color_override("font_color", TENUE)
+		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
+		var racha: int = Game.gust_in(s)
+		_meta_suelo.text = "La racha sopla al final de este turno." if racha == 0 else ("La racha ya no sopla." if racha < 0 else "La racha sopla en %s." % _plural(racha, "turno", "turnos"))
+		_meta_suelo.add_theme_color_override("font_color", ROJO if racha == 0 else TENUE)
+		return
 	var cayo = Game.unit_by_id(s, "cayo")
 	var lena = Game.unit_by_id(s, "lena")
 	_meta_cayo.visible = cayo != null
@@ -1321,6 +1441,9 @@ func modal_open() -> bool:
 
 func show_end(s: Dictionary) -> void:
 	toast("")                                   # que no quede un aviso viejo detrás del velo
+	if s.has("kind"):
+		_fin_de_la_sala(s)
+		return
 	var win: bool = s.result == "victory"
 	_fin_antetitulo.text = "CAPÍTULO 1 · LA PODA"
 	_fin_titulo.text = "A salvo" if win else "Derrota"
@@ -1355,6 +1478,52 @@ func show_end(s: Dictionary) -> void:
 		_fin_eleccion.text = "Lena abrió el acueducto. En el Borde ya corre la voz: una cartógrafa del Consejo eligió a los de abajo."
 	else:
 		_fin_eleccion.text = "Lena cruzó sola. Nadie abajo supo que alguien miraba desde la pasarela."
+	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
+	_aparecer(_fin)
+
+
+# El final de la sala de popa: asegurada, perdida (retirada) o sin sobrevivientes.
+func _fin_de_la_sala(s: Dictionary) -> void:
+	var win: bool = s.result == "victory"
+	var retirada: bool = s.result == "retreat"
+	_fin_antetitulo.text = "BUENA FE · LA SALA DE POPA"
+	_fin_titulo.text = "Sala asegurada" if win else ("Sala perdida" if retirada else "Sin sobrevivientes")
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
+	var caidos := []
+	var bichos := 0
+	var retirados := 0
+	for u in s.units:
+		if u.team == "enemy":
+			if not u.alive:
+				bichos += 1
+		elif not u.alive:
+			caidos.append(u.name)
+		elif u.escaped:
+			retirados += 1
+	var selladas: int = s.breaches.size() - Game.open_breaches(s).size()
+	if win:
+		_fin_txt.text = "Las cuatro aberturas quedaron soldadas y no queda nada vivo adentro que no sea de la tripulación. La popa de la Buena Fe aguanta."
+	elif retirada:
+		_fin_txt.text = "La tripulación cierra la compuerta del pasillo y da la sala por perdida. Lo que entró por el casco se queda con la popa."
+	else:
+		_fin_txt.text = "Nadie volvió del pasillo de popa."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Aberturas selladas", "%d/%d" % [selladas, s.breaches.size()]], ["Enjambre abatido", bichos], ["Bajas", caidos.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if win:
+		notas.append("El capitán conserva su prestigio ante la tripulación." if caidos.is_empty() else "La sala se sostuvo, pero la tripulación va a recordar a qué precio.")
+	elif retirada:
+		notas.append("El capitán pierde prestigio para el resto del viaje: ordenó revisar la popa y la popa se perdió.")
+		if s.reason == "sin_ingeniera":
+			notas.append("Sin Greta no hay quien suelde el casco.")
+	else:
+		notas.append("Conviene retirarse a tiempo: una sala perdida cuesta prestigio, no la tripulación entera.")
+	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
 

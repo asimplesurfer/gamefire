@@ -36,27 +36,67 @@
 	},
 	"miliA": {
 		"alto": 1.21756,
-		"vertices": 7397,
-		"triangulos": 9299
+		"vertices": 7487,
+		"triangulos": 9069
 	},
 	"miliB": {
 		"alto": 1.22024,
-		"vertices": 6863,
-		"triangulos": 8323
+		"vertices": 6399,
+		"triangulos": 8179
 	},
 	"lancero": {
-		"alto": 1.71351,
-		"vertices": 6212,
-		"triangulos": 7739
+		"alto": 1.28451,
+		"vertices": 5959,
+		"triangulos": 7506
 	},
 	"arquero": {
 		"alto": 1.15362,
-		"vertices": 6848,
-		"triangulos": 8413
+		"vertices": 6095,
+		"triangulos": 7631
 	},
 	"arqueroGaleria": {
-		"alto": 1.26415,
-		"vertices": 6121,
-		"triangulos": 7754
+		"alto": 1.16314,
+		"vertices": 5407,
+		"triangulos": 6974
+	},
+	"quiroga": {
+		"alto": 1.15993,
+		"vertices": 10137,
+		"triangulos": 12702
+	},
+	"ibarra": {
+		"alto": 1.15993,
+		"vertices": 9510,
+		"triangulos": 12399
+	},
+	"noemi": {
+		"alto": 1.15993,
+		"vertices": 10020,
+		"triangulos": 12503
+	},
+	"greta": {
+		"alto": 1.15465,
+		"vertices": 10286,
+		"triangulos": 13154
+	},
+	"maidana": {
+		"alto": 1.15465,
+		"vertices": 9351,
+		"triangulos": 12153
+	},
+	"nico": {
+		"alto": 1.14463,
+		"vertices": 10425,
+		"triangulos": 13538
+	},
+	"cortador": {
+		"alto": 0.84718,
+		"vertices": 4231,
+		"triangulos": 5184
+	},
+	"perforador": {
+		"alto": 1.25485,
+		"vertices": 6767,
+		"triangulos": 7901
 	}
 }

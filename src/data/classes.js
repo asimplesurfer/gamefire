@@ -18,16 +18,47 @@ export const CLASSES = {
   arquero: { name: 'Arquero', hp: 15, str: 5, skl: 7, spd: 5, def: 2, mov: 4, weapon: 'arco',
     note: 'Arco corto: solo alcanza a 2 casillas justas. No responde cuerpo a cuerpo.' },
   arqueroGaleria: { name: 'Arquero de galería', hp: 11, str: 4, skl: 6, spd: 3, def: 1, mov: 0, weapon: 'arcoLargo',
-    note: 'Encerrado en la galería. Tira con arco largo por las aspilleras, hasta 8 casillas, y no se mueve.' }
+    note: 'Encerrado en la galería. Tira con arco largo por las aspilleras, hasta 8 casillas, y no se mueve.' },
+
+  // La tripulación de la Buena Fe (campaña de la nave).
+  capitan: { name: 'Capitán', hp: 26, str: 7, skl: 8, spd: 7, def: 6, mov: 5, weapon: 'lanzaLaser',
+    note: 'Manda la nave. Lanza láser: buena contra las garras del enjambre.' },
+  segundo: { name: 'Segundo de a bordo', hp: 25, str: 7, skl: 8, spd: 8, def: 5, mov: 5, weapon: 'lanzaLaser',
+    note: 'Segundo al mando. Lanza láser: buena contra las garras del enjambre.' },
+  medica: { name: 'Médica', hp: 17, str: 3, skl: 7, spd: 7, def: 2, mov: 5, weapon: 'pistolaLaser', heal: 10,
+    note: 'Cura 10 PV a quien tenga al lado, o dispara a 1 o 2 casillas: una cosa por turno.' },
+  ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true,
+    note: 'Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca.' },
+  artillero: { name: 'Artillero', hp: 24, str: 8, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanzaAbordaje',
+    note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
+  grumete: { name: 'Grumete', hp: 18, str: 5, skl: 9, spd: 12, def: 3, mov: 6, weapon: 'espada',
+    note: 'Rápido: suele pegar dos veces. Su espada es la respuesta al perforador.' },
+  // El enjambre.
+  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras',
+    note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
+  perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula',
+    note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' }
 };
 
 export const WEAPONS = {
-  sable: { name: 'Sable', type: 'espada', mt: 5, hit: 90, min: 1, max: 1 },
-  daga: { name: 'Daga', type: 'espada', mt: 3, hit: 95, min: 1, max: 1 },
-  llave: { name: 'Llave de fragua', type: 'hacha', mt: 6, hit: 75, min: 1, max: 1 },
-  lanza: { name: 'Lanza', type: 'lanza', mt: 5, hit: 80, min: 1, max: 1 },
-  arco: { name: 'Arco', type: 'arco', mt: 4, hit: 80, min: 2, max: 2 },
-  arcoLargo: { name: 'Arco largo', type: 'arco', mt: 3, hit: 62, min: 2, max: 8 }
+  // icon: el símbolo con que la interfaz muestra el arma, al lado de la vida (las piezas no
+  // la llevan tallada).
+  sable: { name: 'Sable', type: 'espada', icon: 'sable', mt: 5, hit: 90, min: 1, max: 1 },
+  daga: { name: 'Daga', type: 'espada', icon: 'daga', mt: 3, hit: 95, min: 1, max: 1 },
+  llave: { name: 'Llave de fragua', type: 'hacha', icon: 'llave', mt: 6, hit: 75, min: 1, max: 1 },
+  lanza: { name: 'Lanza', type: 'lanza', icon: 'lanza', mt: 5, hit: 80, min: 1, max: 1 },
+  arco: { name: 'Arco', type: 'arco', icon: 'arco', mt: 4, hit: 80, min: 2, max: 2 },
+  arcoLargo: { name: 'Arco largo', type: 'arco', icon: 'arcoLargo', mt: 3, hit: 62, min: 2, max: 8 },
+
+  // Campaña de la nave. tiro: dispara sin que importe el desnivel. pierce: la lanza sigue
+  // de largo y golpea las dos casillas de la línea (a la segunda, la mitad).
+  lanzaLaser: { name: 'Lanza láser', type: 'lanza', icon: 'lanzaLaser', mt: 6, hit: 85, min: 1, max: 1 },
+  lanzaAbordaje: { name: 'Lanza de abordaje', type: 'lanza', icon: 'lanzaDoble', mt: 7, hit: 75, min: 1, max: 2, pierce: true },
+  pistolaLaser: { name: 'Pistola láser', type: 'tiro', icon: 'pistola', mt: 4, hit: 90, min: 1, max: 2, tiro: true },
+  soplete: { name: 'Soplete de plasma', type: 'hacha', icon: 'soplete', mt: 8, hit: 70, min: 1, max: 1 },
+  espada: { name: 'Espada', type: 'espada', icon: 'espada', mt: 5, hit: 90, min: 1, max: 1 },
+  garras: { name: 'Garras', type: 'espada', icon: 'garras', mt: 4, hit: 80, min: 1, max: 1 },
+  mandibula: { name: 'Mandíbula', type: 'hacha', icon: 'mandibula', mt: 7, hit: 75, min: 1, max: 1 }
 };
 
 // espada > hacha > lanza > espada

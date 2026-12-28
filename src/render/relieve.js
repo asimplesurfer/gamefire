@@ -29,6 +29,7 @@ export function heightMap(s, rows = s.h - s.fallen) {
 
   for (let y = 0; y < rows; y++) for (let x = 0; x < w; x++) {
     const ch = s.tiles[y][x], i = y * w + x;
+    if (ch === 'B') { h[i] = -BASE; continue; }            // una abertura del casco: hueco, se ve a través
     if (ch !== '#') { h[i] = heightOf(ch); continue; }
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (PUESTO.has(tile(x + dx, y + dy))) post[i] = 1;
     if (post[i]) { h[i] = PUESTO_H; continue; }

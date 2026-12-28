@@ -359,7 +359,83 @@ def derrota(rng):
 
 # nombre: (función, pico en dB). El pico reparte el volumen entre los sonidos: los de la
 # interfaz van bajos, los del tablero más arriba.
+# ---------- la nave ----------
+
+def racha(rng):
+    """El aire de la sala que se va de golpe por las aberturas."""
+    dur = 2.3
+    tt = t(dur)
+    env = loma(dur, 0.32, 1.2)
+    y = soplo(rng, dur, (120, 900), (500, 5000), 0.32, 1.2)
+    y = poner(y, ruido(rng, dur, 40, 180) * env, 0, 0.8)
+    silbo = np.sin(2 * np.pi * np.cumsum(700 + 900 * loma(dur, 0.35) + 40 * np.sin(2 * np.pi * 5 * tt)) / SR) * env ** 2
+    y = poner(y, silbo, 0, 0.06)
+    for cuando, f in [(0.35, 210), (0.8, 160), (1.2, 250)]:               # chapas que tiemblan
+        y = poner(y, chapa(rng, [(f, 1.0, 0.12), (f * 2.3, 0.5, 0.09), (f * 3.9, 0.3, 0.06)], 0.2), cuando, 0.18)
+    return y
+
+
+def soldar(rng):
+    dur = 0.95
+    tt = t(dur)
+    env = (1 - np.exp(-tt / 0.02)) * np.where(tt < 0.7, 1.0, np.exp(-(tt - 0.7) / 0.08))
+    corte = 0.55 + 0.45 * (ruido(rng, dur, 18, 60) > 0.1)                  # el arco que se corta y vuelve
+    y = ruido(rng, dur, 2500, 11000, 2) * corte * env
+    zumbido = np.sign(np.sin(2 * np.pi * 118 * tt)) * 0.5 + np.sin(2 * np.pi * 236 * tt) * 0.4
+    y = poner(y, filtrar(zumbido, 80, 1800) * env, 0, 0.25)
+    for _ in range(7):                                                    # chispas
+        y = poner(y, tic(rng, 3200 + rng.uniform(-600, 1600), 0.6), rng.uniform(0.03, 0.75), 0.35)
+    return y
+
+
+def sellada(rng):
+    """La plancha queda firme y el aire deja de salir."""
+    y = tambor(0.3, 120, 55, 0.08)
+    y = poner(y, chapa(rng, [(240, 1.0, 0.22), (585, 0.6, 0.16), (1130, 0.35, 0.1), (1760, 0.2, 0.07)], 0.3), 0, 0.6)
+    y = poner(y, ruido(rng, 0.5, 3000, 10000) * caida(0.5, 0.1), 0.02, 0.2)
+    y = poner(y, campana(784.0, 0.18), 0.22, 0.25)
+    return poner(y, campana(1174.7, 0.22), 0.32, 0.22)
+
+
+def enjambre(rng):
+    y = np.zeros(1)
+    cuando = 0.0
+    for _ in range(14):                                                   # patas sobre la chapa
+        cuando += rng.uniform(0.018, 0.06)
+        y = poner(y, tic(rng, rng.uniform(1500, 4200), 0.7), cuando, rng.uniform(0.3, 0.7))
+    tt = t(0.5)
+    chillido = np.sin(2 * np.pi * np.cumsum(900 + 700 * tt / 0.5 + 120 * np.sin(2 * np.pi * 38 * tt)) / SR) * loma(0.5, 0.3)
+    y = poner(y, filtrar(chillido, 600, 5000), 0.05, 0.12)
+    return poner(y, ruido(rng, 0.45, 150, 900) * loma(0.45, 0.3), 0, 0.3)
+
+
+def anclaje(rng):
+    """Los anclajes del piso se encienden."""
+    y = np.zeros(1)
+    for i, f in enumerate([392.0, 587.33, 783.99]):
+        y = poner(y, campana(f, 0.3), i * 0.07, 0.8 - 0.15 * i)
+    y = poner(y, np.sin(2 * np.pi * 98 * t(0.6)) * loma(0.6, 0.25), 0, 0.35)
+    return poner(y, ruido(rng, 0.5, 4000, 9000) * loma(0.5, 0.2), 0, 0.03)
+
+
+def alarma(rng):
+    y = np.zeros(1)
+    for i in range(3):
+        tt = t(0.2)
+        tono = np.sin(2 * np.pi * 660 * tt) + 0.4 * np.sin(2 * np.pi * 1320 * tt)
+        y = poner(y, cola(tono * loma(0.2, 0.15, 0.6)), i * 0.3, 0.6)
+    return y
+
+
+def laser(rng):
+    tt = t(0.22)
+    y = cola(np.sin(2 * np.pi * np.cumsum(2400 * np.exp(-tt / 0.06) + 500) / SR) * np.exp(-tt / 0.07))
+    return poner(y, ruido(rng, 0.12, 3000, 9000) * caida(0.12, 0.03), 0, 0.25)
+
+
 SONIDOS = {
+    'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),
+    'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'laser': (laser, -13),
     'toma': (toma, -13), 'apoya': (apoya, -6), 'desliza': (desliza, -22),
     'cursor': (cursor, -20), 'menu': (menu, -15), 'confirmar': (confirmar, -13), 'cancelar': (cancelar, -15),
     'pagina': (pagina, -20),

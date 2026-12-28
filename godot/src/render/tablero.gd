@@ -15,6 +15,7 @@ const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const Terreno = preload("res://src/render/terreno.gd")
+const Arma = preload("res://src/ui/arma.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
@@ -33,6 +34,10 @@ const TARGET_Y := 0.3
 const SKY_TOP := Color(0.2, 0.235, 0.285)
 const SKY_BOTTOM := Color(0.105, 0.125, 0.165)
 const FOG := Vector3(0.16, 0.19, 0.235)
+# la nave vista desde afuera: el vacío, con estrellas
+const ESPACIO_TOP := Color(0.012, 0.018, 0.045)
+const ESPACIO_BOTTOM := Color(0.035, 0.05, 0.1)
+const ESPACIO_FOG := Vector3(0.03, 0.045, 0.085)
 const TALLA := 1.05                         # tamaño de las piezas 3D sobre el tablero
 const TEAM := {"player": Color(0.31, 0.5, 0.9), "ally": Color(0.33, 0.7, 0.48), "enemy": Color(0.86, 0.33, 0.26)}
 const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": Color("db5443")}
@@ -83,6 +88,9 @@ var _img_borde: Image
 var _info := {}
 var _props: Array = []
 var _capitulo := ""
+var _cielo: Gradient
+var _estrellas: TextureRect
+var _en_nave := false
 
 # nodos
 var _camara: Camera3D
@@ -111,6 +119,18 @@ var _agua_puesta := false
 var _fuente: Font
 var _reloj := 0.0
 var _salida_lineal := false               # ver shaders/comun.gdshaderinc
+# la nave
+var aviso_racha := false                  # turno de racha: los anclajes quedan encendidos
+var _capa_nave: MeshInstance3D            # anclajes encendidos y sus haces de luz
+var _mat_nave: ShaderMaterial
+var _nave_puesta := false
+var _haz_t0 := -1.0e12                    # cuándo arrancó el destello de los anclajes
+var _haz_desde := Vector2.ZERO            # desde dónde corre la ola del destello
+var _viento_hasta := 0.0                  # mientras sopla la racha
+var _racha_t0 := -1.0e12                    # cuándo empezó a soplar la racha (ms)
+var _racha_dur := 2100.0                    # y cuánto dura
+var _last_anillo := 0.0
+var _last_wisp := 0.0
 
 
 # ---------- armado ----------
@@ -137,6 +157,8 @@ func _ready() -> void:
 	_capa_agua = _capa(_mat_agua)
 	_capa_derrumbe = _capa(_mat_derrumbe)
 	_capa_resaltes = _capa(_mat_resaltes)
+	_mat_nave = _material(SH_SOBRE, _tex_muros, 2)
+	_capa_nave = _capa(_mat_nave)
 	_nodo_sueltas = Node3D.new()
 	add_child(_nodo_sueltas)
 	_nodo_fichas = Node3D.new()
@@ -173,6 +195,7 @@ func _armar_cielo() -> void:
 	var g := Gradient.new()
 	g.set_color(0, SKY_TOP)
 	g.set_color(1, SKY_BOTTOM)
+	_cielo = g
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill_from = Vector2(0, 0)
@@ -185,6 +208,12 @@ func _armar_cielo() -> void:
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fondo.add_child(r)
+	_estrellas = TextureRect.new()
+	_estrellas.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_estrellas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_estrellas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_estrellas.visible = false
+	fondo.add_child(_estrellas)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CANVAS
 	env.background_canvas_max_layer = -1
@@ -213,6 +242,42 @@ static func imagen(ruta: String) -> Image:
 static func textura3d(ruta: String) -> ImageTexture:
 	var img := imagen(ruta)
 	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+# El fondo según el capítulo: el cielo gris del Panal o, en la nave, el vacío estrellado.
+func _ambientar(nave: bool) -> void:
+	if nave == _en_nave: return
+	_en_nave = nave
+	_cielo.set_color(0, ESPACIO_TOP if nave else SKY_TOP)
+	_cielo.set_color(1, ESPACIO_BOTTOM if nave else SKY_BOTTOM)
+	if nave and _estrellas.texture == null:
+		_estrellas.texture = _pintar_estrellas()
+	_estrellas.visible = nave
+	var color := ESPACIO_FOG if nave else FOG
+	for r in _con_niebla:
+		var m = r.get_ref()
+		if m: m.set_shader_parameter("niebla_color", color)
+
+
+# Un campo de estrellas, siempre el mismo: puntos chicos, unos pocos más brillantes.
+static func _pintar_estrellas() -> ImageTexture:
+	var w := 1024
+	var h := 640
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 20481
+	for i in 520:
+		var x := azar.randi_range(1, w - 2)
+		var y := azar.randi_range(1, h - 2)
+		var b := azar.randf()
+		var a := 0.25 + 0.75 * b * b
+		var tinte := Color(0.82, 0.9, 1.0) if azar.randf() < 0.7 else Color(1.0, 0.92, 0.8)
+		img.set_pixel(x, y, Color(tinte.r, tinte.g, tinte.b, a))
+		if b > 0.9:                                         # las más brillantes, con un halo en cruz
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				img.set_pixel(x + d.x, y + d.y, Color(tinte.r, tinte.g, tinte.b, a * 0.35))
 	return ImageTexture.create_from_image(img)
 
 
@@ -253,7 +318,7 @@ func _material(shader: Shader, tex: Texture2D, prioridad: int = 0) -> ShaderMate
 	if tex:
 		m.set_shader_parameter("papel", tex)
 	m.set_shader_parameter("niebla", _niebla)
-	m.set_shader_parameter("niebla_color", FOG)
+	m.set_shader_parameter("niebla_color", ESPACIO_FOG if _en_nave else FOG)
 	m.set_shader_parameter("salida_lineal", _salida_lineal)
 	m.render_priority = prioridad
 	_con_niebla.append(weakref(m))
@@ -268,6 +333,10 @@ func set_state(state: Dictionary) -> void:
 	_fx.clear()
 	_soltar_sueltas()
 	_flood = null
+	aviso_racha = false
+	_haz_t0 = -1.0e12
+	_viento_hasta = 0.0
+	_racha_t0 = -1.0e12
 	if _capitulo != s.chapter:
 		_capitulo = s.chapter
 		var base := "res://art/mapa/%s" % _capitulo
@@ -281,6 +350,8 @@ func set_state(state: Dictionary) -> void:
 			p.img = imagen("res://art/mapa/%s" % p.archivo)
 		_mat_tops.set_shader_parameter("grietas", _tex_grietas)
 		_mat_tops.set_shader_parameter("filas", float(s.h))
+		_muros_casco_de = Vector2i(-1, -1)
+		_ambientar(s.has("kind"))
 	rebuild()
 	sync_views()
 
@@ -303,6 +374,8 @@ func _armar_muros_casco() -> void:
 		m.arriba.queue_free()
 		m.abajo.queue_free()
 	_muros_casco.clear()
+	if s.has("kind"):                                      # la sala de la nave trae su propio casco
+		return
 	for lado in [-1, 1]:
 		var t := Terreno.build_side_wall(s, lado, _uvw)
 		var m := {"lado": lado}
@@ -338,7 +411,10 @@ func repaint() -> void:
 	if s.fallen > 0 and rows > 0:
 		img.blit_rect(_img_borde, Rect2i(0, (rows - 1) * lado, img.get_width(), lado), Vector2i(0, (rows - 1) * lado))
 	for p in _info.parches:
-		var va: bool = s.leverPulled if p.cuando == "palanca" else s.tiles[int(p.y)][int(p.x)] == "d"
+		var va: bool
+		if p.cuando == "palanca": va = s.leverPulled
+		elif p.cuando == "sellada": va = s.tiles[int(p.y)][int(p.x)] == "b"
+		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
 		if va:
 			var pi: Image = p.img
 			img.blit_rect(pi, Rect2i(0, 0, pi.get_width(), pi.get_height()), Vector2i(int(p.rect[0]), int(p.rect[1])))
@@ -379,7 +455,7 @@ func stand(x: int, y: int) -> float:
 	if y < 0 or y >= s.h or x < 0 or x >= s.w:
 		return 0.0
 	var ch: String = s.tiles[y][x]
-	return Data.height_of(ch) + (0.25 if ch == "t" else 0.0)
+	return Data.height_of(ch) + (0.25 if ch == "t" or ch == "u" else 0.0)
 
 
 # altura de la superficie de una casilla en un punto suyo (fx, fy entre 0 y 1)
@@ -387,7 +463,7 @@ func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
 	if x < 0 or y < 0 or x >= s.w or y >= s.h:
 		return 0.0
 	var ch: String = s.tiles[y][x]
-	if ch == "t":
+	if ch == "t" or ch == "u":
 		var d := Terreno.stair_dir(s, x, y, H)
 		var a: float = fx if d[0] > 0 else (1 - fx if d[0] < 0 else (fy if d[1] > 0 else 1 - fy))
 		return Data.height_of(ch) - 0.5 + 0.27 + a
@@ -517,6 +593,16 @@ func resize() -> void:
 		cam.zoom = maxf(30, minf(64, minf(_css.y / 11, _css.x / 10)))
 	clamp_cam()
 	_update_camera(0, 0)
+
+
+# Al cambiar de campaña: la cámara vuelve a su zoom y a su giro de entrada.
+func forget_zoom() -> void:
+	_zoom_set = false
+	_zoom_meta = null
+	cam.yaw = 0.0
+	cam.yaw_to = 0.0
+	cam.tx = null
+	cam.tz = null
 
 
 func set_zoom(z: float) -> void:
@@ -895,7 +981,11 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	var ida := func(t: float) -> void:
 		a.ox = dx * _ease(t)
 		a.oz = dz * _ease(t)
-	_son("arco" if absf(d.x - a.x) + absf(d.y - a.y) > 1.5 else "tajo")
+	var arma = Game.weapon_of(from)
+	if arma != null and arma.get("tiro", false):
+		_son("laser")
+	else:
+		_son("arco" if absf(d.x - a.x) + absf(d.y - a.y) > 1.5 and (arma == null or arma.type == "arco") else "tajo")
 	await tween(110, ida)
 	if ev.hit:
 		_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
@@ -1233,6 +1323,7 @@ func _process(delta: float) -> void:
 	_poner_agua()
 	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))
 	_poner_resaltes()
+	_poner_nave()
 	_carteles.queue_redraw()
 	_ambient()
 
@@ -1606,6 +1697,14 @@ func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
 
 func _dibujar_carteles() -> void:
 	var g := _carteles
+	var soplo := _racha_k()
+	if soplo > 0.0:                                           # la racha: el aire se enfría y se lleva la luz hacia los bordes
+		g.draw_rect(Rect2(Vector2.ZERO, _css), Color(0.78, 0.92, 1.0, 0.11 * soplo))
+		var borde := _css.y * 0.2
+		var claro := Color(0.86, 0.96, 1.0, 0.0)
+		var lleno := Color(0.86, 0.96, 1.0, 0.2 * soplo)
+		g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)]), PackedColorArray([lleno, lleno, claro, claro]))
+		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
@@ -1623,14 +1722,26 @@ func _dibujar_carteles() -> void:
 			top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
 		# barra de vida: una tirita de papel sobre la cabeza. Solo la lleva quien está herido,
 		# quien está bajo el cursor y a quien se puede elegir como blanco: con todos sanos el
-		# tablero queda limpio, y en un amontonamiento no se pisan las barras.
+		# tablero queda limpio, y en un amontonamiento no se pisan las barras. Al lado va el
+		# símbolo del arma, que sí está siempre: las piezas no la llevan tallada.
 		var bw := maxf(18, 0.56 * ppu)
 		var bh := maxf(4, roundf(0.085 * ppu))
 		var bx := q.x - bw / 2
 		var by := top - bh - 3
 		var r := maxf(0, float(v.hp) / u.maxhp)
 		var aca := [int(u.x), int(u.y)]
-		if u.id != con_ficha and (v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))):
+		var con_barra: bool = v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
+		var icono: String = Arma.de(Game.weapon_of(u))
+		if u.id != con_ficha and icono != "":
+			var ir := clampf(0.15 * ppu, 6.5, 11.0)             # medio lado de la chapita
+			if con_barra:
+				bx -= ir + 1.5                                     # la barra le hace lugar
+			var ic := Vector2(bx + bw + ir + 3.5, by + bh / 2) if con_barra else Vector2(q.x, by + bh / 2 - ir * 0.3)
+			var tinta: Color = TEAM_CSS[u.team]
+			Arma.chapa(g, ic, ir + 1.5, Color(0.063, 0.075, 0.133, 0.82 * it.alpha))
+			Arma.chapa(g, ic, ir, Color(tinta.r * 0.34, tinta.g * 0.34, tinta.b * 0.34, 0.9 * it.alpha))
+			Arma.dibujar(g, icono, ic, ir * 0.68, Color(tinta.lerp(Color.WHITE, 0.72), it.alpha))
+		if u.id != con_ficha and con_barra:
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
 			if r > 0:
@@ -1662,6 +1773,54 @@ func _dibujar_carteles() -> void:
 			var pos := Vector2(q.x - 100, q.y - 10 - 24 * _ease(t))
 			g.draw_string_outline(_fuente, pos, f.text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, 5, Color(0.063, 0.075, 0.133, 0.92 * alfa))
 			g.draw_string(_fuente, pos, f.text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, Color(f.color.r, f.color.g, f.color.b, alfa))
+		elif f.type == "estela":                               # una hebra de aire que corre hacia una abertura
+			var e := t * t
+			var a3: Vector3 = f.de.lerp(f.a, e)
+			var b3: Vector3 = f.de.lerp(f.a, maxf(0.0, e - f.largo))
+			var qa := project(a3.x, a3.y, a3.z)
+			var qb := project(b3.x, b3.y, b3.z)
+			if qa.z <= 0 or qb.z <= 0:
+				continue
+			var alfa: float = f.alfa * sin(PI * minf(1.0, t * 1.15))
+			var grueso: float = f.ancho * _focal / qa.z
+			var pa := Vector2(qa.x, qa.y)
+			var pb := Vector2(qb.x, qb.y)
+			g.draw_line(pb, pa, Color(f.color.r, f.color.g, f.color.b, alfa * 0.3), maxf(1.0, grueso * 3.0), true)
+			g.draw_line(pb, pa, Color(f.color.r, f.color.g, f.color.b, alfa), maxf(1.0, grueso), true)
+			if grueso > 1.6:                                      # la punta, más viva
+				g.draw_line(pb.lerp(pa, 0.6), pa, Color(1, 1, 1, alfa), maxf(1.0, grueso * 0.55), true)
+		elif f.type == "trozo":                                # algo suelto que el aire se lleva dando tumbos
+			var e := t * t
+			var p3: Vector3 = f.de.lerp(f.a, e)
+			p3.y += f.salto * sin(PI * e)
+			var q := project(p3.x, p3.y, p3.z)
+			if q.z <= 0:
+				continue
+			var lado: float = f.size * _focal / q.z
+			var giro: float = f.spin + el * 0.012
+			var pts := PackedVector2Array()
+			for i in 4:
+				var ang := giro + i * PI / 2
+				pts.append(Vector2(q.x + cos(ang) * lado, q.y + sin(ang) * lado * (0.35 + 0.65 * absf(sin(giro * 0.7)))))
+			g.draw_colored_polygon(pts, Color(f.color.r, f.color.g, f.color.b, minf(1.0, t * 6.0) * (1.0 - e * e)))
+		elif f.type == "anillo":                               # el aire que se cierra sobre una abertura
+			var e := 1.0 - (1.0 - t) * (1.0 - t)
+			var r: float = lerpf(f.r0, f.r1, e)
+			var c3: Vector3 = f.c + f.hacia * lerpf(0.9, 0.0, e)
+			var pts := PackedVector2Array()
+			var bien := true
+			for i in 25:
+				var ang := TAU * i / 24.0
+				var w: Vector3 = c3 + f.lado * (cos(ang) * r) + Vector3.UP * (sin(ang) * r * 0.8)
+				var q := project(w.x, w.y, w.z)
+				if q.z <= 0:
+					bien = false
+					break
+				pts.append(Vector2(q.x, q.y))
+			if bien:
+				var alfa: float = f.alfa * sin(PI * t)
+				g.draw_polyline(pts, Color(0.9, 0.98, 1.0, alfa * 0.35), maxf(2.0, 0.09 * ppu_de(c3)), true)
+				g.draw_polyline(pts, Color(0.9, 0.98, 1.0, alfa), maxf(1.0, 0.03 * ppu_de(c3)), true)
 		else:
 			var wy: float = f.y + f.vy * el - (0.000004 * el * el if f.type == "dot" else 0.0)
 			var q := project(f.x + f.vx * el, wy, f.z + f.vz * el)
@@ -1679,11 +1838,348 @@ func _dibujar_carteles() -> void:
 	_fx = vivos
 
 
-# vapor de las chimeneas
+# vapor de las chimeneas; en la nave, el aire que se escapa por las aberturas
 func _ambient() -> void:
+	var soplo := _racha_k()
+	if _en_nave and not reduced and not plain and now - _last_wisp > (24.0 if soplo > 0.0 else 300.0):
+		_last_wisp = now
+		var abiertas: Array = Game.open_breaches(s)
+		if not abiertas.is_empty():
+			if soplo > 0.0:                                       # la racha: toda la sala corre hacia las aberturas
+				for i in int(2 + 5 * soplo):
+					_rafaga(abiertas)
+				if randf() < 0.55 * soplo:
+					_trozo(abiertas)
+				if now - _last_anillo > 230.0:
+					_last_anillo = now
+					for b in abiertas:
+						_anillo(b)
+			else:
+				_estela(abiertas[randi() % abiertas.size()], false)
 	if reduced or _props.is_empty() or now - _last_puff < 420:
 		return
 	_last_puff = now
 	var c: Array = _props[randi() % _props.size()]
 	if c[2] == "chimenea" and c[1] < H.rows:
 		puff(c[0] + 0.5, H.at(int(c[0]), int(c[1])) + 0.86, c[1] + 0.5, 2, 0.1)
+
+
+# ---------- la nave: anclajes, aberturas, racha y enjambre ----------
+
+# Hacia dónde queda la sala desde una abertura, y la altura del piso de ese lado.
+func _boca(b: Dictionary) -> Dictionary:
+	for d in [[0, 1], [1, 0], [-1, 0], [0, -1]]:
+		var x: int = b.x + d[0]
+		var y: int = b.y + d[1]
+		if Game.walkable(s, x, y):
+			return {"dx": d[0], "dy": d[1], "piso": stand(x, y)}
+	return {"dx": 0, "dy": 1, "piso": 0.0}
+
+
+# Una hebra de aire: sale de algún punto de la sala y se mete por la abertura b.
+func _estela(b: Dictionary, fuerte: bool) -> void:
+	var boca := _boca(b)
+	var lejos := (2.0 + randf() * 5.0) if fuerte else (0.8 + randf() * 1.6)
+	var de_lado := (randf() - 0.5) * lejos * (1.3 if fuerte else 0.9)
+	var hasta := Vector3(b.x + 0.5 + (randf() - 0.5) * 0.3, boca.piso + 0.25 + randf() * 0.45, b.y + 0.5 + (randf() - 0.5) * 0.3)
+	var de := Vector3(
+		b.x + 0.5 + boca.dx * lejos + absf(boca.dy) * de_lado,
+		boca.piso + 0.2 + randf() * (1.1 if fuerte else 0.6),
+		b.y + 0.5 + boca.dy * lejos + absf(boca.dx) * de_lado)
+	_fx.append({"type": "estela", "de": de, "a": hasta, "largo": 0.16 + randf() * 0.14, "ancho": 0.02 if fuerte else 0.012,
+		"alfa": (0.75 if fuerte else 0.4), "color": Color("eaf6ff"), "t0": _ahora(), "dur": (520.0 + randf() * 380.0) if fuerte else (900.0 + randf() * 500.0)})
+
+
+# Cuánto sopla la racha ahora, de 0 a 1: sube de golpe, se sostiene y afloja.
+func _racha_k() -> float:
+	var t: float = (now - _racha_t0) / _racha_dur
+	if t <= 0.0 or t >= 1.0:
+		return 0.0
+	return minf(1.0, t / 0.12) * minf(1.0, (1.0 - t) / 0.26)
+
+
+# Cuántos puntos de pantalla mide una casilla a la altura de un punto del mundo.
+func ppu_de(w: Vector3) -> float:
+	var q := project(w.x, w.y, w.z)
+	return _focal / q.z if q.z > 0 else 0.0
+
+
+# La abertura abierta más cercana a un punto de la sala.
+func _abertura_cerca(abiertas: Array, x: float, y: float) -> Dictionary:
+	var mejor: Dictionary = abiertas[0]
+	var d := INF
+	for b in abiertas:
+		var e := Vector2(b.x + 0.5 - x, b.y + 0.5 - y).length_squared()
+		if e < d:
+			d = e
+			mejor = b
+	return mejor
+
+
+# Un punto cualquiera de la sala (no del pasillo), a la altura de su piso.
+func _punto_de_la_sala() -> Vector3:
+	for intento in 12:
+		var x := randi() % int(s.w)
+		var y := randi() % int(s.h)
+		var ch: String = s.tiles[y][x]
+		if Game.walkable(s, x, y) and ch != "f" and ch != "F" and ch != "X":
+			return Vector3(x + randf(), stand(x, y), y + randf())
+	return Vector3(s.w / 2.0, 0.0, s.h / 2.0)
+
+
+# Una hebra de la racha: cruza la sala desde donde esté hasta la abertura que le queda más cerca.
+func _rafaga(abiertas: Array) -> void:
+	var de := _punto_de_la_sala()
+	var b := _abertura_cerca(abiertas, de.x, de.z)
+	var boca := _boca(b)
+	var hasta := Vector3(b.x + 0.5 + (randf() - 0.5) * 0.35, boca.piso + 0.2 + randf() * 0.6, b.y + 0.5 + (randf() - 0.5) * 0.35)
+	de.y += 0.12 + randf() * 1.0
+	var lejos := Vector2(hasta.x - de.x, hasta.z - de.z).length()
+	_fx.append({"type": "estela", "de": de, "a": hasta, "largo": 0.2 + randf() * 0.18, "ancho": 0.03 + randf() * 0.035,
+		"alfa": 0.5 + randf() * 0.4, "color": Color("e4f4ff"), "t0": _ahora(), "dur": (300.0 + lejos * 70.0 + randf() * 160.0) / speed})
+
+
+# Algo suelto (una tapa, un papel, una esquirla) que la racha se lleva por la abertura.
+func _trozo(abiertas: Array) -> void:
+	var de := _punto_de_la_sala()
+	var b := _abertura_cerca(abiertas, de.x, de.z)
+	var boca := _boca(b)
+	var hasta := Vector3(b.x + 0.5 - boca.dx * 0.6, boca.piso + 0.45, b.y + 0.5 - boca.dy * 0.6)
+	de.y += 0.05
+	var lejos := Vector2(hasta.x - de.x, hasta.z - de.z).length()
+	_fx.append({"type": "trozo", "de": de, "a": hasta, "salto": 0.25 + randf() * 0.5, "size": 0.035 + randf() * 0.045, "spin": randf() * TAU,
+		"color": [Color("f4f7fb"), Color("c9d3df"), Color("8fe6ff"), Color("3a4352")][randi() % 4], "t0": _ahora(), "dur": (520.0 + lejos * 95.0) / speed})
+
+
+# Un anillo de aire que se cierra sobre la boca de una abertura.
+func _anillo(b: Dictionary) -> void:
+	var boca := _boca(b)
+	var hacia := Vector3(boca.dx, 0, boca.dy)
+	_fx.append({"type": "anillo", "c": Vector3(b.x + 0.5 + boca.dx * 0.35, boca.piso + 0.55, b.y + 0.5 + boca.dy * 0.35), "hacia": hacia,
+		"lado": Vector3(-boca.dy, 0, boca.dx), "r0": 1.15, "r1": 0.22, "alfa": 0.6, "t0": _ahora(), "dur": 520.0 / speed})
+
+
+# Los anclajes de la sala: [x, y] de cada casilla donde agarran las botas.
+func anclajes() -> Array:
+	var out := []
+	for y in int(s.h):
+		for x in int(s.w):
+			var ch: String = s.tiles[y][x]
+			if Data.GRIP.has(ch) and ch != "f" and ch != "F" and ch != "X":      # el pasillo queda fuera de la sala
+				out.append([x, y])
+	return out
+
+
+# Lo que se enciende en un turno de racha: cada anclaje, con su haz de luz. Son los únicos
+# lugares seguros; el resto de la sala no se marca.
+func _poner_nave() -> void:
+	var destello: float = (now - _haz_t0) / 1000.0            # segundos desde que arrancó
+	var con_destello: bool = destello >= 0.0 and destello < 3.2
+	var soplo := _racha_k()
+	if not _en_nave or plain or not (aviso_racha or con_destello or soplo > 0.0) or Game.open_breaches(s).is_empty():
+		if _nave_puesta:
+			_poner(_capa_nave, null)
+			_nave_puesta = false
+		return
+	var b := Terreno.Buf.new()
+	var late := 0.5 + 0.5 * sin(now / 300.0)
+	var uv := [Vector2(_hoja[0], _hoja[1]), Vector2(_hoja[2], _hoja[1]), Vector2(_hoja[2], _hoja[3]), Vector2(_hoja[0], _hoja[3])]
+	# Solo se marcan los anclajes: lo peligroso es toda la sala, no unas casillas sueltas.
+	var cy: float = cos(cam.yaw)
+	var sy: float = sin(cam.yaw)
+	for a in anclajes():
+		var x: int = a[0]
+		var y: int = a[1]
+		var piso := surf(x, y) + 0.02
+		var k := 0.0                                              # cuánto del destello le toca a este anclaje
+		if con_destello:
+			var espera: float = Vector2(x + 0.5, y + 0.5).distance_to(_haz_desde) * 0.07
+			var tt: float = destello - espera
+			if tt > 0:
+				k = minf(1.0, tt / 0.18) * clampf(1.0 - (tt - 1.2) / 1.2, 0.0, 1.0)
+		var base := (0.3 + 0.2 * late) if aviso_racha else 0.0
+		if soplo > 0.0:                                           # mientras sopla, los anclajes que sujetan a alguien
+			var quien = Game.unit_at(s, x, y)
+			if quien != null and quien.team != "enemy":
+				k = maxf(k, 0.55 * soplo)
+		var fuerza := maxf(base, k)
+		if fuerza <= 0.01:
+			continue
+		_rect(b, x, y, 0.1, 0.1, 0.9, 0.9, 0.018, Color(0.36, 0.9, 1.0, 0.3 * fuerza + 0.25 * k))
+		var filo := Color(0.8, 0.98, 1.0, 0.75 * fuerza + 0.25 * k)
+		_rect(b, x, y, 0.1, 0.1, 0.9, 0.15, 0.021, filo)
+		_rect(b, x, y, 0.1, 0.85, 0.9, 0.9, 0.021, filo)
+		_rect(b, x, y, 0.1, 0.15, 0.15, 0.85, 0.021, filo)
+		_rect(b, x, y, 0.85, 0.15, 0.9, 0.85, 0.021, filo)
+		# el haz: dos láminas de luz cruzadas que suben desde el anclaje y se pierden arriba
+		var alto := 0.9 * base + 3.4 * k
+		var abajo := Color(0.5, 0.95, 1.0, 0.34 * base + 0.6 * k)
+		var arriba := Color(0.5, 0.95, 1.0, 0.0)
+		var cx := x + 0.5
+		var cz := y + 0.5
+		for giro in [0.0, PI / 2]:
+			var ex: float = (cy * cos(giro) - sy * sin(giro)) * 0.3
+			var ez: float = (sy * cos(giro) + cy * sin(giro)) * 0.3
+			b.quad([Vector3(cx - ex, piso + alto, cz - ez), Vector3(cx + ex, piso + alto, cz + ez), Vector3(cx + ex, piso, cz + ez), Vector3(cx - ex, piso, cz - ez)], uv, [arriba, arriba, abajo, abajo])
+	_poner(_capa_nave, b)
+	_nave_puesta = true
+
+
+# El destello de los anclajes: la luz corre por el piso desde (x, y) y cada anclaje lanza su haz.
+func anim_anclajes(x: int, y: int) -> void:
+	_haz_desde = Vector2(x + 0.5, y + 0.5)
+	_haz_t0 = now
+	_son("anclaje")
+	await pause(650)
+	_son("anclaje", -5.0, 1.19)
+	await pause(1400)
+
+
+# Una unidad que no estaba cuando se armó el tablero (la que entra por una abertura).
+func add_view(u: Dictionary, alpha: float = 0.0) -> Dictionary:
+	if views.has(u.id):
+		return views[u.id]
+	var v := {
+		"x": float(u.x), "y": float(u.y), "hy": stand(u.x, u.y), "hp": u.hp, "alpha": alpha,
+		"ox": 0.0, "oz": 0.0, "lift": 0.0, "flash": 0.0, "fall": null, "face": null, "yaw": null, "held": null,
+		"vx": 0.0, "vy": 0.0, "lx": 0.0, "lz": 0.0, "lvx": 0.0, "lvz": 0.0, "gen": 0
+	}
+	_armar_ficha(u, v)
+	views[u.id] = v
+	return v
+
+
+func _abertura_de(id) -> Variant:
+	for o in s.breaches:
+		if o.id == id:
+			return o
+	return null
+
+
+# El enjambre que entra: cada uno sale de su abertura y baja a su casilla. lista: eventos spawn.
+func anim_spawn(lista: Array) -> void:
+	var entran := []
+	for ev in lista:
+		var u = Game.unit_by_id(s, ev.id)
+		var b = _abertura_de(ev.breach)
+		if u == null or b == null:
+			continue
+		var v := add_view(u)
+		var h0: float = _boca(b).piso
+		v.x = float(b.x)
+		v.y = float(b.y)
+		v.hy = h0
+		v.alpha = 0.0
+		entran.append({"v": v, "bx": float(b.x), "by": float(b.y), "h0": h0, "x": float(ev.x), "y": float(ev.y), "h1": stand(ev.x, ev.y)})
+	if entran.is_empty():
+		return
+	_son("enjambre")
+	var paso := func(t: float) -> void:
+		for e in entran:
+			var k := _smooth(t)
+			e.v.x = e.bx + (e.x - e.bx) * k
+			e.v.y = e.by + (e.y - e.by) * k
+			e.v.hy = e.h0 + (e.h1 - e.h0) * k + 0.12 * sin(PI * t)
+			e.v.alpha = minf(1.0, t * 2.5)
+	await tween(420, paso)
+	for e in entran:
+		e.v.x = e.x
+		e.v.y = e.y
+		e.v.hy = e.h1
+		e.v.alpha = 1.0
+	await pause(160)
+
+
+# La ingeniera suelda una abertura: chispas y, cuando queda cerrada, la plancha en su lugar.
+func anim_seal(ev: Dictionary) -> void:
+	var boca := _boca({"x": ev.x, "y": ev.y})
+	var c := Vector3(ev.x + 0.5 + boca.dx * 0.42, boca.piso + 0.55, ev.y + 0.5 + boca.dy * 0.42)
+	_son("soldar")
+	for ronda in 4:
+		for i in 6:
+			var a := randf() * TAU
+			var sp := 0.0009 + randf() * 0.0022
+			_fx.append({"type": "dot", "x": c.x + (randf() - 0.5) * 0.4, "y": c.y + (randf() - 0.5) * 0.5, "z": c.z + (randf() - 0.5) * 0.4,
+				"vx": cos(a) * sp + boca.dx * 0.0012, "vy": 0.0012 + randf() * 0.002, "vz": sin(a) * sp + boca.dy * 0.0012,
+				"color": Color("ffd98a") if i % 2 else Color("ffffff"), "t0": _ahora(), "dur": 380.0 + randf() * 200.0, "size": 0.045, "spin": randf() * 3})
+		await pause(190)
+	if ev.closed:
+		_son("sellada")
+		rebuild()
+		_hl_sucio = true
+		shake(110)
+		puff(ev.x + 0.5, boca.piso + 0.5, ev.y + 0.5, 5, 0.5)
+		await pause(360)
+	else:
+		await pause(160)
+
+
+# La racha. lista: eventos drag ({ id, from, to, out, breach }). El aire de toda la sala
+# corre hacia las aberturas: arrastra a los que no estaban anclados, saca de la nave a los
+# que estaban en la zona de succión y a los anclados los inclina, sujetos por las botas.
+func anim_gust(lista: Array) -> void:
+	_son("racha")
+	_racha_dur = 2100.0 / speed
+	_racha_t0 = now
+	_viento_hasta = now + _racha_dur
+	shake(1500.0 / speed)
+	var abiertas: Array = Game.open_breaches(s)
+	var movidos := []
+	var de_estos := {}
+	for ev in lista:
+		var v = views.get(ev.id)
+		if v == null:
+			continue
+		de_estos[ev.id] = true
+		var b = _abertura_de(ev.breach)
+		var hasta := Vector2(ev.to[0], ev.to[1])
+		if ev.out and b != null:
+			var boca := _boca(b)
+			hasta = Vector2(b.x - boca.dx * 2.6, b.y - boca.dy * 2.6)      # más allá del casco
+		var h0: float = v.hy
+		movidos.append({"v": v, "de": Vector2(ev.from[0], ev.from[1]), "a": hasta, "h0": h0, "h1": h0 if ev.out else stand(ev.to[0], ev.to[1]), "out": ev.out, "to": ev.to})
+	# los que aguantan: se inclinan hacia la abertura que tira de ellos
+	var firmes := []
+	if not abiertas.is_empty():
+		for u in s.units:
+			if u.team == "enemy" or not Game.on_map(u) or de_estos.has(u.id) or not views.has(u.id):
+				continue
+			var b := _abertura_cerca(abiertas, u.x + 0.5, u.y + 0.5)
+			var dir := Vector2(b.x - u.x, b.y - u.y)
+			if dir.length() > 0.01:
+				firmes.append({"v": views[u.id], "dir": dir.normalized(), "fase": randf() * TAU})
+	var aguantar := func(t: float) -> void:
+		var k := _racha_k()
+		for f in firmes:
+			var tiron: float = (0.2 + 0.05 * sin(now / 55.0 + f.fase)) * k
+			f.v.lx = f.dir.x * tiron
+			f.v.lz = f.dir.y * tiron
+	await tween(430, aguantar)
+	if not movidos.is_empty():
+		_son("arrastre", -4.0)
+	var paso := func(t: float) -> void:
+		aguantar.call(t)
+		for m in movidos:
+			var k: float = t * t if m.out else _smooth(t)
+			var p: Vector2 = m.de.lerp(m.a, k)
+			var dir: Vector2 = (m.a - m.de).normalized()
+			var vuelco: float = 0.5 * sin(PI * minf(1.0, t * 1.2))         # se vuelca hacia donde la lleva el aire
+			m.v.x = p.x
+			m.v.y = p.y
+			m.v.lx = dir.x * vuelco
+			m.v.lz = dir.y * vuelco
+			m.v.hy = m.h0 + (m.h1 - m.h0) * k + (0.5 * k if m.out else 0.0)
+			if m.out:
+				m.v.alpha = clampf(1.0 - (t - 0.55) / 0.45, 0.0, 1.0)
+	await tween(900, paso)
+	for m in movidos:
+		if m.out:
+			m.v.alpha = 0.0
+			m.v.lx = 0.0
+			m.v.lz = 0.0
+		else:
+			m.v.x = float(m.to[0])
+			m.v.y = float(m.to[1])
+			m.v.hy = m.h1
+	await tween(770, aguantar)                                # afloja; las piezas vuelven solas a la vertical
+	await pause(260)

@@ -9,6 +9,7 @@ extends RefCounted
 # sur (la fila del mapa) e y hacia arriba.
 
 const Game = preload("res://src/core/game.gd")
+const Data = preload("res://src/data/data.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 
 const WALL_H := 1.75
@@ -29,6 +30,15 @@ const CASCO := Color("6c7f86")
 const CHAPA := {"oxido": Color("9a5038"), "teja": Color("7d5a4d"), "arena": Color("a38a6a"), "ceniza": Color("8a8f96"), "hierro": Color("565e6a")}
 const RESTOS := ["oxido", "teja", "arena", "teja", "ceniza", "hierro"]
 const BLANCO := Color(1, 1, 1, 1)
+# la nave (campaña de la Buena Fe): blancos fríos y grafito
+const PERLA := Color("dfe5ea")
+const BRUMA := Color("b4bdc8")
+const GRAFITO := Color("2d3440")
+const CORTE := Color("272d38")          # el casco cortado: las tapas de los mamparos
+const TIZNE := Color("4d525b")          # chapa tiznada
+const ROTO := Color("1f232b")           # el corte de una chapa rasgada
+const AISLANTE := Color("96591c")       # el aislante del casco, a la vista en una rotura
+const PASILLO_LARGO := 3          # cuánto sigue el pasillo más allá de las flechas de retirada
 
 
 # Triángulos sueltos: posición, textura y color de cada vértice.
@@ -206,6 +216,28 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if h < 0.46 and near:
 			return color + "_puerta"
 		return color + "_liso"
+	if Data.NAVE.has(ch) and Game.tile_at(s, x + dx, y + dy) == "B":
+		return "nave_rotura"                                # da a una abertura: el casco roto, de canto
+	if ch == "H":                                           # la nave: mamparos blancos por dentro, grafito por fuera
+		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
+			return "nave_exterior_luz" if h < 0.16 else "nave_exterior"
+		var izq: String = Game.tile_at(s, x - dy, y + dx)    # la casilla de la izquierda de esta cara, vista de frente
+		var der: String = Game.tile_at(s, x + dy, y - dx)
+		if izq == "B" or izq == "b":
+			return "nave_casco_grieta_izq"
+		if der == "B" or der == "b":
+			return "nave_casco_grieta_der"
+		if not bajo:
+			return "nave_casco"
+		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	if ch == "b":
+		return "nave_parche"
+	if ch == "M":
+		return "nave_maquina"
+	if ch == "k" or ch == "y":
+		return "nave_pasarela"
+	if Data.NAVE.has(ch):
+		return "nave_repisa"
 	if ch == "c":
 		return "chatarra"
 	if ch == "s":
@@ -221,6 +253,117 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 			return "zocalo"
 		return "zocalo_reloj" if h < 0.3 else ("zocalo_valvula" if h < 0.5 else "zocalo")
 	return "blindado"
+
+
+# ---------- la abertura del casco ----------
+
+# Cara lisa (tres o cuatro puntos) con un color, o uno por esquina. mira: hacia dónde da;
+# sin eso, la cara se ilumina por el lado de arriba.
+static func _cara(buf: Buf, pts: Array, cols, uvw: Dictionary, mira: Vector3 = Vector3.ZERO) -> void:
+	var p0: Vector3 = pts[0]
+	var n: Vector3 = (pts[1] - p0).cross(pts[pts.size() - 1] - p0)
+	n = n.normalized() if n.length() > 0.00001 else Vector3.UP
+	if (mira != Vector3.ZERO and n.dot(mira) < 0) or (mira == Vector3.ZERO and n.y < -0.001):
+		n = -n
+	var k := _lit(n)
+	var uv := _swatch(uvw, p0.x * 5 + p0.z * 3 + p0.y * 7)
+	if pts.size() == 3:
+		buf.tri(pts, uv, _tint(cols if cols is Color else cols[0], k))
+	elif cols is Color:
+		buf.quad(pts, uv, _tint(cols, k))
+	else:
+		buf.quad(pts, uv, [_tint(cols[0], k), _tint(cols[1], k), _tint(cols[2], k), _tint(cols[3], k)])
+
+
+# Una varilla entre dos puntos: dos tiras cruzadas.
+static func _viga(buf: Buf, a: Vector3, b: Vector3, g: float, color: Color, uvw: Dictionary) -> void:
+	var d := (b - a).normalized()
+	var l1 := d.cross(Vector3.UP)
+	l1 = l1.normalized() if l1.length() > 0.001 else Vector3.RIGHT
+	var l2 := d.cross(l1).normalized()
+	for l in [l1, l2]:
+		_cara(buf, [a - l * g, a + l * g, b + l * g, b - l * g], color, uvw)
+
+
+# Una abertura abierta. Al enjambre lo metieron desde afuera, así que el casco está roto
+# hacia la sala: a cada lado queda el muñón mellado del mamparo (el boquete se abre hacia
+# arriba), con las capas de la chapa a la vista en el corte; la piel blanca, doblada hacia
+# adentro; costillas torcidas y cables que cruzan el hueco, y esquirlas en el piso. Nada
+# sobresale por encima del mamparo. Por el hueco se ve el espacio.
+static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary) -> void:
+	var ix := 0
+	var iy := 0
+	for d in DIRS:                                          # hacia dónde queda la sala
+		if Game.walkable(s, x + d[0], y + d[1]):
+			ix = d[0]
+			iy = d[1]
+			break
+	if ix == 0 and iy == 0:
+		return
+	var piso: float = maxf(0.0, H.at(x + ix, y + iy))
+	var alto: float = Data.height_of("H")
+	# a: a lo largo del mamparo (0 a 1); d: de la cara de afuera (0) a la de la sala (1), y
+	# más allá, sala adentro; h: altura
+	var P := func(a: float, d: float, h: float) -> Vector3:
+		if ix != 0:
+			return Vector3(x + d if ix > 0 else x + 1 - d, h, y + a)
+		return Vector3(x + a, h, y + d if iy > 0 else y + 1 - d)
+	var adentro := Vector3(ix, 0, iy)
+	var largo: Vector3 = P.call(1.0, 0.0, 0.0) - P.call(0.0, 0.0, 0.0)
+	var piel := _tint(PERLA, 0.9)
+	var n := 5
+
+	for lado in 2:
+		var A := func(a: float) -> float: return a if lado == 0 else 1.0 - a
+		var hacia_hueco: Vector3 = largo if lado == 0 else -largo
+		var hs := [0.0]
+		for i in n:
+			var corre := 0.0 if i == n - 1 else (Relieve.azar(x * 3 + lado, y, 300 + i) - 0.5) * 0.12
+			hs.append(alto * (i + 1) / n + corre)
+		for i in n:
+			var base := lerpf(0.27, 0.06, float(i) / (n - 1))   # el boquete se abre hacia arriba
+			var pb: float = maxf(0.03, base + (Relieve.azar(x, y * 3 + lado, 310 + i) - 0.3) * 0.13)
+			var pt: float = maxf(0.02, base - 0.08 + (Relieve.azar(x + lado, y, 320 + i) - 0.5) * 0.1)
+			var h0: float = hs[i]
+			var h1: float = hs[i + 1]
+			# la cara de la sala: blanca, tiznada hacia el borde roto
+			_cara(buf, [P.call(A.call(0.0), 1.0, h1), P.call(A.call(pt), 1.0, h1), P.call(A.call(pb), 1.0, h0), P.call(A.call(0.0), 1.0, h0)],
+				[_tint(PERLA, 0.78), TIZNE, TIZNE, _tint(PERLA, 0.74)], uvw, adentro)
+			# la de afuera
+			_cara(buf, [P.call(A.call(0.0), 0.0, h1), P.call(A.call(pt), 0.0, h1), P.call(A.call(pb), 0.0, h0), P.call(A.call(0.0), 0.0, h0)],
+				[CORTE, ROTO, ROTO, CORTE], uvw, -adentro)
+			# el corte: la piel de afuera, el aislante, la estructura y la piel de la sala
+			for capa in [[0.0, 0.1, GRAFITO], [0.1, 0.27, AISLANTE], [0.27, 0.9, ROTO], [0.9, 1.0, piel]]:
+				_cara(buf, [P.call(A.call(pt), capa[0], h1), P.call(A.call(pt), capa[1], h1), P.call(A.call(pb), capa[1], h0), P.call(A.call(pb), capa[0], h0)],
+					capa[2], uvw, hacia_hueco)
+			# la tapa del tramo
+			_cara(buf, [P.call(A.call(0.0), 0.0, h1), P.call(A.call(pt), 0.0, h1), P.call(A.call(pt), 0.9, h1), P.call(A.call(0.0), 0.9, h1)], CORTE, uvw)
+			_cara(buf, [P.call(A.call(0.0), 0.9, h1), P.call(A.call(pt), 0.9, h1), P.call(A.call(pt), 1.0, h1), P.call(A.call(0.0), 1.0, h1)], piel, uvw)
+
+		# la piel del mamparo, abierta hacia la sala: una solapa roma, pegada al borde del hueco
+		var ha: float = piso + (alto - piso) * 0.1
+		var hb: float = piso + (alto - piso) * 0.82
+		var ra: float = 0.17 + 0.04 * Relieve.azar(x + lado, y, 330)
+		var b0: Vector3 = P.call(A.call(ra), 1.0, ha)
+		var b1: Vector3 = P.call(A.call(ra - 0.03), 1.0, hb)
+		var o0: Vector3 = P.call(A.call(ra - 0.13), 1.15, ha + (hb - ha) * 0.12)
+		var o1: Vector3 = P.call(A.call(ra - 0.14), 1.13, hb - (hb - ha) * 0.16)
+		_cara(buf, [b1, o1, o0, b0], [piel, _tint(PERLA, 0.8), _tint(PERLA, 0.8), piel], uvw, adentro)
+		var e: Vector3 = hacia_hueco * 0.014
+		_cara(buf, [b1 + e, o1 + e, o0 + e, b0 + e], TIZNE, uvw, hacia_hueco)
+
+	# costillas torcidas y cables que cruzan el hueco
+	_viga(buf, P.call(0.14, 0.42, alto - 0.14), P.call(0.9, 0.6, 0.42), 0.035, _tint(GRAFITO, 1.5), uvw)
+	_viga(buf, P.call(0.9, 0.28, alto - 0.04), P.call(0.6, 0.44, alto - 0.78), 0.03, _tint(GRAFITO, 1.3), uvw)
+	_viga(buf, P.call(0.1, 0.7, 0.5), P.call(0.5, 0.52, 0.86), 0.028, _tint(GRAFITO, 1.2), uvw)
+	_viga(buf, P.call(0.16, 0.8, alto - 0.22), P.call(0.3, 0.86, alto - 0.9), 0.011, Color("3fc6dd"), uvw)
+	_viga(buf, P.call(0.82, 0.72, alto - 0.1), P.call(0.72, 0.78, alto - 0.66), 0.011, ROJO, uvw)
+
+	# esquirlas en el piso de la sala
+	for q in [[0.1, 1.1, PERLA], [0.9, 1.16, TIZNE], [0.15, 1.36, TIZNE], [0.88, 1.42, PERLA]]:
+		var c: Vector3 = P.call(q[0], q[1], piso)
+		var r := 0.045 + 0.04 * Relieve.azar(int(c.x * 7), int(c.z * 7), 350)
+		_shard(buf, c.x, piso - 0.01, c.z, r, 0.05 + 0.1 * Relieve.azar(int(c.x * 5), int(c.z * 5), 351), Relieve.azar(int(c.x * 3), int(c.z * 3), 352) * 6.3, 3, q[2], uvw)
 
 
 static func _corners(side: String, x: int, y: int) -> Array:
@@ -264,8 +407,13 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	var u1: float = float(x + 1) / s.w
 	var v0: float = float(y) / s.h
 	var v1: float = float(y + 1) / s.h
-	var stairs := ch == "t"
+	var stairs := ch == "t" or ch == "u"
+	var nave: bool = Data.NAVE.has(ch)
 	var level := h - 0.5 if stairs else h        # la escalera arranca desde abajo
+
+	if ch == "B":                                           # una abertura: no hay casilla, hay un boquete
+		_abertura(walls, s, H, x, y, uvw)
+		return
 
 	if not stairs:
 		tops.quad([Vector3(x, h, y), Vector3(x + 1, h, y), Vector3(x + 1, h, y + 1), Vector3(x, h, y + 1)], [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)], BLANCO)
@@ -277,7 +425,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		if nh >= level - 0.001:
 			continue
 		if nh < 0:
-			_wall(walls, side[0], x, y, maxf(nh, -BASE), minf(level, 0), uvw.canto, true, 0.95, 0.6)
+			_wall(walls, side[0], x, y, maxf(nh, -BASE), minf(level, 0), uvw.nave_canto if nave else uvw.canto, true, 0.95, 0.6)
 		if level > 0:
 			var start := maxf(nh, 0)
 			_wall(walls, side[0], x, y, start, level, uvw[_wall_paper(ch, s, H, x, y, dx, dy, start)], false, 1, 0.84 if start < 0.05 else 0.94)
@@ -309,7 +457,26 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 			var wa: float = v0 + (z0 - y) * (v1 - v0)
 			var wb: float = v0 + (z1 - y) * (v1 - v0)
 			tops.quad([Vector3(x0, top, z0), Vector3(x1, top, z0), Vector3(x1, top, z1), Vector3(x0, top, z1)], [Vector2(ua, wa), Vector2(ub, wa), Vector2(ub, wb), Vector2(ua, wb)], BLANCO)
-			_box(walls, x0, maxf(level, 0), z0, x1, top, z1, CASCO, uvw, "SWEN" if closed else "SWE")
+			_box(walls, x0, maxf(level, 0), z0, x1, top, z1, PERLA if nave else CASCO, uvw, "SWEN" if closed else "SWE")
+
+	if nave and not closed and y == int(s.h) - 1 and (ch == "F" or ch == "H"):
+		# la nave sigue hacia proa, más allá de las flechas: el piso del pasillo y el casco
+		var z0 := float(y + 1)
+		var z1 := z0 + PASILLO_LARGO
+		if ch == "F":
+			_box(walls, x, h - 0.2, z0, x + 1, h, z1, BRUMA, uvw, "TS")
+			for i in range(1, PASILLO_LARGO):
+				_box(walls, x, h, z0 + i - 0.02, x + 1, h + 0.006, z0 + i + 0.02, GRAFITO, uvw, "T")
+		else:
+			var borde_o: bool = x == 0
+			var borde_e: bool = x == int(s.w) - 1
+			_box(walls, x, -BASE, z0, x + 1, h, z1, CORTE, uvw, "TS" + ("W" if borde_o else "") + ("E" if borde_e else ""))
+			if Game.tile_at(s, x - 1, y) == "F":            # la cara que da al pasillo, blanca, con su zócalo
+				_box(walls, x - 0.002, 0, z0, x, h, z1, PERLA, uvw, "W")
+				_box(walls, x - 0.012, 0, z0, x, 0.16, z1, GRAFITO, uvw, "W")
+			if Game.tile_at(s, x + 1, y) == "F":
+				_box(walls, x + 1, 0, z0, x + 1.002, h, z1, PERLA, uvw, "E")
+				_box(walls, x + 1, 0, z0, x + 1.012, 0.16, z1, GRAFITO, uvw, "E")
 
 	if ch == "a" or ch == "o":                              # el caño, sus bridas, las válvulas y la boca
 		var cy := h + 0.25

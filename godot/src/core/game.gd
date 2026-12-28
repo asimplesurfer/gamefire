@@ -20,6 +20,10 @@ extends RefCounted
 #     team) acá valen null si no se pasan, y entonces se calculan igual que en JS.
 #   - Hay tres cosas que no están en JS: stable_sort(), que hace de Array.prototype.sort;
 #     DIR_X y DIR_Y, que acompañan a DIRS; y el tercer argumento de distance_field().
+#   - Las reglas de la campaña de la nave (un capítulo con kind: "brecha") están solo acá:
+#     aberturas que se sellan, enjambre que entra por ellas, la racha, la lanza que
+#     atraviesa y la retirada. Todo eso cuelga de claves del estado que el capítulo 1 no
+#     tiene (kind, alturas, breaches, spawn, gust), así que con él no cambia nada.
 #
 # Hilos: todo son funciones sin estado propio, así que se pueden llamar desde un hilo de
 # trabajo mientras nadie más toque ese estado (tests/paridad.gd juega varias partidas a la
@@ -36,6 +40,9 @@ const DIRS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
 # vez también en Godot 4.4 (ver la nota sobre hilos más arriba).
 static var DIR_X := PackedInt32Array([0, 1, 0, -1])
 static var DIR_Y := PackedInt32Array([-1, 0, 1, 0])
+
+# Un capítulo sin acueducto: el agua que nunca corre.
+const SIN_AGUA := {"turns": 0, "damage": 0, "stun": 0, "deep": {"x0": -1, "y0": -1, "x1": -1, "y1": -1}, "shallow": {"x0": -1, "y0": -1, "x1": -1, "y1": -1}, "push": []}
 
 
 # En JS es (y << 6) | x. Acá se multiplica: GDScript no deja desplazar números negativos,
@@ -85,8 +92,9 @@ static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
 		tiles.append(Array(str(r).split("")))
 	var w: int = str(chapter.rows[0]).length()
 	var flood := {"turns": 0}
-	flood.merge(Data.ints(chapter.flood.duplicate(true)), true)
-	flood["duration"] = int(chapter.flood.turns)
+	var agua: Dictionary = chapter.get("flood", SIN_AGUA)
+	flood.merge(Data.ints(agua.duplicate(true)), true)
+	flood["duration"] = int(agua.turns)
 	var units := []
 	for i in range(chapter.units.size()):
 		units.append(_make_unit(chapter.units[i], i))
@@ -97,9 +105,9 @@ static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
 		"w": w,
 		"h": chapter.rows.size(),
 		"tiles": tiles,
-		"fallPerTurn": int(chapter.fallPerTurn),
+		"fallPerTurn": int(chapter.get("fallPerTurn", 0)),
 		"fallen": 0,
-		"npcNeeded": int(chapter.npcNeeded),
+		"npcNeeded": int(chapter.get("npcNeeded", 0)),
 		"turn": 1,
 		"phase": "player",
 		"leverPulled": false,
@@ -124,8 +132,25 @@ static func create_game(chapter: Dictionary, seed: int = 1) -> Dictionary:
 			sx += o.x
 			sy += o.y
 		if n > 0: face(u, float(sx) / n, float(sy) / n)
+	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	start_phase(s, "player")
 	return s
+
+
+# Lo propio de un capítulo de aberturas (la sala de popa): ver la sección «la nave».
+static func _crear_brecha(s: Dictionary, chapter: Dictionary) -> void:
+	s["kind"] = "brecha"
+	s["alturas"] = true                       # cuerpo a cuerpo no se pega de un piso a otro
+	var lista := []
+	for i in range(chapter.breaches.size()):
+		var b: Dictionary = chapter.breaches[i]
+		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true})
+	s["breaches"] = lista
+	s["spawn"] = Data.ints(chapter.get("spawn", {"cls": "cortador", "every": 2, "max": 9}).duplicate(true))
+	s["gust"] = Data.ints(chapter.get("gust", {"every": 3, "drag": 2}).duplicate(true))
+	s["born"] = 0                             # cuántos entraron ya por las aberturas
+	for u in s.units:                         # la tripulación entra mirando a popa
+		if u.team != "enemy": u.dir = [0, -1]
 
 
 static func _make_unit(def: Dictionary, i: int) -> Dictionary:
@@ -226,6 +251,7 @@ static func doomed(s: Dictionary, y: int) -> bool:
 
 # turnos que quedan (contando este) antes de que caiga la fila y
 static func turns_until_fall(s: Dictionary, y: int) -> int:
+	if s.fallPerTurn <= 0: return 999        # un mapa que no se cae
 	return ceili(float(s.h - s.fallen - y) / float(s.fallPerTurn))
 
 
@@ -399,9 +425,31 @@ static func line_of_sight(s: Dictionary, x0: int, y0: int, x1: int, y1: int) -> 
 	return true
 
 
+# ¿Llega el arma w desde (ax, ay) hasta (tx, ty)? En la nave (s.alturas) cuerpo a cuerpo
+# solo se pega a donde se podría dar el paso (no de un piso a otro), la lanza que
+# atraviesa va en línea recta, y lo que dispara (tiro) no mira el desnivel.
+static func weapon_reaches(s: Dictionary, w: Dictionary, ax: int, ay: int, tx: int, ty: int) -> bool:
+	var d := absi(ax - tx) + absi(ay - ty)
+	if d < w.min or d > w.max: return false
+	if not s.has("alturas") or w.get("tiro", false):
+		return d == 1 or line_of_sight(s, ax, ay, tx, ty)
+	var alt: Dictionary = Data.HEIGHTS
+	var h0: float = alt.get(tile_at(s, ax, ay), 0.0)
+	var h1: float = alt.get(tile_at(s, tx, ty), 0.0)
+	if d == 1: return absf(h1 - h0) <= Data.MAX_STEP
+	if not w.get("pierce", false): return line_of_sight(s, ax, ay, tx, ty)
+	if d != 2 or (ax != tx and ay != ty): return false
+	@warning_ignore("integer_division")
+	var medio := tile_at(s, (ax + tx) / 2, (ay + ty) / 2)
+	if Data.OPAQUE.has(medio): return false
+	var hm: float = alt.get(medio, 0.0)
+	return absf(hm - h0) <= Data.MAX_STEP and absf(h1 - hm) <= Data.MAX_STEP
+
+
 static func can_hit(s: Dictionary, u: Dictionary, ax: int, ay: int, tx: int, ty: int) -> bool:
 	var w = weapon_of(u)
 	if w == null: return false
+	if s.has("alturas"): return weapon_reaches(s, w, ax, ay, tx, ty)
 	var d := absi(ax - tx) + absi(ay - ty)
 	if d < w.min or d > w.max: return false
 	return d == 1 or line_of_sight(s, ax, ay, tx, ty)
@@ -414,9 +462,13 @@ static func targets_from(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var wmin: int = w.min
 	var wmax: int = w.max
 	var enemigo: bool = u.team == "enemy"
+	var alturas: bool = s.has("alturas")
 	for t in s.units:
 		# en el mapa, del otro bando y a tiro (lo mismo que can_hit)
 		if not t.alive or t.escaped or (t.team == "enemy") == enemigo: continue
+		if alturas:
+			if weapon_reaches(s, w, x, y, t.x, t.y): out.append(t)
+			continue
 		var d := absi(x - t.x) + absi(y - t.y)
 		if d < wmin or d > wmax: continue
 		if d == 1 or line_of_sight(s, x, y, t.x, t.y): out.append(t)
@@ -442,9 +494,12 @@ static func defense_of(s: Dictionary, d: Dictionary, from_y = null) -> int:
 static func _strike(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: int, dx: int, dy: int):
 	var w = weapon_of(a)
 	if w == null: return null
-	var dist := absi(ax - dx) + absi(ay - dy)
-	if dist < w.min or dist > w.max: return null
-	if dist > 1 and not line_of_sight(s, ax, ay, dx, dy): return null
+	if s.has("alturas"):
+		if not weapon_reaches(s, w, ax, ay, dx, dy): return null
+	else:
+		var dist := absi(ax - dx) + absi(ay - dy)
+		if dist < w.min or dist > w.max: return null
+		if dist > 1 and not line_of_sight(s, ax, ay, dx, dy): return null
 	var tri: int = Data.triangle(w, weapon_of(d))
 	var dmg: int = maxi(0, a.str + w.mt + tri - defense_of(s, d, ay))
 	var hit: int = w.hit + a.skl * 2 + tri * 15 - (0 if d.stun > 0 else d.spd * 2) - (25 if a.wet and w.type == "arco" else 0)
@@ -457,9 +512,49 @@ static func _strike(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: in
 static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay = null) -> Dictionary:
 	if ax == null: ax = a.x
 	if ay == null: ay = a.y
+	var w = weapon_of(a)
+	if w != null and w.get("pierce", false):
+		# la lanza que atraviesa: out es lo que le toca a d; also, a quién más golpea
+		var suyo = null
+		var otros := []
+		for g in pierce_hits(s, a, d, ax, ay):
+			if is_same(g.u, d): suyo = g.st
+			else: otros.append(g)
+		var vuelta = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, ax, ay)
+		return {"out": suyo, "back": vuelta, "also": otros}
 	var out = _strike(s, a, d, ax, ay, d.x, d.y)
 	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, ax, ay)
 	return {"out": out, "back": back}
+
+
+# La lanza que atraviesa: a quiénes golpea a si ataca hacia t desde (ax, ay), del más
+# cercano al más lejano, sean del bando que sean. Cada uno es { u, st }, con st como lo
+# que devuelve _strike. Al segundo le llega la mitad del daño.
+static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay: int) -> Array:
+	var out := []
+	var w = weapon_of(a)
+	var sx := _sign(t.x - ax)
+	var sy := _sign(t.y - ay)
+	if w == null or (sx != 0 and sy != 0) or (sx == 0 and sy == 0): return out
+	var alt: Dictionary = Data.HEIGHTS
+	var h0: float = alt.get(tile_at(s, ax, ay), 0.0)
+	for i in range(1, int(w.max) + 1):
+		var x: int = ax + sx * i
+		var y: int = ay + sy * i
+		var ch := tile_at(s, x, y)
+		var h1: float = alt.get(ch, 0.0)
+		if Data.OPAQUE.has(ch) or absf(h1 - h0) > Data.MAX_STEP: break
+		h0 = h1
+		var o = unit_at(s, x, y)
+		if o == null or is_same(o, a): continue
+		var tri: int = Data.triangle(w, weapon_of(o))
+		var dmg: int = maxi(0, a.str + w.mt + tri - defense_of(s, o, ay))
+		if not out.is_empty():
+			@warning_ignore("integer_division")
+			dmg = dmg / 2
+		var hit: int = maxi(0, mini(100, w.hit + a.skl * 2 + tri * 15 - (0 if o.stun > 0 else o.spd * 2)))
+		out.append({"u": o, "st": {"dmg": dmg, "hit": hit, "times": 1, "tri": tri}})
+	return out
 
 
 static func expected_damage(st) -> float:
@@ -472,8 +567,9 @@ static func expected_damage(st) -> float:
 static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dictionary:
 	if x == null: x = u.x
 	if y == null: y = u.y
-	var c := {"attack": [], "heal": [], "open": [], "lever": false, "escape": false}
+	var c := {"attack": [], "heal": [], "open": [], "lever": false, "escape": false, "seal": []}
 	var cls := class_of(u)
+	var sella: bool = cls.get("seals", false) and s.has("breaches")
 	c.attack = targets_from(s, u, x, y)
 	for j in range(4):
 		var tx: int = x + DIR_X[j]
@@ -484,6 +580,9 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 		if cls.get("heal", 0):
 			var o = unit_at(s, tx, ty)
 			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp: c.heal.append(o)
+		if sella:
+			var b = breach_at(s, tx, ty)
+			if b != null and b.open: c.seal.append(b)
 	c.escape = is_exit(s, x, y)
 	return c
 
@@ -511,6 +610,8 @@ static func act_wait(_s: Dictionary, u: Dictionary) -> Array:
 
 
 static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
+	var arma = weapon_of(a)
+	if arma != null and arma.get("pierce", false): return _act_pierce(s, a, d)
 	var ev := []
 	var f := forecast(s, a, d)
 	face(a, d.x, d.y)
@@ -530,6 +631,31 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		y.hp = maxi(0, y.hp - dmg)
 		ev.append({"t": "strike", "from": x.id, "to": y.id, "hit": hit, "dmg": dmg, "hp": y.hp})
 		if y.hp == 0: _kill(s, y, ev, "combat")
+	a.acted = true
+	return ev
+
+
+# Un lanzazo que atraviesa: golpea a todo lo que haya en la línea, y después contesta d.
+static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
+	var ev := []
+	var golpes := pierce_hits(s, a, d, a.x, a.y)
+	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, a.x, a.y)
+	face(a, d.x, d.y)
+	if back != null: face(d, a.x, a.y)
+	for g in golpes:
+		var o: Dictionary = g.u
+		if not a.alive or not o.alive: continue
+		var hit: bool = Rng.next_random(s) * 100 < g.st.hit
+		var dmg: int = g.st.dmg if hit else 0
+		o.hp = maxi(0, o.hp - dmg)
+		ev.append({"t": "strike", "from": a.id, "to": o.id, "hit": hit, "dmg": dmg, "hp": o.hp})
+		if o.hp == 0: _kill(s, o, ev, "combat")
+	if back != null and a.alive and d.alive:
+		var hit: bool = Rng.next_random(s) * 100 < back.hit
+		var dmg: int = back.dmg if hit else 0
+		a.hp = maxi(0, a.hp - dmg)
+		ev.append({"t": "strike", "from": d.id, "to": a.id, "hit": hit, "dmg": dmg, "hp": a.hp})
+		if a.hp == 0: _kill(s, a, ev, "combat")
 	a.acted = true
 	return ev
 
@@ -626,6 +752,9 @@ static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> voi
 
 static func _check_result(s: Dictionary, ev: Array) -> void:
 	if s.result != null: return
+	if s.has("breaches"):
+		_check_brecha(s, ev)
+		return
 	var cayo = unit_by_id(s, "cayo")
 	var lena = unit_by_id(s, "lena")
 	var still_possible := 0                   # vivos en el mapa + ya escapados
@@ -674,6 +803,21 @@ static func end_phase(s: Dictionary) -> Array:
 	for u in s.units:
 		if u.team == s.phase and u.stun > 0: u.stun -= 1
 	# el orden de las fases: player, ally, enemy
+	if s.has("breaches"):
+		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
+		# entra más enjambre por las aberturas que sigan abiertas
+		if s.phase != "enemy":
+			start_phase(s, "enemy")
+			ev.append({"t": "phase", "team": "enemy"})
+			return ev
+		if s.turn % int(s.gust.every) == 0: _gust(s, ev)
+		if s.result == null: _spawn(s, ev)
+		if s.result != null: return ev
+		s.turn += 1
+		ev.append({"t": "turn", "n": s.turn})
+		start_phase(s, "player")
+		ev.append({"t": "phase", "team": "player"})
+		return ev
 	if s.phase != "enemy":
 		start_phase(s, "ally" if s.phase == "player" else ("enemy" if s.phase == "ally" else "player"))
 		ev.append({"t": "phase", "team": s.phase})
@@ -702,3 +846,249 @@ static func end_phase(s: Dictionary) -> Array:
 	start_phase(s, "player")
 	ev.append({"t": "phase", "team": "player"})
 	return ev
+
+
+# ---------- la nave: aberturas, racha y retirada ----------
+#
+# Un capítulo con kind "brecha" (la sala de popa). El casco tiene aberturas (s.breaches):
+# mientras una siga abierta entra enjambre por ella, y solo quien tenga seals en su clase
+# (la ingeniera) la sella, desde la casilla de al lado. Cada s.gust.every turnos, al final
+# del turno, sopla la racha: arrastra hacia la abertura abierta más cercana a quien no
+# esté parado sobre rejilla (al enjambre no lo mueve), y a quien esté en la zona de
+# succión (el panel liso pegado a la abertura) lo saca de la nave. Se gana con todas selladas y la sala limpia. Cualquiera
+# puede retirarse por las flechas: si no queda nadie adentro, la sala se da por perdida
+# (result "retreat"). Sin nadie que selle hay que retirarse (flags.mustFlee).
+
+static func breach_at(s: Dictionary, x: int, y: int) -> Variant:
+	if not s.has("breaches"): return null
+	for b in s.breaches:
+		if b.x == x and b.y == y: return b
+	return null
+
+
+static func open_breaches(s: Dictionary) -> Array:
+	var out := []
+	if s.has("breaches"):
+		for b in s.breaches:
+			if b.open: out.append(b)
+	return out
+
+
+# Turnos que faltan para la racha: 0 si sopla al final de este turno. -1 si ya no sopla.
+static func gust_in(s: Dictionary) -> int:
+	if not s.has("gust") or open_breaches(s).is_empty(): return -1
+	var e: int = s.gust.every
+	return (e - (s.turn % e)) % e
+
+
+static func has_grip(s: Dictionary, x: int, y: int) -> bool:
+	return Data.GRIP.has(tile_at(s, x, y))
+
+
+# La abertura abierta más cercana a (x, y), o null.
+static func nearest_breach(s: Dictionary, x: int, y: int) -> Variant:
+	var best = null
+	var bd := 0
+	for b in s.breaches:
+		if not b.open: continue
+		var d := absi(b.x - x) + absi(b.y - y)
+		if best == null or d < bd:
+			best = b
+			bd = d
+	return best
+
+
+# Un paso del tirón hacia la abertura b desde (x, y): [x, y] de la casilla siguiente, o
+# null si no hay por dónde. Con u, las casillas ocupadas por otras unidades no valen.
+static func _pull_step(s: Dictionary, b: Dictionary, x: int, y: int, u = null) -> Variant:
+	var dx: int = b.x - x
+	var dy: int = b.y - y
+	var pasos := []
+	if absi(dx) >= absi(dy):
+		if dx != 0: pasos.append([_sign(dx), 0])
+		if dy != 0: pasos.append([0, _sign(dy)])
+	else:
+		pasos.append([0, _sign(dy)])
+		if dx != 0: pasos.append([_sign(dx), 0])
+	for p in pasos:
+		var nx: int = x + p[0]
+		var ny: int = y + p[1]
+		if not can_step(s, x, y, nx, ny): continue
+		if u != null:
+			var o = unit_at(s, nx, ny)
+			if o != null and not is_same(o, u): continue
+		return [nx, ny]
+	return null
+
+
+# La zona de succión: la abertura abierta que se lleva a quien termine el turno en
+# (x, y) cuando sopla la racha, o null. Son las casillas sin rejilla desde las que el tirón
+# alcanza la abertura; no cuenta quién haya en el camino (un bicho en medio no salva).
+static func suction_at(s: Dictionary, x: int, y: int) -> Variant:
+	if not s.has("gust") or has_grip(s, x, y) or not walkable(s, x, y): return null
+	var b = nearest_breach(s, x, y)
+	if b == null: return null
+	for i in range(int(s.gust.drag)):
+		if absi(b.x - x) + absi(b.y - y) == 1: return b
+		var p = _pull_step(s, b, x, y)
+		if p == null: return null
+		x = p[0]
+		y = p[1]
+	return null
+
+
+# Todas las casillas de la zona de succión: lista de [x, y].
+static func suction_tiles(s: Dictionary) -> Array:
+	var out := []
+	if not s.has("gust"): return out
+	var r := int(s.gust.drag)
+	for b in s.breaches:
+		if not b.open: continue
+		for y in range(b.y - r, b.y + r + 1):
+			for x in range(b.x - r, b.x + r + 1):
+				if suction_at(s, x, y) != null: out.append([x, y])
+	return out
+
+
+# A dónde iría a parar u si la racha soplara ahora y estuviera en (x, y) (sin x e y, donde
+# está): { x, y, out, breach }, o null si no la mueve (está sobre rejilla, es del enjambre
+# o no queda ninguna abertura abierta). out: estaba en la zona de succión y sale despedida
+# de la nave. Fuera de la zona, la arrastra hasta s.gust.drag casillas y ahí queda.
+static func gust_pull(s: Dictionary, u: Dictionary, x0 = null, y0 = null) -> Variant:
+	if x0 == null: x0 = u.x
+	if y0 == null: y0 = u.y
+	if not s.has("gust") or u.team == "enemy" or has_grip(s, x0, y0): return null
+	var b = suction_at(s, x0, y0)
+	if b != null: return {"x": b.x, "y": b.y, "out": true, "breach": b.id}
+	b = nearest_breach(s, x0, y0)
+	if b == null: return null
+	var x: int = x0
+	var y: int = y0
+	for i in range(int(s.gust.drag)):
+		if absi(b.x - x) + absi(b.y - y) == 1: break
+		var p = _pull_step(s, b, x, y, u)
+		if p == null: break
+		x = p[0]
+		y = p[1]
+	if x == x0 and y == y0: return null
+	return {"x": x, "y": y, "out": false, "breach": b.id}
+
+
+static func _gust(s: Dictionary, ev: Array) -> void:
+	if open_breaches(s).is_empty(): return
+	var lista := []
+	for u in s.units:
+		if on_map(u) and u.team != "enemy" and not has_grip(s, u.x, u.y): lista.append(u)
+	# primero los que están más cerca de su abertura, para que dejen sitio a los de atrás
+	stable_sort(lista, func(a, b):
+		var ba = nearest_breach(s, a.x, a.y)
+		var bb = nearest_breach(s, b.x, b.y)
+		return (absi(ba.x - a.x) + absi(ba.y - a.y)) - (absi(bb.x - b.x) + absi(bb.y - b.y)))
+	ev.append({"t": "gust"})
+	for u in lista:
+		if s.result != null: break
+		var p = gust_pull(s, u)
+		if p == null: continue
+		ev.append({"t": "drag", "id": u.id, "from": [u.x, u.y], "to": [p.x, p.y], "out": p.out, "breach": p.breach})
+		if p.out:
+			_kill(s, u, ev, "void")
+		else:
+			u.x = p.x
+			u.y = p.y
+
+
+# Una casilla libre para el que entra por la abertura b: la de adelante o, si está
+# ocupada, alguna pegada a esa.
+static func _free_near(s: Dictionary, b: Dictionary) -> Variant:
+	var frente := []
+	for j in range(4):
+		var x: int = b.x + DIR_X[j]
+		var y: int = b.y + DIR_Y[j]
+		if walkable(s, x, y): frente.append([x, y])
+	for p in frente:
+		if unit_at(s, p[0], p[1]) == null: return p
+	for p in frente:
+		for j in range(4):
+			var x: int = p[0] + DIR_X[j]
+			var y: int = p[1] + DIR_Y[j]
+			if can_step(s, p[0], p[1], x, y) and unit_at(s, x, y) == null: return [x, y]
+	return null
+
+
+# Cuántos turnos faltan para que entre un bicho por la abertura b: 0 si entra al final de
+# este turno. -1 si está sellada.
+static func spawn_in(s: Dictionary, b: Dictionary) -> int:
+	if not b.open: return -1
+	var e: int = s.spawn.every
+	return (e - ((s.turn + int(b.id)) % e)) % e
+
+
+static func _spawn(s: Dictionary, ev: Array) -> void:
+	var sp: Dictionary = s.spawn
+	var vivos := 0
+	for u in s.units:
+		if u.team == "enemy" and on_map(u): vivos += 1
+	for b in s.breaches:
+		if spawn_in(s, b) != 0: continue
+		if vivos >= int(sp.max): break
+		var p = _free_near(s, b)
+		if p == null: continue
+		s.born += 1
+		var u := _make_unit({"cls": sp.cls, "team": "enemy", "x": p[0], "y": p[1], "ai": "hunt"}, 0)
+		u.id = "%s_n%d" % [sp.cls, s.born]
+		u.dir = [_sign(p[0] - b.x), _sign(p[1] - b.y) if p[0] == b.x else 0]
+		s.units.append(u)
+		vivos += 1
+		ev.append({"t": "spawn", "id": u.id, "x": p[0], "y": p[1], "breach": b.id})
+
+
+# La ingeniera suelda la abertura b (una de commands_at().seal).
+static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
+	b.done += 1
+	face(u, b.x, b.y)
+	u.acted = true
+	if b.done >= b.need:
+		b.open = false
+		s.tiles[b.y][b.x] = "b"
+	var ev := [{"t": "seal", "id": b.id, "x": b.x, "y": b.y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open}]
+	_check_result(s, ev)
+	return ev
+
+
+static func _check_brecha(s: Dictionary, ev: Array) -> void:
+	var adentro := 0                          # tripulantes en pie en el mapa
+	var afuera := 0                           # los que ya se retiraron
+	var sella := false                        # queda adentro quien selle
+	var ingeniera := false                    # sigue viva, adentro o afuera
+	var bichos := 0
+	for u in s.units:
+		if not u.alive: continue
+		if u.team == "enemy":
+			if not u.escaped: bichos += 1
+			continue
+		var puede: bool = class_of(u).get("seals", false)
+		if puede: ingeniera = true
+		if u.escaped: afuera += 1
+		else:
+			adentro += 1
+			if puede: sella = true
+	var abiertas := open_breaches(s).size()
+	var result = null
+	var reason = null
+	if abiertas == 0 and bichos == 0 and adentro + afuera > 0:
+		result = "victory"
+		reason = "sala"
+	elif adentro == 0:
+		if afuera > 0:
+			result = "retreat"
+			reason = "retirada" if ingeniera else "sin_ingeniera"
+		else:
+			result = "defeat"
+			reason = "todos"
+	elif abiertas > 0 and not sella and not s.flags.get("mustFlee", false):
+		s.flags["mustFlee"] = true            # sin quien selle, solo queda retirarse
+		ev.append({"t": "must_flee"})
+	if result != null:
+		s.result = result
+		s.reason = reason
+		ev.append({"t": "result", "result": result, "reason": reason})

@@ -4,6 +4,10 @@ El capítulo 1 completo, pasado a Godot 4: las mismas reglas, la misma IA, el mi
 y las mismas animaciones que la versión web. La interfaz es propia de esta versión: mínima,
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
+La pantalla de título deja elegir campaña. Además de Lastre está **Buena Fe**, la de la
+nave, con su primer nivel: la sala de popa ([docs/buena-fe.md](../docs/buena-fe.md)). Ese
+nivel existe solo en Godot.
+
 ## Abrir y jugar
 
 1. Instalar **Godot 4.4 o más nuevo** (versión estándar; probado en 4.4.1 y en 4.8).
@@ -13,7 +17,8 @@ a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece al tocar.
 
 - **Tocar una pieza** hace que la cámara se le acerque un poco y le abre encima una mini
-  ficha: retrato, nombre, PV y el arma, si lleva. Tocar la ficha (o la tecla I) despliega
+  ficha: retrato, nombre, PV y el arma, si lleva. Las piezas no llevan el arma tallada: la
+  dice un icono, junto a la vida, en la ficha y sobre cada pieza en el tablero. Tocar la ficha (o la tecla I) despliega
   sus cinco números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
   casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
   Tirar de la palanca, Escapar, Esperar, Cancelar). Si es de la Guardia, se marca hasta
@@ -78,6 +83,7 @@ un mapa editado).
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
+| `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
 | `data/` | Los datos del juego en JSON. **No se editan a mano**: salen de `src/data/` de la web |
 | `art/` | Las imágenes del tablero y los retratos. Tampoco se editan a mano: se hornean |
 | `audio/` | Los efectos de sonido. Tampoco se editan a mano: los sintetiza `tools/sonido/sonidos.py` |
@@ -222,6 +228,35 @@ limpia, menú del mapa, objetivo, mini fichas plegadas y desplegadas, menú de a
 pronóstico, aviso, ayuda y final), para mirarlas sin abrir el editor. La densidad simulada va como segundo argumento.
 
 `tests/simulate.gd` mide la dificultad, como `npm run sim` en la web.
+
+Para la campaña de la nave:
+
+```bash
+godot --headless --path godot --script res://tests/popa.gd -- 30
+```
+
+Comprueba las reglas de la sala de popa (aberturas, sellar, la racha y los anclajes, la
+zona de succión, la lanza que atraviesa, las alturas, la retirada y qué pasa si cae la
+ingeniera) y juega 30 partidas con un bot para medir la dificultad.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
+```
+
+Juega la sala por la interfaz y comprueba 42 cosas: elegir la campaña en el título, el
+icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
+primera racha (hablan Greta y el capitán, se encienden los anclajes), el menú que dice qué
+le haría la racha a cada pieza, la racha que arrastra, la retirada con sus preguntas y la
+pantalla final.
+
+```bash
+godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida
+```
+
+Juega el arranque del nivel por la interfaz y guarda capturas: el título con las campañas,
+el primer turno, la ficha con el icono del arma, el aviso de la primera racha (el diálogo y
+los anclajes con su haz de luz) y la racha. `tests/vista_nave.gd` saca vistas de la sala
+vacía, para mirar el mapa.
 
 ## Notas
 

@@ -25,6 +25,8 @@ static var WALKABLE: Dictionary = {}
 static var OPAQUE: Dictionary = {}      # incluye " ", que es fuera del mapa
 static var EXITS: Dictionary = {}
 static var WALLS: Dictionary = {}
+static var GRIP: Dictionary = {}        # rejilla: la racha no mueve a quien esté encima
+static var NAVE: Dictionary = {}        # casillas de la campaña de la nave
 static var HEIGHTS: Dictionary = {}     # letra -> altura del piso
 # De una casilla a la de al lado no se sube ni se baja más que esto.
 static var MAX_STEP: float = 0.6
@@ -51,6 +53,8 @@ static func _static_init() -> void:
 		if def.get("opaque", false): OPAQUE[ch] = true
 		if def.get("exit", false): EXITS[ch] = true
 		if def.get("wall", false): WALLS[ch] = true
+		if def.get("grip", false): GRIP[ch] = true
+		if def.get("nave", false): NAVE[ch] = true
 	OPAQUE[" "] = true
 
 

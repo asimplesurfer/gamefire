@@ -1,0 +1,57 @@
+{
+	"ancho": 15,
+	"alto": 15,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "sellada",
+			"x": 0,
+			"y": 8,
+			"rect": [
+				0,
+				639,
+				98,
+				96
+			],
+			"archivo": "nave1_sellada_0_8_0.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 14,
+			"y": 5,
+			"rect": [
+				1119,
+				399,
+				81,
+				81
+			],
+			"archivo": "nave1_sellada_14_5_1.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 0,
+			"y": 2,
+			"rect": [
+				0,
+				159,
+				98,
+				96
+			],
+			"archivo": "nave1_sellada_0_2_2.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 7,
+			"y": 0,
+			"rect": [
+				559,
+				0,
+				127,
+				119
+			],
+			"archivo": "nave1_sellada_7_0_3.webp"
+		}
+	]
+}

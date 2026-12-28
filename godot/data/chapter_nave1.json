@@ -1,0 +1,185 @@
+{
+	"id": "nave1",
+	"number": 1,
+	"campaign": "Buena Fe",
+	"title": "La sala de popa",
+	"place": "Popa de la Buena Fe",
+	"kind": "brecha",
+	"fallPerTurn": 0,
+	"npcNeeded": 0,
+	"script": {
+		"racha": [
+			{
+				"who": "greta",
+				"text": "Capitán, la sala está perdiendo presión. En cuanto ceda, todo el aire saldrá de golpe por las aberturas."
+			},
+			{
+				"who": "quiroga",
+				"text": "¿Cuánto tiempo tenemos?"
+			},
+			{
+				"who": "greta",
+				"text": "Segundos. Los anclajes del piso sujetan las botas magnéticas. Fuera de ellos, la racha arrastra a cualquiera hacia el casco."
+			},
+			{
+				"who": "quiroga",
+				"text": "Todos a los anclajes, ahora. Y nadie se queda junto a una abertura: a quien encuentre allí, la racha lo saca de la nave."
+			}
+		]
+	},
+	"rows": [
+		"HHHHHHHBHHHHHHH",
+		"HkkunnnnnnnukyH",
+		"BkknnjnnnjnnkkH",
+		"HkynnnnjnnnnykH",
+		"HkknMnnnnnMnkkH",
+		"HyknjnnnnnjnkkB",
+		"HkknnMnnnMnnkkH",
+		"HkynnnjnjnnnykH",
+		"BkknnnnnnnnnkkH",
+		"HkymmqmmmqmmkyH",
+		"HHHmmmmqmmmmHHH",
+		"HHHHHHXXXHHHHHH",
+		"HHHHfffffffHHHH",
+		"HHHHfffffffHHHH",
+		"HHHHFFFFFFFHHHH"
+	],
+	"breaches": [
+		{
+			"x": 0,
+			"y": 8,
+			"need": 1
+		},
+		{
+			"x": 14,
+			"y": 5,
+			"need": 1
+		},
+		{
+			"x": 0,
+			"y": 2,
+			"need": 1
+		},
+		{
+			"x": 7,
+			"y": 0,
+			"need": 2
+		}
+	],
+	"spawn": {
+		"cls": "cortador",
+		"every": 2,
+		"max": 9
+	},
+	"gust": {
+		"every": 3,
+		"drag": 2
+	},
+	"units": [
+		{
+			"id": "quiroga",
+			"cls": "capitan",
+			"team": "player",
+			"name": "Quiroga",
+			"x": 7,
+			"y": 12,
+			"look": "quiroga"
+		},
+		{
+			"id": "ibarra",
+			"cls": "segundo",
+			"team": "player",
+			"name": "Ibarra",
+			"x": 6,
+			"y": 12,
+			"look": "ibarra"
+		},
+		{
+			"id": "maidana",
+			"cls": "artillero",
+			"team": "player",
+			"name": "Maidana",
+			"x": 8,
+			"y": 12,
+			"look": "maidana"
+		},
+		{
+			"id": "nico",
+			"cls": "grumete",
+			"team": "player",
+			"name": "Nico",
+			"x": 5,
+			"y": 12,
+			"look": "nico"
+		},
+		{
+			"id": "noemi",
+			"cls": "medica",
+			"team": "player",
+			"name": "Noemí",
+			"x": 6,
+			"y": 13,
+			"look": "noemi"
+		},
+		{
+			"id": "greta",
+			"cls": "ingeniera",
+			"team": "player",
+			"name": "Greta",
+			"x": 8,
+			"y": 13,
+			"look": "greta"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 1,
+			"y": 7,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 2,
+			"y": 3,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 13,
+			"y": 6,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 5,
+			"y": 5,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 9,
+			"y": 3,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 7,
+			"y": 6,
+			"ai": "hunt"
+		},
+		{
+			"id": "perforador",
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 7,
+			"y": 1,
+			"ai": "lair",
+			"leash": 3
+		}
+	]
+}

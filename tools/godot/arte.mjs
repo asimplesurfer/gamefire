@@ -5,14 +5,15 @@
 //   mapa/<capítulo>.webp           el papel de arriba de todas las casillas
 //   mapa/<capítulo>_borde.webp     cada fila tal como queda cuando es la última en pie
 //   mapa/<capítulo>_grietas.webp   las rasgaduras de las filas que están por caer
-//   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada
-//                                  y con cada puerta abierta
+//   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada,
+//                                  con cada puerta abierta y con cada abertura sellada
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
 //   figuras/<look>.webp            las miniaturas de origami; figuras.json, su tamaño
 //   retratos/<look>.webp           los bustos de la ficha (los que no tienen lámina propia:
-//                                  esos salen de tools/arte/retrato.py)
+//                                  esos salen de tools/arte/retrato.py; los de la nave son la
+//                                  foto de su pieza)
 //   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
 //
 //   node tools/godot/arte.mjs      (necesita Playwright; los datos van con datos.mjs)
@@ -24,11 +25,12 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { desempacar } from '../../src/render/pieza.js';
 import { TALLAS } from '../../src/art/tallas.js';
+import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-const CAPITULOS = ['chapter1'];
+const CAPITULOS = ['chapter1', 'nave1'];
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -79,7 +81,10 @@ for (const nombre of CAPITULOS) {
     const { renderMap, drawCracks, T } = await import('/src/render/tiles.js');
     const { createGame } = await import('/src/core/game.js');
     const capitulo = (await import(`/src/data/${nombre}.js`))[nombre];
-    const nuevo = () => createGame(capitulo, 1);
+    // Un capítulo con kind (la nave) no pasa por las reglas de la web: para pintarlo
+    // alcanza con el tablero.
+    const plano = () => ({ w: capitulo.rows[0].length, h: capitulo.rows.length, tiles: capitulo.rows.map(r => [...r]), fallen: 0, fallPerTurn: 0, leverPulled: false, units: [] });
+    const nuevo = () => (capitulo.kind ? plano() : createGame(capitulo, 1));
     const pintar = s => {
       const c = document.createElement('canvas');
       c.width = Math.round(s.w * T * q); c.height = Math.round(s.h * T * q);
@@ -123,6 +128,12 @@ for (const nombre of CAPITULOS) {
     const lista = [];
     const sp = nuevo(); sp.leverPulled = true;
     lista.push(...parches(pintar(sp), { cuando: 'palanca' }));
+    // Cada abertura del casco, ya sellada.
+    for (const b of capitulo.breaches || []) {
+      const sb = nuevo();
+      sb.tiles[b.y][b.x] = 'b';
+      lista.push(...parches(pintar(sb), { cuando: 'sellada', x: b.x, y: b.y }));
+    }
     // Una puerta de varias casillas se abre entera (ver doorTiles en game.js): un parche
     // por puerta, anotado en su primera casilla.
     const vista = new Set();
@@ -169,9 +180,10 @@ for (const nombre of CAPITULOS) {
   imagen(`mapa/${m.id}_borde.webp`, m.borde);
   imagen(`mapa/${m.id}_grietas.webp`, m.grietas);
   const parches = m.parches.map((p, i) => {
-    const archivo = `${m.id}_${p.cuando}${p.cuando === 'puerta' ? `_${p.x}_${p.y}` : ''}_${i}.webp`;
+    const conSitio = p.cuando !== 'palanca';
+    const archivo = `${m.id}_${p.cuando}${conSitio ? `_${p.x}_${p.y}` : ''}_${i}.webp`;
     imagen(`mapa/${archivo}`, p.url);
-    return { cuando: p.cuando, ...(p.cuando === 'puerta' ? { x: p.x, y: p.y } : {}), rect: p.rect, archivo };
+    return { cuando: p.cuando, ...(conSitio ? { x: p.x, y: p.y } : {}), rect: p.rect, archivo };
   });
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
@@ -264,10 +276,12 @@ function glb(nombre, vert, idx) {
 }
 
 const piezas = {};
-for (const [look, mod] of Object.entries(TALLAS)) {
+for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
   const { vert, idx, alto } = desempacar(mod.malla);
   guardar(`piezas/${look}.glb`, glb(look, vert, idx));
   imagen(`piezas/${look}.webp`, mod.textura);            // la textura ya viene en webp: va tal cual
+  // La gente de la nave no tiene figura de origami: su retrato es la foto de la pieza.
+  if (TALLAS_NAVE[look]) imagen(`retratos/${look}.webp`, mod.retrato);
   piezas[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
 }
 json('piezas/piezas.json', piezas);

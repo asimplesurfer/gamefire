@@ -12,7 +12,8 @@ const NOMBRES := [
 	"toma", "apoya", "desliza", "cursor", "menu", "confirmar", "cancelar", "pagina",
 	"tajo", "arco", "golpe", "golpe_fuerte", "bloqueo", "fallo", "cae", "cura", "escapa",
 	"puerta", "palanca", "agua", "arrastre", "derrumbe",
-	"turno", "turno_vecinos", "turno_guardia", "victoria", "derrota"]
+	"turno", "turno_vecinos", "turno_guardia", "victoria", "derrota",
+	"racha", "soldar", "sellada", "enjambre", "anclaje", "alarma", "laser"]
 const VOCES := 12
 const AJUSTES := "user://lastre.ajustes.json"
 const SEPARACION := 45                  # ms: el mismo sonido no se repite antes (varias piezas a la vez dan un solo golpe)

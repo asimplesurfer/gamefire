@@ -214,6 +214,16 @@ func a_la_vista(team: String, ya_actuo = null):
 	return null
 
 
+# Los vecinos que siguen en el mapa, del más cercano a la unidad u al más lejano.
+func vecinos_cerca(u: Dictionary) -> Array:
+	var lista := []
+	for v in main.s.units:
+		if v.team == "ally" and Game.on_map(v):
+			lista.append(v)
+	lista.sort_custom(func(a, b): return absi(a.x - u.x) + absi(a.y - u.y) < absi(b.x - u.x) + absi(b.y - u.y))
+	return lista
+
+
 # Un guardia que se pueda tocar; si no hay ninguno a la vista, lleva la cámara hasta uno.
 func un_guardia():
 	var g = a_la_vista("enemy")
@@ -562,15 +572,33 @@ func _correr() -> void:
 	hud.reduced = false
 	await cuadros(5)
 
-	# la ficha de un vecino, y de una ficha a otra
-	tab.focus(cayo.x, cayo.y, true)
-	await cuadros(60)
-	var vecino = a_la_vista("ally")
-	await clic(en_pantalla(vecino.x, vecino.y))
-	await cuadros(60)
+	# la ficha de un vecino, y de una ficha a otra. Los vecinos están desperdigados y en una
+	# pantalla angosta no cualquiera deja una pieza propia a mano: se prueba con los más
+	# cercanos a Cayo hasta dar con uno.
+	var vecino = null
+	var propia = null
+	for candidato in vecinos_cerca(cayo):
+		tab.focus(cayo.x, cayo.y, true)
+		await cuadros(60)
+		var pc := en_pantalla(candidato.x, candidato.y)
+		if not (_libre(pc, paneles()) and tab.tile_at_css(pc.x, pc.y) == [candidato.x, candidato.y]):
+			continue
+		await clic(pc)
+		await cuadros(60)
+		vecino = candidato
+		propia = a_la_vista("player", false)
+		if propia != null:
+			break
+		await tecla(KEY_ESCAPE)
+		await cuadros(40)
+	ok(vecino != null and propia != null, "hay un vecino con una pieza propia a mano")
+	if vecino == null or propia == null:
+		main.clear_save()
+		print("comprobaciones: ", total, " · fallas: ", fallas)
+		quit(fallas)
+		return
 	ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, vecino) and hud._nombre.text == vecino.name, "un clic en un vecino abre su ficha")
 	ok(hud._nombre.get_theme_color("font_color") == hud.TEAM_COLOR.ally and encima_de(vecino), "con su color, encima de él")
-	var propia = a_la_vista("player", false)
 	await clic(en_pantalla(propia.x, propia.y))
 	await cuadros(60)
 	ok(main.mode == "move" and is_same(main.sel, propia) and is_same(hud.shown, propia), "un clic en una pieza propia pasa a su ficha y la elige")

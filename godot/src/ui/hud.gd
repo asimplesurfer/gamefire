@@ -1227,9 +1227,9 @@ func show_help() -> void:
 	_ayuda_txt.text = "\n".join([
 		"Ganás si escapan Cayo, Lena y al menos %s. Al final de cada turno %s, con quien esté parado encima." % [vecinos, filas],
 		"",
-		"• Tocá una pieza para ver su ficha encima: retrato, vida y arma. Tocá la ficha (o la tecla I) para ver sus números. Si la pieza es tuya (azul) y todavía no actuó, queda elegida: tocá una casilla azul para moverla y después elegí la acción.",
+		"• Tocá una pieza para ver su ficha encima: retrato, vida y arma. Tocá la ficha (o la tecla I) para ver sus números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocá una casilla azul para moverla y después elegí la acción.",
 		"• Tocá una casilla vacía para abrir el menú del mapa: terminar el turno, ver la zona de peligro o el objetivo, girar la cámara, cambiar la velocidad o reiniciar.",
-		"• Cuando ya movieron todas tus piezas, el turno termina solo. Los vecinos (verde) y la Guardia (rojo) se mueven solos.",
+		"• Cuando ya movieron todas tus piezas, el turno termina solo. Los vecinos (aro verde) y la Guardia (aro rojo) se mueven solos.",
 		"• Urraca abre las puertas del callejón; Pía cura a quien tenga al lado; Lena puede tirar de la palanca del acueducto o cruzar sola a la celda vecina.",
 		"• Los lanceros juntos forman un muro de escudos: de frente casi no se los daña. Por la espalda, o en el suelo, sí.",
 		"",

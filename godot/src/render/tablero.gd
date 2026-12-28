@@ -40,6 +40,7 @@ const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": 
 var s: Dictionary = {}
 var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
 var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
+var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var camara_atenta := true                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
 var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
@@ -551,7 +552,7 @@ func zoom_to(z: float) -> void:
 func lean_to(x: int, y: int, z: float, bajo: float = 0.0) -> void:
 	z = clampf(z, _min_zoom, _max_zoom)
 	var b := _bounds_at(z)
-	var f: float = bajo / (z * SIN_P)
+	var f: float = bajo / (z * _sin_p)
 	stop_glide()
 	cam.tx = clampf(x + 0.5 + sin(cam.yaw_to) * f, b.min_x, b.max_x)
 	cam.tz = clampf(y + 0.5 - cos(cam.yaw_to) * f, b.min_z, b.max_z)
@@ -787,7 +788,7 @@ func css_of_unit(id: String) -> Array:
 		top = project(px, alto + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), pz).y - 0.2 * ppu
 	else:
 		top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
-	return [q.x, top - maxf(4, roundf(0.085 * ppu)) - 4.5, q.y + 0.42 * ppu, ppu]
+	return [q.x, top - 3.0, q.y + 0.42 * ppu, ppu]         # la unidad con ficha no lleva barra: la ficha va pegada a la cabeza
 
 
 # ---------- animaciones ----------
@@ -1607,7 +1608,7 @@ func _dibujar_carteles() -> void:
 		var by := top - bh - 3
 		var r := maxf(0, float(v.hp) / u.maxhp)
 		var aca := [int(u.x), int(u.y)]
-		if v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca)):
+		if u.id != con_ficha and (v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))):
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
 			if r > 0:

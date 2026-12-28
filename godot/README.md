@@ -14,7 +14,7 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 
 - **Tocar una pieza** hace que la cámara se le acerque un poco y le abre encima una mini
   ficha: retrato, nombre, PV y el arma, si lleva. Tocar la ficha (o la tecla I) despliega
-  sus cinco números. Si la pieza es tuya (azul) y todavía no actuó, queda elegida: tocar una
+  sus cinco números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
   casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
   Tirar de la palanca, Escapar, Esperar, Cancelar). Si es de la Guardia, se marca hasta
   dónde llega. Pasar el cursor por encima no abre nada. Al soltarla, la cámara vuelve al
@@ -40,8 +40,20 @@ en la mano hacia otra casilla, al elegir a quién atacar y en el pronóstico; el
 acciones se acomoda a su lado; y con una pieza elegida su fondo deja ver las casillas de
 atrás, y un toque sobre ella donde hay debajo una casilla de destino es para el mapa.
 
-En la ficha, Lena usa su lámina de origami (`art/retratos/lena.webp`); el resto, por ahora,
-el busto de su miniatura. La partida se guarda sola al empezar cada turno (en `user://`) y
+En la ficha, Lena y Cayo usan su lámina de origami (`art/retratos/lena.webp`,
+`cayo.webp`); el resto, por ahora, el busto de su miniatura de papel.
+
+**El tablero.** Todas las unidades son piezas de madera, como de ajedrez, y la peana dice
+el bando: nogal con aro dorado las tuyas, pino los vecinos y la milicia, ébano con aro de
+acero la Guardia; en el suelo, un anillo del color del bando. Las piezas están quietas
+mientras esperan (solo se mecen en la mano). La barra de vida aparece nada más que sobre
+quien está herido, bajo el cursor o al elegir a quién atacar. A los dos costados del mapa
+hay muros del casco; el que queda entre la cámara y el tablero se baja a un zócalo.
+
+**La cámara atenta.** Mira a 50° y, cuando en pantalla hay piezas paradas una justo delante
+de otra, sube sola hasta 64° para que se vea en qué casilla está cada una; lejos del
+amontonamiento vuelve a bajar. Además, las piezas más cercanas a la cámara que tapan la
+casilla del cursor se aclaran. Se apaga con `tablero.camara_atenta = false`. La partida se guarda sola al empezar cada turno (en `user://`) y
 el título ofrece continuarla.
 
 La interfaz se mide en unidades propias, no en píxeles. `main.gd` (`_ajustar_escala`)
@@ -87,7 +99,8 @@ node tools/godot/arte.mjs
 ```
 
 Hornea en `godot/art/` el papel del mapa, las paredes, las miniaturas de origami, los
-bustos y la pieza 3D de Lena (`piezas/lena.glb`). Usa el mismo código que pinta la web, en
+bustos y las piezas 3D de madera (`piezas/<look>.glb`, una por cada talla registrada en
+`src/art/tallas.js`). Usa el mismo código que pinta la web, en
 un navegador sin ventana, así que necesita Playwright (`npm i -D playwright`). Hay que
 correrla cuando cambia el mapa o el arte.
 

@@ -171,11 +171,14 @@ func set_mode(m: String) -> void:
 # las animaciones. Con la pieza elegida y todavía sin mover, deja ver el tablero de atrás.
 func _ubicar_ficha() -> void:
 	var u = hud.shown
+	tablero.con_ficha = ""
 	if u == null:
 		return
 	var ancla: Array = tablero.css_of_unit(u.id) if Game.on_map(u) else []
 	var tapada: bool = (mode != "idle" and mode != "move" and mode != "menu") or (mode == "move" and _llevada)
 	hud.place_unit(ancla, tapada, mode == "move")
+	if not tapada and not ancla.is_empty():
+		tablero.con_ficha = u.id                        # la ficha ya dice la vida: sin barra debajo
 
 
 # Un toque sobre la mini ficha es para el mapa cuando la pieza elegida puede ir, o hacer
@@ -447,7 +450,7 @@ func begin_player_phase(first: bool) -> void:
 	await tablero.focus(lead.x, lead.y, first)
 	set_mode("idle")
 	if s.turn == 1:
-		hud.toast("Tocá una de tus piezas (azul) para moverla, o una casilla vacía para abrir el menú.", 9000.0)
+		hud.toast("Tocá una de tus piezas (aro azul) para moverla, o una casilla vacía para abrir el menú.", 9000.0)
 
 
 # Cierra el turno del jugador: vecinos, Guardia, derrumbe y vuelta a empezar.

@@ -12,10 +12,13 @@ a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece al tocar.
 
-- **Tocar una pieza** abre su ficha: retrato, números y arma. Si es tuya (azul) y todavía
-  no actuó, queda elegida: tocar una casilla azul la lleva ahí y abre al lado el menú de
-  acciones (Atacar, Curar, Abrir puerta, Tirar de la palanca, Escapar, Esperar, Cancelar).
-  Si es de la Guardia, se marca hasta dónde llega. Pasar el cursor por encima no abre nada.
+- **Tocar una pieza** hace que la cámara se le acerque un poco y le abre encima una mini
+  ficha: retrato, nombre, PV y el arma, si lleva. Tocar la ficha (o la tecla I) despliega
+  sus cinco números. Si la pieza es tuya (azul) y todavía no actuó, queda elegida: tocar una
+  casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
+  Tirar de la palanca, Escapar, Esperar, Cancelar). Si es de la Guardia, se marca hasta
+  dónde llega. Pasar el cursor por encima no abre nada. Al soltarla, la cámara vuelve al
+  zoom que tenía; si mientras tanto el jugador lo cambió, queda el suyo.
 - **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
   vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
   Velocidad, Cómo se juega y Reiniciar. Si había una ficha abierta, ese toque solo la cierra.
@@ -27,8 +30,15 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 Con el ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y el botón
 derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar (sobre
 una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
-entrada), Esc para cancelar, Tab para la siguiente pieza, Q y E para girar la cámara, + y −
-para el zoom. En una pantalla táctil: un toque, arrastrar y pellizcar.
+entrada), Esc para cancelar, Tab para la siguiente pieza, I para los números de la ficha, Q
+y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque, arrastrar y
+pellizcar.
+
+La mini ficha sigue a su unidad mientras la cámara se mueve y nunca sale de la pantalla (si
+arriba no entra, va debajo). No tapa lo que hace falta ver: se esconde mientras la pieza va
+en la mano hacia otra casilla, al elegir a quién atacar y en el pronóstico; el menú de
+acciones se acomoda a su lado; y con una pieza elegida su fondo deja ver las casillas de
+atrás, y un toque sobre ella donde hay debajo una casilla de destino es para el mapa.
 
 En la ficha, Lena usa su lámina de origami (`art/retratos/lena.webp`); el resto, por ahora,
 el busto de su miniatura. La partida se guarda sola al empezar cada turno (en `user://`) y
@@ -54,7 +64,7 @@ un mapa editado).
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
-| `src/ui/hud.gd` | Toda la interfaz: ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
+| `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `data/` | Los datos del juego en JSON. **No se editan a mano**: salen de `src/data/` de la web |
 | `art/` | Las imágenes del tablero y los retratos. Tampoco se editan a mano: se hornean |
 | `tests/` | Pruebas (ver abajo) |
@@ -147,9 +157,11 @@ limpia. Termina con `fallas 0` si todo anduvo.
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 89 cosas: la pantalla
-limpia, que pasar el cursor no abra nada, la ficha al tocar una pieza propia, un guardia o
-un vecino, el menú del mapa con cada una de sus entradas, levantar y soltar la pieza, el
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 121 cosas: la pantalla
+limpia, que pasar el cursor no abra nada, la mini ficha encima de una pieza propia, un
+guardia o un vecino (qué dice, dónde queda, que sigue a su unidad, que se despliega al
+tocarla y con la tecla I, que se esconde con la pieza en la mano), la cámara que se acerca
+y vuelve, el menú del mapa con cada una de sus entradas, levantar y soltar la pieza, el
 menú de acciones, cancelar, el teclado, el fin del turno desde el menú y el que llega solo,
 el guardado y continuar. Abre una ventana (en un servidor, con `xvfb-run -a` adelante y
 `--rendering-driver opengl3`).
@@ -165,8 +177,8 @@ godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/cap
 ```
 
 Guarda una captura de cada parte de la interfaz (título, diálogo, cartel de turno, pantalla
-limpia, menú del mapa, objetivo, fichas, menú de acciones, pronóstico, aviso, ayuda y
-final), para mirarlas sin abrir el editor. La densidad simulada va como segundo argumento.
+limpia, menú del mapa, objetivo, mini fichas plegadas y desplegadas, menú de acciones,
+pronóstico, aviso, ayuda y final), para mirarlas sin abrir el editor. La densidad simulada va como segundo argumento.
 
 `tests/simulate.gd` mide la dificultad, como `npm run sim` en la web.
 

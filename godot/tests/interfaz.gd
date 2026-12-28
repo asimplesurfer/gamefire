@@ -1,10 +1,11 @@
 extends SceneTree
 # Maneja el juego con entradas de verdad (ratón y teclado, como llegan del sistema) y
 # comprueba que la interfaz responde: la pantalla limpia mientras no se toca nada, la
-# ficha que se abre al tocar una unidad (y no al pasarle el cursor por encima), el menú
-# del mapa al tocar una casilla vacía con cada una de sus entradas, elegir y mover una
-# pieza, el menú de acciones, cancelar, el teclado, la cámara, el fin del turno desde el
-# menú y el que llega solo, el guardado y continuar.
+# mini ficha que aparece encima de la unidad que se toca (y no al pasarle el cursor), con
+# la cámara que se le acerca y vuelve, sus números plegados y lo que pasa al tocarla; el
+# menú del mapa al tocar una casilla vacía con cada una de sus entradas, elegir y mover
+# una pieza, el menú de acciones, cancelar, el teclado, la cámara, el fin del turno desde
+# el menú y el que llega solo, el guardado y continuar.
 #
 #   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
 #     --fixed-fps 60 --script res://tests/interfaz.gd
@@ -84,6 +85,49 @@ func clic(p: Vector2, boton: int = MOUSE_BUTTON_LEFT) -> void:
 		e.button_mask = MOUSE_BUTTON_MASK_LEFT if apretado and boton == MOUSE_BUTTON_LEFT else 0
 		Input.parse_input_event(e)
 		await cuadros(2)
+
+
+# Un toque sin movimiento previo del puntero, como el de un dedo.
+func toque(p: Vector2) -> void:
+	for apretado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = root.get_final_transform() * p
+		e.global_position = e.position
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apretado
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if apretado else 0
+		Input.parse_input_event(e)
+		await cuadros(2)
+
+
+func rueda(arriba: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = root.get_final_transform() * (lienzo() / 2)
+	e.global_position = e.position
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if arriba else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	Input.parse_input_event(e)
+	await cuadros(3)
+
+
+# La mini ficha está encima de su unidad, centrada en ella y pegada a su barra de vida.
+func encima_de(u: Dictionary) -> bool:
+	var a: Array = main.tablero.css_of_unit(u.id)
+	var r: Rect2 = main.hud._ficha.get_global_rect()
+	return main.hud.unit_open() and absf(r.get_center().x - a[0]) <= 1.5 and r.end.y <= a[1] and r.end.y >= a[1] - 12
+
+
+# Todo lo que dice la mini ficha.
+func letras_de_la_ficha() -> String:
+	var partes := []
+	for l in main.hud._ficha.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree():
+			partes.append(l.text)
+	return " | ".join(partes)
+
+
+func en_pantalla_entera(r: Rect2) -> bool:
+	return Rect2(Vector2.ZERO, lienzo()).encloses(r)
 
 
 func tecla(codigo: int) -> void:
@@ -170,6 +214,21 @@ func a_la_vista(team: String, ya_actuo = null):
 	return null
 
 
+# Un guardia que se pueda tocar; si no hay ninguno a la vista, lleva la cámara hasta uno.
+func un_guardia():
+	var g = a_la_vista("enemy")
+	if g != null:
+		return g
+	for u in main.s.units:
+		if u.team == "enemy" and Game.on_map(u):
+			main.tablero.focus(u.x, u.y, true)
+			await cuadros(60)
+			g = a_la_vista("enemy")
+			if g != null:
+				return g
+	return null
+
+
 func abrir_menu_del_mapa() -> void:
 	var c := vacia()
 	await clic(en_pantalla(c[0], c[1]))
@@ -218,20 +277,28 @@ func _correr() -> void:
 	await mover_raton(en_pantalla(lena.x, lena.y))
 	ok(tab.hl.cursor == [lena.x, lena.y], "pasar el cursor por Lena lleva el cursor a su casilla")
 	ok(not hud.unit_open() and hud.shown == null and botones_a_la_vista() == 0, "pero no abre su ficha ni nada")
-	var guardia = a_la_vista("enemy")
+	var guardia = await un_guardia()
 	await mover_raton(en_pantalla(guardia.x, guardia.y))
 	ok(not hud.unit_open() and tab.hl.attack == null, "tampoco al pasar por un guardia")
 
-	# tocarla: queda elegida, se levanta y aparece su ficha con el retrato
+	# tocarla: queda elegida, se levanta, la cámara se le acerca y aparece su mini ficha
+	var zoom0: float = tab.cam.zoom
 	await clic(en_pantalla(lena.x, lena.y))
 	ok(main.mode == "move" and main.sel.id == "lena" and tab.is_held("lena"), "un clic en Lena la elige y la levanta")
-	ok(hud.unit_open() and hud.shown.id == "lena", "y abre su ficha")
+	ok(hud.unit_open() and hud.shown.id == "lena", "y abre su mini ficha")
+	await cuadros(60)
+	ok(is_equal_approx(tab.cam.zoom, zoom0 * 1.18), "la cámara se le acerca un poco")
 	ok(hud._retrato.texture != null and hud._retrato.texture.resource_path.ends_with("retratos/lena.webp"), "la ficha de Lena muestra el retrato de origami")
-	ok(hud._nombre.text == "Lena" and hud._pv.text == "16/16" and hud._stats[4].text == "5", "con su nombre, sus PV y sus números")
-	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._ficha.get_global_rect()), "la ficha entra en la pantalla")
-	ok(not hud._ficha.get_global_rect().has_point(en_pantalla(lena.x, lena.y)), "y no tapa a la pieza")
+	ok(hud._nombre.text == "Lena" and hud._pv.text == "16/16", "con su nombre y sus PV")
+	ok(not hud._arma.is_visible_in_tree() and not hud._detalle.is_visible_in_tree(), "sin renglón de arma, porque no lleva, y con los números plegados")
+	var letras := letras_de_la_ficha()
+	ok(letras == "Lena | 16/16", "y nada más: ni clase, ni bando, ni notas (%s)" % letras)
+	var ancla: Array = tab.css_of_unit("lena")
+	var ficha: Rect2 = hud._ficha.get_global_rect()
+	ok(en_pantalla_entera(ficha), "la ficha entra en la pantalla")
+	ok(ficha.end.y <= ancla[1] and ficha.end.y >= ancla[1] - 12 and absf(ficha.get_center().x - ancla[0]) < ficha.size.x / 2, "y va encima de la pieza, sin taparla")
 
-	# llevarla a otra casilla y soltarla abre el menú
+	# llevarla a otra casilla esconde la ficha; soltarla abre el menú y la ficha vuelve
 	var destino := []
 	for k in main.stops:
 		var c := [Game.key_x(k), Game.key_y(k)]
@@ -243,38 +310,65 @@ func _correr() -> void:
 	await mover_raton(en_pantalla(destino[0], destino[1]))
 	await cuadros(30)
 	ok(absf(tab.views.lena.x - destino[0]) + absf(tab.views.lena.y - destino[1]) < 0.3, "la pieza va por el aire hasta la casilla señalada")
-	ok(hud.shown.id == "lena", "pasar el cursor con la pieza en la mano no cambia la ficha")
+	ok(not hud.unit_open() and hud.shown.id == "lena", "con la pieza en el aire la ficha se esconde, para no tapar a dónde va")
+	await mover_raton(en_pantalla(x0, y0))
+	await cuadros(30)
+	ok(hud.unit_open() and hud.shown.id == "lena", "y vuelve cuando la pieza regresa a su casilla")
+	await mover_raton(en_pantalla(destino[0], destino[1]))
+	await cuadros(10)
 	await clic(en_pantalla(destino[0], destino[1]))
 	await hasta("menu")
-	await cuadros(5)
+	await cuadros(50)
 	ok(main.mode == "menu" and hud.menu_open() and lena.x == destino[0] and lena.y == destino[1], "soltarla abre el menú de acciones")
 	ok(not tab.is_held("lena"), "la pieza quedó apoyada")
-	ok(hud.unit_open() and hud.shown.id == "lena", "la ficha sigue a la vista con el menú")
-	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._menu.get_global_rect()) and not hud._menu.get_global_rect().intersects(hud._ficha.get_global_rect()), "el menú entra en la pantalla y no tapa la ficha")
+	ok(hud.unit_open() and hud.shown.id == "lena" and en_pantalla_entera(hud._ficha.get_global_rect()), "la ficha vuelve, sobre la pieza ya apoyada")
+	ok(en_pantalla_entera(hud._menu.get_global_rect()) and not hud._menu.get_global_rect().intersects(hud._ficha.get_global_rect()), "el menú entra en la pantalla y no se pisa con la ficha")
 
-	# Esc deshace el movimiento; otro Esc suelta la selección y cierra la ficha
+	# Esc deshace el movimiento; otro Esc suelta la selección, cierra la ficha y la cámara vuelve
 	await tecla(KEY_ESCAPE)
 	ok(main.mode == "move" and lena.x == x0 and lena.y == y0, "Esc deshace el movimiento")
 	await tecla(KEY_ESCAPE)
-	await cuadros(20)
+	await cuadros(60)
 	ok(main.mode == "idle" and main.sel == null, "otro Esc suelta la pieza")
-	ok(not hud.unit_open() and botones_a_la_vista() == 0, "y la pantalla vuelve a quedar limpia")
+	ok(not hud.unit_open() and hud.shown == null and botones_a_la_vista() == 0, "y la pantalla vuelve a quedar limpia")
+	ok(is_equal_approx(tab.cam.zoom, zoom0), "la cámara vuelve al zoom que tenía")
 
-	# tocar a un guardia: su ficha y hasta dónde llega, sin elegir nada
-	guardia = a_la_vista("enemy")
+	# tocar a un guardia: su mini ficha encima y hasta dónde llega, sin elegir nada
+	guardia = await un_guardia()
 	await clic(en_pantalla(guardia.x, guardia.y))
 	ok(main.mode == "idle" and main.sel == null and hud.unit_open() and is_same(hud.shown, guardia), "un clic en un guardia abre su ficha")
 	ok(tab.hl.attack != null and not tab.hl.attack.is_empty(), "y marca hasta dónde llega su ataque")
-	ok(hud._clase.text == "Guardia" and (hud._arma.text.begins_with("Lanza") or hud._arma.text.begins_with("Arco")), "la ficha dice de quién es y qué arma lleva")
+	await cuadros(60)
+	ok(is_equal_approx(tab.cam.zoom, zoom0 * 1.18), "la cámara también se le acerca")
+	ok(encima_de(guardia) and en_pantalla_entera(hud._ficha.get_global_rect()), "la ficha queda encima del guardia, centrada en él")
+	ok(hud._nombre.get_theme_color("font_color") == hud.TEAM_COLOR.enemy, "el nombre va con el color de su bando")
+	ok(hud._arma.is_visible_in_tree() and hud._arma_nombre.text in ["Lanza", "Arco", "Arco largo"] and hud._arma_datos.text.contains("alc."), "y dice qué arma lleva, con su poder y su alcance")
 
-	# un clic sobre la ficha no llega al mapa
+	# la ficha sigue a la unidad cuando la cámara se mueve
+	tab.drag_by(70, 30)
+	await cuadros(4)
+	ok(encima_de(guardia), "al mover la cámara, la ficha sigue a su unidad")
+
+	# tocar la ficha despliega los números; otro toque los pliega; la tecla I hace lo mismo
 	await clic_en(hud._ficha)
-	ok(hud.unit_open() and is_same(hud.shown, guardia) and main.mode == "idle" and not hud.menu_open(), "un clic sobre la ficha no toca el mapa")
+	ok(hud.stats_open and hud._detalle.is_visible_in_tree() and hud._stats[4].text == str(guardia.mov), "un clic sobre la ficha despliega sus cinco números")
+	ok(is_same(hud.shown, guardia) and main.mode == "idle" and not hud.menu_open(), "sin tocar el mapa")
+	await cuadros(3)
+	ok(encima_de(guardia) and en_pantalla_entera(hud._ficha.get_global_rect()), "desplegada sigue encima de su unidad")
+	await toque(hud._ficha.get_global_rect().get_center())
+	ok(not hud.stats_open and not hud._detalle.is_visible_in_tree(), "otro toque los pliega")
+	await tecla(KEY_I)
+	ok(hud.stats_open, "la tecla I también los despliega")
+	await tecla(KEY_I)
+	ok(not hud.stats_open, "y los pliega")
 
 	# tocar una casilla vacía: primero solo cierra la ficha; el toque siguiente abre el menú
 	var libre := vacia()
 	await clic(en_pantalla(libre[0], libre[1]))
 	ok(not hud.unit_open() and tab.hl.attack == null and main.mode == "idle" and not hud.menu_open(), "un clic en una casilla vacía cierra la ficha, y nada más")
+	await cuadros(60)
+	ok(is_equal_approx(tab.cam.zoom, zoom0), "y la cámara vuelve a su zoom")
+	libre = vacia()
 	await clic(en_pantalla(libre[0], libre[1]))
 	await cuadros(3)
 	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
@@ -349,6 +443,39 @@ func _correr() -> void:
 	await cuadros(3)
 	ok(not hud.asking() and main.s.turn == 1 and main.mode == "idle", "y se puede decir que no")
 
+	# con una pieza propia elegida, la ficha no tapa a dónde puede ir: un toque sobre ella
+	# donde hay debajo una casilla de destino es para el mapa
+	var cayo: Dictionary = Game.unit_by_id(main.s, "cayo")
+	tab.focus(cayo.x, cayo.y, true)
+	await cuadros(60)
+	await toque(en_pantalla(cayo.x, cayo.y))
+	await cuadros(60)
+	ok(main.mode == "move" and is_same(main.sel, cayo) and encima_de(cayo), "un toque en Cayo lo elige, con su ficha encima y centrada")
+	ok(hud._arma.is_visible_in_tree() and hud._arma_nombre.text == "Sable" and hud._arma_datos.text == " · 5 · alc. 1", "con su arma: Sable · 5 · alc. 1")
+	ok(hud._ficha.self_modulate.a < 1.0, "mientras puede moverse, el fondo de la ficha deja ver las casillas de atrás")
+	var sobre := Vector2(-1, -1)
+	var marco: Rect2 = hud._ficha.get_global_rect().grow(-6)
+	for iy in 4:
+		for ix in 6:
+			var q := marco.position + Vector2(marco.size.x * (ix + 0.5) / 6, marco.size.y * (iy + 0.5) / 4)
+			if sobre.x < 0 and main._toque_para_el_mapa(q):
+				sobre = q
+	ok(sobre.x >= 0, "la ficha de Cayo tiene debajo alguna casilla a la que puede ir")
+	var bajo: Array = tab.tile_at_css(sobre.x, sobre.y)
+	await toque(sobre)
+	await hasta("menu")
+	await cuadros(50)
+	ok(main.mode == "menu" and [cayo.x, cayo.y] == bajo and not hud.stats_open, "un toque ahí lleva la pieza a esa casilla en vez de desplegar la ficha")
+	ok(hud.unit_open() and hud._ficha.self_modulate.a == 1.0 and not hud._menu.get_global_rect().intersects(hud._ficha.get_global_rect()), "con el menú abierto la ficha vuelve entera, sin pisarse con él")
+	await toque(hud._ficha.get_global_rect().get_center())
+	ok(hud.stats_open and main.mode == "menu", "y ahí un toque sobre ella sí despliega los números")
+	await cuadros(3)
+	ok(not hud._menu.get_global_rect().intersects(hud._ficha.get_global_rect()), "desplegada tampoco se pisa con el menú")
+	await tecla(KEY_ESCAPE)
+	await tecla(KEY_ESCAPE)
+	await cuadros(60)
+	ok(main.mode == "idle" and not hud.unit_open() and is_equal_approx(tab.cam.zoom, zoom0), "dos Esc: todo como estaba")
+
 	# teclado: Tab elige, flechas mueven el cursor, Enter confirma, el menú se maneja con flechas
 	await tecla(KEY_TAB)
 	ok(main.mode == "move" and main.sel != null, "Tab elige la siguiente pieza")
@@ -401,12 +528,7 @@ func _correr() -> void:
 
 	# cámara: rueda, Q/E
 	var zoom: float = tab.cam.zoom
-	var rueda := InputEventMouseButton.new()
-	rueda.position = root.get_final_transform() * (lienzo() / 2)
-	rueda.button_index = MOUSE_BUTTON_WHEEL_UP
-	rueda.pressed = true
-	Input.parse_input_event(rueda)
-	await cuadros(3)
+	await rueda(true)
 	ok(tab.cam.zoom > zoom, "la rueda acerca")
 	tab.set_zoom(zoom)
 	await tecla(KEY_E)
@@ -414,19 +536,49 @@ func _correr() -> void:
 	await tecla(KEY_Q)
 	await cuadros(40)
 
+	# si el jugador cambia el zoom con una ficha abierta, vale el suyo: no se restaura
+	guardia = await un_guardia()
+	await clic(en_pantalla(guardia.x, guardia.y))
+	await cuadros(60)
+	ok(is_equal_approx(tab.cam.zoom, zoom * 1.18), "con la ficha abierta la cámara está acercada")
+	await rueda(false)
+	var elegido: float = tab.cam.zoom
+	ok(elegido < zoom * 1.18, "la rueda aleja con la ficha abierta")
+	await tecla(KEY_ESCAPE)
+	await cuadros(60)
+	ok(not hud.unit_open() and is_equal_approx(tab.cam.zoom, elegido), "y al cerrar la ficha queda el zoom que eligió el jugador")
+	tab.set_zoom(zoom)
+	await cuadros(5)
+
+	# con movimiento reducido no hay deslizamiento: la cámara se acerca y vuelve de golpe
+	tab.reduced = true
+	hud.reduced = true
+	guardia = await un_guardia()
+	await clic(en_pantalla(guardia.x, guardia.y))
+	ok(is_equal_approx(tab.cam.zoom, zoom * 1.18) and hud.unit_open(), "con movimiento reducido la cámara se acerca de golpe")
+	await tecla(KEY_ESCAPE)
+	ok(is_equal_approx(tab.cam.zoom, zoom) and not hud.unit_open(), "y vuelve de golpe")
+	tab.reduced = false
+	hud.reduced = false
+	await cuadros(5)
+
 	# la ficha de un vecino, y de una ficha a otra
-	var cayo: Dictionary = Game.unit_by_id(main.s, "cayo")
 	tab.focus(cayo.x, cayo.y, true)
 	await cuadros(60)
 	var vecino = a_la_vista("ally")
 	await clic(en_pantalla(vecino.x, vecino.y))
-	ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, vecino) and hud._clase.text.ends_with("Vecino"), "un clic en un vecino abre su ficha")
+	await cuadros(60)
+	ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, vecino) and hud._nombre.text == vecino.name, "un clic en un vecino abre su ficha")
+	ok(hud._nombre.get_theme_color("font_color") == hud.TEAM_COLOR.ally and encima_de(vecino), "con su color, encima de él")
 	var propia = a_la_vista("player", false)
 	await clic(en_pantalla(propia.x, propia.y))
+	await cuadros(60)
 	ok(main.mode == "move" and is_same(main.sel, propia) and is_same(hud.shown, propia), "un clic en una pieza propia pasa a su ficha y la elige")
+	ok(is_equal_approx(tab.cam.zoom, zoom * 1.18), "de una ficha a otra la cámara sigue igual de cerca")
 	await clic(lienzo() / 2, MOUSE_BUTTON_RIGHT)
-	await cuadros(20)
+	await cuadros(60)
 	ok(main.mode == "idle" and not hud.unit_open(), "el botón derecho la suelta y cierra la ficha")
+	ok(is_equal_approx(tab.cam.zoom, zoom), "y la cámara vuelve")
 
 	# fin del turno desde el menú: corren los vecinos, la Guardia y el derrumbe
 	await abrir_menu_del_mapa()

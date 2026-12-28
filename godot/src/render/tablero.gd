@@ -520,11 +520,71 @@ func resize() -> void:
 func set_zoom(z: float) -> void:
 	cam.zoom = clampf(z, _min_zoom, _max_zoom)
 	_zoom_set = true
+	_zoom_meta = null                                   # el zoom del jugador le gana a un deslizamiento en curso
 	clamp_cam()
 
 
 func zoom_step(dir: int) -> void:
 	set_zoom(cam.zoom * (1.15 if dir > 0 else 1 / 1.15))
+
+
+# ---------- acercarse a una unidad (lo usa la mini ficha) ----------
+
+var _zoom_meta = null                       # el zoom hacia el que se desliza la cámara; null si está quieta
+
+
+# El zoom en el que la cámara va a quedar cuando termine de deslizarse.
+func zoom_goal() -> float:
+	return _zoom_meta if _zoom_meta != null else cam.zoom
+
+
+# Lleva el zoom a z con un deslizamiento corto. No cuenta como zoom elegido por el
+# jugador: eso es set_zoom, que además corta el deslizamiento.
+func zoom_to(z: float) -> void:
+	_zoom_meta = clampf(z, _min_zoom, _max_zoom)
+	if reduced:
+		_step_zoom(1.0)
+
+
+# Se acerca a una casilla: desliza la cámara hasta dejarla `bajo` unidades de pantalla por
+# debajo del centro (lugar para un cartel encima) y, a la vez, lleva el zoom a z.
+func lean_to(x: int, y: int, z: float, bajo: float = 0.0) -> void:
+	z = clampf(z, _min_zoom, _max_zoom)
+	var b := _bounds_at(z)
+	var f: float = bajo / (z * SIN_P)
+	stop_glide()
+	cam.tx = clampf(x + 0.5 + sin(cam.yaw_to) * f, b.min_x, b.max_x)
+	cam.tz = clampf(y + 0.5 - cos(cam.yaw_to) * f, b.min_z, b.max_z)
+	zoom_to(z)
+
+
+# Los límites de la cámara con otro zoom.
+func _bounds_at(z: float) -> Dictionary:
+	var antes: float = cam.zoom
+	cam.zoom = z
+	var b := bounds()
+	cam.zoom = antes
+	return b
+
+
+# Un paso del deslizamiento del zoom. Mientras dura cuida que la cámara termine dentro de
+# los límites que va a tener al llegar: al alejarse entra más mapa en la pantalla.
+func _step_zoom(f: float) -> void:
+	if _zoom_meta == null:
+		return
+	var z: float = _zoom_meta
+	cam.zoom += (z - cam.zoom) * (1.0 if reduced else 1 - pow(0.8, f))
+	if absf(z - cam.zoom) < 0.05:
+		cam.zoom = z
+		_zoom_meta = null
+	var b := _bounds_at(z)
+	var x: float = cam.tx if cam.tx != null else cam.x
+	var y: float = cam.tz if cam.tx != null else cam.z
+	var tx := clampf(x, b.min_x, b.max_x)
+	var tz := clampf(y, b.min_z, b.max_z)
+	if absf(tx - x) + absf(tz - y) > 0.02:
+		cam.tx = tx
+		cam.tz = tz
 
 
 # gira la cámara un cuarto de vuelta
@@ -705,6 +765,29 @@ func css_of_tile(x: int, y: int) -> Array:
 	var q := project(x + 0.5, stand(x, y), y + 0.5)
 	var ppu := _focal / q.z
 	return [q.x, q.y - 1.35 * ppu, ppu]
+
+
+# Dónde se ve una unidad, para colgarle un cartel: [x del centro, y de arriba de su barra
+# de vida, y del pie de su casilla, tamaño de la casilla]. Sigue a la pieza donde esté
+# (caminando o en la mano). Vacío si no está a la vista.
+func css_of_unit(id: String) -> Array:
+	var v = views.get(id)
+	var u = Game.unit_by_id(s, id)
+	if v == null or u == null or v.alpha <= 0 or v.fall != null:
+		return []
+	var px: float = v.x + 0.5 + v.ox
+	var pz: float = v.y + 0.5 + v.oz
+	var alto: float = v.hy + v.lift
+	var q := project(px, alto, pz)
+	if q.z <= 0:
+		return []
+	var ppu := _focal / q.z
+	var top: float
+	if v.pieza != null:
+		top = project(px, alto + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), pz).y - 0.2 * ppu
+	else:
+		top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
+	return [q.x, top - maxf(4, roundf(0.085 * ppu)) - 4.5, q.y + 0.42 * ppu, ppu]
 
 
 # ---------- animaciones ----------
@@ -1097,6 +1180,7 @@ func _process(delta: float) -> void:
 			cam.x = cam.tx
 			cam.z = cam.tz
 			stop_glide()
+	_step_zoom(f)
 	if cam.yaw != cam.yaw_to:
 		cam.yaw += (cam.yaw_to - cam.yaw) * (1.0 if reduced else 1 - pow(0.84, f))
 		if absf(cam.yaw_to - cam.yaw) < 0.002:

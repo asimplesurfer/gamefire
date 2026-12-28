@@ -47,6 +47,8 @@ var targets: Array = []
 var target = null
 var danger := false
 var speed := 1.0
+
+const ACERCA := 1.18                    # cuánto se acerca la cámara a la unidad que se toca
 var dpr_forzado := 0.0                  # para las pruebas: densidad de pantalla que se simula
 
 var _apretado := false                  # el botón del ratón, bajado sobre el mapa
@@ -56,6 +58,9 @@ var _toques := {}
 var _pinza := 0.0
 var _puntero := Vector2.ZERO            # dónde fue el último toque, en la pantalla
 var _zoom_elegido := false              # el jugador ya acercó o alejó la cámara por su cuenta
+var _zoom_antes = null                  # el zoom del jugador mientras la cámara está acercada a una unidad
+var _zoom_cerca := 0.0                  # y el zoom con que quedó acercada
+var _llevada := false                   # la pieza elegida va en la mano hacia otra casilla
 var _ancla_mapa: Array = [0.0, 0.0, 0.0]    # dónde se abrió el menú del mapa
 
 
@@ -70,6 +75,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.pedido.connect(_pedido)
+	hud.cede = _toque_para_el_mapa
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
 	show_title()
 
@@ -97,6 +103,8 @@ func _ajustar_escala() -> void:
 # En una pantalla chica el zoom de entrada del tablero deja casillas de unos 35 píxeles,
 # difíciles de acertar con el dedo: mientras el jugador no elija otro, no baja de 46.
 func _zoom_de_dedo() -> void:
+	if _zoom_antes != null and not is_equal_approx(tablero.zoom_goal(), _zoom_cerca):
+		_zoom_antes = null                              # el tablero recalculó su zoom: no hay nada que restaurar
 	if _zoom_elegido or s.is_empty():
 		return
 	var lienzo: Vector2 = get_viewport().get_visible_rect().size
@@ -105,9 +113,30 @@ func _zoom_de_dedo() -> void:
 		tablero.clamp_cam()
 
 
+# El zoom que pide el jugador (rueda, pellizco, teclas). Si la cámara estaba acercada a
+# una unidad, vale el suyo: al cerrar la ficha no se restaura el de antes.
 func zoom(dir: int) -> void:
 	_zoom_elegido = true
+	_zoom_antes = null
 	tablero.zoom_step(dir)
+
+
+# Al tocar una unidad la cámara se le acerca un poco y la deja algo por debajo del centro,
+# con lugar encima para su mini ficha.
+func _acercar(u: Dictionary) -> void:
+	if not Game.on_map(u):
+		return
+	if _zoom_antes == null:
+		_zoom_antes = tablero.zoom_goal()
+	tablero.lean_to(u.x, u.y, _zoom_antes * ACERCA, get_viewport().get_visible_rect().size.y * 0.1)
+	_zoom_cerca = tablero.zoom_goal()
+
+
+# Al soltarla, la cámara vuelve al zoom que tenía el jugador.
+func _alejar() -> void:
+	if _zoom_antes != null:
+		tablero.zoom_to(_zoom_antes)
+		_zoom_antes = null
 
 
 # La pantalla de título, con el mapa de fondo.
@@ -137,13 +166,47 @@ func set_mode(m: String) -> void:
 	mode = m
 
 
-# La ficha no tiene que tapar a la unidad que muestra.
+# La mini ficha va sobre su unidad y la sigue. Se esconde mientras estorba: con la pieza
+# en el aire camino a otra casilla, al elegir a quién atacar, en el pronóstico y durante
+# las animaciones. Con la pieza elegida y todavía sin mover, deja ver el tablero de atrás.
 func _ubicar_ficha() -> void:
 	var u = hud.shown
-	if u == null or not Game.on_map(u):
+	if u == null:
 		return
-	var p: Array = tablero.css_of_tile(u.x, u.y)
-	hud.place_unit(Rect2(p[0] - p[2] * 0.6, p[1] - p[2] * 0.15, p[2] * 1.2, p[2] * 1.9))
+	var ancla: Array = tablero.css_of_unit(u.id) if Game.on_map(u) else []
+	var tapada: bool = (mode != "idle" and mode != "move" and mode != "menu") or (mode == "move" and _llevada)
+	hud.place_unit(ancla, tapada, mode == "move")
+
+
+# Un toque sobre la mini ficha es para el mapa cuando la pieza elegida puede ir, o hacer
+# algo, en la casilla que quedó debajo.
+func _toque_para_el_mapa(p: Vector2) -> bool:
+	if mode != "move" or sel == null:
+		return false
+	var t: Array = tablero.tile_at_css(p.x, p.y)
+	if not Game.in_map(s, t[0], t[1]) or (t[0] == sel.x and t[1] == sel.y):
+		return false
+	var k: int = Game.key(t[0], t[1])
+	if stops.has(k):
+		return true
+	var hl: Dictionary = tablero.hl
+	if (hl.attack != null and hl.attack.has(k) and Game.unit_at(s, t[0], t[1]) != null) or (hl.heal != null and hl.heal.has(k)):
+		return true
+	if hl.targets != null:
+		for m in hl.targets:
+			if m[0] == t[0] and m[1] == t[1]:
+				return true
+	return false
+
+
+# Después de mover, la pieza puede haber quedado contra un borde: si su mini ficha no
+# entraría encima, la cámara se le vuelve a acercar.
+func _entra_la_ficha(u: Dictionary) -> bool:
+	var a: Array = tablero.css_of_unit(u.id)
+	if a.is_empty():
+		return false
+	var lienzo: Vector2 = get_viewport().get_visible_rect().size
+	return a[1] > hud.unit_size().y + 12 and a[2] < lienzo.y - 16 and a[0] > lienzo.x * 0.14 and a[0] < lienzo.x * 0.86
 
 
 # El menú de acciones sigue a la pieza; el del mapa se queda donde se abrió.
@@ -483,6 +546,7 @@ func clear_selection() -> void:
 	hud.hide_menu()
 	hud.hide_forecast()
 	hud.show_unit(s, null)
+	_alejar()
 
 
 func _cerca(x: int, y: int) -> bool:
@@ -548,6 +612,8 @@ func select(u: Dictionary) -> void:
 					marcas.append([x, y])
 		tablero.hl.targets = marcas if not marcas.is_empty() else null
 	set_mode("move")
+	_llevada = false
+	_acercar(u)
 	_mostrar_ficha(u)
 	hud.toast("")
 
@@ -557,9 +623,12 @@ func select(u: Dictionary) -> void:
 func inspect(u) -> void:
 	visto = u
 	tablero.hl.attack = null
-	_mostrar_ficha(u)
 	if u != null:
+		_acercar(u)
 		hud.toast("")
+	else:
+		_alejar()
+	_mostrar_ficha(u)
 	if u != null and u.team == "enemy" and Game.on_map(u):
 		for th in AI.build_threat(s):
 			if is_same(th.e, u):
@@ -630,6 +699,8 @@ func open_menu() -> void:
 	hud.hide_forecast()
 	hud.toast("")
 	set_mode("menu")
+	if not _entra_la_ficha(sel):
+		_acercar(sel)
 	_mostrar_ficha(sel)
 	hud.show_menu(items, pick_menu)
 	_ubicar_menu()
@@ -686,7 +757,6 @@ func show_forecast(t: Dictionary) -> void:
 	target = t
 	hud.hide_menu()
 	hud.toast("")
-	hud.show_unit(s, null)                              # el pronóstico ya trae los números de los dos
 	tablero.hl.targets = [[t.x, t.y]]
 	var f: Dictionary = Game.forecast(s, u, t)
 	var notas := []
@@ -722,6 +792,7 @@ func act(fn: Callable) -> void:
 	hud.hide_menu()
 	hud.hide_forecast()
 	hud.show_unit(s, null)
+	_alejar()
 	hud.toast("")
 	tablero.hl.targets = null
 	tablero.hl.path = null
@@ -754,6 +825,7 @@ func do_lever() -> void:
 	set_mode("busy")
 	hud.hide_menu()
 	hud.show_unit(s, null)
+	_alejar()
 	await scene("lever")
 	tablero.hold_flood()
 	var ev: Array = Game.act_lever(s, u)
@@ -767,12 +839,13 @@ func do_escape() -> void:
 	var lena: bool = u.id == "lena"
 	set_mode("busy")
 	hud.hide_menu()
-	hud.show_unit(s, null)
 	if lena and not s.leverPulled:
 		var ok: bool = await hud.ask("Si Lena cruza ahora, el acueducto queda cerrado y los de abajo se arreglan solos. ¿Cruzar?", "Cruzar", "Todavía no")
 		if not ok:
 			open_menu()
 			return
+	hud.show_unit(s, null)
+	_alejar()
 	if lena and s.leverPulled:
 		await scene("lenaLeaves")
 	var ev: Array = Game.act_escape(s, u)
@@ -794,7 +867,7 @@ func click_tile(x: int, y: int) -> void:
 				select(u)
 			elif u != null:
 				inspect(u)
-			elif hud.unit_open():
+			elif hud.shown != null:
 				inspect(null)                               # este toque solo cierra la ficha
 			else:
 				open_map_menu(x, y)
@@ -953,6 +1026,8 @@ func point_at(x: int, y: int) -> void:
 	tablero.hl.cursor = [x, y] if inside else null
 	if mode == "move":
 		var path = Game.path_to(reach, x, y) if inside and stops.has(Game.key(x, y)) else null
+		if path != null:
+			_llevada = x != sel.x or y != sel.y             # mientras va a otra casilla, su mini ficha se esconde
 		if not tablero.is_held(sel.id):
 			tablero.hl.path = path
 		elif path != null:
@@ -1015,9 +1090,8 @@ func next_unit() -> void:
 		if sel != null and is_same(lista[j], sel):
 			i = j
 	var u: Dictionary = lista[(i + 1) % lista.size()]
-	select(u)
+	select(u)                                       # la cámara se le acerca
 	point_at(u.x, u.y)                              # el cursor de teclado sale desde la figura elegida
-	tablero.focus(u.x, u.y, true)
 
 
 # Termina el turno del jugador aunque queden piezas sin mover. Se pide desde el menú del
@@ -1201,6 +1275,8 @@ func _tecla(e: InputEventKey) -> void:
 		tablero.rotate_step(-1)
 	elif k == KEY_E:
 		tablero.rotate_step(1)
+	elif k == KEY_I:
+		hud.toggle_stats()                              # los números de la mini ficha
 	elif hud.menu_open():
 		# con el menú abierto, las flechas eligen la opción
 		if flecha != null:

@@ -105,6 +105,7 @@ def antiparras(t, cab):
 
 
 # ---------- lo que llevan ----------
+# Las armas (lanza, arco, herramienta) solo se tallan con --armas: ver F.ARMAS.
 
 PIE = (2.82, 1.5, -0.25)        # donde se apoya en la peana lo que va parado al costado
 
@@ -235,7 +236,8 @@ def miliciano(t, que):
     pechera(t, 'sobre', x=1.25, y1=5.7)          # el delantal de cuero
     cuellito(t, 'cuello')
     F.cuello(t)
-    herramienta(t, 'llave' if que == 'A' else 'martillo')
+    if F.ARMAS:
+        herramienta(t, 'llave' if que == 'A' else 'martillo')
     with F.con_cabeza(t):
         cab = cara(t)
         if que == 'A':
@@ -255,10 +257,12 @@ def guardia(t, que):
     cuellito(t, 'sobre')
     F.cuello(t)
     if que == 'lancero':
-        lanza(t)
+        if F.ARMAS:
+            lanza(t)
         escudo(t)
     else:
-        arco(t, y1=12.6 if que == 'arqueroGaleria' else 10.4, comba=1.25 if que == 'arqueroGaleria' else 0.95)
+        if F.ARMAS:
+            arco(t, y1=12.6 if que == 'arqueroGaleria' else 10.4, comba=1.25 if que == 'arqueroGaleria' else 0.95)
         carcaj(t)
     with F.con_cabeza(t):
         cara(t, ceja='firme')

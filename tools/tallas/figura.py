@@ -17,6 +17,11 @@ from mathutils import Vector  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Regla del juego: las piezas no llevan el arma tallada; el arma se muestra como un icono
+# en la interfaz, al lado de la vida. Con --armas se tallan igual (lanzas, arcos,
+# herramientas…), para sacar fotos de referencia. Los escudos y lo demás que cargan quedan.
+ARMAS = '--armas' in sys.argv
+
 # Pinturas que usa cualquier pieza. Todo sale del mismo taco: cada color es una pintura
 # más o menos cubritiva sobre la misma madera.
 COMUNES = {

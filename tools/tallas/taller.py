@@ -159,7 +159,7 @@ class Taller:
         L(final, bsdf.inputs['Base Color'])
         bsdf.inputs['Roughness'].default_value = d.get('rugoso', 0.55)
         bp = N('ShaderNodeBump')
-        bp.inputs['Strength'].default_value = 0.1
+        bp.inputs['Strength'].default_value = d.get('relieve', 0.1)     # 0: pintura lisa, sin el relieve de la veta
         bp.inputs['Distance'].default_value = 0.03
         L(veta, bp.inputs['Height'])
         L(bp.outputs[0], bsdf.inputs['Normal'])
@@ -424,6 +424,11 @@ class Taller:
         self.objs = [self.pieza]
         return self.pieza
 
+    # Con True, podar saca solo las caras tapadas. Sin eso se lleva también las que tienen
+    # todos los vértices en caras tapadas: un asta fina con las dos puntas metidas en otra
+    # cosa desaparece entera. Las piezas de antes se hornearon sin esto y quedan como están.
+    poda_exacta = False
+
     def podar(self, rayos=40):
         """Saca las caras que no se ven desde ningún lado (las que quedaron adentro de otro
         taco o contra el piso): no gastan textura ni triángulos."""
@@ -456,6 +461,14 @@ class Taller:
                     break
             if not visto:
                 fuera.append(p.index)
+        if self.poda_exacta:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in fuera], context='FACES')
+            bm.to_mesh(me)
+            bm.free()
+            return len(fuera)
         for p in me.polygons:
             p.select = False
         for e in me.edges:

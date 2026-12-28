@@ -1,0 +1,523 @@
+"""Las piezas de la campaña de la nave: la tripulación de la Buena Fe, en traje de
+astronauta, y el enjambre que la aborda.
+
+Son de la misma familia que el resto del elenco (busto sobre peana torneada, mismas
+medidas), pero con otra terminación: pintura lisa que cubre del todo, sin veta ni cantos
+gastados. Traje blanco y gris claro, y un solo color de acento por tripulante, que se
+repite en el aro de la peana, en el marco del visor y en una marca sobre el casco para
+reconocerlo desde arriba. El enjambre va en quitina oscura sobre peana de grafito.
+
+    python3 tools/tallas/nave.py <look> --fotos <carpeta> [--borrador]   # vistas de prueba
+    python3 tools/tallas/nave.py <look>                                  # hornea y escribe src/art/tallas/<look>.js
+    python3 tools/tallas/nave.py --lista                                 # los looks que hay
+
+Las armas no van talladas en la pieza (el juego las muestra como icono); con --armas se
+tallan igual, para fotos de referencia.
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import figura as F  # noqa: E402  (carga Blender)
+from figura import Cabeza, Taller, rrect, suave  # noqa: E402
+import bmesh  # noqa: E402
+from mathutils import Vector  # noqa: E402
+
+TAU = math.tau
+
+
+def L(c, **o):
+    """Pintura limpia: cubre del todo, sin veta, sin desgaste y sin relieve."""
+    return dict(dict(color=c, cubre=1.0, veta=0.0, gasto=0.0, relieve=0.0, rugoso=0.42), **o)
+
+
+# Lo que comparten todas las piezas de la nave.
+LIMPIAS = {
+    'perla': L('#cdd4dd', rugoso=0.38),            # la peana de la tripulación
+    'traje': L('#f2f4f6', rugoso=0.4),
+    'gris': L('#c3cad3'),
+    'grafito': L('#59626e', rugoso=0.45),
+    'cofia': L('#39414d', rugoso=0.6),             # el gorro de tela bajo el casco
+    'acero': L('#b9c1cb', rugoso=0.3),
+    'luz': L('#6fe2ff', rugoso=0.25),              # lo que brilla: la punta de las lanzas, las lucecitas
+    'ceja': L('#3b2f36'),
+    'brillo': L('#fbf7ee', rugoso=0.3),
+    'vidrio': L('#2f4f5c', rugoso=0.2),
+    # el enjambre
+    'pizarra': L('#3a3f49', rugoso=0.5),           # su peana
+    'brasa': L('#a23a5a'),                         # el aro de su peana
+    'quitina': L('#2c2542', rugoso=0.34),
+    'placa': L('#43396a', rugoso=0.3),
+    'filo': L('#d8479a', rugoso=0.3),
+    'ambar': L('#ffb648', rugoso=0.25),
+}
+CARA = F.CARA
+
+
+# ---------- formas que siguen un huevo ----------
+
+class Forma(Cabeza):
+    """Un huevo liso (sin el relieve de la cara): el casco."""
+
+    def relieve(self, x, y):
+        return 0.0
+
+
+CASCO = Forma(c=(0, 9.14, 0.14), rx=2.7, ry=2.56, rz=2.42, n=2.3, mandibula=0.05)
+
+
+def punto(forma, x, ang, k=1.0):
+    """El punto de la superficie que queda a x del medio, en la dirección ang del plano
+    de perfil (0 = frente, 90 = arriba, 180 = atrás), con la forma agrandada k veces."""
+    ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+
+    def dentro(r):
+        y, z = r * sa, r * ca
+        s = y / (forma.ry * k)
+        if abs(s) >= 1:
+            return False
+        ancho = forma.rx * (1 - forma.mandibula * suave(-0.15, -0.95, s)) * k
+        return (abs(x) / ancho) ** forma.n + (abs(z) / (forma.rz * k)) ** forma.n <= forma.perfil(s) ** forma.n
+
+    lo, hi = 0.0, 8.0
+    for _ in range(40):
+        m = (lo + hi) / 2
+        if dentro(m):
+            lo = m
+        else:
+            hi = m
+    return (forma.c[0] + x, forma.c[1] + lo * sa, forma.c[2] + lo * ca)
+
+
+def franja(t, forma, x0, x1, a0, a1, mat, k=1.02, grosor=0.14, paso=7.0, nx=2, bisel=0.03):
+    """Una tira sobre el casco, de adelante hacia atrás, entre x0 y x1."""
+    n = max(2, round(abs(a1 - a0) / paso))
+    filas = [[punto(forma, x0 + (x1 - x0) * i / nx, a0 + (a1 - a0) * j / n, k) for i in range(nx + 1)] for j in range(n + 1)]
+    return t.malla(filas, mat, cerrada=False, grosor=grosor, ref=forma.c, bisel=bisel)
+
+
+def cascara(t, forma, mat, ventana=None, marco=False, nu=48, nv=34, k=1.0, grosor=0.24, bisel=0.05):
+    """Una cáscara que sigue la forma entera. Con ventana=(media apertura en grados, y0,
+    y1) queda abierta adelante, con las esquinas en chaflán; con marco=True se talla solo
+    el aro que rodea esa ventana."""
+    c = Vector(forma.c)
+    G = [[c + (forma.huevo(i / nu, j / nv) - c) * k for i in range(nu)] for j in range(nv + 1)]
+    bm = bmesh.new()
+    V = [[bm.verts.new(t.P(tuple(p))) for p in fila] for fila in G]
+
+    def region(m, j0, j1):
+        def dentro(i, j):
+            return j0 <= j < j1 and (i < m or i >= nu - m)
+
+        def esquina(i, j):
+            """De una casilla de esquina: (fila de afuera, fila de adentro, columna de afuera, columna de adentro)."""
+            if not dentro(i, j) or j not in (j0, j1 - 1) or i not in (m - 1, nu - m):
+                return None
+            jo, ji = (j, j + 1) if j == j0 else (j + 1, j)
+            io, ii = ((i + 1) % nu, i) if i == m - 1 else (i, (i + 1) % nu)
+            return jo, ji, io, ii
+        return dentro, esquina
+
+    def cara(*idx):
+        try:
+            bm.faces.new([V[j][i] for j, i in idx])
+        except ValueError:
+            pass
+
+    if ventana:
+        ys = [forma.c[1] - forma.ry * math.cos(math.pi * j / nv) for j in range(nv + 1)]
+        m = max(1, round(ventana[0] / (360 / nu)))
+        j0 = min(range(nv + 1), key=lambda j: abs(ys[j] - ventana[1]))
+        j1 = min(range(nv + 1), key=lambda j: abs(ys[j] - ventana[2]))
+        hueco, esq_hueco = region(m, j0, j1)
+        aro, esq_aro = region(m + 1, j0 - 1, j1 + 1)
+    for j in range(nv):
+        for i in range(nu):
+            i1 = (i + 1) % nu
+            cuad = ((j, i), (j, i1), (j + 1, i1), (j + 1, i))
+            if not ventana:
+                cara(*cuad)
+                continue
+            e = esq_hueco(i, j)
+            if marco:
+                if not aro(i, j):
+                    continue
+                ea = esq_aro(i, j)
+                if ea:
+                    jo, ji, io, ii = ea
+                    cara((ji, ii), (jo, ii), (ji, io))
+                elif not hueco(i, j):
+                    cara(*cuad)
+                elif e:
+                    jo, ji, io, ii = e
+                    cara((jo, io), (jo, ii), (ji, io))
+            elif e:
+                jo, ji, io, ii = e
+                cara((jo, io), (jo, ii), (ji, io))
+            elif not hueco(i, j):
+                cara(*cuad)
+    sueltos = [v for v in bm.verts if not v.link_faces]
+    if sueltos:
+        bmesh.ops.delete(bm, geom=sueltos, context='VERTS')
+    return t.obj(bm, mat, grosor=grosor, ref=forma.c, bisel=bisel)
+
+
+# ---------- el traje ----------
+
+VENTANA = (54, 7.42, 10.28)          # media apertura del visor y de qué altura a qué altura
+TUN_ANCHO = [(3.8, 2.6, 2.1), (4.25, 2.92, 2.3), (5.1, 2.5, 1.95), (6, 1.2, 1.05)]
+
+
+def casco(t, marco='acento'):
+    cascara(t, CASCO, 'traje', ventana=VENTANA)
+    cascara(t, CASCO, marco, ventana=VENTANA, marco=True, k=1.035, grosor=0.2, bisel=0.04)
+    # el borde de abajo, donde encaja en el aro del cuello
+    t.torno([(1.2, 6.5), (1.9, 6.54), (2.02, 6.82), (1.9, 7.1), (1.2, 7.16)], 16, 'traje', ez=0.96, bisel=0.05)
+
+
+def cofia(t, cab):
+    """El gorro de tela que rodea la cara por dentro del casco."""
+    F.casquete(t, cab, [(7.15, 1.07, 0), (8.2, 1.08, 0), (9.3, 1.08, 0), (10.35, 1.08, 0)], 'cofia', n=20, a0=52, a1=308, grosor=0.2, bisel=0.05)
+    F.banda(t, cab, 9.78, 10.75, 'cofia', k=1.075, grosor=0.2, pasos=3)
+
+
+def aro_cuello(t):
+    t.torno([(1.3, 5.72), (2.08, 5.76), (2.3, 5.98), (2.3, 6.22), (2.08, 6.44), (1.3, 6.48), (0, 6.48)], 16, 'grafito', ez=0.95, bisel=0.06)
+
+
+def panel(t, luces=('acento', 'luz', 'brillo'), x=0.92, y0=4.3, y1=5.28, tun=F.TUN):
+    """La pechera: una placa gris con sus lucecitas."""
+    z = F.sobre_torso(tun)
+    t.calco(z, rrect(-x, y0, x, y1, 0.16), 'gris', alto=0.08, bisel=0.03)
+    for i, mat in enumerate(luces):
+        cx = -0.52 + 0.52 * i
+        t.calco(z, rrect(cx - 0.15, y1 - 0.4, cx + 0.15, y1 - 0.14, 0.05, 2), mat, alto=0.15, anillos=2, bisel=0.02)
+
+
+def hombreras(t, mat='traje', vivo='acento', r=1.0, x=2.25, y=5.0):
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            with t.con(mover=(x, y, 0.05), girar=(0, 0, -24)):
+                t.torno([(r, 0), (r * 1.04, 0.18), (r * 0.9, 0.52), (r * 0.55, 0.78), (0, 0.86)], 12, mat, ez=1.12, bisel=0.06)
+                if vivo:
+                    t.torno([(r * 1.02, -0.02), (r * 1.1, 0.02), (r * 1.1, 0.2), (r * 1.02, 0.24)], 12, vivo, ez=1.12, bisel=0.03)
+
+
+def mochila(t, vivo='acento'):
+    """El soporte vital, a la espalda."""
+    caja = lambda x, y0, y1, z0, z1: [(sx * x, y, z) for sx in (-1, 1) for y in (y0, y1) for z in (z0, z1)]
+    t.bloque(caja(1.5, 3.95, 6.75, -1.5, -2.95), 'traje', bisel=0.16)
+    t.bloque(caja(1.52, 4.75, 5.05, -2.2, -3.0), vivo, bisel=0.05)
+    for sx in (-0.72, 0.72):
+        t.bloque([(sx + dx, y, z) for dx in (-0.36, 0.36) for y in (5.45, 6.4) for z in (-2.6, -3.02)], 'gris', bisel=0.05)
+
+
+def cara(t, cab, ceja='calma', ojo=((0.6, 1.44), (7.84, 8.66)), nu=48, nv=30):
+    """La cara de siempre (ojos grandes, una ceja, sin nariz ni boca), sin orejas: quedan
+    dentro del casco."""
+    from elenco import CEJAS
+    cab.tallar(t, nu=nu, nv=nv)
+    F.ojos(t, cab, x=ojo[0], y=ojo[1], ceja=CEJAS[ceja], radio=0.15, parpado=0.36)
+
+
+def mechon(t, cab, puntos):
+    """El pelo que asoma bajo la cofia, calcado sobre la frente."""
+    t.calco(cab.z, puntos, 'pelo', alto=0.1, bisel=0.03)
+
+
+def antiparras_soldar(t):
+    """Antiparras de soldar, levantadas sobre el casco."""
+    F.banda(t, CASCO, 10.42, 10.84, 'acento', k=1.03, grosor=0.14, pasos=2, bisel=0.03)
+    z = lambda x, y: CASCO.z(x, y)
+    ocho = lambda cx, cy, r: [(cx + r * math.sin((i + 0.5) / 8 * TAU), cy + r * math.cos((i + 0.5) / 8 * TAU)) for i in range(8)]
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(z, ocho(0.84, 10.66, 0.6), 'acento', alto=0.3, bisel=0.04)
+            t.calco(z, ocho(0.84, 10.66, 0.4), 'vidrio', alto=0.38, bisel=0.03)
+
+
+# ---------- las armas ----------
+# Solo se tallan con --armas (ver F.ARMAS): en el juego van como icono en la interfaz.
+
+PIE = (2.82, 1.5, -0.25)        # donde se apoya en la peana lo que va parado al costado
+
+
+def lanza_laser(t, alto=14.4):
+    """Asta blanca fina, emisor gris y punta de luz."""
+    x, y, z = PIE
+    F.vara(t, (x, y, z), (x, alto, z), 0.14, 'traje', n=8)
+    F.vara(t, (x, 5.6, z), (x, 7.3, z), 0.2, 'grafito', n=8)
+    F.vara(t, (x, alto - 0.7, z), (x, alto, z), 0.25, 'grafito', n=8)
+    F.vara(t, (x, alto - 0.45, z), (x, alto - 0.25, z), 0.29, 'acento', n=8, bisel=0.02)
+    t.bloque([(x, alto - 0.05, z), (x + 0.3, alto + 0.6, z), (x - 0.3, alto + 0.6, z), (x, alto + 0.6, z + 0.3), (x, alto + 0.6, z - 0.3), (x, alto + 2.5, z)], 'luz', bisel=0.03)
+
+
+def lanza_abordaje(t, alto=14.4):
+    """Más larga y pesada: asta oscura, guarda roja y hoja ancha de acero con filo de luz."""
+    x, y, z = PIE
+    F.vara(t, (x, y, z), (x, alto, z), 0.2, 'grafito', n=8)
+    F.vara(t, (x, 5.2, z), (x, 7.6, z), 0.26, 'acento', n=8)
+    t.bloque([(x + sx * 0.72, alto + dy, z + sz * 0.2) for sx in (-1, 1) for dy in (-0.2, 0.2) for sz in (-1, 1)], 'acento', bisel=0.05)
+    hoja = [(x - 0.55, alto + 0.2, z), (x + 0.55, alto + 0.2, z), (x - 0.62, alto + 2.1, z), (x + 0.62, alto + 2.1, z), (x, alto + 3.5, z),
+            (x, alto + 0.2, z + 0.16), (x, alto + 0.2, z - 0.16), (x, alto + 2.1, z + 0.18), (x, alto + 2.1, z - 0.18)]
+    t.bloque(hoja, 'acero', bisel=0.03)
+    t.bloque([(x - 0.1, alto + 0.5, z + 0.19), (x + 0.1, alto + 0.5, z + 0.19), (x - 0.1, alto + 2.5, z + 0.2), (x + 0.1, alto + 2.5, z + 0.2),
+              (x - 0.1, alto + 0.5, z - 0.19), (x + 0.1, alto + 0.5, z - 0.19), (x - 0.1, alto + 2.5, z - 0.2), (x + 0.1, alto + 2.5, z - 0.2)], 'luz', bisel=0.02)
+
+
+def pistola(t):
+    """Chica, enfundada al costado."""
+    with t.con(mover=(2.42, 4.25, 0.75), girar=(0, 28, -8)):
+        caja = lambda x0, x1, y0, y1, z0, z1: [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        t.bloque(caja(-0.2, 0.2, 0.25, 0.7, -0.3, 1.0), 'grafito', bisel=0.06)      # el cañón
+        t.bloque(caja(-0.17, 0.17, -0.55, 0.3, -0.3, 0.12), 'grafito', bisel=0.06)  # la culata
+        t.bloque(caja(-0.22, 0.22, 0.36, 0.6, 0.84, 1.06), 'luz', bisel=0.03)       # la boca
+        t.bloque(caja(-0.23, 0.23, 0.38, 0.58, 0.1, 0.5), 'acento', bisel=0.02)
+
+
+def soplete(t):
+    """El soplete de plasma, cruzado a la espalda sobre la mochila: tanque, caño y boquilla."""
+    a, b = (-2.0, 4.15, -3.2), (1.75, 8.0, -3.2)
+    F.vara(t, a, b, 0.16, 'grafito', n=8)
+    F.gajo(t, (-1.75, 4.4, -3.22), (-0.55, 5.65, -3.22), 0.5, 0.5, 'acento', n=8, bisel=0.08)   # el tanque
+    with t.con(mover=b, girar=(0, 0, -44)):
+        t.torno([(0.2, -0.1), (0.36, 0.1), (0.4, 0.7), (0.24, 1.1), (0.16, 1.15)], 8, 'acero', bisel=0.04)
+        t.torno([(0.14, 1.1), (0.17, 1.3), (0.0, 1.75)], 6, 'luz', bisel=0.02)
+
+
+def espada_corta(t):
+    """A la espalda, cruzada: asoma la empuñadura sobre el hombro."""
+    a, b = Vector((1.55, 4.1, -3.1)), Vector((-2.05, 8.75, -3.3))
+    eje = (b - a).normalized()
+    lado = eje.cross(Vector((0, 0, 1))).normalized()
+    guarda = a + eje * (b - a).length * 0.68
+    hoja = [tuple(a), tuple(guarda + lado * 0.36), tuple(guarda - lado * 0.36), tuple(a + eje * 0.7 + lado * 0.3), tuple(a + eje * 0.7 - lado * 0.3),
+            tuple(guarda + Vector((0, 0, 0.1))), tuple(guarda - Vector((0, 0, 0.1)))]
+    t.bloque(hoja, 'acero', bisel=0.03)
+    t.bloque([tuple(guarda + lado * sx * 0.8 + eje * dy + Vector((0, 0, sz * 0.17))) for sx in (-1, 1) for dy in (-0.12, 0.16) for sz in (-1, 1)], 'acento', bisel=0.04)
+    F.vara(t, tuple(guarda), tuple(b), 0.17, 'grafito', n=8)
+    t.bloque([tuple(b + eje * dy + lado * sx * 0.28 + Vector((0, 0, sz * 0.24))) for sx in (-1, 1) for dy in (-0.2, 0.3) for sz in (-1, 1)], 'acento', bisel=0.07)
+
+
+# ---------- la tripulación ----------
+
+def astronauta(t, quien):
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    chico = quien == 'nico'
+    with t.con(mover=(0, 3.9 * 0.07, 0) if chico else (0, 0, 0), escala=0.93 if chico else 1.0):
+        macizo = quien == 'maidana'
+        F.torso(t, 'traje', TUN_ANCHO if macizo else F.TUN)
+        if quien == 'quiroga':
+            panel(t, luces=())
+            z = F.sobre_torso()
+            for y in (4.5, 4.86):          # los galones
+                t.calco(z, [(-0.62, y), (0, y - 0.16), (0.62, y), (0.62, y + 0.2), (0, y + 0.04), (-0.62, y + 0.2)], 'acento', alto=0.15, anillos=2, bisel=0.02)
+        elif quien == 'noemi':
+            panel(t, luces=())
+            z = F.sobre_torso()
+            t.calco(z, rrect(-0.15, 4.42, 0.15, 5.16, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
+            t.calco(z, rrect(-0.37, 4.64, 0.37, 4.94, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
+        else:
+            panel(t, tun=TUN_ANCHO if macizo else F.TUN)
+        if macizo:
+            hombreras(t, mat='acento', vivo='grafito', r=1.28, x=2.5, y=4.95)
+        else:
+            hombreras(t)
+        aro_cuello(t)
+        mochila(t)
+        if F.ARMAS:
+            if quien == 'noemi':
+                pistola(t)
+            elif quien == 'greta':
+                soplete(t)
+            elif quien == 'nico':
+                espada_corta(t)
+        with F.con_cabeza(t):
+            cab = Cabeza()
+            if quien == 'nico':
+                cara(t, cab, ojo=((0.54, 1.52), (7.7, 8.7)))
+                mechon(t, cab, [(-1.3, 9.9), (-1.2, 9.42), (-0.7, 9.7), (-0.3, 9.3), (0.2, 9.68), (0.7, 9.4), (1.1, 9.72), (1.35, 9.5), (1.4, 9.9)])
+            elif quien in ('quiroga', 'ibarra', 'maidana'):
+                cara(t, cab, ceja='firme')
+            else:
+                cara(t, cab)
+                if quien == 'noemi':
+                    mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
+                else:
+                    mechon(t, cab, [(-1.5, 9.9), (-0.6, 9.8), (0.3, 9.7), (1.1, 9.5), (1.6, 9.15), (1.5, 9.9)])
+            cofia(t, cab)
+            with t.con(mover=(0, 9.14 * -0.05, 0) if chico else (0, 0, 0), escala=1.05 if chico else 1.0):
+                casco(t)
+                if quien == 'quiroga':          # la franja de mando: una ancha y dos finas
+                    franja(t, CASCO, -0.5, 0.5, 47, 152, 'acento')
+                    for s in (-1, 1):
+                        franja(t, CASCO, s * 1.0, s * 1.24, 52, 146, 'acento', nx=1)
+                elif quien == 'ibarra':
+                    franja(t, CASCO, -0.3, 0.3, 47, 152, 'acento')
+                elif quien == 'noemi':          # la cruz, arriba
+                    franja(t, CASCO, -0.3, 0.3, 62, 122, 'acento')
+                    franja(t, CASCO, -1.3, 1.3, 84, 100, 'acento', nx=6)
+                elif quien == 'greta':
+                    antiparras_soldar(t)
+                elif quien == 'maidana':
+                    F.banda(t, CASCO, 10.3, 10.95, 'acento', k=1.03, grosor=0.14, pasos=3, bisel=0.03)
+                elif quien == 'nico':           # una franja corrida a un lado y la antena
+                    franja(t, CASCO, 0.7, 1.2, 50, 150, 'acento')
+                    F.vara(t, (-2.3, 10.2, -0.6), (-2.75, 12.2, -0.9), 0.07, 'grafito', n=6, bisel=0.01)
+                    with t.con(mover=(-2.75, 12.1, -0.9)):
+                        t.torno([(0.0, 0), (0.2, 0.1), (0.2, 0.3), (0.0, 0.4)], 8, 'acento', bisel=0.03)
+    if F.ARMAS:
+        if quien in ('quiroga', 'ibarra'):
+            lanza_laser(t)
+        elif quien == 'maidana':
+            lanza_abordaje(t)
+
+
+def tripulante(piel, acento, iris, ceja='#3b2f36', pelo='#3a2c26'):
+    return dict(piel=L(piel, rugoso=0.55), acento=L(acento, rugoso=0.36), ceja=L(ceja), pelo=L(pelo, rugoso=0.5),
+                iris=L(iris[0], rugoso=0.35), irisOsc=L(iris[1], rugoso=0.35), irisClaro=L(iris[2], rugoso=0.35))
+
+
+# ---------- el enjambre ----------
+
+def punto_de_luz(t, donde, r):
+    """Un botón que mira hacia adelante (+z) en el sistema en que se lo talla."""
+    with t.con(mover=donde, girar=(90, 0, 0)):
+        t.torno([(0, -0.06), (r, -0.03), (r, 0.1), (r * 0.6, 0.16), (0, 0.18)], 6, 'ambar', bisel=0.02)
+
+
+def peana_enjambre(t):
+    F.peana(t, 'pizarra', aro='brasa', gema=None)
+
+
+def cuchilla(t, codo, punta, cara_, ancho=0.95, grosor=0.14):
+    """Una hoja plana y curva, de un codo a su punta, con el filo de luz del lado de abajo.
+    cara_: hacia dónde mira el plano de la hoja."""
+    codo, punta = Vector(codo), Vector(punta)
+    eje = (punta - codo).normalized()
+    w = eje.cross(Vector(cara_)).normalized()
+    if w.y > 0:
+        w = -w
+    n = w.cross(eje).normalized()
+    medio = codo.lerp(punta, 0.42) + w * ancho * 0.1
+    lomo = lambda c, k: c - w * ancho * 0.42 * k
+    corte = lambda c, k: c + w * ancho * 0.58 * k
+    hoja = []
+    for c, k in ((codo - eje * 0.25, 0.62), (medio, 1.0)):
+        for d in (n * grosor, -n * grosor):
+            hoja += [tuple(lomo(c, k) + d * 0.7), tuple(c + d), tuple(corte(c, k) + d * 0.35)]
+    hoja.append(tuple(punta))
+    t.bloque(hoja, 'placa', bisel=0.04)
+    filo = []
+    for c, k in ((codo - eje * 0.2, 0.62), (medio, 1.0)):
+        for d in (n * grosor * 0.4, -n * grosor * 0.4):
+            filo += [tuple(corte(c, k) - w * 0.1 + d), tuple(corte(c, k) + w * 0.16 + d * 0.3)]
+    filo.append(tuple(punta + eje * 0.14))
+    t.bloque(filo, 'filo', bisel=0.02)
+
+
+def cortador(t):
+    """Chico y bajo, de caparazón en gajos, con dos cuchillas levantadas como las de una
+    mantis. No tiene cara: apenas una hilera de puntos de luz en la proa."""
+    peana_enjambre(t)
+    y0 = 3.75
+    # el caparazón: gajos encimados que suben hacia adelante
+    for zc, w, h, d in ((-1.75, 1.45, 1.4, 0.95), (-0.75, 2.0, 2.0, 1.0), (0.3, 2.3, 2.6, 1.05), (1.3, 2.0, 2.9, 0.9)):
+        t.bloque([(-w, y0, zc - d), (w, y0, zc - d), (-w * 1.04, y0, zc + d), (w * 1.04, y0, zc + d),
+                  (-w * 0.78, y0 + h * 0.62, zc - d * 0.9), (w * 0.78, y0 + h * 0.62, zc - d * 0.9), (-w * 0.82, y0 + h * 0.7, zc + d), (w * 0.82, y0 + h * 0.7, zc + d),
+                  (-w * 0.3, y0 + h, zc - d * 0.7), (w * 0.3, y0 + h, zc - d * 0.7), (-w * 0.34, y0 + h * 1.08, zc + d * 1.05), (w * 0.34, y0 + h * 1.08, zc + d * 1.05)], 'quitina', bisel=0.09)
+        # el canto de cada gajo, de otro tono
+        t.bloque([(-w * 0.84, y0 + h * 0.66, zc + d * 1.0), (w * 0.84, y0 + h * 0.66, zc + d * 1.0), (-w * 0.36, y0 + h * 1.06, zc + d * 1.03), (w * 0.36, y0 + h * 1.06, zc + d * 1.03),
+                  (-w * 0.8, y0 + h * 0.6, zc + d * 1.16), (w * 0.8, y0 + h * 0.6, zc + d * 1.16), (-w * 0.32, y0 + h * 0.98, zc + d * 1.2), (w * 0.32, y0 + h * 0.98, zc + d * 1.2)], 'placa', bisel=0.04)
+    # la proa: una cuña baja con su hilera de puntos
+    t.bloque([(-1.55, y0, 1.9), (1.55, y0, 1.9), (-1.05, y0, 3.2), (1.05, y0, 3.2), (-1.35, 5.2, 1.9), (1.35, 5.2, 1.9), (-0.85, 4.7, 3.15), (0.85, 4.7, 3.15)], 'placa', bisel=0.08)
+    for x in (-0.6, -0.2, 0.2, 0.6):
+        punto_de_luz(t, (x, 4.28, 3.17), 0.11)
+    # la púa de la cola
+    F.pua(t, (0, 4.6, -2.3), (0, 6.0, -3.5), 0.4, 'filo', bisel=0.04)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            # el brazo corto y grueso, el codo en alto, y la cuchilla que cae hacia adelante
+            hombro, codo, punta = (1.75, 5.3, 1.3), (2.65, 8.1, 1.3), (1.2, 4.3, 4.4)
+            F.gajo(t, hombro, codo, 0.62, 0.46, 'quitina', n=5, bisel=0.08)
+            cuchilla(t, codo, punta, cara_=(0.72, 0.2, 0.66), ancho=1.15)
+            # las patas: dos púas por lado que agarran la peana
+            for zc in (-0.2, -1.5):
+                F.pua(t, (1.95, 4.7, zc), (2.9, 2.6, zc - 0.2), 0.36, 'quitina', bisel=0.05)
+
+
+def perforador(t):
+    """El grande: caparazón acorazado y una cabeza de tres mandíbulas que se cierran en taladro."""
+    peana_enjambre(t)
+    k = 1.14                # más ancho y más alto que el resto: desborda un poco la peana
+    with t.con(mover=(0, 3.7 * (1 - k), 0), escala=k):
+        cuerpo_perforador(t)
+
+
+def cuerpo_perforador(t):
+    # el cuerpo: una campana facetada, con tres placas de coraza encimadas atrás
+    t.torno([(2.75, 3.7), (3.05, 4.3), (3.0, 5.6), (2.6, 7.0), (1.9, 8.2), (0.9, 8.9), (0, 9.0)], 9, 'quitina', ez=1.0, fase=20, bisel=0.1)
+    for y0, y1, r0, r1, a in ((4.0, 5.5, 3.22, 3.1, 62), (5.3, 6.9, 3.0, 2.62, 70), (6.7, 8.2, 2.5, 1.9, 80)):
+        t.cinta([(y0, r0, r0, a, 360 - a), ((y0 + y1) / 2, (r0 + r1) / 2 + 0.12, (r0 + r1) / 2 + 0.12, a - 4, 364 - a), (y1, r1, r1, a, 360 - a)], 7, 'placa', grosor=0.3, bisel=0.07)
+        t.cinta([(y1 - 0.12, r1 + 0.04, r1 + 0.04, a, 360 - a), (y1 + 0.2, r1 - 0.12, r1 - 0.12, a + 2, 358 - a)], 7, 'filo', grosor=0.16, bisel=0.03)
+    # la cresta del lomo
+    for k, (y, z, h) in enumerate(((8.6, -0.9, 1.0), (7.6, -1.9, 0.9), (6.2, -2.6, 0.8))):
+        F.pua(t, (0, y, z), (0, y + h, z - 0.75), 0.42, 'filo', n=4, bisel=0.04)
+    # la cabeza: cuello, tres mandíbulas y la brasa de adentro
+    with t.con(mover=(0, 7.4, 0.7), girar=(30, 0, 0)):
+        t.torno([(1.9, -0.4), (2.05, 0.2), (1.8, 0.9), (1.2, 1.1)], 9, 'quitina', bisel=0.08)
+        t.torno([(1.86, 0.5), (2.0, 0.62), (2.0, 0.86), (1.86, 0.98)], 9, 'filo', bisel=0.03)
+        t.torno([(0.0, 0.6), (0.85, 0.9), (0.6, 2.2), (0, 3.1)], 6, 'ambar', bisel=0.04)
+        for g in (0, 120, 240):
+            with t.con(girar=(0, g + 60, 0)):
+                t.bloque([(-0.95, 0.75, 1.0), (0.95, 0.75, 1.0), (-0.75, 0.75, 1.75), (0.75, 0.75, 1.75), (0, 0.6, 2.05),
+                          (-0.7, 2.4, 0.95), (0.7, 2.4, 0.95), (0, 2.3, 1.7), (-0.3, 3.7, 0.42), (0.3, 3.7, 0.42), (0, 3.6, 0.95), (0, 4.6, 0.14)], 'placa', bisel=0.07)
+                t.bloque([(-0.12, 2.2, 1.6), (0.12, 2.2, 1.6), (0, 2.1, 1.86), (-0.1, 3.6, 0.9), (0.1, 3.6, 0.9), (0, 3.55, 1.1), (0, 4.7, 0.2)], 'filo', bisel=0.02)
+        for g in (60, 180, 300):           # los puntos, entre mandíbula y mandíbula
+            with t.con(girar=(0, g + 60, 0)):
+                punto_de_luz(t, (0, 0.2, 1.98), 0.22)
+                punto_de_luz(t, (0.42, -0.1, 1.9), 0.14)
+                punto_de_luz(t, (-0.42, -0.1, 1.9), 0.14)
+    # dos garras cortas adelante, apoyadas en la peana
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            F.gajo(t, (2.2, 5.4, 1.4), (2.75, 3.5, 2.3), 0.62, 0.5, 'quitina', n=5, bisel=0.08)
+            F.pua(t, (2.7, 3.7, 2.2), (2.8, 2.75, 2.75), 0.4, 'filo', bisel=0.04)
+
+
+# ---------- cada pieza ----------
+
+NAVE = {
+    'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
+    'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
+    'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#e2b48a', '#5fd0a4', ('#4f8f6c', '#2b5140', '#9ccdb2'), pelo='#2d2622')),
+    'greta': (lambda t: astronauta(t, 'greta'), tripulante('#dcab7e', '#f28a2e', ('#a8742c', '#5f3f18', '#dbb070'), pelo='#9a4a2a')),
+    'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
+    'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
+    'cortador': (cortador, {}),
+    'perforador': (perforador, {}),
+}
+ENJAMBRE = ('cortador', 'perforador')
+
+
+def construir(look):
+    armar, pinturas = NAVE[look]
+    t = Taller(dict(F.COMUNES, **dict(LIMPIAS, **pinturas)))
+    t.poda_exacta = True        # la antena de Nico tiene las dos puntas metidas en otra cosa
+    armar(t)
+    return t
+
+
+if __name__ == '__main__':
+    if '--lista' in sys.argv or len(sys.argv) < 2 or sys.argv[1] not in NAVE:
+        print(' '.join(NAVE))
+    else:
+        look = sys.argv[1]
+        if look in ENJAMBRE:
+            # no tienen cara: el retrato toma el cuerpo entero
+            cuadro = dict(centro=(0, 6.1, 0.7), dist=34) if look == 'cortador' else dict(centro=(0, 8.2, 0.4), dist=44)
+            F.principal(look, lambda: construir(look), densas=('ambar', 'filo'), hornear=dict(tam=512, muestras=48),
+                        retrato=dict(cuadro, giro=-24, cabeceo=14))
+        else:
+            F.principal(look, lambda: construir(look), hornear=dict(tam=512, muestras=48))

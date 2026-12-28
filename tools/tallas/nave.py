@@ -242,13 +242,66 @@ def antiparras_soldar(t):
             t.calco(z, seis(0.93, 10.7, 0.5), 'lente', alto=0.38, bisel=0.03)
 
 
+def lamina_de_pelo(t, cab, base, tramos, techo=9.97, ancho=1.97, d=0.045, paso=0.06, filas=10):
+    """El pelo como una sola lámina lisa que copia la cabeza, casi pintada sobre la frente.
+
+    Va del techo (que ya queda bajo la cofia) hasta el filo de abajo: la altura base y,
+    donde cuelga una punta o un mechón (tramos: líneas [(x, y), …] de izquierda a derecha),
+    lo que baje más. Es una sola malla, así no hay juntas ni partes encimadas, y se separa
+    de la piel a lo largo de la normal: en las sienes, donde la cabeza dobla, un calco común
+    (que solo sube en z y tiene pocas vueltas) queda bajo la piel y deja la esquina pelada.
+    """
+    def filo(x):
+        y = base
+        for puntos in tramos:
+            for (x0, y0), (x1, y1) in zip(puntos, puntos[1:]):
+                if x0 <= x <= x1:
+                    y = min(y, y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+        return y
+
+    def z(x, y, e=0.01):
+        zx = (cab.z(x + e, y) - cab.z(x - e, y)) / (2 * e)
+        zy = (cab.z(x, y + e) - cab.z(x, y - e)) / (2 * e)
+        return cab.z(x, y) + d * min(2.5, math.sqrt(1 + zx * zx + zy * zy))
+
+    # una columna en cada quiebre del filo, y entre medio, cada paso
+    xs = sorted({round(min(ancho, max(-ancho, x)), 4) for puntos in tramos for x, _ in puntos} | {-ancho, ancho})
+    n = round(2 * ancho / paso)
+    xs = sorted(xs + [x for x in (-ancho + 2 * ancho * i / n for i in range(1, n)) if all(abs(x - q) > paso * 0.35 for q in xs)])
+    bm = bmesh.new()
+    columnas = []
+    for x in xs:
+        y0 = filo(x)
+        ys = [y0 + (techo - y0) * j / filas for j in range(filas + 1)]
+        columnas.append([bm.verts.new(t.P((x, y, z(x, y)))) for y in ys])
+    for a, b in zip(columnas, columnas[1:]):
+        for j in range(filas):
+            bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+    return t.obj(bm, 'pelo', liso=True, grosor=d + 0.07, ref=(0, 9.3, cab.z(0, 9.3) - 1), bisel=0.01)
+
+
+# Los flequillos de Greta: hasta dónde baja la franja y sus puntas, cada una (x0, x1, punta):
+# de dónde a dónde cuelga y dónde termina. Se elige con GRETA_FLEQUILLO; sin eso, el del juego (A).
+FLEQUILLOS = {
+    # A: cinco puntas, la del medio larga
+    'A': (9.42, [(-1.95, -1.08, (-1.5, 9.08)), (-1.08, -0.36, (-0.7, 9.14)), (-0.36, 0.34, (-0.02, 8.5)), (0.34, 1.1, (0.72, 9.12)), (1.1, 1.95, (1.5, 9.04))]),
+    # B: tres puntas grandes
+    'B': (9.46, [(-1.95, -0.55, (-1.25, 8.92)), (-0.55, 0.5, (-0.03, 8.48)), (0.5, 1.95, (1.22, 8.9))]),
+    # C: barrido hacia un lado, como en la lámina
+    'C': (9.46, [(-1.95, -1.0, (-1.4, 9.0)), (-1.0, 0.55, (0.3, 8.45)), (0.55, 1.35, (1.2, 8.95)), (1.35, 1.95, (1.75, 9.1))]),
+    # D: recto y bajo, con puntas chicas
+    'D': (9.28, [(-1.95, -1.3, (-1.62, 9.1)), (-1.3, -0.65, (-0.98, 9.12)), (-0.65, 0.0, (-0.32, 9.1)), (0.0, 0.65, (0.32, 9.12)), (0.65, 1.3, (0.98, 9.1)), (1.3, 1.95, (1.62, 9.12))]),
+}
+
+
 def flequillo_greta(t, cab):
-    """El pelo de Greta: flequillo en puntas, con una que baja entre los ojos, y un mechón
-    a cada lado de la cara (el de su izquierda, más largo)."""
-    mechon(t, cab, [(-1.5, 9.95), (-1.52, 9.5), (-1.05, 9.66), (-0.62, 9.44), (-0.32, 9.6), (-0.02, 8.78), (0.3, 9.62),
-                    (0.72, 9.46), (1.08, 9.66), (1.5, 9.46), (1.5, 9.95)])
-    mechon(t, cab, [(-1.42, 9.95), (-1.52, 9.2), (-1.6, 8.5), (-1.82, 7.85), (-1.96, 8.6), (-1.94, 9.95)])
-    mechon(t, cab, [(1.42, 9.95), (1.5, 9.25), (1.58, 8.4), (1.8, 7.6), (1.97, 8.5), (1.94, 9.95)])
+    """El pelo de Greta: flequillo en puntas y un mechón a cada lado de la cara (el de su
+    izquierda, más largo)."""
+    base, puntas = FLEQUILLOS[os.environ.get('GRETA_FLEQUILLO', 'A')]
+    tramos = [[(x0, base), punta, (x1, base)] for x0, x1, punta in puntas]
+    tramos.append([(-1.97, 8.55), (-1.84, 7.85), (-1.66, 8.4), (-1.58, 8.9), (-1.5, base)])
+    tramos.append([(1.5, base), (1.56, 8.9), (1.62, 8.3), (1.8, 7.6), (1.97, 8.45)])
+    lamina_de_pelo(t, cab, base, tramos)
 
 
 def hollin(t, cab):

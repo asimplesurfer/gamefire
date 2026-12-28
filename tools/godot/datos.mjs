@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLASSES, WEAPONS } from '../../src/data/classes.js';
+import { CLASSES, WEAPONS, SKILLS } from '../../src/data/classes.js';
 import { TERRAIN, MAX_STEP } from '../../src/data/terrain.js';
 import { chapter1 } from '../../src/data/chapter1.js';
 import { nave1 } from '../../src/data/nave1.js';
@@ -17,7 +17,7 @@ const escribir = (nombre, datos) => {
   console.log(nombre);
 };
 
-escribir('classes.json', { classes: CLASSES, weapons: WEAPONS });
+escribir('classes.json', { classes: CLASSES, weapons: WEAPONS, skills: SKILLS });
 escribir('terrain.json', { maxStep: MAX_STEP, terrain: TERRAIN });
 escribir('chapter1.json', chapter1);
 escribir('chapter_nave1.json', nave1);

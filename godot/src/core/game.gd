@@ -164,7 +164,7 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 	var leash = def.get("leash")
 	var x := int(def.x)
 	var y := int(def.y)
-	return {
+	var u := {
 		"id": id if id else str(def.cls) + str(i),
 		"name": name if name else c.name,
 		"cls": def.cls, "team": def.team, "look": look if look else def.cls,
@@ -176,6 +176,15 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 		"acted": false, "alive": true, "escaped": false,
 		"stun": 0, "wet": false, "noShield": false
 	}
+	# la experiencia (ver «la experiencia»): solo donde la clase la trae, así las partidas de
+	# las campañas que no la usan quedan como estaban
+	if c.has("lvl") or def.has("lvl"): u["lvl"] = int(def.get("lvl", c.get("lvl", 1)))
+	if c.has("grow") and def.team == "player":
+		u["xp"] = 0
+		u["skills"] = []                      # las habilidades que ya eligió
+		u["picks"] = 0                        # cuántas elecciones hizo
+		u["pend"] = 0                         # cuántas tiene pendientes
+	return u
 
 
 # ---------- consultas ----------
@@ -185,7 +194,17 @@ static func class_of(u: Dictionary) -> Dictionary:
 
 
 static func weapon_of(u: Dictionary):
-	return Data.WEAPONS.get(u.weapon) if u.weapon else null
+	if not u.weapon: return null
+	var w = Data.WEAPONS.get(u.weapon)
+	if w == null or not u.has("xp") or u.skills.is_empty(): return w
+	# habilidades que alargan el arma: alcance (la pistola), llama (el soplete) y linea3 (la
+	# lanza que atraviesa)
+	var sk: Array = u.skills
+	var larga: bool = (sk.has("alcance") and w.get("tiro", false)) or (sk.has("llama") and u.weapon == "soplete") or (sk.has("linea3") and w.get("pierce", false))
+	if not larga: return w
+	var c: Dictionary = w.duplicate()
+	c.max = int(w.max) + 1
+	return c
 
 
 static func on_map(u: Dictionary) -> bool:
@@ -279,10 +298,12 @@ static func move_cost(s: Dictionary, x: int, y: int) -> int:
 # ---------- movimiento ----------
 
 # Casillas alcanzables: clave -> { x, y, cost, prev }. Se puede atravesar a los propios,
-# no a los contrarios. Sin occ se usa occupancy(s); sin max_cost, u.mov.
+# no a los contrarios (salvo con pasoLigero). Sin occ se usa occupancy(s); sin max_cost,
+# mov_of(u).
 static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null) -> Dictionary:
 	if occ == null: occ = occupancy(s)
-	if max_cost == null: max_cost = u.mov
+	if max_cost == null: max_cost = mov_of(u)
+	var pasa: bool = u.has("xp") and u.skills.has("pasoLigero")
 	# can_step, move_cost y friendly van escritos acá mismo, con el mapa a mano: esta
 	# función y las dos que siguen son las que más se llaman
 	var tiles: Array = s.tiles
@@ -321,7 +342,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			if not walk.has(ch) or absf(alt.get(ch, 0.0) - h0) > max_step: continue
 			var kk := (y << 6) | x
 			var o = occ.get(kk)
-			if o != null and not is_same(o, u) and (o.team == "enemy") != enemigo: continue
+			if o != null and not pasa and not is_same(o, u) and (o.team == "enemy") != enemigo: continue
 			var c := nc + (2 if agua and x >= hondo.x0 and x <= hondo.x1 and y >= hondo.y0 and y <= hondo.y1 else 1)
 			if c > max_cost: continue
 			var old = out.get(kk)
@@ -329,6 +350,15 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 				out[kk] = {"x": x, "y": y, "cost": c, "prev": k}
 				if not open.has(kk): open.append(kk)
 	return out
+
+
+# Cuánto puede andar u ahora. Quien ya actuó y se sigue moviendo (curaYPaso, golpeYFuga)
+# tiene lo que le quedaba (resto); quien remata ataca otra vez sin moverse (fijo); y quien
+# empezó el turno al lado de una orden de avance tiene un paso de más.
+static func mov_of(u: Dictionary) -> int:
+	if u.has("resto"): return int(u.resto)
+	if u.get("fijo", false): return 0
+	return int(u.mov) + int(u.get("paso", 0))
 
 
 static func can_stop(occ: Dictionary, u: Dictionary, x: int, y: int) -> bool:
@@ -440,12 +470,16 @@ static func weapon_reaches(s: Dictionary, w: Dictionary, ax: int, ay: int, tx: i
 	var h1: float = alt.get(tile_at(s, tx, ty), 0.0)
 	if d == 1: return absf(h1 - h0) <= Data.MAX_STEP
 	if not w.get("pierce", false): return line_of_sight(s, ax, ay, tx, ty)
-	if d != 2 or (ax != tx and ay != ty): return false
-	@warning_ignore("integer_division")
-	var medio := tile_at(s, (ax + tx) / 2, (ay + ty) / 2)
-	if Data.OPAQUE.has(medio): return false
-	var hm: float = alt.get(medio, 0.0)
-	return absf(hm - h0) <= Data.MAX_STEP and absf(h1 - hm) <= Data.MAX_STEP
+	if ax != tx and ay != ty: return false
+	var sx := _sign(tx - ax)
+	var sy := _sign(ty - ay)
+	for i in range(1, d):                     # las casillas del medio, una por una
+		var medio := tile_at(s, ax + sx * i, ay + sy * i)
+		if Data.OPAQUE.has(medio): return false
+		var hm: float = alt.get(medio, 0.0)
+		if absf(hm - h0) > Data.MAX_STEP: return false
+		h0 = hm
+	return absf(h1 - h0) <= Data.MAX_STEP
 
 
 static func can_hit(s: Dictionary, u: Dictionary, ax: int, ay: int, tx: int, ty: int) -> bool:
@@ -502,11 +536,64 @@ static func _strike(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: in
 		var dist := absi(ax - dx) + absi(ay - dy)
 		if dist < w.min or dist > w.max: return null
 		if dist > 1 and not line_of_sight(s, ax, ay, dx, dy): return null
+	return _golpe(s, a, d, w, ax, ay, dx, dy)
+
+
+# Los números de un golpe de a, con el arma w y desde (ax, ay), a d, parada en (dx, dy): el
+# daño, el % de golpe, cuántas veces pega y el triángulo de armas. Acá entran las
+# habilidades de los dos (solo las tiene quien junta experiencia) y las de quienes tengan
+# al lado.
+static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, ax: int, ay: int, dx: int, dy: int) -> Dictionary:
 	var tri: int = Data.triangle(w, weapon_of(d))
-	var dmg: int = maxi(0, a.str + w.mt + tri - defense_of(s, d, ay))
+	var def: int = defense_of(s, d, ay)
+	var dmg: int = a.str + w.mt + tri
 	var hit: int = w.hit + a.skl * 2 + tri * 15 - (0 if d.stun > 0 else d.spd * 2) - (25 if a.wet and w.type == "arco" else 0)
+	var ventaja := 4                          # de velocidad, para pegar dos veces
+	var menos := 0
+	if a.has("xp"):
+		var lado := _al_lado(s, a, ax, ay)
+		if lado.has("mando"): hit += 10
+		if lado.has("puesta"): dmg += 1
+		var sk: Array = a.skills
+		if not sk.is_empty():
+			if sk.has("punteria"): hit += 15
+			if sk.has("temple") and a.hp * 2 <= a.maxhp: dmg += 2
+			if sk.has("plantado") and ax == a.get("sx", -1) and ay == a.get("sy", -1): dmg += 3
+			if sk.has("ensanado") and d.hp < d.maxhp: dmg += 3
+			if sk.has("dobleFilo"): ventaja = 3
+			if sk.has("plasma") and def > 0:
+				@warning_ignore("integer_division")
+				def -= def / 2
+	if d.has("xp"):
+		var lado_d := _al_lado(s, d, dx, dy)
+		if lado_d.has("cobertura"): menos += 2
+		var sd: Array = d.skills
+		if not sd.is_empty():
+			if sd.has("guardia") and lado_d.has("alguien"): def += 2
+			if sd.has("escurridizo"): hit -= 15
+	dmg = maxi(0, dmg - def - menos)
 	hit = maxi(0, mini(100, hit))
-	return {"dmg": dmg, "hit": hit, "times": 2 if a.spd - d.spd >= 4 else 1, "tri": tri}
+	var times := 2 if a.spd - d.spd >= ventaja else 1
+	if times == 2 and d.has("xp") and d.skills.has("aplomo"): times = 1
+	return {"dmg": dmg, "hit": hit, "times": times, "tri": tri}
+
+
+# Lo que le llega a u, parada en (x, y), de los compañeros que tiene al lado: las
+# habilidades de ellos, como claves, y "alguien" si hay al menos uno.
+static func _al_lado(s: Dictionary, u: Dictionary, x: int, y: int) -> Dictionary:
+	var out := {}
+	var enemigo: bool = u.team == "enemy"
+	for o in s.units:
+		if not o.alive or o.escaped or (o.team == "enemy") != enemigo or is_same(o, u): continue
+		if absi(o.x - x) + absi(o.y - y) != 1: continue
+		out["alguien"] = true
+		if o.has("xp"):
+			for k in o.skills: out[k] = true
+	return out
+
+
+static func _sabe(u: Dictionary, habilidad: String) -> bool:
+	return u.has("xp") and u.skills.has(habilidad)
 
 
 # Pronóstico de a atacando a d desde (ax, ay); sin ax y ay, desde donde está. back es la
@@ -526,6 +613,8 @@ static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay 
 		return {"out": suyo, "back": vuelta, "also": otros}
 	var out = _strike(s, a, d, ax, ay, d.x, d.y)
 	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, ax, ay)
+	if back != null and _sabe(d, "anticipo"):
+		return {"out": out, "back": back, "first": true}     # d se anticipa: golpea primero
 	return {"out": out, "back": back}
 
 
@@ -549,13 +638,13 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 		h0 = h1
 		var o = unit_at(s, x, y)
 		if o == null or is_same(o, a): continue
-		var tri: int = Data.triangle(w, weapon_of(o))
-		var dmg: int = maxi(0, a.str + w.mt + tri - defense_of(s, o, ay))
+		if friendly(o, a) and _sabe(a, "tiroLimpio"): continue      # pasa de largo a los suyos
+		var st := _golpe(s, a, o, w, ax, ay, x, y)
+		st.times = 1
 		if not out.is_empty():
 			@warning_ignore("integer_division")
-			dmg = dmg / 2
-		var hit: int = maxi(0, mini(100, w.hit + a.skl * 2 + tri * 15 - (0 if o.stun > 0 else o.spd * 2)))
-		out.append({"u": o, "st": {"dmg": dmg, "hit": hit, "times": 1, "tri": tri}})
+			st.dmg = st.dmg / 2 + (2 if _sabe(a, "perforante") else 0)
+		out.append({"u": o, "st": st})
 	return out
 
 
@@ -571,22 +660,37 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	if y == null: y = u.y
 	var c := {"attack": [], "heal": [], "open": [], "lever": false, "escape": false, "seal": []}
 	var cls := class_of(u)
-	var sella: bool = cls.get("seals", false) and s.has("breaches")
-	c.attack = targets_from(s, u, x, y)
+	# quien ya actuó y sigue con lo que le quedaba de movimiento (resto) solo se mueve; quien
+	# remata (fijo) solo ataca otra vez
+	var resto: bool = u.has("resto")
+	var libre: bool = not resto and not u.get("fijo", false)
+	var sella: bool = libre and cls.get("seals", false) and s.has("breaches")
+	var cura: bool = libre and cls.get("heal", 0) > 0
+	if not resto: c.attack = targets_from(s, u, x, y)
 	for j in range(4):
 		var tx: int = x + DIR_X[j]
 		var ty: int = y + DIR_Y[j]
 		var t := tile_at(s, tx, ty)
-		if cls.get("opens", false) and t == "D": c.open.append([tx, ty])
-		if cls.get("lever", false) and t == "L" and not s.leverPulled: c.lever = true
-		if cls.get("heal", 0):
+		if libre and cls.get("opens", false) and t == "D": c.open.append([tx, ty])
+		if libre and cls.get("lever", false) and t == "L" and not s.leverPulled: c.lever = true
+		if cura:
 			var o = unit_at(s, tx, ty)
 			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp: c.heal.append(o)
 		if sella:
 			var b = breach_at(s, tx, ty)
 			if b != null and b.open: c.seal.append(b)
+	if cura and _sabe(u, "curaLejos"):            # también a dos casillas
+		for o in s.units:
+			if on_map(o) and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and absi(o.x - x) + absi(o.y - y) == 2: c.heal.append(o)
 	c.escape = is_exit(s, x, y)
 	return c
+
+
+# Cuánto cura u de una vez.
+static func heal_of(u: Dictionary) -> int:
+	var n: int = class_of(u).get("heal", 0)
+	@warning_ignore("integer_division")
+	return n + n / 2 if n > 0 and _sabe(u, "curaFuerte") else n
 
 
 # Deja a la unidad mirando hacia una casilla (por el eje en que queda más lejos).
@@ -619,10 +723,14 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	face(a, d.x, d.y)
 	if f.back != null: face(d, a.x, a.y)      # quien contesta se da vuelta
 	var order := []
+	var antes: bool = f.get("first", false)       # d se anticipa: su respuesta va primero
+	if antes: order.append([d, a, f.back])
 	if f.out != null: order.append([a, d, f.out])
-	if f.back != null: order.append([d, a, f.back])
+	if f.back != null and not antes: order.append([d, a, f.back])
 	if f.out != null and f.out.times == 2: order.append([a, d, f.out])
 	if f.back != null and f.back.times == 2: order.append([d, a, f.back])
+	var toco := {}                                # quién lastimó al otro, y quién lo derribó
+	var bajo := {}
 	for o in order:
 		var x: Dictionary = o[0]
 		var y: Dictionary = o[1]
@@ -632,8 +740,16 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		var dmg: int = st.dmg if hit else 0
 		y.hp = maxi(0, y.hp - dmg)
 		ev.append({"t": "strike", "from": x.id, "to": y.id, "hit": hit, "dmg": dmg, "hp": y.hp})
-		if y.hp == 0: _kill(s, y, ev, "combat")
+		if dmg > 0: toco[x.id] = true
+		if y.hp == 0:
+			bajo[x.id] = true
+			_kill(s, y, ev, "combat")
+		elif hit and _sabe(x, "fogonazo"): _aturdir(s, y, ev)
 	a.acted = true
+	if a.alive and d.alive and toco.has(a.id) and _sabe(a, "empuje"): _empujar(s, a, d, ev)
+	if f.out != null: _premiar(s, a, [[d, toco.has(a.id), bajo.has(a.id)]], ev)
+	if f.back != null: _premiar(s, d, [[a, toco.has(d.id), bajo.has(d.id)]], ev)
+	_seguir(s, a, bajo.has(a.id), ev)
 	return ev
 
 
@@ -644,6 +760,7 @@ static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, a.x, a.y)
 	face(a, d.x, d.y)
 	if back != null: face(d, a.x, a.y)
+	var hechos := []                              # para la experiencia: [a quién, lo lastimó, lo derribó]
 	for g in golpes:
 		var o: Dictionary = g.u
 		if not a.alive or not o.alive: continue
@@ -651,23 +768,32 @@ static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		var dmg: int = g.st.dmg if hit else 0
 		o.hp = maxi(0, o.hp - dmg)
 		ev.append({"t": "strike", "from": a.id, "to": o.id, "hit": hit, "dmg": dmg, "hp": o.hp})
+		hechos.append([o, dmg > 0, o.hp == 0])
 		if o.hp == 0: _kill(s, o, ev, "combat")
+	var vuelta := [a, false, false]
 	if back != null and a.alive and d.alive:
 		var hit: bool = Rng.next_random(s) * 100 < back.hit
 		var dmg: int = back.dmg if hit else 0
 		a.hp = maxi(0, a.hp - dmg)
 		ev.append({"t": "strike", "from": d.id, "to": a.id, "hit": hit, "dmg": dmg, "hp": a.hp})
+		vuelta = [a, dmg > 0, a.hp == 0]
 		if a.hp == 0: _kill(s, a, ev, "combat")
 	a.acted = true
+	_premiar(s, a, hechos, ev)
+	if back != null: _premiar(s, d, [vuelta], ev)
+	_seguir(s, a, hechos.any(func(h): return h[2] and not friendly(h[0], a)), ev)
 	return ev
 
 
-static func act_heal(_s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
-	var amount: int = mini(class_of(u).get("heal", 0), target.maxhp - target.hp)
+static func act_heal(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
+	var amount: int = mini(heal_of(u), target.maxhp - target.hp)
 	face(u, target.x, target.y)
 	target.hp += amount
 	u.acted = true
-	return [{"t": "heal", "from": u.id, "to": target.id, "amount": amount, "hp": target.hp}]
+	var ev := [{"t": "heal", "from": u.id, "to": target.id, "amount": amount, "hp": target.hp}]
+	gain_xp(s, u, XP_CURA, ev)
+	if _sabe(u, "curaYPaso"): _con_resto(s, u, ev)
+	return ev
 
 
 # Las casillas de una puerta: la que se toca y las cerradas pegadas a ella, que son hojas
@@ -783,10 +909,27 @@ static func _check_result(s: Dictionary, ev: Array) -> void:
 
 # ---------- fases ----------
 
-static func start_phase(s: Dictionary, team: String) -> void:
+# Con ev se anota lo que pasa al arrancar (los cuidados de la médica).
+static func start_phase(s: Dictionary, team: String, ev = null) -> void:
 	s.phase = team
+	var hay := false                              # alguien que junta experiencia: puede haber habilidades
 	for u in s.units:
-		if u.team == team and on_map(u): u.acted = u.stun > 0
+		if u.team == team and on_map(u):
+			u.acted = u.stun > 0
+			if u.has("xp"):
+				hay = true
+				u["sx"] = u.x                         # dónde empezó el turno (plantado, y lo que le queda de movimiento)
+				u["sy"] = u.y
+				for k in ["resto", "fijo", "remato", "paso"]: u.erase(k)
+	if not hay: return
+	for u in s.units:
+		if u.team != team or not on_map(u) or not u.has("xp"): continue
+		var lado := _al_lado(s, u, u.x, u.y)
+		if lado.has("avance"): u["paso"] = 1      # orden de avance: un paso más este turno
+		if lado.has("cuidado") and u.hp < u.maxhp:
+			var n: int = mini(2, u.maxhp - u.hp)
+			u.hp += n
+			if ev != null: ev.append({"t": "regen", "id": u.id, "amount": n, "hp": u.hp})
 
 
 # Las unidades de un bando que todavía no actuaron; sin team, el de la fase actual.
@@ -818,8 +961,10 @@ static func end_phase(s: Dictionary) -> Array:
 		s.turn += 1
 		ev.append({"t": "turn", "n": s.turn})
 		_widen(s, ev)
-		start_phase(s, "player")
+		var arranque := []
+		start_phase(s, "player", arranque)
 		ev.append({"t": "phase", "team": "player"})
+		ev.append_array(arranque)
 		return ev
 	if s.phase != "enemy":
 		start_phase(s, "ally" if s.phase == "player" else ("enemy" if s.phase == "ally" else "player"))
@@ -849,6 +994,221 @@ static func end_phase(s: Dictionary) -> Array:
 	start_phase(s, "player")
 	ev.append({"t": "phase", "team": "player"})
 	return ev
+
+
+# ---------- la experiencia ----------
+#
+# La juntan las unidades cuya clase trae grow (la tripulación de la nave); el resto no cambia.
+# La barra va de 0 a XP_NIVEL: al llenarse se sube de nivel, suben los números (_crecer) y,
+# en las tres primeras subidas, queda pendiente elegir una de dos habilidades de la clase
+# (skill_options y pick_skill). Lo que se gana sale de la diferencia de nivel con el enemigo,
+# como en Fire Emblem: derribarlo da XP_BAJA + XP_POR_NIVEL por cada nivel que el enemigo le
+# lleve a quien lo derriba (entre XP_MIN y XP_MAX), y golpearlo sin derribarlo, la décima
+# parte. Con el perforador en nivel 4: Nico (nivel 1) se lleva 100 y el capitán (nivel 4), 40.
+# Curar y hacer lo que pide el mapa (sellar) dan una cantidad fija.
+
+const XP_NIVEL := 100
+const XP_BAJA := 40
+const XP_POR_NIVEL := 20
+const XP_MIN := 5
+const XP_MAX := 100
+const XP_CURA := 12
+const XP_OBJETIVO := 15
+const NIVEL_MAX := 20
+const PUNTOS_MIN := 2                         # lo menos que sube al pasar de nivel
+const NUMEROS := ["hp", "str", "skl", "spd", "def"]
+
+
+static func level_of(u: Dictionary) -> int:
+	return int(u.get("lvl", 1))
+
+
+# Lo que gana a por derribar a d, y por golpearlo sin derribarlo.
+static func xp_kill(a: Dictionary, d: Dictionary) -> int:
+	return clampi(XP_BAJA + XP_POR_NIVEL * (level_of(d) - level_of(a)), XP_MIN, XP_MAX)
+
+
+static func xp_hit(a: Dictionary, d: Dictionary) -> int:
+	@warning_ignore("integer_division")
+	return maxi(1, xp_kill(a, d) / 10)
+
+
+# Lo que le deja a u un combate. hechos: [[a quién, lo lastimó, lo derribó], …]. Pegarle a
+# un compañero (la lanza que atraviesa) no da nada; errar o no hacer daño, un punto.
+static func _premiar(s: Dictionary, u: Dictionary, hechos: Array, ev: Array) -> void:
+	if not u.has("xp") or not u.alive: return
+	var n := 0
+	var peleo := false
+	for h in hechos:
+		var o: Dictionary = h[0]
+		if friendly(o, u): continue
+		peleo = true
+		if h[2]: n += xp_kill(u, o)
+		elif h[1]: n += xp_hit(u, o)
+	if peleo: gain_xp(s, u, maxi(1, n), ev)
+
+
+# Suma experiencia y, si se llena la barra, sube de nivel. Anota "xp" (cuánto ganó y desde
+# dónde) y "level" (a qué nivel llegó, qué números subieron, cómo quedaron y si le toca
+# elegir habilidad).
+static func gain_xp(s: Dictionary, u: Dictionary, n: int, ev: Array) -> void:
+	if n <= 0 or not u.has("xp") or not u.alive or int(u.lvl) >= NIVEL_MAX: return
+	n = mini(n, XP_MAX)
+	ev.append({"t": "xp", "id": u.id, "n": n, "from": u.xp, "lvl": u.lvl})
+	u.xp += n
+	while u.xp >= XP_NIVEL and u.lvl < NIVEL_MAX:
+		u.xp -= XP_NIVEL
+		u.lvl += 1
+		var sube := _crecer(s, u)
+		var elige: bool = int(u.picks) + int(u.pend) < class_of(u).get("skills", []).size()
+		if elige: u.pend += 1
+		ev.append({"t": "level", "id": u.id, "lvl": u.lvl, "up": sube, "pick": elige,
+			"now": {"hp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def}})
+	if u.lvl >= NIVEL_MAX: u.xp = 0
+
+
+# Un número de 0 a 99 para la tirada n de u en su nivel de ahora: siempre el mismo en la
+# misma partida, y aparte del generador de los combates (subir de nivel no cambia los
+# golpes que vienen después).
+static func _dado(s: Dictionary, u: Dictionary, n: int) -> int:
+	var h := 0
+	var id := str(u.id)
+	for i in range(id.length()):
+		h = (h * 31 + id.unicode_at(i)) & Rng.MASK
+	var x: int = (int(s.seed) ^ h ^ Rng._imul(int(u.lvl), 0x9E3779B1) ^ Rng._imul(n + 1, 0x85EBCA6B)) & Rng.MASK
+	x ^= x >> 16
+	x = Rng._imul(x, 0x7FEB352D)
+	x ^= x >> 15
+	x = Rng._imul(x, 0x846CA68B)
+	x ^= x >> 16
+	return x % 100
+
+
+# Sube los números de u al pasar de nivel, según los crecimientos de su clase (en %). Elija
+# la habilidad que elija, nunca suben menos de PUNTOS_MIN: lo que falte va a lo que más
+# crece. Devuelve cuánto subió cada uno.
+static func _crecer(s: Dictionary, u: Dictionary) -> Dictionary:
+	var g: Dictionary = class_of(u).get("grow", {})
+	var sube := {}
+	var total := 0
+	for i in range(NUMEROS.size()):
+		var k: String = NUMEROS[i]
+		var p := int(g.get(k, 0))
+		@warning_ignore("integer_division")
+		var n := p / 100
+		if _dado(s, u, i) < p % 100: n += 1
+		sube[k] = n
+		total += n
+	if total < PUNTOS_MIN:
+		var orden: Array = stable_sort(NUMEROS.duplicate(), func(a, b): return int(g.get(b, 0)) - int(g.get(a, 0)))
+		for k in orden:
+			if total >= PUNTOS_MIN: break
+			if sube[k] == 0:
+				sube[k] = 1
+				total += 1
+	for k in NUMEROS:
+		var n: int = sube[k]
+		if n == 0: continue
+		if k == "hp":
+			u.maxhp += n
+			u.hp += n
+		else:
+			u[k] += n
+	return sube
+
+
+# Las dos habilidades entre las que u tiene que elegir ahora; vacío si no le toca.
+static func skill_options(u: Dictionary) -> Array:
+	if int(u.get("pend", 0)) <= 0: return []
+	var bifurcaciones: Array = class_of(u).get("skills", [])
+	var i := int(u.picks)
+	return bifurcaciones[i] if i < bifurcaciones.size() else []
+
+
+# u se queda con la habilidad id (una de skill_options). Las que son un número más (vida,
+# defensa, movimiento, velocidad) se suman acá; lo que hacen las demás está donde se usa.
+static func pick_skill(_s: Dictionary, u: Dictionary, id: String) -> Array:
+	if not skill_options(u).has(id): return []
+	u.skills.append(id)
+	u.picks += 1
+	u.pend -= 1
+	match id:
+		"vigor":
+			u.maxhp += 3
+			u.hp += 3
+		"blindaje": u.def += 2
+		"zancada": u.mov += 1
+		"reflejos": u.spd += 2
+	return [{"t": "skill", "id": u.id, "skill": id}]
+
+
+# Una partida guardada antes de que hubiera experiencia: le pone lo que falta.
+static func al_dia(s: Dictionary) -> void:
+	for u in s.units:
+		var c = Data.CLASSES.get(u.cls)
+		if c == null: continue
+		if c.has("lvl") and not u.has("lvl"): u["lvl"] = int(c.lvl)
+		if c.has("grow") and u.team == "player" and not u.has("xp"):
+			u["xp"] = 0
+			u["skills"] = []
+			u["picks"] = 0
+			u["pend"] = 0
+			u["sx"] = u.x
+			u["sy"] = u.y
+
+
+# Fogonazo: y queda aturdida y pierde su próximo turno (si la aturden en su propia fase,
+# el aturdimiento tiene que durarle hasta la siguiente).
+static func _aturdir(s: Dictionary, y: Dictionary, ev: Array) -> void:
+	var n := 2 if y.team == s.phase else 1
+	if y.stun >= n: return
+	y.stun = n
+	ev.append({"t": "stun", "id": y.id})
+
+
+# Empuje: a corre a d una casilla, en línea recta, si del otro lado hay dónde pisar.
+static func _empujar(s: Dictionary, a: Dictionary, d: Dictionary, ev: Array) -> void:
+	var dx: int = d.x - a.x
+	var dy: int = d.y - a.y
+	if absi(dx) + absi(dy) != 1: return
+	var x: int = d.x + dx
+	var y: int = d.y + dy
+	if not in_map(s, x, y) or not walkable(s, x, y) or not can_step(s, d.x, d.y, x, y) or unit_at(s, x, y) != null: return
+	var de := [d.x, d.y]
+	d.x = x
+	d.y = y
+	ev.append({"t": "shove", "id": d.id, "x": x, "y": y, "from": de})
+
+
+# Después de atacar: quien remata y derribó a alguien ataca otra vez sin moverse (una vez
+# por turno); quien golpea y se va, sigue con lo que le quedaba de movimiento.
+static func _seguir(s: Dictionary, a: Dictionary, derribo: bool, ev: Array) -> void:
+	if not a.alive or not a.has("xp") or s.result != null: return
+	if derribo and a.skills.has("remate") and not a.get("remato", false):
+		a["remato"] = true
+		a["fijo"] = true
+		a.acted = false
+		ev.append({"t": "again", "id": a.id, "how": "remate"})
+	elif a.skills.has("golpeYFuga") and not a.get("fijo", false):
+		_con_resto(s, a, ev)
+
+
+# u ya actuó, pero se puede seguir moviendo con lo que le quedaba: su movimiento menos el
+# camino más corto desde donde empezó el turno.
+static func _con_resto(s: Dictionary, u: Dictionary, ev: Array) -> void:
+	if not u.alive or s.result != null or not u.has("sx"): return
+	var x: int = u.x
+	var y: int = u.y
+	u.x = u.sx
+	u.y = u.sy
+	var n = reachable(s, u).get(key(x, y))
+	u.x = x
+	u.y = y
+	var queda: int = mov_of(u) - (int(n.cost) if n != null else mov_of(u))
+	if queda <= 0: return
+	u["resto"] = queda
+	u.acted = false
+	ev.append({"t": "again", "id": u.id, "how": "resto", "n": queda})
 
 
 # ---------- la nave: aberturas, racha y retirada ----------
@@ -1117,6 +1477,7 @@ static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 		s.tiles[b.y][b.x] = "b"
 	var ev := [{"t": "seal", "id": b.id, "x": b.x, "y": b.y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open}]
 	_check_result(s, ev)
+	gain_xp(s, u, XP_OBJETIVO, ev)
 	return ev
 
 

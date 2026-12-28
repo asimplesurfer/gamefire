@@ -112,6 +112,28 @@
 			"def": 6,
 			"mov": 5,
 			"weapon": "lanzaLaser",
+			"lvl": 4,
+			"grow": {
+				"hp": 50,
+				"str": 35,
+				"skl": 35,
+				"spd": 30,
+				"def": 30
+			},
+			"skills": [
+				[
+					"mando",
+					"guardia"
+				],
+				[
+					"temple",
+					"aplomo"
+				],
+				[
+					"avance",
+					"vigor"
+				]
+			],
 			"note": "Manda la nave. Lanza láser: buena contra las garras del enjambre."
 		},
 		"segundo": {
@@ -123,6 +145,28 @@
 			"def": 5,
 			"mov": 5,
 			"weapon": "lanzaLaser",
+			"lvl": 3,
+			"grow": {
+				"hp": 45,
+				"str": 40,
+				"skl": 35,
+				"spd": 40,
+				"def": 25
+			},
+			"skills": [
+				[
+					"anticipo",
+					"cobertura"
+				],
+				[
+					"empuje",
+					"zancada"
+				],
+				[
+					"remate",
+					"punteria"
+				]
+			],
 			"note": "Segundo al mando. Lanza láser: buena contra las garras del enjambre."
 		},
 		"medica": {
@@ -135,6 +179,28 @@
 			"mov": 5,
 			"weapon": "pistolaLaser",
 			"heal": 10,
+			"lvl": 2,
+			"grow": {
+				"hp": 40,
+				"str": 25,
+				"skl": 40,
+				"spd": 45,
+				"def": 20
+			},
+			"skills": [
+				[
+					"curaLejos",
+					"curaFuerte"
+				],
+				[
+					"curaYPaso",
+					"cuidado"
+				],
+				[
+					"alcance",
+					"reflejos"
+				]
+			],
 			"note": "Cura 10 PV a quien tenga al lado, o dispara a 1 o 2 casillas: una cosa por turno."
 		},
 		"ingeniera": {
@@ -147,6 +213,28 @@
 			"mov": 5,
 			"weapon": "soplete",
 			"seals": true,
+			"lvl": 2,
+			"grow": {
+				"hp": 45,
+				"str": 40,
+				"skl": 35,
+				"spd": 25,
+				"def": 35
+			},
+			"skills": [
+				[
+					"plasma",
+					"llama"
+				],
+				[
+					"blindaje",
+					"puesta"
+				],
+				[
+					"fogonazo",
+					"vigor"
+				]
+			],
 			"note": "Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca."
 		},
 		"artillero": {
@@ -158,6 +246,28 @@
 			"def": 6,
 			"mov": 4,
 			"weapon": "lanzaAbordaje",
+			"lvl": 3,
+			"grow": {
+				"hp": 55,
+				"str": 45,
+				"skl": 30,
+				"spd": 15,
+				"def": 35
+			},
+			"skills": [
+				[
+					"tiroLimpio",
+					"perforante"
+				],
+				[
+					"linea3",
+					"plantado"
+				],
+				[
+					"blindaje",
+					"punteria"
+				]
+			],
 			"note": "Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero."
 		},
 		"grumete": {
@@ -169,6 +279,28 @@
 			"def": 2,
 			"mov": 6,
 			"weapon": "espada",
+			"lvl": 1,
+			"grow": {
+				"hp": 100,
+				"str": 95,
+				"skl": 90,
+				"spd": 95,
+				"def": 80
+			},
+			"skills": [
+				[
+					"escurridizo",
+					"pasoLigero"
+				],
+				[
+					"golpeYFuga",
+					"dobleFilo"
+				],
+				[
+					"ensanado",
+					"zancada"
+				]
+			],
 			"note": "Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada."
 		},
 		"relevo": {
@@ -181,6 +313,28 @@
 			"mov": 6,
 			"weapon": "soplete",
 			"seals": true,
+			"lvl": 1,
+			"grow": {
+				"hp": 40,
+				"str": 25,
+				"skl": 35,
+				"spd": 35,
+				"def": 25
+			},
+			"skills": [
+				[
+					"plasma",
+					"llama"
+				],
+				[
+					"blindaje",
+					"puesta"
+				],
+				[
+					"fogonazo",
+					"vigor"
+				]
+			],
 			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas."
 		},
 		"cortador": {
@@ -192,6 +346,7 @@
 			"def": 2,
 			"mov": 5,
 			"weapon": "garras",
+			"lvl": 1,
 			"note": "Enjambre común. Entra por las aberturas del casco mientras sigan abiertas."
 		},
 		"perforador": {
@@ -203,6 +358,7 @@
 			"def": 6,
 			"mov": 3,
 			"weapon": "mandibula",
+			"lvl": 4,
 			"note": "El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas."
 		}
 	},
@@ -325,6 +481,136 @@
 			"hit": 75,
 			"min": 1,
 			"max": 1
+		}
+	},
+	"skills": {
+		"mando": {
+			"name": "Voz de mando",
+			"text": "Los aliados de al lado tienen +10 de golpe."
+		},
+		"guardia": {
+			"name": "Guardia",
+			"text": "+2 de defensa mientras tenga un aliado al lado."
+		},
+		"temple": {
+			"name": "Temple",
+			"text": "+2 de daño con media vida o menos."
+		},
+		"aplomo": {
+			"name": "Aplomo",
+			"text": "Ningún enemigo lo golpea dos veces en un mismo combate."
+		},
+		"avance": {
+			"name": "Orden de avance",
+			"text": "Los aliados que empiezan el turno a su lado tienen +1 de movimiento."
+		},
+		"vigor": {
+			"name": "Vigor",
+			"text": "+3 de vida."
+		},
+		"anticipo": {
+			"name": "Anticipo",
+			"text": "Cuando lo atacan, golpea primero."
+		},
+		"cobertura": {
+			"name": "Cobertura",
+			"text": "Los aliados de al lado reciben 2 menos de daño."
+		},
+		"empuje": {
+			"name": "Empuje",
+			"text": "Al golpear, corre al enemigo una casilla."
+		},
+		"zancada": {
+			"name": "Zancada",
+			"text": "+1 de movimiento."
+		},
+		"remate": {
+			"name": "Remate",
+			"text": "Si derriba a un enemigo, puede atacar otra vez sin moverse (una vez por turno)."
+		},
+		"punteria": {
+			"name": "Puntería",
+			"text": "+15 de golpe."
+		},
+		"curaLejos": {
+			"name": "Cura a distancia",
+			"text": "Cura a 2 casillas."
+		},
+		"curaFuerte": {
+			"name": "Cura fuerte",
+			"text": "Cura un 50% más."
+		},
+		"curaYPaso": {
+			"name": "Cura y sigue",
+			"text": "Después de curar se mueve lo que le quedaba."
+		},
+		"cuidado": {
+			"name": "Cuidados",
+			"text": "Los aliados de al lado recuperan 2 de vida al empezar el turno."
+		},
+		"alcance": {
+			"name": "Tiro largo",
+			"text": "+1 de alcance con la pistola."
+		},
+		"reflejos": {
+			"name": "Reflejos",
+			"text": "+2 de velocidad."
+		},
+		"plasma": {
+			"name": "Plasma a fondo",
+			"text": "El soplete ignora la mitad de la defensa."
+		},
+		"llama": {
+			"name": "Llama larga",
+			"text": "El soplete llega a 2 casillas."
+		},
+		"blindaje": {
+			"name": "Blindaje",
+			"text": "+2 de defensa."
+		},
+		"puesta": {
+			"name": "Puesta a punto",
+			"text": "Los aliados de al lado hacen +1 de daño."
+		},
+		"fogonazo": {
+			"name": "Fogonazo",
+			"text": "Al golpear aturde al enemigo: pierde su próximo turno."
+		},
+		"tiroLimpio": {
+			"name": "Tiro limpio",
+			"text": "La lanza no hiere a los compañeros que queden en la línea."
+		},
+		"perforante": {
+			"name": "Perforante",
+			"text": "+2 de daño a los que la lanza alcanza después del primero."
+		},
+		"linea3": {
+			"name": "Línea de tres",
+			"text": "La lanza atraviesa tres casillas."
+		},
+		"plantado": {
+			"name": "Plantado",
+			"text": "+3 de daño si no se movió ese turno."
+		},
+		"escurridizo": {
+			"name": "Escurridizo",
+			"text": "Los enemigos tienen −15 de golpe contra él."
+		},
+		"pasoLigero": {
+			"name": "Paso ligero",
+			"text": "Pasa entre los enemigos."
+		},
+		"golpeYFuga": {
+			"name": "Golpe y fuga",
+			"text": "Después de atacar se mueve lo que le quedaba."
+		},
+		"dobleFilo": {
+			"name": "Doble filo",
+			"text": "Ataca dos veces con 3 de velocidad de ventaja, en lugar de 4."
+		},
+		"ensanado": {
+			"name": "Ensañado",
+			"text": "+3 de daño a enemigos heridos."
 		}
 	}
 }

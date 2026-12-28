@@ -259,19 +259,30 @@ zona de succión, la lanza que atraviesa, las alturas, la retirada, el relevo de
 ingeniera y el casco que cede) y juega 30 partidas con un bot para medir la dificultad. El bot avanza en grupo
 y rota la punta (adelante va el más entero); el que queda herido se aleja del enjambre, se
 arrima a sus compañeros y busca a la médica, que sale a su encuentro. No planea más de un
-turno.
+turno. Al subir de nivel se queda con la primera de las dos habilidades.
+
+```bash
+godot --headless --path godot --script res://tests/experiencia.gd
+```
+
+Comprueba la experiencia (209 cosas): los niveles con que arranca cada uno, lo que deja
+derribar, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
+de habilidad, lo que hace cada una de las 32 habilidades, el relevo, las partidas guardadas
+y que Lastre no junte experiencia.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
 ```
 
-Juega la sala por la interfaz y comprueba 57 cosas: elegir la campaña en el título, el
+Juega la sala por la interfaz y comprueba 86 cosas: elegir la campaña en el título, el
 marcador del objetivo, el
 icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
 primera racha (hablan Greta y el capitán, o quien quede si alguno cayó; se encienden los
 anclajes; hasta entonces la interfaz no nombra la racha), el relevo de Nico, el menú que dice qué
-le haría la racha a cada pieza, la racha que arrastra, la retirada con sus preguntas y la
-pantalla final.
+le haría la racha a cada pieza, la racha que arrastra, la retirada con sus preguntas, la
+pantalla final y la experiencia (el nivel y la barra en la ficha, la barra que se llena, la
+subida de nivel, elegir habilidad con el ratón o el teclado, una partida guardada con la
+elección pendiente, y las habilidades que dejan seguir después de atacar).
 
 ```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida

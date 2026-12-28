@@ -39,6 +39,57 @@ Once tripulantes; seis están despiertos al empezar y el resto va despertando.
 
 Dormidos todavía: Robles, Dante, Clara, Vera y Duarte.
 
+## Experiencia
+
+Cada tripulante tiene un nivel y una barra de 0 a 100. Al llenarse sube de nivel: suben
+sus números y, las tres primeras veces, elige una de dos habilidades de su clase.
+
+**Cuánto se gana** depende del nivel del enemigo contra el propio, como en Fire Emblem:
+
+| | |
+|---|---|
+| Derribar a un enemigo | 40 + 20 × (nivel del enemigo − nivel propio), entre 5 y 100 |
+| Golpearlo sin derribarlo | la décima parte de eso (1 como mínimo) |
+| Curar | 12 |
+| Lo que pide el mapa (una pasada de sellado) | 15 |
+
+El cortador es nivel 1 y el perforador, nivel 4. Nico (nivel 1) derriba un perforador y
+se lleva 100: sube de nivel de una. El capitán (nivel 4) hace lo mismo y se lleva 40. Con
+el enjambre menudo los veteranos casi no aprenden: un cortador le deja 40 a Nico, 20 a
+quien está en nivel 2 y 5 al resto.
+
+| Quién | Nivel inicial | Crece (vida, fuerza, habilidad, velocidad, defensa) |
+|---|---|---|
+| Quiroga | 4 | 50 · 35 · 35 · 30 · 30 |
+| Ibarra | 3 | 45 · 40 · 35 · 40 · 25 |
+| Maidana | 3 | 55 · 45 · 30 · 15 · 35 |
+| Noemí | 2 | 40 · 25 · 40 · 45 · 20 |
+| Greta | 2 | 45 · 40 · 35 · 25 · 35 |
+| Nico | 1 | 100 · 95 · 90 · 95 · 80 |
+| Nico de relevo | el que tenga | 40 · 25 · 35 · 35 · 25 |
+
+El número es la probabilidad (en %) de que suba un punto al pasar de nivel. Elija la
+habilidad que elija, nunca suben menos de dos puntos. En promedio, Nico sube 4,6 puntos por
+nivel y el resto, 2,3. Si pasa a ingeniero de relevo conserva el nivel, la experiencia y lo
+que ya aprendió, pero crece como un ingeniero flojo y lo que le quede por elegir sale de las
+habilidades de ingeniería.
+
+**Habilidades.** Todas son pasivas y sirven en cualquier mapa: ninguna depende de la racha,
+los anclajes ni las aberturas.
+
+| Clase | Primera subida | Segunda | Tercera |
+|---|---|---|---|
+| Capitán | Voz de mando (+10 de golpe a los aliados de al lado) o Guardia (+2 de defensa con un aliado al lado) | Temple (+2 de daño con media vida o menos) o Aplomo (no le pegan dos veces) | Orden de avance (+1 de movimiento a quien empieza el turno a su lado) o Vigor (+3 de vida) |
+| Segundo | Anticipo (golpea primero cuando lo atacan) o Cobertura (los aliados de al lado reciben 2 menos) | Empuje (corre una casilla al que golpea) o Zancada (+1 de movimiento) | Remate (si derriba, ataca otra vez sin moverse) o Puntería (+15 de golpe) |
+| Médica | Cura a distancia (a dos casillas) o Cura fuerte (cura la mitad más) | Cura y sigue (después de curar usa el movimiento que le quedaba) o Cuidados (los aliados de al lado recuperan 2 por turno) | Tiro largo (+1 de alcance) o Reflejos (+2 de velocidad) |
+| Ingeniera | Plasma a fondo (ignora la mitad de la defensa) o Llama larga (el soplete llega a dos casillas) | Blindaje (+2 de defensa) o Puesta a punto (+1 de daño a los aliados de al lado) | Fogonazo (aturde: el golpeado pierde su turno) o Vigor |
+| Artillero | Tiro limpio (la lanza no hiere a los compañeros) o Perforante (+2 a los que atraviesa) | Línea de tres (atraviesa tres casillas) o Plantado (+3 de daño si no se movió) | Blindaje o Puntería |
+| Grumete | Escurridizo (−15 al golpe de quien lo ataca) o Paso ligero (pasa entre los enemigos) | Golpe y fuga (después de atacar usa el movimiento que le quedaba) o Doble filo (pega dos veces con 3 de velocidad de ventaja) | Ensañado (+3 de daño a un enemigo herido) o Zancada |
+
+Las reglas están en `godot/src/core/game.gd` (la sección «la experiencia») y los números,
+en `src/data/classes.js`. Solo junta experiencia la tripulación de la nave: Lastre no
+cambia. La experiencia todavía no pasa de un nivel al siguiente, porque no hay siguiente.
+
 ## Nivel 1: La sala de popa
 
 Un estruendo en la popa. La tripulación abre la puerta: el enjambre perforó el casco en
@@ -90,19 +141,26 @@ El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripula
 
 Con el bot de `godot/tests/popa.gd` (avanza en grupo, rota la punta, retira a los heridos
 hacia sus compañeros y la médica, y el turno de racha busca anclaje sin contar con que un
-compañero la frene; no planea más de un turno), en 200 partidas:
+compañero la frene; no planea más de un turno; al subir de nivel se queda con la primera
+de las dos habilidades), en 200 partidas:
 
 | | |
 |---|---|
-| Sala asegurada | 85% |
-| Retirada | 12% |
+| Sala asegurada | 87% |
+| Retirada | 10% |
 | Derrota | 3% |
-| Turno medio de la victoria | 17 |
-| Bajas por partida | 0,99 |
+| Turno medio de la victoria | 16,5 |
+| Bajas por partida | 0,98 |
 
-Quién cae: Nico 33%, Greta 20%, Noemí 15%, Quiroga 12%, Maidana 11%, Ibarra 10%. Nico
+Quién cae: Nico 30%, Greta 20%, Noemí 17%, Quiroga 12%, Maidana 11%, Ibarra 10%. Nico
 empieza siendo el más flojo del grupo (15 PV, defensa 2) y es el que más cae. De cada diez
-bajas, casi cinco son del enjambre, cuatro del perforador y una de la racha.
+bajas, casi cinco son de los cortadores, casi cuatro del perforador y algo más de una de
+la racha. Una de las 200 partidas no terminó: con todo sellado, el bot no se anima con el
+último perforador.
+
+La experiencia casi no mueve la dificultad de esta sala (antes de tenerla: 85% y 0,99
+bajas), porque en una sola sala se sube poco: Nico y Noemí suben 1,3 y 1,2 niveles por
+partida; Greta, 1; Maidana e Ibarra, 0,6; el capitán, medio nivel.
 
 Con la racha de antes (arrastraba dos casillas y solo sacaba de la nave a quien ya estaba
 junto a una abertura) y Nico más fuerte, el mismo bot aseguraba la sala el 95% de las veces

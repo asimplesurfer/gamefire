@@ -40,8 +40,52 @@ func hasta(modo: String, tope: int = 9000) -> void:
 			return
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.choosing() and i % 4 == 0:
+			main.hud.elegir_habilidad()
 		await process_frame
 	print("no llegó al modo ", modo, " (quedó en ", main.mode, ")")
+
+
+# espera a que pase algo (o se rinde)
+func hasta_que(que: Callable, tope: int = 4000) -> bool:
+	for i in tope:
+		if que.call():
+			return true
+		await process_frame
+	return false
+
+
+# Un bicho de prueba en (x, y): lento y sin fuerza. Con vida 1 cae de un golpe.
+func presa(id: String, cls: String, x: int, y: int, vida: int = 0) -> Dictionary:
+	var u: Dictionary = Game._make_unit({"id": id, "cls": cls, "team": "enemy", "x": x, "y": y, "ai": "hunt"}, 0)
+	u.spd = 0
+	u.str = 0
+	if vida > 0:
+		u.hp = vida
+	main.s.units.append(u)
+	main.tablero.sync_views()
+	main.refresh()
+	return u
+
+
+# Una sala nueva sin enjambre, para probar una cosa sola.
+func sala_vacia(semilla: int) -> Dictionary:
+	main.hud.hide_end()
+	main.new_game(semilla)
+	await hasta("idle")
+	for u in main.s.units:
+		if u.team == "enemy":
+			u.alive = false
+	main.tablero.sync_views()
+	main.refresh()
+	return main.s
+
+
+func _tecla(codigo: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = codigo
+	e.pressed = true
+	return e
 
 
 # Todo lo que dice el marcador de arriba a la derecha.
@@ -298,6 +342,102 @@ func _correr() -> void:
 		for l in main.chapter.script[v]:
 			todas.append(l.text)
 	ok(not " ".join(todas).contains(" acá") and not " ".join(todas).contains("ustedes"), "ninguna versión usa giros rioplatenses")
+	main.clear_save()
+
+	# --- la experiencia: la barra, la subida de nivel y la habilidad ---
+	s = await sala_vacia(11)
+	nico = llevar("nico", 5, 8)
+	var perforador := presa("presa1", "perforador", 6, 8, 1)
+	main.click_tile(5, 8)
+	await cuadros(20)
+	ok(hud.unit_open() and hud._nivel.visible and hud._nivel.text == "Nv 1", "la ficha muestra el nivel junto al nombre")
+	ok(hud._xp_fila.visible and hud._xp_barra.value == 0 and hud._xp_txt.text == "exp 0", "y la barra de experiencia bajo la vida")
+	main.click_tile(6, 8)
+	await hasta("forecast")
+	main._atacar()
+	ok(await hasta_que(func(): return hud._exp.visible), "al derribar al perforador aparece la barra de experiencia")
+	ok(hud._exp_nombre.text == "Nico" and hud._exp_gana.text == "+100 exp" and hud._exp_nivel.text == "Nv 1", "con lo que ganó: %s" % hud._exp_gana.text)
+	ok(await hasta_que(func(): return hud.leveling()), "y después, la subida de nivel")
+	ok(not hud._exp.visible and hud._sube_titulo.text == "Sube a nivel 2" and hud._sube_nombre.text == "Nico", "«Sube a nivel 2»")
+	var suben := 0
+	for c in hud._sube_numeros.get_children():
+		if c.text.begins_with("+"):
+			suben += int(c.text)
+	ok(hud._sube_numeros.get_child_count() == 15 and suben >= 2, "con los cinco números y lo que subió cada uno (%d puntos)" % suben)
+	ok(hud.talking() and hud.modal_open(), "mientras tanto el tablero espera")
+	main._tecla(_tecla(KEY_ENTER))
+	ok(await hasta_que(func(): return hud.choosing()), "Enter sigue, y toca elegir habilidad")
+	ok(not hud.leveling() and hud._elec_titulo.text == "Nico aprende una habilidad" and hud._elec_caja.get_child_count() == 2, "dos opciones para Nico")
+	ok(hud._elec_opciones == ["escurridizo", "pasoLigero"] and hud._elec_i == 0, "las de su clase, con la primera marcada")
+	main.atras()
+	await cuadros(5)
+	ok(hud.choosing(), "Esc no la cierra: hay que elegir")
+	main._tecla(_tecla(KEY_DOWN))
+	ok(hud._elec_i == 1, "las flechas cambian de opción")
+	main._tecla(_tecla(KEY_ENTER))
+	await hasta("idle")
+	ok(nico.skills == ["pasoLigero"] and nico.lvl == 2 and nico.pend == 0, "Enter se queda con la marcada")
+	ok(hud._aviso_txt.text.contains("Nico aprende"), "y un aviso lo cuenta (%s)" % hud._aviso_txt.text)
+	ok(main.sonido.cuenta.get("exp", 0) >= 1 and main.sonido.cuenta.get("nivel", 0) >= 1, "con sus sonidos")
+	main.click_tile(5, 8)                                   # ya actuó: solo se mira
+	await cuadros(20)
+	hud.toggle_stats()
+	ok(hud._nivel.text == "Nv 2" and hud._habs.visible and hud._habs.get_child_count() == 1 and hud._habs.get_child(0).text.begins_with("Paso ligero"), "la ficha desplegada lista la habilidad con lo que hace")
+	main.atras()
+	await cuadros(10)
+
+	# una partida que se cerró con la habilidad sin elegir
+	nico.pend = 1
+	main.checkpoint()
+	main.resume(main.load_save())
+	ok(await hasta_que(func(): return hud.choosing()), "al continuar con una habilidad pendiente, la pide")
+	ok(hud._elec_opciones == ["golpeYFuga", "dobleFilo"], "la segunda de Nico")
+	hud.elegir_habilidad(0)
+	await hasta("idle")
+	s = main.s
+	nico = Game.unit_by_id(s, "nico")
+	ok(nico.skills == ["pasoLigero", "golpeYFuga"] and nico.picks == 2, "y queda aprendida")
+
+	# golpe y fuga: después de atacar, Nico sigue en la mano
+	Game.start_phase(s, "player")                           # un turno nuevo, sin pasar por el del enjambre
+	perforador = presa("presa2", "perforador", 8, 8)
+	ok(nico.x == 5 and nico.y == 8 and not nico.acted, "Nico, con su turno entero")
+	main.click_tile(5, 8)
+	await cuadros(20)
+	main.click_tile(8, 8)
+	await hasta("forecast")
+	var pasos: int = absi(nico.x - 5) + absi(nico.y - 8)
+	main._atacar()
+	await hasta("move")
+	ok(main.sel != null and is_same(main.sel, nico) and nico.get("resto") == nico.mov - pasos and not nico.acted, "golpe y fuga: queda elegido, con los %d pasos que le sobraban" % (nico.mov - pasos))
+	ok(hud._aviso_txt.text.contains("todavía puede moverse"), "y un aviso lo dice (%s)" % hud._aviso_txt.text)
+	ok(tab.hl.attack == null or tab.hl.attack.is_empty(), "ya no se marca a quién atacar")
+	main.click_tile(5, 8)
+	await hasta("menu")
+	ok(ids_del_menu() == ["wait", "cancel"], "el menú solo deja esperar (%s)" % [ids_del_menu()])
+	main.pick_menu("wait")
+	await hasta("idle")
+	ok(nico.acted and nico.x == 5, "y ahí termina su turno")
+
+	# remate: derriba a uno y el menú se abre para el segundo golpe
+	s = await sala_vacia(12)
+	ibarra = llevar("ibarra", 5, 8)
+	ibarra.skills.append("remate")
+	var uno := presa("presa3", "cortador", 6, 8, 1)
+	var dos := presa("presa4", "cortador", 5, 7, 1)
+	main.click_tile(5, 8)
+	await cuadros(20)
+	main.click_tile(6, 8)
+	await hasta("forecast")
+	main._atacar()
+	await hasta("menu")
+	ok(not uno.alive and is_same(main.sel, ibarra) and ids_del_menu().has("attack") and not ibarra.acted, "remate: derriba a uno y se abre el menú para atacar otra vez")
+	ok(hud._aviso_txt.text.contains("remata") and not tab.is_held("ibarra"), "con su aviso, y la pieza apoyada en su casilla")
+	main.pick_menu("attack")
+	await hasta("forecast")
+	main._atacar()
+	await hasta("idle")
+	ok(not dos.alive and ibarra.acted and ibarra.xp == 10, "el segundo golpe cierra el turno (5 de experiencia por cada cortador)")
 	main.clear_save()
 
 	# --- volver a Lastre ---

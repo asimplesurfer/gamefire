@@ -20,28 +20,93 @@ export const CLASSES = {
   arqueroGaleria: { name: 'Arquero de galería', hp: 11, str: 4, skl: 6, spd: 3, def: 1, mov: 0, weapon: 'arcoLargo',
     note: 'Encerrado en la galería. Tira con arco largo por las aspilleras, hasta 8 casillas, y no se mueve.' },
 
-  // La tripulación de la Buena Fe (campaña de la nave).
+  // La tripulación de la Buena Fe (campaña de la nave). Con experiencia (ver «la experiencia»
+  // en game.gd): lvl es el nivel con que arranca; grow, cuánto sube cada número al subir de
+  // nivel (en %: 85 es casi siempre un punto, 130 sería uno seguro y a veces dos; nunca suben
+  // menos de dos puntos en total); skills,
+  // las tres elecciones de la clase, cada una entre dos habilidades de SKILLS. Los veteranos
+  // arrancan con más nivel, así que el enjambre del principio casi no les deja experiencia.
   capitan: { name: 'Capitán', hp: 26, str: 7, skl: 8, spd: 7, def: 6, mov: 5, weapon: 'lanzaLaser',
+    lvl: 4, grow: { hp: 50, str: 35, skl: 35, spd: 30, def: 30 },
+    skills: [['mando', 'guardia'], ['temple', 'aplomo'], ['avance', 'vigor']],
     note: 'Manda la nave. Lanza láser: buena contra las garras del enjambre.' },
   segundo: { name: 'Segundo de a bordo', hp: 25, str: 7, skl: 8, spd: 8, def: 5, mov: 5, weapon: 'lanzaLaser',
+    lvl: 3, grow: { hp: 45, str: 40, skl: 35, spd: 40, def: 25 },
+    skills: [['anticipo', 'cobertura'], ['empuje', 'zancada'], ['remate', 'punteria']],
     note: 'Segundo al mando. Lanza láser: buena contra las garras del enjambre.' },
   medica: { name: 'Médica', hp: 17, str: 3, skl: 7, spd: 7, def: 2, mov: 5, weapon: 'pistolaLaser', heal: 10,
+    lvl: 2, grow: { hp: 40, str: 25, skl: 40, spd: 45, def: 20 },
+    skills: [['curaLejos', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],
     note: 'Cura 10 PV a quien tenga al lado, o dispara a 1 o 2 casillas: una cosa por turno.' },
   ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true,
+    lvl: 2, grow: { hp: 45, str: 40, skl: 35, spd: 25, def: 35 },
+    skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca.' },
   artillero: { name: 'Artillero', hp: 24, str: 8, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanzaAbordaje',
+    lvl: 3, grow: { hp: 55, str: 45, skl: 30, spd: 15, def: 35 },
+    skills: [['tiroLimpio', 'perforante'], ['linea3', 'plantado'], ['blindaje', 'punteria']],
     note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
+  // Nico arranca en nivel 1 y crece cerca del doble que el resto.
   grumete: { name: 'Grumete', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada',
+    lvl: 1, grow: { hp: 100, str: 95, skl: 90, spd: 95, def: 80 },
+    skills: [['escurridizo', 'pasoLigero'], ['golpeYFuga', 'dobleFilo'], ['ensanado', 'zancada']],
     note: 'Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada.' },
   // El relevo de la ingeniera: si Greta cae, Nico deja la espada y toma su soplete (ver
-  // relief en nave1.map.js). Conserva sus números; lo que cambia es el arma y el oficio.
+  // relief en nave1.map.js). Conserva sus números, su nivel y lo que ya aprendió; pierde la
+  // espada y los crecimientos de grumete, y lo que le quede por elegir sale del oficio nuevo.
   relevo: { name: 'Ingeniero de relevo', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true,
+    lvl: 1, grow: { hp: 40, str: 25, skl: 35, spd: 35, def: 25 },
+    skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas.' },
-  // El enjambre.
-  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras',
+  // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja.
+  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1,
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
-  perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula',
+  perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula', lvl: 4,
     note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' }
+};
+
+// Las habilidades que se eligen al subir de nivel. Todas son pasivas y usan solo lo que hay
+// en cualquier mapa (daño, golpe, defensa, velocidad, curación, movimiento y alcance): nada
+// de lo propio de un nivel. Lo que hace cada una está en game.gd, buscando su clave.
+export const SKILLS = {
+  // capitán
+  mando: { name: 'Voz de mando', text: 'Los aliados de al lado tienen +10 de golpe.' },
+  guardia: { name: 'Guardia', text: '+2 de defensa mientras tenga un aliado al lado.' },
+  temple: { name: 'Temple', text: '+2 de daño con media vida o menos.' },
+  aplomo: { name: 'Aplomo', text: 'Ningún enemigo lo golpea dos veces en un mismo combate.' },
+  avance: { name: 'Orden de avance', text: 'Los aliados que empiezan el turno a su lado tienen +1 de movimiento.' },
+  vigor: { name: 'Vigor', text: '+3 de vida.' },
+  // segundo
+  anticipo: { name: 'Anticipo', text: 'Cuando lo atacan, golpea primero.' },
+  cobertura: { name: 'Cobertura', text: 'Los aliados de al lado reciben 2 menos de daño.' },
+  empuje: { name: 'Empuje', text: 'Al golpear, corre al enemigo una casilla.' },
+  zancada: { name: 'Zancada', text: '+1 de movimiento.' },
+  remate: { name: 'Remate', text: 'Si derriba a un enemigo, puede atacar otra vez sin moverse (una vez por turno).' },
+  punteria: { name: 'Puntería', text: '+15 de golpe.' },
+  // médica
+  curaLejos: { name: 'Cura a distancia', text: 'Cura a 2 casillas.' },
+  curaFuerte: { name: 'Cura fuerte', text: 'Cura un 50% más.' },
+  curaYPaso: { name: 'Cura y sigue', text: 'Después de curar se mueve lo que le quedaba.' },
+  cuidado: { name: 'Cuidados', text: 'Los aliados de al lado recuperan 2 de vida al empezar el turno.' },
+  alcance: { name: 'Tiro largo', text: '+1 de alcance con la pistola.' },
+  reflejos: { name: 'Reflejos', text: '+2 de velocidad.' },
+  // ingeniera
+  plasma: { name: 'Plasma a fondo', text: 'El soplete ignora la mitad de la defensa.' },
+  llama: { name: 'Llama larga', text: 'El soplete llega a 2 casillas.' },
+  blindaje: { name: 'Blindaje', text: '+2 de defensa.' },
+  puesta: { name: 'Puesta a punto', text: 'Los aliados de al lado hacen +1 de daño.' },
+  fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },
+  // artillero
+  tiroLimpio: { name: 'Tiro limpio', text: 'La lanza no hiere a los compañeros que queden en la línea.' },
+  perforante: { name: 'Perforante', text: '+2 de daño a los que la lanza alcanza después del primero.' },
+  linea3: { name: 'Línea de tres', text: 'La lanza atraviesa tres casillas.' },
+  plantado: { name: 'Plantado', text: '+3 de daño si no se movió ese turno.' },
+  // grumete
+  escurridizo: { name: 'Escurridizo', text: 'Los enemigos tienen −15 de golpe contra él.' },
+  pasoLigero: { name: 'Paso ligero', text: 'Pasa entre los enemigos.' },
+  golpeYFuga: { name: 'Golpe y fuga', text: 'Después de atacar se mueve lo que le quedaba.' },
+  dobleFilo: { name: 'Doble filo', text: 'Ataca dos veces con 3 de velocidad de ventaja, en lugar de 4.' },
+  ensanado: { name: 'Ensañado', text: '+3 de daño a enemigos heridos.' }
 };
 
 export const WEAPONS = {

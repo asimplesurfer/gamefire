@@ -357,6 +357,7 @@ func resume(state: Dictionary) -> void:
 		s["relief"] = chapter.relief.duplicate(true)
 	if s.has("breaches") and chapter.has("widen") and not s.has("widen"):
 		s["widen"] = Data.ints(chapter.widen.duplicate(true))
+	Game.al_dia(s)                                      # una partida de antes de la experiencia
 	saved = JSON.stringify(s)
 	tablero.set_state(s)
 	tablero.resize()
@@ -365,6 +366,10 @@ func resume(state: Dictionary) -> void:
 	refresh()
 	set_mode("busy")
 	await cartel_de_turno()
+	for u in s.units:                                   # se cerró el juego con una habilidad por elegir
+		if u.team == "player" and Game.on_map(u):
+			while not Game.skill_options(u).is_empty():
+				await elegir_habilidad(u)
 	await begin_player_phase(true)
 
 
@@ -499,6 +504,28 @@ func play(events: Array) -> void:
 					avisar("%s escapa" % u.name, u.team)
 			"heal":
 				await tablero.anim_heal(ev.to, ev.amount, ev.hp)
+			"regen":                                                # los cuidados de la médica, al empezar el turno
+				var u: Dictionary = Game.unit_by_id(s, ev.id)
+				if Game.on_map(u):
+					await tablero.focus(u.x, u.y)
+					await tablero.anim_heal(ev.id, ev.amount, ev.hp)
+			"xp":
+				await hud.show_xp(Game.unit_by_id(s, ev.id), ev.from, ev.n, ev.lvl)
+			"level":
+				var u: Dictionary = Game.unit_by_id(s, ev.id)
+				if Game.on_map(u):
+					await tablero.focus(u.x, u.y)
+				await hud.show_level(u, ev.up, ev.lvl, ev.now)
+				if ev.pick and u.alive:
+					await elegir_habilidad(u)
+			"shove":                                                # el empuje: la corre una casilla
+				var mira: float = tablero.views[ev.id].face
+				await tablero.anim_move(ev.id, [ev.from, [ev.x, ev.y]], 110)
+				tablero.views[ev.id].face = mira
+			"stun":
+				avisar("%s queda aturdido y pierde su turno" % short(Game.unit_by_id(s, ev.id)), "player")
+			"again":
+				pass                                                # lo cuenta after_action, con la unidad ya en la mano
 			"open":
 				await tablero.focus(ev.x, ev.y)
 				await tablero.anim_open(ev.x, ev.y)
@@ -584,6 +611,18 @@ func play(events: Array) -> void:
 					await cartel_de_turno()
 		hud.sync(s)
 		i += 1
+
+
+# u sube de nivel y le toca quedarse con una de las dos habilidades de su clase.
+func elegir_habilidad(u: Dictionary) -> void:
+	var opciones: Array = Game.skill_options(u)
+	if opciones.is_empty():
+		return
+	var id: String = await hud.choose_skill(u, opciones)
+	if Game.pick_skill(s, u, id).is_empty():
+		return
+	avisar("%s aprende %s" % [u.name, Data.SKILLS[id].name], "player")
+	hud.sync(s)
 
 
 # Un aviso de lo que acaba de pasar: se va solo.
@@ -741,10 +780,13 @@ func clear_selection() -> void:
 	_alejar()
 
 
-func _cerca(x: int, y: int) -> bool:
-	for d in LADOS:
-		if x + d[0] >= 0 and y + d[1] >= 0 and stops.has(Game.key(x + d[0], y + d[1])):
-			return true
+# Hay una casilla donde puede parar a `lejos` pasos o menos de (x, y).
+func _cerca(x: int, y: int, lejos: int = 1) -> bool:
+	for dy in range(-lejos, lejos + 1):
+		for dx in range(-lejos, lejos + 1):
+			var d := absi(dx) + absi(dy)
+			if d >= 1 and d <= lejos and x + dx >= 0 and y + dy >= 0 and stops.has(Game.key(x + dx, y + dy)):
+				return true
 	return false
 
 
@@ -764,8 +806,9 @@ func select(u: Dictionary) -> void:
 		tablero.hold(u.id, u.x, u.y)                # las piezas 3D se levantan del tablero
 
 	# en rojo, lo que podría atacar desde cualquiera de esas casillas
+	var solo_mueve: bool = u.has("resto")               # ya actuó: le queda terminar de moverse
 	var w = Game.weapon_of(u)
-	if w != null:
+	if w != null and not solo_mueve:
 		var borde := {}
 		var wmin: int = w.min
 		var wmax: int = w.max
@@ -786,11 +829,12 @@ func select(u: Dictionary) -> void:
 						borde[kk] = true
 		tablero.hl.attack = borde
 	# en verde, a quién podría curar; con esquinas, las puertas o la palanca a mano
-	var cls: Dictionary = Game.class_of(u)
+	var cls: Dictionary = Game.class_of(u) if not (solo_mueve or u.get("fijo", false)) else {}
 	if cls.get("heal", 0):
 		var cura := {}
+		var lejos := 2 if Game._sabe(u, "curaLejos") else 1
 		for o in s.units:
-			if Game.on_map(o) and not is_same(o, u) and Game.friendly(o, u) and o.hp < o.maxhp and _cerca(o.x, o.y):
+			if Game.on_map(o) and not is_same(o, u) and Game.friendly(o, u) and o.hp < o.maxhp and _cerca(o.x, o.y, lejos):
 				cura[Game.key(o.x, o.y)] = true
 		tablero.hl.heal = cura
 	var abre: bool = cls.get("opens", false)
@@ -994,7 +1038,9 @@ func show_forecast(t: Dictionary) -> void:
 	if f.out != null and f.out.tri < 0:
 		notas.append("Desventaja de arma")
 	if f.back == null:
-		notas.append("Está en el suelo: no responde" if t.stun > 0 else "No puede responder")
+		notas.append(("Está aturdido: no responde" if _nave() else "Está en el suelo: no responde") if t.stun > 0 else "No puede responder")
+	elif f.get("first", false):
+		notas.append("%s se anticipa: golpea primero" % short(t))
 	for otro in f.get("also", []):                          # la lanza que atraviesa
 		var o: Dictionary = otro.u
 		if Game.friendly(o, u):
@@ -1052,6 +1098,17 @@ func after_action(_u: Dictionary, ev: Array) -> void:
 		await cycle()
 		return
 	set_mode("idle")
+	# golpe y fuga, cura y sigue, remate: la unidad sigue en la mano, para terminar su turno
+	var sigue: Array = ev.filter(func(e): return e.t == "again" and e.id == _u.id)
+	if not sigue.is_empty() and Game.on_map(_u) and not _u.acted:
+		select(_u)
+		if sigue[-1].how == "remate":                   # no se mueve: derecho a elegir a quién
+			await move_sel(_u.x, _u.y)
+			open_menu()
+			avisar("%s remata: puede atacar otra vez" % _u.name, "player")
+		else:
+			var n: int = sigue[-1].n
+			avisar("%s todavía puede moverse %s" % [_u.name, "1 casilla" if n == 1 else "%d casillas" % n], "player")
 
 
 func do_lever() -> void:
@@ -1172,8 +1229,11 @@ func click_move(x: int, y: int, u) -> void:
 			await move_sel(spot.x, spot.y)
 			show_forecast(u)
 			return
-	if u != null and not is_same(u, me) and Game.friendly(u, me) and cls.get("heal", 0) and u.hp < u.maxhp:
-		var spot = best_spot(_al_lado(x, y))
+	if u != null and not is_same(u, me) and Game.friendly(u, me) and cls.get("heal", 0) and u.hp < u.maxhp and not me.has("resto"):
+		var lejos := 2 if Game._sabe(me, "curaLejos") else 1
+		var spot = best_spot(func(p: Dictionary) -> bool:
+			var d := absi(p.x - x) + absi(p.y - y)
+			return d >= 1 and d <= lejos)
 		if spot != null:
 			await move_sel(spot.x, spot.y)
 			act(func(): return Game.act_heal(s, me, u))
@@ -1452,6 +1512,10 @@ func atras() -> void:
 		hud.close_goal()
 	elif hud.asking():
 		hud.responder(false)
+	elif hud.leveling():
+		hud.avanzar()
+	elif hud.choosing():
+		pass                                            # la habilidad hay que elegirla
 	else:
 		cancel()
 
@@ -1542,6 +1606,8 @@ func _tecla(e: InputEventKey) -> void:
 		return
 	if hud.modal_open():
 		# con una pantalla abierta, Enter aprieta su botón principal
+		if hud.choosing() and k in [KEY_UP, KEY_W, KEY_LEFT, KEY_A, KEY_DOWN, KEY_S, KEY_RIGHT, KEY_D]:
+			hud.mover_eleccion(-1 if k in [KEY_UP, KEY_W, KEY_LEFT, KEY_A] else 1)
 		if acepta:
 			if hud.help_open():
 				hud.close_help()
@@ -1549,6 +1615,8 @@ func _tecla(e: InputEventKey) -> void:
 				hud.close_goal()
 			elif hud.asking():
 				hud.responder(true)
+			elif hud.choosing():
+				hud.elegir_habilidad()
 			elif hud.end_open():
 				_pedido("again")
 			elif hud.title_open():

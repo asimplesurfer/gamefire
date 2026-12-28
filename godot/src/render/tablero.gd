@@ -1207,7 +1207,7 @@ func drop(id: String, x: int, y: int) -> void:
 			v.lift = l0 * (1 - t * t)
 			v.hy = h0 + (h1 - h0) * t
 	await tween(140, caer)
-	if v.gen != gen:
+	if v.gen != gen or not is_same(views.get(id), v):       # la tomaron de nuevo, o el tablero ya es otro
 		return
 	place(id, x, y)
 	v.lift = 0.0

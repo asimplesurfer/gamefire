@@ -9,6 +9,7 @@ extends CanvasLayer
 # Los botones no hacen nada por sí mismos: avisan con la señal pedido(nombre) y es
 # main.gd quien decide.
 
+const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
@@ -71,6 +72,29 @@ var _arma_datos: Label
 var _detalle: VBoxContainer                 # lo que se despliega: los números y el estado
 var _stats: Array = []                      # las etiquetas de Fue, Hab, Vel, Def y Mov
 var _marcas: Label
+var _nivel: Label                           # «Nv 2», al lado del nombre
+var _xp_fila: HBoxContainer                 # la barra de experiencia, bajo la vida
+var _xp_barra: ProgressBar
+var _xp_txt: Label
+var _habs: VBoxContainer                    # las habilidades, con lo desplegado
+
+var _exp: PanelContainer                    # la barra que se llena al ganar experiencia
+var _exp_retrato: TextureRect
+var _exp_nombre: Label
+var _exp_nivel: Label
+var _exp_gana: Label
+var _exp_barra: ProgressBar
+var _sube: Control                          # la pantalla de subida de nivel
+var _sube_retrato: TextureRect
+var _sube_nombre: Label
+var _sube_titulo: Label
+var _sube_numeros: GridContainer
+var _elec: Control                          # la pantalla para elegir habilidad
+var _elec_titulo: Label
+var _elec_caja: VBoxContainer
+var _elec_opciones: Array = []              # los ids de las dos habilidades
+var _elec_i := 0
+var _elegida = null
 
 var _menu: PanelContainer
 var _menu_margen: MarginContainer
@@ -153,6 +177,7 @@ func _ready() -> void:
 	_armar_menu()
 	_armar_pronostico()
 	_armar_dialogo()
+	_armar_experiencia()
 	_armar_titulo()
 	_armar_fin()
 	_armar_objetivo()
@@ -346,8 +371,13 @@ func _armar_ficha() -> void:
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(d)
+	var cab := _fila(7)
+	d.add_child(cab)
 	_nombre = _texto("", 18)
-	d.add_child(_nombre)
+	cab.add_child(_nombre)
+	_nivel = _texto("", 12, TENUE)
+	_nivel.size_flags_vertical = Control.SIZE_SHRINK_END
+	cab.add_child(_nivel)
 	var pv := _fila(8)
 	d.add_child(pv)
 	_pv_barra = ProgressBar.new()
@@ -362,6 +392,12 @@ func _armar_ficha() -> void:
 	pv.add_child(_pv)
 	_arma_icono = IconoArma.new(24)
 	pv.add_child(_arma_icono)
+	_xp_fila = _fila(8)
+	d.add_child(_xp_fila)
+	_xp_barra = _barra(96, 4, Color("7ea6f0"))
+	_xp_fila.add_child(_xp_barra)
+	_xp_txt = _texto("", 11, TENUE)
+	_xp_fila.add_child(_xp_txt)
 	_arma = _fila(0)
 	d.add_child(_arma)
 	_arma_nombre = _texto("", 13)
@@ -390,7 +426,21 @@ func _armar_ficha() -> void:
 	_marcas = _texto("", 12, AMBAR)
 	_marcas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detalle.add_child(_marcas)
+	_habs = _columna(3)
+	_detalle.add_child(_habs)
 	_sin_raton(v)
+
+
+# Una barra fina, sin número encima.
+func _barra(ancho: float, alto: float, color: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(ancho, alto)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_stylebox_override("background", _caja(Color(1, 1, 1, 0.14), Color.TRANSPARENT, 2, 0, 0))
+	b.add_theme_stylebox_override("fill", _caja(color, Color.TRANSPARENT, 2, 0, 0))
+	return b
 
 
 # Que nada de adentro de un panel se quede con el puntero: lo atiende el panel.
@@ -627,6 +677,71 @@ func _armar_dialogo() -> void:
 	var sig := _boton("Siguiente", "", true)
 	sig.pressed.connect(avanzar)
 	b.add_child(sig)
+
+
+# Lo de la experiencia: la barra que se llena cuando alguien gana (abajo, se va sola), la
+# pantalla de subida de nivel, con los números que subieron, y la de elegir habilidad.
+func _armar_experiencia() -> void:
+	_exp = PanelContainer.new()
+	_exp.visible = false
+	_exp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_exp.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 5, 9))
+	_colgar(_exp, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 22)
+	var f := _fila(10)
+	_exp.add_child(f)
+	_exp_retrato = _retratera(44, 44)
+	f.add_child(_exp_retrato)
+	var c := _columna(5)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.add_child(c)
+	var arriba := _fila(8)
+	c.add_child(arriba)
+	_exp_nombre = _texto("", 15, TEAM_COLOR.player)
+	arriba.add_child(_exp_nombre)
+	_exp_nivel = _texto("", 12, TENUE)
+	_exp_nivel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_exp_nivel.size_flags_vertical = Control.SIZE_SHRINK_END
+	arriba.add_child(_exp_nivel)
+	_exp_gana = _texto("", 14)
+	arriba.add_child(_exp_gana)
+	_exp_barra = _barra(230, 7, Color("7ea6f0"))
+	c.add_child(_exp_barra)
+	_sin_raton(f)
+
+	var r := _pantalla(340, 0.45)
+	_sube = r[0]
+	_cerrar_al_tocar_afuera(_sube, avanzar)
+	r[1].get_parent().mouse_filter = Control.MOUSE_FILTER_PASS      # un toque en cualquier lado sigue
+	var cab := _fila(12)
+	r[1].add_child(cab)
+	_sube_retrato = _retratera(64, 64)
+	cab.add_child(_sube_retrato)
+	var t := _columna(2)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cab.add_child(t)
+	_sube_nombre = _texto("", 15, TEAM_COLOR.player)
+	t.add_child(_sube_nombre)
+	_sube_titulo = _texto("", 22)
+	t.add_child(_sube_titulo)
+	_sube_numeros = GridContainer.new()
+	_sube_numeros.columns = 3
+	_sube_numeros.add_theme_constant_override("h_separation", 18)
+	_sube_numeros.add_theme_constant_override("v_separation", 5)
+	r[1].add_child(_sube_numeros)
+	var b := _fila(8)
+	b.alignment = BoxContainer.ALIGNMENT_END
+	r[1].add_child(b)
+	var seguir := _boton("Seguir", "", true)
+	seguir.pressed.connect(avanzar)
+	b.add_child(seguir)
+
+	r = _pantalla(440, 0.45)
+	_elec = r[0]
+	_elec_titulo = _texto("", 19)
+	r[1].add_child(_elec_titulo)
+	r[1].add_child(_texto("Se queda con una de las dos. No se puede cambiar después.", 13, TENUE, true))
+	_elec_caja = _columna(8)
+	r[1].add_child(_elec_caja)
 
 
 # Una pantalla que tapa todo: velo oscuro y un panel centrado. Devuelve [raíz, columna].
@@ -899,6 +1014,12 @@ func show_unit(s: Dictionary, u) -> void:
 	_marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 3, 2))
 	_nombre.text = u.name
 	_nombre.add_theme_color_override("font_color", color)
+	_nivel.text = "Nv %d" % int(u.lvl) if u.has("lvl") else ""
+	_nivel.visible = u.has("lvl")
+	_xp_fila.visible = u.has("xp")              # solo quien junta experiencia
+	if u.has("xp"):
+		_xp_barra.value = u.xp
+		_xp_txt.text = "exp %d" % int(u.xp)
 	var r: float = float(u.hp) / u.maxhp
 	_pv_barra.value = r * 100
 	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
@@ -916,13 +1037,23 @@ func show_unit(s: Dictionary, u) -> void:
 	# el estado que cambia las cuentas y no se ve en el tablero
 	var marcas := []
 	if u.stun > 0:
-		marcas.append("En el suelo (%d)" % u.stun)
+		marcas.append("Aturdido" if _nave() else "En el suelo (%d)" % u.stun)
 	if u.noShield:
 		marcas.append("Sin escudo")
 	if u.wet and w != null and w.type == "arco":
 		marcas.append("Cuerda mojada")
 	_marcas.text = " · ".join(marcas)
 	_marcas.visible = not marcas.is_empty()
+	# las habilidades que ya eligió, con lo que hacen
+	for viejo in _habs.get_children():
+		_habs.remove_child(viejo)
+		viejo.queue_free()
+	for id in u.get("skills", []):
+		var h: Dictionary = Data.SKILLS.get(id, {})
+		var l := _texto("%s · %s" % [h.get("name", id), h.get("text", "")], 12, Color("c9cfda"), true)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_habs.add_child(l)
+	_habs.visible = _habs.get_child_count() > 0
 	_detalle.visible = stats_open
 
 
@@ -1368,7 +1499,132 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 
 
 func talking() -> bool:
-	return _dlg.visible
+	return _dlg.visible or _sube.visible
+
+
+# ---------- experiencia ----------
+
+# La barra de u que se llena: de `desde` a lo que ganó. Se puede esperar con await.
+func show_xp(u: Dictionary, desde: int, gana: int, nivel: int) -> void:
+	_exp_retrato.texture = retrato(u.look)
+	_exp_nombre.text = u.name
+	_exp_nivel.text = "Nv %d" % nivel
+	_exp_gana.text = "+%d exp" % gana
+	_exp_barra.value = desde
+	_aparecer(_exp)
+	_son("exp")
+	var t := create_tween()
+	t.tween_interval(0.1)
+	t.tween_property(_exp_barra, "value", float(mini(100, desde + gana)), (0.22 if reduced else 0.5) / speed)
+	t.tween_interval((0.25 if reduced else 0.55) / speed)
+	await t.finished
+	_exp.visible = false
+
+
+const NUMEROS := [["hp", "Vida"], ["str", "Fuerza"], ["skl", "Habilidad"], ["spd", "Velocidad"], ["def", "Defensa"]]
+
+# u acaba de subir de nivel: sus números, con lo que subió cada uno. Espera a que el
+# jugador siga (un toque, Enter o el botón).
+func show_level(u: Dictionary, sube: Dictionary, nivel: int, queda: Dictionary = {}) -> void:
+	_sube_retrato.texture = retrato(u.look)
+	_sube_nombre.text = u.name
+	_sube_titulo.text = "Sube a nivel %d" % nivel
+	for viejo in _sube_numeros.get_children():
+		_sube_numeros.remove_child(viejo)
+		viejo.queue_free()
+	for par in NUMEROS:
+		var n := int(sube.get(par[0], 0))
+		var ahora: int = int(queda[par[0]]) if queda.has(par[0]) else (u.maxhp if par[0] == "hp" else u[par[0]])
+		_sube_numeros.add_child(_texto(par[1], 15, TINTA if n > 0 else TENUE))
+		var valor := _texto(("%d  →  %d" % [ahora - n, ahora]) if n > 0 else str(ahora), 15, TINTA if n > 0 else TENUE)
+		valor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_sube_numeros.add_child(valor)
+		_sube_numeros.add_child(_texto("+%d" % n if n > 0 else "", 15, VERDE))
+	_son("nivel")
+	_aparecer(_sube)
+	_avanza = false
+	while not _avanza:
+		await get_tree().process_frame
+	_avanza = false
+	_sube.visible = false
+
+
+func leveling() -> bool:
+	return _sube.visible
+
+
+# u elige una de las dos habilidades de `opciones` (sus ids). Devuelve la elegida.
+func choose_skill(u: Dictionary, opciones: Array) -> String:
+	_elec_titulo.text = "%s aprende una habilidad" % u.name
+	_elec_opciones = opciones.duplicate()
+	_elec_i = 0
+	_elegida = null
+	for viejo in _elec_caja.get_children():
+		_elec_caja.remove_child(viejo)
+		viejo.queue_free()
+	for i in range(opciones.size()):
+		var h: Dictionary = Data.SKILLS.get(opciones[i], {})
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 66)
+		b.pressed.connect(elegir_habilidad.bind(i))
+		b.mouse_entered.connect(func():
+			_elec_i = i
+			_marcar_eleccion())
+		var m := MarginContainer.new()
+		m.set_anchors_preset(Control.PRESET_FULL_RECT)
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for lado in ["left", "right"]:
+			m.add_theme_constant_override("margin_" + lado, 14)
+		for lado in ["top", "bottom"]:
+			m.add_theme_constant_override("margin_" + lado, 9)
+		b.add_child(m)
+		var v := _columna(2)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.add_child(v)
+		v.add_child(_texto(h.get("name", str(opciones[i])), 17))
+		v.add_child(_texto(h.get("text", ""), 13, Color("c9cfda"), true))
+		_sin_raton(v)
+		_elec_caja.add_child(b)
+	_marcar_eleccion()
+	_son("menu")
+	_aparecer(_elec)
+	while _elegida == null:
+		await get_tree().process_frame
+	_elec.visible = false
+	return _elegida
+
+
+func choosing() -> bool:
+	return _elec.visible
+
+
+func _marcar_eleccion() -> void:
+	for i in range(_elec_caja.get_child_count()):
+		var b: Button = _elec_caja.get_child(i)
+		var elegido := i == _elec_i
+		var caja := _caja(Color(0.49, 0.65, 0.94, 0.16) if elegido else Color(1, 1, 1, 0.05), Color("7ea6f0") if elegido else FILO, 5, 0)
+		for estado in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(estado, caja)
+
+
+# Con el teclado: las flechas cambian de habilidad y Enter se queda con la marcada.
+func mover_eleccion(paso: int) -> void:
+	if not _elec.visible or _elec_opciones.is_empty():
+		return
+	_elec_i = posmod(_elec_i + paso, _elec_opciones.size())
+	_son("cursor")
+	_marcar_eleccion()
+
+
+func elegir_habilidad(i: int = -1) -> void:
+	if not _elec.visible:
+		return
+	if i < 0:
+		i = _elec_i
+	_son("confirmar")
+	_elegida = str(_elec_opciones[i])
 
 
 func ask(text: String, yes: String, no: String) -> bool:
@@ -1420,6 +1676,7 @@ func show_help() -> void:
 			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
 			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
 			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza se abre su ficha; al tocar una casilla vacía, el menú del mapa.",
+			"• Pelear, curar y sellar dan experiencia. Cuanto más nivel le lleva el enemigo a quien lo derriba, más deja: los veteranos aprenden poco del enjambre menudo. Al llegar a 100 se sube de nivel: suben los números y, las tres primeras veces, se elige una de dos habilidades, que quedan en la ficha.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
@@ -1551,7 +1808,7 @@ func close_goal() -> void:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible
+	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible
 
 
 func show_end(s: Dictionary) -> void:

@@ -580,6 +580,17 @@ static func turno(s: Dictionary) -> void:
 			_replegar(s, u, threat)
 		else:
 			_pelear(s, u, metas, threat, estorbo)
+		_aprender(s)
+
+
+# Quien subió de nivel se queda con la primera de las dos habilidades que le tocan. El
+# jugador automático no aprovecha las que dejan seguir después de actuar (remate, golpe y
+# fuga, cura y sigue): quien las tiene se queda donde está.
+static func _aprender(s: Dictionary) -> void:
+	for u in s.units:
+		if u.team != "player" or not u.alive: continue
+		while not Game.skill_options(u).is_empty():
+			Game.pick_skill(s, u, Game.skill_options(u)[0])
 
 
 static func _aplicar(s: Dictionary, u: Dictionary, p: Dictionary) -> Array:
@@ -614,6 +625,7 @@ static func jugar(semilla: int, ver: bool = false) -> Dictionary:
 				for e in _aplicar(s, u, AI.plan_enemy(s, u)):
 					if e.t == "die" and not str(e.id).begins_with("cortador") and not str(e.id).begins_with("perforador"):
 						causas[u.cls] = causas.get(u.cls, 0) + 1
+		_aprender(s)
 		if ver: print("— turno %d · racha en %d\n%s" % [s.turn, Game.gust_in(s), dibujo(s)])
 		if s.result == null:                    # racha, enjambre que entra y turno nuevo
 			var antes := dibujo(s) if DEPURAR else ""
@@ -647,6 +659,7 @@ func medir(n: int, ver: bool) -> void:
 	var bajas := {}
 	var caidos := 0
 	var heridas := 0
+	var niveles := {}                          # cuántos niveles subió cada uno, sumados
 	var t0 := Time.get_ticks_msec()
 	for i in range(1, n + 1):
 		var s := jugar(i * 7919, ver and i == 1)
@@ -654,6 +667,8 @@ func medir(n: int, ver: bool) -> void:
 		cuenta[r] += 1
 		if r == "victory": turnos += s.turn
 		for u in s.units:
+			if u.has("xp"):
+				niveles[u.id] = niveles.get(u.id, 0.0) + (u.lvl - int(Data.CLASSES[u.cls if u.cls != "relevo" else "grumete"].lvl)) + u.xp / 100.0
 			if u.team == "enemy":
 				if not u.alive: caidos += 1
 			elif not u.alive:
@@ -670,6 +685,7 @@ func medir(n: int, ver: bool) -> void:
 		lista.append("%s %d%%" % [id, round(100.0 * bajas.get(id, 0) / fn)])
 		total += bajas.get(id, 0)
 	print("causas: %s" % [causas])
+	print("niveles subidos por partida: %s" % " · ".join(ORDEN.map(func(id): return "%s %.2f" % [id, niveles.get(id, 0.0) / fn])))
 	print("bajas por partida: %.2f · %s · PV perdidos por los que quedan en pie: %.1f" % [total / fn, " · ".join(lista), heridas / fn])
 
 

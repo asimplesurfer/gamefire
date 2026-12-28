@@ -433,6 +433,24 @@ def laser(rng):
     return poner(y, ruido(rng, 0.12, 3000, 9000) * caida(0.12, 0.03), 0, 0.25)
 
 
+def experiencia(rng):
+    """La barra de experiencia que se llena: una escalerita corta, de madera."""
+    y = np.zeros(1)
+    for i, f in enumerate([659.26, 739.99, 830.61, 987.77]):
+        y = poner(y, marimba(rng, f, 0.06), i * 0.07, 0.6)
+    return y
+
+
+def nivel(rng):
+    """Subir de nivel: tres notas que suben y un acorde abierto con su campana."""
+    y = np.zeros(1)
+    for i, f in enumerate([587.33, 739.99, 880.0]):
+        y = poner(y, marimba(rng, f, 0.14), i * 0.09, 0.85)
+    for f, g in [(587.33, 0.5), (880.0, 0.6), (1174.66, 0.7)]:
+        y = poner(y, marimba(rng, f, 0.45), 0.3, g)
+    return poner(y, campana(1760.0, 0.4), 0.3, 0.1)
+
+
 SONIDOS = {
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),
     'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'laser': (laser, -13),
@@ -446,6 +464,7 @@ SONIDOS = {
     'derrumbe': (derrumbe, -6),
     'turno': (turno, -10), 'turno_vecinos': (turno_vecinos, -14), 'turno_guardia': (turno_guardia, -9),
     'victoria': (victoria, -9), 'derrota': (derrota, -10),
+    'exp': (experiencia, -17), 'nivel': (nivel, -10),
 }
 
 

@@ -7,6 +7,7 @@ const AI = preload("res://src/core/ai.gd")
 const Data = preload("res://src/data/data.gd")
 const Tablero = preload("res://src/render/tablero.gd")
 const Hud = preload("res://src/ui/hud.gd")
+const Sonido = preload("res://src/audio/sonido.gd")
 
 const SAVE := "user://lastre.cap1.v2.json"
 const LADOS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
@@ -33,6 +34,7 @@ var chapter: Dictionary = {}
 var s: Dictionary = {}                  # estado de la partida
 var tablero: Node3D
 var hud: CanvasLayer
+var sonido: Node
 var saved := ""                         # último punto de guardado, como JSON
 
 var mode := "title"                     # title | idle | move | menu | target | forecast | map | busy | over
@@ -74,6 +76,10 @@ func _ready() -> void:
 	add_child(tablero)
 	hud = Hud.new()
 	add_child(hud)
+	sonido = Sonido.new()
+	add_child(sonido)
+	tablero.sonar = sonido.tocar
+	hud.sonar = sonido.tocar
 	hud.pedido.connect(_pedido)
 	hud.cede = _toque_para_el_mapa
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
@@ -391,6 +397,7 @@ func play(events: Array) -> void:
 				await tablero.focus(ev.x, ev.y)
 				await tablero.anim_open(ev.x, ev.y)
 			"lever":
+				sonido.tocar("palanca")
 				tablero.rebuild()
 				await tablero.pause(450)
 			"flood":
@@ -519,6 +526,7 @@ func finish() -> void:
 	clear_save()
 	hud.sync(s)
 	await tablero.pause(600)
+	sonido.tocar("victoria" if s.result == "victory" else "derrota")
 	hud.show_end(s)
 
 
@@ -627,6 +635,7 @@ func inspect(u) -> void:
 	visto = u
 	tablero.hl.attack = null
 	if u != null:
+		sonido.tocar("pagina")
 		_acercar(u)
 		hud.toast("")
 	else:
@@ -677,6 +686,7 @@ func move_sel(x: int, y: int) -> void:
 
 func undo_move() -> void:
 	var u: Dictionary = sel
+	sonido.tocar("cancelar")
 	Game.move_unit(s, u, origin[0], origin[1])
 	u.dir = origin_dir
 	tablero.place(u.id, u.x, u.y)
@@ -705,6 +715,7 @@ func open_menu() -> void:
 	if not _entra_la_ficha(sel):
 		_acercar(sel)
 	_mostrar_ficha(sel)
+	sonido.tocar("menu")
 	hud.show_menu(items, pick_menu)
 	_ubicar_menu()
 
@@ -714,6 +725,8 @@ func pick_menu(id: String) -> void:
 		return
 	var u: Dictionary = sel
 	var c: Dictionary = Game.commands_at(s, u)
+	if id != "cancel":
+		sonido.tocar("confirmar")
 	match id:
 		"cancel":
 			undo_move()
@@ -773,12 +786,14 @@ func show_forecast(t: Dictionary) -> void:
 	if f.back == null:
 		notas.append("Está en el suelo: no responde" if t.stun > 0 else "No puede responder")
 	set_mode("forecast")
+	sonido.tocar("menu")
 	hud.show_forecast(u, t, f, " · ".join(notas), _atacar, back_to_menu)
 
 
 func _atacar() -> void:
 	if mode != "forecast":
 		return
+	sonido.tocar("confirmar")
 	var a: Dictionary = sel
 	var d: Dictionary = target
 	act(func(): return Game.act_attack(s, a, d))
@@ -968,6 +983,7 @@ func open_map_menu(x: int, y: int) -> void:
 	else:
 		_ancla_mapa = [_puntero.x, _puntero.y, 0.0]
 	set_mode("map")
+	sonido.tocar("menu")
 	_menu_del_mapa(0)
 	_ubicar_menu()
 
@@ -985,6 +1001,7 @@ func _menu_del_mapa(elegido: int) -> void:
 		{"id": "goal", "label": "Objetivo"},
 		{"id": "rotate", "label": "Girar cámara"},
 		{"id": "speed", "label": "Velocidad ×%d" % int(speed)},
+		{"id": "sound", "label": "Sonido", "nota": "Sí" if sonido.activo else "No", "color": Hud.VERDE if sonido.activo else Hud.TENUE},
 		{"id": "help", "label": "Cómo se juega"},
 		{"id": "restart", "label": "Reiniciar"}]
 	hud.show_menu(items, pick_map, cabecera, elegido)
@@ -997,15 +1014,16 @@ func close_map_menu() -> void:
 	set_mode("idle")
 
 
-# Girar la cámara y cambiar la velocidad dejan el menú abierto, para repetir; el resto lo cierra.
+# Girar la cámara, cambiar la velocidad y prender o apagar el sonido dejan el menú abierto,
+# para repetir; el resto lo cierra.
 func pick_map(id: String) -> void:
 	if mode != "map":
 		return
 	match id:
 		"rotate":
 			_pedido("rot_right")
-		"speed":
-			_pedido("speed")
+		"speed", "sound":
+			_pedido(id)
 			_menu_del_mapa(hud.menu_index())
 		_:
 			close_map_menu()
@@ -1061,6 +1079,8 @@ func step_cursor(sx: int, sy: int) -> void:
 		y = u.y if u != null else int(s.h - s.fallen) / 2
 	x = clampi(x, 0, s.w - 1)
 	y = clampi(y, 0, s.h - s.fallen - 1)
+	if tablero.hl.cursor == null or tablero.hl.cursor != [x, y]:
+		sonido.tocar("cursor", -4.0)
 	point_at(x, y)
 	tablero.focus(x, y)
 
@@ -1070,15 +1090,19 @@ func cancel() -> void:
 		return
 	match mode:
 		"forecast", "target":
+			sonido.tocar("cancelar")
 			back_to_menu()
 		"menu":
 			undo_move()
 		"move":
-			clear_selection()
+			clear_selection()                           # la pieza vuelve a su casilla: suena al apoyarse
 			set_mode("idle")
 		"map":
+			sonido.tocar("cancelar")
 			close_map_menu()
 		"idle":
+			if visto != null:
+				sonido.tocar("pagina")
 			inspect(null)
 
 
@@ -1109,6 +1133,14 @@ func end_turn() -> void:
 
 func _pedido(nombre: String) -> void:
 	match nombre:
+		"start", "again", "continue", "end":
+			sonido.tocar("confirmar")
+		"speed", "danger", "rot_left", "rot_right", "zoom_in", "zoom_out":
+			sonido.tocar("cursor", 3.0)
+	match nombre:
+		"sound":
+			sonido.alternar()
+			sonido.tocar("confirmar")                   # si quedó prendido, se oye
 		"start", "again":
 			new_game()
 		"continue":

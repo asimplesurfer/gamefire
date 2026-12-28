@@ -161,4 +161,8 @@ func _correr(semilla: int) -> void:
 	ok(main.mode == "over" and main.hud.end_open(), "la partida termina en la pantalla final")
 	ok(not main.hud.unit_open() and not main.hud.menu_open(), "sin fichas ni menús abiertos")
 	print("resultado: %s (%s) · turno %d · vecinos a salvo %d, perdidos %d · acciones del jugador %d · cuadros %d · fallas %d" % [s.result, s.reason, s.turn, s.escapedNpc, s.lostNpc, acciones, cuadros, fallas])
+	main.sonido.callar()                                # que no quede nada sonando al cerrar
+	for i in 12:                                        # el motor de audio suelta las voces en su propio hilo
+		OS.delay_msec(25)
+		await process_frame
 	quit(fallas)

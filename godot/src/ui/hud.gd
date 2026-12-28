@@ -33,6 +33,7 @@ var speed := 1.0
 var reduced := false
 var shown = null                            # la unidad de la mini ficha; null si no hay ninguna
 var stats_open := false                     # la mini ficha, con los cinco números desplegados
+var sonar := Callable()                     # (nombre, dB, tono): quien hace sonar los efectos
 var cede := Callable()                      # (punto de la pantalla) -> bool: ese toque sobre la ficha es para el mapa
 var state: Dictionary = {}
 
@@ -792,6 +793,7 @@ func toggle_stats() -> void:
 		return
 	stats_open = not stats_open
 	_detalle.visible = stats_open
+	_son("pagina")
 
 
 # Un toque sobre la mini ficha despliega o pliega sus números. Si quien manda dice que ese
@@ -972,9 +974,15 @@ func _marcar_menu() -> void:
 
 
 # con el menú abierto, las flechas eligen la opción
+func _son(nombre: String, db: float = 0.0, tono: float = 1.0) -> void:
+	if sonar.is_valid():
+		sonar.call(nombre, db, tono)
+
+
 func mover_menu(paso: int) -> void:
 	if _menu_items.is_empty():
 		return
+	_son("cursor")
 	_menu_i = posmod(_menu_i + paso, _menu_items.size())
 	_marcar_menu()
 
@@ -1108,6 +1116,7 @@ func _process(delta: float) -> void:
 # con await.
 func banner(text: String, team: String, sub: String = "") -> void:
 	var color: Color = BANNER_COLOR.get(team, ORO)
+	_son("turno_guardia" if team == "enemy" else ("turno_vecinos" if team == "ally" else "turno"))
 	_cartel_txt.text = text
 	_cartel_txt.add_theme_color_override("font_color", color)
 	_cartel_sub.text = sub
@@ -1136,10 +1145,14 @@ func banner(text: String, team: String, sub: String = "") -> void:
 # ---------- diálogos ----------
 
 func avanzar() -> void:
+	if talking():
+		_son("pagina")
 	_avanza = true
 
 
 func saltar() -> void:
+	if talking():
+		_son("pagina")
 	_salta = true
 
 
@@ -1187,6 +1200,7 @@ func ask(text: String, yes: String, no: String) -> bool:
 	_preg_si.text = yes
 	_preg_no.text = no
 	_respuesta = null
+	_son("menu")
 	_aparecer(_preg)
 	while _respuesta == null:
 		await get_tree().process_frame
@@ -1200,6 +1214,7 @@ func asking() -> bool:
 
 func responder(si: bool) -> void:
 	if _preg.visible:
+		_son("confirmar" if si else "cancelar")
 		_respuesta = si
 
 
@@ -1219,6 +1234,7 @@ func continue_offered() -> bool:
 
 
 func show_help() -> void:
+	_son("menu")
 	var filas := "se sueltan las filas del fondo"
 	var vecinos := "los vecinos"
 	if not state.is_empty():
@@ -1248,11 +1264,14 @@ func help_open() -> bool:
 
 
 func close_help() -> void:
+	if _ayuda.visible:
+		_son("pagina")
 	_ayuda.visible = false
 
 
 # El objetivo del capítulo y cómo viene la partida.
 func show_goal(s: Dictionary) -> void:
+	_son("menu")
 	_llenar_objetivo(s)
 	_aparecer(_meta)
 
@@ -1291,6 +1310,8 @@ func goal_open() -> bool:
 
 
 func close_goal() -> void:
+	if _meta.visible:
+		_son("pagina")
 	_meta.visible = false
 
 

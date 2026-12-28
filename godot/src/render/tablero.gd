@@ -41,7 +41,8 @@ var s: Dictionary = {}
 var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
 var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
-var camara_atenta := true                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
+var camara_atenta := true
+var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
 var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
 var speed := 1.0
@@ -818,6 +819,11 @@ func tween(ms: float, fn: Callable) -> void:
 		await get_tree().process_frame
 
 
+func _son(nombre: String, db: float = 0.0, tono: float = 1.0) -> void:
+	if sonar.is_valid():
+		sonar.call(nombre, db, tono)
+
+
 func pause(ms: float) -> void:
 	var dur := 0.0 if reduced else ms / speed
 	if dur > 0:
@@ -831,6 +837,8 @@ func shake(ms: float) -> void:
 
 func anim_move(id: String, path: Array, ms_per_tile: float = 75) -> void:
 	var v: Dictionary = views[id]
+	if path.size() > 1:
+		_son("desliza")
 	for i in range(1, path.size()):
 		var a: Array = path[i - 1]
 		var b: Array = path[i]
@@ -846,6 +854,8 @@ func anim_move(id: String, path: Array, ms_per_tile: float = 75) -> void:
 	v.face = null
 	if path.size():
 		place(id, path[-1][0], path[-1][1])
+		if path.size() > 1:
+			_son("apoya", -9.0, 1.15)                       # se asienta: un golpe de madera más chico que al soltarla
 
 
 func place(id: String, x: int, y: int) -> void:
@@ -885,8 +895,10 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	var ida := func(t: float) -> void:
 		a.ox = dx * _ease(t)
 		a.oz = dz * _ease(t)
+	_son("arco" if absf(d.x - a.x) + absf(d.y - a.y) > 1.5 else "tajo")
 	await tween(110, ida)
 	if ev.hit:
+		_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
 		d.flash = _ahora() + 130
 		d.hp = ev.hp
 		number(d, "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
@@ -894,6 +906,7 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 		if ev.dmg >= 8:
 			shake(140)
 	else:
+		_son("fallo")
 		number(d, "falla", Color("dbe6ec"))
 	var vuelta := func(t: float) -> void:
 		a.ox = dx * (1 - t)
@@ -906,6 +919,7 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 
 func anim_die(id: String) -> void:
 	var v: Dictionary = views[id]
+	_son("cae")
 	v.flash = _ahora() + 160
 	var paso := func(t: float) -> void:
 		v.alpha = 1 - t
@@ -917,6 +931,7 @@ func anim_die(id: String) -> void:
 
 func anim_escape(id: String) -> void:
 	var v: Dictionary = views[id]
+	_son("escapa")
 	var paso := func(t: float) -> void:
 		v.alpha = 1 - t
 		v.lift = 0.55 * t
@@ -928,12 +943,14 @@ func anim_escape(id: String) -> void:
 func anim_heal(id: String, amount: int, hp: int) -> void:
 	var v: Dictionary = views[id]
 	v.hp = hp
+	_son("cura")
 	number(v, "+%d" % amount, Color("a8f0bf"))
 	sparks(v, Color("a8f0bf"), 9)
 	await pause(380)
 
 
 func anim_open(x: int, y: int) -> void:
+	_son("puerta")
 	rebuild()
 	puff(x + 0.5, 0.5, y + 0.5, 8, 0.7)
 	shake(120)
@@ -946,6 +963,7 @@ func hold_flood() -> void:
 
 
 func anim_flood() -> void:
+	_son("agua")
 	rebuild()
 	_flood = {"t0": _ahora(), "dur": (1.0 if reduced else 1500.0) / speed}
 	shake(900)
@@ -974,6 +992,7 @@ func anim_push(list: Array) -> void:
 	var datos := []
 	for ev in list:
 		datos.append({"ev": ev, "v": views[ev.id], "y0": float(ev.from[1]), "y1": float(ev.to[1]), "h0": stand(ev.from[0], ev.from[1]), "h1": stand(ev.to[0], ev.to[1])})
+	_son("arrastre")
 	var paso := func(t: float) -> void:
 		for d in datos:
 			d.v.y = d.y0 + (d.y1 - d.y0) * _ease(t)
@@ -991,6 +1010,7 @@ func anim_push(list: Array) -> void:
 
 # Las filas se sueltan casilla a casilla, con lo que tengan encima.
 func anim_collapse(rows: Array, victims: Array) -> void:
+	_son("derrumbe")
 	shake(650)
 	await pause(420)
 	var t0 := _ahora()
@@ -1065,6 +1085,7 @@ func hold(id: String, x: int, y: int, face = null) -> void:
 		v.held = {"x": x, "y": y, "face": face}
 		v.vx = 0.0
 		v.vy = 0.0
+		_son("toma")
 
 
 # La suelta sobre (x, y): termina de llegar, cae y da un rebote corto.
@@ -1100,6 +1121,7 @@ func drop(id: String, x: int, y: int) -> void:
 		return
 	place(id, x, y)
 	v.lift = 0.0
+	_son("apoya")
 	if not reduced:                                       # el polvo del golpe, alrededor de la peana
 		for i in 6:
 			var a := (i / 6.0) * TAU + randf()

@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Sintetiza los efectos de sonido del juego y los deja en godot/audio/<nombre>.wav.
+
+    python3 tools/sonido/sonidos.py              todos
+    python3 tools/sonido/sonidos.py apoya cae    solo esos
+    python3 tools/sonido/sonidos.py --lista      los nombres
+    python3 tools/sonido/sonidos.py --a <dir>    en otra carpeta
+
+No usa grabaciones. Cada sonido se arma con tres cosas: modos amortiguados (el golpe de
+una pieza de madera, una chapa), ruido filtrado (soplos, agua, escombros) y notas de
+marimba para lo que es de la interfaz. Sale siempre lo mismo: el azar de cada sonido
+parte de su nombre. Necesita numpy.
+"""
+import os
+import sys
+import wave
+import zlib
+
+import numpy as np
+
+SR = 44100
+RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+SALIDA = os.path.join(RAIZ, 'godot', 'audio')
+
+
+# ---------- piezas ----------
+
+def t(dur):
+    return np.arange(int(round(SR * dur))) / SR
+
+
+def cola(y, ms=18.0):
+    """Apaga el final de una capa, para que no corte en seco al terminar su duración."""
+    n = min(len(y), int(ms / 1000 * SR))
+    y[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    return y
+
+
+def modos(dur, parciales):
+    """Suma de senos amortiguados: [(frecuencia, amplitud, tau en segundos)]."""
+    tt = t(dur)
+    y = np.zeros_like(tt)
+    for f, a, tau in parciales:
+        if f < SR * 0.45:
+            y += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / tau)
+    return cola(y)
+
+
+def barrido(dur, f0, f1, tau, vuelta=0.25):
+    """Un seno que baja (o sube) de f0 a f1 y se apaga: el cuerpo grave de un golpe."""
+    tt = t(dur)
+    f = f1 + (f0 - f1) * np.exp(-tt / (dur * vuelta))
+    return cola(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / tau))
+
+
+def banda(f, lo, hi, orden=3):
+    g = np.ones_like(f)
+    if lo:
+        g *= 1 / np.sqrt(1 + (lo / np.maximum(f, 1e-6)) ** (2 * orden))
+    if hi:
+        g *= 1 / np.sqrt(1 + (f / hi) ** (2 * orden))
+    return g
+
+
+def filtrar(y, lo=0, hi=0, pend=0.0, orden=3):
+    """Pasabanda en el dominio de la frecuencia; pend es la inclinación en dB por octava."""
+    n = len(y)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    g = banda(f, lo, hi, orden)
+    if pend:
+        g = g * (np.maximum(f, 20) / 1000.0) ** (pend / 6.02)
+    return np.fft.irfft(np.fft.rfft(y) * g, n)
+
+
+def ruido(rng, dur, lo, hi, pend=0.0):
+    y = filtrar(rng.standard_normal(int(round(SR * dur))), lo, hi, pend)
+    return y / (np.max(np.abs(y)) + 1e-9)
+
+
+def loma(dur, pico=0.5, forma=1.0):
+    """Envolvente que sube y baja; pico dice en qué parte del tiempo está lo más alto."""
+    x = t(dur) / dur
+    e = np.where(x < pico, x / pico, (1 - x) / (1 - pico))
+    return np.sin(np.clip(e, 0, 1) * np.pi / 2) ** (2 * forma)
+
+
+def caida(dur, tau):
+    return cola(np.exp(-t(dur) / tau), 4.0)
+
+
+def soplo(rng, dur, desde, hasta, pico=0.55, forma=1.0):
+    """Un soplo de aire cuya banda se corre de `desde` a `hasta` (lo, hi)."""
+    a = ruido(rng, dur, desde[0], desde[1])
+    b = ruido(rng, dur, hasta[0], hasta[1])
+    w = t(dur) / dur
+    w = w * w * (3 - 2 * w)
+    return ((1 - w) * a + w * b) * loma(dur, pico, forma)
+
+
+def poner(base, capa, inicio=0.0, ganancia=1.0):
+    """Suma `capa` sobre `base` a partir de `inicio` segundos, alargando si hace falta."""
+    i = int(round(inicio * SR))
+    n = max(len(base), i + len(capa))
+    y = np.zeros(n)
+    y[:len(base)] = base
+    y[i:i + len(capa)] += capa * ganancia
+    return y
+
+
+def madera(rng, f, tau=0.05, brillo=1.0):
+    """El golpe de un taco de madera: modos no armónicos, un cuerpo grave y el chasquido."""
+    dur = min(0.7, tau * 7 + 0.02)
+    y = modos(dur, [(f, 1.0, tau), (f * 2.42, 0.5 * brillo, tau * 0.6), (f * 4.1, 0.28 * brillo, tau * 0.38), (f * 6.3, 0.14 * brillo, tau * 0.25)])
+    y += 0.5 * modos(dur, [(f * 0.38, 1.0, tau * 0.7)])
+    return poner(y, ruido(rng, 0.006, 1200, 8000) * caida(0.006, 0.0015), 0, 0.35 * brillo)
+
+
+def marimba(rng, f, tau=0.1):
+    dur = min(1.6, tau * 6 + 0.02)
+    y = modos(dur, [(f, 1.0, tau), (f * 4.0, 0.22, tau * 0.3), (f * 9.6, 0.05, tau * 0.12)])
+    return poner(y, ruido(rng, 0.008, 800, 5000) * caida(0.008, 0.002), 0, 0.12)
+
+
+def campana(f, tau=0.22):
+    dur = min(1.6, tau * 6)
+    y = modos(dur, [(f, 1.0, tau), (f * 2.0, 0.25, tau * 0.55), (f * 3.01, 0.08, tau * 0.3)])
+    n = int(0.005 * SR)
+    y[:n] *= np.linspace(0, 1, n) ** 2
+    return y
+
+
+def chapa(rng, parciales, golpe=0.3):
+    """Un golpe en metal: modos largos y desparejos, con el chasquido del contacto."""
+    dur = min(1.2, max(p[2] for p in parciales) * 6)
+    y = modos(dur, parciales)
+    return poner(y, ruido(rng, 0.005, 2000, 9000) * caida(0.005, 0.0012), 0, golpe)
+
+
+def tic(rng, f=2600, fuerza=1.0):
+    y = modos(0.07, [(f, 0.5, 0.008), (f * 0.44, 1.0, 0.015)])
+    return poner(y, ruido(rng, 0.004, 2500, 9000) * caida(0.004, 0.001), 0, 0.4) * fuerza
+
+
+def tambor(dur, f0, f1, tau):
+    return barrido(dur, f0, f1, tau)
+
+
+# ---------- los sonidos ----------
+
+def toma(rng):
+    y = madera(rng, 760, 0.022, 0.7)
+    return poner(y, soplo(rng, 0.06, (900, 3000), (2000, 7000), 0.4), 0, 0.12)
+
+
+def apoya(rng):
+    y = madera(rng, 410, 0.06, 1.0)
+    y = poner(y, tambor(0.14, 150, 85, 0.04), 0, 0.8)
+    return poner(y, madera(rng, 455, 0.035, 0.7), 0.105, 0.2)          # el rebote corto
+
+
+def desliza(rng):
+    return soplo(rng, 0.2, (500, 2200), (380, 1500), 0.45)
+
+
+def cursor(rng):
+    return madera(rng, 1250, 0.010, 0.5)
+
+
+def menu(rng):
+    y = madera(rng, 540, 0.03, 0.5) * 0.8
+    return poner(y, ruido(rng, 0.07, 900, 4000) * loma(0.07, 0.25), 0, 0.22)
+
+
+def confirmar(rng):
+    y = marimba(rng, 659.26, 0.09)
+    return poner(y, marimba(rng, 987.77, 0.11), 0.075, 0.9)
+
+
+def cancelar(rng):
+    y = marimba(rng, 440.0, 0.08)
+    return poner(y, marimba(rng, 329.63, 0.09), 0.07, 0.8)
+
+
+def pagina(rng):
+    y = ruido(rng, 0.05, 1500, 6000) * loma(0.05, 0.3) * 0.5
+    return poner(y, madera(rng, 900, 0.012, 0.4), 0.004, 0.6)
+
+
+def tajo(rng):
+    return soplo(rng, 0.2, (500, 1800), (1500, 5000), 0.6, 1.3)
+
+
+def arco(rng):
+    f = 196.0
+    dur = 0.4
+    tt = t(dur)
+    afin = 1 + 0.06 * np.exp(-tt / 0.012)                              # la cuerda suelta arranca tirante
+    fase = 2 * np.pi * np.cumsum(f * afin) / SR
+    y = np.zeros_like(tt)
+    for k in range(1, 11):
+        y += (1.0 / k) * np.sin(k * fase) * np.exp(-tt / (0.09 / k ** 0.7))
+    y = cola(y)
+    y = poner(y, ruido(rng, 0.006, 1500, 7000) * caida(0.006, 0.0015), 0, 0.5)
+    return poner(y, soplo(rng, 0.17, (2000, 6000), (1200, 4000), 0.3), 0.03, 0.55)
+
+
+def golpe(rng):
+    y = tambor(0.22, 130, 62, 0.05)
+    y = poner(y, ruido(rng, 0.12, 250, 2600) * caida(0.12, 0.03), 0, 0.8)
+    return poner(y, madera(rng, 300, 0.04, 0.8), 0, 0.5)
+
+
+def golpe_fuerte(rng):
+    y = tambor(0.34, 120, 48, 0.08)
+    y = poner(y, ruido(rng, 0.2, 200, 3500) * caida(0.2, 0.05), 0, 0.9)
+    y = poner(y, madera(rng, 240, 0.06, 1.0), 0, 0.5)
+    y = poner(y, ruido(rng, 0.08, 400, 4000) * caida(0.08, 0.02), 0.032, 0.5)
+    return poner(y, modos(0.6, [(1730, 0.12, 0.14), (2590, 0.08, 0.11), (4100, 0.05, 0.08)]), 0.004, 1.0)
+
+
+def bloqueo(rng):
+    y = chapa(rng, [(540, 1.0, 0.12), (1370, 0.7, 0.16), (2230, 0.5, 0.12), (3210, 0.35, 0.09), (4380, 0.2, 0.06)])
+    return poner(y, tambor(0.12, 140, 90, 0.03), 0, 0.6)
+
+
+def fallo(rng):
+    return soplo(rng, 0.26, (1200, 4500), (400, 1500), 0.35)
+
+
+def cae(rng):
+    """Una pieza de madera que se voltea: un golpe y un traqueteo que se acelera."""
+    y = np.zeros(1)
+    golpes = [(0.0, 360, 0.05, 1.0), (0.13, 430, 0.04, 0.6), (0.22, 390, 0.035, 0.42), (0.285, 470, 0.03, 0.28), (0.33, 420, 0.028, 0.18), (0.362, 450, 0.025, 0.11)]
+    for cuando, f, tau, g in golpes:
+        y = poner(y, madera(rng, f, tau, 0.9), cuando, g)
+    y = poner(y, tambor(0.16, 140, 80, 0.05), 0, 0.6)
+    return poner(y, ruido(rng, 0.38, 80, 420) * loma(0.38, 0.2), 0.02, 0.22)
+
+
+def cura(rng):
+    y = np.zeros(1)
+    for i, f in enumerate([1046.5, 1318.5, 1568.0]):
+        y = poner(y, campana(f, 0.22), i * 0.08, 1.0 - 0.12 * i)
+    return poner(y, ruido(rng, 0.5, 5000, 9000) * loma(0.5, 0.2), 0, 0.03)
+
+
+def escapa(rng):
+    y = marimba(rng, 587.33, 0.09)
+    y = poner(y, marimba(rng, 880.0, 0.12), 0.09, 0.95)
+    return poner(y, soplo(rng, 0.3, (800, 2500), (2500, 7000), 0.6), 0.0, 0.22)
+
+
+def puerta(rng):
+    y = tic(rng, 2400, 0.7)                                             # el pestillo
+    y = poner(y, ruido(rng, 0.34, 70, 500, -3) * loma(0.34, 0.4), 0.05, 0.7)    # la hoja que corre
+    tt = t(0.3)
+    chirrido = np.sin(2 * np.pi * np.cumsum(520 - 90 * tt / 0.3 + 6 * np.sin(2 * np.pi * 23 * tt)) / SR) * loma(0.3, 0.5)
+    y = poner(y, chirrido, 0.06, 0.05)
+    y = poner(y, tambor(0.28, 95, 55, 0.07), 0.38, 1.0)                 # el tope
+    y = poner(y, chapa(rng, [(310, 1.0, 0.16), (742, 0.6, 0.12), (1185, 0.35, 0.09), (1910, 0.2, 0.06)], 0.2), 0.38, 0.5)
+    return poner(y, ruido(rng, 0.1, 300, 3000) * caida(0.1, 0.025), 0.38, 0.4)
+
+
+def palanca(rng):
+    y = np.zeros(1)
+    for i, cuando in enumerate([0.0, 0.075, 0.14, 0.195]):                # el trinquete
+        y = poner(y, tic(rng, 2600 + 90 * i), cuando, 0.5 + 0.1 * i)
+    y = poner(y, tambor(0.32, 100, 50, 0.08), 0.27, 1.0)
+    y = poner(y, chapa(rng, [(260, 1.0, 0.2), (640, 0.5, 0.15), (1420, 0.25, 0.1)], 0.25), 0.27, 0.5)
+    return poner(y, ruido(rng, 0.55, 3000, 9000) * caida(0.55, 0.16), 0.3, 0.1)   # el agua que empieza
+
+
+def _borboteo(rng, dur, lo=5.0, hi=14.0, hondo=0.25):
+    m = ruido(rng, dur, lo, hi)
+    return 1 + hondo * m
+
+
+def agua(rng):
+    dur = 2.3
+    tt = t(dur)
+    env = (1 - np.exp(-tt / 0.07)) * np.where(tt < 1.1, 1.0, np.exp(-(tt - 1.1) / 0.42))
+    y = ruido(rng, dur, 150, 6000, -3) * env * _borboteo(rng, dur)
+    y = poner(y, ruido(rng, dur, 35, 160) * env, 0, 0.8)
+    return poner(y, ruido(rng, 0.3, 800, 8000) * caida(0.3, 0.08), 0.04, 0.55)
+
+
+def arrastre(rng):
+    dur = 0.65
+    tt = t(dur)
+    y = ruido(rng, dur, 300, 7000, -2) * (1 - np.exp(-tt / 0.012)) * np.exp(-tt / 0.16)
+    y = poner(y, tambor(0.32, 90, 50, 0.09), 0, 0.6)
+    for cuando, f in [(0.12, 620), (0.2, 980), (0.27, 760), (0.36, 1240)]:   # burbujas
+        b = t(0.045)
+        y = poner(y, np.sin(2 * np.pi * np.cumsum(f * (1 + 6 * b)) / SR) * loma(0.045, 0.3), cuando, 0.1)
+    return y
+
+
+def derrumbe(rng):
+    dur = 2.4
+    tt = t(dur)
+    y = np.zeros(len(tt))
+    for cuando, f in [(0.0, 230), (0.13, 180), (0.31, 260)]:               # las grietas que saltan
+        y = poner(y, ruido(rng, 0.05, 1500, 9000) * caida(0.05, 0.008), cuando, 0.55)
+        y = poner(y, madera(rng, f, 0.03, 1.0), cuando, 0.45)
+    g = t(1.0)                                                             # la chapa que cede
+    f = 210 - 70 * g + 5 * np.sin(2 * np.pi * 17 * g)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = poner(y, (np.sin(fase) + 0.5 * np.sin(2 * fase) + 0.3 * np.sin(3.02 * fase)) * loma(1.0, 0.45), 0.1, 0.1)
+    env = (1 - np.exp(-np.maximum(tt - 0.25, 0) / 0.3)) * np.where(tt < 1.15, 1.0, np.exp(-(tt - 1.15) / 0.4))
+    y = poner(y, ruido(rng, dur, 28, 180) * env, 0, 1.0)                   # el temblor
+    y = poner(y, ruido(rng, dur, 200, 2500, -4) * env * _borboteo(rng, dur, 8, 30, 0.6), 0, 0.33)
+    for _ in range(18):                                                    # los escombros
+        cuando = rng.uniform(0.45, 1.75)
+        fuerza = rng.uniform(0.12, 0.42) * (1.0 if cuando < 1.3 else 0.6)
+        y = poner(y, madera(rng, rng.uniform(160, 700), rng.uniform(0.02, 0.05), 0.8), cuando, fuerza)
+    for cuando in (0.72, 1.28):
+        y = poner(y, chapa(rng, [(rng.uniform(380, 520), 1.0, 0.12), (rng.uniform(900, 1300), 0.5, 0.1), (2260, 0.25, 0.07)], 0.3), cuando, 0.16)
+    return y
+
+
+def turno(rng):
+    y = madera(rng, 820, 0.05, 0.8)
+    y = poner(y, madera(rng, 1090, 0.06, 0.8), 0.13, 0.95)
+    return poner(y, tambor(0.34, 140, 90, 0.1), 0, 0.6)
+
+
+def turno_vecinos(rng):
+    y = marimba(rng, 392.0, 0.1)
+    return poner(y, marimba(rng, 523.25, 0.12), 0.12, 0.9)
+
+
+def turno_guardia(rng):
+    y = tambor(0.6, 95, 55, 0.16)
+    y = poner(y, tambor(0.6, 95, 52, 0.18), 0.17, 0.85)
+    y = poner(y, ruido(rng, 0.15, 1500, 5000) * caida(0.15, 0.03), 0, 0.1)
+    y = poner(y, ruido(rng, 0.15, 1500, 5000) * caida(0.15, 0.03), 0.17, 0.08)
+    return poner(y, marimba(rng, 146.83, 0.2), 0.17, 0.4)
+
+
+def victoria(rng):
+    y = np.zeros(1)
+    for i, f in enumerate([523.25, 659.26, 783.99, 1046.5]):
+        y = poner(y, marimba(rng, f, 0.18), i * 0.12, 0.85)
+    for f, g in [(523.25, 0.7), (659.26, 0.6), (783.99, 0.6), (1046.5, 0.7)]:
+        y = poner(y, marimba(rng, f, 0.5), 0.62, g)
+    y = poner(y, campana(1568.0, 0.5), 0.62, 0.12)
+    y = poner(y, campana(2093.0, 0.45), 0.66, 0.08)
+    return poner(y, tambor(0.4, 130, 80, 0.12), 0.62, 0.5)
+
+
+def derrota(rng):
+    y = np.zeros(1)
+    for i, f in enumerate([440.0, 349.23, 293.66]):
+        y = poner(y, marimba(rng, f, 0.25), i * 0.2, 0.85)
+    y = poner(y, marimba(rng, 146.83, 0.6), 0.66, 1.0)
+    y = poner(y, marimba(rng, 220.0, 0.5), 0.66, 0.35)
+    return poner(y, tambor(0.7, 90, 48, 0.22), 0.66, 0.7)
+
+
+# nombre: (función, pico en dB). El pico reparte el volumen entre los sonidos: los de la
+# interfaz van bajos, los del tablero más arriba.
+SONIDOS = {
+    'toma': (toma, -13), 'apoya': (apoya, -6), 'desliza': (desliza, -22),
+    'cursor': (cursor, -20), 'menu': (menu, -15), 'confirmar': (confirmar, -13), 'cancelar': (cancelar, -15),
+    'pagina': (pagina, -20),
+    'tajo': (tajo, -14), 'arco': (arco, -12), 'golpe': (golpe, -5), 'golpe_fuerte': (golpe_fuerte, -3),
+    'bloqueo': (bloqueo, -9), 'fallo': (fallo, -17), 'cae': (cae, -7),
+    'cura': (cura, -15), 'escapa': (escapa, -14),
+    'puerta': (puerta, -7), 'palanca': (palanca, -8), 'agua': (agua, -7), 'arrastre': (arrastre, -10),
+    'derrumbe': (derrumbe, -6),
+    'turno': (turno, -10), 'turno_vecinos': (turno_vecinos, -14), 'turno_guardia': (turno_guardia, -9),
+    'victoria': (victoria, -9), 'derrota': (derrota, -10),
+}
+
+
+def terminar(y, pico_db):
+    """Quita lo que no se oye, redondea el arranque y el final y lleva el pico a su lugar."""
+    y = filtrar(np.concatenate([y, np.zeros(int(0.02 * SR))]), 30, 10500, orden=2)
+    umbral = np.max(np.abs(y)) * 10 ** (-60 / 20)
+    vivos = np.nonzero(np.abs(y) > umbral)[0]
+    y = y[:min(len(y), vivos[-1] + int(0.03 * SR))]
+    n = int(0.0008 * SR)
+    y[:n] *= np.linspace(0, 1, n)
+    m = min(len(y), int(0.025 * SR))
+    y[-m:] *= np.cos(np.linspace(0, np.pi / 2, m)) ** 2
+    return y / np.max(np.abs(y)) * 10 ** (pico_db / 20)
+
+
+def sintetizar(nombre):
+    fn, pico = SONIDOS[nombre]
+    return terminar(fn(np.random.default_rng(zlib.crc32(nombre.encode()))), pico)
+
+
+def guardar(ruta, y):
+    datos = np.round(np.clip(y, -1, 1) * 32767).astype('<i2')
+    with wave.open(ruta, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(datos.tobytes())
+
+
+def main(args):
+    if '--lista' in args:
+        print('\n'.join(SONIDOS))
+        return
+    salida = SALIDA
+    if '--a' in args:
+        i = args.index('--a')
+        salida = args[i + 1]
+        args = args[:i] + args[i + 2:]
+    nombres = args or list(SONIDOS)
+    os.makedirs(salida, exist_ok=True)
+    for nombre in nombres:
+        if nombre not in SONIDOS:
+            sys.exit('no hay un sonido "%s" (ver --lista)' % nombre)
+        y = sintetizar(nombre)
+        guardar(os.path.join(salida, nombre + '.wav'), y)
+        rms = 20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9)
+        print('%-14s %5.2f s   pico %6.1f dB   rms %6.1f dB' % (nombre, len(y) / SR, 20 * np.log10(np.max(np.abs(y))), rms))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

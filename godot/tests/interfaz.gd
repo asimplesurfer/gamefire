@@ -15,7 +15,7 @@ extends SceneTree
 
 const Game = preload("res://src/core/game.gd")
 
-const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "help", "restart"]
+const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "help", "restart"]
 
 var main: Node
 var fallas := 0
@@ -214,6 +214,19 @@ func a_la_vista(team: String, ya_actuo = null):
 	return null
 
 
+# Corta lo que esté sonando y espera a que se libere, para cerrar sin avisos del motor.
+func callar() -> void:
+	main.sonido.callar()
+	for i in 12:                                        # el motor de audio suelta las voces en su propio hilo
+		OS.delay_msec(25)
+		await process_frame
+
+
+# Cuántas veces sonó un efecto desde que arrancó la prueba.
+func veces(nombre: String) -> int:
+	return int(main.sonido.cuenta.get(nombre, 0))
+
+
 # Los vecinos que siguen en el mapa, del más cercano a la unidad u al más lejano.
 func vecinos_cerca(u: Dictionary) -> Array:
 	var lista := []
@@ -264,13 +277,18 @@ func _correr() -> void:
 	print("ventana ", root.size, " · escala ", root.content_scale_factor, " · lienzo ", lienzo())
 	ok(main.mode == "title" and hud.title_open(), "arranca en la pantalla de título")
 	main.clear_save()
+	var son = main.sonido
+	son.activo = true                                   # por si una corrida anterior lo dejó apagado
+	ok(son._streams.size() == son.NOMBRES.size(), "los efectos de sonido están todos cargados")
 
 	# empezar con el botón (la semilla de la partida sale del azar general: se fija)
 	seed(7919)
 	await clic_en(boton("Empezar"))
 	await cuadros(5)
 	ok(not hud.title_open() and hud.talking(), "Empezar abre la partida con el diálogo inicial")
+	ok(veces("confirmar") == 1, "el botón suena")
 	await hasta("idle")
+	ok(veces("pagina") > 0 and veces("turno") == 1, "suenan las páginas del diálogo y el cartel del turno")
 	ok(main.mode == "idle" and main.s.turn == 1, "después del diálogo queda el turno del jugador")
 	ok(hud._cartel_txt.text == "Turno 1" and hud._cartel_sub.text.contains("32 filas") and hud._cartel_sub.text.contains("0/6"), "el cartel del turno dice el turno, las filas de suelo y los vecinos a salvo")
 
@@ -295,6 +313,7 @@ func _correr() -> void:
 	var zoom0: float = tab.cam.zoom
 	await clic(en_pantalla(lena.x, lena.y))
 	ok(main.mode == "move" and main.sel.id == "lena" and tab.is_held("lena"), "un clic en Lena la elige y la levanta")
+	ok(veces("toma") == 1 and veces("apoya") == 0, "al levantarla suena la madera, y todavía no el golpe de apoyarla")
 	ok(hud.unit_open() and hud.shown.id == "lena", "y abre su mini ficha")
 	await cuadros(60)
 	ok(is_equal_approx(tab.cam.zoom, zoom0 * 1.18), "la cámara se le acerca un poco")
@@ -340,6 +359,7 @@ func _correr() -> void:
 	await tecla(KEY_ESCAPE)
 	await cuadros(60)
 	ok(main.mode == "idle" and main.sel == null, "otro Esc suelta la pieza")
+	ok(veces("apoya") > 0, "y al apoyarse en el tablero suena el golpe de madera")
 	ok(not hud.unit_open() and hud.shown == null and botones_a_la_vista() == 0, "y la pantalla vuelve a quedar limpia")
 	ok(is_equal_approx(tab.cam.zoom, zoom0), "la cámara vuelve al zoom que tenía")
 
@@ -382,7 +402,7 @@ func _correr() -> void:
 	await clic(en_pantalla(libre[0], libre[1]))
 	await cuadros(3)
 	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
-	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus siete entradas")
+	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus ocho entradas")
 	var cabecera := " ".join(hud._menu_cab.get_children().map(func(l): return l.text))
 	ok(cabecera.contains("Turno 1") and cabecera.contains("Suelo: quedan 32 filas") and cabecera.contains("Vecinos 0/6"), "y una cabecera con el turno, el suelo y los vecinos")
 	ok(entrada("end").nota == "faltan 4" and entrada("danger").nota == "No" and entrada("speed").texto == "Velocidad ×1", "las entradas muestran cuántas piezas faltan, la zona de peligro y la velocidad")
@@ -421,6 +441,20 @@ func _correr() -> void:
 	await elegir("speed")
 	await elegir("speed")
 	ok(tab.speed == 3.0, "queda en ×3 para lo que sigue")
+
+	# el sonido se apaga y se prende desde el menú, que queda abierto
+	ok(entrada("sound").nota == "Sí", "el menú dice que el sonido está prendido")
+	await elegir("sound")
+	var ticks: int = veces("cursor")
+	ok(not son.activo and main.mode == "map" and entrada("sound").nota == "No", "Sonido lo apaga y deja el menú abierto")
+	await tecla(KEY_DOWN)
+	ok(veces("cursor") == ticks, "apagado no suena nada")
+	await tecla(KEY_UP)
+	await elegir("sound")
+	ok(son.activo and entrada("sound").nota == "Sí", "y lo vuelve a prender")
+	await tecla(KEY_DOWN)
+	ok(veces("cursor") == ticks + 1, "prendido, moverse por el menú suena")
+	await tecla(KEY_UP)
 
 	await elegir("rotate")
 	ok(is_equal_approx(tab.cam.yaw_to, PI / 2) and main.mode == "map" and hud.menu_open(), "Girar cámara la gira un cuarto de vuelta y deja el menú abierto")
@@ -595,6 +629,7 @@ func _correr() -> void:
 	if vecino == null or propia == null:
 		main.clear_save()
 		print("comprobaciones: ", total, " · fallas: ", fallas)
+		await callar()
 		quit(fallas)
 		return
 	ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, vecino) and hud._nombre.text == vecino.name, "un clic en un vecino abre su ficha")
@@ -620,6 +655,8 @@ func _correr() -> void:
 	ok(main.mode == "idle" and main.s.turn == 2 and main.s.fallen == main.s.fallPerTurn, "vuelve el turno del jugador con el fondo ya caído")
 	ok(tab.view_fallen == main.s.fallen, "el tablero quitó las filas caídas")
 	ok(hud._cartel_txt.text == "Turno 2" and hud._cartel_sub.text.contains("30 filas"), "el cartel anuncia el turno 2 y el suelo que queda")
+	ok(veces("turno_vecinos") == 1 and veces("turno_guardia") == 1 and veces("derrumbe") == 1 and veces("turno") == 2, "sonaron los carteles de cada bando y el derrumbe")
+	ok(veces("desliza") > 0, "y las piezas que se movieron solas")
 	await cuadros(200)
 	ok(botones_a_la_vista() == 0 and not hud.unit_open() and not hud.toast_open(), "y la pantalla vuelve a estar limpia")
 
@@ -661,4 +698,5 @@ func _correr() -> void:
 
 	main.clear_save()
 	print("comprobaciones: ", total, " · fallas: ", fallas)
+	await callar()
 	quit(fallas)

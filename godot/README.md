@@ -21,7 +21,7 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   zoom que tenía; si mientras tanto el jugador lo cambió, queda el suyo.
 - **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
   vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
-  Velocidad, Cómo se juega y Reiniciar. Si había una ficha abierta, ese toque solo la cierra.
+  Velocidad, Sonido, Cómo se juega y Reiniciar. Si había una ficha abierta, ese toque solo la cierra.
 - **El turno termina solo** cuando ya movieron todas tus piezas. Al empezar el siguiente, un
   cartel dice el número de turno, las filas de suelo que quedan y los vecinos a salvo. Lo
   que pasa en el medio (alguien escapa o cae, se suelta una fila) sale como un aviso corto
@@ -76,9 +76,11 @@ un mapa editado).
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
+| `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `data/` | Los datos del juego en JSON. **No se editan a mano**: salen de `src/data/` de la web |
 | `art/` | Las imágenes del tablero y los retratos. Tampoco se editan a mano: se hornean |
+| `audio/` | Los efectos de sonido. Tampoco se editan a mano: los sintetiza `tools/sonido/sonidos.py` |
 | `tests/` | Pruebas (ver abajo) |
 
 ## De dónde salen los datos y el arte
@@ -114,6 +116,31 @@ a la izquierda, sobre papel crema) y lo deja con fondo transparente en
 Necesita `pip install pillow numpy`. Para sumar el retrato de otro personaje: guardar su
 lámina como `assets/<look>-origami.webp`, correr la herramienta con ese nombre y, para la
 web, anotarlo en `src/art/retratos.js`.
+
+```bash
+python3 tools/sonido/sonidos.py
+```
+
+Sintetiza los efectos de sonido en `godot/audio/*.wav` (`npm run godot:sonido`). No hay
+grabaciones: el golpe de una pieza es una suma de modos amortiguados, como un taco de
+madera; los soplos, el agua y los escombros son ruido filtrado; lo de la interfaz, notas de
+marimba. Con nombres detrás regenera solo esos (`sonidos.py apoya cae`) y `--lista` los
+enumera. Necesita `pip install numpy`. Un sonido nuevo se agrega en la tabla `SONIDOS` de
+la herramienta y en `NOMBRES` de `src/audio/sonido.gd`; después se dispara con
+`sonido.tocar("nombre")` (el tablero y la interfaz lo reciben como `sonar`).
+
+| Qué suena | Cuándo |
+|---|---|
+| `toma`, `apoya`, `desliza` | levantar una pieza, apoyarla en el tablero, una pieza que se mueve sola |
+| `tajo`, `arco`, `golpe`, `golpe_fuerte`, `bloqueo`, `fallo`, `cae` | el ataque (de cerca o con arco), el impacto según el daño, el escudo que para el golpe, el que erra y la pieza que cae |
+| `cura`, `escapa` | una cura y una unidad que sale del mapa |
+| `puerta`, `palanca`, `agua`, `arrastre`, `derrumbe` | abrir una puerta, la palanca, el acueducto, los guardias arrastrados y las filas que se sueltan |
+| `turno`, `turno_vecinos`, `turno_guardia`, `victoria`, `derrota` | el cartel de cada fase y el final |
+| `menu`, `cursor`, `confirmar`, `cancelar`, `pagina` | la interfaz: abrir un menú, moverse, elegir, volver, pasar un diálogo o una ficha |
+
+Los WAV se importan sin comprimir (`compress/mode=0` en sus `.import`): son cortos y así
+suenan igual en todas las versiones de Godot y en el navegador. El sonido se apaga desde el
+menú del mapa y el ajuste se recuerda (`user://lastre.ajustes.json`).
 
 ## Publicar la versión para navegador
 
@@ -170,13 +197,14 @@ limpia. Termina con `fallas 0` si todo anduvo.
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 121 cosas: la pantalla
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 134 cosas: la pantalla
 limpia, que pasar el cursor no abra nada, la mini ficha encima de una pieza propia, un
 guardia o un vecino (qué dice, dónde queda, que sigue a su unidad, que se despliega al
 tocarla y con la tecla I, que se esconde con la pieza en la mano), la cámara que se acerca
 y vuelve, el menú del mapa con cada una de sus entradas, levantar y soltar la pieza, el
 menú de acciones, cancelar, el teclado, el fin del turno desde el menú y el que llega solo,
-el guardado y continuar. Abre una ventana (en un servidor, con `xvfb-run -a` adelante y
+el guardado y continuar, y que cada cosa suene cuando corresponde (y nada con el sonido
+apagado). Abre una ventana (en un servidor, con `xvfb-run -a` adelante y
 `--rendering-driver opengl3`).
 
 Las dos pruebas con ventana sirven también para el tamaño de un teléfono: con

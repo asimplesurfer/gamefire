@@ -7,6 +7,7 @@
     "serve": "python3 -m http.server 8080",
     "godot:datos": "node tools/godot/datos.mjs",
     "godot:arte": "node tools/godot/arte.mjs",
+    "godot:sonido": "python3 tools/sonido/sonidos.py",
     "godot:paridad": "node tools/godot/paridad.mjs",
     "godot:web": "tools/godot/web.sh"
   }

@@ -71,6 +71,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
 | `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
 | `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) y exporta el juego para navegador (`web.sh`) |
+| `tools/sonido/` | Sintetiza los efectos de sonido del juego de Godot (`sonidos.py`), sin grabaciones |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
 | `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages |

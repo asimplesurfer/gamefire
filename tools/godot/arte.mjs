@@ -280,8 +280,9 @@ for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
   const { vert, idx, alto } = desempacar(mod.malla);
   guardar(`piezas/${look}.glb`, glb(look, vert, idx));
   imagen(`piezas/${look}.webp`, mod.textura);            // la textura ya viene en webp: va tal cual
-  // La gente de la nave no tiene figura de origami: su retrato es la foto de la pieza.
-  if (TALLAS_NAVE[look]) imagen(`retratos/${look}.webp`, mod.retrato);
+  // La gente de la nave no tiene figura de origami: su retrato es la foto de la pieza,
+  // salvo quien ya tiene su lámina (ese lo recorta tools/arte/retrato.py).
+  if (TALLAS_NAVE[look] && !conLamina(look)) imagen(`retratos/${look}.webp`, mod.retrato);
   piezas[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
 }
 json('piezas/piezas.json', piezas);

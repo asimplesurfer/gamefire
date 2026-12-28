@@ -7,11 +7,18 @@ el fondo transparente:
   godot/art/retratos/<nombre>.webp     para la ficha y los diálogos en Godot
   src/art/retratos/<nombre>.js         el mismo, más chico, para la versión web
 
-    python3 tools/arte/retrato.py lena [ancho_del_busto] [cara]
+    python3 tools/arte/retrato.py lena [ancho_del_busto] [cara] [tolerancia] [claros]
 
 El ancho es hasta qué columna de la lámina llega el busto (por defecto 885). La cara es
 el recuadro que usa la web, donde el retrato va en un cuadradito: x,y,lado, con x y lado
 en fracciones del ancho del busto e y en fracción de su alto (por defecto 0.22,0.09,0.74).
+
+La tolerancia es cuánto se puede apartar del crema del papel un píxel de fondo (por
+defecto 26), y claros dice si los huecos crema encerrados entre mechones también son
+fondo (por defecto si). A quien viste de blanco hay que bajarle la tolerancia y apagarle
+los claros, o el recorte se le come el traje. Greta, cuya lámina trae solo el busto:
+
+    python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
 """
 import base64
 import io
@@ -46,7 +53,7 @@ def inundar(ok, semillas):
     return visto
 
 
-def recortar(nombre, hasta=885):
+def recortar(nombre, hasta=885, tolerancia=TOLERANCIA, claros=True):
     lamina = Image.open(os.path.join(RAIZ, 'assets', nombre + '-origami.webp')).convert('RGB')
     lamina = lamina.crop((0, 0, hasta, lamina.height))
     px = np.asarray(lamina).astype(np.int32)
@@ -61,9 +68,11 @@ def recortar(nombre, hasta=885):
 
     # el fondo: lo que se alcanza desde el borde sin cruzar la figura
     borde = [(y, x) for x in range(ancho) for y in (0, alto - 1)] + [(y, x) for y in range(alto) for x in (0, ancho - 1)]
-    fondo = inundar(lejos <= TOLERANCIA, borde)
+    fondo = inundar(lejos <= tolerancia, borde)
     # y los claros encerrados entre los mechones
-    resto = (lejos <= 20) & ~fondo
+    resto = (lejos <= min(20, tolerancia)) & ~fondo
+    if not claros:
+        resto[:] = False
     for y, x in zip(*np.nonzero(resto)):
         if not resto[y, x]:
             continue
@@ -71,6 +80,17 @@ def recortar(nombre, hasta=885):
         resto &= ~isla
         if isla.sum() >= HUECO:
             fondo |= isla
+
+    if tolerancia < TOLERANCIA:
+        # con la tolerancia baja queda afuera el anillo donde el crema se funde con el
+        # contorno: el fondo avanza dos píxeles sobre lo que todavía es claro
+        for _ in range(2):
+            vecino = np.zeros_like(fondo)
+            vecino[1:] |= fondo[:-1]
+            vecino[:-1] |= fondo[1:]
+            vecino[:, 1:] |= fondo[:, :-1]
+            vecino[:, :-1] |= fondo[:, 1:]
+            fondo |= vecino & (lejos <= 90)
 
     # un píxel menos de figura y el borde suavizado, para que no quede un filo crema
     figura = Image.fromarray((~fondo * 255).astype(np.uint8))
@@ -82,7 +102,9 @@ def recortar(nombre, hasta=885):
 
 def main():
     nombre = sys.argv[1] if len(sys.argv) > 1 else 'lena'
-    busto = recortar(nombre, int(sys.argv[2]) if len(sys.argv) > 2 else 885)
+    busto = recortar(nombre, int(sys.argv[2]) if len(sys.argv) > 2 else 885,
+                     int(sys.argv[4]) if len(sys.argv) > 4 else TOLERANCIA,
+                     (sys.argv[5] if len(sys.argv) > 5 else 'si') != 'no')
     cx, cy, cl = [float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else '0.22,0.09,0.74').split(',')]
 
     godot = os.path.join(RAIZ, 'godot', 'art', 'retratos')

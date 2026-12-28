@@ -133,7 +133,14 @@ a la izquierda, sobre papel crema) y lo deja con fondo transparente en
 `godot/art/retratos/lena.webp` y, más chico, en `src/art/retratos/lena.js` para la web.
 Necesita `pip install pillow numpy`. Para sumar el retrato de otro personaje: guardar su
 lámina como `assets/<look>-origami.webp`, correr la herramienta con ese nombre y, para la
-web, anotarlo en `src/art/retratos.js`.
+web, anotarlo en `src/art/retratos.js`. Greta ya tiene la suya; como viste de blanco y su
+lámina trae solo el busto, se recorta con la tolerancia baja:
+
+```bash
+python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
+```
+
+El resto de la tripulación de la nave sigue con la foto de su pieza hasta tener lámina.
 
 ```bash
 python3 tools/sonido/sonidos.py

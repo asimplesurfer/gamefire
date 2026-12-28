@@ -1,8 +1,8 @@
 # Lastre en Godot
 
 El capítulo 1 completo, pasado a Godot 4: las mismas reglas, la misma IA, el mismo tablero
-y las mismas animaciones que la versión web. La interfaz es provisional (paneles armados
-por código, sin diseño todavía): está toda en `src/ui/hud.gd` para rehacerla después.
+y las mismas animaciones que la versión web. La interfaz es propia de esta versión: mínima,
+a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 ## Abrir y jugar
 
@@ -10,15 +10,36 @@ por código, sin diseño todavía): está toda en `src/ui/hud.gd` para rehacerla
 2. En el gestor de proyectos: *Importar* y elegir `godot/project.godot`.
 3. La primera vez Godot importa las imágenes (unos segundos). Después, **F5**.
 
-Se juega igual que en la web. Con el ratón: clic en una figura de ficha azul, clic en una
-casilla azul y elegir la acción; arrastrar mueve la cámara, la rueda acerca y el botón
-derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar, Esc
-para cancelar, Tab para la siguiente figura, Q y E para girar la cámara, + y − para el zoom.
+Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece al tocar.
 
-Al pasar el cursor por una figura, o al elegirla, la ficha de la derecha muestra su
-retrato. Lena usa su lámina de origami (`art/retratos/lena.webp`); el resto, por ahora, el
-busto de su miniatura. La partida se guarda sola al empezar cada turno (en `user://`) y el
-título ofrece continuarla.
+- **Tocar una pieza** abre su ficha: retrato, números y arma. Si es tuya (azul) y todavía
+  no actuó, queda elegida: tocar una casilla azul la lleva ahí y abre al lado el menú de
+  acciones (Atacar, Curar, Abrir puerta, Tirar de la palanca, Escapar, Esperar, Cancelar).
+  Si es de la Guardia, se marca hasta dónde llega. Pasar el cursor por encima no abre nada.
+- **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
+  vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
+  Velocidad, Cómo se juega y Reiniciar. Si había una ficha abierta, ese toque solo la cierra.
+- **El turno termina solo** cuando ya movieron todas tus piezas. Al empezar el siguiente, un
+  cartel dice el número de turno, las filas de suelo que quedan y los vecinos a salvo. Lo
+  que pasa en el medio (alguien escapa o cae, se suelta una fila) sale como un aviso corto
+  que se va solo.
+
+Con el ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y el botón
+derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar (sobre
+una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
+entrada), Esc para cancelar, Tab para la siguiente pieza, Q y E para girar la cámara, + y −
+para el zoom. En una pantalla táctil: un toque, arrastrar y pellizcar.
+
+En la ficha, Lena usa su lámina de origami (`art/retratos/lena.webp`); el resto, por ahora,
+el busto de su miniatura. La partida se guarda sola al empezar cada turno (en `user://`) y
+el título ofrece continuarla.
+
+La interfaz se mide en unidades propias, no en píxeles. `main.gd` (`_ajustar_escala`)
+decide cuánto vale cada una según el tamaño real de la ventana y la densidad de la pantalla
+(en el navegador, el `devicePixelRatio`): en una ventana de 1280×800 vale un píxel y crece
+con la ventana; en un teléfono no baja de un píxel de CSS, para que la letra se lea y los
+botones se puedan tocar. `hud.gd` (`_acomodar`) reparte los anchos para lo que quede: lo
+mismo una ventana de escritorio que un teléfono apaisado (844×390) o vertical (390×844).
 
 Lo que no se pasó es el **editor de mapas**: sigue en la versión web (ver abajo cómo traer
 un mapa editado).
@@ -33,7 +54,7 @@ un mapa editado).
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
-| `src/ui/hud.gd` | Toda la interfaz: barra, objetivo, ficha con retrato, menú, pronóstico, diálogos, título y final |
+| `src/ui/hud.gd` | Toda la interfaz: ficha con retrato, menú del mapa y de acciones, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `data/` | Los datos del juego en JSON. **No se editan a mano**: salen de `src/data/` de la web |
 | `art/` | Las imágenes del tablero y los retratos. Tampoco se editan a mano: se hornean |
 | `tests/` | Pruebas (ver abajo) |
@@ -118,18 +139,35 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/partida.gd
 ```
 
 Juega una partida completa por la interfaz (elegir, mover, menú, pronóstico, palanca,
-inundación, derrumbe, turnos de la IA y pantalla final).
+inundación, derrumbe, turnos de la IA y pantalla final). En cada turno, además, abre el
+menú del mapa y la ficha de un guardia, y comprueba que el turno empieza con la pantalla
+limpia. Termina con `fallas 0` si todo anduvo.
 
 ```bash
-godot --path godot --fixed-fps 60 --script res://tests/interfaz.gd
+godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 36 cosas: la ficha
-con el retrato, levantar y soltar la pieza, menú, cancelar, botones, fin de turno, guardado
-y continuar. Abre una ventana (en un servidor, con `xvfb-run -a` adelante y
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 89 cosas: la pantalla
+limpia, que pasar el cursor no abra nada, la ficha al tocar una pieza propia, un guardia o
+un vecino, el menú del mapa con cada una de sus entradas, levantar y soltar la pieza, el
+menú de acciones, cancelar, el teclado, el fin del turno desde el menú y el que llega solo,
+el guardado y continuar. Abre una ventana (en un servidor, con `xvfb-run -a` adelante y
 `--rendering-driver opengl3`).
 
-`tests/captura.gd` guarda capturas de pantalla de los momentos principales y
+Las dos pruebas con ventana sirven también para el tamaño de un teléfono: con
+`--resolution 844x390` o `390x844` (y una pantalla de xvfb de ese tamaño:
+`xvfb-run -a -s "-screen 0 844x390x24"`). Un número después de `--` simula la densidad de
+la pantalla: con `--resolution 2532x1170 ... -- 3` la ventana se comporta como un teléfono
+de 844×390 con `devicePixelRatio` 3.
+
+```bash
+godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura.gd -- /ruta/de/salida
+```
+
+Guarda una captura de cada parte de la interfaz (título, diálogo, cartel de turno, pantalla
+limpia, menú del mapa, objetivo, fichas, menú de acciones, pronóstico, aviso, ayuda y
+final), para mirarlas sin abrir el editor. La densidad simulada va como segundo argumento.
+
 `tests/simulate.gd` mide la dificultad, como `npm run sim` en la web.
 
 ## Notas

@@ -1,7 +1,9 @@
 extends SceneTree
-# Juega una partida entera por la interfaz, como lo haría una persona: elige cada figura,
-# la mueve, abre el menú y actúa. Sirve para comprobar que el flujo completo (movimiento,
-# menú, pronóstico, palanca, inundación, derrumbe, turnos de la IA y final) anda sin errores.
+# Juega una partida entera por la interfaz, como lo haría una persona: elige cada pieza,
+# la mueve, abre el menú y actúa; el turno termina solo cuando ya movieron todas. Al
+# empezar cada turno, además, abre y cierra el menú del mapa y mira la ficha de un guardia.
+# Sirve para comprobar que el flujo completo (movimiento, menús, fichas, pronóstico,
+# palanca, inundación, derrumbe, turnos de la IA y final) anda sin errores.
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/partida.gd -- [semilla]
 #
@@ -14,6 +16,8 @@ const Data = preload("res://src/data/data.gd")
 var main: Node
 var dir := ""
 var vistos := {}
+var fallas := 0
+var revisado := 0                       # el último turno en que se probaron el menú del mapa y la ficha
 
 
 func _initialize() -> void:
@@ -43,7 +47,40 @@ func foto(nombre: String) -> void:
 	print("captura: ", nombre)
 
 
-# A dónde lleva el jugador automático a una figura: Lena a la palanca y después a su
+func ok(cond: bool, que: String) -> void:
+	if not cond:
+		fallas += 1
+		print("  FALLA  turno %d: %s" % [main.s.turn, que])
+
+
+# Con el turno recién empezado y nada elegido: la pantalla limpia, el menú del mapa al
+# tocar una casilla vacía y la ficha de un guardia al tocarlo.
+func _revisar_turno() -> void:
+	var hud = main.hud
+	var s: Dictionary = main.s
+	ok(not hud.unit_open() and not hud.menu_open() and not hud.forecast_open(), "el turno empieza con la pantalla limpia")
+	var libre := []
+	for y in range(s.h - s.fallen):
+		for x in range(s.w):
+			if libre.is_empty() and Game.walkable(s, x, y) and Game.unit_at(s, x, y) == null:
+				libre = [x, y]
+	main.click_tile(libre[0], libre[1])
+	ok(main.mode == "map" and hud.menu_open(), "una casilla vacía abre el menú del mapa")
+	await foto("menu-del-mapa")
+	main.pick_map("goal")
+	ok(hud.goal_open() and main.mode == "idle", "Objetivo abre el objetivo")
+	hud.close_goal()
+	for u in s.units:
+		if u.team == "enemy" and Game.on_map(u):
+			main.click_tile(u.x, u.y)
+			ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, u), "tocar a un guardia abre su ficha")
+			await foto("ficha-de-guardia")
+			main.click_tile(libre[0], libre[1])
+			ok(not hud.unit_open() and main.mode == "idle", "una casilla vacía la cierra")
+			break
+
+
+# A dónde lleva el jugador automático a una pieza: Lena a la palanca y después a su
 # salida; el resto, a la puerta de la celda.
 func _destino(u: Dictionary) -> Array:
 	var s: Dictionary = main.s
@@ -85,9 +122,13 @@ func _correr(semilla: int) -> void:
 			hud.responder(true)
 		elif main.mode == "idle":
 			var pend: Array = Game.pending_units(s, "player")
-			if not pend.is_empty():
+			if revisado != s.turn:
+				revisado = s.turn
+				await _revisar_turno()
+			elif not pend.is_empty():
 				var u: Dictionary = pend[0]
 				main.select(u)
+				ok(hud.unit_open() and is_same(hud.shown, u), "elegir una pieza abre su ficha")
 				var d := _destino(u)
 				main.point_at(d[0], d[1])
 				main.click_tile(d[0], d[1])
@@ -117,5 +158,7 @@ func _correr(semilla: int) -> void:
 		await process_frame
 	await foto("final")
 	var s: Dictionary = main.s
-	print("resultado: %s (%s) · turno %d · vecinos a salvo %d, perdidos %d · acciones del jugador %d · cuadros %d" % [s.result, s.reason, s.turn, s.escapedNpc, s.lostNpc, acciones, cuadros])
-	quit(0 if main.mode == "over" and main.hud._fin.visible else 1)
+	ok(main.mode == "over" and main.hud.end_open(), "la partida termina en la pantalla final")
+	ok(not main.hud.unit_open() and not main.hud.menu_open(), "sin fichas ni menús abiertos")
+	print("resultado: %s (%s) · turno %d · vecinos a salvo %d, perdidos %d · acciones del jugador %d · cuadros %d · fallas %d" % [s.result, s.reason, s.turn, s.escapedNpc, s.lostNpc, acciones, cuadros, fallas])
+	quit(fallas)

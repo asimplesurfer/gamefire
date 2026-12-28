@@ -1,7 +1,10 @@
 extends CanvasLayer
-# Todo lo que no es el mapa: barra superior, objetivo, ficha de unidad con su retrato,
-# menú de acciones, pronóstico de combate, diálogos, carteles de fase y pantallas de
-# título y final. Se arma entero por código, sobre un tema propio (ver _tema()).
+# Todo lo que no es el mapa. Durante la partida no hay nada fijo en pantalla: la ficha de
+# una unidad (retrato y números) aparece al tocarla, los menús se abren junto a la casilla
+# (el de acciones al mover una pieza, el del mapa al tocar una casilla vacía) y los avisos
+# son carteles que se van solos. Además: pronóstico de combate, diálogos, preguntas y las
+# pantallas de título, ayuda, objetivo y final. Se arma entero por código, sobre un tema
+# propio (ver _tema()), y se acomoda al tamaño de la pantalla (ver _acomodar()).
 #
 # Los botones no hacen nada por sí mismos: avisan con la señal pedido(nombre) y es
 # main.gd quien decide.
@@ -12,64 +15,68 @@ signal pedido(nombre: String)
 
 const TEAM_LABEL := {"player": "A tus órdenes", "ally": "Vecino", "enemy": "Guardia"}
 const TEAM_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676")}
-const BANNER_COLOR := {"player": Color("5b8ae8"), "ally": Color("58b47c"), "enemy": Color("e0604e"), "floor": Color("e0b050")}
+const BANNER_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676"), "floor": Color("e0b050")}
 
-const TINTA := Color("e9e3d3")
-const TENUE := Color("9aa3b2")
-const ORO := Color("d9b46a")
-const FONDO := Color(0.066, 0.08, 0.115, 0.93)
+const TINTA := Color("ece8df")
+const TENUE := Color("9aa2b0")
+const ORO := Color("d9b46a")                # solo para acentos
+const FONDO := Color(0.047, 0.058, 0.086, 0.9)
+const FILO := Color(1, 1, 1, 0.16)
 const VERDE := Color("7ed492")
 const AMBAR := Color("ecc65a")
 const ROJO := Color("e8604f")
 
+const MARGEN := 8                           # de los paneles al borde de la pantalla
+const RENGLON := 40.0                       # alto de una entrada de menú: que se pueda tocar con el dedo
+
 var speed := 1.0
 var reduced := false
-var shown = null                       # la unidad que muestra la ficha
+var shown = null                            # la unidad que muestra la ficha; null si está cerrada
 var state: Dictionary = {}
 
 var _retratos := {}
+var _fuente: Font
 var _raiz: Control
-var _chip_turno: Label
-var _chip_suelo: Label
-var _chip_vecinos: Label
-var _btn_peligro: Button
-var _btn_velocidad: Button
-var _meta_cayo: Label
-var _meta_lena: Label
-var _meta_vecinos: Label
-var _meta_pie: Label
-var _registro: PanelContainer
-var _lista: VBoxContainer
-var _ficha_vacia: Label
-var _ficha: VBoxContainer
+var _pantallas: Array = []                  # las que tapan todo: { v, ancho }
+var _apariciones := {}
+
+var _ficha: PanelContainer
+var _ficha_abajo := false
+var _marco: PanelContainer
 var _retrato: TextureRect
 var _nombre: Label
 var _clase: Label
 var _pv_barra: ProgressBar
 var _pv: Label
-var _stats: GridContainer
+var _stats: Array = []                      # las etiquetas de Fue, Hab, Vel, Def y Mov
 var _arma: Label
 var _marcas: Label
 var _nota: Label
-var _btn_fin: Button
-var _btn_sig: Button
-var _arm_hasta := 0.0
+
 var _menu: PanelContainer
+var _menu_margen: MarginContainer
+var _menu_cab: HFlowContainer
+var _menu_sangria: MarginContainer
+var _menu_raya: ColorRect
 var _menu_caja: VBoxContainer
 var _menu_items: Array = []
 var _menu_i := 0
 var _al_elegir: Callable
+
 var _pron: PanelContainer
-var _pron_a: VBoxContainer
-var _pron_d: VBoxContainer
+var _pron_caras: Array = []                 # por lado: { retrato, nombre, pv, golpe, acierto }
 var _pron_nota: Label
 var _al_ok: Callable
 var _al_volver: Callable
+
 var _aviso: PanelContainer
+var _aviso_margen: MarginContainer
 var _aviso_txt: Label
+var _aviso_resta := 0.0
 var _cartel: PanelContainer
 var _cartel_txt: Label
 var _cartel_sub: Label
+
 var _dlg: PanelContainer
 var _dlg_retrato: TextureRect
 var _dlg_nombre: Label
@@ -77,14 +84,23 @@ var _dlg_txt: Label
 var _dlg_saltar: Button
 var _avanza := false
 var _salta := false
+
 var _preg: Control
 var _preg_txt: Label
 var _preg_si: Button
 var _preg_no: Button
 var _respuesta = null
+var _meta: Control
+var _meta_cayo: Label
+var _meta_lena: Label
+var _meta_vecinos: Label
+var _meta_pie: Label
+var _meta_suelo: Label
 var _titulo: Control
+var _titulo_nombre: Label
 var _btn_continuar: Button
 var _ayuda: Control
+var _ayuda_rollo: ScrollContainer
 var _ayuda_txt: Label
 var _fin: Control
 var _fin_antetitulo: Label
@@ -104,20 +120,22 @@ func _ready() -> void:
 	_raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_raiz.theme = _tema()
 	add_child(_raiz)
-	_armar_barra()
-	_armar_izquierda()
-	_armar_derecha()
+	# de atrás para adelante
+	_armar_ficha()
+	_armar_avisos()
 	_armar_menu()
 	_armar_pronostico()
-	_armar_avisos()
 	_armar_dialogo()
-	_armar_pregunta()
-	_armar_fin()
-	_armar_ayuda()
 	_armar_titulo()
+	_armar_fin()
+	_armar_objetivo()
+	_armar_ayuda()
+	_armar_pregunta()
+	_raiz.resized.connect(_acomodar)
+	_acomodar()
 
 
-static func _caja(color: Color, borde: Color, radio: int = 6, margen: int = 10, ancho_borde: int = 1) -> StyleBoxFlat:
+static func _caja(color: Color, borde: Color, radio: int = 4, margen: int = 10, ancho_borde: int = 1) -> StyleBoxFlat:
 	var c := StyleBoxFlat.new()
 	c.bg_color = color
 	c.border_color = borde
@@ -127,7 +145,8 @@ static func _caja(color: Color, borde: Color, radio: int = 6, margen: int = 10, 
 	return c
 
 
-# El tema de la interfaz: paneles oscuros con filo dorado y botones de dos clases.
+# El tema de la interfaz: paneles oscuros y traslúcidos de filo fino, letra clara y
+# botones planos. El dorado queda para los acentos (ver _destacar y _marcar_menu).
 func _tema() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 15
@@ -137,22 +156,23 @@ func _tema() -> Theme:
 	var letra := FontVariation.new()
 	letra.base_font = ThemeDB.fallback_font
 	letra.fallbacks = respaldos
+	_fuente = letra
 	t.default_font = letra
-	t.set_stylebox("panel", "PanelContainer", _caja(FONDO, Color(ORO, 0.45)))
+	t.set_stylebox("panel", "PanelContainer", _caja(FONDO, FILO))
 	t.set_color("font_color", "Label", TINTA)
 	for estado in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var caja := _caja(Color(0.13, 0.155, 0.21, 0.96), Color(ORO, 0.4), 5, 8)
+		var caja := _caja(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.22), 3, 9)
 		if estado == "hover":
-			caja.bg_color = Color(0.19, 0.225, 0.3, 0.98)
-			caja.border_color = ORO
+			caja.bg_color = Color(1, 1, 1, 0.13)
+			caja.border_color = Color(1, 1, 1, 0.5)
 		elif estado == "pressed":
-			caja.bg_color = Color(0.25, 0.29, 0.38, 1)
-			caja.border_color = ORO
+			caja.bg_color = Color(1, 1, 1, 0.2)
+			caja.border_color = Color(1, 1, 1, 0.6)
 		elif estado == "disabled":
-			caja.bg_color = Color(0.1, 0.115, 0.15, 0.8)
-			caja.border_color = Color(ORO, 0.15)
-		caja.content_margin_left = 14
-		caja.content_margin_right = 14
+			caja.bg_color = Color(1, 1, 1, 0.03)
+			caja.border_color = Color(1, 1, 1, 0.1)
+		caja.content_margin_left = 16
+		caja.content_margin_right = 16
 		t.set_stylebox(estado, "Button", caja)
 	t.set_color("font_color", "Button", TINTA)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
@@ -161,15 +181,16 @@ func _tema() -> Theme:
 	return t
 
 
-# Un botón principal: dorado, con la tinta oscura.
-func _dorar(b: Button) -> void:
+# El botón principal de un panel: el único con dorado.
+func _destacar(b: Button) -> void:
 	for estado in ["normal", "hover", "pressed", "focus"]:
-		var caja := _caja(ORO if estado == "normal" else Color("ecca84"), Color("f4dfae"), 5, 8)
-		caja.content_margin_left = 16
-		caja.content_margin_right = 16
+		var caja := _caja(Color(ORO, 0.16 if estado == "normal" else 0.3), Color(ORO, 0.85), 3, 9)
+		caja.content_margin_left = 18
+		caja.content_margin_right = 18
 		b.add_theme_stylebox_override(estado, caja)
-	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Color("1a1d27"))
+	b.add_theme_color_override("font_color", Color("f1dcae"))
+	for c in ["font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, Color("fff3d6"))
 
 
 func _boton(texto: String, nombre: String = "", principal: bool = false) -> Button:
@@ -177,26 +198,35 @@ func _boton(texto: String, nombre: String = "", principal: bool = false) -> Butt
 	b.text = texto
 	b.focus_mode = Control.FOCUS_NONE
 	if principal:
-		_dorar(b)
+		_destacar(b)
 	if nombre != "":
 		b.pressed.connect(func(): pedido.emit(nombre))
 	return b
 
 
-func _texto(texto: String = "", tam: int = 15, color: Color = TINTA, ancho: float = 0.0) -> Label:
+# Una etiqueta. Con envuelve, el texto se parte en renglones según el ancho que le dé
+# quien la contiene.
+func _texto(texto: String = "", tam: int = 15, color: Color = TINTA, envuelve: bool = false) -> Label:
 	var l := Label.new()
 	l.text = texto
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", color)
-	if ancho > 0:
+	if envuelve:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = ancho
+	return l
+
+
+# Una etiqueta de un solo renglón que se recorta con puntos suspensivos si no entra.
+func _texto_corto(tam: int, color: Color = TINTA) -> Label:
+	var l := _texto("", tam, color)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return l
 
 
 # Cuelga un panel de la pantalla, pegado a un borde o centrado y con sus márgenes. Va
 # dentro de un contenedor para que se achique solo cuando cambia lo que muestra.
-func _colgar(nodo: Control, h: int, v: int, izq: int = 0, arr: int = 0, der: int = 0, aba: int = 0) -> void:
+func _colgar(nodo: Control, h: int, v: int, izq: int = 0, arr: int = 0, der: int = 0, aba: int = 0) -> MarginContainer:
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -208,6 +238,7 @@ func _colgar(nodo: Control, h: int, v: int, izq: int = 0, arr: int = 0, der: int
 	nodo.size_flags_horizontal = h
 	nodo.size_flags_vertical = v
 	m.add_child(nodo)
+	return m
 
 
 func _columna(sep: int = 6) -> VBoxContainer:
@@ -222,149 +253,173 @@ func _fila(sep: int = 8) -> HBoxContainer:
 	return h
 
 
-func _armar_barra() -> void:
-	var p := PanelContainer.new()
-	_colgar(p, Control.SIZE_FILL, Control.SIZE_SHRINK_BEGIN, 10, 8, 10, 0)
-	var f := _fila(14)
-	p.add_child(f)
-	f.add_child(_texto("LASTRE", 17, ORO))
-	f.add_child(_texto("Capítulo 1 · La Poda", 14, TENUE))
-	var hueco := Control.new()
-	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f.add_child(hueco)
-	_chip_turno = _texto("Turno 1", 15)
-	_chip_suelo = _texto("Suelo 16", 15)
-	_chip_suelo.mouse_filter = Control.MOUSE_FILTER_STOP
-	_chip_vecinos = _texto("Vecinos 0/6", 15)
-	for c in [_chip_turno, _chip_suelo, _chip_vecinos]:
-		f.add_child(c)
-	var hueco2 := Control.new()
-	hueco2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f.add_child(hueco2)
-	_btn_peligro = _boton("Zona de peligro", "danger")
-	_btn_peligro.toggle_mode = true
-	f.add_child(_btn_peligro)
-	f.add_child(_boton("⟲", "rot_left"))
-	f.add_child(_boton("⟳", "rot_right"))
-	f.add_child(_boton("−", "zoom_out"))
-	f.add_child(_boton("+", "zoom_in"))
-	_btn_velocidad = _boton("Velocidad ×1", "speed")
-	f.add_child(_btn_velocidad)
-	f.add_child(_boton("Ayuda", "help"))
-	f.add_child(_boton("Reiniciar", "restart"))
+# El marco de un retrato: la imagen lo llena entero, recortada por donde sobre (los bustos
+# son cuadrados y las láminas de origami, más altas que anchas).
+func _retratera(ancho: float, alto: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.custom_minimum_size = Vector2(ancho, alto)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
-func _armar_izquierda() -> void:
-	# el objetivo
-	var p := PanelContainer.new()
-	_colgar(p, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, 10, 66, 0, 0)
-	var v := _columna(3)
-	p.add_child(v)
-	v.add_child(_texto("OBJETIVO", 12, ORO))
-	_meta_cayo = _texto("Cayo escapa", 14)
-	_meta_lena = _texto("Lena escapa", 14)
-	_meta_vecinos = _texto("", 14)
-	_meta_pie = _texto("", 12, TENUE)
-	for l in [_meta_cayo, _meta_lena, _meta_vecinos, _meta_pie]:
-		v.add_child(l)
-
-	# el registro de lo que va pasando
-	_registro = PanelContainer.new()
-	_colgar(_registro, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, 10, 0, 0, 10)
-	_registro.custom_minimum_size = Vector2(270, 0)
-	_registro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_registro.self_modulate = Color(1, 1, 1, 0.8)
-	_registro.visible = false
-	_lista = _columna(1)
-	_registro.add_child(_lista)
+func _ancho_de(texto: String, tam: int) -> float:
+	return _fuente.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 
 
-func _armar_derecha() -> void:
-	var col := _columna(8)
-	col.custom_minimum_size.x = 300
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_colgar(col, Control.SIZE_SHRINK_END, Control.SIZE_FILL, 0, 66, 10, 10)
+# Muestra un panel con una entrada corta.
+func _aparecer(nodo: CanvasItem) -> void:
+	nodo.visible = true
+	var vieja = _apariciones.get(nodo)
+	if vieja != null and vieja.is_valid():
+		vieja.kill()
+	if reduced:
+		nodo.modulate.a = 1.0
+		return
+	nodo.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_property(nodo, "modulate:a", 1.0, 0.12)
+	_apariciones[nodo] = t
 
-	var p := PanelContainer.new()
-	col.add_child(p)
-	var caja := _columna(6)
-	p.add_child(caja)
-	_ficha_vacia = _texto("Pasá el cursor por una figura para ver su ficha.", 14, TENUE, 270)
-	caja.add_child(_ficha_vacia)
-	_ficha = _columna(6)
+
+# La ficha de la unidad tocada: el retrato a un lado y, al otro, nombre, clase, PV, los
+# cinco números y el arma; debajo, la nota de la clase.
+func _armar_ficha() -> void:
+	_ficha = PanelContainer.new()
 	_ficha.visible = false
-	caja.add_child(_ficha)
-
-	_retrato = TextureRect.new()
-	_retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_retrato.custom_minimum_size = Vector2(278, 300)
-	_ficha.add_child(_retrato)
-	_nombre = _texto("", 22)
-	_ficha.add_child(_nombre)
-	_clase = _texto("", 13, TENUE)
-	_ficha.add_child(_clase)
+	_ficha.mouse_filter = Control.MOUSE_FILTER_STOP
+	_colgar(_ficha, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	var v := _columna(6)
+	_ficha.add_child(v)
+	var f := _fila(10)
+	v.add_child(f)
+	_marco = PanelContainer.new()
+	_marco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	f.add_child(_marco)
+	_retrato = _retratera(96, 116)
+	_marco.add_child(_retrato)
+	var d := _columna(3)
+	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.add_child(d)
+	_nombre = _texto_corto(20)
+	d.add_child(_nombre)
+	_clase = _texto_corto(13, TENUE)
+	d.add_child(_clase)
 	var pv := _fila(8)
-	_ficha.add_child(pv)
-	pv.add_child(_texto("PV", 13, TENUE))
+	d.add_child(pv)
+	pv.add_child(_texto("PV", 12, TENUE))
 	_pv_barra = ProgressBar.new()
 	_pv_barra.show_percentage = false
-	_pv_barra.custom_minimum_size = Vector2(0, 12)
+	_pv_barra.custom_minimum_size = Vector2(0, 8)
 	_pv_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pv_barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pv_barra.add_theme_stylebox_override("background", _caja(Color("3b3f52"), Color.TRANSPARENT, 3, 0, 0))
-	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE, Color.TRANSPARENT, 3, 0, 0))
+	_pv_barra.add_theme_stylebox_override("background", _caja(Color(1, 1, 1, 0.14), Color.TRANSPARENT, 2, 0, 0))
+	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE, Color.TRANSPARENT, 2, 0, 0))
 	pv.add_child(_pv_barra)
 	_pv = _texto("", 14)
 	pv.add_child(_pv)
-	_stats = GridContainer.new()
-	_stats.columns = 5
-	_stats.add_theme_constant_override("h_separation", 6)
-	_ficha.add_child(_stats)
-	_arma = _texto("", 13, TINTA, 270)
-	_ficha.add_child(_arma)
-	_marcas = _texto("", 13, AMBAR, 270)
-	_ficha.add_child(_marcas)
-	_nota = _texto("", 13, TENUE, 270)
-	_ficha.add_child(_nota)
-
-	var hueco := Control.new()
-	hueco.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hueco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(hueco)
-	var botones := _fila(8)
-	botones.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(botones)
-	_btn_sig = _boton("Siguiente", "next")
-	botones.add_child(_btn_sig)
-	_btn_fin = _boton("Fin del turno", "end", true)
-	botones.add_child(_btn_fin)
+	var grilla := _fila(4)
+	d.add_child(grilla)
+	for rotulo in ["Fue", "Hab", "Vel", "Def", "Mov"]:
+		var par := _fila(4)
+		par.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grilla.add_child(par)
+		par.add_child(_texto(rotulo, 11, TENUE))
+		var valor := _texto("", 15)
+		par.add_child(valor)
+		_stats.append(valor)
+	_arma = _texto_corto(13)
+	d.add_child(_arma)
+	_marcas = _texto("", 12, AMBAR, true)
+	v.add_child(_marcas)
+	_nota = _texto("", 12, TENUE, true)
+	v.add_child(_nota)
 
 
+# El menú: una lista de renglones planos con el elegido resaltado. Sirve para las acciones
+# de una pieza y para el menú del mapa, que además lleva una cabecera con el estado.
 func _armar_menu() -> void:
 	_menu = PanelContainer.new()
 	_menu.visible = false
-	_raiz.add_child(_menu)
-	_menu_caja = _columna(5)
-	_menu.add_child(_menu_caja)
+	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_menu.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 5))
+	_menu_margen = _colgar(_menu, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN)
+	var v := _columna(3)
+	_menu.add_child(v)
+	_menu_cab = HFlowContainer.new()
+	_menu_cab.add_theme_constant_override("h_separation", 6)
+	_menu_cab.add_theme_constant_override("v_separation", 0)
+	_menu_cab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_sangria = MarginContainer.new()
+	_menu_sangria.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_sangria.add_theme_constant_override("margin_left", 9)
+	_menu_sangria.add_theme_constant_override("margin_right", 9)
+	_menu_sangria.add_theme_constant_override("margin_top", 3)
+	_menu_sangria.add_theme_constant_override("margin_bottom", 2)
+	_menu_sangria.add_child(_menu_cab)
+	v.add_child(_menu_sangria)
+	_menu_raya = ColorRect.new()
+	_menu_raya.color = FILO
+	_menu_raya.custom_minimum_size = Vector2(0, 1)
+	_menu_raya.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_menu_raya)
+	_menu_caja = _columna(1)
+	v.add_child(_menu_caja)
 
 
+# El pronóstico de un combate, en tres columnas: quien ataca, los rótulos y quien recibe.
 func _armar_pronostico() -> void:
 	_pron = PanelContainer.new()
 	_pron.visible = false
-	_colgar(_pron, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, 0, 0, 0, 24)
+	_pron.mouse_filter = Control.MOUSE_FILTER_STOP
+	_colgar(_pron, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 14)
 	var v := _columna(8)
 	_pron.add_child(v)
-	var f := _fila(28)
-	v.add_child(f)
-	_pron_a = _columna(2)
-	_pron_a.custom_minimum_size.x = 170
-	_pron_d = _columna(2)
-	_pron_d.custom_minimum_size.x = 170
-	f.add_child(_pron_a)
-	f.add_child(_texto("contra", 13, TENUE))
-	f.add_child(_pron_d)
-	_pron_nota = _texto("", 13, AMBAR, 400)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 3)
+	v.add_child(g)
+	for lado in 2:
+		_pron_caras.append({})
+	# cabecera: retrato y nombre de cada lado
+	for lado in 2:
+		var cab := _fila(8)
+		cab.alignment = BoxContainer.ALIGNMENT_BEGIN if lado == 0 else BoxContainer.ALIGNMENT_END
+		var cara := _retratera(40, 44)
+		var nombre := _texto_corto(17)
+		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if lado == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		if lado == 0:
+			cab.add_child(cara)
+			cab.add_child(nombre)
+		else:
+			cab.add_child(nombre)
+			cab.add_child(cara)
+		_pron_caras[lado].cab = cab
+		_pron_caras[lado].retrato = cara
+		_pron_caras[lado].nombre = nombre
+		g.add_child(cab)
+		if lado == 0:
+			var contra := _texto("contra", 12, TENUE)
+			contra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			contra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			g.add_child(contra)
+	for dato in [["pv", "PV"], ["golpe", "Daño"], ["acierto", "Acierto"]]:
+		for lado in 2:
+			var valor := _texto("", 16)
+			valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_pron_caras[lado][dato[0]] = valor
+			g.add_child(valor)
+			if lado == 0:
+				var rotulo := _texto(dato[1], 12, TENUE)
+				rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				rotulo.custom_minimum_size.x = 64
+				rotulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				g.add_child(rotulo)
+	_pron_nota = _texto("", 13, AMBAR, true)
+	_pron_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_pron_nota)
 	var b := _fila(8)
 	b.alignment = BoxContainer.ALIGNMENT_END
@@ -381,21 +436,23 @@ func _armar_avisos() -> void:
 	_aviso = PanelContainer.new()
 	_aviso.visible = false
 	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, 0, 66, 0, 0)
+	_aviso.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 8))
+	_aviso_margen = _colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 	_aviso_txt = _texto("", 14)
+	_aviso_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.add_child(_aviso_txt)
 
+	# el cartel de fase: una banda de lado a lado
 	_cartel = PanelContainer.new()
 	_cartel.visible = false
 	_cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_colgar(_cartel, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_CENTER)
-	var v := _columna(2)
+	_colgar(_cartel, Control.SIZE_FILL, Control.SIZE_SHRINK_CENTER)
+	var v := _columna(0)
 	_cartel.add_child(v)
-	_cartel_txt = _texto("", 40)
+	_cartel_txt = _texto("", 34)
 	_cartel_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cartel_txt.custom_minimum_size.x = 460
 	v.add_child(_cartel_txt)
-	_cartel_sub = _texto("", 15, TENUE)
+	_cartel_sub = _texto("", 14, TINTA, true)
 	_cartel_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_cartel_sub)
 
@@ -403,29 +460,30 @@ func _armar_avisos() -> void:
 func _armar_dialogo() -> void:
 	_dlg = PanelContainer.new()
 	_dlg.visible = false
-	_colgar(_dlg, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, 0, 0, 0, 20)
+	_dlg.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dlg.add_theme_stylebox_override("panel", _caja(FONDO, FILO, 4, 12))
+	_colgar(_dlg, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 14)
 	_dlg.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			avanzar())
-	var f := _fila(16)
+	var f := _fila(14)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dlg.add_child(f)
-	_dlg_retrato = TextureRect.new()
-	_dlg_retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_dlg_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_dlg_retrato.custom_minimum_size = Vector2(150, 190)
-	_dlg_retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_retrato = _retratera(132, 158)
+	_dlg_retrato.size_flags_vertical = Control.SIZE_SHRINK_END
 	f.add_child(_dlg_retrato)
-	var v := _columna(6)
+	var v := _columna(4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	f.add_child(v)
-	_dlg_nombre = _texto("", 19, ORO)
+	_dlg_nombre = _texto("", 18)
 	v.add_child(_dlg_nombre)
-	_dlg_txt = _texto("", 17, TINTA, 600)
-	_dlg_txt.custom_minimum_size.y = 96
+	_dlg_txt = _texto("", 17, TINTA, true)
 	_dlg_txt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_dlg_txt)
 	var b := _fila(8)
 	b.alignment = BoxContainer.ALIGNMENT_END
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(b)
 	_dlg_saltar = _boton("Saltar")
 	_dlg_saltar.pressed.connect(saltar)
@@ -436,9 +494,9 @@ func _armar_dialogo() -> void:
 
 
 # Una pantalla que tapa todo: velo oscuro y un panel centrado. Devuelve [raíz, columna].
-func _pantalla(ancho: float, velo: float = 0.62) -> Array:
+func _pantalla(ancho: float, velo: float = 0.6) -> Array:
 	var raiz := ColorRect.new()
-	raiz.color = Color(0.03, 0.04, 0.06, velo)
+	raiz.color = Color(0.02, 0.03, 0.05, velo)
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.visible = false
 	_raiz.add_child(raiz)
@@ -446,18 +504,26 @@ func _pantalla(ancho: float, velo: float = 0.62) -> Array:
 	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.add_child(centro)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _caja(Color(0.066, 0.08, 0.115, 0.97), Color(ORO, 0.6), 8, 26))
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.96), FILO, 4, 20))
 	centro.add_child(p)
-	var v := _columna(12)
-	v.custom_minimum_size.x = ancho
+	var v := _columna(10)
 	p.add_child(v)
+	_pantallas.append({"v": v, "ancho": ancho})
 	return [raiz, v]
 
 
+# Un toque en el velo, fuera del panel, cierra la pantalla.
+func _cerrar_al_tocar_afuera(pantalla: Control, cerrar: Callable) -> void:
+	pantalla.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			cerrar.call())
+
+
 func _armar_pregunta() -> void:
-	var r := _pantalla(420, 0.45)
+	var r := _pantalla(400, 0.45)
 	_preg = r[0]
-	_preg_txt = _texto("", 16, TINTA, 420)
+	_preg_txt = _texto("", 16, TINTA, true)
 	r[1].add_child(_preg_txt)
 	var b := _fila(8)
 	b.alignment = BoxContainer.ALIGNMENT_END
@@ -470,21 +536,42 @@ func _armar_pregunta() -> void:
 	b.add_child(_preg_si)
 
 
+func _armar_objetivo() -> void:
+	var r := _pantalla(340, 0.45)
+	_meta = r[0]
+	_cerrar_al_tocar_afuera(_meta, close_goal)
+	var v: VBoxContainer = r[1]
+	v.add_theme_constant_override("separation", 5)
+	v.add_child(_texto("OBJETIVO", 12, ORO))
+	_meta_cayo = _texto("", 16)
+	_meta_lena = _texto("", 16)
+	_meta_vecinos = _texto("", 16)
+	_meta_pie = _texto("", 13, TENUE, true)
+	_meta_suelo = _texto("", 13, TENUE, true)
+	for l in [_meta_cayo, _meta_lena, _meta_vecinos, _meta_pie, _meta_suelo]:
+		v.add_child(l)
+	var cerrar := _boton("Cerrar", "", true)
+	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	cerrar.pressed.connect(close_goal)
+	v.add_child(cerrar)
+
+
 func _armar_fin() -> void:
 	var r := _pantalla(460)
 	_fin = r[0]
 	var v: VBoxContainer = r[1]
-	_fin_antetitulo = _texto("", 13, ORO)
+	_fin_antetitulo = _texto("", 12, ORO)
 	v.add_child(_fin_antetitulo)
-	_fin_titulo = _texto("", 44)
+	_fin_titulo = _texto("", 40)
 	v.add_child(_fin_titulo)
-	_fin_txt = _texto("", 16, TINTA, 460)
+	_fin_txt = _texto("", 16, TINTA, true)
 	v.add_child(_fin_txt)
 	_fin_stats = GridContainer.new()
 	_fin_stats.columns = 4
-	_fin_stats.add_theme_constant_override("h_separation", 22)
+	_fin_stats.add_theme_constant_override("h_separation", 20)
+	_fin_stats.add_theme_constant_override("v_separation", 8)
 	v.add_child(_fin_stats)
-	_fin_eleccion = _texto("", 14, AMBAR, 460)
+	_fin_eleccion = _texto("", 14, AMBAR, true)
 	v.add_child(_fin_eleccion)
 	_fin_otra = _boton("Jugar de nuevo", "again", true)
 	_fin_otra.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -494,13 +581,19 @@ func _armar_fin() -> void:
 func _armar_ayuda() -> void:
 	var r := _pantalla(560)
 	_ayuda = r[0]
+	_cerrar_al_tocar_afuera(_ayuda, close_help)
 	var v: VBoxContainer = r[1]
-	v.add_child(_texto("Cómo se juega", 26, ORO))
-	_ayuda_txt = _texto("", 15, TINTA, 560)
-	v.add_child(_ayuda_txt)
+	v.add_child(_texto("Cómo se juega", 22))
+	# en una pantalla baja el texto no entra: se desliza
+	_ayuda_rollo = ScrollContainer.new()
+	_ayuda_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(_ayuda_rollo)
+	_ayuda_txt = _texto("", 15, TINTA, true)
+	_ayuda_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ayuda_rollo.add_child(_ayuda_txt)
 	var cerrar := _boton("Entendido", "", true)
 	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
-	cerrar.pressed.connect(func(): _ayuda.visible = false)
+	cerrar.pressed.connect(close_help)
 	v.add_child(cerrar)
 
 
@@ -508,16 +601,74 @@ func _armar_titulo() -> void:
 	var r := _pantalla(420, 0.35)
 	_titulo = r[0]
 	var v: VBoxContainer = r[1]
-	v.add_child(_texto("Capítulo 1", 14, ORO))
-	v.add_child(_texto("LASTRE", 64))
-	v.add_child(_texto("La Poda", 24, TENUE))
-	v.add_child(_texto("El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine.", 15, TINTA, 420))
-	var b := _fila(8)
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(_texto("CAPÍTULO 1", 12, ORO))
+	_titulo_nombre = _texto("LASTRE", 60)
+	v.add_child(_titulo_nombre)
+	v.add_child(_texto("La Poda", 22, TENUE))
+	v.add_child(_texto("El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine.", 15, TINTA, true))
+	var hueco := Control.new()
+	hueco.custom_minimum_size.y = 4
+	v.add_child(hueco)
+	var b := HFlowContainer.new()
+	b.add_theme_constant_override("h_separation", 8)
+	b.add_theme_constant_override("v_separation", 8)
 	v.add_child(b)
 	b.add_child(_boton("Empezar", "start", true))
 	_btn_continuar = _boton("Continuar", "continue")
 	b.add_child(_btn_continuar)
 	b.add_child(_boton("Cómo se juega", "howto"))
+
+
+# Acomoda los anchos al tamaño de la pantalla: lo mismo sirve para una ventana de
+# escritorio que para un teléfono, apaisado o vertical.
+func _acomodar() -> void:
+	var w := _raiz.size.x
+	var h := _raiz.size.y
+	if w <= 0 or h <= 0:
+		return
+	var libre := w - 2 * MARGEN
+	var chica := w < 600 or h < 520
+	for p in _pantallas:
+		var col: VBoxContainer = p.v
+		col.custom_minimum_size.x = minf(p.ancho, libre - 40)
+	_ficha.custom_minimum_size.x = minf(400, libre)
+	_retrato.custom_minimum_size = Vector2(84, 104) if chica else Vector2(96, 116)
+	_dlg.custom_minimum_size = Vector2(minf(780, libre), 0)
+	_dlg_retrato.custom_minimum_size = Vector2(92, 112) if chica else Vector2(132, 158)
+	_dlg_txt.custom_minimum_size.y = 66 if chica else 80
+	_dlg_txt.add_theme_font_size_override("font_size", 16 if chica else 17)
+	_titulo_nombre.add_theme_font_size_override("font_size", 46 if chica else 60)
+	_fin_titulo.add_theme_font_size_override("font_size", 32 if chica else 40)
+	_fin_stats.columns = 2 if w < 520 else 4
+	for c in _pron_caras:
+		var cab: HBoxContainer = c.cab
+		cab.custom_minimum_size.x = minf(168, (libre - 20 - 64 - 20) / 2)
+	_pron_nota.custom_minimum_size.x = minf(340, libre - 24)
+	_acomodar_ayuda()
+	_acomodar_aviso()
+
+
+# El texto de la ayuda va en un rollo, y un rollo no sabe cuánto mide lo que lleva: acá se
+# le da un alto calculado con la letra, que _afinar_ayuda corrige con el de verdad.
+func _acomodar_ayuda() -> void:
+	var ancho: float = minf(560, _raiz.size.x - 2 * MARGEN - 40)
+	var renglon := _fuente.get_height(15)
+	var renglones := roundi(_fuente.get_multiline_string_size(_ayuda_txt.text, HORIZONTAL_ALIGNMENT_LEFT, ancho - 2, 15).y / renglon)
+	var alto: float = renglones * (renglon + _ayuda_txt.get_theme_constant("line_spacing")) + 8
+	_ayuda_rollo.custom_minimum_size = Vector2(ancho, minf(alto, _tope_ayuda()))
+	if _ayuda.visible:
+		_afinar_ayuda.call_deferred()
+
+
+func _tope_ayuda() -> float:
+	return maxf(80, _raiz.size.y - 2 * MARGEN - 150)
+
+
+# Con la pantalla ya acomodada, la etiqueta sabe cuántos renglones ocupa.
+func _afinar_ayuda() -> void:
+	if _ayuda.visible and _ayuda_txt.size.x > 0:
+		_ayuda_rollo.custom_minimum_size.y = minf(_ayuda_txt.get_minimum_size().y + 4, _tope_ayuda())
 
 
 # ---------- retratos ----------
@@ -530,104 +681,44 @@ func retrato(look: String) -> Texture2D:
 	return _retratos[look]
 
 
-# ---------- barra y objetivo ----------
+# ---------- estado ----------
 
 static func _plural(n: int, uno: String, varios: String) -> String:
 	return "%d %s" % [n, uno if n == 1 else varios]
 
 
+# El estado de la partida, para lo que se muestre de acá en más. Refresca la ficha abierta.
 func sync(s: Dictionary) -> void:
 	state = s
-	_chip_turno.text = "Turno %d" % s.turn
-	var left: int = Game.turns_left(s)
-	_chip_suelo.text = "Suelo %d" % left
-	_chip_suelo.tooltip_text = "La celda entera cae en %d turno%s" % [left, "" if left == 1 else "s"]
-	_chip_suelo.add_theme_color_override("font_color", ROJO if left <= 4 else TINTA)
-	_chip_vecinos.text = "Vecinos %d/%d" % [s.escapedNpc, s.npcNeeded]
-	_chip_vecinos.add_theme_color_override("font_color", VERDE if s.escapedNpc >= s.npcNeeded else TINTA)
-
-	var cayo = Game.unit_by_id(s, "cayo")
-	var lena = Game.unit_by_id(s, "lena")
-	_meta_cayo.visible = cayo != null
-	_meta_lena.visible = lena != null
-	if cayo != null:
-		_marcar(_meta_cayo, cayo, "Cayo escapa")
-	if lena != null:
-		_marcar(_meta_lena, lena, "Lena escapa")
-	var hecho: bool = s.escapedNpc >= s.npcNeeded
-	_meta_vecinos.text = "%s %s (%d/%d)" % ["✔" if hecho else "·", _plural(s.npcNeeded, "vecino escapa", "vecinos escapan"), s.escapedNpc, s.npcNeeded]
-	_meta_vecinos.add_theme_color_override("font_color", VERDE if hecho else TINTA)
-	var en_pie := 0
-	for u in s.units:
-		if u.team == "ally" and Game.on_map(u):
-			en_pie += 1
-	_meta_pie.text = "Vecinos en el mapa: %d · perdidos: %d" % [en_pie, s.lostNpc]
 	if shown != null:
 		show_unit(s, shown)
-
-
-func _marcar(l: Label, u: Dictionary, texto: String) -> void:
-	l.text = ("✔ " if u.escaped else ("✘ " if not u.alive else "· ")) + texto
-	l.add_theme_color_override("font_color", VERDE if u.escaped else (ROJO if not u.alive else TINTA))
-
-
-func set_danger(on: bool) -> void:
-	_btn_peligro.set_pressed_no_signal(on)
-
-
-func set_speed(n: float) -> void:
-	speed = n
-	_btn_velocidad.text = "Velocidad ×%d" % int(n)
-
-
-func set_end_turn(enabled: bool, pending: int) -> void:
-	_btn_fin.disabled = not enabled
-	_btn_sig.disabled = not enabled or pending == 0
-	if not enabled:
-		disarm_end()
-
-
-func arm_end(pending: int) -> void:
-	_btn_fin.text = "¿Seguro? Queda 1" if pending == 1 else "¿Seguro? Quedan %d" % pending
-	_arm_hasta = Time.get_ticks_msec() + 3000.0
-
-
-func disarm_end() -> void:
-	_arm_hasta = 0.0
-	_btn_fin.text = "Fin del turno"
-
-
-func end_armed() -> bool:
-	return _arm_hasta > 0
-
-
-func _process(_delta: float) -> void:
-	if _arm_hasta > 0 and Time.get_ticks_msec() > _arm_hasta:
-		disarm_end()
+	if _meta.visible:
+		_llenar_objetivo(s)
 
 
 # ---------- ficha de unidad ----------
 
+# Abre la ficha de una unidad, o la cierra con null.
 func show_unit(s: Dictionary, u) -> void:
 	shown = u
-	_ficha_vacia.visible = u == null
-	_ficha.visible = u != null
 	if u == null:
+		_ficha.visible = false
 		return
 	var cls: Dictionary = Game.class_of(u)
 	var w = Game.weapon_of(u)
+	var color: Color = TEAM_COLOR[u.team]
 	_retrato.texture = retrato(u.look)
+	_marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 3, 2))
 	_nombre.text = u.name
-	_nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
+	_nombre.add_theme_color_override("font_color", color)
 	_clase.text = TEAM_LABEL[u.team] if cls.name == u.name else "%s · %s" % [cls.name, TEAM_LABEL[u.team]]
 	var r: float = float(u.hp) / u.maxhp
 	_pv_barra.value = r * 100
-	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 3, 0, 0))
+	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
 	_pv.text = "%d/%d" % [u.hp, u.maxhp]
-	for c in _stats.get_children():
-		c.queue_free()
-	for par in [["Fue", u.str], ["Hab", u.skl], ["Vel", u.spd], ["Def", u.def - (2 if u.noShield else 0)], ["Mov", u.mov]]:
-		_stats.add_child(_dato(par[0], str(par[1]), 50))
+	var numeros := [u.str, u.skl, u.spd, u.def - (2 if u.noShield else 0), u.mov]
+	for i in 5:
+		_stats[i].text = str(numeros[i])
 	if w != null:
 		var alcance: String = "alcance %d" % w.min if w.min == w.max else "alcance %d–%d" % [w.min, w.max]
 		_arma.text = "%s · %s · poder %d · %s" % [w.name, w.type, w.mt, alcance]
@@ -635,9 +726,11 @@ func show_unit(s: Dictionary, u) -> void:
 		_arma.text = "Sin arma"
 	var marcas := []
 	if not u.alive:
-		marcas.append("Caído")
+		marcas.append("Fuera de combate")
 	elif u.escaped:
 		marcas.append("A salvo")
+	elif u.team == "player" and u.acted and s.phase == "player":
+		marcas.append("Ya actuó este turno")
 	if u.stun > 0:
 		marcas.append("En el suelo (%d)" % u.stun)
 	if u.noShield:
@@ -647,36 +740,99 @@ func show_unit(s: Dictionary, u) -> void:
 	_marcas.text = " · ".join(marcas)
 	_marcas.visible = not marcas.is_empty()
 	_nota.text = cls.get("note", "")
+	_nota.visible = _nota.text != ""
+	if not _ficha.visible:
+		_poner_ficha(false)
+		_aparecer(_ficha)
 
 
-# Un dato con su rótulo arriba, para las grillas de números.
-func _dato(rotulo: String, valor: String, ancho: float) -> VBoxContainer:
-	var v := _columna(0)
-	v.custom_minimum_size.x = ancho
-	v.add_child(_texto(rotulo, 12, TENUE))
-	v.add_child(_texto(valor, 18))
-	return v
+func unit_open() -> bool:
+	return _ficha.visible
 
 
-# ---------- menú de acciones ----------
+func _poner_ficha(abajo: bool) -> void:
+	_ficha_abajo = abajo
+	_ficha.size_flags_vertical = Control.SIZE_SHRINK_END if abajo else Control.SIZE_SHRINK_BEGIN
 
-func show_menu(items: Array, on_pick: Callable) -> void:
+
+# El lugar que ocupa la ficha en un borde de la pantalla.
+func _lugar_ficha(abajo: bool) -> Rect2:
+	var tam := _ficha.get_combined_minimum_size()
+	tam = Vector2(maxf(tam.x, _ficha.size.x), maxf(tam.y, _ficha.size.y))
+	return Rect2(Vector2(MARGEN, _raiz.size.y - MARGEN - tam.y if abajo else float(MARGEN)), tam)
+
+
+# La ficha va arriba; si ahí tapa a la unidad que muestra (r es lo que ocupa su pieza en
+# la pantalla), pasa abajo, y al revés.
+func place_unit(r: Rect2) -> void:
+	if not _ficha.visible:
+		return
+	var aca := _lugar_ficha(_ficha_abajo).grow(6)
+	var alla := _lugar_ficha(not _ficha_abajo).grow(6)
+	if aca.intersects(r) and not alla.intersects(r):
+		_poner_ficha(not _ficha_abajo)
+
+
+# ---------- menú ----------
+
+# Abre el menú. items: [{ id, label, nota? (un dato a la derecha), color? (el de la nota) }].
+# cabecera: los trozos de un renglón chico de estado, cada uno [texto, color]. Al elegir
+# una entrada llama a on_pick(id).
+func show_menu(items: Array, on_pick: Callable, cabecera: Array = [], elegido: int = 0) -> void:
 	for c in _menu_caja.get_children():
+		_menu_caja.remove_child(c)
+		c.queue_free()
+	for c in _menu_cab.get_children():
+		_menu_cab.remove_child(c)
 		c.queue_free()
 	_menu_items = []
 	_al_elegir = on_pick
+	var ancho := 190.0
+	var de_cabecera := 0.0
+	for i in cabecera.size():
+		var trozo: Array = cabecera[i]
+		if i > 0:
+			_menu_cab.add_child(_texto("·", 12, TENUE))
+			de_cabecera += _ancho_de("·", 12) + 12
+		_menu_cab.add_child(_texto(trozo[0], 12, trozo[1]))
+		de_cabecera += _ancho_de(trozo[0], 12)
+	_menu_sangria.visible = not cabecera.is_empty()
+	_menu_raya.visible = not cabecera.is_empty()
 	for it in items:
-		var b := _boton(it.label, "", it.get("primary", false))
+		var nota: String = it.get("nota", "")
+		ancho = maxf(ancho, _ancho_de(it.label, 16) + (_ancho_de(nota, 13) + 22 if nota != "" else 0.0) + 30)
+	ancho = minf(maxf(ancho, de_cabecera + 20), _raiz.size.x - 2 * MARGEN - 12)
+	for i in items.size():
+		var it: Dictionary = items[i]
+		var b := Button.new()
+		b.text = it.label
+		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.x = 190
+		b.clip_text = true
+		b.custom_minimum_size = Vector2(ancho, RENGLON)
+		b.add_theme_font_size_override("font_size", 16)
 		var id: String = it.id
 		b.pressed.connect(func(): elegir_menu(id))
+		# el resaltado sigue al ratón, pero solo cuando se mueve: no le gana al teclado
+		b.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseMotion and _menu_i != i:
+				_menu_i = i
+				_marcar_menu())
+		var nota: String = it.get("nota", "")
+		if nota != "":
+			var l := _texto(nota, 13, it.get("color", TENUE))
+			l.set_anchors_preset(Control.PRESET_FULL_RECT)
+			l.offset_right = -12
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(l)
 		_menu_caja.add_child(b)
-		_menu_items.append({"id": id, "boton": b, "texto": it.label})
-	_menu_i = 0
+		_menu_items.append({"id": id, "boton": b, "texto": it.label, "nota": nota})
+	_menu_i = clampi(elegido, 0, maxi(0, _menu_items.size() - 1))
 	_marcar_menu()
-	_menu.visible = true
-	_menu.reset_size()
+	if not _menu.visible:
+		_aparecer(_menu)
 
 
 func hide_menu() -> void:
@@ -687,9 +843,29 @@ func menu_open() -> bool:
 	return _menu.visible
 
 
+func menu_index() -> int:
+	return _menu_i
+
+
+# El renglón elegido lleva un fondo claro y una raya dorada a la izquierda.
 func _marcar_menu() -> void:
 	for i in _menu_items.size():
-		_menu_items[i].boton.text = ("▸ " if i == _menu_i else "   ") + _menu_items[i].texto
+		var b: Button = _menu_items[i].boton
+		var caja := StyleBoxFlat.new()
+		caja.bg_color = Color(1, 1, 1, 0.11) if i == _menu_i else Color.TRANSPARENT
+		caja.border_color = ORO if i == _menu_i else Color.TRANSPARENT
+		caja.border_width_left = 3
+		caja.set_corner_radius_all(2)
+		caja.content_margin_left = 11
+		caja.content_margin_right = 12
+		var apretada: StyleBoxFlat = caja.duplicate()
+		apretada.bg_color = Color(1, 1, 1, 0.2)
+		for estado in ["normal", "hover", "focus"]:
+			b.add_theme_stylebox_override(estado, caja)
+		b.add_theme_stylebox_override("pressed", apretada)
+		var tinta := Color.WHITE if i == _menu_i else Color(TINTA, 0.86)
+		for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(c, tinta)
 
 
 # con el menú abierto, las flechas eligen la opción
@@ -708,51 +884,67 @@ func elegir_menu(id = null) -> void:
 		_al_elegir.call(cual)
 
 
-# Coloca el menú al lado de la casilla.
+# Coloca el menú al lado de una casilla (cx, cy: arriba de la cabeza de quien la ocupa;
+# tile: cuánto mide la casilla en pantalla). Prueba a la derecha, a la izquierda, debajo
+# y encima, y se queda con el primer lugar donde entra sin tapar la ficha.
 func place_menu(cx: float, cy: float, tile: float) -> void:
 	if not _menu.visible:
 		return
 	var tam := _raiz.size
-	var m := _menu.size
-	var x := cx + tile * 0.7
-	if x + m.x > tam.x - 320:
-		x = cx - tile * 0.7 - m.x
-	_menu.position = Vector2(maxf(8, x), clampf(cy - m.y / 2 + tile / 2, 64, tam.y - m.y - 8))
+	var m := _menu.get_combined_minimum_size()
+	var tope := Vector2(maxf(MARGEN, tam.x - m.x - MARGEN), maxf(MARGEN, tam.y - m.y - MARGEN))
+	var al_lado := clampf(cy - m.y / 2 + tile / 2, MARGEN, tope.y)
+	var al_medio := clampf(cx - m.x / 2, MARGEN, tope.x)
+	var lugares := [
+		Vector2(cx + tile * 0.7, al_lado), Vector2(cx - tile * 0.7 - m.x, al_lado),
+		Vector2(al_medio, cy + tile * 2.1), Vector2(al_medio, cy - m.y - tile * 0.2)]
+	var ficha := _lugar_ficha(_ficha_abajo).grow(6)
+	var p := Vector2(-1, -1)
+	for l in lugares:
+		var entra: bool = l.x >= MARGEN and l.x <= tope.x and l.y >= MARGEN and l.y <= tope.y
+		if entra and not (_ficha.visible and ficha.intersects(Rect2(l, m))):
+			p = l
+			break
+	if p.x < 0:
+		# no entra en ningún lado: al costado, hasta donde se pueda, y corrido de la ficha
+		p = Vector2(clampf(lugares[0].x, MARGEN, tope.x), al_lado)
+		if _ficha.visible and ficha.intersects(Rect2(p, m)):
+			p.y = clampf(ficha.position.y - m.y if _ficha_abajo else ficha.end.y, MARGEN, tope.y)
+	_menu_margen.add_theme_constant_override("margin_left", roundi(p.x))
+	_menu_margen.add_theme_constant_override("margin_top", roundi(p.y))
 
 
 # ---------- pronóstico ----------
 
 func show_forecast(a: Dictionary, d: Dictionary, f: Dictionary, note: String, on_ok: Callable, on_back: Callable) -> void:
-	_lado(_pron_a, a, f.out, f.back)
-	_lado(_pron_d, d, f.back, f.out)
+	_lado(0, a, f.out, f.back)
+	_lado(1, d, f.back, f.out)
 	_pron_nota.text = note
 	_pron_nota.visible = note != ""
 	_al_ok = on_ok
 	_al_volver = on_back
-	_pron.visible = true
+	if not _pron.visible:
+		_aparecer(_pron)
 
 
-func _lado(caja: VBoxContainer, u: Dictionary, st, otro) -> void:
-	for c in caja.get_children():
-		c.queue_free()
-	caja.add_child(_texto(u.name, 19, TEAM_COLOR[u.team]))
+# Un lado del pronóstico: lo que hace (st) y lo que recibe (otro).
+func _lado(lado: int, u: Dictionary, st, otro) -> void:
+	var c: Dictionary = _pron_caras[lado]
+	c.retrato.texture = retrato(u.look)
+	c.nombre.text = u.name
+	c.nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
 	var total: int = mini(u.hp, otro.dmg * otro.times) if otro != null else 0
-	caja.add_child(_renglon("PV", "%d → %d" % [u.hp, u.hp - total] if total > 0 else str(u.hp), TINTA))
+	c.pv.text = "%d → %d" % [u.hp, u.hp - total] if total > 0 else str(u.hp)
+	c.pv.add_theme_color_override("font_color", ROJO if total >= u.hp else TINTA)
 	if st != null:
-		caja.add_child(_renglon("Daño", "%d%s" % [st.dmg, " ×2" if st.times == 2 else ""], VERDE if st.tri > 0 else (ROJO if st.tri < 0 else TINTA)))
-		caja.add_child(_renglon("Acierto", "%d%%" % st.hit, TINTA))
+		c.golpe.text = "%d%s" % [st.dmg, " ×2" if st.times == 2 else ""]
+		c.golpe.add_theme_color_override("font_color", VERDE if st.tri > 0 else (ROJO if st.tri < 0 else TINTA))
+		c.acierto.text = "%d%%" % st.hit
+		c.acierto.add_theme_color_override("font_color", TINTA)
 	else:
-		caja.add_child(_renglon("Daño", "—", TENUE))
-		caja.add_child(_renglon("Acierto", "—", TENUE))
-
-
-func _renglon(k: String, v: String, color: Color) -> HBoxContainer:
-	var f := _fila(10)
-	var a := _texto(k, 14, TENUE)
-	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f.add_child(a)
-	f.add_child(_texto(v, 16, color))
-	return f
+		for l in [c.golpe, c.acierto]:
+			l.text = "—"
+			l.add_theme_color_override("font_color", TENUE)
 
 
 func hide_forecast() -> void:
@@ -770,19 +962,65 @@ func confirmar_pronostico() -> void:
 
 # ---------- avisos ----------
 
-func toast(text: String) -> void:
+# Un aviso corto arriba de la pantalla. Con ms se va solo; sin ms queda hasta que lo
+# reemplace otro o se lo borre con toast(""). team le da el color del bando.
+func toast(text: String, ms: float = 0.0, team: String = "") -> void:
 	_aviso_txt.text = text
-	_aviso.visible = text != ""
+	_aviso_txt.add_theme_color_override("font_color", TEAM_COLOR.get(team, TINTA))
+	_aviso_resta = ms
+	if text == "":
+		_aviso.visible = false
+		return
+	_acomodar_aviso()
+	if not _aviso.visible:
+		_aparecer(_aviso)
 
 
-# Cartel de fase: se muestra un momento y se va. Se puede esperar con await.
+func toast_open() -> bool:
+	return _aviso.visible
+
+
+# El aviso mide lo que su texto, hasta un tope; pasado el tope, se parte en renglones.
+func _acomodar_aviso() -> void:
+	var tope := minf(560, _raiz.size.x - 2 * MARGEN - 20)
+	var natural := _ancho_de(_aviso_txt.text, 14) + 2
+	_aviso_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > tope else TextServer.AUTOWRAP_OFF
+	_aviso_txt.custom_minimum_size.x = minf(natural, tope)
+
+
+func _process(delta: float) -> void:
+	if _aviso_resta > 0:
+		_aviso_resta -= delta * 1000.0
+		if _aviso_resta <= 0:
+			_aviso.visible = false
+	# el aviso va arriba y al centro; si ahí está la ficha, justo debajo
+	var arriba := MARGEN
+	if _aviso.visible and _ficha.visible and not _ficha_abajo:
+		var f := _lugar_ficha(false)
+		if (_raiz.size.x - _aviso.size.x) / 2 < f.end.x + MARGEN:
+			arriba = roundi(f.end.y) + MARGEN
+	if _aviso_margen.get_theme_constant("margin_top") != arriba:
+		_aviso_margen.add_theme_constant_override("margin_top", arriba)
+
+
+# Cartel de fase: una banda que cruza la pantalla un momento y se va. Se puede esperar
+# con await.
 func banner(text: String, team: String, sub: String = "") -> void:
 	var color: Color = BANNER_COLOR.get(team, ORO)
 	_cartel_txt.text = text
 	_cartel_txt.add_theme_color_override("font_color", color)
 	_cartel_sub.text = sub
 	_cartel_sub.visible = sub != ""
-	_cartel.add_theme_stylebox_override("panel", _caja(Color(0.05, 0.06, 0.09, 0.9), Color(color, 0.8), 8, 22, 2))
+	var banda := StyleBoxFlat.new()
+	banda.bg_color = Color(0.03, 0.04, 0.06, 0.84)
+	banda.border_color = Color(color, 0.7)
+	banda.border_width_top = 1
+	banda.border_width_bottom = 1
+	banda.content_margin_top = 12
+	banda.content_margin_bottom = 14
+	banda.content_margin_left = 16
+	banda.content_margin_right = 16
+	_cartel.add_theme_stylebox_override("panel", banda)
 	_cartel.visible = true
 	var ms := (500.0 if reduced else 900.0) / speed
 	_cartel.modulate.a = 0.0
@@ -792,22 +1030,6 @@ func banner(text: String, team: String, sub: String = "") -> void:
 	t.tween_property(_cartel, "modulate:a", 0.0, ms * 0.00018)
 	await t.finished
 	_cartel.visible = false
-
-
-func anotar(text: String, team: String = "") -> void:
-	var l := _texto(text, 13, TEAM_COLOR.get(team, TINTA))
-	_lista.add_child(l)
-	_registro.visible = true
-	while _lista.get_child_count() > 9:
-		var viejo := _lista.get_child(0)
-		_lista.remove_child(viejo)
-		viejo.queue_free()
-
-
-func clear_log() -> void:
-	_registro.visible = false
-	for c in _lista.get_children():
-		c.queue_free()
 
 
 # ---------- diálogos ----------
@@ -824,13 +1046,15 @@ func saltar() -> void:
 func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 	_salta = false
 	_dlg_saltar.visible = lines.size() >= 2
-	_dlg.visible = true
+	_aparecer(_dlg)
 	for line in lines:
 		if _salta:
 			break
 		var u = Game.unit_by_id(s, line.who) if line.has("who") else null
 		_dlg_nombre.text = u.name if u != null else ""
 		_dlg_nombre.visible = u != null
+		if u != null:
+			_dlg_nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
 		_dlg_retrato.texture = retrato(u.look) if u != null else null
 		_dlg_retrato.visible = u != null
 		_dlg_txt.text = line.text
@@ -862,7 +1086,7 @@ func ask(text: String, yes: String, no: String) -> bool:
 	_preg_si.text = yes
 	_preg_no.text = no
 	_respuesta = null
-	_preg.visible = true
+	_aparecer(_preg)
 	while _respuesta == null:
 		await get_tree().process_frame
 	_preg.visible = false
@@ -885,6 +1109,14 @@ func show_title(show: bool, can_continue: bool = false) -> void:
 	_btn_continuar.visible = can_continue
 
 
+func title_open() -> bool:
+	return _titulo.visible
+
+
+func continue_offered() -> bool:
+	return _btn_continuar.visible
+
+
 func show_help() -> void:
 	var filas := "se sueltan las filas del fondo"
 	var vecinos := "los vecinos"
@@ -894,14 +1126,20 @@ func show_help() -> void:
 	_ayuda_txt.text = "\n".join([
 		"Ganás si escapan Cayo, Lena y al menos %s. Al final de cada turno %s, con quien esté parado encima." % [vecinos, filas],
 		"",
-		"• Hacé clic en una figura de ficha azul para elegirla, en una casilla azul para moverla y después elegí la acción.",
-		"• Los vecinos (ficha verde) y la Guardia (ficha roja) se mueven solos.",
+		"• Tocá una pieza para ver su ficha: retrato, números y arma. Si es tuya (azul) y todavía no actuó, queda elegida: tocá una casilla azul para moverla y después elegí la acción.",
+		"• Tocá una casilla vacía para abrir el menú del mapa: terminar el turno, ver la zona de peligro o el objetivo, girar la cámara, cambiar la velocidad o reiniciar.",
+		"• Cuando ya movieron todas tus piezas, el turno termina solo. Los vecinos (verde) y la Guardia (rojo) se mueven solos.",
 		"• Urraca abre las puertas del callejón; Pía cura a quien tenga al lado; Lena puede tirar de la palanca del acueducto o cruzar sola a la celda vecina.",
 		"• Los lanceros juntos forman un muro de escudos: de frente casi no se los daña. Por la espalda, o en el suelo, sí.",
 		"",
-		"Teclado: flechas o WASD mueven el cursor, Enter confirma, Esc cancela, Tab pasa a la siguiente figura, Q y E giran la cámara, + y − acercan y alejan. Con el ratón: arrastrar mueve la cámara, la rueda acerca, el botón derecho cancela."
+		"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+		"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
 	])
-	_ayuda.visible = true
+	_acomodar_ayuda()
+	_ayuda_rollo.scroll_vertical = 0
+	_aparecer(_ayuda)
+	await get_tree().process_frame
+	_afinar_ayuda()
 
 
 func help_open() -> bool:
@@ -912,13 +1150,57 @@ func close_help() -> void:
 	_ayuda.visible = false
 
 
+# El objetivo del capítulo y cómo viene la partida.
+func show_goal(s: Dictionary) -> void:
+	_llenar_objetivo(s)
+	_aparecer(_meta)
+
+
+func _llenar_objetivo(s: Dictionary) -> void:
+	var cayo = Game.unit_by_id(s, "cayo")
+	var lena = Game.unit_by_id(s, "lena")
+	_meta_cayo.visible = cayo != null
+	_meta_lena.visible = lena != null
+	if cayo != null:
+		_marcar(_meta_cayo, cayo, "Cayo escapa")
+	if lena != null:
+		_marcar(_meta_lena, lena, "Lena escapa")
+	var hecho: bool = s.escapedNpc >= s.npcNeeded
+	_meta_vecinos.text = "%s %s (%d/%d)" % ["✔" if hecho else "·", _plural(s.npcNeeded, "vecino escapa", "vecinos escapan"), s.escapedNpc, s.npcNeeded]
+	_meta_vecinos.add_theme_color_override("font_color", VERDE if hecho else TINTA)
+	var en_pie := 0
+	for u in s.units:
+		if u.team == "ally" and Game.on_map(u):
+			en_pie += 1
+	_meta_pie.text = "Vecinos en el mapa: %d · perdidos: %d" % [en_pie, s.lostNpc]
+	var left: int = Game.turns_left(s)
+	var filas: int = s.h - s.fallen
+	var suelo: String = "Queda 1 fila de suelo" if filas == 1 else "Quedan %d filas de suelo" % filas
+	_meta_suelo.text = "%s: aguanta %s más." % [suelo, _plural(left, "turno", "turnos")]
+	_meta_suelo.add_theme_color_override("font_color", ROJO if left <= 4 else TENUE)
+
+
+func _marcar(l: Label, u: Dictionary, texto: String) -> void:
+	l.text = ("✔ " if u.escaped else ("✘ " if not u.alive else "· ")) + texto
+	l.add_theme_color_override("font_color", VERDE if u.escaped else (ROJO if not u.alive else TINTA))
+
+
+func goal_open() -> bool:
+	return _meta.visible
+
+
+func close_goal() -> void:
+	_meta.visible = false
+
+
 func modal_open() -> bool:
-	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible
+	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible
 
 
 func show_end(s: Dictionary) -> void:
+	toast("")                                   # que no quede un aviso viejo detrás del velo
 	var win: bool = s.result == "victory"
-	_fin_antetitulo.text = "Capítulo 1 · La Poda"
+	_fin_antetitulo.text = "CAPÍTULO 1 · LA PODA"
 	_fin_titulo.text = "A salvo" if win else "Derrota"
 	_fin_titulo.add_theme_color_override("font_color", VERDE if win else ROJO)
 	var razones := {
@@ -936,9 +1218,10 @@ func show_end(s: Dictionary) -> void:
 		if u.team == "enemy" and not u.alive:
 			caidos += 1
 	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
 		c.queue_free()
 	for par in [["Turno", s.turn], ["Vecinos a salvo", a_salvo], ["Vecinos perdidos", s.lostNpc], ["Guardias caídos", caidos]]:
-		_fin_stats.add_child(_dato(par[0], str(par[1]), 80))
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
 	var consejos := {
 		"cayo": "Cayo no tiene que ir al frente: la milicia puede romper la línea por la espalda si Urraca le abre la puerta del fondo.",
 		"lena": "La pasarela también se desprende. Lena tiene que estar arriba antes de que el fondo la alcance.",
@@ -951,7 +1234,19 @@ func show_end(s: Dictionary) -> void:
 	else:
 		_fin_eleccion.text = "Lena cruzó sola. Nadie abajo supo que alguien miraba desde la pasarela."
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
-	_fin.visible = true
+	_aparecer(_fin)
+
+
+# Un dato con su rótulo arriba, para la grilla del final.
+func _dato(rotulo: String, valor: String) -> VBoxContainer:
+	var v := _columna(0)
+	v.add_child(_texto(rotulo, 12, TENUE))
+	v.add_child(_texto(valor, 20))
+	return v
+
+
+func end_open() -> bool:
+	return _fin.visible
 
 
 func hide_end() -> void:

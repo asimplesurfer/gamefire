@@ -1,19 +1,31 @@
 extends SceneTree
 # Maneja el juego con entradas de verdad (ratón y teclado, como llegan del sistema) y
-# comprueba que la interfaz responde: ficha con retrato al pasar el cursor, elegir y mover
-# una pieza, menú, cancelar, teclado, botones, fin de turno, guardado y continuar.
+# comprueba que la interfaz responde: la pantalla limpia mientras no se toca nada, la
+# ficha que se abre al tocar una unidad (y no al pasarle el cursor por encima), el menú
+# del mapa al tocar una casilla vacía con cada una de sus entradas, elegir y mover una
+# pieza, el menú de acciones, cancelar, el teclado, la cámara, el fin del turno desde el
+# menú y el que llega solo, el guardado y continuar.
 #
 #   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
 #     --fixed-fps 60 --script res://tests/interfaz.gd
+#
+# Con otra --resolution (844x390, 390x844) comprueba lo mismo en el tamaño de un teléfono.
+# Un argumento después de -- simula la densidad de la pantalla (ver tests/captura.gd).
 
 const Game = preload("res://src/core/game.gd")
 
+const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "help", "restart"]
+
 var main: Node
 var fallas := 0
+var total := 0
 
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		main.dpr_forzado = float(args[0])
 	root.add_child(main)
 	# No dibuja: solo importa la lógica. Necesita --fixed-fps 60.
 	RenderingServer.render_loop_enabled = false
@@ -26,6 +38,7 @@ func cuadros(n: int) -> void:
 
 
 func ok(cond: bool, que: String) -> void:
+	total += 1
 	print(("  bien   " if cond else "  FALLA  ") + que)
 	if not cond:
 		fallas += 1
@@ -40,16 +53,22 @@ func hasta(modo: String, tope: int = 6000) -> void:
 		await process_frame
 
 
-# dónde cae una casilla en la pantalla
+func lienzo() -> Vector2:
+	return root.get_visible_rect().size
+
+
+# dónde cae una casilla en la pantalla (en unidades de la interfaz)
 func en_pantalla(x: int, y: int) -> Vector2:
 	var q: Vector3 = main.tablero.project(x + 0.5, main.tablero.surf(x, y), y + 0.5)
 	return Vector2(q.x, q.y)
 
 
+# Los eventos llegan del sistema en píxeles de la ventana: los puntos de la interfaz se
+# pasan por la escala.
 func mover_raton(p: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
-	e.position = p
-	e.global_position = p
+	e.position = root.get_final_transform() * p
+	e.global_position = e.position
 	Input.parse_input_event(e)
 	await cuadros(2)
 
@@ -58,8 +77,8 @@ func clic(p: Vector2, boton: int = MOUSE_BUTTON_LEFT) -> void:
 	await mover_raton(p)
 	for apretado in [true, false]:
 		var e := InputEventMouseButton.new()
-		e.position = p
-		e.global_position = p
+		e.position = root.get_final_transform() * p
+		e.global_position = e.position
 		e.button_index = boton
 		e.pressed = apretado
 		e.button_mask = MOUSE_BUTTON_MASK_LEFT if apretado and boton == MOUSE_BUTTON_LEFT else 0
@@ -81,62 +100,259 @@ func clic_en(control: Control) -> void:
 	await clic(control.get_global_rect().get_center())
 
 
+func boton(texto: String) -> Button:
+	for b in main.hud.find_children("*", "Button", true, false):
+		if b.text == texto and b.is_visible_in_tree():
+			return b
+	return null
+
+
+func botones_a_la_vista() -> int:
+	var n := 0
+	for b in main.hud.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree():
+			n += 1
+	return n
+
+
+# Los paneles que hay en pantalla: un clic ahí no llega al mapa.
+func paneles() -> Array:
+	var hud = main.hud
+	var lista := []
+	for p in [hud._ficha, hud._menu, hud._pron]:
+		if p.is_visible_in_tree():
+			lista.append(p.get_global_rect().grow(24))
+	return lista
+
+
+func _libre(p: Vector2, evitar: Array) -> bool:
+	var tam := lienzo()
+	var borde := minf(70, tam.x * 0.12)
+	if p.x < borde or p.y < borde or p.x > tam.x - borde or p.y > tam.y - borde:
+		return false
+	for r in evitar:
+		if r.has_point(p):
+			return false
+	return true
+
+
+# Una casilla sin nadie que se vea entera, que no quede bajo un panel y que al tocarla no
+# se confunda con una pieza vecina. La más cercana al centro de la pantalla.
+func vacia(evitar: Array = []) -> Array:
+	var tab = main.tablero
+	var s: Dictionary = main.s
+	var centro := lienzo() / 2
+	var mejor := []
+	var nota := INF
+	for y in range(s.h - s.fallen):
+		for x in range(s.w):
+			if Game.unit_at(s, x, y) != null or not Game.walkable(s, x, y):
+				continue
+			var p := en_pantalla(x, y)
+			if not _libre(p, evitar + paneles()) or tab.tile_at_css(p.x, p.y) != [x, y]:
+				continue
+			var d := p.distance_to(centro)
+			if d < nota:
+				nota = d
+				mejor = [x, y]
+	return mejor
+
+
+# Una unidad de un bando que se pueda tocar sin confundirla con otra.
+func a_la_vista(team: String, ya_actuo = null):
+	var tab = main.tablero
+	for u in main.s.units:
+		if u.team != team or not Game.on_map(u) or (ya_actuo != null and u.acted != ya_actuo):
+			continue
+		var p := en_pantalla(u.x, u.y)
+		if _libre(p, paneles()) and tab.tile_at_css(p.x, p.y) == [u.x, u.y]:
+			return u
+	return null
+
+
+func abrir_menu_del_mapa() -> void:
+	var c := vacia()
+	await clic(en_pantalla(c[0], c[1]))
+	await cuadros(3)
+
+
+func entrada(id: String) -> Dictionary:
+	for it in main.hud._menu_items:
+		if it.id == id:
+			return it
+	return {}
+
+
+func elegir(id: String) -> void:
+	await clic_en(entrada(id).boton)
+	await cuadros(3)
+
+
 func _correr() -> void:
 	await cuadros(10)
 	var hud = main.hud
 	var tab = main.tablero
-	ok(main.mode == "title" and hud._titulo.visible, "arranca en la pantalla de título")
+	print("ventana ", root.size, " · escala ", root.content_scale_factor, " · lienzo ", lienzo())
+	ok(main.mode == "title" and hud.title_open(), "arranca en la pantalla de título")
 	main.clear_save()
 
-	# empezar con el botón
-	var empezar: Button = null
-	for b in hud._titulo.find_children("*", "Button", true, false):
-		if b.text == "Empezar":
-			empezar = b
-	await clic_en(empezar)
+	# empezar con el botón (la semilla de la partida sale del azar general: se fija)
+	seed(7919)
+	await clic_en(boton("Empezar"))
 	await cuadros(5)
-	ok(not hud._titulo.visible and hud.talking(), "Empezar abre la partida con el diálogo inicial")
+	ok(not hud.title_open() and hud.talking(), "Empezar abre la partida con el diálogo inicial")
 	await hasta("idle")
 	ok(main.mode == "idle" and main.s.turn == 1, "después del diálogo queda el turno del jugador")
+	ok(hud._cartel_txt.text == "Turno 1" and hud._cartel_sub.text.contains("32 filas") and hud._cartel_sub.text.contains("0/6"), "el cartel del turno dice el turno, las filas de suelo y los vecinos a salvo")
 
-	# pasar el cursor por Lena: ficha con su retrato de origami
+	# la pantalla limpia: ni botones ni paneles; solo el aviso del primer turno, que se va
+	ok(botones_a_la_vista() == 0 and not hud.unit_open() and not hud.menu_open() and not hud.forecast_open(), "en el turno no hay ningún botón ni panel a la vista")
+	ok(hud.toast_open(), "el primer turno arranca con un aviso de cómo se juega")
+	await cuadros(600)
+	ok(not hud.toast_open(), "y el aviso se va solo")
+
+	# pasar el cursor mueve el cursor de casilla, pero no abre nada
 	var lena: Dictionary = Game.unit_by_id(main.s, "lena")
 	tab.focus(lena.x, lena.y, true)
 	await cuadros(60)
 	await mover_raton(en_pantalla(lena.x, lena.y))
-	ok(hud.shown != null and hud.shown.id == "lena", "pasar el cursor por Lena muestra su ficha")
-	ok(hud._retrato.texture != null and hud._retrato.texture.resource_path.ends_with("retratos/lena.webp"), "la ficha de Lena muestra el retrato de origami")
-	ok(tab.is_piece(lena), "Lena es una pieza 3D en el tablero")
+	ok(tab.hl.cursor == [lena.x, lena.y], "pasar el cursor por Lena lleva el cursor a su casilla")
+	ok(not hud.unit_open() and hud.shown == null and botones_a_la_vista() == 0, "pero no abre su ficha ni nada")
+	var guardia = a_la_vista("enemy")
+	await mover_raton(en_pantalla(guardia.x, guardia.y))
+	ok(not hud.unit_open() and tab.hl.attack == null, "tampoco al pasar por un guardia")
 
-	# elegirla: se levanta; llevarla a otra casilla y soltarla abre el menú
+	# tocarla: queda elegida, se levanta y aparece su ficha con el retrato
 	await clic(en_pantalla(lena.x, lena.y))
-	ok(main.mode == "move" and main.sel.id == "lena" and tab.is_held("lena"), "un clic la elige y la levanta")
-	ok(hud._retrato.texture.resource_path.ends_with("retratos/lena.webp"), "elegida, sigue mostrando el retrato")
+	ok(main.mode == "move" and main.sel.id == "lena" and tab.is_held("lena"), "un clic en Lena la elige y la levanta")
+	ok(hud.unit_open() and hud.shown.id == "lena", "y abre su ficha")
+	ok(hud._retrato.texture != null and hud._retrato.texture.resource_path.ends_with("retratos/lena.webp"), "la ficha de Lena muestra el retrato de origami")
+	ok(hud._nombre.text == "Lena" and hud._pv.text == "16/16" and hud._stats[4].text == "5", "con su nombre, sus PV y sus números")
+	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._ficha.get_global_rect()), "la ficha entra en la pantalla")
+	ok(not hud._ficha.get_global_rect().has_point(en_pantalla(lena.x, lena.y)), "y no tapa a la pieza")
+
+	# llevarla a otra casilla y soltarla abre el menú
 	var destino := []
 	for k in main.stops:
-		if absi(Game.key_x(k) - lena.x) + absi(Game.key_y(k) - lena.y) == 2:
-			destino = [Game.key_x(k), Game.key_y(k)]
+		var c := [Game.key_x(k), Game.key_y(k)]
+		var p := en_pantalla(c[0], c[1])
+		if absi(c[0] - lena.x) + absi(c[1] - lena.y) == 2 and _libre(p, paneles()) and tab.tile_at_css(p.x, p.y) == c:
+			destino = c
 	var x0: int = lena.x
 	var y0: int = lena.y
 	await mover_raton(en_pantalla(destino[0], destino[1]))
 	await cuadros(30)
 	ok(absf(tab.views.lena.x - destino[0]) + absf(tab.views.lena.y - destino[1]) < 0.3, "la pieza va por el aire hasta la casilla señalada")
+	ok(hud.shown.id == "lena", "pasar el cursor con la pieza en la mano no cambia la ficha")
 	await clic(en_pantalla(destino[0], destino[1]))
 	await hasta("menu")
 	await cuadros(5)
 	ok(main.mode == "menu" and hud.menu_open() and lena.x == destino[0] and lena.y == destino[1], "soltarla abre el menú de acciones")
 	ok(not tab.is_held("lena"), "la pieza quedó apoyada")
+	ok(hud.unit_open() and hud.shown.id == "lena", "la ficha sigue a la vista con el menú")
+	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._menu.get_global_rect()) and not hud._menu.get_global_rect().intersects(hud._ficha.get_global_rect()), "el menú entra en la pantalla y no tapa la ficha")
 
-	# Esc deshace el movimiento; otro Esc suelta la selección
+	# Esc deshace el movimiento; otro Esc suelta la selección y cierra la ficha
 	await tecla(KEY_ESCAPE)
 	ok(main.mode == "move" and lena.x == x0 and lena.y == y0, "Esc deshace el movimiento")
 	await tecla(KEY_ESCAPE)
 	await cuadros(20)
-	ok(main.mode == "idle" and main.sel == null, "otro Esc suelta la figura")
+	ok(main.mode == "idle" and main.sel == null, "otro Esc suelta la pieza")
+	ok(not hud.unit_open() and botones_a_la_vista() == 0, "y la pantalla vuelve a quedar limpia")
+
+	# tocar a un guardia: su ficha y hasta dónde llega, sin elegir nada
+	guardia = a_la_vista("enemy")
+	await clic(en_pantalla(guardia.x, guardia.y))
+	ok(main.mode == "idle" and main.sel == null and hud.unit_open() and is_same(hud.shown, guardia), "un clic en un guardia abre su ficha")
+	ok(tab.hl.attack != null and not tab.hl.attack.is_empty(), "y marca hasta dónde llega su ataque")
+	ok(hud._clase.text == "Guardia" and (hud._arma.text.begins_with("Lanza") or hud._arma.text.begins_with("Arco")), "la ficha dice de quién es y qué arma lleva")
+
+	# un clic sobre la ficha no llega al mapa
+	await clic_en(hud._ficha)
+	ok(hud.unit_open() and is_same(hud.shown, guardia) and main.mode == "idle" and not hud.menu_open(), "un clic sobre la ficha no toca el mapa")
+
+	# tocar una casilla vacía: primero solo cierra la ficha; el toque siguiente abre el menú
+	var libre := vacia()
+	await clic(en_pantalla(libre[0], libre[1]))
+	ok(not hud.unit_open() and tab.hl.attack == null and main.mode == "idle" and not hud.menu_open(), "un clic en una casilla vacía cierra la ficha, y nada más")
+	await clic(en_pantalla(libre[0], libre[1]))
+	await cuadros(3)
+	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
+	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus siete entradas")
+	var cabecera := " ".join(hud._menu_cab.get_children().map(func(l): return l.text))
+	ok(cabecera.contains("Turno 1") and cabecera.contains("Suelo: quedan 32 filas") and cabecera.contains("Vecinos 0/6"), "y una cabecera con el turno, el suelo y los vecinos")
+	ok(entrada("end").nota == "faltan 4" and entrada("danger").nota == "No" and entrada("speed").texto == "Velocidad ×1", "las entradas muestran cuántas piezas faltan, la zona de peligro y la velocidad")
+	await cuadros(10)
+	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._menu.get_global_rect()), "el menú entra en la pantalla")
+	ok(not hud.unit_open(), "sin ninguna ficha")
+
+	# se cierra con Esc, con el botón derecho y tocando afuera
+	await tecla(KEY_ESCAPE)
+	ok(main.mode == "idle" and not hud.menu_open(), "Esc cierra el menú del mapa")
+	await abrir_menu_del_mapa()
+	ok(main.mode == "map", "se vuelve a abrir")
+	await clic(lienzo() / 2, MOUSE_BUTTON_RIGHT)
+	ok(main.mode == "idle" and not hud.menu_open(), "el botón derecho lo cierra")
+	await abrir_menu_del_mapa()
+	var afuera := vacia()
+	await clic(en_pantalla(afuera[0], afuera[1]))
+	await cuadros(3)
+	ok(main.mode == "idle" and not hud.menu_open(), "tocar afuera lo cierra, sin abrir otro")
+
+	# cada entrada hace lo suyo
+	await abrir_menu_del_mapa()
+	await elegir("danger")
+	ok(main.danger and tab.hl.danger != null and main.mode == "idle" and not hud.menu_open(), "Zona de peligro la muestra y cierra el menú")
+	await abrir_menu_del_mapa()
+	ok(entrada("danger").nota == "Sí", "el menú dice que está activa")
+	await elegir("danger")
+	ok(not main.danger and tab.hl.danger == null, "y la entrada la vuelve a ocultar")
+
+	await abrir_menu_del_mapa()
+	await elegir("speed")
+	ok(tab.speed == 2.0 and hud.speed == 2.0 and main.mode == "map" and entrada("speed").texto == "Velocidad ×2", "Velocidad acelera las animaciones y deja el menú abierto")
+	await elegir("speed")
+	await elegir("speed")
+	ok(tab.speed == 1.0 and entrada("speed").texto == "Velocidad ×1", "y da la vuelta: ×2, ×3, ×1")
+	await elegir("speed")
+	await elegir("speed")
+	ok(tab.speed == 3.0, "queda en ×3 para lo que sigue")
+
+	await elegir("rotate")
+	ok(is_equal_approx(tab.cam.yaw_to, PI / 2) and main.mode == "map" and hud.menu_open(), "Girar cámara la gira un cuarto de vuelta y deja el menú abierto")
+	var quieto: Vector2 = hud._menu.get_global_rect().position
+	await cuadros(40)
+	ok(hud._menu.get_global_rect().position.is_equal_approx(quieto), "el menú no se mueve mientras la cámara gira")
+	await tecla(KEY_Q)
+	ok(is_equal_approx(tab.cam.yaw_to, 0.0), "Q la devuelve")
+	await cuadros(40)
+
+	await elegir("goal")
+	ok(hud.goal_open() and not hud.menu_open(), "Objetivo abre el objetivo del capítulo")
+	ok(hud._meta_cayo.text.ends_with("Cayo escapa") and hud._meta_vecinos.text.contains("(0/6)") and hud._meta_suelo.text.contains("32 filas"), "con lo que hay que lograr y cómo viene la partida")
+	await tecla(KEY_ESCAPE)
+	ok(not hud.goal_open() and main.mode == "idle", "Esc lo cierra")
+
+	await abrir_menu_del_mapa()
+	await elegir("help")
+	await cuadros(3)
+	ok(hud.help_open() and hud._ayuda_txt.text.contains("casilla vacía") and hud._ayuda_txt.text.contains("ficha"), "Cómo se juega abre la ayuda, que explica los toques nuevos")
+	await cuadros(10)
+	ok(Rect2(Vector2.ZERO, lienzo()).encloses(hud._ayuda.get_child(0).get_child(0).get_global_rect()), "la ayuda entra en la pantalla")
+	await tecla(KEY_ESCAPE)
+	ok(not hud.help_open(), "Esc la cierra")
+
+	await abrir_menu_del_mapa()
+	await elegir("restart")
+	ok(hud.asking(), "Reiniciar pregunta antes")
+	await tecla(KEY_ESCAPE)
+	await cuadros(3)
+	ok(not hud.asking() and main.s.turn == 1 and main.mode == "idle", "y se puede decir que no")
 
 	# teclado: Tab elige, flechas mueven el cursor, Enter confirma, el menú se maneja con flechas
 	await tecla(KEY_TAB)
-	ok(main.mode == "move" and main.sel != null, "Tab elige la siguiente figura")
+	ok(main.mode == "move" and main.sel != null, "Tab elige la siguiente pieza")
+	ok(hud.unit_open() and is_same(hud.shown, main.sel), "y abre su ficha")
 	var elegida: Dictionary = main.sel
 	var antes: Array = tab.hl.cursor.duplicate()
 	await tecla(KEY_UP)
@@ -145,7 +361,7 @@ func _correr() -> void:
 	await tecla(KEY_ENTER)
 	await hasta("menu")
 	await cuadros(5)
-	ok(main.mode == "menu", "Enter sobre la figura abre su menú")
+	ok(main.mode == "menu", "Enter sobre la pieza abre su menú")
 	var n: int = hud._menu_items.size()
 	for i in n - 1:
 		await tecla(KEY_DOWN)
@@ -154,49 +370,78 @@ func _correr() -> void:
 	ok(hud._menu_items[hud._menu_i].id == "wait", "queda en Esperar")
 	await tecla(KEY_ENTER)
 	await hasta("idle")
-	ok(elegida.acted, "Enter confirma la acción: la figura ya actuó")
+	ok(elegida.acted, "Enter confirma la acción: la pieza ya actuó")
+	ok(not hud.unit_open() and botones_a_la_vista() == 0, "y después de actuar la pantalla queda limpia")
 
-	# cámara: rueda, Q/E y arrastre
+	# una pieza propia que ya actuó: se ve su ficha, pero no se la puede elegir
+	await tecla(KEY_ENTER)
+	ok(main.mode == "idle" and main.sel == null and hud.unit_open() and is_same(hud.shown, elegida), "Enter sobre una pieza que ya actuó solo abre su ficha")
+	await tecla(KEY_ESCAPE)
+	ok(not hud.unit_open(), "Esc la cierra")
+
+	# el menú del mapa con el teclado: el cursor a una casilla vacía y Enter
+	for i in 12:
+		var c: Array = tab.hl.cursor
+		if Game.unit_at(main.s, c[0], c[1]) == null:
+			break
+		await tecla(KEY_RIGHT if i % 2 == 0 else KEY_UP)
+	await cuadros(30)
+	await tecla(KEY_ENTER)
+	await cuadros(3)
+	ok(main.mode == "map" and hud.menu_open(), "Enter con el cursor en una casilla vacía abre el menú del mapa")
+	ok(entrada("end").nota == "faltan 3", "que ahora dice que faltan tres piezas")
+	await tecla(KEY_DOWN)
+	await tecla(KEY_DOWN)
+	ok(hud._menu_items[hud._menu_i].id == "goal", "las flechas recorren sus entradas")
+	await tecla(KEY_ENTER)
+	await cuadros(3)
+	ok(hud.goal_open(), "Enter elige la entrada")
+	await tecla(KEY_ENTER)
+	ok(not hud.goal_open() and main.mode == "idle", "y Enter cierra el objetivo")
+
+	# cámara: rueda, Q/E
 	var zoom: float = tab.cam.zoom
 	var rueda := InputEventMouseButton.new()
-	rueda.position = Vector2(640, 400)
+	rueda.position = root.get_final_transform() * (lienzo() / 2)
 	rueda.button_index = MOUSE_BUTTON_WHEEL_UP
 	rueda.pressed = true
 	Input.parse_input_event(rueda)
 	await cuadros(3)
 	ok(tab.cam.zoom > zoom, "la rueda acerca")
+	tab.set_zoom(zoom)
 	await tecla(KEY_E)
 	ok(is_equal_approx(tab.cam.yaw_to, PI / 2), "E gira la cámara")
 	await tecla(KEY_Q)
 	await cuadros(40)
 
-	# botones de la barra
-	var peligro: Button = hud._btn_peligro
-	await clic_en(peligro)
-	ok(main.danger and tab.hl.danger != null, "el botón Zona de peligro la muestra")
-	await clic_en(peligro)
-	ok(not main.danger and tab.hl.danger == null, "y la oculta")
-	await clic_en(hud._btn_velocidad)
-	ok(tab.speed == 2.0, "el botón de velocidad acelera las animaciones")
+	# la ficha de un vecino, y de una ficha a otra
+	var cayo: Dictionary = Game.unit_by_id(main.s, "cayo")
+	tab.focus(cayo.x, cayo.y, true)
+	await cuadros(60)
+	var vecino = a_la_vista("ally")
+	await clic(en_pantalla(vecino.x, vecino.y))
+	ok(main.mode == "idle" and hud.unit_open() and is_same(hud.shown, vecino) and hud._clase.text.ends_with("Vecino"), "un clic en un vecino abre su ficha")
+	var propia = a_la_vista("player", false)
+	await clic(en_pantalla(propia.x, propia.y))
+	ok(main.mode == "move" and is_same(main.sel, propia) and is_same(hud.shown, propia), "un clic en una pieza propia pasa a su ficha y la elige")
+	await clic(lienzo() / 2, MOUSE_BUTTON_RIGHT)
+	await cuadros(20)
+	ok(main.mode == "idle" and not hud.unit_open(), "el botón derecho la suelta y cierra la ficha")
 
-	# un clic sobre un panel no llega al mapa
-	var modo: String = main.mode
-	var sel = main.sel
-	await clic(Vector2(1100, 300))
-	ok(main.mode == modo and is_same(main.sel, sel), "un clic sobre la ficha no toca el mapa")
-
-	# fin del turno: pide confirmar y después corren los vecinos, la Guardia y el derrumbe
-	await clic_en(hud._btn_fin)
-	ok(hud.end_armed() and main.mode == "idle", "Fin del turno pide confirmar si quedan figuras")
-	await clic_en(hud._btn_fin)
-	await cuadros(5)
-	ok(main.mode == "busy", "el segundo clic cierra el turno")
+	# fin del turno desde el menú: corren los vecinos, la Guardia y el derrumbe
+	await abrir_menu_del_mapa()
+	await elegir("end")
+	await cuadros(3)
+	ok(main.mode == "busy" and not hud.menu_open(), "Fin del turno cierra el turno aunque queden piezas")
 	for i in 20000:
 		if main.mode == "idle" and main.s.turn == 2:
 			break
 		await process_frame
 	ok(main.mode == "idle" and main.s.turn == 2 and main.s.fallen == main.s.fallPerTurn, "vuelve el turno del jugador con el fondo ya caído")
 	ok(tab.view_fallen == main.s.fallen, "el tablero quitó las filas caídas")
+	ok(hud._cartel_txt.text == "Turno 2" and hud._cartel_sub.text.contains("30 filas"), "el cartel anuncia el turno 2 y el suelo que queda")
+	await cuadros(200)
+	ok(botones_a_la_vista() == 0 and not hud.unit_open() and not hud.toast_open(), "y la pantalla vuelve a estar limpia")
 
 	# guardado y continuar
 	var guardada = main.load_save()
@@ -204,26 +449,36 @@ func _correr() -> void:
 	var huella := JSON.stringify(main.s)
 	main.show_title()
 	await cuadros(5)
-	ok(hud._titulo.visible and hud._btn_continuar.visible, "el título ofrece continuar")
-	await clic_en(hud._btn_continuar)
+	ok(hud.title_open() and hud.continue_offered(), "el título ofrece continuar")
+	await clic_en(boton("Continuar"))
 	await hasta("idle")
 	ok(main.mode == "idle" and JSON.stringify(main.s) == huella, "Continuar retoma la partida tal cual estaba")
 
-	# reiniciar pregunta antes
-	await clic_en(hud.find_children("*", "Button", true, false).filter(func(b): return b.text == "Reiniciar")[0])
-	await cuadros(3)
-	ok(hud.asking(), "Reiniciar pregunta antes")
-	await tecla(KEY_ESCAPE)
-	await cuadros(3)
-	ok(not hud.asking() and main.s.turn == 2, "y se puede decir que no")
-
-	# ayuda
-	await clic_en(hud.find_children("*", "Button", true, false).filter(func(b): return b.text == "Ayuda")[0])
-	await cuadros(3)
-	ok(hud.help_open(), "Ayuda abre la explicación")
-	await tecla(KEY_ESCAPE)
-	ok(not hud.help_open(), "Esc la cierra")
+	# cuando ya movieron todas las piezas, el turno termina solo
+	var faltan: int = Game.pending_units(main.s, "player").size()
+	for i in faltan:
+		await tecla(KEY_TAB)
+		await tecla(KEY_ENTER)
+		await hasta("menu")
+		await cuadros(5)
+		for j in hud._menu_items.size():
+			if hud._menu_items[hud._menu_i].id == "wait":
+				break
+			await tecla(KEY_DOWN)
+		if i == faltan - 1:
+			ok(main.s.turn == 2 and Game.pending_units(main.s, "player").size() == 1, "queda una sola pieza por mover")
+		await tecla(KEY_ENTER)
+		if i < faltan - 1:
+			await hasta("idle")
+	await cuadros(40)
+	ok(Game.pending_units(main.s, "player").is_empty() or main.s.turn == 3, "al mover la última no queda ninguna")
+	ok(main.mode == "busy" or main.s.turn == 3, "y el turno termina solo, sin tocar nada")
+	for i in 20000:
+		if main.mode == "idle" and main.s.turn == 3:
+			break
+		await process_frame
+	ok(main.mode == "idle" and main.s.turn == 3 and main.s.fallen == 2 * main.s.fallPerTurn, "llega el turno 3")
 
 	main.clear_save()
-	print("fallas: ", fallas)
+	print("comprobaciones: ", total, " · fallas: ", fallas)
 	quit(fallas)

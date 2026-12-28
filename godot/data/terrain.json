@@ -243,6 +243,58 @@
 			"h": 0.75,
 			"hint": "Un bloque de maquinaria. No se pisa y tapa los disparos."
 		},
+		"i": {
+			"name": "Cubierta del dormitorio",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "El piso del dormitorio: placas oscuras, a media luz."
+		},
+		"T": {
+			"name": "Tarima de deshielo",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"grip": true,
+			"h": 0.4,
+			"hint": "La tarima del centro del dormitorio, donde se paran las cápsulas para despertarlas."
+		},
+		"Q": {
+			"name": "Cuna ocupada",
+			"group": "Nave",
+			"nave": true,
+			"wall": true,
+			"h": 0.5,
+			"hint": "Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa."
+		},
+		"K": {
+			"name": "Cuna vacía",
+			"group": "Nave",
+			"nave": true,
+			"wall": true,
+			"h": 0.42,
+			"hint": "La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos."
+		},
+		"W": {
+			"name": "Mamparo del dormitorio",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 1.6,
+			"hint": "Los mamparos del dormitorio, forrados de aislante. No se pisa y tapa los disparos."
+		},
+		"R": {
+			"name": "Compuerta de salida",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"exit": true,
+			"grip": true,
+			"h": 0,
+			"hint": "Por acá se retira la tripulación. Si se van todos, la sala se da por perdida."
+		},
 		"V": {
 			"name": "Conducto",
 			"group": "Nave",
@@ -297,8 +349,8 @@
 			"nave": true,
 			"walk": true,
 			"grip": true,
-			"h": 0.5,
-			"hint": "El muelle donde va una cápsula de sueño."
+			"h": 0.4,
+			"hint": "El muelle de la tarima donde se para una cápsula para despertarla."
 		}
 	}
 }

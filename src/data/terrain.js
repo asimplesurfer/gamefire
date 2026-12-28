@@ -42,14 +42,22 @@ export const TERRAIN = {
   b: { name: 'Abertura sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Una abertura ya soldada.' },
   M: { name: 'Maquinaria', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.75, hint: 'Un bloque de maquinaria. No se pisa y tapa los disparos.' },
 
-  // La nave: la sala de relevo, donde duerme el resto de la tripulación.
+  // La nave: la sala de relevo, el dormitorio donde duerme el resto de la tripulación. Otro
+  // juego de papeles que la sala de popa: cubierta de pizarra, a oscuras (ver «la penumbra»
+  // en godot/src/render/tablero.gd).
+  i: { name: 'Cubierta del dormitorio', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso del dormitorio: placas oscuras, a media luz.' },
+  T: { name: 'Tarima de deshielo', group: 'Nave', nave: true, walk: true, grip: true, h: 0.4, hint: 'La tarima del centro del dormitorio, donde se paran las cápsulas para despertarlas.' },
+  Q: { name: 'Cuna ocupada', group: 'Nave', nave: true, wall: true, h: 0.5, hint: 'Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa.' },
+  K: { name: 'Cuna vacía', group: 'Nave', nave: true, wall: true, h: 0.42, hint: 'La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos.' },
+  W: { name: 'Mamparo del dormitorio', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Los mamparos del dormitorio, forrados de aislante. No se pisa y tapa los disparos.' },
+  R: { name: 'Compuerta de salida', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0, hint: 'Por acá se retira la tripulación. Si se van todos, la sala se da por perdida.' },
   V: { name: 'Conducto', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'La rejilla de un conducto de aire. Mientras siga abierta sale enjambre por ella; la ingeniera la suelda desde al lado.' },
   v: { name: 'Conducto soldado', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Un conducto ya soldado.' },
   G: { name: 'Registro del piso', group: 'Nave', nave: true, h: 0, hint: 'La tapa de un registro que da a la cubierta de abajo. No se pisa. Algo grande puede reventarla; soldada, aguanta.' },
   O: { name: 'Registro reventado', group: 'Nave', nave: true, h: -0.5, hint: 'Un boquete en el piso, donde estaba la tapa del registro. No se pisa.' },
   Z: { name: 'Registro soldado', group: 'Nave', nave: true, h: 0, hint: 'La tapa del registro, soldada al piso. No se pisa.' },
   C: { name: 'Cápsula blindada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.14, hint: 'Una cápsula de sueño cerrada y fría, con el blindaje puesto. No se pisa, tapa los disparos y al enjambre no le interesa.' },
-  P: { name: 'Muelle de cápsula', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'El muelle donde va una cápsula de sueño.' }
+  P: { name: 'Muelle de cápsula', group: 'Nave', nave: true, walk: true, grip: true, h: 0.4, hint: 'El muelle de la tarima donde se para una cápsula para despertarla.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

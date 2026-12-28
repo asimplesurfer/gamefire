@@ -11,6 +11,7 @@ const Data = preload("res://src/data/data.gd")
 
 const BASE := 1.3                 # espesor de la placa por debajo de la calle
 const PUESTO_H := 1.25
+const CORTE_DEL_FRENTE := 0.3     # hasta dónde se corta el mamparo de adelante del dormitorio
 const PUESTO := "gsDd"
 const COLORES := ["oxido", "teja", "oxido", "arena", "teja", "oxido"]   # una sola familia, tres tonos
 const ALTOS := [1.1, 1.3, 1.5, 1.7]
@@ -50,6 +51,10 @@ func _init(s: Dictionary, filas: int = -1) -> void:
 				continue
 			if ch != "#":
 				_h[i] = Data.height_of(ch)
+				# En el dormitorio el mamparo de adelante, el que queda entre la cámara y la sala,
+				# va cortado a la altura de un zócalo, para que no tape la última fila.
+				if s.get("dark", false) and y == int(s.h) - 1 and Data.WALLS.has(ch):
+					_h[i] = minf(_h[i], CORTE_DEL_FRENTE)
 				continue
 			for dy in [-1, 0, 1]:
 				for dx in [-1, 0, 1]:

@@ -8,7 +8,9 @@ El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
 en una nave espacial y ya tiene jugables sus dos primeros niveles, **La sala de popa** y
 **Deshielo** (solo en Godot): se elige en la pantalla de título, y lo que pasa en un nivel
-(quién cayó, si la sala se perdió) sigue en el otro. Está descrita en
+(quién cayó, si la sala se perdió) sigue en el otro. Los dos se juegan distinto: en popa
+se entra por una punta a sellar aberturas; en Deshielo se arranca en el centro de un
+dormitorio a oscuras y se aguanta en dos frentes. Está descrita en
 [docs/cimbel.md](docs/cimbel.md).
 
 ## Jugar online

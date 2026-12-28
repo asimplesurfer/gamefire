@@ -144,14 +144,20 @@ func _correr() -> void:
 	ok(dijo("Noemí: Entramos seis y salimos seis. Hoy no pido más."), "Noemí hace el recuento")
 	ok(dijo("Greta: El casco está cerrado.") and not dijo("La sala está perdida"), "y la sala de popa quedó cerrada")
 	ok(dijo("Quiroga: Once semanas.") and dijo("Ibarra: Once semanas con eso pegado a la popa."), "el capitán y el segundo discuten el rumbo")
-	ok(dichos.has("Suena la alarma de los conductos.") and dichos.has("Frente a la sala de relevo."), "las acotaciones van sin nombre")
-	ok(dijo("Quiroga: Entonces no se rompe ninguna. Ibarra, el ala de estribor.") and dijo("Ibarra: A la orden."), "con el prestigio intacto, el capitán reparte las alas")
+	ok(dichos.has("Suena la alarma de los conductos.") and dichos.has("Sala de relevo, a oscuras. La tripulación sube a la tarima de deshielo."), "las acotaciones van sin nombre")
+	ok(dijo("Quiroga: Entonces no se rompe ninguna. Vienen por las dos puntas: Ibarra, proa. Yo tomo popa.") and dijo("Ibarra: A la orden."), "con el prestigio intacto, el capitán reparte las dos puntas de la sala")
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
 	var m := marcador()
 	ok(m.contains("Aguantar el deshielo 8 turnos") and m.contains("Cápsula de Robles 12/12") and m.contains("Cápsula de Dante 12/12"), "el marcador: %s" % m)
-	ok(m.contains("o retirarse por el pasillo") and m.contains("Conductos abiertos 5") and not m.contains("registro"), "con la salida y los conductos; del registro todavía no se habla")
+	ok(m.contains("o retirarse por la compuerta") and m.contains("Conductos abiertos 5") and not m.contains("registro"), "con la salida y los conductos; del registro todavía no se habla")
 	ok(not tab.aviso_racha and not m.contains("Racha"), "acá no hay racha")
-	ok(tab._adornos.size() == 3, "las tres cápsulas blindadas están de bulto en el tablero")
+	# la sala está a oscuras: la penumbra cubre el mapa y cada cosa que alumbra tiene su luz
+	ok(s.get("dark", false) and tab._pen_tam == Vector2(13, 15) and tab._pen_tex != null and tab._pen_nivel == 0.0, "la sala está a oscuras")
+	var luces: Array = tab._luces_fijas()
+	ok(luces.filter(func(l): return l[3] == tab.PEN_TIBIA).size() == 2 and luces.filter(func(l): return l[3] == tab.PEN_FRIA).size() == 6, "alumbran las dos cápsulas tibias y las tres cunas donde duerme alguien")
+	ok(luces.filter(func(l): return l[3] == tab.PEN_ALARMA).size() == 5 and luces.filter(func(l): return l[3] == tab.PEN_SALIDA).size() == 3, "y la boca de cada conducto abierto y la compuerta de salida")
+	ok(tab.H.at(6, 14) < 0.5 and tab.H.at(6, 0) > 1.5, "el mamparo de adelante va cortado, para que no tape la última fila")
+	ok(s.units.filter(func(u): return u.team == "player").all(func(u): return s.tiles[u.y][u.x] == "T"), "la tripulación arranca en la tarima, alrededor de las cápsulas")
 	ok(tab.views.has("capsula1") and tab.views["capsula1"].pieza != null, "y las dos tibias son piezas")
 
 	# la ficha de una cápsula
@@ -165,31 +171,30 @@ func _correr() -> void:
 
 	# --- soldar un conducto ---
 	sin_enjambre()
-	llevar("greta", 1, 4)
-	main.click_tile(1, 4)
+	llevar("greta", 3, 2)
+	main.click_tile(3, 2)
 	await cuadros(20)
-	ok(main.mode == "move" and tab.hl.targets != null and tab.hl.targets.has([0, 3]), "con Greta elegida se marca el conducto que alcanza")
-	main.click_tile(1, 3)
+	ok(main.mode == "move" and tab.hl.targets != null and tab.hl.targets.has([3, 0]), "con Greta elegida se marca el conducto que alcanza")
+	main.click_tile(3, 1)
 	await hasta_que(func(): return hud.menu_open())
 	var item = hud._menu_items.filter(func(it): return it.id == "seal")
 	ok(item.size() == 1 and item[0].texto == "Soldar el conducto", "el menú ofrece soldarlo: %s" % [hud._menu_items.map(func(it): return it.texto)])
 	main.pick_menu("seal")
-	await hasta_que(func(): return s.tiles[3][0] == "v")
-	ok(s.tiles[3][0] == "v" and not s.breaches[2].open, "queda soldado")
+	await hasta_que(func(): return s.tiles[0][3] == "v")
+	ok(s.tiles[0][3] == "v" and not s.breaches[0].open, "queda soldado")
 	await hasta("idle")
 	ok(marcador().contains("Conductos abiertos 4"), "y el marcador lo cuenta")
+	ok(tab._luces_fijas().filter(func(l): return l[3] == tab.PEN_ALARMA).size() == 4, "y su boca deja de alumbrar")
 
 	# --- los turnos: salen roedores, avisa el registro, revienta ---
-	for u in s.units:
-		if u.team == "player":
-			u.y = 9 + (int(u.x) % 2)                    # todos al pasillo: lejos de todo
+	llevar("greta", 7, 8)                               # de vuelta a la tarima, lejos de las bocas
 	tab.sync_views()
 	main.end_turn()
 	await hasta_que(func(): return s.turn >= 2)
 	await hasta("idle")
 	var roedores: Array = s.units.filter(func(u): return u.cls == "roedor" and Game.on_map(u))
-	ok(roedores.size() == 2 and roedores.all(func(u): return tab.views.has(u.id) and tab.views[u.id].pieza != null), "al final del turno 1 salen dos roedores, con su pieza")
-	ok(s.units.any(func(u): return u.cls == "cortador" and Game.on_map(u) and u.id.contains("_n")), "y un cortador por el conducto del medio")
+	ok(roedores.size() == 1 and roedores[0].y == 13 and tab.views.has(roedores[0].id) and tab.views[roedores[0].id].pieza != null, "al final del turno 1 sale un roedor por proa (el conducto de popa quedó soldado), con su pieza")
+	ok(s.units.any(func(u): return u.cls == "cortador" and Game.on_map(u) and u.id.contains("_n") and u.y == 1), "y un cortador por el conducto del medio de popa")
 	sin_enjambre()
 	dichos.clear()
 	main.end_turn()
@@ -206,14 +211,14 @@ func _correr() -> void:
 	main.end_turn()
 	await hasta_que(func(): return s.turn >= 5)
 	await hasta("idle")
-	ok(s.tiles[4][8] == "O" and tab.H.at(8, 4) < -0.4, "el registro reventó: queda el boquete, hundido")
+	ok(s.tiles[10][6] == "O" and tab.H.at(6, 10) < -0.4, "el registro reventó: queda el boquete, hundido")
 	ok(s.units.any(func(u): return u.cls == "perforador" and Game.on_map(u) and u.ai == "lair"), "y subió el perforador")
 	ok(not marcador().contains("registro"), "ya no hay qué avisar")
 
 	# --- se rompe una cápsula ---
 	sin_enjambre()
 	Game.unit_by_id(s, "capsula2").hp = 1
-	bicho("roe1", "roedor", 12, 3, "roe")
+	bicho("roe1", "roedor", 9, 7, "roe")
 	main.end_turn()
 	await hasta_que(func(): return not Game.unit_by_id(s, "capsula2").alive)
 	await hasta_que(func(): return hud._cartel.visible and hud._cartel_txt.text == "Se rompe la cápsula", 600)
@@ -221,6 +226,7 @@ func _correr() -> void:
 	await hasta_que(func(): return s.turn >= 6)
 	await hasta("idle")
 	ok(marcador().contains("Cápsula de Dante rota"), "el marcador la da por rota")
+	ok(tab._luces_fijas().filter(func(l): return l[3] == tab.PEN_TIBIA).size() == 1, "y su luz se apaga")
 	ok(s.result == null, "con una entera, la sala sigue")
 
 	# --- termina el deshielo ---
@@ -230,12 +236,14 @@ func _correr() -> void:
 	ok(marcador().contains("Aguantar el deshielo último turno"), "en el turno 8 es el último")
 	bicho("resto", "cortador", 8, 1).spd = 0
 	Game.unit_by_id(s, "resto").str = 0
+	Game.unit_by_id(s, "resto").hp = 90                 # que aguante: la tripulación ahora lo tiene cerca
 	dichos.clear()
 	main.end_turn()
 	await hasta_que(func(): return s.flags.get("thawed", false))
 	await hasta("idle")
 	var robles = Game.unit_by_id(s, "robles")
-	ok(robles != null and robles.team == "player" and Game.on_map(robles) and robles.x == 3 and robles.y == 3, "Robles sale de su cápsula")
+	ok(robles != null and robles.team == "player" and Game.on_map(robles) and robles.x == 4 and robles.y == 7, "Robles sale de su cápsula")
+	ok(tab._pen_meta == 1.0 and dichos.has("Termina el ciclo. Se encienden las luces de la sala."), "y se prenden las luces de la sala")
 	ok(tab.views.has("robles") and tab.views["robles"].alpha == 1.0 and tab.views["capsula1"].alpha == 0.0, "la cápsula se va y queda su pieza")
 	ok(Game.unit_by_id(s, "dante") == null, "Dante no")
 	ok(dijo("Robles: Teniente Robles. ¿Quién está al mando?") and dijo("Quiroga: Capitán Quiroga.") and dijo("Robles: A la orden."), "Robles se presenta")
@@ -243,7 +251,7 @@ func _correr() -> void:
 	m = marcador()
 	ok(m.contains("Deshielo terminado") and m.contains("Robles despertó") and m.contains("Cápsula de Dante rota") and m.contains("Limpiar la sala queda 1"), "el marcador pasa a limpiar la sala: %s" % m)
 	ok(not m.contains("Conductos"), "y de los conductos ya no se habla")
-	main.click_tile(3, 3)
+	main.click_tile(4, 7)
 	await cuadros(30)
 	ok(main.mode == "move" and hud.shown != null and hud.shown.id == "robles" and hud._arma_nombre.text == "Fusil de pulso", "Robles se juega, con su fusil")
 	main.atras()
@@ -301,7 +309,7 @@ func _correr() -> void:
 	ok(dijo("Entramos seis. Salimos cinco. Greta se quedó ahí adentro."), "el recuento cambia: %s" % [dichos.slice(0, 3)])
 	ok(dijo("Maidana: Otro nombre para la lista.") and dijo("Ibarra: La sala está perdida.") and dijo("Maidana: Es la primera sala que cedemos."), "y lo que dicen de la sala")
 	ok(dijo("Ibarra: Solos, y con una sala menos."), "Ibarra se lo cobra al capitán")
-	ok(dijo("Ibarra: Entonces no se rompe ninguna. Yo tomo estribor. Capitán, babor es suyo.") and dijo("Quiroga: …A sus puestos."), "y con el prestigio caído, las alas las reparte él")
+	ok(dijo("Ibarra: Entonces no se rompe ninguna. Vienen por las dos puntas: yo tomo proa. Capitán, popa es suya.") and dijo("Quiroga: …A sus puestos."), "y con el prestigio caído, las puntas las reparte él")
 	ok(dijo("Quiroga: Inicien el relevo.") and not dijo("Greta"[0] + "reta, inicie"), "el capitán ya no le habla a Greta")
 	ok(not dichos.any(func(l): return l.begins_with("Greta:")), "ni ella dice nada")
 
@@ -324,8 +332,8 @@ func _correr() -> void:
 	sin_enjambre()
 	for id in ["capsula1", "capsula2"]:
 		Game.unit_by_id(s, id).hp = 1
-	bicho("roe1", "roedor", 2, 3, "roe")
-	bicho("roe2", "roedor", 12, 3, "roe")
+	bicho("roe1", "roedor", 3, 7, "roe")
+	bicho("roe2", "roedor", 9, 7, "roe")
 	main.end_turn()
 	await hasta("over")
 	ok(s.result == "retreat" and s.reason == "capsulas", "sin cápsulas enteras, la sala se da por perdida")

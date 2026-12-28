@@ -662,7 +662,7 @@ func play(events: Array) -> void:
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				await tablero.anim_escape(ev.id)
 				if _nave():
-					avisar("%s se retira por el pasillo" % u.name, u.team)
+					avisar("%s se retira por %s" % [u.name, "la compuerta" if _deshielo() else "el pasillo"], u.team)
 				elif u.team == "ally":
 					avisar("%s escapa · Vecinos a salvo: %d/%d" % [u.name, s.escapedNpc, s.npcNeeded], u.team)
 				else:
@@ -753,8 +753,13 @@ func play(events: Array) -> void:
 					i += 1
 					entran.append(events[i])
 				if _deshielo():
-					await tablero.focus(int(s.w) / 2, 2)             # todos los conductos dan a la mitad del fondo
-					await tablero.anim_spawn(entran)
+					# salen por las dos puntas de la sala: primero se mira una, después la otra
+					var mitad := int(s.h) / 2
+					for punta in [entran.filter(func(e): return int(e.y) < mitad), entran.filter(func(e): return int(e.y) >= mitad)]:
+						if punta.is_empty():
+							continue
+						await tablero.focus(int(s.w) / 2, clampi(int(punta[0].y), 3, int(s.h) - 4))
+						await tablero.anim_spawn(punta)
 					var roen: int = entran.filter(func(e): return Game.unit_by_id(s, e.id).cls == "roedor").size()
 					var cazan: int = entran.size() - roen
 					var partes := []
@@ -775,16 +780,18 @@ func play(events: Array) -> void:
 				if i + 1 < events.size() and events[i + 1].t == "spawn":
 					i += 1
 					await tablero.anim_spawn([events[i]])
-				await hud.banner("Revienta el registro", "enemy", "Un perforador sube por el piso y se planta en el centro de la sala")
+				await hud.banner("Revienta el registro", "enemy", "Un perforador sube por el piso y se planta en la mitad de proa")
 			"wake":
 				var abren := [ev]
 				while i + 1 < events.size() and events[i + 1].t == "wake":
 					i += 1
 					abren.append(events[i])
 				hud.toast("")
-				await tablero.focus(int(s.w) / 2, 3, true)
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				tablero.prender_luces()                     # la sala despierta con ellos
 				await tablero.anim_wake(abren)
 			"thawed":
+				tablero.prender_luces()
 				var tropa: Array = s.units.filter(func(o): return o.team == "player" and Game.on_map(o) and (o.id == "robles" or o.id == "dante"))
 				await hud.banner("Termina el deshielo", "player", "No queda ninguna cápsula por abrir" if tropa.is_empty() else "%s: ahora, a limpiar la sala" % ("Despierta %s" % tropa[0].name if tropa.size() == 1 else "Despiertan %s" % _lista(tropa.map(func(o): return o.name))))
 				await scene("despertar")
@@ -846,8 +853,8 @@ func begin_player_phase(first: bool) -> void:
 	for u in pending:
 		if u.id == campania.lider:
 			lead = u
-	if first and _deshielo() and s.turn == 1:               # la sala entera: lo que hay que cuidar está al fondo
-		await tablero.focus(int(s.w) / 2, 5, true)
+	if first and _deshielo() and s.turn == 1:               # la tarima del centro: lo que hay que cuidar
+		await tablero.focus(int(s.w) / 2, int(s.h) / 2, true)
 	else:
 		await tablero.focus(lead.x, lead.y, first)
 	if _nave():

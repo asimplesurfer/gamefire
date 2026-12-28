@@ -242,7 +242,7 @@
 				"text": "Entonces ya se habló bastante. En marcha."
 			},
 			{
-				"text": "Frente a la sala de relevo."
+				"text": "Sala de relevo, a oscuras. La tripulación sube a la tarima de deshielo."
 			},
 			{
 				"who": "quiroga",
@@ -280,7 +280,7 @@
 					"ibarra"
 				],
 				"at": "capsula1",
-				"text": "Iniciado. Ocho minutos de deshielo. El calor va a atraer al enjambre como una lámpara."
+				"text": "Iniciado. Ocho minutos de deshielo. En esta sala no hay otra luz ni otro calor: van a venir como a una lámpara."
 			},
 			{
 				"who": "ibarra",
@@ -307,7 +307,7 @@
 					"!desprestigio",
 					"con:ibarra"
 				],
-				"text": "Entonces no se rompe ninguna. Ibarra, el ala de estribor. Yo tomo babor."
+				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: Ibarra, proa. Yo tomo popa. Nadie se aleja de la luz sin avisar."
 			},
 			{
 				"who": "ibarra",
@@ -323,7 +323,7 @@
 					"desprestigio",
 					"con:quiroga"
 				],
-				"text": "Entonces no se rompe ninguna. Yo tomo estribor. Capitán, babor es suyo."
+				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: yo tomo proa. Capitán, popa es suya."
 			},
 			{
 				"who": "quiroga",
@@ -338,7 +338,7 @@
 				"si": [
 					"sin:ibarra"
 				],
-				"text": "Entonces no se rompe ninguna. Un ala cada grupo: babor y estribor. A sus puestos."
+				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos."
 			},
 			{
 				"who": [
@@ -351,7 +351,7 @@
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Entonces no se rompe ninguna. Un ala cada grupo: babor y estribor."
+				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa."
 			}
 		],
 		"registro": [
@@ -391,10 +391,13 @@
 					"sin:greta",
 					"relevo"
 				],
-				"text": "Puedo intentar soldarlo. A mí me lleva el doble."
+				"text": "A mí me lleva el doble: no llego a soldarlo antes de que reviente. Mejor esperarlo lejos de ahí."
 			}
 		],
 		"despertar": [
+			{
+				"text": "Termina el ciclo. Se encienden las luces de la sala."
+			},
 			{
 				"who": "robles",
 				"text": "Teniente Robles. ¿Quién está al mando?"
@@ -522,53 +525,36 @@
 		"nico"
 	],
 	"rows": [
-		"HHHHVHHHVHHHVHHHH",
-		"HmmmmmnnnnnmmmmmH",
-		"HmmMmmCnCnCmmMmmH",
-		"VmmPmmnnnnnmmPmmV",
-		"HmmmmmnnGnnmmmmmH",
-		"HmmmmmnnnnnmmmmmH",
-		"HHmmmmnnnnnmmmmHH",
-		"HHHHmmnnnnnmmHHHH",
-		"HHHHHHHXXXHHHHHHH",
-		"HHHHHHfffffHHHHHH",
-		"HHHHHHfffffHHHHHH",
-		"HHHHHHFFFFFHHHHHH"
+		"WWWVWWVWWVWWW",
+		"WiiiiiiiiiiiW",
+		"WiKiKiQiKiKiW",
+		"WiKiKiQiKiKiW",
+		"WiiiiiiiiiiiW",
+		"WiiiiiiiiiiiW",
+		"RiiTTTTTTTiiW",
+		"RiiTPTMTPTiiW",
+		"RiiTTTTTTTiiW",
+		"WiiiiiiiiiiiW",
+		"WiiiiiGiiiiiW",
+		"WiKiQiiiQiKiW",
+		"WiKiQiiiQiKiW",
+		"WiiiiiiiiiiiW",
+		"WWWVWWWWWVWWW"
 	],
 	"breaches": [
 		{
-			"x": 4,
+			"x": 3,
 			"y": 0,
-			"need": 2,
-			"cls": [
-				"roedor"
-			],
-			"first": 1,
-			"every": 1
-		},
-		{
-			"x": 12,
-			"y": 0,
-			"need": 2,
-			"cls": [
-				"roedor"
-			],
-			"first": 1,
-			"every": 1
-		},
-		{
-			"x": 0,
-			"y": 3,
 			"need": 1,
 			"cls": [
 				"roedor"
 			],
 			"first": 1,
-			"every": 2
+			"every": 1
 		},
 		{
-			"x": 16,
-			"y": 3,
+			"x": 9,
+			"y": 0,
 			"need": 1,
 			"cls": [
 				"roedor"
@@ -577,8 +563,28 @@
 			"every": 2
 		},
 		{
-			"x": 8,
-			"y": 4,
+			"x": 3,
+			"y": 14,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 2,
+			"every": 2
+		},
+		{
+			"x": 9,
+			"y": 14,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 1,
+			"every": 2
+		},
+		{
+			"x": 6,
+			"y": 10,
 			"need": 2,
 			"cls": [
 				"perforador"
@@ -588,9 +594,9 @@
 			"floor": true
 		},
 		{
-			"x": 8,
+			"x": 6,
 			"y": 0,
-			"need": 1,
+			"need": 2,
 			"cls": [
 				"cortador"
 			],
@@ -601,14 +607,15 @@
 	"spawn": {
 		"max": 12
 	},
+	"dark": true,
 	"thaw": {
 		"turns": 8
 	},
 	"pods": [
 		{
 			"id": "capsula1",
-			"x": 3,
-			"y": 3,
+			"x": 4,
+			"y": 7,
 			"name": "Cápsula de Robles",
 			"wakes": {
 				"id": "robles",
@@ -619,8 +626,8 @@
 		},
 		{
 			"id": "capsula2",
-			"x": 13,
-			"y": 3,
+			"x": 8,
+			"y": 7,
 			"name": "Cápsula de Dante",
 			"wakes": {
 				"id": "dante",
@@ -638,22 +645,22 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 4,
+			"x": 9,
 			"y": 1,
 			"ai": "roe"
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 12,
-			"y": 1,
+			"x": 3,
+			"y": 13,
 			"ai": "roe"
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 8,
-			"y": 1,
+			"x": 5,
+			"y": 13,
 			"ai": "hunt"
 		}
 	],
@@ -663,27 +670,39 @@
 			"cls": "capitan",
 			"team": "player",
 			"name": "Quiroga",
-			"x": 7,
-			"y": 8,
-			"look": "quiroga"
+			"x": 5,
+			"y": 6,
+			"look": "quiroga",
+			"dir": [
+				0,
+				-1
+			]
 		},
 		{
 			"id": "ibarra",
 			"cls": "segundo",
 			"team": "player",
 			"name": "Ibarra",
-			"x": 9,
+			"x": 5,
 			"y": 8,
-			"look": "ibarra"
+			"look": "ibarra",
+			"dir": [
+				0,
+				1
+			]
 		},
 		{
 			"id": "maidana",
 			"cls": "artillero",
 			"team": "player",
 			"name": "Maidana",
-			"x": 8,
-			"y": 8,
-			"look": "maidana"
+			"x": 6,
+			"y": 6,
+			"look": "maidana",
+			"dir": [
+				0,
+				-1
+			]
 		},
 		{
 			"id": "nico",
@@ -691,39 +710,51 @@
 			"team": "player",
 			"name": "Nico",
 			"x": 7,
-			"y": 9,
-			"look": "nico"
+			"y": 6,
+			"look": "nico",
+			"dir": [
+				0,
+				-1
+			]
 		},
 		{
 			"id": "noemi",
 			"cls": "medica",
 			"team": "player",
 			"name": "Noemí",
-			"x": 8,
-			"y": 9,
-			"look": "noemi"
+			"x": 6,
+			"y": 8,
+			"look": "noemi",
+			"dir": [
+				0,
+				1
+			]
 		},
 		{
 			"id": "greta",
 			"cls": "ingeniera",
 			"team": "player",
 			"name": "Greta",
-			"x": 9,
-			"y": 9,
-			"look": "greta"
+			"x": 7,
+			"y": 8,
+			"look": "greta",
+			"dir": [
+				0,
+				1
+			]
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 7,
-			"y": 2,
+			"x": 5,
+			"y": 1,
 			"ai": "hunt"
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 9,
-			"y": 2,
+			"x": 7,
+			"y": 13,
 			"ai": "hunt"
 		}
 	]

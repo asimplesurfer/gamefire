@@ -12,6 +12,31 @@ uniform vec3 niebla_color = vec3(0.16, 0.19, 0.235);
 
 varying float v_niebla;
 
+// La penumbra: en una sala a oscuras, cuánta luz le llega a cada punto del piso. Es una
+// textura chica, de unas pocas muestras por casilla, que arma tablero.gd (ver «la
+// penumbra»); guarda la mitad de la luz, así queda lugar para lo que brilla de más. Con
+// penumbra_tam en cero no hay penumbra y todo se ve como está pintado.
+uniform sampler2D penumbra : filter_linear, repeat_disable, hint_default_white;
+uniform vec2 penumbra_tam = vec2(0.0);    // el tamaño del mapa, en casillas
+uniform float penumbra_min = 0.0;         // la luz que nunca le falta (a las piezas)
+uniform float penumbra_max = 2.0;         // y la que nunca le sobra
+
+varying vec2 v_penumbra;
+
+// en vertex(): dónde cae en la textura un punto del mundo
+vec2 penumbra_en(vec3 mundo) {
+	return mundo.xz / max(penumbra_tam, vec2(1.0));
+}
+
+// en fragment(): el color con la luz que le llega
+vec3 alumbrar(vec3 rgb) {
+	if (penumbra_tam.x <= 0.0) {
+		return rgb;
+	}
+	vec3 l = texture(penumbra, v_penumbra).rgb * 2.0;
+	return rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
+}
+
 vec3 a_lineal(vec3 c) {
 	if (!salida_lineal) {
 		return c;

@@ -92,7 +92,7 @@ un mapa editado).
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
-| `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado) |
+| `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `src/ui/ficha_hex.gd`, `riel.gd`, `icono_menu.gd` | El menú: una ficha hexagonal por entrada, con su símbolo y su nombre debajo, unidas por un riel y sin panel |
@@ -291,19 +291,23 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (1282 cosas: las cápsulas, el roedor, los
-conductos y lo que sale por cada uno, soldarlos, el registro del piso, el deshielo, los
+Comprueba las reglas de la sala de relevo (1310 cosas: el plano de la sala, las cápsulas,
+el roedor, los conductos y lo que sale por cada uno, soldarlos, el registro del piso, el deshielo, los
 finales, lo que pasa de un capítulo al otro y que los diálogos estén en español neutro) y
 juega 30 partidas por caso con un bot: con la tripulación entera, con la sala de popa
-perdida y sin Greta. Con `-- 0` solo comprueba las reglas.
+perdida y sin Greta. Con `-- 0` solo comprueba las reglas, y con `soloRegistro` la
+ingeniera cierra el registro del piso y no sale a soldar conductos (para medir cuánto
+rinde salir).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 74 cosas: los capítulos en el título,
-el diálogo de entrada, el marcador, la ficha de una cápsula, soldar un conducto desde el
-menú, el aviso y el reventón del registro, una cápsula que se rompe, las que se abren, el
+Juega la sala de relevo por la interfaz y comprueba 81 cosas: los capítulos en el título,
+el diálogo de entrada, el marcador, la sala a oscuras y lo que la alumbra, la ficha de una
+cápsula, soldar un conducto desde el menú (su boca deja de alumbrar), el aviso y el reventón
+del registro, una cápsula que se rompe (su luz se apaga), las que se abren (se prenden las
+luces), el
 final, y el paso desde el capítulo 1 con una baja y la sala perdida (el botón de seguir,
 lo que se hereda, los diálogos que cambian y la partida guardada). Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
@@ -316,8 +320,9 @@ Juega el arranque del nivel por la interfaz y guarda capturas: el título con la
 el primer turno, la ficha con el icono del arma, el aviso de la primera racha (el diálogo y
 los anclajes con su haz de luz) y la racha. `tests/vista_nave.gd` saca vistas de la sala
 vacía, para mirar el mapa. `tests/captura_relevo.gd` hace lo mismo con la sala de relevo:
-el título con los capítulos, el primer turno, la ficha de una cápsula, un conducto
-soldado, el registro que revienta, las cápsulas que se abren y el final.
+el título con los capítulos, el primer turno, la tarima y las dos puntas de la sala, la
+ficha de una cápsula, un conducto soldado, el registro que revienta, una cápsula rota, las
+cápsulas que se abren y el final.
 
 ## Notas
 

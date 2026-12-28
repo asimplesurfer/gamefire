@@ -75,20 +75,20 @@ export const nave2 = {
       { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen cinco personas.' },
       { who: MANDO, text: 'Entonces ya se habló bastante. En marcha.' },
 
-      { text: 'Frente a la sala de relevo.' },
+      { text: 'Sala de relevo, a oscuras. La tripulación sube a la tarima de deshielo.' },
       { who: 'quiroga', si: ['con:greta'], text: 'Greta, inicie el relevo. Cápsulas uno y dos: la tropa.' },
       { who: 'quiroga', si: ['sin:greta'], text: 'Inicien el relevo. Cápsulas uno y dos: la tropa.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. Cápsulas uno y dos: la tropa.' },
-      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. Ocho minutos de deshielo. El calor va a atraer al enjambre como una lámpara.' },
+      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. Ocho minutos de deshielo. En esta sala no hay otra luz ni otro calor: van a venir como a una lámpara.' },
       { who: 'ibarra', si: ['con:quiroga'], text: '¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos.' },
       { who: 'quiroga', si: ['con:ibarra'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
       { who: 'noemi', at: 'capsula2', text: 'Si una cápsula se rompe a mitad del ciclo, no hay nada que yo pueda hacer.' },
-      { who: 'quiroga', si: ['!desprestigio', 'con:ibarra'], text: 'Entonces no se rompe ninguna. Ibarra, el ala de estribor. Yo tomo babor.' },
+      { who: 'quiroga', si: ['!desprestigio', 'con:ibarra'], text: 'Entonces no se rompe ninguna. Vienen por las dos puntas: Ibarra, proa. Yo tomo popa. Nadie se aleja de la luz sin avisar.' },
       { who: 'ibarra', si: ['!desprestigio', 'con:quiroga'], text: 'A la orden.' },
-      { who: 'ibarra', si: ['desprestigio', 'con:quiroga'], text: 'Entonces no se rompe ninguna. Yo tomo estribor. Capitán, babor es suyo.' },
+      { who: 'ibarra', si: ['desprestigio', 'con:quiroga'], text: 'Entonces no se rompe ninguna. Vienen por las dos puntas: yo tomo proa. Capitán, popa es suya.' },
       { who: 'quiroga', si: ['desprestigio', 'con:ibarra'], text: '…A sus puestos.' },
-      { who: 'quiroga', si: ['sin:ibarra'], text: 'Entonces no se rompe ninguna. Un ala cada grupo: babor y estribor. A sus puestos.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Entonces no se rompe ninguna. Un ala cada grupo: babor y estribor.' }
+      { who: 'quiroga', si: ['sin:ibarra'], text: 'Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa.' }
     ],
 
     // Al empezar el turno 3, si el registro del piso sigue sin soldar.
@@ -96,11 +96,12 @@ export const nave2 = {
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], at: 'registro', text: 'El registro del piso está vibrando. Algo grande empuja desde abajo.' },
       { who: MANDO, si: ['con:greta'], text: '¿Aguanta?' },
       { who: 'greta', text: 'No mucho. Puedo soldarlo, pero son dos pasadas.' },
-      { who: 'nico', si: ['sin:greta', 'relevo'], text: 'Puedo intentar soldarlo. A mí me lleva el doble.' }
+      { who: 'nico', si: ['sin:greta', 'relevo'], text: 'A mí me lleva el doble: no llego a soldarlo antes de que reviente. Mejor esperarlo lejos de ahí.' }
     ],
 
     // Cuando termina el deshielo y se abren las cápsulas que sigan enteras.
     despertar: [
+      { text: 'Termina el ciclo. Se encienden las luces de la sala.' },
       { who: 'robles', text: 'Teniente Robles. ¿Quién está al mando?' },
       { who: 'quiroga', si: ['con:robles'], text: 'Capitán Quiroga. Hay enjambre a bordo, teniente. A su puesto.' },
       { who: 'ibarra', si: ['con:robles', 'sin:quiroga'], text: 'Ibarra, segundo de a bordo. El capitán cayó. Hay enjambre a bordo, teniente.' },

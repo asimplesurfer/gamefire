@@ -544,7 +544,7 @@ func _filas_del_deshielo(s: Dictionary) -> Array:
 			if u.team == "enemy" and Game.on_map(u):
 				bichos += 1
 		filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
-	filas.append({"icono": "salida", "texto": "o retirarse por el pasillo", "color": Color("b9c1ce")})
+	filas.append({"icono": "salida", "texto": "o retirarse por la compuerta", "color": Color("b9c1ce")})
 	if not listo:
 		var abiertos := 0
 		var revienta := -1
@@ -975,7 +975,7 @@ const TITULOS := {
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
-		["CAPÍTULO 2", "CIMBEL", "Deshielo", "El enjambre va por los conductos hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda despertar a la tropa: hay que cuidar las dos cápsulas durante los ocho turnos del deshielo y después limpiar la sala."]]
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "La sala de relevo, donde duerme el resto de la tripulación, está a oscuras, y el enjambre ya viene por los conductos de las dos puntas. El capitán manda despertar a la tropa: hay que plantarse en la tarima del centro, cuidar las dos cápsulas los ocho turnos del deshielo y después limpiar la sala."]]
 }
 
 
@@ -1771,14 +1771,15 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 1:
 		_ayuda_txt.text = "\n".join([
-			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. Si se rompen las dos, o la tripulación se retira por las flechas del pasillo, la sala se da por perdida y el capitán pierde prestigio.",
+			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. Si se rompen las dos, o la tripulación se retira por la compuerta de babor (las flechas verdes), la sala se da por perdida y el capitán pierde prestigio.",
 			"",
-			"• Las dos cápsulas tibias tienen vida y nadie las cura. Si una se rompe, quien dormía adentro no despierta.",
-			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y salen uno tras otro. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
-			"• Mientras dure el deshielo, por cada conducto abierto sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado: los dos del fondo llevan dos pasadas; los de los costados y el del medio, una. No es obligatorio.",
-			"• El registro del piso revienta al final del turno 4: por ahí sube un perforador, que se queda cuidando el centro de la sala. Soldado antes (dos pasadas), aguanta.",
+			"• La sala está a oscuras. La tripulación arranca en la tarima del centro, alrededor de las dos cápsulas tibias, y el enjambre llega por las dos puntas: hay que aguantar de los dos lados a la vez.",
+			"• Las dos cápsulas tibias tienen vida y nadie las cura. Si una se rompe, quien dormía adentro no despierta, y su luz se apaga.",
+			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos: salen del conducto y al turno siguiente ya llegan a morder. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
+			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
+			"• El registro del piso revienta al final del turno 4: por ahí sube un perforador, que se queda cuidando la mitad de proa. Soldado antes (dos pasadas), aguanta.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
-			"• Las tres cápsulas frías del centro están blindadas: nadie pasa por ellas.",
+			"• Por las cunas no se pasa, ni por las vacías ni por las tres donde todavía duerme alguien, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -1885,7 +1886,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_vecinos.add_theme_color_override("font_color", VERDE if listo and bichos == 0 else TINTA)
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		_meta_suelo.visible = true
-		_meta_suelo.text = "O retirarse por el pasillo: la sala se pierde%s." % ("" if listo else " y quien duerme no despierta")
+		_meta_suelo.text = "O retirarse por la compuerta de babor: la sala se pierde%s." % ("" if listo else " y quien duerme no despierta")
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
 		return
 	if s.has("kind"):

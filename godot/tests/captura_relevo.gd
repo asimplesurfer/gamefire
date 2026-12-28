@@ -1,7 +1,8 @@
 extends SceneTree
-# Juega el capítulo 2 de Cimbel (la sala de relevo) y guarda capturas: el título con los
-# capítulos, el primer turno, la ficha de una cápsula, un conducto soldado, el registro que
-# revienta, las cápsulas que se abren y el final.
+# Juega el capítulo 2 de Cimbel (la sala de relevo, a oscuras) y guarda capturas: el título
+# con los capítulos, el primer turno, la tarima y las dos puntas de la sala, la ficha de una
+# cápsula, un conducto soldado, el registro que revienta, una cápsula rota (su luz se apaga),
+# las cápsulas que se abren (se prenden las luces) y el final.
 #   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
 #     --fixed-fps 60 --script res://tests/captura_relevo.gd -- /ruta/de/salida
 
@@ -95,12 +96,18 @@ func _correr() -> void:
 	await foto("03-turno-1")
 	hud.toast("")
 	tab.set_zoom(tab.cam.zoom * 1.5)
-	await tab.focus(4, 3, true)
+	await tab.focus(6, 7, true)
 	await cuadros(30)
-	await foto("04-ala-de-babor")
-	await tab.focus(8, 3, true)
+	await foto("04-tarima")
+	await tab.focus(6, 2, true)
 	await cuadros(30)
-	await foto("05-centro")
+	await foto("05-popa")
+	await tab.focus(6, 12, true)
+	await cuadros(30)
+	await foto("05b-proa")
+	await tab.focus(2, 7, true)
+	await cuadros(30)
+	await foto("05c-compuerta")
 	tab.set_zoom(tab.cam.zoom / 1.5)
 
 	# la ficha de una cápsula
@@ -111,12 +118,12 @@ func _correr() -> void:
 	main.atras()
 	await cuadros(20)
 
-	# Greta suelda el conducto del costado de babor
-	llevar("greta", 1, 4)
+	# Greta sale de la luz y suelda un conducto de popa
+	llevar("greta", 3, 2)
 	var greta: Dictionary = Game.unit_by_id(main.s, "greta")
-	main.click_tile(1, 4)
+	main.click_tile(3, 2)
 	await cuadros(30)
-	main.click_tile(1, 3)
+	main.click_tile(3, 1)
 	await hasta_que(func(): return hud.menu_open())
 	await cuadros(30)
 	await foto("07-menu-soldar")
@@ -132,10 +139,11 @@ func _correr() -> void:
 	await cuadros(30)
 	await foto("09-turno-2")
 	tab.set_zoom(tab.cam.zoom * 1.5)
-	await tab.focus(12, 2, true)
+	await tab.focus(7, 12, true)
 	await cuadros(30)
 	await foto("09b-roedores")
 	tab.set_zoom(tab.cam.zoom / 1.5)
+	llevar("greta", 7, 8)
 	despejar()
 	main.end_turn()
 	await hasta_que(func(): return main.s.turn >= 3)
@@ -151,7 +159,7 @@ func _correr() -> void:
 	await hasta("idle")
 	despejar()
 	main.end_turn()
-	await hasta_que(func(): return main.s.tiles[4][8] == "O")
+	await hasta_que(func(): return main.s.tiles[10][6] == "O")
 	await cuadros(25)
 	await foto("12-revienta")
 	await hasta_que(func(): return main.s.turn >= 5)
@@ -159,10 +167,23 @@ func _correr() -> void:
 	await cuadros(30)
 	await foto("13-turno-5")
 	tab.set_zoom(tab.cam.zoom * 1.5)
-	await tab.focus(8, 4, true)
+	await tab.focus(6, 9, true)
 	await cuadros(30)
 	await foto("14-boquete")
 	tab.set_zoom(tab.cam.zoom / 1.5)
+
+	# un roedor rompe la cápsula de Dante: su luz se apaga
+	despejar()
+	Game.unit_by_id(main.s, "capsula2").hp = 1
+	var roe: Dictionary = Game._make_unit({"id": "roe1", "cls": "roedor", "team": "enemy", "x": 9, "y": 7, "ai": "roe"}, 0)
+	main.s.units.append(roe)
+	tab.sync_views()
+	main.end_turn()
+	await hasta_que(func(): return not Game.unit_by_id(main.s, "capsula2").alive)
+	await hasta_que(func(): return main.s.turn >= 6)
+	await hasta("idle")
+	await cuadros(30)
+	await foto("14b-capsula-rota")
 
 	# al último turno del deshielo, con la sala despejada, para ver cómo se abren
 	despejar()
@@ -171,6 +192,7 @@ func _correr() -> void:
 	var bicho: Dictionary = Game._make_unit({"id": "resto", "cls": "cortador", "team": "enemy", "x": 8, "y": 1, "ai": "hunt"}, 0)
 	bicho.spd = 0
 	bicho.str = 0
+	bicho.hp = 90
 	main.s.units.append(bicho)
 	tab.sync_views()
 	await cuadros(10)

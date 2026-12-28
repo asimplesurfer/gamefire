@@ -95,16 +95,16 @@ function escalera(g, px, py, x, y, s, H) {
 
 // La tapa de un mamparo: el casco cortado, como en un plano. Relleno de grafito, y donde
 // da a la sala, la piel blanca del mamparo vista de canto.
-function mamparo(g, px, py, x, y, s) {
+function mamparo(g, px, py, x, y, s, dorm = false) {
   const n = (hash(x, y, 7) - 0.5) * 0.3;
   cara(g, px, py, 'grafito', 2.2 + n, caja(0, 0, T, T), { dif: 0.3, filo: 0 });
   plano(g, px, py, 'rgba(255,255,255,.06)', caja(0, 0, T, 0.6));
   plano(g, px, py, 'rgba(255,255,255,.06)', caja(0, 0, 0.6, T));
   plano(g, px, py, 'rgba(0,0,0,.2)', caja(0, T - 0.6, T, T));
   plano(g, px, py, 'rgba(0,0,0,.2)', caja(T - 0.6, 0, T, T));
-  const sala = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && !'HBbVv'.includes(s.tiles[yy][xx]); };
+  const sala = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && !'HBbVvW'.includes(s.tiles[yy][xx]); };
   const G = 4.5;                                              // grosor de la piel
-  const piel = (pts) => { plano(g, px, py, papel('perla', 0.6), pts); };
+  const piel = (pts) => { plano(g, px, py, dorm ? papel('pizarra', 1.6) : papel('perla', 0.6), pts); };
   if (sala(0, -1)) { piel(caja(0, 0, T, G)); plano(g, px, py, 'rgba(24,36,54,.3)', caja(0, G, T, G + 0.7)); }
   if (sala(0, 1)) { piel(caja(0, T - G, T, T)); plano(g, px, py, 'rgba(24,36,54,.3)', caja(0, T - G - 0.7, T, T - G)); }
   if (sala(-1, 0)) { piel(caja(0, 0, G, T)); plano(g, px, py, 'rgba(24,36,54,.3)', caja(G, 0, G + 0.7, T)); }
@@ -226,7 +226,7 @@ function chamusco(g, px, py, x, y, s) {
 
 // Hacia dónde queda la sala desde una casilla del casco: el primer lado que no es casco.
 function haciaLaSala(s, x, y) {
-  const casco = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy < 0 || yy >= s.h || xx < 0 || xx >= s.w || 'HBbVv'.includes(s.tiles[yy][xx]); };
+  const casco = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy < 0 || yy >= s.h || xx < 0 || xx >= s.w || 'HBbVvW'.includes(s.tiles[yy][xx]); };
   return [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([dx, dy]) => !casco(dx, dy)) || [0, 1];
 }
 
@@ -234,7 +234,7 @@ function haciaLaSala(s, x, y) {
 // de la nave y entra en la sala. La boca, con sus lamas, va en la cara del mamparo (ver
 // muros.js). Soldado, lleva el cordón de la soldadura donde antes estaba el testigo.
 function conducto(g, px, py, x, y, s, soldado) {
-  mamparo(g, px, py, x, y, s);
+  mamparo(g, px, py, x, y, s, enDormitorio(s, x, y));
   const [dx, dy] = haciaLaSala(s, x, y);
   g.save();
   g.translate(px + T / 2, py + T / 2);
@@ -256,8 +256,9 @@ function conducto(g, px, py, x, y, s, soldado) {
     g.fillStyle = papel('ambar', 2);
     for (let i = 0; i < 6; i++) g.fillRect(-a + 0.5 + i * 3.8, m - 3.9, 2.2, 0.9);
   } else {
-    g.fillStyle = 'rgba(236,160,60,.3)'; g.fillRect(-6.5, m - 5.4, 13, 3.6);
-    g.fillStyle = papel('ambar', 1); g.fillRect(-5, m - 4.3, 10, 1.4);              // el testigo: abierto
+    const rojo = enDormitorio(s, x, y);                                              // en el dormitorio el testigo es de alarma
+    g.fillStyle = rojo ? 'rgba(238,84,62,.34)' : 'rgba(236,160,60,.3)'; g.fillRect(-6.5, m - 5.4, 13, 3.6);
+    g.fillStyle = rojo ? '#f2705c' : papel('ambar', 1); g.fillRect(-5, m - 4.3, 10, 1.4);   // el testigo: abierto
   }
   g.restore();
 }
@@ -265,7 +266,7 @@ function conducto(g, px, py, x, y, s, soldado) {
 // El registro del piso. G: la tapa de rejilla en su marco, con las bandas de aviso. Z: una
 // plancha soldada encima. O: lo que queda cuando revienta, el fondo de la cubierta de
 // abajo (la casilla va hundida: ver terrain.js).
-function registro(g, px, py, x, y, ch) {
+function registro(g, px, py, x, y, ch, s) {
   if (ch === 'O') {
     const hondo = g.createRadialGradient(px + T / 2, py + T / 2, 3, px + T / 2, py + T / 2, 30);
     hondo.addColorStop(0, '#05070b'); hondo.addColorStop(1, '#161b25');
@@ -280,7 +281,7 @@ function registro(g, px, py, x, y, ch) {
     }
     return;
   }
-  panel(g, px, py, x, y, 'bruma', -0.9);
+  if (enDormitorio(s, x, y)) cubierta(g, px, py, x, y, s); else panel(g, px, py, x, y, 'bruma', -0.9);
   redondo(g, px + 3.5, py + 3.5, T - 7, T - 7, 2.5);                           // el marco
   g.fillStyle = papel('grafito', 0.9); g.fill();
   g.save();
@@ -325,17 +326,205 @@ function zocaloCapsula(g, px, py) {
 
 // El muelle de una cápsula en deshielo: el panel de la repisa con la placa donde calza la
 // cápsula y un aro tibio alrededor.
-function muelle(g, px, py, x, y, nombre, t) {
-  panel(g, px, py, x, y, nombre, t);
+function muelle(g, px, py, x, y, nombre, t, s) {
+  const dorm = enDormitorio(s, x, y);
+  if (dorm) tarima(g, px, py, x, y, s, true); else panel(g, px, py, x, y, nombre, t);
   redondo(g, px + 6, py + 3.5, T - 12, T - 7, 9);
-  g.fillStyle = papel(nombre, t - 0.6); g.fill();
+  g.fillStyle = dorm ? papel('pizarra', 0.2) : papel(nombre, t - 0.6); g.fill();
   g.strokeStyle = 'rgba(236,160,60,.26)'; g.lineWidth = 3.6; g.stroke();
   g.strokeStyle = papel('ambar', 0.9); g.lineWidth = 1.1; g.stroke();
   for (let i = 0; i < 4; i++) {
     const by = 12.4 + i * 4.4;
     plano(g, px, py, 'rgba(24,36,54,.3)', caja(13, by, T - 13, by + 1.2));
-    plano(g, px, py, 'rgba(255,255,255,.3)', caja(13, by + 1.2, T - 13, by + 1.8));
+    plano(g, px, py, dorm ? 'rgba(200,222,240,.14)' : 'rgba(255,255,255,.3)', caja(13, by + 1.2, T - 13, by + 1.8));
   }
+}
+
+/* ---------- el dormitorio ---------- */
+// La sala de relevo no usa el juego de papeles de la sala de popa. Acá la cubierta es de
+// pizarra, en tablas largas que corren a lo largo de la sala; las cunas son bajas y
+// oscuras, y lo único claro es la escarcha. El color lo pone la luz (ver «la penumbra» en
+// godot/src/render/tablero.gd): tibia en la tarima, fría sobre las cunas ocupadas, roja en
+// las bocas de los conductos.
+
+const letra = (s, x, y) => (y >= 0 && y < s.h && x >= 0 && x < s.w ? s.tiles[y][x] : ' ');
+
+// ¿La casilla es del dormitorio? Las letras propias dicen que sí; las compartidas (un
+// conducto, el registro, un muelle), si tienen al lado alguna de las propias.
+function enDormitorio(s, x, y) {
+  if (!s) return false;
+  if ('iTKQWR'.includes(letra(s, x, y))) return true;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ('iTKQWR'.includes(letra(s, x + dx, y + dy))) return true;
+  return false;
+}
+
+// La escarcha que avanza desde lo frío: desde una cuna ocupada, mucha; desde un mamparo, poca.
+function escarcha(g, px, py, x, y, s) {
+  const frio = (dx, dy) => { const c = letra(s, x + dx, y + dy); return c === 'Q' ? 1 : ('WVv'.includes(c) ? 0.45 : 0); };
+  g.save();
+  g.beginPath(); g.rect(px, py, T, T); g.clip();
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const f = frio(dx, dy);
+    if (!f) continue;
+    const diagonal = dx !== 0 && dy !== 0;
+    if (diagonal && (frio(dx, 0) || frio(0, dy))) continue;
+    const cx = px + T / 2 + dx * T / 2, cy = py + T / 2 + dy * T / 2, hondo = (diagonal ? 13 : 15) * (0.6 + f * 0.6);
+    let velo;
+    if (diagonal) velo = g.createRadialGradient(cx, cy, 0, cx, cy, hondo);
+    else velo = g.createLinearGradient(cx, cy, cx - dx * hondo, cy - dy * hondo);
+    velo.addColorStop(0, `rgba(214,236,246,${0.34 * f})`); velo.addColorStop(1, 'rgba(214,236,246,0)');
+    g.fillStyle = velo; g.fillRect(px, py, T, T);
+    const n = diagonal ? 5 : Math.round(15 * f);                      // los cristales
+    for (let i = 0; i < n; i++) {
+      const a = hash(x * 5 + i, y * 3 + dx, 81), b = Math.pow(hash(x + i, y * 7 + dy, 82), 1.7), r = 0.9 + hash(i, x + y * 5, 83) * 2.3, giro = hash(i + dx, x - y, 84) * 6.3;
+      const lx = diagonal ? cx - dx * a * hondo * 0.8 : (dx ? cx - dx * b * hondo : px + a * T);
+      const ly = diagonal ? cy - dy * b * hondo * 0.8 : (dy ? cy - dy * b * hondo : py + a * T);
+      const p = k => [lx + Math.cos(giro + k) * r - px, ly + Math.sin(giro + k) * r * 0.75 - py];
+      g.globalAlpha = (0.28 + hash(i, y, 85) * 0.4) * (0.5 + f * 0.5);
+      plano(g, px, py, papel('escarcha', hash(i, x, 86) * 2), [...p(0), ...p(2.1), ...p(4.2)]);
+    }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+
+// Cubierta del dormitorio: dos tablas de pizarra por casilla, a lo largo de la sala, con
+// las juntas de punta alternadas y un bulón en cada una.
+function cubierta(g, px, py, x, y, s) {
+  for (let i = 0; i < 2; i++) {
+    const col = x * 2 + i, n = (hash(col, Math.floor((y + (col % 2)) / 2), 91) - 0.5) * 0.5;
+    cara(g, px, py, 'pizarra', 0.5 + n, caja(i * 20, 0, i * 20 + 20, T), { dif: 0.2, filo: 0 });
+    plano(g, px, py, 'rgba(8,12,20,.5)', caja(i * 20, 0, i * 20 + 0.9, T));           // la junta larga
+    plano(g, px, py, 'rgba(190,214,236,.11)', caja(i * 20 + 0.9, 0, i * 20 + 1.6, T));
+    if ((y + col) % 2 === 0) {                                                        // la junta de punta
+      plano(g, px, py, 'rgba(8,12,20,.5)', caja(i * 20, 0, i * 20 + 20, 0.9));
+      plano(g, px, py, 'rgba(190,214,236,.1)', caja(i * 20, 0.9, i * 20 + 20, 1.5));
+      for (const bx of [4.5, 16]) {
+        g.fillStyle = 'rgba(8,12,20,.55)'; g.beginPath(); g.arc(px + i * 20 + bx, py + 4.4, 1.1, 0, 7); g.fill();
+        g.fillStyle = 'rgba(190,214,236,.2)'; g.beginPath(); g.arc(px + i * 20 + bx - 0.3, py + 4.1, 0.45, 0, 7); g.fill();
+      }
+    }
+  }
+  if (s) escarcha(g, px, py, x, y, s);
+}
+
+// La tarima de deshielo: chapa labrada más clara, que agarra las botas. Donde da al piso
+// de abajo lleva un burlete de luz tibia. conMuelle: sin el labrado en el centro.
+function tarima(g, px, py, x, y, s, conMuelle = false) {
+  const n = (hash(x, y, 93) - 0.5) * 0.2;
+  cara(g, px, py, 'pizarra', 1.9 + n, caja(0, 0, T, T), { dif: 0.25, filo: 0 });
+  plano(g, px, py, 'rgba(8,12,20,.42)', caja(0, 0, T, 0.8));
+  plano(g, px, py, 'rgba(8,12,20,.42)', caja(0, 0, 0.8, T));
+  plano(g, px, py, 'rgba(200,222,240,.13)', caja(0, 0.8, T, 1.4));
+  plano(g, px, py, 'rgba(200,222,240,.13)', caja(0.8, 0, 1.4, T));
+  if (!conMuelle) {
+    g.save();
+    g.beginPath(); g.rect(px + 4, py + 4, T - 8, T - 8); g.clip();
+    g.lineWidth = 1; g.lineCap = 'round';
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {                          // el labrado, en espiga
+      const cx = px + 6.5 + i * 5.6, cy = py + 6.5 + j * 5.6, d = (i + j) % 2 ? 1 : -1;
+      g.strokeStyle = 'rgba(8,12,20,.4)'; g.beginPath(); g.moveTo(cx - 1.5, cy - 1.5 * d); g.lineTo(cx + 1.5, cy + 1.5 * d); g.stroke();
+      g.strokeStyle = 'rgba(200,222,240,.2)'; g.beginPath(); g.moveTo(cx - 1.5, cy - 1.5 * d - 0.7); g.lineTo(cx + 1.5, cy + 1.5 * d - 0.7); g.stroke();
+    }
+    g.restore();
+  }
+  const baja = (dx, dy) => 'iGZOR'.includes(letra(s, x + dx, y + dy));
+  const burlete = (pts, halo) => {
+    plano(g, px, py, 'rgba(240,160,62,.2)', halo);
+    plano(g, px, py, papel('ambar', 0.7), pts);
+  };
+  if (baja(0, -1)) burlete(caja(0, 1.4, T, 2.9), caja(0, 0, T, 5.6));
+  if (baja(0, 1)) burlete(caja(0, T - 2.9, T, T - 1.4), caja(0, T - 5.6, T, T));
+  if (baja(-1, 0)) burlete(caja(1.4, 0, 2.9, T), caja(0, 0, 5.6, T));
+  if (baja(1, 0)) burlete(caja(T - 2.9, 0, T - 1.4, T), caja(T - 5.6, 0, T, T));
+}
+
+// Una cuna: ocupa dos casillas, una arriba de la otra, y se pinta entera recortada a la
+// que toca. Vacía (K): el molde acolchado a la vista y el testigo apagado. Ocupada (Q): la
+// tapa cerrada, con la ventanilla empañada sobre la cara de quien duerme y la luz fría.
+function cuna(g, px, py, x, y, s, ocupada) {
+  const ch = ocupada ? 'Q' : 'K';
+  let arriba = 0;
+  while (letra(s, x, y - arriba - 1) === ch) arriba++;
+  const cabeza = arriba % 2 === 0 && letra(s, x, y + 1) === ch;       // la cabecera es la casilla de arriba del par
+  const suelta = !cabeza && arriba % 2 === 0;                          // una cuna de una sola casilla
+  const oy = cabeza || suelta ? py : py - T, largo = suelta ? T : 2 * T;
+  cara(g, px, py, 'pizarra', -0.6, caja(0, 0, T, T), { dif: 0.2, filo: 0 });
+  g.save();
+  g.beginPath(); g.rect(px, py, T, T); g.clip();
+  redondo(g, px + 2.5, oy + 2.5, T - 5, largo - 5, 7);                 // el casco de la cuna
+  g.fillStyle = papel('grafito', 1.5); g.fill();
+  g.strokeStyle = 'rgba(200,222,240,.2)'; g.lineWidth = 0.8; g.stroke();
+  redondo(g, px + 5.5, oy + 5.5, T - 11, largo - 11, 5);
+  if (ocupada) {
+    const tapa = g.createLinearGradient(px + 5, 0, px + T - 5, 0);
+    tapa.addColorStop(0, papel('bruma', -1.6)); tapa.addColorStop(0.4, papel('bruma', 0.2)); tapa.addColorStop(1, papel('bruma', -2));
+    g.fillStyle = tapa; g.fill();
+    for (let c = oy + largo * 0.56; c < oy + largo - 9; c += 6) {      // las costillas de la tapa
+      g.fillStyle = 'rgba(8,12,20,.34)'; g.fillRect(px + 6.5, c, T - 13, 1.2);
+      g.fillStyle = 'rgba(214,236,246,.22)'; g.fillRect(px + 6.5, c + 1.2, T - 13, 0.6);
+    }
+    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5);               // la ventanilla
+    const vidrio = g.createLinearGradient(0, oy + 9, 0, oy + 9 + largo * 0.36);
+    vidrio.addColorStop(0, '#2f7f99'); vidrio.addColorStop(1, '#16475c');
+    g.fillStyle = vidrio; g.fill();
+    g.save();
+    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5); g.clip();
+    g.fillStyle = 'rgba(6,16,26,.6)';                                  // quien duerme: la cabeza y los hombros
+    g.beginPath(); g.arc(px + T / 2, oy + 19, 5.2, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(px + T / 2, oy + 9 + largo * 0.36 + 2, 10.5, 9, 0, 0, 7); g.fill();
+    const helada = g.createLinearGradient(px + 9, oy + 9, px + T - 9, oy + 9 + largo * 0.36);
+    helada.addColorStop(0, 'rgba(226,244,250,.5)'); helada.addColorStop(0.5, 'rgba(226,244,250,.06)'); helada.addColorStop(1, 'rgba(226,244,250,.3)');
+    g.fillStyle = helada; g.fillRect(px, oy, T, largo);
+    g.restore();
+    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5);
+    g.strokeStyle = 'rgba(96,210,232,.34)'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = papel('cian', 1); g.lineWidth = 0.9; g.stroke();
+    g.fillStyle = papel('cian', 0.8); g.fillRect(px + 14, oy + largo - 8.2, T - 28, 1.6);   // el testigo: duerme
+  } else {
+    g.fillStyle = '#0d1119'; g.fill();                                 // el molde, vacío
+    g.strokeStyle = 'rgba(8,12,20,.6)'; g.lineWidth = 1; g.stroke();
+    redondo(g, px + 9.5, oy + 8.5, T - 19, 12, 4);                      // el apoyo de la cabeza
+    g.fillStyle = papel('grafito', 0.6); g.fill();
+    for (let c = oy + 26; c < oy + largo - 10; c += 7.5) {             // el acolchado
+      redondo(g, px + 8.5, c, T - 17, 5.6, 2);
+      g.fillStyle = papel('grafito', 0.1); g.fill();
+      g.fillStyle = 'rgba(200,222,240,.07)'; g.fillRect(px + 9.5, c + 0.5, T - 19, 0.7);
+    }
+    g.fillStyle = papel('grafito', 2); g.fillRect(px + 14, oy + largo - 8.2, T - 28, 1.6);  // el testigo, apagado
+  }
+  g.restore();
+}
+
+// La compuerta de salida, en el mamparo de babor: la cubierta con el riel de la hoja y las
+// flechas de luz verde hacia afuera (el oeste).
+function compuerta(g, px, py, x, y, s) {
+  cubierta(g, px, py, x, y, null);
+  plano(g, px, py, papel('grafito', 0.2), caja(T - 5, 0, T - 2.4, T));
+  plano(g, px, py, 'rgba(200,222,240,.14)', caja(T - 2.4, 0, T - 1.8, T));
+  for (let i = 0; i < 3; i++) {
+    const cx = 27.5 - i * 9.5, a = 0.5 + i * 0.22;
+    g.globalAlpha = a;
+    plano(g, px, py, papel('menta', 0.4), [cx, 9, cx - 7, 20, cx, 31, cx - 4.2, 31, cx - 11.2, 20, cx - 4.2, 9]);
+    plano(g, px, py, papel('menta', 1.9), [cx, 9, cx - 7, 20, cx, 31, cx - 1, 31, cx - 8, 20, cx - 1, 9]);
+    g.globalAlpha = 1;
+  }
+}
+
+// La consola de deshielo, entre las dos cápsulas: una caja de grafito con dos pantallas
+// tibias, una mirando a cada cápsula.
+function consola(g, px, py) {
+  cara(g, px, py, 'grafito', 1.5, caja(0, 0, T, T), { dif: 0.5, filo: 0.6 });
+  redondo(g, px + 4, py + 4, T - 8, T - 8, 3);
+  g.fillStyle = papel('grafito', 0.3); g.fill();
+  g.strokeStyle = 'rgba(200,222,240,.16)'; g.lineWidth = 0.7; g.stroke();
+  for (const sx of [7, 22]) {
+    redondo(g, px + sx, py + 9, 11, 14, 1.6);
+    g.fillStyle = '#3a2410'; g.fill();
+    g.strokeStyle = 'rgba(240,160,62,.3)'; g.lineWidth = 2.2; g.stroke();
+    for (let i = 0; i < 4; i++) plano(g, px, py, papel('ambar', i === 2 ? 1.8 : 0.6), caja(sx + 1.8, 11.4 + i * 2.9, sx + 1.8 + [7, 4.6, 7.6, 3.4][i], 12.5 + i * 2.9));
+  }
+  for (let i = 0; i < 5; i++) plano(g, px, py, papel(i === 1 ? 'cian' : 'grafito', i === 1 ? 0.8 : 2), caja(8 + i * 5.2, 28.5, 11.6 + i * 5.2, 30.4));
 }
 
 // Pinta una casilla de la nave. Devuelve false si la letra no es de la nave.
@@ -348,13 +537,19 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'F') retirada(g, px, py, x, y, ...nivel);
   else if (ch === 'u') escalera(g, px, py, x, y, s, H);
   else if (ch === 'H') mamparo(g, px, py, x, y, s);
+  else if (ch === 'W') mamparo(g, px, py, x, y, s, true);
+  else if (ch === 'i') cubierta(g, px, py, x, y, s);
+  else if (ch === 'T') tarima(g, px, py, x, y, s);
+  else if (ch === 'K' || ch === 'Q') cuna(g, px, py, x, y, s, ch === 'Q');
+  else if (ch === 'R') compuerta(g, px, py, x, y, s);
+  else if (ch === 'M' && enDormitorio(s, x, y)) consola(g, px, py);
   else if (ch === 'M') maquina(g, px, py, x, y);
   else if (ch === 'B') abertura(g, px, py, x, y, s);
   else if (ch === 'b') sellada(g, px, py, x, y);
   else if (ch === 'V' || ch === 'v') conducto(g, px, py, x, y, s, ch === 'v');
-  else if (ch === 'G' || ch === 'Z' || ch === 'O') registro(g, px, py, x, y, ch);
+  else if (ch === 'G' || ch === 'Z' || ch === 'O') registro(g, px, py, x, y, ch, s);
   else if (ch === 'C') zocaloCapsula(g, px, py);
-  else if (ch === 'P') muelle(g, px, py, x, y, 'bruma', 0.55);
+  else if (ch === 'P') muelle(g, px, py, x, y, 'bruma', 0.55, s);
   else return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

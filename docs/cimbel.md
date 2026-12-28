@@ -146,6 +146,91 @@ El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripula
 
 ### Dificultad medida
 
+Con el bot de `godot/tests/deshielo.gd` (reparte a la tripulación en los costados de las
+cápsulas, cada uno mirando a su punta; mata primero al roedor que tiene una cápsula a
+tiro; con quien suelde cierra primero el registro y después sale a los conductos; no
+planea más de un turno), en 200 partidas por caso:
+
+| | Tripulación entera | Sala de popa perdida | Sin Greta |
+|---|---|---|---|
+| Sala asegurada | 100% | 99% | 73% |
+| Sala perdida | 0% | 2% | 27% |
+| Se abren las dos cápsulas | 84% | 71% | 28% |
+| Se abre una sola | 17% | 28% | 46% |
+| No se abre ninguna | 0% | 2% | 27% |
+| Bajas por partida | 0,14 | 0,15 | 0,80 |
+| Conductos soldados | 2,9 | 2,5 | 0 |
+
+(Los porcentajes están redondeados, por eso alguna columna suma 101.) El bot no pierde por
+quedarse sin tripulación en ningún caso: cuando pierde, es porque le rompen las dos
+cápsulas. Ganar no es lo difícil; lo difícil es que despierten los dos. Lo que se hizo en
+popa pesa, y perder a la ingeniera pesa mucho más: sin nadie que cierre el registro, el
+perforador sube siempre y las dos cápsulas llegan enteras en poco más de una de cada cuatro
+partidas.
+
+Salir a soldar rinde: con la tripulación entera, si la ingeniera solo cierra el registro y
+no se mueve de la tarima, las dos cápsulas llegan enteras en el 66% de las partidas en vez
+del 84%.
+
+Quién cae: con la tripulación entera casi no hay bajas (Nico en el 9% de las partidas,
+Noemí en el 6%), todas de los cortadores de popa. Sin Greta caen Nico (54%, ya sin espada
+y parado en el perímetro) y Noemí (26%), entre los cortadores y el perforador. Es un bot
+sencillo: una persona va a cuidar mejor a los flojos, así que estos números son una
+referencia y no un pronóstico.
+
+Las reglas están en `godot/src/core/game.gd` (la sección «la experiencia») y los números,
+en `src/data/classes.js`. Solo junta experiencia la tripulación de la nave: Lastre no
+cambia. La experiencia todavía no pasa de un nivel al siguiente, porque no hay siguiente.
+
+## Nivel 1: La sala de popa
+
+Un estruendo en la popa. La tripulación abre la puerta: el enjambre perforó el casco en
+cuatro puntos y ya está adentro.
+
+**Se gana** cuando las cuatro aberturas están selladas y no queda enjambre en la sala.
+**Retirarse** también es una salida: las flechas del pasillo, detrás de la tripulación,
+sacan a cada pieza del mapa. Cuando ya no queda nadie adentro, la sala se da por perdida y
+el capitán pierde prestigio para el resto de la partida.
+
+- **Aberturas.** Mientras una siga abierta, cada dos turnos entra por ella un cortador
+  (hasta nueve bichos en la sala). Greta las sella desde la casilla de al lado; la del
+  fondo lleva dos pasadas.
+- **Si Greta cae**, Nico deja la espada y toma su soplete: pasa a ingeniero de relevo.
+  Sella igual, pero le lleva el doble de pasadas (dos las aberturas chicas, cuatro la del
+  fondo). Se pierde así la única espada del grupo, que además es quien más iba a crecer. Si
+  cae también Nico, ya no queda quien selle: hay que retirarse.
+- **La racha.** La sala está perdiendo presión. Cada tres turnos, al final del turno, el
+  aire sale de golpe. A quien no esté sobre un **anclaje** (las placas del piso, que
+  sujetan las botas magnéticas) lo arrastra cuatro casillas hacia la abertura más cercana.
+  A quien esté en la **zona de succión** (a dos casillas de una abertura), o el arrastre
+  lo meta en ella, lo saca de la nave en esa misma racha. En la práctica, casi toda la sala
+  es mortal fuera de un anclaje. Al enjambre no lo mueve. Los anclajes son pocos y están
+  separados: la tripulación no puede pasar la racha amontonada.
+- **El casco cede.** Si la abertura del fondo sigue abierta al empezar el turno 20, se
+  ensancha: pasa a ser un solo boquete de tres casillas (las dos nuevas llevan una pasada
+  cada una). Ese boquete tira más fuerte y desde más lejos (arrastra seis casillas y saca
+  de la nave a quien quede a tres o menos, contra cuatro y dos de las demás), por cada
+  casilla nueva entra un perforador, y el tope de enjambre en la sala sube de nueve a
+  dieciséis. El marcador lo avisa cuatro turnos antes. Todavía se puede sellar, pero a esa
+  altura suele convenir retirarse: es para que nadie se quede en la sala cazando sin fin.
+- **El aviso.** En el turno en que va a soplar se encienden los anclajes, y nada más: lo
+  peligroso es toda la sala, no unas casillas sueltas. La primera vez, Greta y el capitán
+  lo explican y de cada anclaje sale un haz de luz; si alguno de los dos ya cayó, el aviso
+  lo da quien quede, con sus propias líneas. Hasta ese aviso la interfaz no nombra la
+  racha; después, el objetivo de arriba a la derecha cuenta cuánto falta. El menú de cada pieza dice qué le
+  haría la racha donde está parada, y avisa también cuando solo la salva que un compañero
+  esté en el camino (si ese compañero se corre, sale de la nave).
+- **Alturas.** La sala tiene tres niveles (foso, repisa y pasarelas), unidos por
+  escaleras. Cuerpo a cuerpo solo se golpea a la misma altura o a un escalón; la pistola no
+  tiene ese límite.
+- **La lanza de abordaje** golpea a las dos casillas que tiene delante: de lleno a la
+  primera y la mitad a la segunda, sea quien sea. Con un aliado en el medio, lo hiere.
+
+El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripulación, y un
+**perforador**, grande y lento, que cuida la abertura del fondo.
+
+### Dificultad medida
+
 Con el bot de `godot/tests/popa.gd` (avanza en grupo, rota la punta, retira a los heridos
 hacia sus compañeros y la médica, y el turno de racha busca anclaje sin contar con que un
 compañero la frene; no planea más de un turno; al subir de nivel se queda con la primera
@@ -190,40 +275,77 @@ Minutos después de la sala de popa. Lo que se escapó del enjambre va por los c
 hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda iniciar
 el relevo: se despierta de a dos, y primero a la tropa.
 
-Hay dos cápsulas en deshielo, una en cada ala de la sala: la de Robles a babor y la de
-Dante a estribor. El deshielo dura **ocho turnos**. Al terminar el octavo, cada cápsula que
-siga entera se abre y quien dormía adentro sale listo para pelear, y por los conductos no
-entra nada más. **Se gana** cuando, ya terminado el deshielo, no queda enjambre en la sala.
-**Retirarse** por el pasillo sigue siendo una salida, y si se rompen las dos cápsulas la
-sala también se da por perdida.
+La sala no se parece a la de popa ni se juega igual. Es un dormitorio largo y **a oscuras**,
+en modo de sueño: piso de pizarra con escarcha, seis cunas vacías, tres donde todavía
+duerme alguien (su ventanilla da una luz fría) y, en el medio, la **tarima de deshielo**
+con las dos cápsulas tibias, que son la única luz cálida del lugar. La tripulación no entra
+por una punta a ganar terreno: **arranca adentro, en la tarima, alrededor de las
+cápsulas**, y el enjambre le sale de lo oscuro por las dos puntas a la vez, popa (arriba) y
+proa (abajo). Es una defensa en dos frentes con el perímetro justo: las cápsulas tienen
+ocho costados libres y la tripulación son seis.
+
+```
+W W W V W W V W W V W W W      V  conducto (los de popa: roedor, cortador, roedor)
+W . . . . . . . . . . . W      K  cuna vacía      Q  cuna con alguien dormido
+W . K . K . Q . K . K . W      T  tarima de deshielo
+W . K . K . Q . K . K . W      P  cápsula tibia (Robles a babor, Dante a estribor)
+W . . . . . . . . . . . W      M  consola
+W . . . . . . . . . . . W      G  registro del piso
+R . . T T T T T T T . . W      R  compuerta de salida, a babor
+R . . T P T M T P T . . W
+R . . T T T T T T T . . W
+W . . . . . . . . . . . W
+W . . . . . G . . . . . W
+W . K . Q . . . Q . K . W
+W . K . Q . . . Q . K . W
+W . . . . . . . . . . . W
+W W W V W W W W W V W W W      V  conducto (los de proa: un roedor cada uno)
+```
+
+El deshielo dura **ocho turnos**. Al terminar el octavo, cada cápsula que siga entera se
+abre y quien dormía adentro sale listo para pelear, por los conductos no entra nada más y
+**se prenden las luces de la sala**. **Se gana** cuando, ya terminado el deshielo, no queda
+enjambre en la sala. **Retirarse** por la compuerta de babor sigue siendo una salida, y si
+se rompen las dos cápsulas la sala también se da por perdida.
 
 - **Las cápsulas** son piezas con vida (12, defensa 3) del lado de la tripulación: no se
   mueven, no esquivan, no se curan y cortan el paso. Una cápsula rota no despierta a nadie:
-  ese tripulante se pierde para toda la campaña.
+  ese tripulante se pierde para toda la campaña, y su luz se apaga.
 - **Los roedores** (6 de vida, 6 de movimiento) no pelean con la tripulación: van derecho a
-  la cápsula más cercana y la muerden. Cada cápsula tiene tres costados libres (el cuarto es
-  su consola): pararse en ellos es la forma más simple de cubrirla.
+  la cápsula más cercana y la muerden. Salen del conducto y al turno siguiente ya llegan:
+  pararse en los costados libres de las cápsulas es la forma más simple de cubrirlas.
 - **Los conductos** son seis entradas. Mientras dure el deshielo, de cada una que siga
   abierta sale enjambre al final del turno (hasta doce bichos en la sala):
 
   | Entrada | Qué sale | Cada cuánto | Pasadas para soldarla |
   |---|---|---|---|
-  | Fondo de cada ala (2) | Un roedor | Cada turno | 2 |
-  | Costado de cada ala (2) | Un roedor | Cada dos turnos | 1 |
-  | Fondo del centro | Un cortador | Cada dos turnos | 1 |
+  | Popa, a babor | Un roedor | Cada turno | 1 |
+  | Popa, a estribor | Un roedor | Cada dos turnos, desde el 2 | 1 |
+  | Popa, al medio | Un cortador | Cada dos turnos | 2 |
+  | Proa, a babor | Un roedor | Cada dos turnos, desde el 2 | 1 |
+  | Proa, a estribor | Un roedor | Cada dos turnos | 1 |
   | Registro del piso | Un perforador | Una sola vez | 2 |
 
-  Greta los suelda desde la casilla de al lado. No es obligatorio: sin nadie que suelde, el
-  nivel es más duro pero se puede.
-- **El registro del piso**, en el centro, no suelta nada hasta el final del turno 4: ahí lo
-  revienta un perforador, que se queda cuidando el centro y corta el paso entre las dos
-  alas. Queda un boquete en el piso que ya no se puede pisar. Al empezar el turno 3 la
-  tripulación avisa que el registro vibra, y desde ahí el marcador cuenta cuánto falta.
-  Soldado antes, aguanta.
-- **Tres cápsulas blindadas** en el centro (los que siguen dormidos) sirven de cobertura.
+  Popa es la punta brava. Greta los suelda desde la casilla de al lado, pero las bocas
+  están en las puntas de la sala: soldar es **salir de la luz**, lejos de las cápsulas y
+  con el enjambre saliendo ahí mismo. No es obligatorio: es una salida que rinde y cuesta.
+- **El registro del piso**, entre la tarima y las cunas de proa, no suelta nada hasta el
+  final del turno 4: ahí lo revienta un perforador, que se queda cuidando la mitad de proa,
+  a dos pasos de la tarima. Queda un boquete en el piso que ya no se puede pisar. Al
+  empezar el turno 3 la tripulación avisa que el registro vibra, y desde ahí el marcador
+  cuenta cuánto falta. Soldado antes, aguanta. Nico de relevo no llega a tiempo, y lo dice.
+- **Las cunas** cortan el paso (dejan pasillos angostos entre ellas), pero son bajas: se
+  dispara por encima. La consola del centro sí tapa los disparos.
 - **La lanza de abordaje** también atraviesa cápsulas: Maidana tiene que mirar qué hay
   detrás del bicho al que le pega.
 - **Si Greta cae**, igual que en popa, Nico deja la espada y suelda al doble de pasadas.
+
+**La penumbra.** La oscuridad es parte del dibujo, no una regla: no hay niebla de guerra ni
+se esconde nada. Cada cosa que alumbra tiene su color: ámbar las cápsulas tibias, cian las
+cunas con alguien dormido, rojo de alarma la boca de cada conducto abierto, verde la
+compuerta de salida, y cada tripulante lleva su lámpara. Con eso la sala cuenta sola cómo
+va la partida: un conducto soldado deja de respirar rojo y una cápsula rota deja un hueco
+oscuro en la tarima.
 
 ### Lo que viene del nivel 1
 
@@ -235,8 +357,8 @@ la sala de relevo se juega con lo que quedó:
 - **Niveles, experiencia y habilidades** pasan tal cual. La vida empieza completa.
 - **Sala de popa perdida:** lo que quedó adentro llega antes. El nivel empieza con dos
   roedores y un cortador más ya en la sala.
-- **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las alas frente a la
-  puerta: lo hace Ibarra, y el capitán acata.
+- **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las dos puntas de la
+  sala: lo hace Ibarra, y el capitán acata.
 - **Sin Greta**, Nico llega ya como ingeniero de relevo.
 
 El capítulo 2 también se puede elegir suelto desde el título: sin partida anterior, se
@@ -253,8 +375,9 @@ Tres momentos, además del aviso del registro:
 - **Antes de entrar.** El recuento en el pasillo de popa (cuántos salieron, si la sala se
   cerró o se perdió), Nico que pregunta cuánto falta para la colonia («once semanas»),
   Ibarra que pide ayuda por radio y el capitán que contesta que la radio de largo alcance
-  no responde desde antes del abordaje. Suena la alarma de los conductos. Frente a la sala,
-  Ibarra discute que solo se despierte a dos.
+  no responde desde antes del abordaje. Suena la alarma de los conductos. Ya en la sala, a
+  oscuras y sobre la tarima, Ibarra discute que solo se despierte a dos, y se reparten las
+  puntas: un grupo mira a popa y el otro a proa.
 - **Al abrirse las cápsulas.** Robles pregunta quién está al mando y se pone a la orden de
   quien se lo diga. Dante pregunta por Nico.
 - **Con la sala limpia.** Las cápsulas ya están frías y el enjambre sigue rascando el piso.

@@ -230,12 +230,29 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if not bajo:
 			return "nave_casco"
 		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	var dorm: bool = s.get("dark", false)                   # el dormitorio tiene su juego de papeles
+	if ch == "W":                                           # sus mamparos: aislante de pizarra
+		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
+			return "nave_exterior_luz" if h < 0.16 else "nave_exterior"
+		if not bajo or not near:
+			return "dorm_mamparo"
+		return "dorm_mamparo_monitor" if h < 0.2 else ("dorm_mamparo_taquilla" if h < 0.42 else "dorm_mamparo")
 	if ch == "V" or ch == "v":                              # un conducto: la boca da a la sala
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
 			return "nave_exterior"
 		if not near:
-			return "nave_casco"
+			return "dorm_mamparo" if dorm else "nave_casco"
+		if dorm:
+			return "dorm_conducto" if ch == "V" else "dorm_conducto_soldado"
 		return "nave_conducto" if ch == "V" else "nave_conducto_soldado"
+	if ch == "K":
+		return "dorm_cuna"
+	if ch == "Q":
+		return "dorm_cuna_fria"
+	if ch == "T" or (ch == "P" and dorm):
+		return "dorm_tarima"
+	if ch == "M" and dorm:
+		return "dorm_consola"
 	if ch == "b":
 		return "nave_parche"
 	if ch == "M":
@@ -502,6 +519,19 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 			if Game.tile_at(s, x + 1, y) == "F":
 				_box(walls, x + 1, 0, z0, x + 1.002, h, z1, PERLA, uvw, "E")
 				_box(walls, x + 1, 0, z0, x + 1.012, 0.16, z1, GRAFITO, uvw, "E")
+
+	if nave and not closed and x == 0 and (ch == "R" or (ch == "W" and (Game.tile_at(s, x, y - 1) == "R" or Game.tile_at(s, x, y + 1) == "R"))):
+		# la compuerta de babor: la nave sigue hacia afuera, con el piso del pasillo y sus mamparos
+		var x0 := float(x) - PASILLO_LARGO
+		if ch == "R":
+			_box(walls, x0, h - 0.2, y, x, h, y + 1, _tint(GRAFITO, 1.45), uvw, "TW" + ("S" if Game.tile_at(s, x, y + 1) != "R" else ""))
+			for i in range(1, PASILLO_LARGO):
+				_box(walls, x - i - 0.02, h, y, x - i + 0.02, h + 0.006, y + 1, _tint(GRAFITO, 0.9), uvw, "T")
+		else:
+			_box(walls, x0, -BASE, y, x, h, y + 1, CORTE, uvw, "TSWN")
+			var al_sur: bool = Game.tile_at(s, x, y + 1) == "R"
+			var z := float(y + 1) if al_sur else float(y)   # la cara que da al pasillo, oscura, con su zócalo
+			_box(walls, x0, 0, z - (0.0 if al_sur else 0.002), x, h, z + (0.002 if al_sur else 0.0), _tint(GRAFITO, 1.25), uvw, "S" if al_sur else "N")
 
 	if ch == "a" or ch == "o":                              # el caño, sus bridas, las válvulas y la boca
 		var cy := h + 0.25

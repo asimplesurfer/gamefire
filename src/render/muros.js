@@ -429,6 +429,133 @@ function cantoNave(g, ox, oy) {
   plano(g, ox, oy, 'rgba(255,255,255,.05)', T - 0.7, 6, T, HP);
 }
 
+/* ---------- el dormitorio de la nave ---------- */
+
+// Una tira de luz de sueño: fría, baja y angosta.
+function luzDeSuenio(g, ox, oy, wy, color = 'cian', x0 = -PAD, x1 = T + PAD) {
+  const y = ly(wy), rgb = color === 'ambar' ? '240,160,62' : '63,198,221';
+  const halo = g.createLinearGradient(0, oy + y - 6, 0, oy + y + 7);
+  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(0.5, `rgba(${rgb},.3)`); halo.addColorStop(1, `rgba(${rgb},0)`);
+  plano(g, ox, oy, halo, x0, y - 6, x1, y + 7);
+  plano(g, ox, oy, papel(color, 0.6), x0, y - 0.9, x1, y + 0.9);
+  plano(g, ox, oy, papel(color, 2), x0, y - 0.9, x1, y - 0.2);
+}
+
+// Mamparo del dormitorio: aislante acolchado de pizarra, en dos paños por casilla, con la
+// luz de sueño al ras del piso y escarcha que baja desde arriba.
+function mamparoDormitorio(g, ox, oy, extra) {
+  cara(g, ox, oy, 'pizarra', 0.4, FULL, { dif: 1.1, ang: 270, filo: 0 });
+  for (const x of [0, 20]) {                                         // los paños
+    plano(g, ox, oy, 'rgba(8,12,20,.5)', x, 0, x + 0.9, HP);
+    plano(g, ox, oy, 'rgba(200,222,240,.1)', x + 0.9, 0, x + 1.6, HP);
+  }
+  for (const wy of [1.34, 1.02, 0.7, 0.4]) {                         // las costuras del acolchado
+    plano(g, ox, oy, 'rgba(8,12,20,.36)', -PAD, ly(wy), T + PAD, ly(wy) + 0.8);
+    plano(g, ox, oy, 'rgba(200,222,240,.08)', -PAD, ly(wy) + 0.8, T + PAD, ly(wy) + 1.4);
+  }
+  const helada = g.createLinearGradient(0, oy, 0, oy + ly(0.86));
+  helada.addColorStop(0, 'rgba(214,236,246,.36)'); helada.addColorStop(1, 'rgba(214,236,246,0)');
+  plano(g, ox, oy, helada, -PAD, 0, T + PAD, ly(0.86));
+  for (let i = 0; i < 16; i++) {                                     // cristales, más arriba que abajo
+    const cx = hash(i, 3, 201) * T, cy = Math.pow(hash(i, 5, 202), 1.8) * ly(0.8), r = 1 + hash(i, 7, 203) * 2.2, giro = hash(i, 9, 204) * 6.3;
+    g.globalAlpha = 0.3 + hash(i, 11, 205) * 0.4;
+    g.fillStyle = papel('escarcha', hash(i, 13, 206) * 2);
+    g.beginPath();
+    for (let k = 0; k < 3; k++) { const a = giro + k * 2.1; if (k) g.lineTo(ox + cx + Math.cos(a) * r, oy + cy + Math.sin(a) * r * 0.8); else g.moveTo(ox + cx + Math.cos(a) * r, oy + cy + Math.sin(a) * r * 0.8); }
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  const z = ly(0.2);                                                 // el zócalo, con la luz de sueño
+  cara(g, ox, oy, 'grafito', 0.6, caja(-PAD, z, T + PAD, HP), { dif: 0.5, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(200,222,240,.12)', -PAD, z, T + PAD, z + 0.6);
+  luzDeSuenio(g, ox, oy, 0.1);
+  if (extra === 'monitor') {                                         // el monitor de quien duerme enfrente
+    const t = ly(1.0), b = ly(0.62);
+    g.beginPath(); g.roundRect(ox + 8, oy + t, 24, b - t, 2);
+    g.fillStyle = '#0a1620'; g.fill();
+    g.strokeStyle = 'rgba(63,198,221,.3)'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = papel('cian', 1.2); g.lineWidth = 0.9; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(ox + 10, oy + (t + b) / 2);
+    for (const [px, py] of [[15, 0], [17, -4], [19, 5], [21, -2], [23, 0], [30, 0]]) g.lineTo(ox + px, oy + (t + b) / 2 + py);
+    g.stroke();
+  } else if (extra === 'taquilla') {                                 // una taquilla, con su chapa de nombre
+    const t = ly(1.26), b = ly(0.24);
+    g.beginPath(); g.roundRect(ox + 7, oy + t, 26, b - t, 2);
+    g.fillStyle = papel('pizarra', -1.2); g.fill();
+    g.strokeStyle = 'rgba(200,222,240,.16)'; g.lineWidth = 0.7; g.stroke();
+    for (let i = 0; i < 3; i++) plano(g, ox, oy, 'rgba(8,12,20,.6)', 11, t + 4 + i * 2.8, 29, t + 5.2 + i * 2.8);
+    plano(g, ox, oy, papel('bruma', 0.4), 12, t + 16, 24, t + 19.5);
+    plano(g, ox, oy, papel('grafito', 2), 28.5, t + 24, 30, t + 32);
+  }
+}
+
+// La boca de un conducto en un mamparo del dormitorio. Abierta, la garganta respira rojo.
+function bocaDormitorio(g, ox, oy, soldada) {
+  mamparoDormitorio(g, ox, oy);
+  const t = ly(1.38), b = ly(0.62), x0 = 5.5, x1 = T - 5.5;
+  if (!soldada) {                                                    // el resplandor de alarma alrededor
+    const aura = g.createRadialGradient(ox + T / 2, oy + (t + b) / 2, 4, ox + T / 2, oy + (t + b) / 2, 30);
+    aura.addColorStop(0, 'rgba(238,84,62,.4)'); aura.addColorStop(1, 'rgba(238,84,62,0)');
+    plano(g, ox, oy, aura, -PAD, 0, T + PAD, HP);
+  }
+  g.beginPath(); g.roundRect(ox + x0 - 2.5, oy + t - 2.5, x1 - x0 + 5, b - t + 5, 3.5);
+  g.fillStyle = papel('grafito', 1.6); g.fill();
+  g.strokeStyle = 'rgba(200,222,240,.24)'; g.lineWidth = 0.7; g.stroke();
+  if (soldada) {
+    g.beginPath(); g.roundRect(ox + x0 - 0.5, oy + t - 0.5, x1 - x0 + 1, b - t + 1, 2);
+    g.fillStyle = papel('bruma', -1.2); g.fill();
+    g.strokeStyle = papel('ambar', 0.3); g.lineWidth = 2.2; g.stroke();
+    g.strokeStyle = papel('ambar', 2); g.lineWidth = 0.8; g.setLineDash([2.2, 1.6]); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(8,12,20,.4)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(ox + x0 + 4, oy + t + 4); g.lineTo(ox + x1 - 4, oy + b - 4); g.moveTo(ox + x1 - 4, oy + t + 4); g.lineTo(ox + x0 + 4, oy + b - 4); g.stroke();
+    for (const [bx, by] of [[x0 + 3.5, t + 3.5], [x1 - 3.5, t + 3.5], [x0 + 3.5, b - 3.5], [x1 - 3.5, b - 3.5]]) remache(g, ox + bx, oy + by, 1.2);
+    return;
+  }
+  const garganta = g.createLinearGradient(0, oy + t, 0, oy + b);
+  garganta.addColorStop(0, '#16060a'); garganta.addColorStop(1, '#7a1f1c');
+  plano(g, ox, oy, garganta, x0, t, x1, b);
+  for (let i = 0; i < 6; i++) {                                       // las lamas: las de abajo, vencidas
+    const y0 = t + 2 + i * (b - t - 3) / 6, caida = i >= 4 ? (i - 3) * 2.2 : 0;
+    g.fillStyle = papel('grafito', 2);
+    g.beginPath(); g.moveTo(ox + x0, oy + y0); g.lineTo(ox + x1, oy + y0 + caida); g.lineTo(ox + x1, oy + y0 + caida + 1.6); g.lineTo(ox + x0, oy + y0 + 1.6); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,150,130,.3)';
+    g.beginPath(); g.moveTo(ox + x0, oy + y0 + 1.6); g.lineTo(ox + x1, oy + y0 + caida + 1.6); g.lineTo(ox + x1, oy + y0 + caida + 2.2); g.lineTo(ox + x0, oy + y0 + 2.2); g.closePath(); g.fill();
+  }
+}
+
+// Costado de una cuna (de 0 a 0,5): el casco oscuro, una baranda y el testigo. fria: con
+// alguien adentro, el testigo es una tira de luz.
+function costadoCuna(g, ox, oy, fria) {
+  cara(g, ox, oy, 'grafito', 1.2, FULL, { dif: 1, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(200,222,240,.2)', -PAD, ly(0.5), T + PAD, ly(0.5) + 0.8);
+  plano(g, ox, oy, 'rgba(8,12,20,.5)', -PAD, ly(0.36), T + PAD, ly(0.36) + 0.9);
+  for (const x of [5, 20, 35]) plano(g, ox, oy, 'rgba(8,12,20,.4)', x - 0.6, ly(0.36), x + 0.6, HP);
+  if (fria) luzDeSuenio(g, ox, oy, 0.2, 'cian', 4, T - 4);
+  else plano(g, ox, oy, papel('grafito', 2.2), 14, ly(0.2) - 0.8, 26, ly(0.2) + 0.8);
+  cara(g, ox, oy, 'grafito', -0.6, caja(-PAD, ly(0.06), T + PAD, HP), { dif: 0.3, ang: 270, filo: 0 });
+}
+
+// Costado de la tarima de deshielo (de 0 a 0,4): un zócalo de grafito con la luz tibia arriba.
+function costadoTarima(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 1.4, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(200,222,240,.18)', -PAD, ly(0.4), T + PAD, ly(0.4) + 0.8);
+  luzDeSuenio(g, ox, oy, 0.3, 'ambar');
+  for (const x of [10, 30]) plano(g, ox, oy, 'rgba(8,12,20,.45)', x - 0.6, ly(0.22), x + 0.6, HP);
+  cara(g, ox, oy, 'grafito', -0.6, caja(-PAD, ly(0.05), T + PAD, HP), { dif: 0.3, ang: 270, filo: 0 });
+}
+
+// Costado de la consola de deshielo (de 0 a 0,75): la pantalla tibia que mira a cada cápsula.
+function costadoConsola(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 1.2, FULL, { dif: 1.2, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(200,222,240,.16)', -PAD, ly(0.75), T + PAD, ly(0.75) + 0.8);
+  const t = ly(0.66), b = ly(0.3);
+  g.beginPath(); g.roundRect(ox + 7, oy + t, 26, b - t, 2);
+  g.fillStyle = '#3a2410'; g.fill();
+  g.strokeStyle = 'rgba(240,160,62,.34)'; g.lineWidth = 2.4; g.stroke();
+  for (let i = 0; i < 4; i++) plano(g, ox, oy, papel('ambar', i === 1 ? 1.8 : 0.6), 10, t + 2.4 + i * 3, 10 + [18, 12, 20, 9][i], t + 3.7 + i * 3);
+  luzDeSuenio(g, ox, oy, 0.14, 'ambar', 6, 34);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -461,7 +588,16 @@ PAPELES_MURO.push(
   ['nave_casco_grieta_der', (g, x, y) => mamparoRoto(g, x, y, 1)],
   ['nave_canto', cantoNave],
   ['nave_conducto', (g, x, y) => bocaConducto(g, x, y, false)],
-  ['nave_conducto_soldado', (g, x, y) => bocaConducto(g, x, y, true)]
+  ['nave_conducto_soldado', (g, x, y) => bocaConducto(g, x, y, true)],
+  ['dorm_mamparo', (g, x, y) => mamparoDormitorio(g, x, y)],
+  ['dorm_mamparo_monitor', (g, x, y) => mamparoDormitorio(g, x, y, 'monitor')],
+  ['dorm_mamparo_taquilla', (g, x, y) => mamparoDormitorio(g, x, y, 'taquilla')],
+  ['dorm_conducto', (g, x, y) => bocaDormitorio(g, x, y, false)],
+  ['dorm_conducto_soldado', (g, x, y) => bocaDormitorio(g, x, y, true)],
+  ['dorm_cuna', (g, x, y) => costadoCuna(g, x, y, false)],
+  ['dorm_cuna_fria', (g, x, y) => costadoCuna(g, x, y, true)],
+  ['dorm_tarima', costadoTarima],
+  ['dorm_consola', costadoConsola]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

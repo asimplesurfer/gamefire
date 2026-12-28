@@ -55,7 +55,10 @@ const MAPA = {
   grafito: ['#10141a', '#181d25', '#222832', '#2d3440', '#3a4250', '#495261'],
   cian: ['#0c6b82', '#1289a4', '#1fa9c4', '#3fc6dd', '#7cdcec', '#bdf0f7'],
   ambar: ['#8a4b12', '#b0651a', '#d48424', '#ee9f38', '#f8bb60', '#fdd794'],
-  menta: ['#136b4c', '#1b8a61', '#27a877', '#43c591', '#78dbb0', '#b4eed3']
+  menta: ['#136b4c', '#1b8a61', '#27a877', '#43c591', '#78dbb0', '#b4eed3'],
+  // el dormitorio de la nave: cubierta de pizarra y la escarcha de las cunas
+  pizarra: ['#1e2633', '#283242', '#333f52', '#404d62', '#4f5d73', '#606f86'],
+  escarcha: ['#8fb4c8', '#a6c6d6', '#bdd7e3', '#d3e6ee', '#e6f2f6', '#f5fbfd']
 };
 export const papel = (nombre, t = 0) => tono(nombre, t, MAPA);
 

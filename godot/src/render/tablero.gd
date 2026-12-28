@@ -324,9 +324,171 @@ func _material(shader: Shader, tex: Texture2D, prioridad: int = 0) -> ShaderMate
 	m.set_shader_parameter("niebla", _niebla)
 	m.set_shader_parameter("niebla_color", ESPACIO_FOG if _en_nave else FOG)
 	m.set_shader_parameter("salida_lineal", _salida_lineal)
+	if _pen_tex != null:
+		m.set_shader_parameter("penumbra", _pen_tex)
+		m.set_shader_parameter("penumbra_tam", _pen_tam)
+	if shader == SH_PIEZA or shader == SH_PIEZA_TENUE:
+		m.set_shader_parameter("penumbra_min", PEN_MIN_PIEZA)
+		m.set_shader_parameter("penumbra_max", PEN_MAX_PIEZA)
 	m.render_priority = prioridad
 	_con_niebla.append(weakref(m))
 	return m
+
+
+# ---------- la penumbra ----------
+# Una sala a oscuras (s.dark: el dormitorio de la nave). Nada del tablero tiene luces de
+# verdad: todo va pintado. La penumbra es una textura chica, de PEN_Q muestras por casilla,
+# con la luz que le llega a cada punto del piso; los materiales del terreno y de las piezas
+# multiplican por ella (ver comun.gdshaderinc). Lo que alumbra: cada cápsula en deshielo
+# (tibia), cada cuna ocupada (fría), la boca de cada conducto abierto y el registro
+# (alarma), la compuerta de salida, la consola y la lámpara que lleva cada tripulante.
+# Una cápsula rota o un conducto soldado dejan de alumbrar. Cuando termina el deshielo se
+# prenden las luces de la sala (prender_luces).
+
+const PEN_Q := 3
+const PEN_MIN_PIEZA := 0.6                  # una pieza nunca queda más oscura que esto
+const PEN_MAX_PIEZA := 1.08                 # ni se quema por estar bajo una luz
+const PEN_OSCURO := Color(0.3, 0.36, 0.5)   # la luz de fondo, a oscuras
+const PEN_CLARO := Color(0.8, 0.84, 0.94)   # y con las luces de la sala prendidas
+const PEN_TIBIA := Color(1.0, 0.6, 0.24)
+const PEN_FRIA := Color(0.3, 0.72, 0.9)
+const PEN_ALARMA := Color(0.95, 0.26, 0.2)
+const PEN_SALIDA := Color(0.24, 0.8, 0.52)
+const PEN_CONSOLA := Color(0.7, 0.5, 0.3)
+const PEN_LAMPARA := Color(0.42, 0.47, 0.54)
+
+var _pen_tex: ImageTexture
+var _pen_tam := Vector2.ZERO                # el tamaño del mapa, o cero si la sala no está a oscuras
+var _pen_w := 0
+var _pen_h := 0
+var _pen_luz := PackedFloat32Array()        # las luces fijas, sin la de fondo
+var _pen_base := PackedByteArray()          # las fijas más la de fondo, listas para la textura
+var _pen_firma := 0
+var _pen_lamparas := ""
+var _pen_nivel := 0.0                       # 0: a oscuras; 1: con las luces de la sala
+var _pen_meta := 0.0
+
+
+# Al cambiar de mapa: prepara la textura, o la saca si la sala tiene luz.
+func _preparar_penumbra() -> void:
+	var oscura: bool = s.get("dark", false)
+	_pen_tam = Vector2(s.w, s.h) if oscura else Vector2.ZERO
+	_pen_firma = 0
+	_pen_lamparas = ""
+	_pen_meta = 1.0 if s.get("flags", {}).get("thawed", false) else 0.0
+	_pen_nivel = _pen_meta
+	if oscura:
+		_pen_w = int(s.w) * PEN_Q
+		_pen_h = int(s.h) * PEN_Q
+		var img := Image.create(_pen_w, _pen_h, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.5, 0.5, 0.5))
+		_pen_tex = ImageTexture.create_from_image(img)
+	for ref in _con_niebla:
+		var m = ref.get_ref()
+		if m:
+			m.set_shader_parameter("penumbra_tam", _pen_tam)
+			if oscura:
+				m.set_shader_parameter("penumbra", _pen_tex)
+
+
+# Se prenden las luces de la sala (al terminar el deshielo).
+func prender_luces() -> void:
+	_pen_meta = 1.0
+
+
+# Las luces fijas: [x, z, radio, color].
+func _luces_fijas() -> Array:
+	var out := []
+	for y in int(s.h):
+		for x in int(s.w):
+			var ch: String = s.tiles[y][x]
+			if ch == "Q":
+				out.append([x + 0.5, y + 0.5, 1.9, PEN_FRIA])
+			elif ch == "V":
+				for d in Game.DIRS:                       # la boca da a la sala
+					if Game.walkable(s, x + d[0], y + d[1]):
+						out.append([x + 0.5 + d[0] * 0.9, y + 0.5 + d[1] * 0.9, 2.1, PEN_ALARMA])
+						break
+			elif ch == "G":
+				out.append([x + 0.5, y + 0.5, 1.5, PEN_ALARMA * 0.7])
+			elif ch == "O":
+				out.append([x + 0.5, y + 0.5, 2.0, PEN_ALARMA])
+			elif ch == "R":
+				out.append([x + 0.7, y + 0.5, 2.0, PEN_SALIDA])
+			elif ch == "M":
+				out.append([x + 0.5, y + 0.5, 1.6, PEN_CONSOLA])
+	for u in Game.pods(s):
+		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
+	return out
+
+
+# Suma una luz a un arreglo de la textura. en_bytes: sobre los bytes ya listos; si no,
+# sobre las luces fijas.
+func _sumar_luz(l: Array, bytes: PackedByteArray, k: float = 1.0) -> void:
+	var r: float = l[2]
+	var c: Color = l[3]
+	var i0 := maxi(0, int((l[0] - r) * PEN_Q))
+	var i1 := mini(_pen_w - 1, int((l[0] + r) * PEN_Q))
+	var j0 := maxi(0, int((l[1] - r) * PEN_Q))
+	var j1 := mini(_pen_h - 1, int((l[1] + r) * PEN_Q))
+	var r2 := r * r
+	for j in range(j0, j1 + 1):
+		var dz: float = (j + 0.5) / PEN_Q - l[1]
+		for i in range(i0, i1 + 1):
+			var dx: float = (i + 0.5) / PEN_Q - l[0]
+			var f := 1.0 - (dx * dx + dz * dz) / r2
+			if f <= 0.0:
+				continue
+			f *= f * k
+			var n := (j * _pen_w + i) * 3
+			if bytes.is_empty():
+				_pen_luz[n] += c.r * f
+				_pen_luz[n + 1] += c.g * f
+				_pen_luz[n + 2] += c.b * f
+			else:
+				bytes[n] = mini(255, bytes[n] + int(c.r * f * 127.5))
+				bytes[n + 1] = mini(255, bytes[n + 1] + int(c.g * f * 127.5))
+				bytes[n + 2] = mini(255, bytes[n + 2] + int(c.b * f * 127.5))
+
+
+# Cada cuadro: rehace la textura si cambió algo de lo que alumbra.
+func _poner_penumbra(delta: float) -> void:
+	if _pen_tam == Vector2.ZERO or _pen_tex == null:
+		return
+	var cambio := false
+	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id)])
+	if firma != _pen_firma:
+		_pen_firma = firma
+		_pen_luz.resize(_pen_w * _pen_h * 3)
+		_pen_luz.fill(0.0)
+		for l in _luces_fijas():
+			_sumar_luz(l, PackedByteArray())
+		cambio = true
+	if _pen_nivel != _pen_meta:
+		_pen_nivel = _pen_meta if reduced else move_toward(_pen_nivel, _pen_meta, delta / 1.4)
+		cambio = true
+	if cambio:
+		var fondo: Color = PEN_OSCURO.lerp(PEN_CLARO, smoothstep(0.0, 1.0, _pen_nivel))
+		var f := [fondo.r, fondo.g, fondo.b]
+		_pen_base.resize(_pen_luz.size())
+		for n in _pen_luz.size():
+			_pen_base[n] = mini(255, int((f[n % 3] + _pen_luz[n]) * 127.5))
+	var lamparas := []
+	var firma_l := ""
+	for it in _visibles:
+		var u: Dictionary = it.u
+		if u.team != "player" or u.has("cosa") or not Game.on_map(u):
+			continue
+		lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
+		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
+	if not cambio and firma_l == _pen_lamparas:
+		return
+	_pen_lamparas = firma_l
+	var bytes := _pen_base.duplicate()
+	var k := 1.0 - 0.75 * _pen_nivel                    # con la sala prendida, las lámparas casi no se notan
+	for l in lamparas:
+		_sumar_luz(l, bytes, k)
+	_pen_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_RGB8, bytes))
 
 
 # ---------- estado ----------
@@ -356,6 +518,10 @@ func set_state(state: Dictionary) -> void:
 		_mat_tops.set_shader_parameter("filas", float(s.h))
 		_muros_casco_de = Vector2i(-1, -1)
 		_ambientar(s.has("kind"))
+		_preparar_penumbra()
+	else:
+		_pen_meta = 1.0 if s.get("dark", false) and s.flags.get("thawed", false) else 0.0
+		_pen_nivel = _pen_meta
 	rebuild()
 	sync_views()
 
@@ -1364,6 +1530,7 @@ func _process(delta: float) -> void:
 	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))
 	_poner_resaltes()
 	_poner_nave()
+	_poner_penumbra(delta)
 	_carteles.queue_redraw()
 	_ambient()
 

@@ -1600,6 +1600,7 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	s["kind"] = "deshielo"
 	s["alturas"] = true
+	if chapter.get("dark", false): s["dark"] = true   # la sala está a oscuras: solo cambia cómo se ve
 	var lista := []
 	for i in range(chapter.breaches.size()):
 		var b: Dictionary = chapter.breaches[i]
@@ -1620,8 +1621,11 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 		var u := _make_unit({"cls": "capsula", "team": "ally", "id": p.id, "name": p.name, "x": p.x, "y": p.y, "look": "capsula"}, 0)
 		u["wakes"] = p.wakes.duplicate(true)
 		s.units.append(u)
-	for u in s.units:                             # la tripulación entra mirando al fondo de la sala
-		if u.team == "player": u.dir = [0, -1]
+	var miran := {}                               # cada uno mira hacia su punta de la sala (dir, en el mapa)
+	for d in chapter.units:
+		if d.has("id") and d.has("dir"): miran[d.id] = [int(d.dir[0]), int(d.dir[1])]
+	for u in s.units:
+		if u.team == "player": u.dir = miran.get(u.id, [0, -1])
 	# Quien ya venía de relevo sigue soldando a su ritmo: el doble de pasadas. Y si no queda
 	# quien suelde, el relevo toma el soplete ahora.
 	var entera := false

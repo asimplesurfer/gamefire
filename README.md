@@ -41,13 +41,13 @@ pasar a la siguiente figura, Q y E para girar la cámara, + y − para el zoom. 
 El tablero es de papel plegado y se ve en diagonal desde arriba: las alturas cuentan (a la
 pasarela solo se sube por escalera). Necesita un navegador con WebGL.
 
-**Prueba de piezas 3D.** Lena ya no es una figura de papel: es una pieza de madera pintada,
-un busto sobre una peana torneada, como una pieza de ajedrez. Se mueve como una pieza de
-verdad: al elegirla se levanta del tablero, va por el aire hasta la casilla que se señala
-(inclinándose si se la lleva rápido) y cae al confirmar. Queda mirando hacia donde dio el
-último paso o hacia quien atacó, y girando la cámara se la ve por todos lados. El resto del
-elenco sigue en figuras de papel hasta decidir si el estilo se queda. En la ficha y en los
-diálogos Lena aparece con su retrato de origami.
+**Piezas de madera.** Las unidades son piezas de madera pintada: un busto sobre una peana
+torneada, como piezas de ajedrez. Se mueven como piezas de verdad: al elegir una se levanta
+del tablero, va por el aire hasta la casilla que se señala (inclinándose si se la lleva
+rápido) y cae al confirmar. Queda mirando hacia donde dio el último paso o hacia quien
+atacó, y girando la cámara se la ve por todos lados. La peana dice de qué lado juega: nogal
+con aro dorado los tuyos, pino claro los vecinos, ébano con aro de acero la Guardia. En la
+ficha y en los diálogos, Lena y Cayo aparecen con su retrato de origami.
 
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
 remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del
@@ -64,7 +64,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
 | `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos |
-| `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D ya talladas (`tallas/`, por ahora solo Lena) y los retratos de origami (`retratos/`) |
+| `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
 | `assets/` | La figura de Lena en origami, su lámina de retrato (`lena-origami.webp`) y sus originales en pixel art |
@@ -87,10 +87,21 @@ pip install bpy pillow
 python3 tools/tallas/lena.py
 ```
 
+```bash
+python3 tools/tallas/cayo.py
+```
+
+```bash
+python3 tools/tallas/elenco.py pia
+```
+
 `tools/tallas/taller.py` trae las herramientas (tacos facetados, partes torneadas, biseles,
-la madera pintada y el horneado) y `tools/tallas/lena.py` describe a Lena con ellas. El
-script escribe `src/art/tallas/lena.js`, con la malla, su textura y el retrato de la ficha;
-tarda unos minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
+la madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las
+piezas (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el
+resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay). Cada
+script escribe `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la
+ficha; tarda unos minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
+Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 
 ## Diseño
 

@@ -51,7 +51,12 @@ def recortar(nombre, hasta=885):
     lamina = lamina.crop((0, 0, hasta, lamina.height))
     px = np.asarray(lamina).astype(np.int32)
     alto, ancho, _ = px.shape
-    crema = np.median(np.concatenate([px[:6].reshape(-1, 3), px[-6:].reshape(-1, 3)]), axis=0)
+    # el crema del papel: el color que más se repite en el marco de la lámina (la figura
+    # puede llegar hasta algún borde, así que no alcanza con promediar las orillas)
+    marco = np.concatenate([px[:6].reshape(-1, 3), px[-6:].reshape(-1, 3), px[:, :6].reshape(-1, 3), px[:, -6:].reshape(-1, 3)])
+    cubos = (marco // 24) @ np.array([10000, 100, 1])
+    valores, cuantos = np.unique(cubos, return_counts=True)
+    crema = np.median(marco[cubos == valores[cuantos.argmax()]], axis=0)
     lejos = np.abs(px - crema).sum(axis=2)
 
     # el fondo: lo que se alcanza desde el borde sin cruzar la figura

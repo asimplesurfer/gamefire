@@ -26,9 +26,8 @@ const SH_PIEZA_TENUE = preload("res://src/render/shaders/pieza_tenue.gdshader")
 signal glide_done
 
 const FOV := 30.0
-const PITCH := 0.8377580409572781          # 48°: cuánto mira hacia abajo la cámara
-const SIN_P := 0.7431448254773942
-const COS_P := 0.6691306063588582
+const PITCH := 0.8726646259971648          # 50°: cuánto mira hacia abajo la cámara
+const PITCH_ALTO := 1.1170107212763709     # 64°: más de arriba, cuando las piezas se amontonan
 const TARGET_Y := 0.3
 # El fondo es liso y apagado, para que no compita con el tablero.
 const SKY_TOP := Color(0.2, 0.235, 0.285)
@@ -39,7 +38,9 @@ const TEAM := {"player": Color(0.31, 0.5, 0.9), "ally": Color(0.33, 0.7, 0.48), 
 const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": Color("db5443")}
 
 var s: Dictionary = {}
-var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null}
+var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
+var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
+var camara_atenta := true                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
 var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
 var speed := 1.0
@@ -98,6 +99,10 @@ var _mat_resaltes: ShaderMaterial
 var _con_niebla: Array = []                 # materiales a los que hay que avisarles la niebla
 var _niebla := Vector3(1000, 0, 0)
 var _mallas_ficha := {}
+var _sin_p := sin(PITCH)
+var _cos_p := cos(PITCH)
+var _muros_casco: Array = []                # los dos muros del casco: { lado, arriba: MeshInstance3D }
+var _muros_casco_de := Vector2i(-1, -1)     # el tamaño de mapa para el que se armaron
 var _hl_firma: Array = []
 var _hl_sucio := true
 var _agua_puesta := false
@@ -282,6 +287,44 @@ func set_state(state: Dictionary) -> void:
 func rebuild() -> void:
 	repaint()
 	remesh()
+	_armar_muros_casco()
+
+
+# Los muros del casco a los dos costados del mapa. Se arman una vez por mapa: no caen con
+# las filas.
+func _armar_muros_casco() -> void:
+	var de := Vector2i(int(s.w), int(s.h))
+	if de == _muros_casco_de:
+		return
+	_muros_casco_de = de
+	for m in _muros_casco:
+		m.arriba.queue_free()
+		m.abajo.queue_free()
+	_muros_casco.clear()
+	for lado in [-1, 1]:
+		var t := Terreno.build_side_wall(s, lado, _uvw)
+		var m := {"lado": lado}
+		for parte in ["abajo", "arriba"]:
+			var malla := ArrayMesh.new()
+			malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t[parte].arrays())
+			malla.surface_set_material(0, _mat_walls)
+			var nodo := MeshInstance3D.new()
+			nodo.mesh = malla
+			nodo.extra_cull_margin = 1000.0
+			nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(nodo)
+			move_child(nodo, _suelo.get_index() + 1)
+			m[parte] = nodo
+		_muros_casco.append(m)
+
+
+# El muro que queda entre la cámara y el tablero se baja hasta ser un zócalo, para no
+# tapar las casillas del borde; al girar la cámara vuelve a subir.
+func _poner_muros_casco() -> void:
+	var sn: float = sin(cam.yaw + cam.sway)
+	for m in _muros_casco:
+		var delante: float = -sn * m.lado                # 1: la cámara mira el tablero por encima de este muro
+		m.arriba.scale.y = lerpf(1.0, 0.1, smoothstep(0.2, 0.6, delante))
 
 
 # El papel de arriba tal como está ahora: con las puertas abiertas, la palanca volcada y
@@ -498,7 +541,7 @@ func screen_dirs() -> Dictionary:
 # media extensión, en casillas, de lo que la pantalla cubre del suelo
 func _extent() -> Vector2:
 	var hx: float = _css.x / cam.zoom / 2
-	var hz: float = _css.y / (cam.zoom * SIN_P) / 2
+	var hz: float = _css.y / (cam.zoom * _sin_p) / 2
 	var c: float = absf(cos(cam.yaw))
 	var sn: float = absf(sin(cam.yaw))
 	return Vector2(c * hx + sn * hz, sn * hx + c * hz)
@@ -535,7 +578,7 @@ func drag_by(dx: float, dy: float) -> void:
 	var c: float = cos(cam.yaw)
 	var sn: float = sin(cam.yaw)
 	var r: float = -dx / cam.zoom
-	var f: float = dy / (cam.zoom * SIN_P)
+	var f: float = dy / (cam.zoom * _sin_p)
 	cam.x += c * r + sn * f
 	cam.z += sn * r - c * f
 	clamp_cam()
@@ -569,7 +612,7 @@ func title(t: float) -> void:
 
 func _update_camera(sx: float, sz: float) -> void:
 	var yaw: float = cam.yaw + cam.sway
-	var f := Vector3(COS_P * sin(yaw), -SIN_P, -COS_P * cos(yaw))
+	var f := Vector3(_cos_p * sin(yaw), -_sin_p, -_cos_p * cos(yaw))
 	_dist = _focal / cam.zoom
 	var target := Vector3(cam.x + sx, TARGET_Y, cam.z + sz)
 	_eye = target - f * _dist
@@ -730,7 +773,7 @@ func place(id: String, x: int, y: int) -> void:
 
 # la cabeza de una figura, en el mundo
 func _head(v: Dictionary) -> Vector3:
-	return Vector3(v.x + 0.5, v.hy + 1.3 / COS_P, v.y + 0.5)
+	return Vector3(v.x + 0.5, v.hy + 1.3 / _cos_p, v.y + 0.5)
 
 
 func number(v: Dictionary, text: String, color: Color) -> void:
@@ -1059,15 +1102,25 @@ func _process(delta: float) -> void:
 		if absf(cam.yaw_to - cam.yaw) < 0.002:
 			cam.yaw = cam.yaw_to
 		clamp_cam()
+	var cabeceo := _cabeceo_meta()
+	if cam.pitch != cabeceo:
+		cam.pitch += (cabeceo - cam.pitch) * (1.0 if reduced else 1 - pow(0.93, f))
+		if absf(cabeceo - cam.pitch) < 0.002:
+			cam.pitch = cabeceo
+		_sin_p = sin(cam.pitch)
+		_cos_p = cos(cam.pitch)
+		clamp_cam()
 	var sx := 0.0
 	var sz := 0.0
 	if now < _shake_until:
 		sx = (randf() - 0.5) * 0.12
 		sz = (randf() - 0.5) * 0.12
 	_update_camera(sx, sz)
+	_poner_muros_casco()
 
 	_step_pieces()
 	_visibles = _visible_units()
+	_velar(_visibles, f)
 	_poner_unidades(f)
 	_mover_sueltas()
 	_poner_agua()
@@ -1075,6 +1128,74 @@ func _process(delta: float) -> void:
 	_poner_resaltes()
 	_carteles.queue_redraw()
 	_ambient()
+
+
+# ---------- la cámara atenta ----------
+
+# Cuántas piezas a la vista tienen otra pegada por delante (hacia la cámara), que es la
+# que les tapa la peana y la casilla. Las de la diagonal tapan menos y cuentan menos.
+func _amontonadas() -> float:
+	var k := posmod(roundi(cam.yaw_to / (PI / 2)), 4)
+	var d: Array = [[0, 1], [-1, 0], [0, -1], [1, 0]][k]
+	var e := _extent()
+	var hay := {}
+	for u in s.units:
+		if Game.on_map(u):
+			hay[Vector2i(u.x, u.y)] = true
+	var n := 0.0
+	for u in s.units:
+		if not Game.on_map(u) or absf(u.x + 0.5 - cam.x) > e.x * 0.85 or absf(u.y + 0.5 - cam.z) > e.y * 0.85:
+			continue
+		if hay.has(Vector2i(u.x + d[0], u.y + d[1])):
+			n += 1.0
+		else:
+			for lado in [-1, 1]:
+				if hay.has(Vector2i(u.x + d[0] + lado * d[1], u.y + d[1] + lado * d[0])):
+					n += 0.4
+	return n
+
+
+# A qué ángulo quiere estar la cámara: el de siempre, o más de arriba si en lo que se ve
+# hay piezas tapándose unas a otras. Así cada una queda dentro de su casilla y se lee
+# dónde está parada sin girar la cámara.
+func _cabeceo_meta() -> float:
+	if not camara_atenta or s.is_empty():
+		return PITCH
+	var desde := 1.0 if cam.pitch > (PITCH + PITCH_ALTO) / 2 else 1.6    # una vez arriba, no baja por una sola pieza
+	return lerpf(PITCH, PITCH_ALTO, smoothstep(desde, desde + 3.0, _amontonadas()))
+
+
+# Cuánto tapa cada pieza la casilla del cursor (y a quien esté parado ahí): 1 si está
+# más cerca de la cámara y su silueta cae encima. Esas piezas se dibujan casi
+# transparentes, para ver qué hay detrás sin girar la cámara.
+func _velar(lista: Array, f: float) -> void:
+	var cur = hl.cursor if camara_atenta else null
+	var c0 := Vector3.ZERO
+	var c1 := Vector3.ZERO
+	var margen: float = cam.zoom * 0.22
+	if cur != null:
+		var alto := 0.35
+		for it in lista:
+			if it.u.x == cur[0] and it.u.y == cur[1] and it.v.held == null:
+				alto = 1.0
+		var base := Vector3(cur[0] + 0.5, surf(cur[0], cur[1]), cur[1] + 0.5)
+		c0 = project(base.x, base.y, base.z)
+		c1 = project(base.x, base.y + alto, base.z)
+	for it in lista:
+		var v: Dictionary = it.v
+		var meta := 0.0
+		if cur != null and v.held == null and not (it.u.x == cur[0] and it.u.y == cur[1]):
+			var p: Vector3 = it.p
+			var alto: float = (v.pieza.alto * TALLA) if v.pieza != null else 1.3
+			var b0 := project(p.x, p.y, p.z)
+			var b1 := project(p.x, p.y + alto, p.z)
+			var ancho: float = cam.zoom * 0.4 + margen
+			if b0.z < c0.z - 0.2 and absf(b0.x - c0.x) < ancho and b1.y < c0.y + margen and b0.y > c1.y - margen:
+				meta = 1.0
+		var velo: float = v.get("velo", 0.0)
+		velo = meta if reduced else velo + (meta - velo) * (1 - pow(0.72, f))
+		v.velo = 0.0 if velo < 0.01 else velo
+		it.alpha *= 1.0 - 0.74 * v.velo
 
 
 # Las figuras a la vista, de la más lejana a la más cercana.
@@ -1147,8 +1268,6 @@ func _poner_unidades(f: float) -> void:
 			var bob := 0.0
 			if v.held != null:
 				bob = 0.03 * sin(now / 380.0)
-			elif not down and mine and not u.acted and v.fall == null and not reduced:
-				bob = 0.022 + 0.022 * sin(now / 300.0 + Relieve.azar(u.x, u.y, 50) * 6)
 			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012), p.z), v.yaw, 0.62 if down else 0.0, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
 			cuerpo.transform = t
 			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else v.mat
@@ -1165,7 +1284,7 @@ func _poner_unidades(f: float) -> void:
 			if not down and mine and not u.acted and v.fall == null and not reduced and floori(now / 420.0 + Relieve.azar(u.x, u.y, 50) * 2) % 2:
 				bob = 0.035
 			var ancho := -1.0 if u.team == "enemy" else 1.0
-			var alto := (0.62 if down else 1.0) / COS_P
+			var alto := (0.62 if down else 1.0) / _cos_p
 			cuerpo.transform = Transform3D(Basis(Vector3(_side.x * ancho, 0, _side.y * ancho), Vector3(0, alto, 0), Vector3(-_side.y, 0, _side.x)), Vector3(p.x, p.y + v.lift + bob + 0.012, p.z))
 			v.mat.set_shader_parameter("destello", destello)
 			v.mat.set_shader_parameter("apagado", apagado)
@@ -1395,17 +1514,21 @@ func _dibujar_carteles() -> void:
 			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), p.z).y - 0.2 * ppu
 		else:
 			top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
-		# barra de vida: una tirita de papel sobre la cabeza
+		# barra de vida: una tirita de papel sobre la cabeza. Solo la lleva quien está herido,
+		# quien está bajo el cursor y a quien se puede elegir como blanco: con todos sanos el
+		# tablero queda limpio, y en un amontonamiento no se pisan las barras.
 		var bw := maxf(18, 0.56 * ppu)
 		var bh := maxf(4, roundf(0.085 * ppu))
 		var bx := q.x - bw / 2
 		var by := top - bh - 3
 		var r := maxf(0, float(v.hp) / u.maxhp)
-		g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
-		g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
-		if r > 0:
-			g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)]), TEAM_CSS[u.team])
+		var aca := [int(u.x), int(u.y)]
+		if v.hp < u.maxhp or bars_always or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca)):
+			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
+			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
+			if r > 0:
+				g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
+			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)]), TEAM_CSS[u.team])
 		if u.stun > 0 and Game.on_map(u):                      # aturdido: estrellitas de papel
 			for i in 3:
 				var a := now / 260.0 + (i * TAU) / 3

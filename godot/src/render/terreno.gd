@@ -362,7 +362,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 
 	if (ch == "E" or ch == "e") and not closed:              # el puente de servicio, más allá de la salida
 		var largo := 9
-		for d in [[0, -1], [-1, 0], [1, 0]]:
+		for d in [[0, -1]]:                                  # solo hacia el norte: a los costados está el casco
 			var dx: int = d[0]
 			var dy: int = d[1]
 			var ox := x + dx
@@ -417,6 +417,71 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		_prism_y(walls, pcx, pcz, 0.36, h + 0.16, h + 0.66, color, uvw)
 		_prism_y(walls, pcx, pcz, 0.375, h + 0.36, h + 0.41, ORO, uvw, null)
 		_prism_y(walls, pcx, pcz, 0.11, h + 0.66, h + 0.72, ORO, uvw)
+
+
+# ---------- los muros del casco ----------
+
+const MURO_ALTO := 3.5          # dos hiladas de chapa blindada
+const MURO_GROSOR := 1.4
+const MURO_NORTE := 9           # cuánto sigue más allá de la salida, acompañando al puente
+const MURO_SUR := 4             # y más allá del fondo
+const MURO_FONDO := 9.0         # cuánto baja por debajo de la calle
+const MURO_HUECO := 0.16        # lo que la chapa queda metida respecto del borde del tablero
+
+
+# Una hilada de papel de muro en la cara que mira al tablero.
+static func _chapa(buf: Buf, lado: int, x: float, z: float, y0: float, y1: float, r: Dictionary, k: float) -> void:
+	var za: float = z + 1.0 if lado < 0 else z
+	var zb: float = z if lado < 0 else z + 1.0
+	var ct := Color(k, k, k, 1)
+	var cb := Color(k * 0.84, k * 0.84, k * 0.84, 1)
+	buf.quad(
+		[Vector3(x, y1, za), Vector3(x, y1, zb), Vector3(x, y0, zb), Vector3(x, y0, za)],
+		[Vector2(r.u0, r.v0), Vector2(r.u1, r.v0), Vector2(r.u1, r.v1), Vector2(r.u0, r.v1)],
+		[ct, ct, cb, cb])
+
+
+# El muro del casco a un costado del mapa: lado -1 es el oeste (x < 0) y +1 el este
+# (x > ancho). No es parte del suelo que se suelta: es la nave, y queda en pie. Devuelve
+# { arriba: Buf, abajo: Buf }: lo que asoma sobre la calle (medido desde ella, para poder
+# bajarlo cuando queda entre la cámara y el tablero) y lo que sigue hacia el fondo.
+static func build_side_wall(s: Dictionary, lado: int, uvw: Dictionary) -> Dictionary:
+	var arriba := Buf.new()
+	var abajo := Buf.new()
+	var borde: float = 0.0 if lado < 0 else float(s.w)
+	var cara: float = borde + lado * MURO_HUECO
+	var fuera: float = borde + lado * MURO_GROSOR
+	var xa := minf(cara, fuera)
+	var xb := maxf(cara, fuera)
+	var z0 := -MURO_NORTE
+	var z1 := int(s.h) + MURO_SUR
+	var k := 0.74 if lado < 0 else 0.92                 # la luz viene del noroeste
+	var hacia := "E" if lado < 0 else "W"               # la cara que mira al tablero
+	var afuera := "W" if lado < 0 else "E"
+
+	for z in range(z0, z1):
+		var h := Relieve.azar(z * 3 + lado, 7 + lado, 91)
+		_chapa(arriba, lado, cara, z, 0.0, WALL_H, uvw.blindado, k)
+		_chapa(arriba, lado, cara, z, WALL_H, MURO_ALTO, uvw.blindado_luz if h < 0.14 else uvw.blindado, k * 0.94)
+		# un contrafuerte cada cuatro casillas
+		if posmod(z, 4) == 0:
+			_box(arriba, minf(cara, borde + lado * 0.02), 0.0, z - 0.13, maxf(cara, borde + lado * 0.02), MURO_ALTO, z + 0.13, HIERRO, uvw, "TSN" + hacia)
+	# el zócalo que tapa la junta con el tablero, el cuerpo del muro y la albardilla
+	_box(arriba, minf(cara, borde), 0.0, z0, maxf(cara, borde), 0.22, z1, _tint(HIERRO, 0.8), uvw, "TSN" + hacia)
+	_box(arriba, xa, 0.0, z0, xb, MURO_ALTO, z1, _tint(HIERRO, 0.7), uvw, "SN" + afuera)
+	_box(arriba, minf(fuera, cara - lado * 0.1), MURO_ALTO, z0, maxf(fuera, cara - lado * 0.1), MURO_ALTO + 0.2, z1, _tint(CASCO, 0.82), uvw)
+
+	# hacia abajo: una pared lisa que se pierde en la niebla
+	var xc := borde + lado * 0.02
+	var arr := _tint(HIERRO, 0.62 * k)
+	var fon := _tint(NOCHE, 1.0)
+	var za: float = z1 if lado < 0 else z0
+	var zb: float = z0 if lado < 0 else z1
+	abajo.quad(
+		[Vector3(xc, 0, za), Vector3(xc, 0, zb), Vector3(xc, -MURO_FONDO, zb), Vector3(xc, -MURO_FONDO, za)],
+		_swatch(uvw, lado * 3.0), [arr, arr, fon, fon])
+	_box(abajo, minf(xc, fuera), -MURO_FONDO, z0, maxf(xc, fuera), 0.0, z1, _tint(HIERRO, 0.45), uvw, "SN" + afuera)
+	return {"arriba": arriba, "abajo": abajo}
 
 
 # ---------- el mapa y las piezas sueltas ----------

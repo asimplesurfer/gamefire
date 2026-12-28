@@ -64,14 +64,14 @@
 		{
 			"cuando": "puerta",
 			"x": 12,
-			"y": 2,
+			"y": 1,
 			"rect": [
 				945,
-				91,
+				11,
 				131,
-				225
+				389
 			],
-			"archivo": "cap1_puerta_12_2_0.webp"
+			"archivo": "cap1_puerta_12_1_0.webp"
 		},
 		{
 			"cuando": "puerta",

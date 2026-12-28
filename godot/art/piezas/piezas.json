@@ -1,7 +1,62 @@
 {
 	"lena": {
 		"alto": 1.37851,
-		"vertices": 9331,
-		"triangulos": 11894
+		"vertices": 9405,
+		"triangulos": 12006
+	},
+	"cayo": {
+		"alto": 1.35913,
+		"vertices": 9605,
+		"triangulos": 12334
+	},
+	"pia": {
+		"alto": 1.11794,
+		"vertices": 7624,
+		"triangulos": 9727
+	},
+	"urraca": {
+		"alto": 1.16314,
+		"vertices": 5900,
+		"triangulos": 7601
+	},
+	"civilA": {
+		"alto": 1.16314,
+		"vertices": 5155,
+		"triangulos": 6717
+	},
+	"civilB": {
+		"alto": 1.14958,
+		"vertices": 5636,
+		"triangulos": 7329
+	},
+	"civilC": {
+		"alto": 1.14958,
+		"vertices": 5370,
+		"triangulos": 7020
+	},
+	"miliA": {
+		"alto": 1.21756,
+		"vertices": 7397,
+		"triangulos": 9299
+	},
+	"miliB": {
+		"alto": 1.22024,
+		"vertices": 6863,
+		"triangulos": 8323
+	},
+	"lancero": {
+		"alto": 1.71351,
+		"vertices": 6212,
+		"triangulos": 7739
+	},
+	"arquero": {
+		"alto": 1.15362,
+		"vertices": 6848,
+		"triangulos": 8413
+	},
+	"arqueroGaleria": {
+		"alto": 1.26415,
+		"vertices": 6121,
+		"triangulos": 7754
 	}
 }

@@ -309,11 +309,29 @@ export function actHeal(s, u, target) {
   return [{ t: 'heal', from: u.id, to: target.id, amount, hp: target.hp }];
 }
 
+// Las casillas de una puerta: la que se toca y las cerradas pegadas a ella, que son hojas
+// de la misma puerta.
+export function doorTiles(s, x, y) {
+  const out = [[x, y]];
+  for (let i = 0; i < out.length; i++) {
+    for (const [dx, dy] of DIRS) {
+      const tx = out[i][0] + dx, ty = out[i][1] + dy;
+      if (tileAt(s, tx, ty) === 'D' && !out.some(p => p[0] === tx && p[1] === ty)) out.push([tx, ty]);
+    }
+  }
+  return out;
+}
+
+// Abre una puerta entera: todas sus casillas de una vez.
 export function actOpen(s, u, x, y) {
-  s.tiles[y][x] = 'd';
+  const ev = [];
+  for (const [tx, ty] of doorTiles(s, x, y)) {
+    s.tiles[ty][tx] = 'd';
+    ev.push({ t: 'open', x: tx, y: ty, by: u.id });
+  }
   face(u, x, y);
   u.acted = true;
-  return [{ t: 'open', x, y, by: u.id }];
+  return ev;
 }
 
 export function actEscape(s, u) {

@@ -61,9 +61,11 @@ class Taller:
     # ---------- dónde se talla ----------
 
     @contextlib.contextmanager
-    def con(self, mover=(0, 0, 0), girar=(0, 0, 0), espejo=False):
+    def con(self, mover=(0, 0, 0), girar=(0, 0, 0), espejo=False, escala=1.0):
         m = Matrix.Translation(mover)
         m = m @ Matrix.Rotation(math.radians(girar[1]), 4, 'Y') @ Matrix.Rotation(math.radians(girar[0]), 4, 'X') @ Matrix.Rotation(math.radians(girar[2]), 4, 'Z')
+        if escala != 1.0:
+            m = m @ Matrix.Scale(escala, 4)
         if espejo:
             m = m @ Matrix.Scale(-1, 4, (1, 0, 0))
         self.pila.append(self.pila[-1] @ m)

@@ -68,9 +68,9 @@
 	},
 	"rows": [
 		"eea##EEE#########",
-		"wwo.........#pppp",
 		"wwo.........Dpppp",
-		"wwa.........#pppp",
+		"wwo.........Dpppp",
+		"wwa.........Dpppp",
 		"wwa#.....####pppp",
 		"wwa#.....####pppp",
 		"wwa#.....####pppp",
@@ -179,8 +179,8 @@
 			"cls": "civil",
 			"team": "ally",
 			"name": "Rosa",
-			"x": 4,
-			"y": 27,
+			"x": 3,
+			"y": 25,
 			"look": "civilA",
 			"ai": "civil"
 		},
@@ -189,7 +189,7 @@
 			"team": "ally",
 			"name": "Bruno",
 			"x": 5,
-			"y": 27,
+			"y": 28,
 			"look": "civilB",
 			"ai": "civil"
 		},
@@ -197,8 +197,8 @@
 			"cls": "civil",
 			"team": "ally",
 			"name": "Elvira",
-			"x": 7,
-			"y": 27,
+			"x": 8,
+			"y": 24,
 			"look": "civilC",
 			"ai": "civil"
 		},
@@ -206,7 +206,7 @@
 			"cls": "civil",
 			"team": "ally",
 			"name": "Nico",
-			"x": 8,
+			"x": 9,
 			"y": 27,
 			"look": "civilB",
 			"ai": "civil"
@@ -215,8 +215,8 @@
 			"cls": "civil",
 			"team": "ally",
 			"name": "Simón",
-			"x": 5,
-			"y": 28,
+			"x": 4,
+			"y": 29,
 			"look": "civilC",
 			"ai": "civil"
 		},
@@ -225,7 +225,7 @@
 			"team": "ally",
 			"name": "Greta",
 			"x": 7,
-			"y": 28,
+			"y": 29,
 			"look": "civilA",
 			"ai": "civil"
 		},
@@ -233,8 +233,8 @@
 			"cls": "miliciano",
 			"team": "ally",
 			"name": "Tacho",
-			"x": 13,
-			"y": 27,
+			"x": 14,
+			"y": 28,
 			"look": "miliA",
 			"ai": "milicia"
 		},
@@ -242,8 +242,8 @@
 			"cls": "miliciano",
 			"team": "ally",
 			"name": "Vera",
-			"x": 14,
-			"y": 27,
+			"x": 16,
+			"y": 26,
 			"look": "miliB",
 			"ai": "milicia"
 		},
@@ -251,8 +251,8 @@
 			"cls": "miliciano",
 			"team": "ally",
 			"name": "Lobo",
-			"x": 15,
-			"y": 27,
+			"x": 13,
+			"y": 29,
 			"look": "miliA",
 			"ai": "milicia"
 		},
@@ -260,45 +260,9 @@
 			"cls": "miliciano",
 			"team": "ally",
 			"name": "Mirta",
-			"x": 16,
-			"y": 27,
-			"look": "miliB",
-			"ai": "milicia"
-		},
-		{
-			"cls": "miliciano",
-			"team": "ally",
-			"name": "Rufo",
-			"x": 13,
-			"y": 28,
-			"look": "miliB",
-			"ai": "milicia"
-		},
-		{
-			"cls": "miliciano",
-			"team": "ally",
-			"name": "Ada",
-			"x": 14,
-			"y": 28,
-			"look": "miliA",
-			"ai": "milicia"
-		},
-		{
-			"cls": "miliciano",
-			"team": "ally",
-			"name": "Gaspar",
 			"x": 15,
-			"y": 28,
+			"y": 24,
 			"look": "miliB",
-			"ai": "milicia"
-		},
-		{
-			"cls": "miliciano",
-			"team": "ally",
-			"name": "Olmo",
-			"x": 16,
-			"y": 28,
-			"look": "miliA",
 			"ai": "milicia"
 		},
 		{

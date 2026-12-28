@@ -123,9 +123,22 @@ for (const nombre of CAPITULOS) {
     const lista = [];
     const sp = nuevo(); sp.leverPulled = true;
     lista.push(...parches(pintar(sp), { cuando: 'palanca' }));
+    // Una puerta de varias casillas se abre entera (ver doorTiles en game.js): un parche
+    // por puerta, anotado en su primera casilla.
+    const vista = new Set();
     for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) {
-      if (s0.tiles[y][x] !== 'D') continue;
-      const sd = nuevo(); sd.tiles[y][x] = 'd';
+      if (s0.tiles[y][x] !== 'D' || vista.has(y * s0.w + x)) continue;
+      const sd = nuevo(), hojas = [[x, y]];
+      vista.add(y * s0.w + x);
+      for (let i = 0; i < hojas.length; i++) {
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          const tx = hojas[i][0] + dx, ty = hojas[i][1] + dy;
+          if (tx < 0 || ty < 0 || tx >= s0.w || ty >= s0.h || s0.tiles[ty][tx] !== 'D' || vista.has(ty * s0.w + tx)) continue;
+          vista.add(ty * s0.w + tx);
+          hojas.push([tx, ty]);
+        }
+      }
+      for (const [tx, ty] of hojas) sd.tiles[ty][tx] = 'd';
       lista.push(...parches(pintar(sd), { cuando: 'puerta', x, y }));
     }
 

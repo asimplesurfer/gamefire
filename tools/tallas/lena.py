@@ -144,8 +144,9 @@ def cabeza(t):
             t.calco(cara_z, rrect(0.6, 8.34, 1.46, 8.76, 0.12), 'irisOsc', alto=0.045)
             t.calco(cara_z, rrect(0.68, 7.8, 1.38, 8.02, 0.1), 'irisClaro', alto=0.045)
             t.calco(cara_z, rrect(1.1, 8.4, 1.32, 8.62, 0.06, 2), 'brillo', alto=0.065, anillos=2)
-            # una sola barra gruesa sobre el ojo, en diagonal, con su punta hacia afuera
-            t.calco(cara_z, [(0.36, 8.56), (1.52, 8.78), (1.8, 8.9), (1.9, 9.2), (1.52, 9.1), (0.4, 8.86)], 'ceja', alto=0.09, bisel=0.03)
+            # una sola ceja sobre el ojo: pareja, apenas más alta hacia afuera (la cara se curva
+            # y si no parece caída) y con el lomo redondeado; ni enojada ni triste
+            t.calco(cara_z, [(0.46, 9.0), (1.8, 9.07), (1.85, 9.21), (1.5, 9.29), (0.95, 9.27), (0.46, 9.19)], 'ceja', alto=0.09, bisel=0.03)
             # oreja en punta, con su hueco
             t.bloque([(-1.9, 9.15, 0.62), (-1.9, 8.05, 0.5), (-1.9, 8.25, -0.35), (-1.9, 9.1, -0.4), (-3.2, 9.15, -0.28), (-2.5, 8.42, 0.14), (-2.45, 9.1, 0.28)], 'piel', bisel=0.06)
             t.bloque([(-2.02, 8.95, 0.5), (-2.02, 8.35, 0.44), (-2.9, 9.02, -0.05), (-2.45, 8.55, 0.25), (-2.2, 8.7, 0.1)], 'oreja', bisel=0.03)

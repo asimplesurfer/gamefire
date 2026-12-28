@@ -542,11 +542,30 @@ static func act_heal(_s: Dictionary, u: Dictionary, target: Dictionary) -> Array
 	return [{"t": "heal", "from": u.id, "to": target.id, "amount": amount, "hp": target.hp}]
 
 
+# Las casillas de una puerta: la que se toca y las cerradas pegadas a ella, que son hojas
+# de la misma puerta.
+static func door_tiles(s: Dictionary, x: int, y: int) -> Array:
+	var out := [[x, y]]
+	var i := 0
+	while i < out.size():
+		for d in DIRS:
+			var tx: int = out[i][0] + d[0]
+			var ty: int = out[i][1] + d[1]
+			if tile_at(s, tx, ty) == "D" and not out.has([tx, ty]):
+				out.append([tx, ty])
+		i += 1
+	return out
+
+
+# Abre una puerta entera: todas sus casillas de una vez.
 static func act_open(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
-	s.tiles[y][x] = "d"
+	var ev := []
+	for p in door_tiles(s, x, y):
+		s.tiles[p[1]][p[0]] = "d"
+		ev.append({"t": "open", "x": p[0], "y": p[1], "by": u.id})
 	face(u, x, y)
 	u.acted = true
-	return [{"t": "open", "x": x, "y": y, "by": u.id}]
+	return ev
 
 
 static func act_escape(s: Dictionary, u: Dictionary) -> Array:

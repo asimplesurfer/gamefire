@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cktf0kig4u4v6"
-path="res://.godot/imported/cap1_puerta_12_2_0.webp-960da62e3acd27cb34a97df4f60b4243.ctex"
+uid="uid://im65ql6fj22y"
+path="res://.godot/imported/miliB.webp-d0b8187402ff46fe76aa527cadc142a9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/mapa/cap1_puerta_12_2_0.webp"
-dest_files=["res://.godot/imported/cap1_puerta_12_2_0.webp-960da62e3acd27cb34a97df4f60b4243.ctex"]
+source_file="res://art/piezas/miliB.webp"
+dest_files=["res://.godot/imported/miliB.webp-d0b8187402ff46fe76aa527cadc142a9.ctex"]
 
 [params]
 

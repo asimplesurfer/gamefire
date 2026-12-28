@@ -12,7 +12,7 @@ const Sonido = preload("res://src/audio/sonido.gd")
 # El juego es un contenedor de campañas. Cada una tiene su capítulo y su guardado.
 const CAMPANIAS := [
 	{"id": "lastre", "capitulo": "chapter1", "save": "user://lastre.cap1.v2.json", "lider": "cayo"},
-	{"id": "buenafe", "capitulo": "chapter_nave1", "save": "user://buenafe.cap1.v1.json", "lider": "quiroga"}]
+	{"id": "cimbel", "capitulo": "chapter_nave1", "save": "user://cimbel.cap1.v1.json", "lider": "quiroga"}]
 const PREFERENCIA := "user://campania.json"     # la última campaña elegida
 const LADOS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
@@ -99,8 +99,11 @@ func _campania_preferida() -> Dictionary:
 	if DisplayServer.get_name() != "headless" and FileAccess.file_exists(PREFERENCIA):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(PREFERENCIA))
 		if d is Dictionary:
+			var id = d.get("id")
+			if id == "buenafe":                                 # como se llamó Cimbel al principio
+				id = "cimbel"
 			for c in CAMPANIAS:
-				if c.id == d.get("id"):
+				if c.id == id:
 					return c
 	return CAMPANIAS[0]
 
@@ -1323,7 +1326,7 @@ func _pedido(nombre: String) -> void:
 		"sound":
 			sonido.alternar()
 			sonido.tocar("confirmar")                   # si quedó prendido, se oye
-		"camp_lastre", "camp_buenafe":
+		"camp_lastre", "camp_cimbel":
 			if mode == "title":
 				sonido.tocar("pagina")
 				elegir_campania(nombre.trim_prefix("camp_"))

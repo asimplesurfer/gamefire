@@ -1,4 +1,4 @@
-// Los papeles de la nave: la campaña de la Buena Fe. Todo lo contrario del Borde: paneles
+// Los papeles de la nave: la campaña Cimbel. Todo lo contrario del Borde: paneles
 // lisos y claros, juntas finas, rejillas prolijas y una sola luz de color (cian). Los
 // pinta renderMap (tiles.js) para las casillas del grupo «Nave» de terrain.js.
 //

@@ -1,5 +1,5 @@
 extends SceneTree
-# Juega el arranque de la sala de popa (campaña Buena Fe) y guarda capturas: el título con
+# Juega el arranque de la sala de popa (campaña Cimbel) y guarda capturas: el título con
 # las campañas, el primer turno, la ficha con el icono del arma, el aviso de la primera
 # racha (diálogo, anclajes con su haz de luz) y la racha misma.
 #   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
@@ -54,7 +54,7 @@ func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
 	var tab = main.tablero
-	main.elegir_campania("buenafe", false)
+	main.elegir_campania("cimbel", false)
 	await cuadros(30)
 	await foto("01-titulo")
 	main.new_game(7)

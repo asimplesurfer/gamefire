@@ -659,7 +659,7 @@ func _armar_titulo() -> void:
 	var camps := _fila(6)
 	v.add_child(camps)
 	camps.add_child(_texto("CAMPAÑA", 11, TENUE))
-	for par in [["lastre", "Lastre"], ["buenafe", "Buena Fe"]]:
+	for par in [["lastre", "Lastre"], ["cimbel", "Cimbel"]]:
 		var bc := _boton(par[1], "camp_" + par[0])
 		bc.add_theme_font_size_override("font_size", 13)
 		camps.add_child(bc)
@@ -691,7 +691,7 @@ func _armar_titulo() -> void:
 # Los textos de cada campaña en la pantalla de título.
 const TITULOS := {
 	"lastre": ["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."],
-	"buenafe": ["CAPÍTULO 1", "BUENA FE", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."]
+	"cimbel": ["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."]
 }
 
 
@@ -1302,7 +1302,7 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
-	if campania == "buenafe":
+	if campania == "cimbel":
 		_ayuda_txt.text = "\n".join([
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
 			"",
@@ -1486,7 +1486,7 @@ func show_end(s: Dictionary) -> void:
 func _fin_de_la_sala(s: Dictionary) -> void:
 	var win: bool = s.result == "victory"
 	var retirada: bool = s.result == "retreat"
-	_fin_antetitulo.text = "BUENA FE · LA SALA DE POPA"
+	_fin_antetitulo.text = "CIMBEL · LA SALA DE POPA"
 	_fin_titulo.text = "Sala asegurada" if win else ("Sala perdida" if retirada else "Sin sobrevivientes")
 	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
 	var caidos := []

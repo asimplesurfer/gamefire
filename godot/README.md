@@ -4,8 +4,8 @@ El capítulo 1 completo, pasado a Godot 4: las mismas reglas, la misma IA, el mi
 y las mismas animaciones que la versión web. La interfaz es propia de esta versión: mínima,
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
-La pantalla de título deja elegir campaña. Además de Lastre está **Buena Fe**, la de la
-nave, con su primer nivel: la sala de popa ([docs/buena-fe.md](../docs/buena-fe.md)). Ese
+La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
+nave, con su primer nivel: la sala de popa ([docs/cimbel.md](../docs/cimbel.md)). Ese
 nivel existe solo en Godot.
 
 ## Abrir y jugar

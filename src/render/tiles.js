@@ -49,7 +49,7 @@ const MAPA = {
   luz: ['#b9842f', '#d39c3b', '#e8b64f', '#f6cf6c', '#fde295', '#fff2c4'],
   rojo: ['#6e1f17', '#8d2a1f', '#ad382a', '#c94a38', '#de6450', '#ee8672'],
   agua: ['#1c5876', '#286f90', '#3888a9', '#50a1bf', '#72bbd2', '#98d3e3'],
-  // la nave (campaña de la Buena Fe): blancos y grises fríos, grafito y una sola luz, cian
+  // la nave (campaña Cimbel): blancos y grises fríos, grafito y una sola luz, cian
   perla: ['#aab4bf', '#bcc5ce', '#cdd4dc', '#dde3e9', '#eaeef2', '#f6f8fa'],
   bruma: ['#5f6c7c', '#707d8d', '#83909f', '#97a3b0', '#acb6c1', '#c1c9d2'],
   grafito: ['#10141a', '#181d25', '#222832', '#2d3440', '#3a4250', '#495261'],

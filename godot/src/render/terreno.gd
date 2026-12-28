@@ -30,7 +30,7 @@ const CASCO := Color("6c7f86")
 const CHAPA := {"oxido": Color("9a5038"), "teja": Color("7d5a4d"), "arena": Color("a38a6a"), "ceniza": Color("8a8f96"), "hierro": Color("565e6a")}
 const RESTOS := ["oxido", "teja", "arena", "teja", "ceniza", "hierro"]
 const BLANCO := Color(1, 1, 1, 1)
-# la nave (campaña de la Buena Fe): blancos fríos y grafito
+# la nave (campaña Cimbel): blancos fríos y grafito
 const PERLA := Color("dfe5ea")
 const BRUMA := Color("b4bdc8")
 const GRAFITO := Color("2d3440")

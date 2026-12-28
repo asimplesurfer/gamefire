@@ -1,6 +1,9 @@
-# Buena Fe
+# Cimbel
 
 La segunda campaña del juego. Lastre pasa en una ciudad flotante; esta, en una nave.
+
+Un cimbel es el ave viva que se ata para atraer a otras y cazarlas. El título no se
+explica en el juego: se entiende cuando se sabe qué lleva la nave.
 
 ## Premisa
 

@@ -5,10 +5,10 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
-El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Buena Fe**, pasa
+El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
 en una nave espacial y ya tiene jugable su primer nivel, **La sala de popa** (solo en
 Godot): se elige en la pantalla de título. Está descrita en
-[docs/buena-fe.md](docs/buena-fe.md).
+[docs/cimbel.md](docs/cimbel.md).
 
 ## Jugar online
 
@@ -117,5 +117,5 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 - [docs/historia.md](docs/historia.md): mundo, personajes, decisiones y los 9 capítulos.
 - [docs/capitulo-1.md](docs/capitulo-1.md): el capítulo 1 en detalle, con las reglas del
   prototipo y la dificultad medida.
-- [docs/buena-fe.md](docs/buena-fe.md): la campaña de la nave: la premisa, el elenco y las
+- [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco y las
   reglas de su primer nivel, la sala de popa.

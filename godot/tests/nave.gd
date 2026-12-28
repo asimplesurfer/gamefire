@@ -1,5 +1,5 @@
 extends SceneTree
-# La sala de popa (campaña Buena Fe) jugada por la interfaz: elegir la campaña, el icono
+# La sala de popa (campaña Cimbel) jugada por la interfaz: elegir la campaña, el icono
 # del arma, sellar una abertura desde el menú, el aviso de la primera racha (diálogo,
 # anclajes encendidos), la racha que arrastra, la retirada con su confirmación y la
 # pantalla final. Las reglas solas se prueban en popa.gd.
@@ -73,10 +73,10 @@ func _correr() -> void:
 	# --- la campaña ---
 	ok(main.campania.id == "lastre" and hud._titulo_nombre.text == "LASTRE", "el juego arranca en Lastre")
 	ok(hud._btn_camp.size() == 2, "el título ofrece las dos campañas")
-	main.elegir_campania("buenafe", false)
+	main.elegir_campania("cimbel", false)
 	await cuadros(10)
-	ok(main.campania.id == "buenafe" and main.chapter.id == "nave1", "elegir Buena Fe carga la sala de popa")
-	ok(hud._titulo_nombre.text == "BUENA FE" and hud._titulo_sub.text == "La sala de popa", "y el título cambia")
+	ok(main.campania.id == "cimbel" and main.chapter.id == "nave1", "elegir Cimbel carga la sala de popa")
+	ok(hud._titulo_nombre.text == "CIMBEL" and hud._titulo_sub.text == "La sala de popa", "y el título cambia")
 	ok(hud.title_open() and main.mode == "title", "sigue en la pantalla de título")
 	main.clear_save()
 
@@ -237,7 +237,7 @@ func _correr() -> void:
 		await process_frame
 	ok(s.result == "retreat" and hud.end_open(), "la retirada termina la partida")
 	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_eleccion.text.contains("prestigio"), "la pantalla final dice que la sala se perdió y lo que cuesta")
-	ok(hud._fin_antetitulo.text.contains("BUENA FE"), "y de qué campaña es")
+	ok(hud._fin_antetitulo.text.contains("CIMBEL"), "y de qué campaña es")
 	main.clear_save()
 
 	# --- volver a Lastre ---

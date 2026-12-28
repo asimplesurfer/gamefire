@@ -10,7 +10,7 @@ import map from './nave1.map.js';
 export const nave1 = {
   id: 'nave1',
   number: 1,
-  campaign: 'Buena Fe',
+  campaign: 'Cimbel',
   title: 'La sala de popa',
   place: 'Popa de la Buena Fe',
   kind: 'brecha',

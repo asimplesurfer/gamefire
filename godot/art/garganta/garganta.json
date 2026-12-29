@@ -1,0 +1,47 @@
+{
+	"carro": {
+		"alto": 0.76182,
+		"vertices": 6363,
+		"triangulos": 6956
+	},
+	"columna": {
+		"alto": 1.912,
+		"vertices": 2611,
+		"triangulos": 2930
+	},
+	"columnaRota": {
+		"alto": 1.14341,
+		"vertices": 3135,
+		"triangulos": 3308
+	},
+	"escombro": {
+		"alto": 0.57658,
+		"vertices": 2155,
+		"triangulos": 2270
+	},
+	"espuma": {
+		"alto": 0.84867,
+		"vertices": 1596,
+		"triangulos": 2256
+	},
+	"puerta": {
+		"alto": 1.76,
+		"vertices": 6013,
+		"triangulos": 6930
+	},
+	"puertaRota": {
+		"alto": 1.76,
+		"vertices": 6360,
+		"triangulos": 6892
+	},
+	"colaMayor": {
+		"alto": 1.66462,
+		"vertices": 1354,
+		"triangulos": 1420
+	},
+	"mayorAbierto": {
+		"alto": 2.4017,
+		"vertices": 5954,
+		"triangulos": 6688
+	}
+}

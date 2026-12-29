@@ -1,6 +1,6 @@
 // Arma los datos del visor del guion (docs/guion/) a partir del guion real del juego:
-// las escenas de cada capítulo de Cimbel (src/data/nave*.js y cosecha.js) y lo que se sabe de cada
-// personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
+// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js y tunel.js) y lo que se
+// sabe de cada personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
 //   node tools/guion/datos.mjs            escribe docs/guion/datos.js
 //   node tools/guion/datos.mjs --mirar    no escribe: falla si el archivo quedó viejo
 // Los retratos chicos salen de tools/guion/retratos.py.
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { nave1 } from '../../src/data/nave1.js';
 import { nave2 } from '../../src/data/nave2.js';
 import { cosecha } from '../../src/data/cosecha.js';
+import { tunel } from '../../src/data/tunel.js';
 import { nave3 } from '../../src/data/nave3.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
@@ -55,6 +56,18 @@ function capitulo(c) {
     out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
     out.cosecha = { canteros: c.beds.length, avisa: c.colossus.avisa, sale: c.colossus.sale, turnos: c.colossus.turnos };
   }
+  if (c.kind === 'tunel') {
+    const gente = c.units.filter(u => u.team === 'player');
+    out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
+    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tunel = {
+      lugares: c.cart.lugares, casco: c.hull.max, cargas: c.foam.cargas, golpes: c.sala.puerta.hp,
+      rescata: c.rescue.por,                          // quién va por refuerzos: el primero que esté vivo
+      despierta: c.rescue.despierta,                  // y a quién despierta: al primero que siga dormido
+      aerosol: c.spray.quien                          // sin operadora ni relevo, quién carga con su mochila
+    };
+    out.despensa = c.pantry;
+  }
   // quien habla sin ser una pieza del tablero (Vera): está siempre
   if (c.voices) {
     out.voces = Object.keys(c.voices);
@@ -68,7 +81,7 @@ function capitulo(c) {
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(nave3)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

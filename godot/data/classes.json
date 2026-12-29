@@ -504,11 +504,11 @@
 		},
 		"radista": {
 			"name": "Operadora de relevo",
-			"hp": 16,
+			"hp": 18,
 			"str": 2,
 			"skl": 5,
 			"spd": 5,
-			"def": 2,
+			"def": 3,
 			"mov": 5,
 			"weapon": "pistolaLaser",
 			"apoyo": 3,

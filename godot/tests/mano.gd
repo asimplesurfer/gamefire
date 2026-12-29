@@ -48,7 +48,7 @@ func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
 	var tab = main.tablero
-	for camp in [["cimbel", 0], ["cimbel", 1], ["cimbel", 2]]:
+	for camp in [["cimbel", 0], ["cimbel", 1], ["cimbel", 2], ["cimbel", 4]]:
 		main.elegir_campania(camp[0], false)
 		await cuadros(10)
 		main.elegir_capitulo(camp[1]) if main.has_method("elegir_capitulo") else null

@@ -1,0 +1,551 @@
+extends SceneTree
+# La garganta (Cimbel, capítulo 4) jugada por la interfaz: el título, quiénes suben al carro,
+# manejarlo con toques y con el teclado, sellar y echar espuma, la radio, la entrada en la
+# sala con los refuerzos, el señuelo y por dónde va a correr el perforador, el choque, el
+# final y lo que pasa al capítulo que sigue. Las reglas solas se prueban en tunel.gd.
+#
+#   godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
+#
+# Con -- entera[/caso], partidas enteras: las decisiones las toma el jugador automático de
+# tunel.gd, y todo lo que pasa se cuenta en el tablero (caso: 0 a 5; sin él, todos).
+
+const Game = preload("res://src/core/game.gd")
+const Data = preload("res://src/data/data.gd")
+const Reglas = preload("res://tests/tunel.gd")
+
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json"]
+const RACION := "¿Cuánta comida se reparte?"
+
+var main: Node
+var fallas := 0
+var cuenta := 0
+var dichos: Array = []                  # lo que se fue diciendo en los diálogos: "Nombre: texto"
+var preguntas: Array = []               # las decisiones que se fueron pidiendo (sus títulos)
+var respuestas := {}                    # título -> qué opción elegir (su lugar); si no figura, la señalada
+var suben = null                        # a quiénes hacer subir al carro; null deja los propuestos
+
+
+func _initialize() -> void:
+	limpiar()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	RenderingServer.render_loop_enabled = false        # no dibuja: solo importa la lógica. Necesita --fixed-fps 60
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0].begins_with("entera"):
+		_enteras(int(args[0].split("/")[1]) if args[0].contains("/") else -1)
+	else:
+		_correr()
+
+
+func limpiar() -> void:
+	for a in ARCHIVOS:
+		if FileAccess.file_exists(a):
+			DirAccess.remove_absolute(a)
+
+
+func ok(cond: bool, que: String) -> void:
+	cuenta += 1
+	print("  %s  %s" % ["bien " if cond else "FALLA", que])
+	if not cond:
+		fallas += 1
+
+
+func cuadros(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+# Lo que hay que atender en pantalla: diálogos, decisiones, quiénes suben, habilidades.
+func _atender(i: int) -> void:
+	var hud = main.hud
+	if hud._dlg.visible:
+		var linea: String = ("%s: " % hud._dlg_nombre.text if hud._dlg_nombre.visible else "") + hud._dlg_txt.text
+		if dichos.is_empty() or dichos[-1] != linea:
+			dichos.append(linea)
+	if i % 4 != 0:
+		return
+	if hud.riders_open():
+		if suben != null:
+			for k in hud._suben_lista.size():
+				if hud._suben_van.has(hud._suben_lista[k].id) != suben.has(hud._suben_lista[k].id):
+					hud.tocar_pasajero(k)
+					return
+		hud.listos_para_subir()
+	elif hud.choosing():
+		var titulo: String = hud._elec_titulo.text
+		preguntas.append(titulo)
+		hud.elegir_habilidad(int(respuestas.get(titulo, -1)))
+	elif hud.talking() or hud.leveling():
+		hud.avanzar()
+
+
+func hasta_que(que: Callable, tope: int = 14000) -> bool:
+	for i in tope:
+		if que.call():
+			return true
+		_atender(i)
+		await process_frame
+	print("no pasó (quedó en ", main.mode, "): ", dichos.slice(-2))
+	return false
+
+
+func hasta(modo: String) -> void:
+	await hasta_que(func(): return main.mode == modo and not main.hud.talking() and not main.hud.asking())
+
+
+func dijo(parte: String) -> bool:
+	return dichos.any(func(l): return l.contains(parte))
+
+
+func marcador() -> String:
+	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + str(f.get("valor", ""))).strip_edges()))
+
+
+func menu() -> Array:
+	return main.hud._menu_items.map(func(it): return it.id)
+
+
+func gente(id: String) -> Variant:
+	return Game.unit_by_id(main.s, id)
+
+
+func llevar(id: String, x: int, y: int) -> Dictionary:
+	var u: Dictionary = gente(id)
+	u.x = x
+	u.y = y
+	main.tablero.sync_views()
+	main.refresh()
+	return u
+
+
+func sin_enjambre() -> void:
+	Reglas.sin_enjambre(main.s)
+	main.tablero.sync_views()
+	main.refresh()
+
+
+func menu_de(id: String) -> void:
+	var u: Dictionary = gente(id)
+	main.click_tile(u.x, u.y)
+	await cuadros(20)
+	main.click_tile(u.x, u.y)
+	await hasta_que(func(): return main.hud.menu_open())
+
+
+# Suelta lo que haya en la mano o en pantalla.
+func soltar() -> void:
+	for i in 6:
+		if main.mode == "idle":
+			return
+		if main.mode != "busy":
+			main.cancel()
+		await cuadros(20)
+
+
+func tecla(k: int) -> void:
+	for apretada in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = apretada
+		Input.parse_input_event(e)
+		await cuadros(2)
+
+
+func empezar(semilla: int, legado = null) -> void:
+	main.hud.hide_end()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(3, legado)
+	main.elegir_capitulo(3)
+	dichos.clear()
+	preguntas.clear()
+	main.new_game(semilla)
+	await hasta("idle")
+
+
+func pasar() -> void:
+	var antes: int = main.s.turn
+	main.end_turn()
+	await hasta_que(func(): return main.s.turn > antes or main.s.result != null)
+	if main.s.result == null:
+		await hasta("idle")
+
+
+# Deja el carro a un paso de la sala, sin nada adelante.
+func a_un_paso() -> void:
+	var s: Dictionary = main.s
+	Reglas.sin_enjambre(s)
+	var dx: int = int(s.carro.meta) - 2 - int(s.carro.x)
+	for u in Reglas.nuestros(s):
+		u.x += dx
+	s.carro.x += dx
+	s.presa.x = s.w
+	Game._poner_presa(s)
+	for y in range(s.h):
+		for x in range(s.w):
+			if s.tiles[y][x] == "%": s.tiles[y][x] = "~"
+	s.carro.movio = false
+	main.tablero.set_state(s)
+	main.refresh()
+
+
+# Que cada pieza del tablero esté donde dicen las reglas.
+func en_su_lugar() -> String:
+	var mal := []
+	for u in main.s.units:
+		var v = main.tablero.views.get(u.id)
+		if Game.on_map(u) and v == null:
+			mal.append("%s no tiene pieza" % u.id)
+		elif Game.on_map(u) and (absf(v.x - u.x) > 0.01 or absf(v.y - u.y) > 0.01 or int(v.hp) != int(u.hp)):
+			mal.append("%s está en %.1f,%.1f con %d y va en %d,%d con %d" % [u.id, v.x, v.y, int(v.hp), u.x, u.y, u.hp])
+	var viejos := []
+	for id in main.tablero.views:
+		var u = gente(id)
+		if (u == null or not Game.on_map(u)) and main.tablero.views[id].alpha > 0.5:
+			viejos.append(id)
+	return ", ".join(mal + viejos.map(func(id): return "%s sigue en el tablero" % id))
+
+
+func _correr() -> void:
+	await cuadros(20)
+	var hud = main.hud
+	var tab = main.tablero
+
+	# --- el título ---
+	main.elegir_campania("cimbel", false)
+	await cuadros(5)
+	main._pedido("cap_3")
+	await cuadros(5)
+	ok(main.cap == 3 and main.chapter.id == "tunel" and main.s.get("kind") == "tunel", "elegir el capítulo 4 carga el túnel")
+	ok(hud._titulo_ante.text == "CAPÍTULO 4" and hud._titulo_sub.text == "La garganta" and hud._titulo_txt.text.contains("carro de la cosecha"), "con su título")
+	ok(hud._btn_cap[4].visible and hud._btn_cap[4].text.begins_with("5"), "y Puertas adentro es el 5: %s" % hud._btn_cap[4].text)
+
+	# --- quiénes suben ---
+	main.new_game(7)
+	await hasta_que(func(): return hud.riders_open())
+	ok(hud._suben_titulo.text == "¿Quiénes suben al carro?" and hud._suben_nota.text.begins_with("Clara va siempre"), "se elige quiénes suben: %s" % hud._suben_nota.text)
+	ok(hud._suben_lista.size() == 6 and hud._suben_van.size() == 3 and not hud._suben_lista.any(func(u): return u.id in ["clara", "ibarra", "robles"]), "entre seis, tres; Ibarra va por refuerzos y Robles duerme")
+	ok(hud._suben_van.has("greta") and not hud._suben_ok.disabled, "Greta viene propuesta: %s" % [hud._suben_van])
+	var de_mas: String = hud._suben_van[2]
+	hud.tocar_pasajero(hud._suben_lista.find(gente(de_mas)))
+	await cuadros(2)
+	ok(hud._suben_van.size() == 2 and hud._suben_ok.disabled, "con dos no se puede salir")
+	hud.listos_para_subir()
+	await cuadros(3)
+	ok(hud.riders_open(), "el botón no hace nada hasta que sean tres")
+	var otro := -1
+	for k in hud._suben_lista.size():
+		if hud._suben_lista[k].id == "dante": otro = k
+	hud._suben_i = 0
+	while hud._suben_i != otro:
+		await tecla(KEY_RIGHT)
+	await tecla(KEY_SPACE)
+	ok(hud._suben_van.has("dante") and not hud._suben_ok.disabled, "con las flechas y Espacio sube Dante: %s" % [hud._suben_van])
+	await tecla(KEY_ENTER)
+	await hasta("idle")
+	var s: Dictionary = main.s
+	ok(s.carro.gente.size() == 4 and s.carro.gente[0] == "clara" and s.carro.gente.has("dante") and s.carro.gente.has("greta"), "suben los elegidos: %s" % [s.carro.gente])
+	ok(preguntas == [RACION] or preguntas.is_empty(), "lo único que se pregunta aparte es la comida: %s" % [preguntas])
+	ok(dijo("Clara: El proyector no es lo único que traje.") and dijo("Ibarra: Yo no subo.") and dijo("El túnel. Adelante, algo del ancho de la cubierta"), "se dijo quién va, quién no y qué hay adelante")
+	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
+	ok(tab.tunel.visible and tab.tunel._carro != null and en_su_lugar() == "", "el carro está en el tablero, con su gente encima: %s" % en_su_lugar())
+	ok(gente("ibarra").alive and (not tab.views.has("ibarra") or tab.views.ibarra.alpha < 0.1) and not tab.views.has("robles"), "Ibarra no está a la vista, y Robles no existe todavía")
+	var m := marcador()
+	ok(m.contains("Hasta la sala grande 34 casillas") and m.contains("Carro: falta manejarlo") and m.contains("Grietas abiertas 1 de 6") and m.contains("Espuma 4 cargas") and m.contains("Llega a la bodega en"), "el marcador: %s" % m)
+	ok(hud._aviso.visible and hud._aviso_txt.text.contains("El carro se maneja una vez por turno"), "el primer turno explica el carro: %s" % hud._aviso_txt.text)
+
+	# --- manejar, tocando ---
+	var libre := Vector2i(-1, -1)
+	for k in Game.cart_tiles(s):
+		if Game.unit_at(s, Game.key_x(k), Game.key_y(k)) == null:
+			libre = Vector2i(Game.key_x(k), Game.key_y(k))
+	main.click_tile(libre.x, libre.y)
+	await cuadros(5)
+	ok(main.mode == "manejo" and hud.orden_open() and tab.tunel.manejo.opciones.size() > 3, "tocar el carro abre las maneras de manejarlo: %s" % hud._orden_titulo.text)
+	var de_entrada: Dictionary = tab.tunel.manejo.elegida
+	ok(de_entrada.choque.is_empty() and de_entrada.x > int(s.carro.x), "viene señalada una que avanza sin chocar")
+	main.cancel()
+	await cuadros(5)
+	ok(main.mode == "idle" and not hud.orden_open() and tab.tunel.manejo == null and not s.carro.movio, "se puede volver sin manejar")
+	await tecla(KEY_C)
+	ok(main.mode == "manejo", "la tecla C también lo maneja")
+	await tecla(KEY_LEFT)
+	var con_flecha: Dictionary = tab.tunel.manejo.elegida
+	ok(not is_same(con_flecha, de_entrada) and int(con_flecha.x) < int(de_entrada.x), "la flecha para atrás elige menos velocidad: %d → %d" % [de_entrada.x, con_flecha.x])
+	main.click_tile(int(de_entrada.x) + 2, int(de_entrada.y))
+	await cuadros(3)
+	ok(main.mode == "manejo" and int(tab.tunel.manejo.elegida.x) == int(de_entrada.x), "tocar una marca la elige, sin manejar todavía")
+	main.click_tile(int(de_entrada.x) + 2, int(de_entrada.y))
+	await hasta("idle")
+	ok(s.carro.movio and int(s.carro.x) == int(de_entrada.x) and en_su_lugar() == "", "el segundo toque lo confirma, y todos avanzan con él: %s" % en_su_lugar())
+	ok(marcador().contains("Carro ya avanzó"), "el marcador lo dice: %s" % marcador())
+	main.click_tile(int(s.carro.x), int(s.carro.y))
+	await cuadros(5)
+	ok(main.mode != "manejo", "una sola vez por turno")
+	await soltar()
+
+	# --- la espuma ---
+	sin_enjambre()
+	await menu_de("clara")
+	ok(menu().has("espuma") and menu().has("cebo") and menu().has("burb"), "Clara tiene señuelo, burbuja y espuma: %s" % [menu()])
+	main.pick_menu("espuma")
+	await cuadros(5)
+	ok(main.mode == "espuma" and hud.orden_open() and not hud._orden_ok.visible, "la espuma pide dónde: %s" % hud._orden_titulo.text)
+	var donde = null
+	for k in Game.commands_at(s, gente("clara")).espuma.tiles:
+		if Game.key_x(k) > int(s.carro.x) + 3:
+			donde = [Game.key_x(k), Game.key_y(k)]
+	ok(donde != null, "se puede echar adelante del carro")
+	main.click_tile(donde[0], donde[1])
+	await cuadros(3)
+	ok(tab.tunel.pared != null and hud._orden_ok.visible and hud._orden_titulo.text.begins_with("Pared de espuma"), "un toque muestra cómo quedaría: %s, %s" % [hud._orden_titulo.text, hud._orden_nota.text])
+	main.cancel()
+	await cuadros(3)
+	ok(hud.menu_open() and tab.tunel.pared == null, "cancelar vuelve al menú")
+	main.pick_menu("espuma")
+	await cuadros(3)
+	main.click_tile(donde[0], donde[1])
+	main.click_tile(donde[0], donde[1])
+	await hasta("idle")
+	ok(int(s.espuma) == 3 and s.tiles[donde[1]][donde[0]] == "$" and gente("clara").acted and marcador().contains("Espuma 3 cargas"), "el segundo la echa: %s" % marcador())
+	ok(tab.tunel._puestas.values().filter(func(p): return p.look == "espuma").size() == s.chicle[0].tiles.size(), "y queda en el tablero")
+	# en una grieta, con el carro pegado a la pared
+	Game._abrir_grieta(s, int(s.carro.x) + 1, 0, [])
+	Game._abrir_grieta(s, int(s.carro.x) + 2, 0, [])
+	for u in Reglas.nuestros(s): u.y += 1 - int(s.carro.y)
+	s.carro.y = 1
+	tab.set_state(s)
+	gente("clara").acted = false
+	await menu_de("clara")
+	main.pick_menu("espuma")
+	await cuadros(3)
+	var tapa: Array = Game.commands_at(s, gente("clara")).espuma.breaches
+	ok(tapa.size() >= 1, "pegado a la pared, Clara tiene la grieta a tiro")
+	main.click_tile(int(tapa[0].x), int(tapa[0].y))
+	await cuadros(3)
+	ok(hud._orden_titulo.text == "Sellar la grieta con espuma", "sobre una grieta, la sella: %s" % hud._orden_nota.text)
+	hud.confirmar_orden()
+	await hasta("idle")
+	ok(not tapa[0].open and int(s.espuma) == 2, "y queda cerrada")
+
+	# --- soldar desde el carro ---
+	await menu_de("greta")
+	ok(menu().has("seal") and hud._menu_items.filter(func(it): return it.id == "seal")[0].texto.begins_with("Sellar"), "Greta suelda la otra sin bajarse: %s" % [menu()])
+	var antes: int = s.breaches[-1].done
+	main.pick_menu("seal")
+	await cuadros(5)
+	if main.mode == "target":
+		main.click_tile(int(s.breaches[-1].x), 0)
+	await hasta("idle")
+	ok(gente("greta").acted and s.breaches.any(func(b): return not b.open or int(b.done) > antes), "y la grieta avanza")
+
+	# --- si nadie lo maneja, sigue derecho ---
+	sin_enjambre()
+	for y in range(s.h):
+		for x in range(s.w):
+			if s.tiles[y][x] in ["%", "$"]: s.tiles[y][x] = "~"
+	s.presa.x = 25
+	Game._poner_presa(s)
+	s.rastro = []
+	tab.set_state(s)
+	await pasar()
+	sin_enjambre()
+	var estaba: int = s.carro.x
+	var iba: int = s.carro.vel
+	ok(iba > 0 and not s.carro.movio, "empieza el turno sin haberlo manejado, a %d" % iba)
+	await pasar()
+	ok(int(s.carro.x) == estaba + iba and en_su_lugar() == "", "el carro sigue solo, a la velocidad que traía: de %d a %d (%s)" % [estaba, s.carro.x, en_su_lugar()])
+
+	# --- cuando ya actuaron todos y falta manejar ---
+	sin_enjambre()
+	for u in Reglas.nuestros(s): u.acted = u.id != "dante"
+	await menu_de("dante")
+	main.pick_menu("wait")
+	await hasta_que(func(): return main.mode in ["manejo", "idle"])
+	ok(main.mode == "manejo", "si ya actuaron todos, el juego ofrece manejar en vez de pasar el turno")
+	var turno: int = s.turn
+	hud.confirmar_orden()
+	await hasta_que(func(): return s.turn > turno or s.result != null)
+	ok(s.turn > turno, "y al manejar termina el turno")
+	await hasta("idle")
+
+	# --- la radio ---
+	dichos.clear()
+	s.flags.erase("radio")
+	s.carro.x = int(s.rescate.radio) if s.carro.x < int(s.rescate.radio) else s.carro.x
+	var corre: int = int(s.carro.x) + 1 - Reglas.nuestros(s).map(func(u): return u.x).min()
+	for u in Reglas.nuestros(s): u.x += corre
+	sin_enjambre()
+	s.presa.x = 34
+	Game._poner_presa(s)
+	s.rastro = []
+	tab.set_state(s)
+	await pasar()
+	ok(dijo("Ibarra · por radio: Carro, aquí Ibarra.") and dijo("despierto a Robles") and dijo("Quiroga · por radio: ¿Con qué autorización?"), "a mitad del túnel Ibarra avisa por radio que va a despertar a Robles: %s" % [dichos.slice(0, 4)])
+
+	# --- guardar en el túnel ---
+	main.show_title()
+	await cuadros(5)
+	ok(hud.continue_offered(), "el título ofrece continuar")
+	main._pedido("continue")
+	await hasta("idle")
+	s = main.s
+	ok(s.parte == "tunel" and s.flags.get("radio", false) and int(s.espuma) == 2 and en_su_lugar() == "", "la partida del túnel vuelve como estaba: %s" % en_su_lugar())
+
+	# --- la sala grande ---
+	a_un_paso()
+	dichos.clear()
+	await pasar()
+	ok(s.parte == "sala" and int(s.w) == 25 and not hud.telon_open(), "el carro sale a la sala grande")
+	ok(gente("ibarra") != null and tab.views.has("ibarra") and tab.views.has("robles") and en_su_lugar() == "", "y ahí llegan Ibarra y Robles con los demás: %s" % en_su_lugar())
+	ok(dijo("Ibarra: Dije que venía con gente.") and dijo("Robles: Teniente Robles. Salí del hielo") and dijo("Ibarra: El panel pide una tarjeta."), "se presentan, e Ibarra ve la tarjeta: %s" % [dichos.slice(0, 3)])
+	ok(hud._jefe.visible and hud._jefe_vida.text == "%d/%d" % [gente("mayor").hp, gente("mayor").maxhp], "arriba, la vida del perforador: %s" % hud._jefe_vida.text)
+	m = marcador()
+	ok(m.contains("Hacer que se estrelle") and m.contains("Columnas en pie 6/6") and m.contains("Puerta de la bodega"), "el marcador de la sala: %s" % m)
+	ok(hud._aviso.visible and hud._aviso_txt.text.contains("señuelo"), "y qué hay que hacer: %s" % hud._aviso_txt.text)
+
+	# --- guardar en la sala ---
+	main.show_title()
+	await cuadros(5)
+	main._pedido("continue")
+	await hasta("idle")
+	s = main.s
+	ok(s.parte == "sala" and hud._jefe.visible and en_su_lugar() == "", "la sala también se guarda: %s" % en_su_lugar())
+
+	# --- el señuelo y el choque ---
+	sin_enjambre()
+	s.boca = 0
+	llevar("maidana", 11, 3)
+	llevar("clara", 8, 4)
+	await menu_de("clara")
+	main.pick_menu("cebo")
+	await cuadros(5)
+	if main.mode == "target":
+		main.click_tile(11, 3)
+	await cuadros(5)
+	ok(main.mode == "forecast" and hud._pron_nota.text.contains("se estrella antes de llegar"), "antes de rociar se dice qué va a pasar: %s" % hud._pron_nota.text)
+	ok(tab.tunel.embestida != null and tab.tunel.embestida.aturde, "y se ve por dónde va a correr")
+	main._confirmar()
+	await hasta("idle")
+	ok(gente("maidana").get("senuelo", false) and tab.tunel.embestida != null, "rociado, el recorrido queda a la vista")
+	main.click_tile(11, 3)
+	await cuadros(10)
+	ok(tab.tunel.embestida != null, "también con Maidana en la mano")
+	await soltar()
+	dichos.clear()
+	var vida: int = gente("mayor").hp
+	await pasar()
+	ok(gente("mayor").hp < vida and not gente("mayor").coraza and marcador().contains("Garganta a la vista") and marcador().contains("5/6"), "corre, se estrella y queda aturdido: %s" % marcador())
+	ok(dijo("La coraza se abre de golpe.") and dijo("¡A la garganta!"), "la primera vez, se comenta: %s" % [dichos])
+	ok(en_su_lugar() == "" and hud._jefe_estado.text.contains("aturdido"), "todo quedó en su lugar: %s" % en_su_lugar())
+
+	# --- atacarlo ---
+	sin_enjambre()
+	var may: Dictionary = gente("mayor")
+	may.hp = 3
+	var junto := Vector2i(-1, -1)
+	for d in [[0, -1], [0, 1], [1, 0], [-1, 0]]:
+		if Game.walkable(s, may.x + d[0], may.y + d[1]) and Game.unit_at(s, may.x + d[0], may.y + d[1]) == null:
+			junto = Vector2i(may.x + d[0], may.y + d[1])
+	llevar("dante", junto.x, junto.y)
+	gente("dante").skl = 40
+	dichos.clear()
+	await menu_de("dante")
+	ok(menu().has("attack"), "con la garganta a la vista se lo puede atacar: %s" % [menu()])
+	main.pick_menu("attack")
+	await cuadros(5)
+	if main.mode == "target":
+		main.click_tile(may.x, may.y)
+		await cuadros(5)
+	main._confirmar()
+	await hasta("over")
+	ok(s.result == "victory" and s.reason == "mayor", "cae el perforador")
+	ok(dijo("El perforador tarda mucho en quedarse quieto.") and dijo("Ibarra: Capitán. ¿Qué llevamos en la bodega?") and dijo("Quiroga: Suministros para una colonia.") and dijo("Quiroga: Teniente. Nadie autorizó que lo despertaran."), "la charla del final: %s" % [dichos.slice(0, 5)])
+	ok(not dichos.any(func(l): return l.contains("{")), "sin datos sin completar")
+	ok(hud.end_open() and hud._fin_titulo.text == "Cayó el perforador" and hud._fin_eleccion.text.contains("Robles está despierto"), "la pantalla del final: %s" % hud._fin_eleccion.text)
+	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 5", "y se sigue al 5")
+	var l = main.legado_de(4)
+	ok(l != null and l.de == "tunel" and l.tripulacion.has("robles") and int(l.get("grietas", 0)) == Game.open_breaches(s).size(), "Robles pasa con los demás, y las grietas que quedaron también")
+	main._pedido("onward")
+	await hasta_que(func(): return main.cap == 4 and main.mode == "busy")
+	await hasta("idle")
+	ok(main.chapter.id == "nave3" and gente("robles") != null and gente("robles").alive, "en Puertas adentro, Robles está con ellos")
+
+	# --- sin Clara: Vera llega con los refuerzos ---
+	await empezar(11, Reglas.legado_con(["clara"]))
+	s = main.s
+	ok(dijo("Vera: En el estuche de Clara había espuma de sellado.") or dijo("En la mochila de la operadora"), "sin Clara, otro lleva el señuelo: %s" % [s.carro.gente])
+	ok(not dichos.any(func(t): return t.contains("{") or t.begins_with(": ")), "y no queda nada sin completar")
+	await menu_de(main._quien_rocia())
+	ok(menu().has("espuma") and menu().has("cebo"), "%s puede usar las dos cosas: %s" % [main._quien_rocia(), menu()])
+	await soltar()
+
+	# --- sin Ibarra ni Maidana nadie despierta a Robles ---
+	await empezar(12, Reglas.legado_con(["ibarra", "maidana"]))
+	s = main.s
+	a_un_paso()
+	dichos.clear()
+	await pasar()
+	ok(s.parte == "sala" and gente("robles") == null and s.flags.get("refuerzos", false) == (Reglas.nuestros(s).size() > 4), "sin quien lo despierte, Robles sigue durmiendo")
+	ok(not dijo("Robles:") and not dijo("Dije que venía con gente."), "y nadie habla por él: %s" % [dichos.slice(0, 3)])
+	# y si la puerta cede
+	s.puerta.hp = 1
+	dichos.clear()
+	main.end_turn()
+	await hasta("over")
+	ok(s.result == "retreat" and s.reason == "bodega" and dijo("La puerta de la bodega cede.") and dijo("Quiroga: La orden fue mía."), "si cede la puerta, la antesala se suelta: %s" % [dichos.slice(0, 4)])
+	ok(hud._fin_titulo.text == "Antesala perdida" and hud._fin_eleccion.text.contains("prestigio") and hud.onward_offered(), "y la campaña sigue, con un costo: %s" % hud._fin_eleccion.text)
+
+	_terminar("la garganta, por la interfaz")
+
+
+# Partidas enteras, contadas en el tablero de punta a punta.
+func _enteras(caso: int) -> void:
+	await cuadros(20)
+	var casos := [[null, 21], [["greta"], 33], [["clara"], 7], [["ibarra"], 45], [["clara", "greta", "quiroga"], 14], [["ibarra", "maidana", "noemi"], 28]]
+	main.tablero.speed = 3.0
+	for i in casos.size():
+		if caso >= 0 and i != caso:
+			continue
+		var quienes = casos[i][0]
+		await empezar(casos[i][1], null if quienes == null else Reglas.legado_con(quienes))
+		var s: Dictionary = main.s
+		var mal := []
+		for n in 45:
+			if s.result != null:
+				break
+			var turno: int = s.turn
+			if s.parte == "sala":
+				Reglas.turno(s)
+				main.tablero.sync_views()
+				main.tablero.rebuild()
+				main.refresh()
+			else:
+				var o = Reglas.como_manejar(s)
+				main.set_mode("busy")
+				if o != null:
+					await main.play(Game.act_drive(s, o))
+				if s.result == null:
+					Reglas.a_bordo(s)
+					main.tablero.sync_views()
+					main.tablero.rebuild()
+					main.refresh()
+			if s.result != null:
+				main.finish()                               # sin esperarlo: hay que ir pasando lo que se dice
+				break
+			main.cycle()
+			await hasta_que(func(): return (s.turn > turno and main.mode == "idle") or main.mode == "over")
+			var fuera := en_su_lugar()
+			if fuera != "" and s.result == null:
+				mal.append("turno %d: %s" % [s.turn, fuera])
+		await hasta_que(func(): return main.mode == "over")
+		ok(s.result != null and main.hud.end_open(), "sin %s: %s/%s en %d turnos" % [quienes if quienes != null else "bajas", s.result, s.reason, s.turn])
+		ok(mal.is_empty(), "y en cada turno el tablero contó lo que pasó: %s" % [mal.slice(0, 4)])
+		ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar")
+	_terminar("la garganta, partidas enteras")
+
+
+func _terminar(que: String) -> void:
+	limpiar()
+	print("\n%s: %d comprobaciones, %d fallas" % [que, cuenta, fallas])
+	quit(1 if fallas > 0 else 0)

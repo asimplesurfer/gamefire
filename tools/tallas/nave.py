@@ -746,6 +746,55 @@ def cuerpo_roedor(t):
                 F.pua(t, rodilla, (w + 0.46, 3.74, zc + 0.2), 0.22, 'placa', bisel=0.04)
 
 
+def mosquito(t):
+    """El que vuela: un cuerpo fino colgado de cuatro alas de hoja, con las patas largas
+    apoyadas apenas en la peana y una aguja adelante. La panza es de ámbar: ahí junta lo que
+    chupa."""
+    peana_enjambre(t)
+
+    def aro(y, z, rx, ry, n=8):
+        return [(math.cos((i + 0.5) / n * TAU) * rx, y + math.sin((i + 0.5) / n * TAU) * ry, z) for i in range(n)]
+    # el tórax, jorobado, y la cabeza
+    t.tramo([aro(8.7, -0.95, 0.5, 0.45), aro(9.15, -0.5, 1.05, 1.0), aro(9.35, 0.35, 1.22, 1.2), aro(9.1, 1.15, 0.85, 0.85), aro(8.85, 1.5, 0.5, 0.5)], 'quitina', bisel=0.07)
+    t.bloque(arco(0.95, 1.05, -0.7, 9.35, n=5) + arco(1.12, 1.3, 0.35, 9.4, n=5) + arco(0.6, 0.8, 1.15, 9.2, n=5), 'placa', bisel=0.06)
+    t.tramo([aro(8.75, 1.45, 0.42, 0.42), aro(8.62, 1.85, 0.68, 0.62), aro(8.4, 2.4, 0.52, 0.46), aro(8.2, 2.7, 0.2, 0.2)], 'quitina', bisel=0.05)
+    # la aguja, con sus dos estiletes
+    F.pua(t, (0, 8.32, 2.5), (0, 6.35, 5.5), 0.2, 'filo', n=5, bisel=0.02)
+    for x in (-0.24, 0.24):
+        F.pua(t, (x, 8.2, 2.5), (x * 0.7, 7.2, 4.1), 0.11, 'placa', n=4, bisel=0.02)
+    # el abdomen: tres gajos que cuelgan hacia atrás, con la panza encendida entre uno y otro
+    t.tramo([aro(8.55, -0.8, 0.34, 0.34), aro(8.1, -1.5, 0.8, 0.74), aro(7.45, -2.4, 0.98, 0.9), aro(6.65, -3.3, 0.78, 0.7), aro(5.95, -4.0, 0.36, 0.34), aro(5.6, -4.4, 0.08, 0.08)], 'ambar', bisel=0.05)
+    for (y0, z0, r0), (y1, z1, r1) in (((8.42, -1.0, 0.62), (8.0, -1.62, 0.96)), ((7.78, -1.95, 1.04), (7.3, -2.6, 1.1)), ((6.98, -2.95, 1.02), (6.4, -3.55, 0.8)), ((6.15, -3.8, 0.58), (5.5, -4.55, 0.12))):
+        t.tramo([aro(y0, z0, r0, r0 * 0.94), aro(y1, z1, r1, r1 * 0.94)], 'quitina', bisel=0.05)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            punto_de_luz(t, (0.4, 8.75, 2.3), 0.2)
+            # las alas: hojas largas y planas, echadas hacia atrás; las de atrás, más cortas
+            for raiz, punta, ancho, cae in (((0.7, 10.2, 0.45), (5.0, 12.3, -2.6), 1.25, 0.1), ((0.75, 9.9, -0.35), (4.1, 10.2, -4.2), 1.0, -0.15)):
+                a, b = Vector(raiz), Vector(punta)
+                eje = (b - a).normalized()
+                w = eje.cross(Vector((0.25, 1, 0.1))).normalized()
+                if w.z < 0:
+                    w = -w
+                n = w.cross(eje).normalized() * 0.07
+                borde = []
+                for k, g in ((0.0, 0.16), (0.3, 0.6), (0.62, 0.86), (0.86, 0.7), (1.0, 0.22)):
+                    c = a.lerp(b, k)
+                    for d in (n, -n):
+                        borde += [tuple(c + w * ancho * g * 0.55 + d), tuple(c - w * ancho * g * 0.45 + d)]
+                t.bloque(borde, 'placa', bisel=0.02)
+                nervio = []
+                for k, g in ((0.0, 0.16), (0.3, 0.6), (0.62, 0.86), (0.86, 0.7), (1.0, 0.22)):
+                    c = a.lerp(b, k) + w * ancho * g * 0.55
+                    for d in (n * 1.7, -n * 1.7):
+                        nervio += [tuple(c + w * 0.08 + d * 0.6), tuple(c - w * 0.12 + d)]
+                t.bloque(nervio, 'filo', bisel=0.02)
+            # las patas: finas, con la rodilla más alta que el cuerpo
+            for zc, rod, pie in ((0.9, (2.3, 8.3, 2.0), (1.75, 3.9, 1.5)), (0.1, (2.75, 8.6, 0.1), (2.1, 3.9, 0.0)), (-0.5, (2.35, 8.3, -1.5), (1.7, 3.9, -1.35))):
+                F.gajo(t, (0.6, 8.6, zc), rod, 0.2, 0.15, 'quitina', n=4, bisel=0.03)
+                F.pua(t, rod, pie, 0.17, 'quitina', n=4, bisel=0.03)
+
+
 # ---------- las cápsulas de sueño ----------
 
 class Pastilla(Forma):
@@ -879,6 +928,7 @@ NAVE = {
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
     'roedor': (roedor, {}),
+    'mosquito': (mosquito, {}),
     'capsula': (lambda t: capsula(t, caliente=True), {}),
     'capsulaFria': (lambda t: capsula(t, caliente=False), {}),
 }
@@ -889,6 +939,7 @@ ENTEROS = {
     'cortador': dict(centro=(0, 6.1, 0.7), dist=34, densas=('ambar', 'filo')),
     'perforador': dict(centro=(0, 8.2, 0.4), dist=44, densas=('ambar', 'filo')),
     'roedor': dict(centro=(0, 4.3, 0.3), dist=24, densas=('ambar', 'filo')),
+    'mosquito': dict(centro=(0, 7.9, 0.2), dist=40, densas=('ambar', 'filo')),
     'capsula': dict(centro=(0.1, 7.3, 0.3), dist=24, giro=-16, densas=('siesta', 'visera', 'reflejo')),
     'capsulaFria': dict(centro=(0, 5.9, -0.3), dist=38, densas=('luz',)),
 }

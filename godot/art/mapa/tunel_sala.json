@@ -1,0 +1,373 @@
+{
+	"ancho": 25,
+	"alto": 17,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "casilla",
+			"x": 6,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				488,
+				0,
+				69,
+				148
+			],
+			"archivo": "tunel_sala_casilla_6_0_0.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 6,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				490,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_6_0_1.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 7,
+			"y": 16,
+			"letra": "<",
+			"rect": [
+				566,
+				1212,
+				77,
+				148
+			],
+			"archivo": "tunel_sala_casilla_7_16_2.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 7,
+			"y": 16,
+			"letra": ">",
+			"rect": [
+				570,
+				1212,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_7_16_3.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				957,
+				0,
+				72,
+				148
+			],
+			"archivo": "tunel_sala_casilla_12_0_4.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				970,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_12_0_5.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 16,
+			"letra": "<",
+			"rect": [
+				959,
+				1212,
+				70,
+				148
+			],
+			"archivo": "tunel_sala_casilla_12_16_6.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 16,
+			"letra": ">",
+			"rect": [
+				970,
+				1212,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_12_16_7.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 18,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				1437,
+				0,
+				80,
+				148
+			],
+			"archivo": "tunel_sala_casilla_18_0_8.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 18,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				1450,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_18_0_9.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 18,
+			"y": 16,
+			"letra": "<",
+			"rect": [
+				1454,
+				1212,
+				56,
+				148
+			],
+			"archivo": "tunel_sala_casilla_18_16_10.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 18,
+			"y": 16,
+			"letra": ">",
+			"rect": [
+				1450,
+				1212,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_18_16_11.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 3,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				245,
+				0,
+				71,
+				148
+			],
+			"archivo": "tunel_sala_casilla_3_0_12.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 3,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				250,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_3_0_13.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 9,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				718,
+				0,
+				81,
+				148
+			],
+			"archivo": "tunel_sala_casilla_9_0_14.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 9,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				730,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_9_0_15.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 10,
+			"y": 16,
+			"letra": "<",
+			"rect": [
+				799,
+				1212,
+				72,
+				148
+			],
+			"archivo": "tunel_sala_casilla_10_16_16.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 10,
+			"y": 16,
+			"letra": ">",
+			"rect": [
+				810,
+				1212,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_10_16_17.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 15,
+			"y": 0,
+			"letra": "<",
+			"rect": [
+				1196,
+				0,
+				85,
+				148
+			],
+			"archivo": "tunel_sala_casilla_15_0_18.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 15,
+			"y": 0,
+			"letra": ">",
+			"rect": [
+				1210,
+				4,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_15_0_19.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 15,
+			"y": 16,
+			"letra": "<",
+			"rect": [
+				1208,
+				1212,
+				72,
+				148
+			],
+			"archivo": "tunel_sala_casilla_15_16_20.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 15,
+			"y": 16,
+			"letra": ">",
+			"rect": [
+				1210,
+				1212,
+				60,
+				144
+			],
+			"archivo": "tunel_sala_casilla_15_16_21.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 6,
+			"y": 3,
+			"letra": ";",
+			"rect": [
+				480,
+				240,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_6_3_22.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 6,
+			"y": 13,
+			"letra": ";",
+			"rect": [
+				480,
+				1040,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_6_13_23.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 5,
+			"letra": ";",
+			"rect": [
+				960,
+				400,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_12_5_24.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 12,
+			"y": 11,
+			"letra": ";",
+			"rect": [
+				960,
+				880,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_12_11_25.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 17,
+			"y": 3,
+			"letra": ";",
+			"rect": [
+				1360,
+				240,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_17_3_26.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 17,
+			"y": 13,
+			"letra": ";",
+			"rect": [
+				1360,
+				1040,
+				80,
+				80
+			],
+			"archivo": "tunel_sala_casilla_17_13_27.webp"
+		}
+	]
+}

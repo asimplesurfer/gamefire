@@ -176,7 +176,7 @@ func _correr() -> void:
 	main.elegir_campania("cimbel", false)
 	await cuadros(5)
 	ok(main.cap == 0 and main.chapter.id == "nave1", "Cimbel arranca en el capítulo 1 si no se jugó nada")
-	ok(hud._fila_caps.visible and hud._btn_cap[0].visible and hud._btn_cap[1].visible and hud._btn_cap[2].visible and hud._btn_cap[3].visible, "el título ofrece sus cuatro capítulos")
+	ok(hud._fila_caps.visible and range(5).all(func(i): return hud._btn_cap[i].visible), "el título ofrece sus cinco capítulos")
 	ok(hud._btn_cap[1].text == "2 · Deshielo", "cada ficha dice cuál es: %s" % hud._btn_cap[1].text)
 	ok(not hud._titulo_nota.visible, "en el capítulo 1 no hay nada que heredar")
 	main._pedido("cap_1")

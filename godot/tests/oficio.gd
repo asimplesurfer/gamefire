@@ -13,7 +13,7 @@ const Logros = preload("res://src/core/logros.gd")
 const Reglas = preload("res://tests/descanso.gd")
 
 const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.cap3.v1.json", "user://logros.json"]
-const IDS := ["nave1", "nave2", "cosecha", "nave3"]
+const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3"]
 # lo que no se dice en la nave: la tripulación habla en español neutro
 const RIOPLATENSE := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 
@@ -137,10 +137,11 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int) -> Dictionary:
 	var l2: Dictionary = Reglas.legado_con(["greta"] if greta_cae else [], false, false, ["dante"] if clara_cae else ["clara", "dante"])
 	if hasta >= 2: out["2"] = l2
 	if hasta >= 3: out["3"] = Reglas.por_la_cosecha(l2)
-	if hasta >= 4:
-		var s4: Dictionary = Game.create_game(Data.chapter("chapter_nave3"), 3, out["3"])
-		s4.result = "victory"
-		out["4"] = Game.legado(s4)
+	if hasta >= 4: out["4"] = Reglas.por_la_garganta(out["3"])
+	if hasta >= 5:
+		var s5: Dictionary = Game.create_game(Data.chapter("chapter_nave3"), 3, out["4"])
+		s5.result = "victory"
+		out["5"] = Game.legado(s5)
 	return out
 
 
@@ -159,16 +160,16 @@ func el_logro() -> void:
 	ok(e.pasos == ["hecho", "falta", "falta"], "cae Clara en el 2: Vera todavía no tomó el puesto. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, true, 3), IDS)
 	ok(e.pasos == ["hecho", "hecho", "falta"] and e.hechos == 2, "lo toma al terminar el 3. %s" % [e.pasos])
-	e = Logros.estado(n, avance(true, true, 4), IDS)
+	e = Logros.estado(n, avance(true, true, 5), IDS)
 	ok(e.pasos == ["hecho", "hecho", "falta"], "terminar el 5 no es un final: el último paso sigue pendiente. %s" % [e.pasos])
-	e = Logros.estado(n, avance(true, true, 4), IDS, true)
+	e = Logros.estado(n, avance(true, true, 5), IDS, true)
 	ok(e.pasos == ["hecho", "hecho", "hecho"] and e.hechos == 3, "con la campaña terminada, está. %s" % [e.pasos])
 	e = Logros.estado(n, avance(false, true, 1), IDS)
 	ok(e.pasos == ["perdido", "falta", "perdido"] and e.perdido, "si Greta sale viva del 1, en esta partida ya no se puede. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, false, 3), IDS)
 	ok(e.pasos == ["hecho", "perdido", "perdido"], "si Clara sale viva del 3, tampoco. %s" % [e.pasos])
-	var a := avance(true, true, 4)
-	a["4"].tripulacion.erase("nico")
+	var a := avance(true, true, 5)
+	a["5"].tripulacion.erase("nico")
 	e = Logros.estado(n, a, IDS)
 	ok(e.pasos == ["hecho", "hecho", "perdido"] and e.perdido, "si cae uno de los dos, tampoco. %s" % [e.pasos])
 	a = avance(true, true, 3)
@@ -201,6 +202,8 @@ func hasta_que(que: Callable, tope: int = 14000) -> bool:
 			return true
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.riders_open():
+			main.hud.listos_para_subir()
 		if main.hud.choosing() and i % 4 == 0:
 			main.hud.elegir_habilidad(-1)
 		await process_frame
@@ -284,14 +287,18 @@ func _correr() -> void:
 	ok(t.has("Logro «Nuevo oficio»: 2 de 3") and t.has("Vera se queda con el proyector de Clara."), "y es el segundo paso: %s" % [t])
 	ok(hud._fin_eleccion.text.contains("Vera toma el puesto de Clara"), "la pantalla del final dice que ahora es de la tripulación: %s" % hud._fin_eleccion.text)
 
-	# --- y en el 5 es una más ---
+	# --- en el 4 va en el carro, con el señuelo ---
 	dichos.clear()
 	main._pedido("onward")
 	await hasta_que(func(): return main.cap == 3 and main.mode == "busy")
 	await hasta("idle")
+	ok(main.s.carro.gente[0] == "vera" and main.tablero.views.has("vera") and dijo("Vera: En el estuche de Clara había espuma de sellado."), "en el 4 sube siempre, en el lugar de Clara: %s" % [main.s.carro.gente])
+
+	# --- y en el 5 es una más ---
+	await nuevo_capitulo(4, avance(true, true, 4))
 	var vera = Game.unit_by_id(main.s, "vera")
 	ok(vera != null and main.tablero.views.has("vera") and hud._titulo_nota.text.contains("con Vera en la radio"), "en el 5 tiene su pieza en el tablero: %s" % hud._titulo_nota.text)
-	ok(dijo("Vera: Una caja de comida: es lo que queda en la despensa.") and dijo("Vera. ¿Ya sabe usar el proyector de Clara?") and dijo("Vera: Ayer alumbré la pared."), "sigue repartiendo la comida, y le preguntan por el proyector")
+	ok(dijo("Vera: Tres cajas de comida: es lo que queda en la despensa.") and dijo("Vera. ¿Ya sabe usar el proyector de Clara?") and dijo("Vera: Ayer alumbré la pared."), "sigue repartiendo la comida, y le preguntan por el proyector: %s" % [dichos.filter(func(l): return l.begins_with("Vera"))])
 	for u in main.s.units:
 		if u.team == "enemy": u.alive = false
 	main.tablero.sync_views()
@@ -322,7 +329,7 @@ func _correr() -> void:
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
-	await nuevo_capitulo(3, avance(true, true, 3))
+	await nuevo_capitulo(4, avance(true, true, 4))
 	Game._kill(main.s, Game.unit_by_id(main.s, "vera"), [], "combat")
 	dichos.clear()
 	await terminar()
@@ -334,7 +341,7 @@ func _correr() -> void:
 	hud.close_logros()
 
 	# --- Clara cae en medio del 5: Vera deja la mesa ---
-	await nuevo_capitulo(3, avance(false, false, 3))
+	await nuevo_capitulo(4, avance(false, false, 4))
 	ok(Game.unit_by_id(main.s, "vera") == null and dijo("Vera: Tres cajas de comida") and not dijo("proyector de Clara"), "con Clara viva, Vera solo reparte")
 	var ev := []
 	Game._kill(main.s, Game.unit_by_id(main.s, "clara"), ev, "combat")
@@ -353,10 +360,10 @@ func _correr() -> void:
 	hud.hide_end()
 	main.elegir_campania("cimbel", false)
 	main.campania = campania
-	var todo := avance(true, true, 3)
+	var todo := avance(true, true, 4)
 	main.dejar_legado(1, null)
 	for k in todo: main.dejar_legado(int(k), todo[k])
-	main.elegir_capitulo(3)
+	main.elegir_capitulo(4)
 	main.new_game(4)
 	await hasta("idle")
 	await terminar()

@@ -117,6 +117,27 @@ var _pron_ok: Button
 var _al_ok: Callable
 var _al_volver: Callable
 
+var _orden: PanelContainer                  # lo que se confirma sin nadie enfrente: manejar el carro, echar la espuma
+var _orden_titulo: Label
+var _orden_nota: Label
+var _orden_ok: Button
+var _orden_teclas: Label
+var _jefe: PanelContainer                   # la vida del perforador mayor, arriba al medio
+var _jefe_nombre: Label
+var _jefe_estado: Label
+var _jefe_barra: ProgressBar
+var _jefe_vida: Label
+var _suben: Control                         # la pantalla para elegir quiénes suben al carro
+var _suben_titulo: Label
+var _suben_nota: Label
+var _suben_grilla: GridContainer
+var _suben_ok: Button
+var _suben_lista: Array = []                # las unidades que se pueden elegir
+var _suben_van: Array = []                  # los ids elegidos, en orden
+var _suben_cuantos := 0
+var _suben_i := 0
+var _suben_listo := false
+
 var _aviso: PanelContainer
 var _aviso_txt: Label
 var _aviso_resta := 0.0
@@ -202,10 +223,13 @@ func _ready() -> void:
 	_armar_avisos()
 	_armar_menu()
 	_armar_pronostico()
+	_armar_orden()
+	_armar_jefe()
 	_armar_detalle()
 	_armar_telon()
 	_armar_dialogo()
 	_armar_experiencia()
+	_armar_suben()
 	_armar_titulo()
 	_armar_fin()
 	_armar_objetivo()
@@ -519,6 +543,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		return _filas_del_descanso(s)
 	if s.get("kind") == "cosecha":
 		return _filas_de_la_cosecha(s)
+	if s.get("kind") == "tunel":
+		return _filas_del_tunel(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -685,12 +711,49 @@ func _filas_de_la_cosecha(s: Dictionary) -> Array:
 	return filas
 
 
+# La garganta. En el túnel: cuánto le falta al carro y al perforador, y las grietas que hay
+# abiertas de las que aguanta el casco. En la sala, la puerta de la bodega y las columnas que
+# quedan (la vida del perforador va en su barra). En las dos, la espuma.
+func _filas_del_tunel(s: Dictionary) -> Array:
+	var filas := []
+	var abiertas: int = Game.open_breaches(s).size()
+	var tope: int = Game.hull_max(s)
+	if s.parte == "tunel":
+		var falta: int = Game.cart_left(s)
+		filas.append({"icono": "bandera", "texto": "Hasta la sala grande", "valor": "llega este turno" if falta == 0 else _plural(falta, "casilla", "casillas"), "valor_color": VERDE if falta == 0 else TINTA})
+		if s.carro.movio:
+			filas.append({"marca": "hecho", "texto": "Carro", "valor": "ya avanzó", "valor_color": VERDE})
+		else:
+			filas.append({"marca": "pend", "texto": "Carro: falta manejarlo", "color": AMBAR})
+		var llega: int = Game.prey_in(s)
+		if llega > 0:
+			filas.append({"icono": "reloj", "aparte": true, "texto": "Llega a la bodega", "valor": "en %s" % _plural(llega, "turno", "turnos"), "valor_color": AMBAR if llega <= 2 else TINTA})
+	else:
+		var m = Game.unit_by_id(s, "mayor")
+		var abierto: bool = m != null and not m.get("coraza", true)
+		filas.append({"marca": "pend", "texto": "Garganta a la vista: atacar ya" if abierto else "Hacer que se estrelle", "color": VERDE if abierto else TINTA})
+		var enteras: int = s.columnas.filter(func(c): return not c.get("rota", false)).size()
+		filas.append({"icono": "columna", "texto": "Columnas en pie", "valor": "%d/%d" % [enteras, s.columnas.size()], "valor_color": TINTA if enteras > 2 else AMBAR})
+	if s.has("puerta"):
+		var hp: int = int(s.puerta.hp)
+		filas.append({"icono": "compuerta", "aparte": s.parte == "sala", "color": ROJO if hp <= 3 else TINTA, "texto": "Puerta de la bodega", "valor": "%s" % _plural(hp, "golpe", "golpes"), "valor_color": ROJO if hp <= 3 else (AMBAR if hp <= 5 else TINTA)})
+	filas.append({"icono": "chapa", "aparte": s.parte == "tunel" and not s.has("puerta") and Game.prey_in(s) == 0, "color": ROJO if abiertas >= tope - 1 else TINTA, "texto": "Grietas abiertas", "valor": "%d de %d" % [abiertas, tope],
+		"valor_color": VERDE if abiertas == 0 else (ROJO if abiertas >= tope - 1 else (AMBAR if abiertas >= tope - 3 else TINTA))})
+	if Game._hay_operadora(s):
+		filas.append({"icono": "espuma", "texto": "Espuma", "valor": _plural(int(s.espuma), "carga", "cargas"), "valor_color": TINTA if int(s.espuma) > 0 else TENUE})
+	var bichos: int = Game._bichos_en_pie(s)
+	if bichos > 0:
+		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre", "valor": str(bichos), "valor_color": ROJO})
+	return filas
+
+
 # El marcador se ve mientras hay una partida en el tablero.
 func _ver_marcador() -> void:
 	var antes := _marcador.visible
 	_marcador.visible = state != null and not _titulo.visible and not _fin.visible
 	if _marcador.visible:
 		_marcador.filas = _filas_del_marcador(state)
+	_ver_jefe()
 	if antes != _marcador.visible or _aviso.visible:
 		_acomodar_aviso()
 
@@ -804,6 +867,231 @@ func _armar_pronostico() -> void:
 	_pron_ok = _boton("Atacar", "", true)
 	_pron_ok.pressed.connect(confirmar_pronostico)
 	b.add_child(_pron_ok)
+
+
+# Lo que se confirma sin nadie enfrente: manejar el carro o echar la espuma. Dice qué va a
+# pasar con lo que está señalado en el tablero.
+func _armar_orden() -> void:
+	_orden = PanelContainer.new()
+	_orden.visible = false
+	_orden.mouse_filter = Control.MOUSE_FILTER_STOP
+	_colgar(_orden, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 14)
+	var v := _columna(6)
+	_orden.add_child(v)
+	_orden_titulo = _texto("", 18)
+	_orden_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_orden_titulo)
+	_orden_nota = _texto("", 13, Color("c9cfda"), true)
+	_orden_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_orden_nota)
+	_orden_teclas = _texto("", 11, TENUE)
+	_orden_teclas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_orden_teclas)
+	var b := _fila(8)
+	b.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(b)
+	var volver := _boton("Volver")
+	volver.pressed.connect(func(): if _al_volver.is_valid(): _al_volver.call())
+	b.add_child(volver)
+	_orden_ok = _boton("Manejar", "", true)
+	_orden_ok.pressed.connect(confirmar_orden)
+	b.add_child(_orden_ok)
+
+
+# color: el del título, si lo que va a pasar es bueno o malo. teclas: cómo se elige con el teclado.
+func show_orden(titulo: String, nota: String, ok: String, on_ok: Callable, on_back: Callable, color: Color = TINTA, teclas: String = "") -> void:
+	_orden_titulo.text = titulo
+	_orden_titulo.add_theme_color_override("font_color", color)
+	_orden_nota.text = nota
+	_orden_nota.visible = nota != ""
+	_orden_teclas.text = teclas
+	_orden_teclas.visible = teclas != "" and _raiz.size.x >= 600
+	_orden_ok.text = ok
+	_orden_ok.visible = ok != ""
+	_al_ok = on_ok
+	_al_volver = on_back
+	if not _orden.visible:
+		_aparecer(_orden)
+
+
+func hide_orden() -> void:
+	_orden.visible = false
+
+
+func orden_open() -> bool:
+	return _orden.visible
+
+
+func confirmar_orden() -> void:
+	if _orden.visible and _orden_ok.visible and _al_ok.is_valid():
+		_al_ok.call()
+
+
+# La vida del perforador mayor: arriba al medio, siempre a la vista mientras se pelea con él.
+func _armar_jefe() -> void:
+	_jefe = PanelContainer.new()
+	_jefe.visible = false
+	_jefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_jefe.add_theme_stylebox_override("panel", _caja(Color(FONDO, 0.78), Color(TEAM_COLOR.enemy, 0.4), 4, 7))
+	_colgar(_jefe, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	var v := _columna(4)
+	_jefe.add_child(v)
+	var f := _fila(10)
+	v.add_child(f)
+	_jefe_nombre = _texto("Perforador mayor", 14, TEAM_COLOR.enemy)
+	f.add_child(_jefe_nombre)
+	_jefe_estado = _texto("", 12, TENUE)
+	_jefe_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_jefe_estado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.add_child(_jefe_estado)
+	_jefe_vida = _texto("", 14)
+	f.add_child(_jefe_vida)
+	_jefe_barra = _barra(330, 9, Color("d8553f"))
+	v.add_child(_jefe_barra)
+	_sin_raton(v)
+
+
+func _ver_jefe() -> void:
+	var m = Game.unit_by_id(state, "mayor") if state != null and not state.is_empty() and state.get("kind", "") == "tunel" and state.parte == "sala" else null
+	_jefe.visible = _marcador.visible and m != null and m.alive and not _telon.visible
+	if not _jefe.visible:
+		return
+	_jefe_barra.custom_minimum_size.x = clampf(_raiz.size.x * 0.27, 150, 330)
+	_jefe_barra.max_value = m.maxhp
+	_jefe_barra.value = m.hp
+	_jefe_vida.text = "%d/%d" % [int(m.hp), int(m.maxhp)]
+	var abierto: bool = not m.get("coraza", true)
+	_jefe_estado.text = "aturdido: garganta a la vista" if abierto else ("furioso" if state.flags.get("furia", false) else "coraza cerrada")
+	_jefe_estado.add_theme_color_override("font_color", VERDE if abierto else (AMBAR if state.flags.get("furia", false) else TENUE))
+	_jefe_estado.visible = _raiz.size.x >= 700
+
+
+# Quiénes suben al carro: una ficha por tripulante, con su retrato, su arma y su vida.
+func _armar_suben() -> void:
+	var r := _pantalla(620, 0.45)
+	_suben = r[0]
+	_suben_titulo = _texto("", 20, TINTA, true)
+	r[1].add_child(_suben_titulo)
+	_suben_nota = _texto("", 13, Color("c9cfda"), true)
+	r[1].add_child(_suben_nota)
+	_suben_grilla = GridContainer.new()
+	_suben_grilla.add_theme_constant_override("h_separation", 8)
+	_suben_grilla.add_theme_constant_override("v_separation", 8)
+	r[1].add_child(_suben_grilla)
+	var b := _fila(8)
+	b.alignment = BoxContainer.ALIGNMENT_END
+	r[1].add_child(b)
+	_suben_ok = _boton("Subir al carro", "", true)
+	_suben_ok.pressed.connect(listos_para_subir)
+	b.add_child(_suben_ok)
+
+
+# lista: las unidades entre las que se elige. notas: id -> lo que conviene saber de cada una.
+# Devuelve los ids elegidos: tantos como cuantos.
+func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}) -> Array:
+	_suben_titulo.text = titulo
+	_suben_nota.text = nota
+	_suben_lista = lista
+	_suben_cuantos = cuantos
+	_suben_van = van.duplicate()
+	_suben_i = 0
+	_suben_listo = false
+	var libre := minf(620.0, _raiz.size.x - 2 * MARGEN - 40)
+	_suben_grilla.columns = 2 if libre >= 460 else 1
+	var ancho := (libre - 8.0 * (_suben_grilla.columns - 1)) / _suben_grilla.columns
+	for viejo in _suben_grilla.get_children():
+		_suben_grilla.remove_child(viejo)
+		viejo.queue_free()
+	for i in lista.size():
+		var u: Dictionary = lista[i]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(ancho, 64)
+		b.pressed.connect(tocar_pasajero.bind(i))
+		var f := _fila(10)
+		f.set_anchors_preset(Control.PRESET_FULL_RECT)
+		f.offset_left = 8
+		f.offset_right = -12
+		b.add_child(f)
+		var cara := _retratera(48, 48)
+		cara.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cara.texture = retrato(u.look)
+		f.add_child(cara)
+		var c := _columna(1)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f.add_child(c)
+		var arriba := _fila(8)
+		c.add_child(arriba)
+		arriba.add_child(_texto(str(u.name), 16))
+		var nivel := _texto("Nv %d" % int(u.get("lvl", 1)), 12, TENUE)
+		nivel.size_flags_vertical = Control.SIZE_SHRINK_END
+		arriba.add_child(nivel)
+		var l := _texto_corto(12, Color("c9cfda"))
+		l.text = str(notas.get(str(u.id), Game.class_of(u).get("name", "")))
+		c.add_child(l)
+		var arma := IconoArma.new(22)
+		arma.icono = Arma.de(Game.weapon_of(u))
+		arma.color = TEAM_COLOR.player.lerp(Color.WHITE, 0.55)
+		arma.fondo = Color(TEAM_COLOR.player, 0.2)
+		arma.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		f.add_child(arma)
+		var vida := _texto("%d/%d" % [int(u.hp), int(u.maxhp)], 14)
+		vida.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		f.add_child(vida)
+		_sin_raton(f)
+		_suben_grilla.add_child(b)
+	_marcar_pasajeros()
+	_son("menu")
+	_aparecer(_suben)
+	while not _suben_listo:
+		await get_tree().process_frame
+	_suben.visible = false
+	return _suben_van.duplicate()
+
+
+func riders_open() -> bool:
+	return _suben.visible
+
+
+# Sube o baja a uno. Con el carro lleno, el que se toca reemplaza al que subió primero.
+func tocar_pasajero(i: int) -> void:
+	if not _suben.visible or i < 0 or i >= _suben_lista.size():
+		return
+	_suben_i = i
+	var id := str(_suben_lista[i].id)
+	if _suben_van.has(id):
+		_suben_van.erase(id)
+		_son("cancelar")
+	else:
+		if _suben_van.size() >= _suben_cuantos:
+			_suben_van.pop_front()
+		_suben_van.append(id)
+		_son("apoya", -4.0)
+	_marcar_pasajeros()
+
+
+func mover_pasajero(paso: int) -> void:
+	_suben_i = posmod(_suben_i + paso, maxi(1, _suben_lista.size()))
+	_son("cursor")
+	_marcar_pasajeros()
+
+
+func listos_para_subir() -> void:
+	if _suben.visible and _suben_van.size() == _suben_cuantos:
+		_son("confirmar")
+		_suben_listo = true
+
+
+func _marcar_pasajeros() -> void:
+	for i in _suben_grilla.get_child_count():
+		var b: Button = _suben_grilla.get_child(i)
+		var va: bool = _suben_van.has(str(_suben_lista[i].id))
+		var caja := _caja(Color(ORO, 0.17) if va else Color(1, 1, 1, 0.05), Color(ORO, 0.9) if va else (Color("7ea6f0") if i == _suben_i else FILO), 5, 0)
+		for estado in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(estado, caja)
+	_suben_ok.text = "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
+	_suben_ok.disabled = _suben_van.size() != _suben_cuantos
 
 
 func _armar_avisos() -> void:
@@ -1119,6 +1407,7 @@ const TITULOS := {
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
 		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a dos. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
+		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en los depósitos de las esquinas hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
 }
 
@@ -1143,7 +1432,7 @@ func set_campaign(id: String, cap: int = 0, cuantos: int = 1, nota: String = "")
 		var b: Button = _btn_cap[i]
 		b.visible = i < cuantos and i < lista.size()
 		if b.visible:
-			b.text = "%s · %s" % [str(lista[i][0]).get_slice(" ", 1), lista[i][2]]      # el capítulo 4 todavía no está hecho
+			b.text = "%s · %s" % [str(lista[i][0]).get_slice(" ", 1), lista[i][2]]
 			_ficha_de_titulo(b, i == capitulo)
 
 
@@ -1719,6 +2008,7 @@ func _acomodar_aviso() -> void:
 			corre = ocupa
 			tope = minf(560, maxf(160, libre - ocupa))
 	_aviso_margen.add_theme_constant_override("margin_right", MARGEN + roundi(corre))
+	_aviso_margen.add_theme_constant_override("margin_top", MARGEN + (52 if _jefe != null and _jefe.visible else 0))      # debajo de la vida del perforador
 	var natural := _ancho_de(_aviso_txt.text, 14) + 2
 	_aviso_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > tope else TextServer.AUTOWRAP_OFF
 	_aviso_txt.custom_minimum_size.x = minf(natural, tope)
@@ -1842,6 +2132,8 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 			abierto = true
 			_aparecer(_dlg)
 		_dlg_nombre.text = u.name if u != null else ""
+		if u != null and line.get("radio", false) and u.get("reserva", false):
+			_dlg_nombre.text += " · por radio"
 		_dlg_nombre.visible = u != null
 		if u != null:
 			_dlg_nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
@@ -2446,6 +2738,36 @@ func show_help() -> void:
 		return
 	if campania == "cimbel" and capitulo == 3:
 		_ayuda_txt.text = "\n".join([
+			"El capítulo tiene dos partes: la persecución por el túnel y la pelea en la antesala de la bodega. Se gana si cae el perforador mayor. Si la puerta de la bodega cede, o si caen todos los que van en el carro, la antesala se suelta al vacío: se pierde la sala y el capitán pierde prestigio, pero la campaña sigue. Si se abren demasiadas grietas a la vez, la nave se parte.",
+			"",
+			"EL TÚNEL",
+			"• El carro lleva a cuatro: Clara siempre (o quien lleve su equipo) y otros tres que se eligen antes de salir. En el carro se mueven, pelean, curan y sueldan como siempre, pero no pueden bajarse. Quienes quedan afuera llegan después, a la sala grande.",
+			"• El carro se maneja una vez por turno, en cualquier momento del turno, y no le gasta la acción a nadie: se toca el carro (o Manejar el carro, en el menú) y después la marca adonde tiene que llegar. De un turno al otro puede acelerar o frenar solo un poco, y a toda velocidad dobla un carril. Si nadie lo maneja, sigue derecho a la velocidad que traía.",
+			"• Al enjambre chico lo aplasta. Contra un escombro o un perforador se clava: pierde toda la velocidad y quienes van arriba se golpean. Las marcas naranjas avisan que hay un choque.",
+			"• El perforador raja el casco al pasar. Cada grieta abierta suelta un bicho cada tres turnos (el cartel dice cuándo), y las que queden sin sellar siguen rajando hasta la sala. Quien lleva el soplete las sella desde el carro, a dos casillas o menos. Clara también puede taparlas con espuma, desde más lejos.",
+			"• Con el señuelo sobre alguien del carro, el perforador afloja el paso.",
+			"",
+			"LA ANTESALA",
+			"• Con la coraza cerrada, nada lastima al perforador. Hay que hacer que se estrelle: Clara rocía a alguien con el señuelo y, al terminar el turno, el perforador corre hacia esa persona en línea recta. Si hay una columna en el medio, se estrella, pierde vida y pasa el turno siguiente aturdido, con la garganta a la vista: ahí se lo puede atacar.",
+			"• El camino que va a hacer se ve en ámbar en el piso, y el estallido marca contra qué choca. Necesita tres casillas de carrera; más cerca, el choque no lo aturde. A quien alcance, y a quien se le cruce, lo golpea.",
+			"• Todo el enjambre va también detrás de quien lleva el señuelo.",
+			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar. Una pared de espuma también lo frena, con menos daño, y dura tres turnos. El carro sirve una vez.",
+			"• Sin nadie rociado, vuelve a la puerta de la bodega y la golpea. Los golpes que le quedan están en el cartel de la puerta.",
+			"• Los mosquitos caen de un golpe pero son rápidos y se curan con lo que pican. Contra una burbuja no sacan nada.",
+			"• En cada turno, Clara elige una sola cosa: señuelo, burbuja o espuma.",
+			"• Con media vida, el perforador se enfurece y por la boca del túnel entra el doble. Una pared de espuma en la boca lo frena un rato.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, C maneja el carro, Q y E giran la cámara, + y − acercan y alejan."
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
+	if campania == "cimbel" and capitulo == 4:
+		_ayuda_txt.text = "\n".join([
 			"Es un turno franco: no hay sala que asegurar. La tripulación come en el comedor, con los mamparos cerrados, y el descanso termina solo al final del último turno. Lo que cuenta es qué hay para entonces sobre el piso del comedor, cuántas compuertas quedaron abiertas y quién sigue en pie.",
 			"",
 			"• En los cuatro depósitos de las esquinas hay cajas. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
@@ -2671,6 +2993,28 @@ func show_goal(s: Dictionary) -> void:
 
 
 func _llenar_objetivo(s: Dictionary) -> void:
+	if s.get("kind") == "tunel":
+		var abiertas: int = Game.open_breaches(s).size()
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_suelo.visible = true
+		_meta_suelo.add_theme_color_override("font_color", TENUE)
+		if s.parte == "tunel":
+			_meta_cayo.text = "· Llegar con el carro a la sala grande (faltan %s)" % _plural(Game.cart_left(s), "casilla", "casillas")
+			_meta_lena.text = "· Sellar las grietas (abiertas: %d de %d)" % [abiertas, Game.hull_max(s)]
+			_meta_vecinos.text = "· Que siga en pie alguien en el carro"
+			_meta_pie.text = "El carro se maneja una vez por turno, sin gastarle la acción a nadie. Lo que quede sin sellar sigue abierto en la sala."
+			_meta_suelo.text = "Desde que el perforador llega a la bodega, golpea la puerta en cada turno."
+		else:
+			_meta_cayo.text = "· Derribar al perforador mayor"
+			_meta_lena.text = "· Que la puerta de la bodega aguante (%s)" % _plural(int(s.puerta.hp), "golpe", "golpes")
+			_meta_vecinos.text = "· Sellar las grietas (abiertas: %d de %d)" % [abiertas, Game.hull_max(s)]
+			_meta_pie.text = "Con la coraza cerrada nada lo lastima. Corre en línea recta hacia quien lleve el señuelo: si se estrella contra una columna, abre la coraza."
+			_meta_suelo.text = "Cada columna aguanta un solo choque, y al caer abre una grieta."
+		_meta_cayo.add_theme_color_override("font_color", TINTA)
+		_meta_lena.add_theme_color_override("font_color", ROJO if s.parte == "sala" and int(s.puerta.hp) <= 3 else TINTA)
+		_meta_vecinos.add_theme_color_override("font_color", ROJO if s.parte == "sala" and abiertas >= Game.hull_max(s) - 1 else TINTA)
+		return
 	if s.get("kind") == "cosecha":
 		var arrasada: bool = s.flags.get("arrasada", false)
 		var salvada: int = Game.food_of(s)
@@ -2830,7 +3174,7 @@ func close_goal() -> void:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _det.visible
+	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _suben.visible or _det.visible
 
 
 # sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.
@@ -2852,6 +3196,9 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 		return
 	if s.get("kind") == "cosecha":
 		_fin_de_la_cosecha(s, sigue)
+		return
+	if s.get("kind") == "tunel":
+		_fin_del_tunel(s, sigue)
 		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
@@ -3064,12 +3411,67 @@ func _fin_de_la_cosecha(s: Dictionary, sigue: bool) -> void:
 			"medicina": "De la rama del árbol sale medicina: cada tripulante lleva una dosis de adrenalina por capítulo.",
 			"aire": "La rama del árbol limpia el aire: en los dos primeros turnos de cada capítulo, todos se mueven una casilla más."}[str(s.get("decisiones", {}).get("rama", "comida"))])
 		notas.append_array(_notas_de_lealtad(s))
-		if sigue:
-			notas.append("El capítulo 4 todavía no está hecho: la campaña sigue en el 5.")
 	else:
 		notas.append("Quien lleva una caja no pelea: conviene que alguien le cubra el camino hasta la antesala.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# El final de la garganta: cayó el perforador, se perdió la antesala (y él con ella), o la nave
+# no aguantó.
+func _fin_del_tunel(s: Dictionary, _sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	var retirada: bool = s.result == "retreat"
+	_fin_antetitulo.text = "CIMBEL · LA GARGANTA"
+	_fin_titulo.text = "Cayó el perforador" if win else ("Antesala perdida" if retirada else ("La nave se partió" if s.reason == "casco" else "Sin sobrevivientes"))
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
+	var caidos := []
+	var bichos := 0
+	for u in s.units:
+		if u.team == "enemy":
+			if not u.alive and not u.has("coraza"):
+				bichos += 1
+		elif not u.alive:
+			caidos.append(str(u.name))
+	var abiertas: int = Game.open_breaches(s).size()
+	var hp: int = int(s.puerta.hp) if s.has("puerta") else int(s.sala.puerta.hp)
+	if win:
+		_fin_txt.text = "El perforador mayor murió a pasos de la puerta de la bodega. La puerta sigue cerrada, y solo hay una tarjeta que la abre."
+	elif retirada and s.reason == "carro":
+		_fin_txt.text = "Nadie volvió del carro. La antesala se soltó al vacío con el perforador adentro, y la bodega sigue cerrada."
+	elif retirada:
+		_fin_txt.text = "La puerta cedió, y la antesala entera se soltó al vacío con el perforador adentro. La bodega sigue cerrada."
+	elif s.reason == "casco":
+		_fin_txt.text = "Demasiadas grietas abiertas a la vez. El casco cedió de punta a punta."
+	else:
+		_fin_txt.text = "Nadie quedó en pie en la antesala de la bodega."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Puerta", "%d/%d" % [hp, int(s.sala.puerta.hp)]], ["Grietas abiertas", abiertas], ["Bajas", caidos.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if win or retirada:
+		for id in ["robles", "dante"]:
+			var u = Game.unit_by_id(s, id)
+			if s.flags.get("desperto_%s" % id, false) and u != null and u.alive:
+				notas.append("%s está despierto y pasa a ser parte de la tripulación." % u.name)
+		if abiertas > 0:
+			notas.append("%s: por ahí va a seguir entrando el enjambre." % ("Quedó una grieta abierta" if abiertas == 1 else "Quedaron %d grietas abiertas" % abiertas))
+	if retirada:
+		notas.append("El capitán pierde prestigio para el resto del viaje: soltó media cubierta para que nada llegara a esa puerta.")
+	if win or retirada:
+		notas.append_array(_notas_de_lealtad(s))
+	elif s.reason == "casco":
+		notas.append("Las grietas se sueldan desde el carro, a dos casillas, y la espuma las tapa desde más lejos. Cada columna que cae abre una más.")
+	else:
+		notas.append("Quien lleva el señuelo se lleva también a todo el enjambre: conviene que tenga una columna cerca y a alguien que lo cubra.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
 

@@ -59,6 +59,10 @@ tablero, **salvo que muera Clara**: entonces toma su puesto (ver «Los relevos»
 
 Siguen dormidos Duarte y Robles, en las cunas frías de la sala de relevo.
 
+**Regla de la campaña: nadie que duerma aparece solo.** Ni Robles ni nadie se suma a la
+tripulación si alguien que siga vivo no fue a despertarlo. Si no quedó quien pudiera, sigue
+dormido, y las escenas lo tienen en cuenta.
+
 **El guion, según quién esté.** Para leer las escenas de cada capítulo prendiendo y
 apagando personajes hay un visor: <https://asimplesurfer.github.io/gamefire/guion/> (ver
 «El visor del guion», al final).
@@ -157,9 +161,9 @@ lo termina aprendiendo.
 | Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
 |---|---|---|---|---|
 | Greta | Nico, en el momento | El soplete (deja la espada) | Suelda, sella y quema en el doble de pasadas | Al ritmo de Greta |
-| Clara | Vera, al terminar «La última cosecha» (o en el momento, en «Puertas adentro») | El proyector: la burbuja y el señuelo | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
+| Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
 
-**Vera de operadora** (clase `radista`) empieza en nivel 1, con 16 de vida, y desde ahí es
+**Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
 una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
 llevando la despensa, y si cae, la comida la cuenta otro. Que Clara siga dormida no alcanza:
 tiene que haber muerto. En su primera subida no elige, aprende **Oficio**; después elige
@@ -229,6 +233,9 @@ Cada uso le da 8 de experiencia. Sus habilidades (ver «Experiencia») alargan e
 hacen que la burbuja aguante dos ataques o lastime a quien la golpea, o la dejan moverse
 después de apoyar. Las reglas están en `godot/src/core/game.gd` (sección «el apoyo») y la
 parte del enjambre, en `godot/src/core/ai.gd`.
+
+En «La garganta» Clara suma una tercera cosa, la **espuma de sellado**, y el señuelo pasa a
+ser el centro de la pelea (ver el nivel 4).
 
 ## Nivel 1: La sala de popa
 
@@ -745,12 +752,159 @@ Las reglas están en `godot/src/core/game.gd` (secciones «la cosecha» y «la d
 mapa en `src/data/cosecha.map.js`, el guion en `src/data/cosecha.js`, y se prueban con
 `godot/tests/cosecha.gd` (reglas y bot) y `godot/tests/huerta.gd` (por la interfaz).
 
-## Nivel 5: Puertas adentro
+## Nivel 4: La garganta
 
-> **El capítulo 4 todavía no está hecho.** Mientras tanto, después de «La última cosecha» el
-> juego sigue directamente en este. Lo previsto para el 4: bajar por el túnel del perforador
-> para cerrarlo antes de que el enjambre llegue a la bodega; el capitán prohíbe abrirla, e
-> Ibarra ve que solo responde a su tarjeta.
+La primera batalla contra una sola cosa: el perforador mayor que arrasó la sala de
+agricultura. Va por debajo del piso, masticando las cuadernas de la nave, y va derecho a la
+bodega. El capítulo son **dos mapas seguidos**: primero se lo persigue por el túnel que
+abre, en un carro, y después se lo enfrenta en la antesala de la bodega.
+
+**Cómo empieza.** Con los cascos puestos, al borde del hoyo donde estaba el árbol. Vera
+ofrece el carro de la cosecha, reparte la comida, y Clara muestra lo que trajo: espuma de
+sellado y el señuelo. Después se decide **quiénes suben**.
+
+### Quién va, y quién no
+
+- **Clara va siempre** (o Vera, si Clara murió; o, si no queda ninguna de las dos, quien
+  cargue con la mochila de la operadora: rocía y echa espuma, pero no sabe hacer la burbuja).
+- **Los otros tres los elige el jugador.** Si caben todos los que quedan, no se pregunta.
+- **Ibarra no sube**: va a buscar otra bajada. Si Ibarra murió, la busca Maidana. A mitad de
+  la persecución avisa por radio que lleva refuerzos y, si Robles sigue dormido, que antes
+  pasa por la sala de relevo a despertarlo (a Dante, si Robles no está y el dormido es él).
+- **Llegan todos juntos** a la sala grande, por la escalera de servicio, cuando el carro ya
+  está adentro: quien fue por refuerzos, los que no subieron y quien despertó.
+- **Sin Ibarra ni Maidana** nadie va por refuerzos: los que quedaron arriba bajan igual,
+  pero Robles sigue dormido.
+
+### Parte 1: el túnel
+
+```
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = ~ ~ ~ ~ ~ ~     =  las paredes
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~     C  el carro
+~ C C C ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~     P  el perforador
+~ C C C ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+```
+
+- **El carro lo maneja el jugador**, una vez por turno, sin gastarle el turno a nadie (la
+  tecla C, o el menú del mapa). Se elige una casilla de llegada: ahí está dicho a qué
+  velocidad va y de qué carril a qué carril. Puede ganar hasta 2 de velocidad por turno o
+  perder hasta 3, con un tope de 6. Despacio dobla dos carriles; desde 5, uno solo. Si no se
+  lo maneja, sigue derecho.
+- **A los bichos chicos los aplasta.** Contra un escombro se clava: 3 de daño a cada uno de
+  los que van arriba (nunca los mata) y se pierde toda la velocidad. A un perforador común le
+  hace 30 de daño, pero también lo frena.
+- **Los que van arriba** pelean, curan y sellan desde su lugar, y pueden cambiar de lugar
+  dentro del carro. Nadie se baja. La baranda les quita 1 al daño que reciben.
+- **El perforador** va adelante: 5 casillas por turno, o 3 si alguien lleva el señuelo
+  encima, porque afloja para buscarlo. A su paso deja escombro, bichos y **grietas**. Si
+  llega al final antes que el carro, empieza a golpear la puerta de la bodega: cada turno de
+  más es un golpe.
+- **Las grietas** se sueldan a 2 casillas del carro, con el soplete de Greta (o de Nico), o
+  se tapan con espuma. Mientras siguen abiertas, sueltan un bicho cada tres turnos. **Con
+  seis abiertas a la vez la nave se parte** y se pierde la partida (nueve, si ya no queda
+  nadie que pueda sellar). Las que queden abiertas siguen rajando hasta la sala.
+
+### Parte 2: la sala grande
+
+```
+{ { { { { { { { { { { { { { { { { { { { { { { { {     {  mamparos     |  columna (seis)
+{ , , , , , , , , , , , , , , , , , , , , , , , {     :  la boca del túnel
+{ , , , , , , , , , , , , , , , , , , , , , , , {     [  la puerta de la bodega
+{ , , , , , | , , , , , , , , , , | , , , , , , {     C  donde queda el carro
+{ , , , , , , , , , , , , , , , , , , , , , , , {     P  el perforador (3 por 3)
+{ , , , , , , , , , , , | , , , , , , , , , , , {     }  la compuerta de servicio
+{ , , , , , , , , , , , , , , , , , , , , , , , {
+: C C C , , , , , , , , , , , , , , , , P P P , [
+: C C C , , , , , , , , , , , , , , , , P P P , [
+: , , , , , , , , , , , , , , , , , , , P P P , [
+{ , , , , , , , , , , , , , , , , , , , , , , , {
+{ , , , , , , , , , , , | , , , , , , , , , , , {
+{ , , , , , , , , , , , , , , , , , , , , , , , {
+{ , , , , , | , , , , , , , , , , | , , , , , , {
+{ , , , , , , , , , , , , , , , , , , , , , , , {
+{ , , , , , , , , , , , , , , , , , , , , , , , {
+{ { { } } { { { { { { { { { { { { { { { { { { { {
+```
+
+El perforador tiene 150 de vida y **la coraza no deja pasar ningún golpe**. Si nadie lo
+llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de herirlo:
+
+- **La carnada.** Con el señuelo encima de alguien, al terminar el turno el perforador corre
+  hacia esa persona en línea recta. Si en el medio hay **una columna**, después de tres
+  casillas de carrera o más, se estrella: pierde 14 de vida y pasa el turno siguiente
+  **aturdido, con la garganta a la vista**. Ahí entran todos los golpes. Mientras se elige a
+  quién rociar, el tablero muestra el camino que va a hacer y cómo termina.
+- **El precio.** El señuelo llama a todos: mientras dure, el enjambre entero va por la misma
+  persona. Y si la carrera no choca con nada, a quien persigue le hace 14 de daño, y 8 a
+  quien se le cruce.
+- **Los mosquitos.** Vuelan por encima de todos, se mueven 8 y se curan lo que muerden.
+  Contra una burbuja láser no sacan nada.
+- **La espuma.** Cuatro cargas para todo el capítulo. Tapa una grieta de una vez, o levanta
+  una **pared de tres casillas** que dura tres turnos: corta el paso, y si el perforador se
+  estrella contra ella también se aturde, aunque le duele menos (8). También choca contra el
+  carro.
+- **El límite.** Son seis columnas y cada una aguanta **un solo choque**: al caer abre una
+  grieta. Usarlas todas parte la nave si nadie suelda.
+- **Clara hace una cosa por turno**: burbuja, señuelo o espuma.
+- **Con media vida se enfurece**, y por la boca del túnel entra el doble de enjambre.
+
+### Cómo termina
+
+- **Cae el perforador.** Cruzó media nave, los tuvo al lado una y otra vez, y murió mirando
+  esa puerta. «Tenía el casco abierto detrás. No quería salir. Quería entrar.» Ibarra
+  pregunta qué hay en la bodega: «Suministros para una colonia».
+- **Cede la puerta, o caen todos los del carro**: la antesala entera se suelta al vacío, con
+  una orden que el capitán ya tenía cargada. La sala se da por perdida, el capitán pierde
+  prestigio y la campaña sigue.
+- **La nave se parte, o no queda nadie**: se pierde la partida.
+
+**La desconfianza de Ibarra** da aquí su segundo paso. Pide abrir la bodega para sacar lo que
+el perforador busca; el capitán se niega, y el panel de la puerta no acepta la tarjeta de
+Ibarra: **solo responde a la del capitán**. Todavía no hace nada con eso, pero es el último
+en salir, y antes de irse mira el panel.
+
+### Lo que pasa al capítulo siguiente
+
+Quién sigue vivo (con Robles, si lo despertaron), la despensa, el prestigio, y **las grietas
+que quedaron abiertas**: con dos o más, en «Puertas adentro» entra enjambre por el conducto
+de popa; con cuatro o más, por los de las dos bandas. Con la antesala perdida, el descanso
+dura dos turnos menos.
+
+### Dificultad medida
+
+El bot de `godot/tests/tunel.gd`, 20 partidas por caso, con la tripulación en el nivel con
+que empieza la campaña (en una partida de verdad llega con algunos más):
+
+| Con quiénes | Gana | Sala perdida | Bajas por partida | Golpes que le quedan a la puerta | Turnos |
+|---|---|---|---|---|---|
+| La tripulación entera, con Clara y Dante | 100% | 0 | 0,7 | 5,0 | 20 |
+| Sin Greta (suelda Nico) | 100% | 0 | 0,7 | 4,8 | 20 |
+| Sin Ibarra (va Maidana por los refuerzos) | 95% | 5% | 1,1 | 4,7 | 20 |
+| Sin Noemí | 100% | 0 | 1,2 | 4,7 | 20 |
+| Sin Ibarra ni Maidana (nadie despierta a Robles) | 95% | 5% | 1,8 | 4,7 | 19 |
+| Sin Clara (Vera, con menos alcance) | 95% | 5% | 1,5 | 3,9 | 22 |
+| Sin Greta ni Clara (los dos relevos) | 95% | 5% | 1,7 | 4,5 | 22 |
+| Sin Greta, Noemí ni Quiroga | 100% | 0 | 0,3 | 5,0 | 16 |
+| Cuatro en total | 65% | 35% | 2,6 | 2,9 | 22 |
+
+Llega a la sala en el turno 10. Con **seis o menos** en total el perforador tiene un 25%
+menos de vida y hay menos enjambre. El bot gana casi siempre porque hace lo que hay que hacer
+desde el primer turno; lo que se paga es en bajas. Sirve para ver qué pesa: cuando no usaba
+el señuelo para sacarle los mosquitos de encima a la operadora, Vera caía en el turno 3 en
+casi todas las partidas, y sin Greta, si no gastaba la espuma en las grietas, la nave se
+partía en la mitad. Por eso las dos cosas están dichas en la escena de entrada.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la garganta»), los dos mapas en
+`src/data/tunel.map.js`, el guion en `src/data/tunel.js`, el tablero en
+`godot/src/render/tunel.gd`, y se prueban con `godot/tests/tunel.gd` (reglas y bot) y
+`godot/tests/garganta.gd` (por la interfaz).
+
+## Nivel 5: Puertas adentro
 
 La cubierta central, con todos los mamparos en cierre de emergencia desde
 el abordaje, y en el comedor la primera comida caliente. El capitán da **turno franco
@@ -794,7 +948,7 @@ del capitán.
 ### El turno franco
 
 - **Dura 12 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
-  dos (10 con una, 8 con las dos).
+  dos (10 con una, 8 con dos).
 - **Cuenta lo que esté en el comedor** cuando termina: las cajas, y quién llegó a sentarse.
 - **No se pierde por tiempo.** Solo si cae toda la tripulación.
 
@@ -880,11 +1034,14 @@ arriba, ni al revés.
 
 - **Cada baja es una silla vacía**, y la mesa lo dice. Las conversaciones de quien falta
   no ocurren.
-- **Cada sala perdida** deja un mamparo del anillo **trabado** (abierto, y ya no cierra),
+- **Cada sala perdida** (la de popa, la de relevo) deja un mamparo del anillo **trabado** (abierto, y ya no cierra),
   el conducto de ese costado abierto y con enjambre adentro desde el primer turno, dos
   turnos menos de descanso, y al capitán con menos prestigio.
-- **Quien despertó** en la sala de relevo se sienta a la mesa. Sin partida anterior están
-  Clara y Dante.
+- **Las grietas** que quedaron abiertas en la antesala de la bodega: con dos o más, el
+  enjambre encontró el conducto de popa; con cuatro o más, también el de la otra banda.
+- **La antesala perdida** (nivel 4) no traba ningún mamparo: quita dos turnos y prestigio.
+- **Quien despertó** en la sala de relevo se sienta a la mesa, y Robles si alguien fue a
+  buscarlo. Sin partida anterior están Clara, Dante y Robles.
 - **Si Clara murió**, en su silla está Vera, con el proyector. Si cae durante el descanso,
   Vera se levanta de la mesa y lo toma en el momento.
 - **Sin Greta**, la consola es de Nico. **Sin Noemí**, cada uno lleva su adrenalina.
@@ -1041,7 +1198,12 @@ lo último que dice, quién reacciona y qué deja para la campaña.
 En el capítulo 3 se elige quién cayó antes, en la sala o del otro lado de la compuerta,
 cuántas cajas de comida se salvaron, para qué quedó la rama y si el temblor se adelantó.
 
-En el capítulo 5 se elige además cuánta comida hay y cuánta se reparte, qué salas se perdieron, quién despertó, qué hace Greta
+En el capítulo 4 se elige quiénes suben al carro, quién cayó antes, en el túnel o en la sala
+grande, cuánta comida hay y cuánta se reparte, cuánta espuma queda, cuántas grietas siguen
+abiertas y cómo termina (cae el perforador, cede la puerta o se pierde el carro). La página
+deduce quién va por refuerzos, a quién despierta y en manos de quién está el señuelo.
+
+En el capítulo 5 se elige además cuánta comida hay y cuánta se reparte, qué salas se perdieron, cuántas grietas quedaron abiertas, quién despertó, qué hace Greta
 al ver la tarjeta, cuántas terminales se registran, cómo termina quien la lleva (vuelve a
 tiempo, no vuelve o cae), qué hace el capitán con él y qué queda en el comedor. La página
 deduce sola quién se lleva la tarjeta, quién está en la consola y si Vera tomó el puesto de
@@ -1057,10 +1219,10 @@ la mesa aparecen como escenas optativas, con lo que deja cada una.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `nave3.js` y `elenco.js`, y hay que correrlo
+partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js` y `elenco.js`, y hay que correrlo
 cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
-casos que revisan `godot/tests/relevo.gd`, `huerta.gd` y `mesa.gd` diga lo mismo que el
+casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd` y `mesa.gd` diga lo mismo que el
 juego. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

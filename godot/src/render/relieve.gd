@@ -53,6 +53,9 @@ func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
 			if ch == "B":                                      # una abertura del casco: hueco, se ve a través
 				_h[i] = -BASE
 				continue
+			if ch == "[" or ch == "]":                          # la puerta de la bodega es una pieza (tunel.gd): debajo va el piso
+				_h[i] = 0.0
+				continue
 			if ch != "#":
 				_h[i] = Data.height_of(ch)
 				if frente >= 0 and _h[i] > 1.0 and Data.WALLS.has(ch) and _tapa(x, y, HACIA_LA_CAMARA[frente]):

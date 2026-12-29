@@ -67,6 +67,8 @@ func hasta(modo: String, tope: int = 14000) -> void:
 			return
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.riders_open():
+			main.hud.listos_para_subir()
 		if main.hud.choosing() and i % 4 == 0:
 			_elegir()
 		await process_frame
@@ -87,6 +89,8 @@ func hasta_que(que: Callable, tope: int = 6000) -> bool:
 			return true
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.riders_open():
+			main.hud.listos_para_subir()
 		if main.hud.choosing() and i % 4 == 0:
 			_elegir()
 		await process_frame
@@ -348,11 +352,11 @@ func _correr() -> void:
 	ok(not dichos.any(func(l): return l.contains("{")), "sin datos sin completar")
 	ok(hud.end_open() and hud._fin_titulo.text == "Sala perdida" and hud._fin_antetitulo.text == "CIMBEL · LA ÚLTIMA COSECHA" and hud._fin_txt.text.contains("quedaron 2 cajas"), "la pantalla del final: %s" % hud._fin_txt.text)
 	ok(hud._fin_eleccion.text.contains("Quedó del otro lado de la compuerta: Dante.") and hud._fin_eleccion.text.contains("sale medicina") and hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "a quién costó y para qué quedó la rama: %s" % hud._fin_eleccion.text)
-	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 5" and hud._fin_eleccion.text.contains("El capítulo 4 todavía no está hecho"), "y se puede seguir, por ahora, al 5: %s" % hud._fin_sigue.text)
+	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 4", "y se puede seguir al 4: %s" % hud._fin_sigue.text)
 	var l = main.legado_de(3)
 	ok(l != null and int(l.despensa) == 2 and l.rama == "medicina" and l.caidos.any(func(c): return c.id == "dante") and l.tripulacion.has("clara"), "el legado lleva la despensa, la rama y las bajas")
 
-	# --- y sigue en el capítulo 5 ---
+	# --- y sigue en el capítulo 4 ---
 	dichos.clear()
 	preguntas.clear()
 	respuestas[RACION] = 0
@@ -360,7 +364,7 @@ func _correr() -> void:
 	await hasta_que(func(): return main.cap == 3 and main.mode == "busy")
 	await hasta("idle")
 	s = main.s
-	ok(main.chapter.id == "nave3" and preguntas.has(RACION) and dijo("Vera: Dos cajas de comida: es lo que queda en la despensa.") and dijo("Vera: Platos llenos, entonces."), "en el que sigue, Vera reparte: %s" % [preguntas])
+	ok(main.chapter.id == "tunel" and preguntas.has(RACION) and dijo("Vera: Coman algo antes. En la despensa hay dos cajas"), "en el que sigue, Vera reparte: %s" % [preguntas])
 	var q: Dictionary = Game.unit_by_id(s, "quiroga")
 	ok(int(s.despensa) == 0 and q.hp == q.maxhp and int(q.get("comida", 0)) == Game.BIEN_COMIDO, "la ración entera gasta las dos y da vida de más")
 	ok(int(q.get("adre", 0)) == 1, "y la rama le da a cada uno su dosis")

@@ -1,5 +1,5 @@
 extends SceneTree
-# La cubierta central (Cimbel, capítulo 5) jugada por la interfaz: el título con sus cuatro
+# La cubierta central (Cimbel, capítulo 5) jugada por la interfaz: el título con sus cinco
 # capítulos, la mesa del comedor de retrato a retrato, la comida que se reparte, la consola de
 # compuertas (tocándola, desde el menú del mapa y desde el menú de quien se sienta), las
 # compuertas a mano, cargar, pasar y dejar una caja, conversar en la mesa, la llegada al
@@ -160,8 +160,8 @@ func menu_de(id: String) -> void:
 func empezar(semilla: int, legado = null) -> void:
 	main.hud.hide_end()
 	main.elegir_campania("cimbel", false)
-	main.dejar_legado(3, legado)
-	main.elegir_capitulo(3)
+	main.dejar_legado(4, legado)
+	main.elegir_capitulo(4)
 	dichos.clear()
 	preguntas.clear()
 	main.new_game(semilla)
@@ -174,14 +174,14 @@ func _correr() -> void:
 	var hud = main.hud
 	var tab = main.tablero
 
-	# --- el título: la campaña tiene cuatro capítulos ---
+	# --- el título: la campaña tiene cinco capítulos ---
 	main.elegir_campania("cimbel", false)
 	await cuadros(5)
-	ok(hud._fila_caps.visible and hud._btn_cap[2].visible and hud._btn_cap[3].visible, "el título ofrece los cuatro capítulos de Cimbel")
-	ok(hud._btn_cap[2].text == "3 · La última cosecha" and hud._btn_cap[3].text == "5 · Puertas adentro", "cada ficha dice su número y cuál es: %s, %s" % [hud._btn_cap[2].text, hud._btn_cap[3].text])
-	main._pedido("cap_3")
+	ok(hud._fila_caps.visible and range(5).all(func(i): return hud._btn_cap[i].visible), "el título ofrece los cinco capítulos de Cimbel")
+	ok(hud._btn_cap[2].text == "3 · La última cosecha" and hud._btn_cap[3].text == "4 · La garganta" and hud._btn_cap[4].text == "5 · Puertas adentro", "cada ficha dice su número y cuál es: %s, %s" % [hud._btn_cap[3].text, hud._btn_cap[4].text])
+	main._pedido("cap_4")
 	await cuadros(5)
-	ok(main.cap == 3 and main.chapter.id == "nave3" and main.s.get("kind") == "descanso", "elegir el capítulo 5 carga la cubierta central")
+	ok(main.cap == 4 and main.chapter.id == "nave3" and main.s.get("kind") == "descanso", "elegir el capítulo 5 carga la cubierta central")
 	ok(hud._titulo_ante.text == "CAPÍTULO 5" and hud._titulo_sub.text == "Puertas adentro" and hud._titulo_txt.text.contains("Turno franco"), "con su título")
 	ok(hud._titulo_nota.visible and hud._titulo_nota.text.contains("tripulación entera"), "y avisa que va sin partida anterior: %s" % hud._titulo_nota.text)
 
@@ -204,7 +204,7 @@ func _correr() -> void:
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
 	ok(tab.ocultos.is_empty(), "terminada la escena, el enjambre ya no se esconde por la escena")
 	var gente: Array = s.units.filter(func(u): return u.team == "player")
-	ok(gente.size() == 8 and gente.filter(func(u): return Game.on_map(u)).size() == 7 and not Game.on_map(Game.unit_by_id(s, "ibarra")), "sin partida anterior son ocho, y siete a la mesa: falta Ibarra")
+	ok(gente.size() == 9 and gente.filter(func(u): return Game.on_map(u)).size() == 8 and not Game.on_map(Game.unit_by_id(s, "ibarra")), "sin partida anterior son nueve, con Robles, y ocho a la mesa: falta Ibarra")
 	ok(gente.filter(func(u): return Game.on_map(u)).all(func(u): return Game.in_mess(s, u.x, u.y)), "todos arrancan en el comedor")
 	var m := marcador()
 	ok(m.contains("Cambio de guardia en 12 turnos") and m.contains("Cajas en el comedor 0/8") and m.contains("Compuertas abiertas 4") and m.contains("Órdenes de la consola 2") and not m.contains("a la vista"), "el marcador: %s" % m)
@@ -445,7 +445,7 @@ func _correr() -> void:
 	ok(notas.contains("Despensa: 4 cajas de comida.") and notas.contains("Botiquín: una dosis de adrenalina para cada uno."), "para qué sirve lo que se trajo: %s" % notas)
 	ok(notas.contains("Quedaron 8 compuertas abiertas") and notas.contains("Ibarra volvió a la mesa con un registro leído, y el capitán no sabe nada."), "lo que quedó abierto y lo que leyó Ibarra")
 	ok(not hud.onward_offered() and notas.contains("capítulo 6, que todavía no está hecho"), "y que la campaña sigue en un capítulo que todavía no está")
-	var l3 = main.legado_de(4)
+	var l3 = main.legado_de(5)
 	ok(l3 != null and l3.suministros == {"raciones": 1, "botiquin": 1, "celulas": 0, "chapas": 0} and int(l3.despensa) == 4, "lo que queda para el capítulo que sigue: %s" % [l3.suministros if l3 != null else null])
 	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and int(l3.lealtad.get("greta", 0)) == -1, "las compuertas, la prueba y lo que calló Greta")
 	ok(l3 != null and l3.tripulacion.has("ibarra") and int(l3.prestigio) == 0, "Ibarra sigue en la tripulación y el capitán conserva su prestigio")
@@ -485,7 +485,7 @@ func _correr() -> void:
 	ok(not hud._telon_quien.has("ibarra"), "y su retrato se fue de la mesa con la esclusa: %s" % [hud._telon_quien])
 	notas = hud._fin_eleccion.text
 	ok(hud.end_open() and notas.contains("El capitán mandó lanzar a Ibarra al espacio") and not notas.contains("Cayeron: Ibarra"), "el final lo anota: %s" % notas)
-	l3 = main.legado_de(4)
+	l3 = main.legado_de(5)
 	ok(l3 != null and not l3.tripulacion.has("ibarra") and l3.caidos.any(func(c): return c.id == "ibarra") and l3.juicio == "espacio" and l3.pruebas.is_empty(), "es una baja más, y lo que sabía se fue con él")
 	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -2 and int(l3.lealtad.get("clara", 0)) <= -2 and int(l3.lealtad.get("maidana", 0)) == 0 and int(l3.lealtad.get("greta", 0)) == -1, "con un gran costo: casi toda la tripulación le pierde lealtad al capitán: %s" % [l3.lealtad if l3 != null else null])
 
@@ -502,13 +502,13 @@ func _correr() -> void:
 	ok(dijo("Quiroga: Maidana. Al calabozo. Queda relevado de su puesto por traición a las órdenes.") and dijo("Ibarra: Pregúntenle qué guarda detrás de esas puertas.") and dijo("Noemí: Nos quedan pocas manos, capitán."), "encerrado por traición a las órdenes: %s" % [dichos.slice(-6)])
 	ok(dijo("Se terminó el descanso. A sus puestos."), "y el descanso se cierra como siempre")
 	ok(hud._fin_eleccion.text.contains("Ibarra queda prisionero"), "el final lo anota: %s" % hud._fin_eleccion.text)
-	l3 = main.legado_de(4)
+	l3 = main.legado_de(5)
 	ok(l3 != null and l3.presos.size() == 1 and l3.presos[0].id == "ibarra" and not l3.tripulacion.has("ibarra") and not l3.caidos.any(func(c): return c.id == "ibarra"), "queda preso: ni en la tripulación ni entre los caídos")
 	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -1 and int(l3.lealtad.get("nico", 0)) == -1 and int(l3.prestigio) == 0, "quienes confiaban en él le pierden lealtad al capitán")
 
 	# --- sin prestigio no hay castigo: popa perdida, y Nico en la consola ---
 	respuestas.erase(JUICIO)
-	await empezar(13, Reglas.por_la_cosecha(Reglas.legado_con(["greta"], true), 0))
+	await empezar(13, Reglas.por_la_garganta(Reglas.por_la_cosecha(Reglas.legado_con(["greta"], true), 0)))
 	s = main.s
 	ok(hud._titulo_nota.text.contains("sin Greta") and hud._titulo_nota.text.contains("sala de popa perdida"), "el título dice con quiénes sigue: %s" % hud._titulo_nota.text)
 	ok(dichos.any(func(l): return l.contains("Hay una silla vacía. Nadie la corre de su lugar.")) and dijo("Greta. Que alguien sirva su plato igual."), "con una baja hay una silla vacía: %s" % [dichos.slice(1, 4)])
@@ -535,7 +535,7 @@ func _correr() -> void:
 	await hasta("over")
 	ok(not preguntas.has(JUICIO) and dichos.has("El capitán mira la mesa. Nadie se mueve para respaldarlo.") and dijo("Quiroga: …Devuélvala. Y que no se repita.") and dijo("Ibarra: No va a hacer falta repetirlo."), "sin prestigio, el capitán no puede castigar a nadie: %s" % [dichos.slice(-5)])
 	ok(hud._fin_eleccion.text.contains("el capitán no pudo castigarlo: pierde prestigio"), "y el final lo anota: %s" % hud._fin_eleccion.text)
-	l3 = main.legado_de(4)
+	l3 = main.legado_de(5)
 	ok(l3 != null and l3.tripulacion.has("ibarra") and int(l3.prestigio) == -2 and not l3.has("juicio"), "Ibarra sigue en su puesto y el capitán pierde más prestigio: %s" % [l3.prestigio if l3 != null else null])
 
 	# --- el enjambre que entra por una compuerta abierta ---

@@ -124,6 +124,11 @@
 		"vertices": 5814,
 		"triangulos": 6916
 	},
+	"mosquito": {
+		"alto": 1.2394,
+		"vertices": 6346,
+		"triangulos": 7928
+	},
 	"capsula": {
 		"alto": 1.14146,
 		"vertices": 7944,

@@ -75,8 +75,10 @@ export const tunel = {
       // lo que lleva la operadora, o quien se hizo cargo
       { who: 'clara', text: 'El proyector no es lo único que traje. Esto es espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas, y son las últimas.' },
       { who: 'clara', text: 'Y el señuelo. Lo rocío sobre alguien y todo lo que muerde va detrás. Ese también: con el olor en la cola, afloja el paso para buscarlo.' },
-      { who: 'vera', si: ['murio:clara', 'rocia:oficio'], text: 'En el estuche de Clara había espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas. Y el señuelo, que ya sé usar.' },
+      { who: 'vera', si: ['murio:clara', 'rocia:oficio'], text: 'En el estuche de Clara había espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas.' },
+      { who: 'vera', si: ['murio:clara', 'rocia:oficio'], text: 'Y el señuelo, que ya sé usar. A quien se lo rocíe lo van a buscar todos, también ese. Mejor que sea alguien que aguante.' },
       { who: '@rocia', si: ['rocia:aerosol'], text: 'En la mochila de la operadora quedaron el señuelo y la espuma de sellado. El proyector no sé ni encenderlo, pero esto es apretar un botón. La espuma tapa una grieta o corta un paso. Hay {espuma} cargas.' },
+      { who: '@rocia', si: ['rocia:aerosol'], text: 'El señuelo llama a todo lo que muerde hacia quien lo lleve encima. Mejor que sea alguien que aguante.' },
 
       // quién va
       { who: 'quiroga', text: '{rocia} va en el carro. Y tres más.' },

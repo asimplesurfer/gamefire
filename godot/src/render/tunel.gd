@@ -1,0 +1,902 @@
+extends Node3D
+# Lo que hay de bulto en «La garganta» (los capítulos con kind "tunel"): el carro, el
+# perforador mayor, los escombros, las columnas, la puerta de la bodega y las paredes de
+# espuma, con sus animaciones. Lo usa tablero.gd, que es quien pone el piso, las paredes y
+# las unidades.
+#
+#   - El carro (_cx, _cy: su esquina) lleva encima a los que van en él: son unidades como
+#     cualquiera, paradas a ALTO_CARRO del piso (ver alto_en, que usa tablero.stand).
+#   - El perforador es una cabeza, unos anillos y una cola en fila. En el túnel va delante,
+#     de punta a punta (_presa_x). En la sala se recoge en sus tres por tres (_m: el centro,
+#     hacia dónde mira y cuánto está estirado) y, aturdido, se le ve la garganta. Su unidad
+#     ("mayor") no tiene pieza propia en el tablero: la pone este archivo.
+#   - Lo demás sale de las letras del mapa: sincronizar() pone y saca lo que haga falta.
+#   - Tres avisos se dibujan en el piso (_marca): las maneras de manejar el carro (manejo),
+#     por dónde va a embestir el perforador (embestida) y dónde caería la espuma (pared).
+
+const Game = preload("res://src/core/game.gd")
+const Terreno = preload("res://src/render/terreno.gd")
+const Relieve = preload("res://src/render/relieve.gd")
+
+const ALTO_CARRO := 0.42
+const PIEZA_DE := {"|": "columna", ";": "columnaRota", "%": "escombro", "$": "espuma"}
+const GRUESO := [0.86, 0.86, 0.84, 0.78, 0.8]          # la cabeza, los anillos y la cola
+const TIERRA := Color("6b5648")
+const POLVO := Color("8d95a0")
+const AMBAR := Color(1.0, 0.7, 0.22)
+const ESPUMA := Color("e0b3b6")
+
+# dónde va cada parte del cuerpo, contado desde el centro: [hacia adelante, altura]
+const RECOGIDO := [[0.86, 0.02], [0.1, 0.42], [-0.62, 0.36], [-0.62, 0.3], [-1.02, 0.34]]
+const ESTIRADO := [[0.95, 0.02], [0.05, 0.02], [-0.86, 0.02], [-0.86, 0.02], [-1.55, 0.02]]
+const EN_FILA := [[5.7, 0.02], [4.75, 0.02], [3.82, 0.02], [2.95, 0.02], [2.35, 0.02]]
+
+const LUZ_FONDO := Color(0.6, 0.55, 0.56)               # la luz del túnel
+const LUZ_SALA := Color(0.68, 0.7, 0.76)
+const LUZ_FARO := Color(0.66, 0.6, 0.46)
+const LUZ_GRIETA := Color(0.16, 0.42, 0.6)
+const LUZ_SODIO := Color(0.62, 0.4, 0.14)
+const LUZ_PUERTA := Color(0.5, 0.12, 0.08)
+const LUZ_GARGANTA := Color(1.0, 0.36, 0.16)
+
+var t                                        # el tablero
+var s: Dictionary = {}
+var manejo = null                            # { opciones, elegida } mientras se maneja el carro
+var embestida = null                         # lo que devuelve Game.charge_plan, o null
+var pared = null                             # las casillas donde caería la espuma, o null
+var _piezas := {}                            # look -> { mesh, tex, alto }
+var _luz := Vector3(0, 1, 0)
+var _puestas := {}                           # clave de la casilla -> { look, n, k }
+var _carro = null
+var _cx := 0.0
+var _cy := 0.0
+var _anda := 0.0                             # de 0 a 1: cuánto tiembla por ir andando
+var _ladea := 0.0                            # y cuánto se inclina al cambiar de carril
+var _puerta = null
+var _golpe_puerta := -1.0e9
+var _cuerpo: Array = []                      # la cabeza, los anillos y la cola
+var _abierta = null                          # la cabeza con la garganta a la vista
+var _presa_x := 100.0
+var _corre := 0.0                            # cuánto serpentea
+var _m := {"x": 0.0, "y": 0.0, "giro": 0.0, "k": 0.0, "caida": 0.0, "empuje": 0.0, "va": false}
+var _marca: MeshInstance3D = null
+var _mat_marca: ShaderMaterial
+var _firma := 0
+
+
+func _init(tablero) -> void:
+	t = tablero
+
+
+static func es_de(estado: Dictionary) -> bool:
+	return estado.get("kind", "") == "tunel"
+
+
+# ---------- armar ----------
+
+func _cargar() -> void:
+	if not _piezas.is_empty():
+		return
+	for carpeta in ["garganta", "huerta"]:
+		var lista: Dictionary = t.leer_json("res://art/%s/%s.json" % [carpeta, carpeta])
+		for look in lista:
+			if carpeta == "huerta" and not look in ["mayor", "anilloMayor"]:
+				continue
+			var raiz: Node = (load("res://art/%s/%s.glb" % [carpeta, look]) as PackedScene).instantiate()
+			var malla = t._buscar_malla(raiz)
+			if malla:
+				_piezas[look] = {"mesh": malla.mesh, "tex": t.textura3d("res://art/%s/%s.webp" % [carpeta, look]), "alto": float(lista[look].alto)}
+			raiz.free()
+
+
+func soltar() -> void:
+	for n in get_children():
+		n.queue_free()
+	_puestas.clear()
+	_cuerpo.clear()
+	_carro = null
+	_puerta = null
+	_abierta = null
+	_marca = null
+	manejo = null
+	embestida = null
+	pared = null
+	_firma = 0
+	_anda = 0.0
+	_ladea = 0.0
+	s = {}
+
+
+# Al cambiar de estado (otra partida, o la otra mitad del capítulo).
+func poner_estado(estado: Dictionary) -> void:
+	soltar()
+	visible = es_de(estado)
+	if not visible:
+		return
+	s = estado
+	_cargar()
+	_marca = MeshInstance3D.new()
+	_mat_marca = t._material(t.SH_SOBRE, t._tex_muros, 2)
+	_marca.material_override = _mat_marca
+	_marca.mesh = ArrayMesh.new()
+	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca.extra_cull_margin = 1000.0
+	add_child(_marca)
+	_cuerpo.append(_nodo("mayor"))
+	for i in 3:
+		_cuerpo.append(_nodo("anilloMayor"))
+	_cuerpo.append(_nodo("colaMayor"))
+	_abierta = _nodo("mayorAbierto")
+	if en_tunel():
+		_cx = float(s.carro.x)
+		_cy = float(s.carro.y)
+		_presa_x = float(s.presa.x)
+		_carro = _nodo("carro")
+	else:
+		_puerta = _nodo("puerta")
+		_puerta["look"] = "puerta"
+	_recoger()
+	sincronizar()
+
+
+func en_tunel() -> bool:
+	return s.get("parte", "") == "tunel"
+
+
+func _nodo(look: String) -> Dictionary:
+	var pieza: Dictionary = _piezas[look]
+	var nodo := MeshInstance3D.new()
+	nodo.mesh = pieza.mesh
+	nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: ShaderMaterial = t._material(t.SH_PIEZA, pieza.tex)
+	nodo.material_override = mat
+	add_child(nodo)
+	return {"nodo": nodo, "mat": mat, "tenue": null, "tex": pieza.tex, "alto": pieza.alto, "velo": 0.0}
+
+
+# El perforador, en su sitio según las reglas.
+func _recoger() -> void:
+	if en_tunel() or not s.has("mayor"):
+		return
+	var u = Game.unit_by_id(s, "mayor")
+	_m.x = s.mayor.x + 0.5
+	_m.y = s.mayor.y + 0.5
+	_m.giro = atan2(float(s.mayor.dir[0]), float(s.mayor.dir[1]))
+	_m.k = 0.0
+	_m.empuje = 0.0
+	_m.caida = 0.0 if u == null or u.get("coraza", true) else 1.0
+	_m.va = false
+
+
+# Pone y saca lo que dicen las letras del mapa. Devuelve las casillas nuevas: [[x, y, qué]].
+func sincronizar() -> Array:
+	if not visible:
+		return []
+	var quedan := {}
+	var nuevas := []
+	for y in int(s.h):
+		for x in int(s.w):
+			var ch: String = Game.floor_at(s, x, y)
+			if not PIEZA_DE.has(ch):
+				continue
+			var k := Game.key(x, y)
+			quedan[k] = true
+			if _puestas.has(k) and _puestas[k].look == PIEZA_DE[ch]:
+				continue
+			if _puestas.has(k):
+				_puestas[k].n.nodo.queue_free()
+			var n := _nodo(PIEZA_DE[ch])
+			_puestas[k] = {"look": PIEZA_DE[ch], "n": n, "x": x, "y": y, "k": 1.0, "cae": 0.0}
+			nuevas.append([x, y, PIEZA_DE[ch]])
+	for k in _puestas.keys():
+		if not quedan.has(k):
+			_puestas[k].n.nodo.queue_free()
+			_puestas.erase(k)
+	if not en_tunel():
+		var parado := false
+		for fila in s.tiles:
+			if fila.has("@"):
+				parado = true
+		if parado and _carro == null:
+			_carro = _nodo("carro")
+			_cx = 1.0
+			_cy = 7.0
+		elif not parado and _carro != null:
+			_carro.nodo.queue_free()
+			_carro = null
+		var look := "puertaRota" if int(s.puerta.hp) * 2 <= int(s.puerta.max) else "puerta"
+		if _puerta != null and _puerta.look != look:
+			_puerta.nodo.queue_free()
+			_puerta = _nodo(look)
+			_puerta["look"] = look
+	return nuevas
+
+
+# Cuánto más arriba se para quien esté en (x, y), por ir en el carro.
+func alto_en(x: int, y: int) -> float:
+	if not visible or not en_tunel():
+		return 0.0
+	return ALTO_CARRO if x >= int(s.carro.x) and x < int(s.carro.x) + Game.LARGO and y >= int(s.carro.y) and y < int(s.carro.y) + Game.ANCHO else 0.0
+
+
+# Lo que la unidad "mayor" necesita saber de su pieza (la ficha y la barra van según su alto).
+func pieza_del_mayor() -> Dictionary:
+	return {"mesh": _piezas.mayor.mesh, "tex": _piezas.mayor.tex, "alto": 2.0}
+
+
+# ---------- las luces ----------
+
+func fondo() -> Color:
+	return LUZ_FONDO if en_tunel() else LUZ_SALA
+
+
+# Las que no se mueven: [x, z, radio, color].
+func luces_fijas() -> Array:
+	var out := []
+	for b in s.breaches:
+		if b.open:
+			out.append([b.x + 0.5, b.y + (1.5 if int(b.y) == 0 else -0.5), 2.4, LUZ_GRIETA])
+	if en_tunel():
+		return out
+	for y in int(s.h):
+		for x in int(s.w):
+			if (x == 0 or y == 0 or x == int(s.w) - 1 or y == int(s.h) - 1) and posmod(x + y, 4) == 2 and s.tiles[y][x] == "{":
+				out.append([clampf(x + 0.5, 1.2, s.w - 1.2), clampf(y + 0.5, 1.2, s.h - 1.2), 2.7, LUZ_SODIO])
+	out.append([23.4, 8.5, 3.0, LUZ_PUERTA])
+	return out
+
+
+# Y las que sí.
+func luces() -> Array:
+	var out := []
+	if en_tunel():
+		for f in [[3.6, 2.2, 1.0], [5.6, 3.0, 0.8], [8.0, 3.8, 0.5]]:       # los faros
+			out.append([_cx + f[0], _cy + 1.0, f[1], LUZ_FARO * f[2]])
+	elif _m.caida > 0.5:
+		out.append([_m.x + sin(_m.giro) * 1.7, _m.y + cos(_m.giro) * 1.7, 2.8, LUZ_GARGANTA * (0.7 + 0.2 * sin(t.now / 260.0))])
+	return out
+
+
+# ---------- cada cuadro ----------
+
+func poner(delta: float, luz: Vector3) -> void:
+	if not visible or s.is_empty():
+		return
+	_luz = luz
+	if _carro != null:
+		var tiembla: float = _anda * (0.0 if t.reduced else 1.0)
+		var b := Basis(Vector3.UP, PI / 2.0 - _ladea * 0.16) * Basis(Vector3.BACK, 0.012 * tiembla * sin(t.now / 31.0) + _ladea * 0.05)
+		_carro.nodo.transform = Transform3D(b, Vector3(_cx + 1.5, 0.012 * tiembla * absf(sin(t.now / 43.0)), _cy + 1.0))
+		_carro.mat.set_shader_parameter("luz", b.transposed() * luz)
+	for k in _puestas:
+		var p: Dictionary = _puestas[k]
+		var giro := 0.0
+		if p.look == "escombro":
+			giro = Relieve.azar(p.x, p.y, 381) * TAU
+		elif p.look == "espuma":
+			giro = floorf(Relieve.azar(p.x, p.y, 382) * 4.0) * PI / 2.0 + 0.2
+		elif p.look == "columnaRota":
+			giro = Relieve.azar(p.x, p.y, 383) * TAU
+		var b := Basis(Vector3.UP, giro)
+		var e: Vector3 = Vector3(1.0, p.k, 1.0) if p.look != "espuma" else Vector3(0.6 + 0.48 * p.k, p.k, 0.6 + 0.48 * p.k)
+		p.n.nodo.transform = Transform3D(b.scaled_local(e), Vector3(p.x + 0.5, p.cae, p.y + 0.5))
+		if p.look == "columna":
+			_aclarar(p, delta)
+		(p.n.tenue if p.n.velo > 0.01 else p.n.mat).set_shader_parameter("luz", b.transposed() * luz)
+	if _puerta != null:
+		var hace: float = (t.now - _golpe_puerta) / 420.0
+		var salto := 0.0 if hace < 0.0 or hace > 1.0 else 0.1 * sin(hace * 28.0) * (1.0 - hace)
+		var b := Basis(Vector3.UP, -PI / 2.0)
+		_puerta.nodo.transform = Transform3D(b.scaled_local(Vector3(1.0, 1.0, 1.0)), Vector3(24.42 + salto, 0.0, 8.5))
+		_puerta.mat.set_shader_parameter("luz", b.transposed() * luz)
+		_puerta.mat.set_shader_parameter("destello", 0.35 * (1.0 - hace) if hace >= 0.0 and hace < 1.0 else 0.0)
+	_poner_cuerpo()
+	_marcar()
+
+
+# Una columna que tapa a alguien (o a la casilla del cursor) se ve transparente.
+func _aclarar(p: Dictionary, delta: float) -> void:
+	var pie: Vector3 = t.project(p.x + 0.5, 0.0, p.y + 0.5)
+	var punta: Vector3 = t.project(p.x + 0.5, p.n.alto, p.y + 0.5)
+	var ancho: float = 0.62 * t._focal / maxf(1.0, pie.z)
+	var tapa := false
+	var mira := []
+	for it in t._visibles:
+		if it.u.id != "mayor":
+			mira.append([it.p.x, it.p.y, it.p.z])
+	if t.hl.cursor != null:
+		mira.append([t.hl.cursor[0] + 0.5, 0.0, t.hl.cursor[1] + 0.5])
+	for q in mira:
+		var c: Vector3 = t.project(q[0], q[1] + 0.3, q[2])
+		if c.z > pie.z + 0.2 and absf(c.x - pie.x) < ancho and c.y > punta.y and c.y < pie.y:
+			tapa = true
+			break
+	var n: Dictionary = p.n
+	n.velo = move_toward(n.velo, 1.0 if tapa else 0.0, 1.0 if t.reduced else delta * 5.0)
+	if n.velo > 0.01:
+		if n.tenue == null:
+			n.tenue = t._material(t.SH_PIEZA_TENUE, n.tex, 4)
+		n.tenue.set_shader_parameter("alfa", 1.0 - 0.66 * n.velo)
+	var m: ShaderMaterial = n.tenue if n.velo > 0.01 else n.mat
+	if n.nodo.material_override != m:
+		n.nodo.material_override = m
+
+
+# El perforador, parte por parte. En el túnel, en fila; en la sala, recogido o estirado.
+func _poner_cuerpo() -> void:
+	if _cuerpo.is_empty():
+		return
+	var tunel := en_tunel()
+	var u = null if tunel else Game.unit_by_id(s, "mayor")
+	var v = null if tunel else t.views.get("mayor")
+	var alfa: float = 1.0 if tunel else (0.0 if v == null else v.alpha)
+	var centro := Vector3(_presa_x, 0, s.presa.y + s.presa.ancho / 2.0) if tunel else Vector3(_m.x, 0, _m.y)
+	var dir := Vector3(1, 0, 0) if tunel else Vector3(sin(_m.giro), 0, cos(_m.giro))
+	var lado := Vector3.UP.cross(dir)
+	var vivo := 0.0 if t.reduced else 1.0
+	var onda: float = (_corre if tunel else maxf(_m.k, 0.25)) * vivo
+	var sitios := []
+	for i in _cuerpo.size():
+		var a: Array = EN_FILA[i]
+		if not tunel:
+			a = [lerpf(RECOGIDO[i][0], ESTIRADO[i][0], _m.k), lerpf(RECOGIDO[i][1], ESTIRADO[i][1], _m.k)]
+		var respira: float = 0.035 * sin(t.now / 560.0 - i * 0.7) * vivo * (1.0 - 0.6 * _m.caida)
+		var de_costado: float = (0.07 + 0.14 * onda) * sin(t.now / (150.0 if onda > 0.5 else 620.0) - i * 0.9) * vivo * (0.4 if i == 0 else 1.0)
+		var alto: float = a[1] + respira + (0.05 if i == 0 else 0.0)
+		if not tunel:
+			alto -= _m.caida * (0.1 if i == 0 else 0.16)
+			alto = maxf(alto, 0.0)
+		sitios.append(centro + dir * (a[0] + (_m.empuje if i < 2 and not tunel else 0.0)) + lado * de_costado + Vector3.UP * alto)
+	var abierta: bool = not tunel and _m.caida > 0.5
+	for i in _cuerpo.size():
+		var n: Dictionary = _abierta if i == 0 and abierta else _cuerpo[i]
+		var p: Vector3 = sitios[i]
+		var delante: Vector3 = dir
+		if i > 0:
+			delante = (sitios[i - 1] - p)
+			delante = delante.normalized() if delante.length() > 0.05 else dir
+			delante = delante.lerp(dir, 0.35).normalized()
+		if not tunel:
+			if i == 4:                                    # la cola, levantada mientras está recogido
+				delante = delante.lerp(Vector3(dir.x * 0.5, -0.86, dir.z * 0.5), 1.0 - _m.k).normalized()
+			elif i == 0:
+				delante = (delante + Vector3.DOWN * 0.1 * _m.caida + lado * 0.08 * sin(t.now / 900.0) * vivo).normalized()
+		var arriba := (Vector3.UP - delante * Vector3.UP.dot(delante)).normalized()
+		var rolido: float = 0.05 * sin(t.now / 700.0 - i) * vivo + (0.13 * _m.caida if i == 0 else 0.0) + 0.1 * onda * sin(t.now / 170.0 - i * 0.8)
+		var b := Basis(arriba.cross(delante), arriba, delante) * Basis(Vector3.BACK, rolido)
+		n.nodo.visible = alfa > 0.02 and not (i == 3 and not tunel) and p.x < s.w + 6.0
+		n.nodo.transform = Transform3D(b.scaled_local(Vector3.ONE * GRUESO[i]), p)
+		if alfa < 1.0 and n.tenue == null:
+			n.tenue = t._material(t.SH_PIEZA_TENUE, n.tex, 4)
+		var m: ShaderMaterial = n.tenue if alfa < 1.0 else n.mat
+		if n.nodo.material_override != m:
+			n.nodo.material_override = m
+		m.set_shader_parameter("alfa", alfa)
+		m.set_shader_parameter("luz", b.transposed() * _luz)
+		m.set_shader_parameter("destello", 1.0 if v != null and t.now < v.flash else 0.0)
+	_cuerpo[0].nodo.visible = _cuerpo[0].nodo.visible and not abierta
+	_abierta.nodo.visible = abierta and alfa > 0.02
+	if v != null and u != null and _m.va:                 # mientras corre, su vista lo sigue (los números, la cámara)
+		v.x = _m.x + dir.x * 2.0 - 0.5
+		v.y = _m.y + dir.z * 2.0 - 0.5
+
+
+# ---------- los avisos en el piso ----------
+
+func _marcar() -> void:
+	var firma := hash([manejo, embestida, pared])
+	if _mat_marca != null:
+		_mat_marca.set_shader_parameter("alfa", 1.0 if embestida == null else 0.78 + 0.22 * sin(t.now / 240.0))
+	if firma == _firma:
+		return
+	_firma = firma
+	var b := Terreno.Buf.new()
+	if manejo != null:
+		_marcar_manejo(b)
+	if embestida != null:
+		_marcar_embestida(b)
+	if pared != null:
+		for c in pared:
+			t._rect(b, c[0], c[1], 0.05, 0.05, 0.95, 0.95, 0.03, Color(ESPUMA, 0.42))
+			for r in [[0.05, 0.05, 0.95, 0.1], [0.05, 0.9, 0.95, 0.95], [0.05, 0.1, 0.1, 0.9], [0.9, 0.1, 0.95, 0.9]]:
+				t._rect(b, c[0], c[1], r[0], r[1], r[2], r[3], 0.034, Color(1.0, 0.9, 0.9, 0.95))
+	t._poner(_marca, b)
+
+
+# Una línea sobre el piso, a una altura.
+func _linea(b, p: Vector2, q: Vector2, w: float, c: Color, alto: float = 0.03) -> void:
+	var d := (q - p).normalized() * w
+	var n := Vector2(-d.y, d.x)
+	var pts := []
+	for v in [p + n, q + n, q - n, p - n]:
+		pts.append(Vector3(v.x, alto, v.y))
+	t._quad(b, pts[0], pts[1], pts[2], pts[3], c)
+
+
+func _marcar_manejo(b) -> void:
+	var o = manejo.elegida
+	for q in manejo.opciones:                             # a dónde puede llegar la punta del carro
+		if o != null and is_same(q, o):
+			continue
+		var c := Vector2(q.x + Game.LARGO - 0.42, q.y + 1.0)
+		var color := Color(0.75, 0.86, 1.0, 0.7)
+		if not q.choque.is_empty():
+			color = Color(1.0, 0.62, 0.3, 0.75)
+		elif q.llega:
+			color = Color(0.6, 1.0, 0.74, 0.8)
+		_linea(b, c + Vector2(-0.12, -0.17), c + Vector2(0.06, 0), 0.034, color)
+		_linea(b, c + Vector2(0.06, 0), c + Vector2(-0.12, 0.17), 0.034, color)
+	if o == null:
+		return
+	var tono := Color(1.0, 0.93, 0.72, 1.0)
+	if not o.choque.is_empty():
+		tono = Color(1.0, 0.62, 0.3, 1.0)
+	elif o.llega:
+		tono = Color(0.6, 1.0, 0.74, 1.0)
+	for rueda in [0.24, 1.76]:                             # las huellas que va a dejar
+		for i in range(1, o.path.size()):
+			var p0: Array = o.path[i - 1]
+			var p1: Array = o.path[i]
+			_linea(b, Vector2(p0[0] + Game.LARGO, p0[1] + rueda), Vector2(p1[0] + Game.LARGO, p1[1] + rueda), 0.05, Color(tono, 0.5), 0.026)
+	var x0: float = o.x + 0.04
+	var y0: float = o.y + 0.04
+	var x1: float = o.x + Game.LARGO - 0.04
+	var y1: float = o.y + Game.ANCHO - 0.04
+	t._quad(b, Vector3(x0, 0.024, y0), Vector3(x1, 0.024, y0), Vector3(x1, 0.024, y1), Vector3(x0, 0.024, y1), Color(tono, 0.16))
+	for r in [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]:
+		_linea(b, Vector2(r[0], r[1]), Vector2(r[2], r[3]), 0.045, tono)
+	if not o.choque.is_empty():
+		_estrella(b, Vector2(o.choque[1] + 0.5, o.choque[2] + 0.5), 0.42, tono)
+
+
+# Un estallido: dónde va a chocar.
+func _estrella(b, c: Vector2, r: float, color: Color) -> void:
+	for i in 8:
+		var a := i * TAU / 8.0 + 0.2
+		var d := Vector2(cos(a), sin(a))
+		_linea(b, c + d * r * 0.5, c + d * r * (1.25 if i % 2 == 0 else 0.95), 0.036, color, 0.05)
+
+
+# Por dónde va a correr: el piso marcado en ámbar alrededor de lo que barre, unas flechas a lo
+# largo del camino, y el estallido donde se va a estrellar.
+func _marcar_embestida(b) -> void:
+	var p: Dictionary = embestida
+	var barre := {}
+	for c in p.path:
+		for y in range(c[1] - 1, c[1] + 2):
+			for x in range(c[0] - 1, c[0] + 2):
+				barre[Game.key(x, y)] = true
+	for k in barre:
+		var x := Game.key_x(k)
+		var y := Game.key_y(k)
+		for d in [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]:
+			if barre.has(Game.key(x + d[0], y + d[1])):
+				continue
+			var a := Vector2(x + clampf(d[2], 0.03, 0.97), y + clampf(d[3], 0.03, 0.97))
+			var z := Vector2(x + clampf(d[4], 0.03, 0.97), y + clampf(d[5], 0.03, 0.97))
+			_linea(b, a, z, 0.05, Color(0.12, 0.08, 0.03, 0.5), 0.024)
+			_linea(b, a, z, 0.028, Color(AMBAR, 1.0), 0.027)
+	for i in range(2, p.path.size()):
+		var c0 := Vector2(p.path[i - 1][0] + 0.5, p.path[i - 1][1] + 0.5)
+		var c1 := Vector2(p.path[i][0] + 0.5, p.path[i][1] + 0.5)
+		var d := (c1 - c0).normalized()
+		var n := Vector2(-d.y, d.x)
+		for lado in [1.0, -1.0]:
+			_linea(b, c1 + d * 0.3, c1 - d * 0.12 + n * 0.5 * lado, 0.05, Color(AMBAR, 0.8), 0.026)
+	if not p.choque.is_empty():
+		_estrella(b, Vector2(p.choque[1] + 0.5, p.choque[2] + 0.5), 0.74, Color(1.0, 0.9, 0.6, 1.0))
+
+
+# ---------- los carteles ----------
+
+func _chapita(g: Control, donde: Vector3, texto: String, tono: Color, alto: int) -> void:
+	var q: Vector3 = t.project(donde.x, donde.y, donde.z)
+	if q.z <= 0:
+		return
+	var letra: Font = t._fuente
+	var ancho := letra.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, alto).x
+	var caja := Rect2(roundf(q.x - ancho / 2.0 - 6.0), roundf(q.y - alto * 0.5 - 4.0), roundf(ancho + 12.0), alto + 8.0)
+	g.draw_rect(caja, Color(0.05, 0.065, 0.1, 0.82))
+	g.draw_rect(Rect2(caja.position, Vector2(2.0, caja.size.y)), tono)
+	g.draw_string(letra, Vector2(caja.position.x + 7.0, caja.position.y + alto * 0.86 + 3.0), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, alto, tono.lerp(Color.WHITE, 0.45))
+
+
+func dibujar(g: Control) -> void:
+	if not visible or s.is_empty() or t.plain:
+		return
+	var alto := clampi(roundi(t.cam.zoom * 0.2), 10, 14)
+	for b in s.breaches:                                  # cuánto falta para que entre otro por cada grieta
+		if not b.open:
+			continue
+		var falta: int = int(b.every) - posmod(int(s.turn) - int(b.desde), int(b.every))
+		_chapita(g, Vector3(b.x + 0.5, 0.05, b.y + (1.02 if int(b.y) == 0 else -0.02)), "en %d" % falta if falta > 1 else "ahora", Color("8fd0ea"), alto)
+	for w in s.chicle:
+		var c: Array = w.tiles[int(w.tiles.size() / 2.0)]
+		var queda: int = int(w.hasta) - int(s.turn)
+		if queda > 0:
+			_chapita(g, Vector3(c[0] + 0.5, 1.0, c[1] + 0.5), str(queda), ESPUMA, alto)
+	if en_tunel():
+		return
+	var p := Vector3(23.9, 2.05, 8.5)                     # la vida de la puerta de la bodega
+	_chapita(g, p, "Bodega %d/%d" % [int(s.puerta.hp), int(s.puerta.max)], Color("f0a35c") if int(s.puerta.hp) > 3 else Color("ff7a5c"), alto + 1)
+	var m = Game.unit_by_id(s, "mayor")                   # aturdido: a qué casilla hay que pegarle
+	if m != null and m.alive and not m.get("coraza", true):
+		_chapita(g, Vector3(m.x + 0.5, 1.15, m.y + 0.5), "Garganta", Color("8be07a"), alto + 1)
+	if embestida != null:
+		var fin: Array = embestida.path[-1]
+		var donde := Vector3(fin[0] + 0.5, 0.05, fin[1] + 0.5)
+		var texto := ""
+		var d: Dictionary = s.sala.mayor
+		if embestida.aturde:
+			donde = Vector3(embestida.choque[1] + 0.5, 0.05, embestida.choque[2] + 1.1)
+			texto = "Se estrella: -%d y queda aturdido" % (int(d.chicle) if str(embestida.choque[0]) == "espuma" else int(d.choque))
+		elif not embestida.choque.is_empty():
+			donde = Vector3(embestida.choque[1] + 0.5, 0.05, embestida.choque[2] + 1.1)
+			texto = "Choca sin carrera: no se aturde"
+		elif embestida.pega:
+			texto = "Alcanza a quien persigue: -%d" % int(d.golpe)
+		else:
+			texto = "No llega"
+		_chapita(g, donde, texto, AMBAR, alto + 1)
+
+
+# ---------- lo que pasa ----------
+
+func _saltan(x: float, y: float, z: float, n: int, colores: Array, fuerza: float = 1.0, dura: float = 620.0) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var v := (0.0006 + randf() * 0.0022) * fuerza
+		t._fx.append({"type": "dot", "x": x + (randf() - 0.5) * 0.5, "y": y + randf() * 0.3, "z": z + (randf() - 0.5) * 0.5, "vx": cos(a) * v, "vy": (0.0014 + randf() * 0.0026) * fuerza, "vz": sin(a) * v,
+			"color": colores[i % colores.size()], "t0": t._ahora() + randf() * 60.0, "dur": dura * (0.7 + 0.6 * randf()), "size": 0.04 + randf() * 0.05, "spin": randf() * 6})
+
+
+# El carro anda. ev: el evento drive; gente: las vistas de los que van arriba.
+func anim_carro(ev: Dictionary) -> void:
+	var path: Array = ev.path
+	var gente := []
+	for id in ev.ids:
+		var v = t.views.get(id)
+		var u = Game.unit_by_id(t.s, id)
+		if v != null and u != null:
+			gente.append({"v": v, "dx": v.x - _cx, "dy": v.y - _cy})
+	var aplasta := {}
+	for id in ev.arrolla:
+		var v = t.views.get(id)
+		if v != null:
+			aplasta[id] = v
+	var n := path.size() - 1
+	if n > 0:
+		t._son("motor", 0.0, 0.86 + 0.05 * int(ev.v))
+	var dura := 170.0 * n * (1.25 - 0.06 * int(ev.v)) + 160.0
+	var paso := func(k: float) -> void:
+		var e: float = k * k * (3.0 - 2.0 * k) if ev.choque.is_empty() else k * (0.55 + 0.45 * k)
+		var d := e * n
+		var i := mini(int(d), n - 1) if n > 0 else 0
+		if n > 0:
+			_cx = lerpf(path[i][0], path[i + 1][0], d - i)
+			var fy: float = smoothstep(0.0, 1.0, d - i)
+			_cy = lerpf(path[i][1], path[i + 1][1], fy)
+			_ladea = lerpf(_ladea, float(path[i + 1][1] - path[i][1]) * sin(PI * clampf(d - i, 0.0, 1.0)), 0.5)
+		_anda = sin(PI * minf(1.0, k * 1.02)) * 0.7 + 0.3
+		for p in gente:
+			p.v.x = _cx + p.dx
+			p.v.y = _cy + p.dy
+			p.v.hy = ALTO_CARRO
+		t.cam.x = lerpf(t.cam.x, _cx + 4.0, 0.12)
+		t.clamp_cam()
+		for id in aplasta.keys():                             # los que quedan debajo
+			var v: Dictionary = aplasta[id]
+			if v.x < _cx + Game.LARGO and v.x > _cx - 1.0 and absf(v.y - _cy - 0.5) < 1.6:
+				aplasta.erase(id)
+				t._son("golpe")
+				_saltan(v.x + 0.5, 0.2, v.y + 0.5, 14, [Color("6a4a9a"), Color("2c2542"), Color("9fd4a0")])
+				v.alpha = 0.0
+	await t.tween(dura if n > 0 else 1.0, paso)
+	_anda = 0.0
+	_ladea = 0.0
+	_cx = float(ev.to[0])
+	_cy = float(ev.to[1])
+	if not ev.choque.is_empty():
+		t._son("golpe_fuerte")
+		t.shake(420)
+		var x: float = ev.choque[1] + 0.5
+		var z: float = ev.choque[2] + 0.5
+		_saltan(x, 0.3, z, 26, [Color("59616e"), Color("96591c"), Color("ffd98a"), Color("2d3440")], 1.2)
+		var topa := func(k: float) -> void:
+			var r: float = 0.16 * sin(PI * k)
+			_cx = ev.to[0] + r
+			for p in gente:
+				p.v.x = _cx + p.dx
+				p.v.lx = 0.32 * sin(PI * k)
+		await t.tween(260, topa)
+		for p in gente:
+			p.v.lx = 0.0
+		_cx = float(ev.to[0])
+
+
+# Lo que el carro hizo pedazos.
+func anim_rompe(tiles: Array) -> void:
+	for c in tiles:
+		t.puff(c[0] + 0.5, 0.3, c[1] + 0.5, 6, 0.8, TIERRA)
+		_saltan(c[0] + 0.5, 0.2, c[1] + 0.5, 10, [Color("59616e"), Color("7d5a4d"), Color("2d3440")])
+	sincronizar()
+	await t.pause(180)
+
+
+# El perforador sigue por el túnel. ev: { from, to, lento, sale }.
+func anim_presa(ev: Dictionary) -> void:
+	var se_ve: bool = float(ev.from) < _cx + 22.0
+	t._son("coloso", 0.0 if se_ve else -8.0)
+	t.shake(700 if se_ve else 260)
+	var antes := {"d": float(ev.from)}
+	var paso := func(k: float) -> void:
+		_corre = sin(PI * k)
+		var hasta: float = float(ev.to) + (7.0 if ev.sale else 0.0)
+		_presa_x = lerpf(ev.from, hasta, t._smooth(k))
+		if _presa_x - antes.d > 0.7:
+			antes.d = _presa_x
+			for z in [3.2, 5.8]:
+				t.puff(_presa_x + 1.0, 0.15, z, 3, 0.7, TIERRA)
+			_saltan(_presa_x + 1.5, 0.3, 4.5, 5, [Color("7d5a4d"), Color("59616e"), Color("2d3440")], 1.1)
+	await t.tween(1150.0 if not ev.sale else 1500.0, paso)
+	_corre = 0.0
+	_presa_x = float(ev.to) if not ev.sale else 100.0
+
+
+# Se rajó el casco, cayó escombro. lista: los eventos crack y debris seguidos.
+func anim_rastro(lista: Array) -> void:
+	var nuevas := sincronizar()
+	for c in nuevas:
+		if c[2] == "escombro":
+			_puestas[Game.key(c[0], c[1])].cae = 3.0
+	var raja := false
+	for ev in lista:
+		raja = raja or ev.t == "crack"
+	if raja:
+		t._son("grieta")
+		t.shake(320)
+		t.rebuild()
+		t._hl_sucio = true
+	for ev in lista:
+		if ev.t != "crack":
+			continue
+		var hacia := 1.0 if int(ev.y) == 0 else -1.0
+		_saltan(ev.x + 0.5, 0.6, ev.y + 0.5 + hacia * 0.6, 20, [Color("d8ecf6"), Color("59616e"), Color("96591c")])
+		for i in 3:
+			t.puff(ev.x + 0.5, 0.3 + 0.3 * i, ev.y + 0.5 + hacia * 0.7, 4, 0.7, Color("cfe6f2"))
+	var caen := nuevas.filter(func(c): return c[2] == "escombro")
+	if not caen.is_empty():
+		var baja := func(k: float) -> void:
+			for c in caen:
+				var p = _puestas.get(Game.key(c[0], c[1]))
+				if p != null:
+					p.cae = 3.0 * (1.0 - k * k)
+		await t.tween(360, baja)
+		t._son("golpe")
+		for c in caen:
+			t.puff(c[0] + 0.5, 0.15, c[1] + 0.5, 4, 0.9, TIERRA)
+	await t.pause(360)
+
+
+# La espuma: el chorro, y lo que se hincha donde cae.
+func anim_espuma(ev: Dictionary) -> void:
+	t._son("espuma")
+	var v = t.views.get(ev.id)
+	var nuevas := []
+	for c in ev.tiles:
+		nuevas.append(Vector3(c[0] + 0.5, 0.25, c[1] + 0.5))
+	if v != null:
+		var de := Vector3(v.x + 0.5, v.hy + 0.75, v.y + 0.5)
+		for i in 46:
+			var a: Vector3 = nuevas[i % nuevas.size()] + Vector3((randf() - 0.5) * 0.7, 0, (randf() - 0.5) * 0.7)
+			var dur := 300.0 + randf() * 120.0
+			t._fx.append({"type": "dot", "x": de.x, "y": de.y, "z": de.z, "vx": (a.x - de.x) / dur, "vy": (a.y - de.y) / dur + 0.0012, "vz": (a.z - de.z) / dur,
+				"color": ESPUMA if i % 3 else Color("f6dedf"), "t0": t._ahora() + i * 9.0, "dur": dur, "size": 0.05 + randf() * 0.05, "spin": randf() * 6})
+	await t.pause(330)
+	if int(ev.breach) >= 0:
+		return
+	sincronizar()
+	var crecen := []
+	for c in ev.tiles:
+		var p = _puestas.get(Game.key(c[0], c[1]))
+		if p != null:
+			p.k = 0.05
+			crecen.append(p)
+	var hincha := func(k: float) -> void:
+		for p in crecen:
+			p.k = 1.0 + 0.12 * sin(PI * minf(1.0, k * 1.3)) if k > 0.75 else maxf(0.05, k / 0.75)
+	await t.tween(460, hincha)
+	for p in crecen:
+		p.k = 1.0
+	await t.pause(160)
+
+
+# Se deshace: se hunde sobre sí misma.
+func anim_deshace(tiles: Array) -> void:
+	var bajan := []
+	for c in tiles:
+		var p = _puestas.get(Game.key(c[0], c[1]))
+		if p != null and p.look == "espuma":
+			bajan.append(p)
+	if bajan.is_empty():
+		return
+	var baja := func(k: float) -> void:
+		for p in bajan:
+			p.k = maxf(0.03, 1.0 - k)
+	await t.tween(420, baja)
+	sincronizar()
+
+
+# --- en la sala ---
+
+# Corre: embiste a alguien o vuelve a la puerta. ev: el evento charge. al_pasar(x, y) se
+# llama con el centro a medida que avanza.
+func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
+	var path: Array = ev.path
+	var ataca: bool = str(ev.a) != ""
+	_m.va = true
+	if ataca:
+		t._son("coloso")
+		t.shake(500)
+	var g0: float = _m.giro
+	var primera: Array = path[1] if path.size() > 1 else [path[0][0] + int(ev.dir[0]), path[0][1] + int(ev.dir[1])]
+	var g1 := g0 + wrapf(atan2(float(primera[0] - path[0][0]), float(primera[1] - path[0][1])) - g0, -PI, PI)
+	var gira := func(k: float) -> void:                    # se vuelve hacia allá y toma envión
+		_m.giro = lerpf(g0, g1, t._smooth(k))
+		_m.empuje = -0.35 * sin(PI * 0.5 * k) if ataca else 0.0
+		_m.caida = minf(_m.caida, 1.0 - k)
+	await t.tween(420 if ataca else 300, gira)
+	var n := path.size() - 1
+	var antes := {"d": 0.0}
+	var corre := func(k: float) -> void:
+		var e: float = k * k if ataca and not ev.choque.is_empty() else t._smooth(k)
+		var d := e * n
+		var i := mini(int(d), n - 1)
+		var a: Array = path[i]
+		var b: Array = path[i + 1]
+		_m.x = lerpf(a[0], b[0], d - i) + 0.5
+		_m.y = lerpf(a[1], b[1], d - i) + 0.5
+		var meta := atan2(float(b[0] - a[0]), float(b[1] - a[1]))
+		_m.giro += wrapf(meta - _m.giro, -PI, PI) * 0.25
+		_m.k = move_toward(_m.k, 1.0 if k < 0.85 or not ev.choque.is_empty() else 0.0, 0.09)
+		_m.empuje = lerpf(_m.empuje, 0.0, 0.2)
+		al_pasar.call(_m.x, _m.y)
+		if d - antes.d > 0.6:
+			antes.d = d
+			t.puff(_m.x + (randf() - 0.5) * 2.0, 0.12, _m.y + (randf() - 0.5) * 2.0, 3, 0.8, POLVO)
+	if n > 0:
+		await t.tween(150.0 + n * (78.0 if ataca else 110.0), corre)
+	_m.x = path[-1][0] + 0.5
+	_m.y = path[-1][1] + 0.5
+	al_pasar.call(_m.x, _m.y)
+	if not ev.choque.is_empty():
+		var hacia := Vector2(ev.choque[1] + 0.5 - _m.x, ev.choque[2] + 0.5 - _m.y)
+		var g2: float = _m.giro + wrapf(atan2(hacia.x, hacia.y) - _m.giro, -PI, PI)
+		var g3: float = _m.giro
+		var topa := func(k: float) -> void:
+			_m.giro = lerpf(g3, g2, k)
+			_m.empuje = 0.55 * k
+		await t.tween(90, topa)
+		_estrellarse(ev)
+		var rebota := func(k: float) -> void:
+			_m.empuje = 0.55 * (1.0 - t._ease(k))
+			_m.k = 1.0 - k
+		await t.tween(300, rebota)
+	else:
+		if ataca:
+			t.shake(260)
+			t._son("golpe_fuerte")
+		var g3: float = _m.giro
+		var g4 := g3 + wrapf(atan2(float(ev.dir[0]), float(ev.dir[1])) - g3, -PI, PI)
+		var k0: float = _m.k
+		var junta := func(k: float) -> void:
+			_m.k = k0 * (1.0 - k)
+			_m.giro = lerpf(g3, g4, t._smooth(k))
+			_m.empuje = 0.4 * sin(PI * k) if ataca else 0.0
+		await t.tween(280, junta)
+	_m.va = false
+	_m.k = 0.0
+	_m.empuje = 0.0
+	_m.x = s.mayor.x + 0.5
+	_m.y = s.mayor.y + 0.5
+	_m.giro = atan2(float(s.mayor.dir[0]), float(s.mayor.dir[1]))
+	t.place("mayor", ev.head[0], ev.head[1])
+
+
+# Contra una columna, el carro o una pared de espuma.
+func _estrellarse(ev: Dictionary) -> void:
+	var x: float = ev.choque[1] + 0.5
+	var z: float = ev.choque[2] + 0.5
+	t.shake(800)
+	if str(ev.choque[0]) == "espuma":
+		t._son("espuma", 2.0, 0.7)
+		t._son("golpe_fuerte")
+		for c in ev.tiles:
+			_saltan(c[0] + 0.5, 0.4, c[1] + 0.5, 20, [ESPUMA, Color("f6dedf"), Color("a9737d")], 1.2, 800.0)
+	else:
+		t._son("derrumbe")
+		t._son("golpe_fuerte")
+		_saltan(x, 0.8, z, 46, [Color("b99530"), Color("59616e"), Color("8f98a4"), Color("2d3440")], 1.6, 900.0)
+		for i in 6:
+			t.puff(x, 0.2 + 0.25 * i, z, 6, 1.6, POLVO)
+	sincronizar()
+	t.rebuild()
+	t._hl_sucio = true
+
+
+# Queda aturdido, con la garganta a la vista. ev: { dmg, hp }.
+func anim_aturde(ev: Dictionary) -> void:
+	var v = t.views.get("mayor")
+	if v == null:
+		return
+	v.flash = t._ahora() + 180
+	v.hp = int(ev.hp)
+	t.number(v, "-%d" % int(ev.dmg), Color("ffe08a"))
+	t._son("coloso", -4.0, 1.25)
+	var cae := func(k: float) -> void:
+		_m.caida = k
+	await t.tween(520, cae)
+	_m.caida = 1.0
+	t.puff(_m.x + sin(_m.giro) * 1.8, 0.2, _m.y + cos(_m.giro) * 1.8, 8, 1.2, POLVO)
+	await t.pause(420)
+
+
+# Se le pasa el golpe: vuelve a cerrar la coraza.
+func anim_reacciona() -> void:
+	t._son("coloso", -3.0, 0.92)
+	t.shake(420)
+	var sube := func(k: float) -> void:
+		_m.caida = 1.0 - k
+		_m.empuje = 0.25 * sin(PI * k)
+	await t.tween(620, sube)
+	_m.caida = 0.0
+	_m.empuje = 0.0
+	await t.pause(160)
+
+
+func anim_furia() -> void:
+	t._son("coloso", 2.0, 0.8)
+	t.shake(1100)
+	for i in 5:
+		t.puff(_m.x + (randf() - 0.5) * 3.0, 0.2, _m.y + (randf() - 0.5) * 3.0, 6, 1.4, POLVO)
+	await t.pause(700)
+
+
+# Un golpe a la puerta. Desde el túnel solo se oye.
+func anim_golpea_puerta(ev: Dictionary) -> void:
+	if ev.lejos:
+		t._son("portazo", -7.0, 0.8)
+		t.shake(300)
+		await t.pause(520)
+		return
+	var golpea := func(k: float) -> void:
+		_m.empuje = -0.4 * sin(PI * k / 0.6) if k < 0.6 else 0.5 * sin(PI * (k - 0.6) / 0.4)
+	await t.tween(420, golpea)
+	_m.empuje = 0.0
+	_golpe_puerta = t.now
+	t._son("portazo")
+	t.shake(420)
+	_saltan(23.7, 0.8, 8.5, 18, [Color("b99530"), Color("8f98a4"), Color("7a2f22")], 1.1)
+	sincronizar()
+	if int(ev.hp) == 0:
+		t.rebuild()
+	await t.pause(420)
+
+
+# Se muere: se desploma y se apaga.
+func anim_muere() -> void:
+	t._son("coloso", 2.0, 0.62)
+	t.shake(1500)
+	var v: Dictionary = t.views["mayor"]
+	_m.caida = 1.0
+	var fin := func(k: float) -> void:
+		if randf() < 0.25:
+			_saltan(_m.x + (randf() - 0.5) * 2.4, 0.5, _m.y + (randf() - 0.5) * 2.4, 5, [Color("ff9a5c"), Color("7a2f22"), Color("2c2542")], 1.1)
+		if k > 0.6:
+			v.alpha = 1.0 - (k - 0.6) / 0.4
+	await t.tween(2200, fin)
+	v.alpha = 0.0
+	t._son("derrumbe")
+	for i in 7:
+		t.puff(_m.x + (randf() - 0.5) * 3.0, 0.2, _m.y + (randf() - 0.5) * 3.0, 6, 1.6, POLVO)
+	await t.pause(500)

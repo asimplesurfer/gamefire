@@ -9,7 +9,8 @@
 //                                  con cada puerta o compuerta abierta (o trabada), con
 //                                  cada abertura o conducto sellado (o abierto, si empieza
 //                                  soldado), con el registro del piso reventado, con cada
-//                                  cantero en cada estado y con lo que rompe el perforador
+//                                  cantero en cada estado, con lo que rompe el perforador y
+//                                  con cada grieta abierta o sellada y cada columna caída
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
@@ -19,8 +20,10 @@
 //                                  foto de su pieza, hasta que tienen lámina)
 //   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
+//   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //
-//   node tools/godot/arte.mjs      (necesita Playwright; los datos van con datos.mjs)
+//   node tools/godot/arte.mjs                    (necesita Playwright; los datos van con datos.mjs)
+//   node tools/godot/arte.mjs tunel tunel_sala   solo los muros y esos mapas
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,11 +34,14 @@ import { desempacar } from '../../src/render/pieza.js';
 import { TALLAS } from '../../src/art/tallas.js';
 import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 import { TALLAS_HUERTA } from '../../src/art/tallas_huerta.js';
+import { TALLAS_GARGANTA } from '../../src/art/tallas_garganta.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'nave3'];
+// tunel_sala es el segundo tablero del capítulo tunel (Game lo pone en juego a mitad de camino)
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3'];
+const SOLO = process.argv.slice(2);
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -81,11 +87,12 @@ console.log('muros', muros.ancho + 'x' + muros.alto, Object.keys(muros.uv).lengt
 
 /* ---------- el mapa de cada capítulo ---------- */
 
-for (const nombre of CAPITULOS) {
+for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   const m = await pagina.evaluate(async ({ nombre, q, calidad }) => {
     const { renderMap, drawCracks, T } = await import('/src/render/tiles.js');
     const { createGame } = await import('/src/core/game.js');
-    const capitulo = (await import(`/src/data/${nombre}.js`))[nombre];
+    const sala = nombre === 'tunel_sala', entero = (await import(`/src/data/${sala ? 'tunel' : nombre}.js`))[sala ? 'tunel' : nombre];
+    const capitulo = sala ? { ...entero, id: 'tunel_sala', rows: entero.sala.rows, breaches: [], units: [] } : entero;
     // Un capítulo con kind (la nave) no pasa por las reglas de la web: para pintarlo
     // alcanza con el tablero.
     const plano = () => ({ w: capitulo.rows[0].length, h: capitulo.rows.length, tiles: capitulo.rows.map(r => [...r]), fallen: 0, fallPerTurn: 0, leverPulled: false, units: [] });
@@ -99,11 +106,13 @@ for (const nombre of CAPITULOS) {
     const s0 = nuevo(), base = pintar(s0), W = base.c.width, H = base.c.height, lado = T * q;
 
     // Lo que cambia de un papel a otro, en parches: un rectángulo por cada grupo de casillas tocadas.
-    const parches = (otro, etiqueta) => {
+    // Con cerca ([x, y]) solo cuenta lo que cambió a dos casillas o menos de ahí.
+    const parches = (otro, etiqueta, cerca = null) => {
       const cols = s0.w, filas = s0.h, toca = new Uint8Array(cols * filas), caja = new Map();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
         if (Math.abs(base.px[i] - otro.px[i]) + Math.abs(base.px[i + 1] - otro.px[i + 1]) + Math.abs(base.px[i + 2] - otro.px[i + 2]) < 3) continue;
+        if (cerca && Math.max(Math.abs(Math.floor(x / lado) - cerca[0]), Math.abs(Math.floor(y / lado) - cerca[1])) > 2) continue;
         const k = Math.floor(y / lado) * cols + Math.floor(x / lado);
         toca[k] = 1;
         const b = caja.get(k) || [x, y, x, y];
@@ -199,6 +208,18 @@ for (const nombre of CAPITULOS) {
         lista.push(...parches(pintar(sc), { cuando: 'cantero', x: b.x0, y: b.y0, letra: estado }));
       }
     }
+    // La garganta: cada casilla que cambia de letra, sola. Una grieta marca también el piso
+    // de al lado; una columna, solo el suyo.
+    if (capitulo.kind === 'tunel') {
+      const grietas = sala ? [...entero.sala.columnas.map(c => c.grieta), ...entero.sala.arrastre] : entero.trail.filter(t => t.que === 'grieta').map(t => [t.x, t.y]);
+      const cambios = grietas.flatMap(([x, y]) => [[x, y, '<'], [x, y, '>']]);
+      if (sala) for (const c of entero.sala.columnas) cambios.push([c.x, c.y, ';']);
+      for (const [x, y, letra] of cambios) {
+        const sg = nuevo();
+        sg.tiles[y][x] = letra;
+        lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra }, [x, y]));
+      }
+    }
     if (capitulo.colossus) {
       const c = capitulo.colossus, sr = nuevo(), sa = nuevo();
       for (const [x, y] of rect(c.boca)) sr.tiles[y][x] = sa.tiles[y][x] = 'B';
@@ -256,12 +277,14 @@ for (const nombre of CAPITULOS) {
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
   // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
   const vigentes = new Set(parches.map((p) => p.archivo));
-  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada)_.*\\.webp(\\.import)?$`);
+  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada|casilla)_.*\\.webp(\\.import)?$`);
   for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
     if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
   }
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
 }
+
+if (SOLO.length) { await navegador.close(); servidor.close(); process.exit(); }
 
 /* ---------- las figuras de origami y sus bustos ---------- */
 
@@ -373,6 +396,17 @@ for (const [look, mod] of Object.entries(TALLAS_HUERTA)) {
 }
 json('huerta/huerta.json', huerta);
 console.log('huerta', JSON.stringify(huerta));
+
+// Y lo del túnel y la antesala de la bodega, igual.
+const garganta = {};
+for (const [look, mod] of Object.entries(TALLAS_GARGANTA)) {
+  const { vert, idx, alto } = desempacar(mod.malla);
+  guardar(`garganta/${look}.glb`, glb(look, vert, idx));
+  imagen(`garganta/${look}.webp`, mod.textura);
+  garganta[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+}
+json('garganta/garganta.json', garganta);
+console.log('garganta', JSON.stringify(garganta));
 
 await navegador.close();
 servidor.close();

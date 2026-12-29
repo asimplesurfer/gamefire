@@ -101,7 +101,7 @@ export const CLASSES = {
   // El relevo de la operadora: si Clara muere, Vera, que no peleaba, se hace cargo de su
   // proyector (ver stand en cosecha.map.js y «los relevos» en game.gd). Llega a menos
   // casillas hasta que aprende el oficio (oficioRadio), igual que Nico con el soplete.
-  radista: { name: 'Operadora de relevo', hp: 16, str: 2, skl: 5, spd: 5, def: 2, mov: 5, weapon: 'pistolaLaser', apoyo: 3,
+  radista: { name: 'Operadora de relevo', hp: 18, str: 2, skl: 5, spd: 5, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 3,
     lvl: 1, grow: { hp: 55, str: 25, skl: 50, spd: 40, def: 30 },
     primero: 'oficioRadio',
     skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],

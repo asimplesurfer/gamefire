@@ -6,11 +6,11 @@ extends SceneTree
 # la puerta de la bodega y los mosquitos. Después lo juega con un jugador automático
 # sencillo, para medir cuánto cuesta.
 #
-#   godot --headless --path godot --script res://tests/tunel.gd -- [partidas] [ver=texto] [parte=0/3]
+#   godot --headless --path godot --script res://tests/tunel.gd -- [partidas] [ver=texto] [caso=texto] [parte=0/3]
 #
 # Con 0 partidas solo comprueba las reglas. «ver=entera» dibuja, turno por turno, la primera
 # partida de los casos que llevan esa palabra en el nombre. «parte=0/3», «1/3» y «2/3»
-# reparten los casos para medirlos a la vez.
+# reparten los casos para medirlos a la vez; «caso=Clara» mide solo los que llevan ese texto.
 
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
@@ -24,6 +24,7 @@ var pruebas := 0
 var parte := 0
 var partes := 1
 var casos_vistos := 0
+var caso := ""                                   # solo los casos que lleven esta palabra
 
 
 func ok(cond: bool, que: String) -> void:
@@ -125,6 +126,12 @@ static func legado_con(caidos: Array, despiertan: int = 2, pierde = null) -> Dic
 	var s3: Dictionary = Game.create_game(Data.chapter("chapter_cosecha"), 3, Game.legado(s2))
 	s3.result = "victory"
 	return Game.legado(s3)
+
+
+# El mismo legado, con Nico como suele llegar: ya subió de nivel y su primera elección fue el oficio.
+static func con_oficio(l: Dictionary) -> Dictionary:
+	l.tripulacion.nico.skills = ["oficio"]
+	return l
 
 
 # ---------- el jugador automático ----------
@@ -259,7 +266,7 @@ static func _vale(s: Dictionary, o: Dictionary, hondo: int) -> float:
 	return sc + sigue * 0.9
 
 
-static func _manejar(s: Dictionary, prudente: bool) -> void:
+static func como_manejar(s: Dictionary, prudente: bool = true) -> Variant:
 	var g = _quien_sella(s)
 	var puede: bool = g != null and not g.acted
 	var mejor = null
@@ -267,24 +274,48 @@ static func _manejar(s: Dictionary, prudente: bool) -> void:
 		var sc := _vale(s, o, 1)
 		if puede and _grietas_a_tiro(s, o.x, o.y) > 0: sc += 4.0 if prudente else 1.0
 		if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "o": o}
-	if mejor != null: Game.act_drive(s, mejor.o)
+	return mejor.o if mejor != null else null
 
 
 static func turno_tunel(s: Dictionary, prudente: bool = true) -> void:
 	var g = _quien_sella(s)
 	if g != null: _sellar(s, g, [])
-	_manejar(s, prudente)
-	if s.result != null: return
+	var o = como_manejar(s, prudente)
+	if o != null: Game.act_drive(s, o)
+	if s.result == null: a_bordo(s)
+
+
+# Con varias grietas abiertas, quien lleva la espuma se corre a donde alcance una y la tapa. Sin
+# quien suelde de una pasada no espera tanto.
+static func _tapar(s: Dictionary, u: Dictionary) -> bool:
+	if int(s.espuma) < 1 or Game.open_breaches(s).size() < (2 if Game.lento(s) else 3): return false
+	for n in _paradas(s, u):
+		var c := Game.commands_at(s, u, n.x, n.y)
+		if c.get("espuma") == null or c.espuma.breaches.is_empty(): continue
+		if n.x != u.x or n.y != u.y: Game.move_unit(s, u, n.x, n.y)
+		var b: Dictionary = c.espuma.breaches[0]
+		Game.act_foam(s, u, b.x, b.y)
+		return true
+	return false
+
+
+# Lo que hace cada uno desde el carro, ya manejado.
+static func a_bordo(s: Dictionary) -> void:
 	var threat := AI.build_threat(s)
 	for u in nuestros(s):
 		if u.acted or s.result != null: continue
 		if _sellar(s, u, threat): continue
 		if _curar(s, u, threat): continue
+		if _tapar(s, u): continue
 		var c := Game.commands_at(s, u)
-		if c.get("espuma") != null and Game.open_breaches(s).size() >= 3 and not c.espuma.breaches.is_empty():
-			var b: Dictionary = c.espuma.breaches[0]
-			Game.act_foam(s, u, b.x, b.y)
-			continue
+		# la operadora, si la van a buscar a ella, los manda contra quien más aguanta
+		if not c.cebo.is_empty() and AI.threat_at(s, threat, u, u.x, u.y) >= float(u.maxhp) * 0.3:
+			var duro: Dictionary = c.cebo[0]
+			for o in c.cebo:
+				if o.hp + o.def * 4 > duro.hp + duro.def * 4: duro = o
+			if duro.hp > u.hp:
+				Game.act_lure(s, u, duro)
+				continue
 		if _pegar(s, u, threat): continue
 		if not c.burb.is_empty() and not enjambre(s).is_empty():
 			var peor: Dictionary = c.burb[0]
@@ -435,6 +466,7 @@ static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
 
 
 func medir(n: int, ver: String, legado, rotulo: String) -> void:
+	if caso != "" and not rotulo.contains(caso): return
 	casos_vistos += 1
 	if (casos_vistos - 1) % partes != parte: return
 	var cuenta := {}
@@ -689,6 +721,18 @@ func revisar_grietas() -> void:
 	s.turn = 5
 	Game._entran_por_las_grietas(s, ev)
 	ok(enjambre(s).size() == 1, "y en los otros no")
+
+
+# El dibujo de una casilla que cambia no pasa de su entorno: si no, al sellar una grieta se
+# taparían las otras.
+func revisar_parches() -> void:
+	for mapa in ["tunel", "tunel_sala"]:
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/mapa/%s.json" % mapa))
+		var lado: float = info.casilla * info.q
+		ok(not info.parches.is_empty(), mapa + ": tiene sus parches")
+		for p in info.parches:
+			ok(p.rect[2] <= lado * 3 and p.rect[3] <= lado * 3, "%s: el parche de %d,%d (%s) es chico: %s" % [mapa, p.x, p.y, p.letra, p.rect])
+			ok(absf(p.rect[0] / lado - p.x) <= 2 and absf(p.rect[1] / lado - p.y) <= 2, "y está en su lugar")
 
 
 func revisar_espuma() -> void:
@@ -995,6 +1039,7 @@ func _init() -> void:
 	var ver := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ver="): ver = a.substr(4)
+		elif a.begins_with("caso="): caso = a.substr(5)
 		elif a.begins_with("parte="):
 			parte = int(a.substr(6).split("/")[0])
 			partes = int(a.substr(6).split("/")[1])
@@ -1004,6 +1049,7 @@ func _init() -> void:
 		revisar_carro()
 		revisar_persecucion()
 		revisar_grietas()
+		revisar_parches()
 		revisar_espuma()
 		revisar_la_sala()
 		revisar_perforador()
@@ -1015,6 +1061,9 @@ func _init() -> void:
 		medir(n, ver, legado_con(["noemi"]), "sin Noemí")
 		medir(n, ver, legado_con(["ibarra"]), "sin Ibarra")
 		medir(n, ver, legado_con(["clara"]), "sin Clara")
+		medir(n, ver, legado_con(["greta", "clara"]), "sin Greta ni Clara")
+		medir(n, ver, legado_con(["greta", "clara", "quiroga"]), "sin Greta, Clara ni Quiroga")
+		medir(n, ver, con_oficio(legado_con(["greta", "clara"])), "sin Greta ni Clara, y Nico con el oficio")
 		medir(n, ver, legado_con(["ibarra", "maidana"]), "sin Ibarra ni Maidana")
 		medir(n, ver, legado_con(["greta", "noemi", "quiroga"]), "sin Greta, Noemí ni Quiroga")
 		medir(n, ver, legado_con(["greta", "noemi", "maidana", "ibarra"]), "con cuatro")

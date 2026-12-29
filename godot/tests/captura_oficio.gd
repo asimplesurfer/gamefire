@@ -107,6 +107,9 @@ func _correr() -> void:
 	# y en la cubierta central es una más
 	main._pedido("onward")
 	await hasta_que(func(): return main.cap == 3 and main.mode == "busy")
+	con_legados(4)
+	main.elegir_capitulo(4)
+	main.new_game(4)
 	await hasta_que(dice("Hoy, casi siempre"))
 	await cuadros(50)
 	await foto("06-la-mesa")

@@ -6,15 +6,19 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugables cuatro niveles, **La sala de popa**, **Deshielo**,
-**La última cosecha** y **Puertas adentro** (el 5; el 4 todavía no está), solo en Godot: se
+en una nave espacial y ya tiene jugables sus primeros cinco niveles, **La sala de popa**,
+**Deshielo**, **La última cosecha**, **La garganta** y **Puertas adentro**, solo en Godot: se
 elige en la pantalla de título, y lo que pasa en un nivel (quién cayó, si la sala se perdió,
-cuánta comida se salvó) sigue en el otro. Cada uno se juega distinto: en popa se entra por una punta a sellar aberturas; en Deshielo se arranca
-en el centro de un dormitorio al que le cortan la luz y se aguanta, sin retirada, hasta
-que despierta la tropa; en La última cosecha se elige, cantero por cantero, qué defender,
-qué cosechar y qué quemar, hasta que algo que no se puede matar arrasa con todo; Puertas adentro es un turno franco en el comedor, con los mamparos
-cerrados: se abren compuertas desde una consola para ir a buscar suministros, se conversa
-en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarjeta del capitán.
+cuánta comida se salvó) sigue en el otro. Cada uno se juega distinto: en popa se entra por
+una punta a sellar aberturas; en Deshielo se arranca en el centro de un dormitorio al que le
+cortan la luz y se aguanta, sin retirada, hasta que despierta la tropa; en La última cosecha
+se elige, cantero por cantero, qué defender, qué cosechar y qué quemar, hasta que algo que no
+se puede matar arrasa con todo; en La garganta se lo persigue por el túnel que abre, en un
+carro que se maneja, y se lo enfrenta en una sala grande, usando a alguien de carnada para
+que se estrelle contra las columnas; Puertas adentro es un turno franco en el comedor, con
+los mamparos cerrados: se abren compuertas desde una consola para ir a buscar suministros, se
+conversa en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarjeta del
+capitán.
 Está descrita en [docs/cimbel.md](docs/cimbel.md), y el guion de cada nivel se puede leer
 según quién esté vivo en <https://asimplesurfer.github.io/gamefire/guion/>.
 
@@ -76,7 +80,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los cuatro niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; y la cubierta central, `nave3`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los cinco niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; y la cubierta central, `nave3`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -115,7 +119,8 @@ la madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comp
 piezas (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el
 resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la
 tripulación de la Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y
-el perforador mayor, en `tools/tallas/huerta.py`. Las piezas no llevan
+el perforador mayor, en `tools/tallas/huerta.py`; y el carro, las columnas, la espuma y la
+puerta de la bodega, en `tools/tallas/garganta.py`. Las piezas no llevan
 el arma tallada (con `--armas` se la tallan igual, para fotos de referencia): en el juego,
 el arma de cada una la dice un icono junto a su vida. Cada
 script escribe `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la
@@ -128,7 +133,7 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 - [docs/capitulo-1.md](docs/capitulo-1.md): el capítulo 1 en detalle, con las reglas del
   prototipo y la dificultad medida.
 - [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco, las
-  reglas de sus cuatro niveles hechos, los relevos de oficio y los logros.
+  reglas de sus cinco niveles hechos, los relevos de oficio y los logros.
 - [El guion de Cimbel, según quién esté](https://asimplesurfer.github.io/gamefire/guion/):
   una página para leer las escenas de cada capítulo prendiendo y apagando personajes, con
   una estrella en las líneas que solo dice uno. Si cambia un diálogo:

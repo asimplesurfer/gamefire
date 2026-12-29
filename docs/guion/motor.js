@@ -6,7 +6,8 @@
 export const SEIS = ['quiroga', 'ibarra', 'noemi', 'greta', 'maidana', 'nico'];
 
 // Los momentos de un capítulo, en orden. Quien cae en uno falta en todos los que siguen.
-// En el capítulo 3, «asedio» es desde que tiembla el piso; en el 5, el descanso.
+// En el capítulo 3, «asedio» es desde que tiembla el piso; en el 4, el túnel («despertar» es
+// la sala grande, y «final», lo que se dice cuando termina la pelea); en el 5, el descanso.
 export const MOMENTOS = ['antes', 'asedio', 'despertar', 'final'];
 
 // Qué escenas tiene cada capítulo, en qué orden y cuándo ocurre cada una. Eso no está en
@@ -43,6 +44,32 @@ export const ESCENAS = {
       cuando: 'Cuando el perforador terminó de cruzar. Quedan {cierra} turnos para volver a la antesala.' },
     { id: 'final', titulo: 'La compuerta cerrada', momento: 'final',
       cuando: 'Cuando se cierra la compuerta, si alguien llegó a la antesala: la cuenta de la comida y la rama del árbol.' }
+  ],
+  tunel: [
+    { id: 'intro', titulo: 'Al borde del hoyo', momento: 'antes',
+      cuando: 'Antes del nivel: la tripulación se asoma al hoyo que quedó donde estaba el árbol. Se reparte la comida y se decide quiénes suben al carro.' },
+    { id: 'aerosol_tunel', titulo: 'Alguien más carga con la mochila', momento: 'asedio', versiones: ['aerosol'], cual: () => 'aerosol',
+      cuando: 'Cuando cae en el túnel quien llevaba el señuelo y la espuma, si Vera no puede tomar su puesto.' },
+    { id: 'radio', titulo: 'Voy por refuerzos', momento: 'asedio',
+      cuando: 'Al empezar el turno en que el carro ya pasó la mitad del túnel: por radio, quien se quedó arriba avisa por dónde va a bajar, y con quiénes.' },
+    { id: 'lejos', titulo: 'Un golpe, más adelante', momento: 'asedio',
+      cuando: 'La primera vez que el perforador golpea la puerta de la bodega con el carro todavía en el túnel.' },
+    { id: 'proyector', titulo: 'Vera toma el proyector', momento: 'despertar',
+      cuando: 'Cuando cae Clara. Si cayó en el túnel, Vera la reemplaza al llegar a la sala; si cayó en la sala, enseguida.' },
+    { id: 'sala', titulo: 'La sala grande', momento: 'despertar',
+      cuando: 'Cuando todos los del carro llegaron a la antesala de la bodega. Por la compuerta de servicio entran los que se habían quedado arriba.' },
+    { id: 'abierto', titulo: 'La garganta a la vista', momento: 'despertar',
+      cuando: 'La primera vez que el perforador se estrella contra una columna, el carro o una pared de espuma.' },
+    { id: 'furia', titulo: 'Los llama', momento: 'despertar',
+      cuando: 'Cuando le queda la mitad de la vida. Desde entonces entra el doble de enjambre por la boca del túnel.' },
+    { id: 'puerta', titulo: 'La puerta se dobla', momento: 'despertar',
+      cuando: 'Cuando a la puerta de la bodega le quedan tres golpes o menos.' },
+    { id: 'aerosol', titulo: 'Alguien más carga con la mochila', momento: 'final',
+      cuando: 'Cuando cae en la sala quien llevaba el señuelo y la espuma, si Vera no puede tomar su puesto.' },
+    { id: 'final', titulo: 'Quería entrar', momento: 'final',
+      cuando: 'Cuando cae el perforador: las grietas que quedaron, y la pregunta por la bodega.' },
+    { id: 'retirada', titulo: 'La antesala se suelta', momento: 'final',
+      cuando: 'Si cede la puerta de la bodega, o si caen todos los que iban en el carro. La sala se pierde y la campaña sigue.' }
   ],
   nave3: [
     { id: 'intro', titulo: 'La mesa', momento: 'antes',
@@ -83,6 +110,10 @@ export const ESCENAS = {
 //                          compuerta: muere cuando se cierra)
 //   La tropa, capítulo 3:  despierta · dormida (no se despertó a nadie en su cápsula) ·
 //                          muerta (murió antes) · asedio · adentro
+//   Los seis, capítulo 4:  vivo · antes (cayó en una sala anterior) · tunel (cae en el
+//                          túnel; solo quien va en el carro) · sala (cae en la sala grande)
+//   La tropa, capítulo 4:  despierta · dormida · muerta · tunel · sala
+//   Los relevos, capítulo 4: vivo · tunel · sala
 //   Los seis, capítulo 5:  vivo · antes (cayó en una sala anterior) · asedio (cae durante el
 //                          descanso: está en la mesa de entrada y falta después)
 //   La tropa, capítulo 5:  despierta · dormida · muerta · asedio
@@ -91,15 +122,22 @@ export const ESTADOS = {
   nave1: { seis: ['vivo', 'cae'] },
   nave2: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'rota', 'final'] },
   cosecha: { seis: ['vivo', 'antes', 'asedio', 'adentro'], tropa: ['despierta', 'dormida', 'muerta', 'asedio', 'adentro'] },
+  tunel: { seis: ['vivo', 'antes', 'tunel', 'sala'], tropa: ['despierta', 'dormida', 'muerta', 'tunel', 'sala'], relevos: ['vivo', 'tunel', 'sala'] },
   nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta', 'asedio'], relevos: ['vivo', 'asedio'] }
 };
 
-// Lo demás que se puede tocar en los capítulos 3 y 5, con los valores que admite.
+// Lo demás que se puede tocar en los capítulos 3, 4 y 5, con los valores que admite.
+// (Quiénes suben al carro, en el 4, va aparte: es una lista.)
 export const AJUSTES = {
   cosecha: { comida: [0, 2, 5, 8], rama: ['comida', 'medicina', 'aire'], temprano: [false, true] },
+  tunel: {
+    despensa: [0, 1, 3, 6], racion: ['entera', 'media', 'ayuno'],
+    lejos: [false, true], espuma: [0, 1, 2, 4], apuro: [false, true], grietas: [0, 1, 2, 4],
+    fin: ['mayor', 'bodega', 'carro']
+  },
   nave3: {
     despensa: [0, 1, 3, 6], racion: ['entera', 'media', 'ayuno'],
-    popa: [false, true], relevo: [false, true],
+    popa: [false, true], relevo: [false, true], antesala: [false, true], grietas: [0, 1, 2, 4],
     raciones: [0, 1, 2], botiquin: [0, 1, 2], otras: [0, 1, 2, 3, 4], abiertas: [0, 1, 2, 4],
     tarjeta: ['calla', 'avisa'], pruebas: [0, 1, 2, 3, 4], destino: ['retirado', 'tarde', 'cayo'],
     juicio: ['nada', 'preso', 'espacio']
@@ -108,6 +146,10 @@ export const AJUSTES = {
 
 // Cuántas cajas gasta cada ración (RACIONES, en godot/src/core/game.gd).
 const RACIONES = { entera: 2, media: 1, ayuno: 0 };
+
+// A quiénes sube el juego al carro si no se elige (SUBEN_PRIMERO, en godot/src/core/game.gd):
+// primero quien sabe soldar, y después en este orden.
+const SUBEN_PRIMERO = ['greta', 'nico', 'maidana', 'dante', 'quiroga', 'noemi', 'robles', 'ibarra'];
 
 const NUMEROS = ['ninguno', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 const NUMERAS = ['ninguna', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
@@ -134,11 +176,18 @@ export function estadoInicial(datos) {
         comida: 5, rama: 'comida', temprano: false
       });
     }
-    if (c.descanso) {
-      // sin partida anterior: despiertos los del protocolo, las dos salas en pie
+    if (c.tunel) {
       Object.assign(e[c.id], {
         tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
-        despensa: 3, racion: 'media', popa: false, relevo: false, raciones: 2, botiquin: 1, otras: 1, abiertas: 0,
+        relevos: { [c.suplente.quien]: 'vivo' }, carro: [],
+        despensa: 3, racion: 'media', lejos: false, espuma: 2, apuro: false, grietas: 0, fin: 'mayor'
+      });
+    }
+    if (c.descanso) {
+      // sin partida anterior: despiertos los del protocolo, las salas en pie
+      Object.assign(e[c.id], {
+        tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
+        despensa: 3, racion: 'media', popa: false, relevo: false, antesala: false, grietas: 0, raciones: 2, botiquin: 1, otras: 1, abiertas: 0,
         tarjeta: 'calla', pruebas: 2, destino: 'retirado', juicio: 'nada'
       });
       if (c.suplente) e[c.id].relevos = { [c.suplente.quien]: 'vivo' };
@@ -163,6 +212,7 @@ export function hechos(datos, capId, e) {
   const cap = capitulo(datos, capId);
   const h = { cap, bajas: [], enTarima: [], rotas: [], abiertas: [], dormidos: [], salaPerdida: false, seDecide: false };
   if (cap.cosecha) return hechosDeLaCosecha(cap, e, h);
+  if (cap.tunel) return hechosDelTunel(cap, e, h);
   if (cap.descanso) return hechosDelDescanso(cap, e, h);
   if (!cap.capsulas) return h;
   h.bajas = cap.tripulacion.filter(id => e.seis[id] === 'antes');
@@ -205,6 +255,77 @@ function hechosDeLaCosecha(cap, e, h) {
   return h;
 }
 
+// Lo que se deduce de un estado del capítulo 4: quién sube al carro, quién va por refuerzos y
+// a quién despierta, quién lleva el señuelo en cada momento, quién cae y cómo termina. Son
+// las reglas de «la garganta» en godot/src/core/game.gd (riders, _quien_rescata,
+// _pasar_aerosol, _llegan_los_refuerzos y _check_tunel).
+function hechosDelTunel(cap, e, h) {
+  const tropa = cap.tropa.map(x => x.id);
+  const T = cap.tunel;
+  const sup = cap.suplente;
+  h.enTarima = tropa;                                   // en la página, ninguno queda «en su cuna»
+  h.orden = tropa;
+  const estado = id => id === sup.quien ? e.relevos[id] : e.seis[id] ?? e.tropa[id];
+  h.bajas = [...cap.tripulacion, ...tropa].filter(id => ['antes', 'muerta'].includes(estado(id)));
+  h.aBordo = [...cap.tripulacion, ...tropa].filter(id => !['antes', 'muerta', 'dormida'].includes(estado(id)));
+  if (h.bajas.includes(sup.de)) h.aBordo.push(sup.quien);       // la operadora murió antes: su relevo ya es una más
+  // quién va por refuerzos, y a quién va a despertar: nadie que duerma aparece solo
+  h.rescata = h.aBordo.length > 1 ? T.rescata.find(id => h.aBordo.includes(id)) || '' : '';
+  h.despierta = h.rescata ? T.despierta.find(id => e.tropa[id] === 'dormida') || '' : '';
+  // quién lleva el señuelo y la espuma: la operadora, su relevo o quien carga con su mochila
+  const oficio = id => id === sup.de || id === sup.quien;
+  const cargan = entre => T.aerosol.filter(id => entre.includes(id));
+  h.fijo = h.aBordo.find(oficio) || cargan(h.aBordo).find(id => id !== h.rescata) || cargan(h.aBordo)[0] || '';
+  h.oficio = oficio(h.fijo);
+  // quiénes van en el carro: quien lleva el señuelo, los elegidos y, si faltan, los que subiría el juego
+  h.elegibles = h.aBordo.filter(id => id !== h.fijo && id !== h.rescata);
+  const suelda = id => id === 'greta' || (id === 'nico' && !h.aBordo.includes('greta'));
+  const peso = id => suelda(id) ? 0 : 1 + SUBEN_PRIMERO.indexOf(id);
+  const elegidos = [...new Set((e.carro || []).filter(id => h.elegibles.includes(id)))];
+  for (const id of [...h.elegibles].sort((a, b) => peso(a) - peso(b))) if (!elegidos.includes(id)) elegidos.push(id);
+  h.elegidos = elegidos.slice(0, T.lugares - 1);
+  h.suben = [h.fijo, ...h.elegidos].filter(Boolean);
+  h.reserva = h.aBordo.filter(id => !h.suben.includes(id));
+  h.relevoNico = !h.aBordo.includes('greta') && h.aBordo.includes('nico');
+  h.sella = h.aBordo.includes('greta') || h.aBordo.includes('nico');
+  // quien cae en el túnel; quien no iba en el carro solo puede caer en la sala
+  h.caenTunel = h.suben.filter(id => estado(id) === 'tunel');
+  h.vanEnCarro = h.suben.filter(id => !h.caenTunel.includes(id));
+  h.fin = h.vanEnCarro.length ? e.fin : 'carro';
+  h.caenCarro = h.fin === 'carro' ? h.vanEnCarro : [];          // se pierde el carro con todos los que quedaban
+  h.hayRetirada = h.fin === 'bodega' || (h.fin === 'carro' && h.reserva.length > 0);
+  // el señuelo, cuando cae quien lo lleva: si es la operadora, lo toma su relevo al llegar a
+  // la sala; si no, carga con él el primero que siga en pie
+  const pasa = (de, entre) => cargan(entre.filter(id => id !== de)).find(id => id !== h.rescata) || cargan(entre.filter(id => id !== de))[0] || '';
+  const caeFijo = h.caenTunel.includes(h.fijo);
+  h.rociaTunel = !caeFijo ? h.fijo : h.fijo === sup.de ? '' : pasa(h.fijo, h.vanEnCarro);
+  h.pasaEnTunel = caeFijo && h.fijo !== sup.de && !!h.rociaTunel;
+  // la sala: los del carro, los que quedaron arriba, quien despertó y, si hace falta, Vera
+  h.sala = h.fin !== 'carro';
+  h.enSala = h.sala ? [...h.vanEnCarro, ...h.reserva, h.despierta, h.caenTunel.includes(sup.de) && sup.quien].filter(Boolean) : [];
+  h.rociaSala = h.caenTunel.includes(sup.de) ? sup.quien : h.rociaTunel;
+  h.caenSala = h.enSala.filter(id => ['tunel', 'sala'].includes(estado(id)));
+  const entraEnLaPelea = h.caenSala.includes(sup.de);
+  if (entraEnLaPelea && estado(sup.quien) === 'sala') h.caenSala.push(sup.quien);
+  h.quedan = [...h.enSala, entraEnLaPelea && sup.quien].filter(id => id && !h.caenSala.includes(id));
+  // quien tenga el señuelo cuando cae, al final (Vera, si la operadora cayó y ella no)
+  const ultimo = entraEnLaPelea ? sup.quien : h.rociaSala;
+  h.rociaFinal = h.caenSala.includes(ultimo) ? pasa(ultimo, h.quedan) : ultimo;
+  h.pasaEnSala = h.sala && h.caenSala.includes(ultimo) && !!h.rociaFinal;
+  h.suplente = h.bajas.includes(sup.de) ? { ...sup, desde: 'antes' }
+    : h.caenTunel.includes(sup.de) && h.sala ? { ...sup, desde: 'tunel' }
+      : entraEnLaPelea ? { ...sup, desde: 'sala' } : null;
+  h.apuro = h.sala && (e.apuro || h.fin === 'bodega');
+  h.lejos = !!e.lejos;
+  h.espuma = e.espuma;
+  h.grietas = e.grietas;
+  // la despensa: con ella vacía no se come, y la ración entera pide dos cajas
+  h.racion = e.despensa < 1 ? 'ayuno' : e.racion === 'entera' && e.despensa < RACIONES.entera ? 'media' : e.racion;
+  h.despensa = e.despensa;
+  h.quedanCajas = e.despensa - RACIONES[h.racion];
+  return h;
+}
+
 // Lo que se deduce de un estado del capítulo 5: quién está a bordo, quién maneja la
 // consola, quién se lleva la tarjeta, quién la ve en el registro y cómo termina todo. Son
 // las reglas de «el descanso» en godot/src/core/game.gd.
@@ -216,7 +337,8 @@ function hechosDelDescanso(cap, e, h) {
   const estado = id => e.seis[id] ?? e.tropa[id];
   h.bajas = [...cap.tripulacion.filter(id => e.seis[id] === 'antes'), ...tropa.filter(id => e.tropa[id] === 'muerta')];
   h.aBordo = [...cap.tripulacion.filter(id => e.seis[id] !== 'antes'), ...tropa.filter(id => ['despierta', 'asedio'].includes(e.tropa[id]))];
-  h.salas = [e.popa && 'nave1', e.relevo && 'nave2'].filter(Boolean);
+  h.salas = [e.popa && 'nave1', e.relevo && 'nave2', e.antesala && 'tunel'].filter(Boolean);
+  h.grietas = e.antesala ? 0 : e.grietas;               // la antesala se perdió entera: no quedó nada que rajar
   h.turnos = Math.max(cap.descanso.min, cap.descanso.turnos - cap.descanso.menos * h.salas.length);
   // la consola es de quien la sabe manejar; la tarjeta se la lleva el primero de la lista
   // que no sea quien está en la consola
@@ -267,6 +389,7 @@ export function contexto(datos, capId, e, momento) {
   const cap = capitulo(datos, capId);
   const h = hechos(datos, capId, e);
   if (cap.cosecha) return contextoDeLaCosecha(cap, h, momento);
+  if (cap.tunel) return contextoDelTunel(cap, h, momento);
   if (cap.descanso) return contextoDelDescanso(cap, e, h, momento);
   const presentes = new Set();
   const muertos = new Set();
@@ -312,6 +435,40 @@ function contextoDeLaCosecha(cap, h, momento) {
     cap, h, momento, presentes, muertos: new Set([...h.bajas, ...faltan]), hablan: new Set([...presentes, ...cap.voces]),
     flags: { relevo: !h.aBordo.includes('greta') && h.aBordo.includes('nico'), quedaron: h.adentro.length > 0 },
     elige: { rama: h.rama }, decididas: {}, enTarima: 0
+  };
+}
+
+// El capítulo 4. presentes: quién está en el mapa (en la escena de entrada, todos; desde que
+// se elige, solo los del carro); vivos: también quien se quedó arriba, que puede hablar por
+// radio; rocia: quién lleva el señuelo en ese momento.
+function contextoDelTunel(cap, h, momento) {
+  const sup = cap.suplente;
+  const muertos = new Set(h.bajas);
+  let presentes, vivos, rocia;
+  if (momento === 'antes') {
+    presentes = h.aBordo; vivos = h.aBordo; rocia = h.fijo;
+  } else {
+    for (const id of h.caenTunel) muertos.add(id);
+    if (momento === 'asedio') { presentes = h.vanEnCarro; vivos = [...h.vanEnCarro, ...h.reserva]; rocia = h.rociaTunel; }
+    else if (!h.sala) { for (const id of h.caenCarro) muertos.add(id); presentes = []; vivos = h.reserva; rocia = ''; }
+    else if (momento === 'despertar') { presentes = h.enSala; vivos = h.enSala; rocia = h.rociaSala; }
+    else { for (const id of h.caenSala) muertos.add(id); presentes = h.quedan; vivos = h.quedan; rocia = h.rociaFinal; }
+  }
+  presentes = new Set(presentes);
+  vivos = new Set(vivos);
+  // Vera es una voz más mientras no tenga que tomar el puesto de Clara; desde ahí, puede caer
+  const voces = cap.voces.filter(id => !muertos.has(id));
+  const enSala = ['despertar', 'final'].includes(momento) && h.sala;
+  return {
+    cap, h, momento, presentes, muertos, vivos, rocia,
+    hablan: new Set([...presentes, ...voces]), radio: new Set([...vivos, ...voces]),
+    flags: { relevo: h.relevoNico, sella: h.sella },
+    marcas: {
+      refuerzos: enSala && (h.reserva.length > 0 || !!h.despierta),
+      desperto_robles: enSala && h.despierta === 'robles',
+      desperto_dante: enSala && h.despierta === 'dante'
+    },
+    elige: { racion: h.racion, carro: h.elegidos }, decididas: { racion: h.racion }, enTarima: 0, suplente: sup.quien
   };
 }
 
@@ -366,22 +523,33 @@ function contextoDelDescanso(cap, e, h, momento) {
 
 // Quien puede hablar en la sala: los que están en el tablero y las voces de siempre (Vera).
 function esta(id, c) {
-  return c.presentes.has(id) || ((c.cap.voces || []).includes(id) && c.hablan.has(id));
+  return c.presentes.has(id) || ((c.cap.voces || []).includes(id) && !!c.hablan?.has(id));
 }
 
-// Una condición de una línea (ver src/data/nave2.js, cosecha.js y nave3.js). Con ! adelante, lo contrario.
+// Una condición de una línea (ver src/data/nave2.js, cosecha.js, tunel.js y nave3.js). Con !
+// adelante, lo contrario.
 function cumple(cond, c, p) {
   if (cond.startsWith('!')) return !cumple(cond.slice(1), c, p);
   if (cond.startsWith('sala:')) return (c.h.salas || []).includes(cond.slice(5));
   if (cond.startsWith('intruso:')) return c.h.intruso === cond.slice(8);
   if (cond.startsWith('flag:')) return !!c.marcas?.[cond.slice(5)];
+  if (cond.startsWith('vive:')) return c.vivos.has(cond.slice(5));
+  if (cond === 'rescata') return !!c.h.rescata;
+  if (cond.startsWith('rescata:')) return c.h.rescata === cond.slice(8);
+  if (cond === 'despierta') return !!c.h.despierta;
+  if (cond.startsWith('despierta:')) return c.h.despierta === cond.slice(10);
+  if (cond.startsWith('rocia:')) return !!c.rocia && (c.rocia === c.cap.suplente.de || c.rocia === c.cap.suplente.quien) === (cond.slice(6) === 'oficio');
+  if (cond.startsWith('espuma:')) return c.h.espuma === Number(cond.slice(7));
+  if (cond.startsWith('grietas_min:')) return (c.h.grietas || 0) >= Number(cond.slice(12));
+  if (cond.startsWith('grietas:')) return (c.h.grietas || 0) === Number(cond.slice(8));
+  if (cond.startsWith('razon:')) return c.h.fin === cond.slice(6);
   if (cond.startsWith('pruebas_min:')) return (c.h.pruebas || 0) >= Number(cond.slice(12));
   if (cond.startsWith('pruebas:')) return (c.h.pruebas || 0) === Number(cond.slice(8));
   if (cond.startsWith('cajas:')) return (c.h.cajas || 0) === Number(cond.slice(6));
   if (cond.startsWith('trajo:')) return (c.h.trajo?.[cond.slice(6)] || 0) > 0;
   if (cond.startsWith('comida_min:')) return (c.h.comida || 0) >= Number(cond.slice(11));
   if (cond.startsWith('comida:')) return (c.h.comida || 0) === Number(cond.slice(7));
-  if (cond.startsWith('despensa_min:')) return (c.momento === 'final' ? c.h.quedan - c.h.trajo.raciones : c.h.despensa) >= Number(cond.slice(13));
+  if (cond.startsWith('despensa_min:')) return (c.cap.descanso && c.momento === 'final' ? c.h.quedan - c.h.trajo.raciones : c.h.despensa) >= Number(cond.slice(13));
   if (cond.startsWith('sirvio:')) return c.h.racion === cond.slice(7);
   if (cond.startsWith('con:')) return esta(cond.slice(4), c);
   if (cond.startsWith('sin:')) return !esta(cond.slice(4), c);
@@ -406,8 +574,34 @@ export function motivo(cond, datos) {
   if (k.startsWith('sin:')) return no ? `falta ${nombre(k.slice(4))}` : `solo si falta ${nombre(k.slice(4))}`;
   if (k.startsWith('murio:')) return no ? `solo si ${nombre(k.slice(6))} no murió` : `solo si ${nombre(k.slice(6))} murió`;
   if (k.startsWith('sala:')) {
-    const sala = k.slice(5) === 'nave1' ? 'la sala de popa' : 'la sala de relevo';
+    const sala = { nave1: 'la sala de popa', nave2: 'la sala de relevo', tunel: 'la antesala de la bodega' }[k.slice(5)];
     return no ? `solo si ${sala} no se perdió` : `solo si ${sala} se perdió`;
+  }
+  if (k.startsWith('vive:')) return no ? `solo si ${nombre(k.slice(5))} no está con vida` : `solo si ${nombre(k.slice(5))} sigue con vida`;
+  if (k === 'rescata') return no ? 'solo si nadie fue por refuerzos' : 'solo si alguien fue por refuerzos';
+  if (k.startsWith('rescata:')) return no ? `solo si no va ${nombre(k.slice(8))} por refuerzos` : `solo si va ${nombre(k.slice(8))} por refuerzos`;
+  if (k === 'despierta') return no ? 'solo si no hay a quién despertar' : 'solo si va a despertar a alguien';
+  if (k.startsWith('despierta:')) return no ? `solo si no va a despertar a ${nombre(k.slice(10))}` : `solo si va a despertar a ${nombre(k.slice(10))}`;
+  if (k.startsWith('rocia:')) {
+    return (k.slice(6) === 'oficio') !== no ? 'solo si el señuelo lo lleva la operadora, o Vera en su puesto' : 'solo si no queda operadora y alguien más carga con su mochila';
+  }
+  if (k.startsWith('espuma:')) {
+    const n = Number(k.slice(7));
+    if (n === 0) return no ? 'solo si queda alguna carga de espuma' : 'solo si no queda espuma';
+    return no ? `solo si no quedan ${NUMERAS[n]} cargas de espuma` : `solo si quedan ${NUMERAS[n]} cargas de espuma`;
+  }
+  if (k.startsWith('grietas_min:')) {
+    const n = Number(k.slice(12));
+    return no ? (n === 1 ? 'solo sin grietas abiertas' : `solo con menos de ${NUMERAS[n]} grietas abiertas`) : (n === 1 ? 'solo con alguna grieta abierta' : `solo con ${NUMERAS[n]} grietas abiertas o más`);
+  }
+  if (k.startsWith('grietas:')) {
+    const n = Number(k.slice(8));
+    const que = n === 0 ? 'no quedó ninguna grieta abierta' : `quedaron ${NUMERAS[n]} grietas abiertas`;
+    return no ? (n === 0 ? 'solo con alguna grieta abierta' : `solo si no es cierto que ${que}`) : `solo si ${que}`;
+  }
+  if (k.startsWith('razon:')) {
+    const que = { mayor: 'cayó el perforador', bodega: 'cedió la puerta de la bodega', carro: 'se perdió el carro' }[k.slice(6)];
+    return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
   }
   if (k.startsWith('intruso:')) return no ? `solo si la tarjeta no se la lleva ${nombre(k.slice(8))}` : `solo si la tarjeta se la lleva ${nombre(k.slice(8))}`;
   if (k.startsWith('flag:')) {
@@ -419,7 +613,10 @@ export function motivo(cond, datos) {
       descubierto: ['solo si el capitán lo sabe', 'solo si el capitán no lo sabe'],
       tarde: ['solo si no volvió a tiempo', 'solo si volvió a tiempo'],
       retirado: ['solo si se retiró a tiempo', 'solo si no se retiró'],
-      cayo: ['solo si cayó en el pasillo de servicio', 'solo si no cayó en el pasillo']
+      cayo: ['solo si cayó en el pasillo de servicio', 'solo si no cayó en el pasillo'],
+      refuerzos: ['solo si llegan refuerzos', 'solo si no llega nadie más'],
+      desperto_robles: ['solo si alguien despertó a Robles', 'solo si nadie despertó a Robles'],
+      desperto_dante: ['solo si alguien despertó a Dante', 'solo si nadie despertó a Dante']
     };
     if (!marcas[k.slice(5)]) throw new Error(`condición que el visor no conoce: ${cond}`);
     return marcas[k.slice(5)][no ? 1 : 0];
@@ -495,6 +692,7 @@ export function motivo(cond, datos) {
     senuelo: ['solo si Clara usó el señuelo', 'solo si nadie usó el señuelo'],
     debiles: ['solo con el ciclo cortado', 'solo con el ciclo completo'],
     intruso: ['solo si alguien se lleva la tarjeta', 'solo si nadie se lleva la tarjeta'],
+    sella: ['solo si queda quien sepa soldar', 'solo si no queda quien sepa soldar'],
     quedaron: ['solo si alguien quedó del otro lado de la compuerta', 'solo si no quedó nadie adentro'],
     abiertas: ['solo si quedó alguna compuerta sin cerrar', 'solo con todas las compuertas cerradas'],
     prestigio_alto: ['solo si el capitán conserva su prestigio', 'solo si el capitán perdió prestigio']
@@ -532,6 +730,15 @@ function conDatos(texto, c, p, datos) {
     const hay = `${cajas(c.momento === 'final' ? c.h.quedan : c.h.despensa)} de comida`;
     texto = texto.replace('{despensa}', texto.startsWith('{despensa}') ? mayuscula(hay) : hay);
   }
+  if (cap.tunel) {
+    const h = c.h;
+    const quien = id => id ? datos.elenco[id].nombre : '';
+    texto = texto
+      .replace('{rescata}', quien(h.rescata)).replace('{despierta}', quien(h.despierta)).replace('{rocia}', quien(c.rocia))
+      .replace('{casco}', NUMERAS[cap.tunel.casco])
+      .replace('{espuma}', NUMERAS[c.momento === 'antes' ? cap.tunel.cargas : h.espuma])
+      .replace('{grietas}', h.grietas === 1 ? 'Una grieta' : `${mayuscula(NUMERAS[h.grietas])} grietas`);
+  }
   const caidos = c.h.bajas.map(id => datos.elenco[id].nombre);
   const salieron = cap.tripulacion.length - caidos.length;
   if (cap.descanso) {
@@ -554,6 +761,7 @@ function conDatos(texto, c, p, datos) {
 // decidido: lo que ya se decidió antes de esta escena; null si las decisiones se toman en
 // ella (hasta que se decide, la tarima está como manda el protocolo).
 export function decir(datos, lineas, c, decidido = null) {
+  c = { ...c };                                            // elegir quién sube al carro cambia quién está
   const p = { dec: { ...(decidido || {}) }, enTarima: c.enTarima, tarima: c.h.enTarima };
   if (decidido === null && c.cap.capsulas) {
     p.tarima = c.h.orden.slice(0, c.cap.protocolo);
@@ -565,33 +773,43 @@ export function decir(datos, lineas, c, decidido = null) {
     const porFalta = (l.si || []).filter(cond => cond.startsWith('sin:')).map(cond => cond.slice(4));
     if (l.elige) {
       const elegida = c.elige[l.elige];
+      // en el carro cabe lo que cabe: si suben todos, el juego no pregunta
+      const todosSuben = l.varios && c.h.elegibles.length <= c.h.elegidos.length;
+      const porque = falla ? motivo(falla, datos) : todosSuben ? 'caben todos los que quedan' : '';
+      const varios = l.varios ? { varios: true, opciones: c.h.elegibles.map(id => ({ v: id, name: datos.elenco[id].nombre, text: datos.elenco[id].cargo })) } : {};
       if (!falla) {
         p.dec[l.elige] = elegida;
+        if (l.varios) {                                    // desde aquí, en el mapa solo están los del carro
+          c.presentes = new Set(c.h.suben);
+          c.hablan = new Set([...c.h.suben, ...c.cap.voces]);
+          c.radio = new Set([...c.vivos, ...c.cap.voces]);
+        }
         if (l.elige === 'capsulas') {
           p.tarima = c.h.orden.slice(0, elegida);
           p.enTarima = p.tarima.length;
         }
       }
-      out.push({ i, tipo: 'decision', dicha: !falla, motivo: falla ? motivo(falla, datos) : '', clave: l.elige,
+      out.push({ i, tipo: 'decision', dicha: !porque, motivo: porque, clave: l.elige,
         titulo: l.titulo, nota: conDatos(l.nota, c, p, datos), elegida,
-        opciones: l.opciones.filter(o => (o.si || []).every(cond => cumple(cond, c, p))) });
+        opciones: (l.opciones || []).filter(o => (o.si || []).every(cond => cumple(cond, c, p))), ...varios });
       return;
     }
     // una voz sola habla aunque no esté en el tablero, mientras siga viva; '@intruso' es
-    // quien se llevó la tarjeta, sea quien sea
+    // quien se llevó la tarjeta, sea quien sea; '@rescata', quien va por refuerzos, y '@rocia',
+    // quien lleva el señuelo. Por radio habla también quien no va en el carro.
     const sola = typeof l.who === 'string';
-    const esIntruso = l.who === '@intruso';
-    const candidatos = !l.who ? null : esIntruso ? (c.h.intruso ? [c.h.intruso] : []) : [].concat(l.who);
-    const pueden = sola && c.hablan ? c.hablan : c.presentes;
-    const voz = candidatos ? candidatos.find(id => pueden.has(id)) || null : null;
+    const papel = sola && l.who[0] === '@' ? { '@intruso': c.h.intruso, '@rescata': c.h.rescata, '@rocia': c.rocia }[l.who] || '' : null;
+    const candidatos = !l.who ? null : papel !== null ? (papel ? [papel] : []) : [].concat(l.who);
+    const puede = l.radio && c.radio ? id => c.radio.has(id) : sola && c.hablan ? id => c.hablan.has(id) : id => esta(id, c);
+    const voz = candidatos ? candidatos.find(puede) || null : null;
     const sinVoz = !!candidatos && !voz;
     let porque = '';
     if (falla) porque = motivo(falla, datos);
-    else if (sinVoz) porque = !candidatos.length ? 'nadie se llevó la tarjeta' : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
+    else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo' }[l.who] : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
     out.push({
       i, tipo: l.text ? 'linea' : 'efecto', dicha: !falla && !sinVoz, motivo: porque,
       quien: voz || (candidatos ? candidatos[0] || null : null),
-      fijo: sola && !esIntruso,                              // una sola voz posible
+      fijo: sola && papel === null,                          // una sola voz posible
       enLugarDe: voz && candidatos[0] !== voz ? candidatos[0] : null,
       porFalta: !falla && !sinVoz ? porFalta : [],
       texto: conDatos(l.text, c, p, datos), fx: l.fx || '', lugar: l.lugar || '', estrella: false
@@ -619,6 +837,7 @@ function ocurre(datos, capId, e, esc, c) {
     if (c.presentes.size > 0) return '';
     return esc.id === 'final' ? 'nadie llega a la antesala: la partida se pierde' : 'no queda nadie en la sala: la partida se pierde';
   }
+  if (cap.tunel) return ocurreEnElTunel(datos, h, esc, c);
   if (cap.descanso) {
     const nadie = 'no queda nadie que pueda llevarse la tarjeta';
     if (esc.prueba) {
@@ -670,6 +889,41 @@ function ocurre(datos, capId, e, esc, c) {
   return '';
 }
 
+// Lo mismo, en el capítulo 4.
+function ocurreEnElTunel(datos, h, esc, c) {
+  const nombre = id => datos.elenco[id].nombre;
+  const sup = c.cap.suplente;
+  if (!h.aBordo.length) return 'no queda nadie a bordo';
+  if (esc.id === 'intro') return '';
+  const lleva = id => id ? `${nombre(id)} sigue en pie, con el señuelo y la espuma` : 'nadie lleva el señuelo';
+  if (esc.id === 'aerosol_tunel') {
+    if (h.pasaEnTunel) return '';
+    return !h.caenTunel.includes(h.fijo) ? lleva(h.fijo) : h.fijo === sup.de ? `el puesto de ${nombre(sup.de)} es para ${nombre(sup.quien)}` : 'no queda nadie en el carro';
+  }
+  if (['radio', 'lejos'].includes(esc.id)) {
+    if (!h.vanEnCarro.length) return 'no queda nadie en el carro';
+    if (esc.id === 'lejos') return h.lejos ? '' : 'el carro llega a la sala antes que el perforador a la puerta';
+    return h.rescata ? '' : 'no queda quién vaya por refuerzos';
+  }
+  if (esc.id === 'retirada') {
+    if (h.hayRetirada && (h.fin === 'carro' || h.quedan.length)) return '';
+    return h.fin === 'mayor' ? 'cae el perforador' : 'no queda nadie arriba: la partida se pierde';
+  }
+  if (!h.sala) return 'se pierde el carro: nadie llega a la sala';
+  switch (esc.id) {
+    case 'proyector':
+      if (h.suplente && h.suplente.desde !== 'antes') return '';
+      return h.bajas.includes(sup.de) ? `${nombre(sup.de)} murió antes: ${nombre(sup.quien)} ya tomó su puesto`
+        : h.aBordo.includes(sup.de) ? `${nombre(sup.de)} sigue en pie` : `${nombre(sup.de)} no está a bordo`;
+    case 'puerta': return h.apuro ? '' : 'a la puerta le quedan más de tres golpes';
+    case 'aerosol': return h.pasaEnSala ? '' : h.quedan.length ? lleva(h.rociaFinal) : 'no queda nadie en la sala';
+    case 'final':
+      if (h.fin !== 'mayor') return 'cede la puerta de la bodega';
+      return h.quedan.length ? '' : 'no queda nadie en la sala: la partida se pierde';
+  }
+  return '';
+}
+
 // Una escena con sus líneas, en el estado e.
 function escena(datos, capId, e, esc) {
   const cap = capitulo(datos, capId);
@@ -677,11 +931,11 @@ function escena(datos, capId, e, esc) {
   const nombre = esc.cual ? esc.cual(c) : esc.versiones ? version(cap, esc.versiones, c) : esc.id;
   const lineas = cap.guion[nombre] || cap.guion[esc.versiones?.[0] ?? esc.id] || [];
   // las decisiones se toman en la escena de entrada; las demás ya las encuentran tomadas
-  // (en los capítulos 3 y 5 cada una se toma en su escena)
+  // (en los capítulos 3, 4 y 5 cada una se toma en su escena)
   const decidido = esc.momento === 'antes' ? null : nombre === 'tarjeta' ? {} : c.decididas;
   let porque = ocurre(datos, capId, e, esc, c);
   const dichas = decir(datos, lineas, c, decidido);
-  if (!porque && cap.descanso && !dichas.some(l => l.dicha)) porque = 'no queda quién diga nada';
+  if (!porque && (cap.descanso || cap.tunel) && !dichas.some(l => l.dicha)) porque = 'no queda quién diga nada';
   return {
     tipo: 'escena', id: esc.id, version: nombre, titulo: esc.titulo, momento: esc.momento,
     cuando: esc.cuando.replace('{avisa}', cap.registro?.avisa ?? cap.cosecha?.avisa ?? '').replace('{cierra}', NUMEROS[cap.cosecha?.turnos] ?? '').replace('{llega}', cap.intruso?.llega ?? ''),
@@ -720,11 +974,20 @@ function charla(datos, capId, e, ch) {
 }
 
 // El estado e, con id fuera de la sala desde justo antes de ese momento.
-function sin(capId, e, id, momento, intruso = null) {
+function sin(cap, e, id, momento, intruso = null) {
+  const capId = cap.id;
   const o = structuredClone(e);
   if (capId === 'cosecha') {
     if (id in o.seis) o.seis[id] = momento === 'antes' ? 'antes' : 'asedio';
     else if (id in o.tropa) o.tropa[id] = momento === 'antes' ? 'dormida' : 'asedio';
+    return o;
+  }
+  if (capId === 'tunel') {
+    // en el túnel solo cae quien va en el carro: a los demás hay que sacarlos desde antes
+    const h = hechos({ capitulos: [cap] }, capId, e);
+    const como = momento === 'final' ? 'sala' : momento !== 'antes' && h.suben.includes(id) ? 'tunel' : 'antes';
+    if (id in o.seis) o.seis[id] = como;
+    else if (id in o.tropa) o.tropa[id] = como === 'antes' ? 'muerta' : como;
     return o;
   }
   if (capId === 'nave3') {
@@ -751,7 +1014,7 @@ function estrellas(datos, capId, e, esc, base) {
   for (const id of capitulo(datos, capId).voces || []) fijos.delete(id);     // Vera no puede faltar
   const intruso = hechos(datos, capId, e).intruso || null;
   for (const id of fijos) {
-    const otra = escena(datos, capId, sin(capId, e, id, esc.momento, intruso), esc);
+    const otra = escena(datos, capId, sin(capitulo(datos, capId), e, id, esc.momento, intruso), esc);
     if (otra.version !== base.version) continue;              // sin él se dice otra versión entera
     // lo que se ve en una u otra: las líneas dichas con él o sin él, en orden
     const vista = base.lineas.map((l, i) => ({ antes: l, ahora: otra.lineas[i] }))
@@ -804,6 +1067,21 @@ export function guion(datos, capId, e) {
     bloques.push(de('temblor'), de('coloso'), de('caida'));
     for (const id of h.adentro) bloques.push(caida(datos, capId, e, id, 'final', 'cae'));
     bloques.push(de('final'));
+  } else if (cap.tunel) {
+    const cae = (id, momento) => bloques.push(caida(datos, capId, e, id, momento, 'cae'));
+    bloques.push(de('intro'));
+    for (const id of h.caenTunel) cae(id, 'asedio');
+    bloques.push(de('aerosol_tunel'), de('radio'), de('lejos'));
+    for (const id of h.caenCarro) cae(id, 'asedio');
+    const alLlegar = h.suplente?.desde !== 'sala';        // Vera, al llegar a la sala o en medio de la pelea
+    if (alLlegar) bloques.push(de('proyector'));
+    bloques.push(de('sala'), de('abierto'), de('furia'), de('puerta'));
+    for (const id of h.caenSala) if (id !== cap.suplente.quien || h.suplente?.desde !== 'sala') cae(id, 'final');
+    if (!alLlegar) {
+      bloques.push(de('proyector'));
+      if (h.caenSala.includes(cap.suplente.quien)) cae(cap.suplente.quien, 'final');
+    }
+    bloques.push(de('aerosol'), de('final'), de('retirada'));
   } else if (cap.descanso) {
     bloques.push(de('intro'));
     for (const id of h.caen) bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));

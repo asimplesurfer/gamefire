@@ -244,6 +244,30 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		return "huerta_cantero"
 	if ch == "5":
 		return "huerta_arbol"
+	if "={}<>".contains(ch) and ch != "":                   # la garganta: las paredes del túnel y los mamparos de la sala
+		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
+			return "nave_exterior_luz" if h < 0.1 else "nave_exterior"
+		var sala := de_sala(s)
+		var otra: String = Game.tile_at(s, x + dx, y + dy)
+		if not sala:
+			if ch == ">":
+				return "tunel_sellada"
+			if "=<>".contains(otra) or not bajo:
+				return "tunel_pared"
+			return "tunel_pared_plancha" if h < 0.16 else ("tunel_pared_cables" if h < 0.3 else "tunel_pared")
+		if ch == "}":
+			return "carga_compuerta"
+		if ch == ">":
+			return "carga_sellada"
+		if otra == ":":
+			return "tunel_pared"
+		if "{}<>".contains(otra):
+			return "nave_exterior"
+		if not bajo:
+			return "carga_mamparo"
+		if posmod(x + y, 4) == 2:
+			return "carga_mamparo_luz"
+		return "carga_mamparo_reja" if h < 0.16 else ("carga_mamparo_tablero" if h < 0.26 else "carga_mamparo")
 	var dorm: bool = s.get("dark", false)                   # el dormitorio tiene su juego de papeles
 	if not dorm and (ch == "V" or ch == "v"):               # y también el pasillo de servicio, que es igual de frío
 		for d in DIRS:
@@ -428,6 +452,156 @@ static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionar
 		_shard(buf, c.x, piso - 0.01, c.z, r, 0.05 + 0.1 * Relieve.azar(int(c.x * 5), int(c.z * 5), 351), Relieve.azar(int(c.x * 3), int(c.z * 3), 352) * 6.3, 3, q[2], uvw)
 
 
+# ---------- la garganta ----------
+
+const TIERRA := Color("4b352b")         # el material molido al pie de las paredes del túnel
+const TIERRA_BAJA := Color("2f2522")
+const COSTILLA := Color("454c58")
+const SIGUE := 9                        # cuánto sigue el túnel más allá del borde del tablero
+
+
+# La antesala de la bodega (y no el túnel): se sabe por sus mamparos.
+static func de_sala(s: Dictionary) -> bool:
+	return s.tiles[0][0] == "{"
+
+
+# Una grieta abierta en la pared: el casco se partió de arriba abajo. La pared sigue siendo la
+# de al lado, con un tajo mellado que la cruza entera y baja por el canto del piso; en el
+# corte se ven las capas de la chapa, y por el tajo, el espacio.
+static func _grieta(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary) -> void:
+	var h: float = H.at(x, y)
+	var al_sur: bool = y == 0                               # hacia dónde queda la sala
+	var r: Dictionary = uvw.carga_mamparo if de_sala(s) else uvw.tunel_pared
+	var P := func(a: float, d: float, alto: float) -> Vector3:
+		return Vector3(x + a, alto, y + d if al_sur else y + 1 - d)
+	var adentro := Vector3(0, 0, 1 if al_sur else -1)
+	var k: float = SHADE["S" if al_sur else "N"]
+	var hs := [-BASE, 0.0, h * 0.34, h * 0.68, h]
+	var bordes := [[], []]
+	for j in hs.size():
+		var c := 0.5 + (Relieve.azar(x * 3 + j, y, 360) - 0.5) * 0.17
+		var w: float = [0.1, 0.13, 0.13, 0.16, 0.2][j] + (Relieve.azar(x, y * 3 + j, 361) - 0.5) * 0.06
+		bordes[0].append(c - w)
+		bordes[1].append(c + w)
+	for lado in 2:
+		var orilla := float(lado)                             # el borde de la casilla de este lado
+		var al_hueco := Vector3(1 - 2 * lado, 0, 0)
+		for j in hs.size() - 1:
+			var h0: float = hs[j]
+			var h1: float = hs[j + 1]
+			var a0: float = bordes[lado][j]
+			var a1: float = bordes[lado][j + 1]
+			if j > 0:                                            # la cara de la sala, con el papel de la pared
+				var va: float = r.v0 + (1.0 - minf(1.0, h1 / WALL_H)) * (r.v1 - r.v0)
+				var vb: float = r.v0 + (1.0 - minf(1.0, h0 / WALL_H)) * (r.v1 - r.v0)
+				var u := func(a: float) -> float: return r.u0 + (a if al_sur else 1.0 - a) * (r.u1 - r.u0)
+				var claro := Color(k, k, k, 1)
+				var tizne := Color(k * 0.5, k * 0.5, k * 0.54, 1)
+				walls.quad([P.call(orilla, 1.0, h1), P.call(a1, 1.0, h1), P.call(a0, 1.0, h0), P.call(orilla, 1.0, h0)],
+					[Vector2(u.call(orilla), va), Vector2(u.call(a1), va), Vector2(u.call(a0), vb), Vector2(u.call(orilla), vb)], [claro, tizne, tizne, claro])
+			_cara(walls, [P.call(orilla, 0.0, h1), P.call(a1, 0.0, h1), P.call(a0, 0.0, h0), P.call(orilla, 0.0, h0)], [CORTE, ROTO, ROTO, CORTE], uvw, -adentro)
+			for capa in [[0.0, 0.12, GRAFITO], [0.12, 0.3, AISLANTE], [0.3, 0.86, ROTO], [0.86, 1.0, TIZNE]]:
+				_cara(walls, [P.call(a1, capa[0], h1), P.call(a1, capa[1], h1), P.call(a0, capa[1], h0), P.call(a0, capa[0], h0)], capa[2], uvw, al_hueco)
+		var u0: float = float(x) / s.w
+		var v0: float = float(y) / s.h
+		var arriba: float = bordes[lado][-1]
+		var esq := [P.call(orilla, 0.0, h), P.call(arriba, 0.0, h), P.call(arriba, 1.0, h), P.call(orilla, 1.0, h)]
+		tops.quad(esq, esq.map(func(p): return Vector2(u0 + (p.x - x) / s.w, v0 + (p.z - y) / s.h)), BLANCO)
+	# el canto del piso, del otro lado del tajo
+	_cara(walls, [P.call(bordes[0][1], 1.0, 0.0), P.call(bordes[1][1], 1.0, 0.0), P.call(bordes[1][0], 1.0, -BASE), P.call(bordes[0][0], 1.0, -BASE)], [TIZNE, TIZNE, ROTO, ROTO], uvw, -adentro)
+
+
+# Lo que se junta al pie de una pared del túnel: el piso sube en curva, como el caño que es.
+static func _talud(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary) -> void:
+	for side in SIDES:
+		if Game.tile_at(s, x + side[1], y + side[2]) != "=":
+			continue
+		var alto: float = minf(0.46, H.at(x + side[1], y + side[2]) * 0.85)
+		var c := _corners(side[0], x, y)
+		var adentro := Vector3(-side[1], 0, -side[2])
+		var L := Vector3(c[0].x, 0, c[0].y)
+		var R := Vector3(c[1].x, 0, c[1].y)
+		var perfil := [[0.0, 1.0], [0.05, 0.62], [0.13, 0.32], [0.25, 0.11], [0.42, 0.004]]
+		for i in perfil.size() - 1:
+			var a: Array = perfil[i]
+			var b: Array = perfil[i + 1]
+			var ca := TIERRA.lerp(TIERRA_BAJA, float(i) / 4.0)
+			var cb := TIERRA.lerp(TIERRA_BAJA, float(i + 1) / 4.0)
+			var pts := [L + adentro * a[0] + Vector3.UP * a[1] * alto, R + adentro * a[0] + Vector3.UP * a[1] * alto, R + adentro * b[0] + Vector3.UP * b[1] * alto, L + adentro * b[0] + Vector3.UP * b[1] * alto]
+			_cara(buf, pts, [ca, ca, cb, cb], uvw)
+			for p in [[L, 0, 3], [R, 1, 2]]:                      # las puntas, tapadas
+				var pie: Vector3 = p[0]
+				_cara(buf, [pts[p[1]], pts[p[2]], pie], TIERRA_BAJA, uvw)
+
+
+# Una costilla de la nave, partida: sale de la pared del túnel y se curva hacia adentro.
+static func _costilla(buf: Buf, x: int, y: int, al_sur: bool, uvw: Dictionary) -> void:
+	var z := float(y + 1) if al_sur else float(y)
+	var sg := 1.0 if al_sur else -1.0
+	var largo := 5 if Relieve.azar(x, y, 370) < 0.5 else 4   # unas se cortaron antes que otras
+	var eje := [[-0.02, 0.0], [0.03, 0.85], [0.12, 1.4], [0.3, 1.86], [0.56, 2.2]]
+	var medio := 0.13
+	for i in largo - 1:
+		var a: Array = eje[i]
+		var b: Array = eje[i + 1]
+		var g0 := 0.2 - i * 0.016                                # el canto, que se afina hacia la punta
+		var g1 := 0.2 - (i + 1) * 0.016
+		var A := func(dx: float, g: float, p: Array) -> Vector3:
+			var n := Vector2(b[1] - a[1], -(b[0] - a[0])).normalized()   # hacia el medio del túnel
+			return Vector3(x + 0.35 + dx, p[1] + n.y * g, z + sg * (p[0] + n.x * g))
+		_cara(buf, [A.call(-medio, g1, b), A.call(medio, g1, b), A.call(medio, g0, a), A.call(-medio, g0, a)], COSTILLA, uvw, Vector3(0, -0.2, sg))
+		_cara(buf, [A.call(-medio, 0.0, b), A.call(medio, 0.0, b), A.call(medio, 0.0, a), A.call(-medio, 0.0, a)], _tint(COSTILLA, 1.25), uvw, Vector3(0, 0.6, -sg))
+		_cara(buf, [A.call(-medio, 0.0, b), A.call(-medio, g1, b), A.call(-medio, g0, a), A.call(-medio, 0.0, a)], _tint(COSTILLA, 0.86), uvw, Vector3(-1, 0, 0))
+		_cara(buf, [A.call(medio, 0.0, b), A.call(medio, g1, b), A.call(medio, g0, a), A.call(medio, 0.0, a)], _tint(COSTILLA, 0.7), uvw, Vector3(1, 0, 0))
+		if i == largo - 2:                                       # la punta, cortada
+			_cara(buf, [A.call(-medio, 0.0, b), A.call(medio, 0.0, b), A.call(medio, g1, b), A.call(-medio, g1, b)], Color("7d6a5c"), uvw, Vector3(0, 0.3, sg))
+
+
+# El túnel sigue más allá del borde del tablero (hacia: -1, al oeste; 1, al este) y se pierde
+# en la oscuridad. piso: esta casilla es de las que se pisan; si no, es pared.
+static func _sigue_tunel(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary, hacia: int) -> void:
+	var ch: String = s.tiles[y][x]
+	var sala := de_sala(s)
+	var h: float = H.at(x, y)
+	var luz := func(n: int) -> Color:
+		var k: float = pow(1.0 - float(n) / SIGUE, 1.7)
+		return Color(k, k, k, 1)
+	for n in SIGUE:
+		var xa := float(x - n - 1) if hacia < 0 else float(x + 1 + n)
+		var fuente := x if sala else (n if hacia < 0 else int(s.w) - 1 - n)     # el dibujo, espejado desde el borde
+		var ua: float = float(fuente + 1) / s.w
+		var ub: float = float(fuente) / s.w
+		if sala:                                                # la boca: del dibujo de la casilla, la mitad de afuera
+			ua = (x + 0.55) / s.w
+			ub = float(x) / s.w
+			if n % 2:
+				ua = float(x) / s.w
+				ub = (x + 0.55) / s.w
+		var c0: Color = luz.call(n if hacia > 0 else n + 1)
+		var c1: Color = luz.call(n + 1 if hacia > 0 else n)
+		tops.quad([Vector3(xa, h, y), Vector3(xa + 1, h, y), Vector3(xa + 1, h, y + 1), Vector3(xa, h, y + 1)],
+			[Vector2(ua, float(y) / s.h), Vector2(ub, float(y) / s.h), Vector2(ub, float(y + 1) / s.h), Vector2(ua, float(y + 1) / s.h)], [c0, c1, c1, c0])
+		if ch == "~" or ch == ":" or ch == "%" or ch == "!":
+			continue
+		for lado in [["S", 1], ["N", -1]]:                      # la cara que da al túnel
+			var otra: String = Game.tile_at(s, x, y + lado[1])
+			var k: float = SHADE[lado[0]]
+			var z := float(y + 1) if lado[1] > 0 else float(y)
+			if otra != "~" and otra != ":":
+				if not sala and y + lado[1] >= 0 and y + lado[1] < int(s.h):
+					continue
+				for f in [[h, 0.0, uvw.nave_exterior_luz], [0.0, -BASE, uvw.nave_canto]]:      # por afuera, el casco
+					var e: Dictionary = f[2]
+					var arriba: float = e.v0 + (1.0 - minf(1.0, h / WALL_H)) * (e.v1 - e.v0) if f[1] == 0.0 else e.v0
+					walls.quad([Vector3(xa, f[0], z), Vector3(xa + 1, f[0], z), Vector3(xa + 1, f[1], z), Vector3(xa, f[1], z)],
+						[Vector2(e.u0, arriba), Vector2(e.u1, arriba), Vector2(e.u1, e.v1), Vector2(e.u0, e.v1)], [_tint(c0, k), _tint(c1, k), _tint(c1, k * 0.7), _tint(c0, k * 0.7)])
+				continue
+			var r: Dictionary = uvw.tunel_pared
+			var va: float = r.v0 + (1.0 - minf(1.0, h / WALL_H)) * (r.v1 - r.v0)
+			walls.quad([Vector3(xa, h, z), Vector3(xa + 1, h, z), Vector3(xa + 1, 0, z), Vector3(xa, 0, z)],
+				[Vector2(r.u0, va), Vector2(r.u1, va), Vector2(r.u1, r.v1), Vector2(r.u0, r.v1)], [_tint(c0, k), _tint(c1, k), _tint(c1, k * 0.84), _tint(c0, k * 0.84)])
+
+
 # La pantalla de un puesto: un marco de grafito parado sobre el mueble, del lado del
 # mamparo (atras), con el vidrio encendido mirando a la sala.
 static func _pantalla(buf: Buf, x: int, y: int, h: float, atras: Array, luz: Color, uvw: Dictionary) -> void:
@@ -500,6 +674,18 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	if ch == "B":                                           # una abertura: no hay casilla, hay un boquete
 		_abertura(walls, s, H, x, y, uvw)
 		return
+	if ch == "<" and not closed:                            # una grieta: la pared, partida
+		_grieta(tops, walls, s, H, x, y, uvw)
+		return
+	if nave and not closed:
+		var sala := de_sala(s)
+		var tunel: bool = s.tiles[0][0] == "="
+		if (tunel and (x == 0 or x == int(s.w) - 1)) or (sala and x == 0 and (ch == ":" or Game.tile_at(s, x, y - 1) == ":" or Game.tile_at(s, x, y + 1) == ":")):
+			_sigue_tunel(tops, walls, s, H, x, y, uvw, -1 if x == 0 else 1)
+		if tunel and "~%!".contains(ch):
+			_talud(walls, s, H, x, y, uvw)
+		if tunel and ch == "=" and x % 8 == 5 and (y == 0 or y == int(s.h) - 1) and h > 1.0:
+			_costilla(walls, x, y, y == 0, uvw)
 
 	if not stairs:
 		tops.quad([Vector3(x, h, y), Vector3(x + 1, h, y), Vector3(x + 1, h, y + 1), Vector3(x, h, y + 1)], [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)], BLANCO)

@@ -622,6 +622,103 @@ function costadoCantero(g, ox, oy, alto) {
   for (let i = 0; i < 9; i++) plano(g, ox, oy, 'rgba(84,120,56,.55)', i * 4.6, HP - 2 - ((i * 7) % 5), i * 4.6 + 3, HP);
 }
 
+/* ---------- la garganta ---------- */
+
+// La pared del túnel: lo que el perforador empujó a los costados. Capas de cubierta
+// aplastadas unas sobre otras, inclinadas, con el surco de cada anillo a lo alto.
+function paredTunel(g, ox, oy, extra) {
+  cara(g, ox, oy, 'teja', -2.2, FULL, { dif: 1, ang: 270, filo: 0 });
+  const n = extra ? 7 : 3;
+  for (let i = 0; i < 11; i++) {                                      // las capas, onduladas; casan de una casilla a la otra
+    const y0 = (HP / 11) * i, alto = 2 + hash(i, 1, 81) * 4.4, c = [['oxido', -1.7], ['ceniza', -2.4], ['teja', -1.2], ['hierro', 0.4]][i % 4];
+    g.beginPath();
+    for (let k = 0; k <= 10; k++) { const x = -PAD + (k / 10) * (T + 2 * PAD), y = y0 + Math.sin((x / T) * Math.PI * 2 + i) * 1.8; if (k) g.lineTo(ox + x, oy + y); else g.moveTo(ox + x, oy + y); }
+    for (let k = 10; k >= 0; k--) { const x = -PAD + (k / 10) * (T + 2 * PAD); g.lineTo(ox + x, oy + y0 + alto + Math.sin((x / T) * Math.PI * 2 + i) * 1.8 + Math.sin((x / T) * Math.PI * 4 + i * 2)); }
+    g.closePath(); g.fillStyle = papel(c[0], c[1]); g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1;
+  }
+  for (const x of [6.5, 20, 33.5]) {                                  // los surcos
+    plano(g, ox, oy, 'rgba(8,5,6,.5)', x - 3, 0, x + 3, HP);
+    plano(g, ox, oy, 'rgba(8,5,6,.4)', x - 1.4, 0, x + 1.4, HP);
+    plano(g, ox, oy, 'rgba(214,150,112,.2)', x + 3, 0, x + 4, HP);
+  }
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = hash(i, n, 82) < 0.6 ? 'rgba(10,8,9,.6)' : papel('teja', 0.2);
+    g.beginPath(); g.arc(ox + hash(i, n, 83) * T, oy + hash(i, n, 84) * HP, 0.4 + hash(i, n, 85) * 1.2, 0, 7); g.fill();
+  }
+  if (extra === 'plancha') {                                          // una plancha de cubierta, clavada de canto
+    const pts = [7, ly(1.2), 31, ly(1.34), 34, ly(0.72), 28, ly(0.5), 9, ly(0.62)];
+    cara(g, ox + 1.4, oy + 2, 'hierro', -2.6, pts, { dif: 0, filo: 0 });
+    cara(g, ox, oy, 'grafito', 2.4, pts, { dif: 1, ang: 270, filo: 0.7 });
+    for (const [x, wy] of [[11, 1.1], [27, 1.18], [29.5, 0.7], [12.5, 0.72]]) remache(g, ox + x, oy + ly(wy), 1);
+  } else if (extra === 'cables') {                                    // un mazo de cables arrancado, colgando
+    g.lineCap = 'round';
+    for (const [x, l, c, d] of [[12, 34, 'cian', 5], [15, 46, 'mostaza', -4], [18.5, 28, 'rojo', 6], [26, 40, 'ceniza', 3]]) {
+      g.strokeStyle = 'rgba(4,3,4,.7)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(ox + x, oy); g.quadraticCurveTo(ox + x + d, oy + l * 0.6, ox + x + d * 0.4, oy + l); g.stroke();
+      g.strokeStyle = papel(c, -1.8); g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = papel('cobre', 1.4); g.fillRect(ox + x + d * 0.4 - 0.7, oy + l, 1.4, 2.6);
+    }
+    g.lineCap = 'butt';
+  }
+  const abajo = g.createLinearGradient(0, oy + ly(0.7), 0, oy + HP);
+  abajo.addColorStop(0, 'rgba(6,4,6,0)'); abajo.addColorStop(1, 'rgba(6,4,6,.6)');
+  plano(g, ox, oy, abajo, -PAD, ly(0.7), T + PAD, HP);
+}
+
+// El mamparo de la antesala de la bodega: acero nervado, de los que aguantan un golpe, con
+// un riel arriba, una lámpara de sodio cada tanto y la banda mostaza a media altura.
+function mamparoCarga(g, ox, oy, extra) {
+  cara(g, ox, oy, 'hierro', 0.9, FULL, { dif: 1.1, ang: 270, filo: 0 });
+  for (let i = 0; i < 4; i++) {                                       // los nervios
+    const x = i * 10;
+    plano(g, ox, oy, 'rgba(6,8,12,.5)', x, ly(1.5), x + 1.6, ly(0.22));
+    plano(g, ox, oy, 'rgba(255,255,255,.08)', x + 1.6, ly(1.5), x + 2.6, ly(0.22));
+    plano(g, ox, oy, 'rgba(255,255,255,.03)', x + 2.6, ly(1.5), x + 6, ly(0.22));
+  }
+  plano(g, ox, oy, papel('mostaza', -1), -PAD, ly(0.66), T + PAD, ly(0.56));
+  plano(g, ox, oy, 'rgba(0,0,0,.4)', -PAD, ly(0.56), T + PAD, ly(0.545));
+  for (const x of [0, 10, 20, 30]) plano(g, ox, oy, 'rgba(6,8,12,.4)', x, ly(0.66), x + 1.6, ly(0.56));
+  cara(g, ox, oy, 'grafito', 1.5, caja(-PAD, ly(1.5), T + PAD, ly(1.36)), { dif: 0.6, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.12)', -PAD, ly(1.5), T + PAD, ly(1.5) + 0.8);
+  cara(g, ox, oy, 'grafito', 0.8, caja(-PAD, ly(0.22), T + PAD, HP), { dif: 0.6, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.1)', -PAD, ly(0.22), T + PAD, ly(0.22) + 0.7);
+  if (extra === 'luz') {
+    const cx = ox + 20, cy = oy + ly(1.12), halo = g.createRadialGradient(cx, cy, 1, cx, cy, 24);
+    halo.addColorStop(0, 'rgba(255,190,96,.62)'); halo.addColorStop(0.5, 'rgba(255,170,70,.2)'); halo.addColorStop(1, 'rgba(255,170,70,0)');
+    plano(g, ox, oy, halo, -PAD, 0, T + PAD, HP);
+    cara(g, ox, oy, 'grafito', -0.4, caja(13, ly(1.22), 27, ly(1.02)), { dif: 0.3, filo: 0 });
+    plano(g, ox, oy, papel('ambar', 1.4), 14.6, ly(1.19), 25.4, ly(1.05));
+    plano(g, ox, oy, '#fff3d6', 14.6, ly(1.16), 25.4, ly(1.12));
+  } else if (extra === 'reja') {
+    g.beginPath(); g.roundRect(ox + 8, oy + ly(1.26), 24, ly(0.84) - ly(1.26), 1.6); g.fillStyle = '#0d1015'; g.fill();
+    for (let i = 0; i < 5; i++) plano(g, ox, oy, papel('hierro', 1.8), 9.4, ly(1.22) + i * 3.6, 30.6, ly(1.22) + i * 3.6 + 1.7);
+  } else if (extra === 'tablero') {
+    cara(g, ox, oy, 'blindaje', -0.6, caja(10, ly(1.24), 30, ly(0.74)), { dif: 0.6, ang: 270, filo: 0.8 });
+    plano(g, ox, oy, 'rgba(6,8,12,.6)', 19.6, ly(1.24), 20.4, ly(0.74));
+    for (const [x, c] of [[13, 'rojo'], [16, 'ambar'], [23, 'menta'], [26, 'menta']]) plano(g, ox, oy, papel(c, 1), x, ly(1.17), x + 1.8, ly(1.13));
+    plano(g, ox, oy, papel('mostaza', 0.6), 12.4, ly(0.92), 17.4, ly(0.82));
+  }
+}
+
+// La compuerta de servicio (0.7 de alto): dos hojas de grafito y la luz verde de paso.
+function compuertaCarga(g, ox, oy) {
+  hojaCompuerta(g, ox, oy);
+  const y = ly(0.44);
+  plano(g, ox, oy, papel('grafito', 1.4), 4, y - 2.8, 36, y + 2.8);
+  plano(g, ox, oy, 'rgba(67,197,145,.3)', 4.6, y - 2.2, 35.4, y + 2.6);
+  plano(g, ox, oy, papel('menta', 1.2), 6.4, y - 0.7, 33.6, y + 0.7);
+}
+
+// Una grieta sellada, en la pared que sea: la plancha soldada, con el cordón en ámbar.
+function plancha(g, ox, oy, pared) {
+  pared(g, ox, oy);
+  const t = ly(1.42), b = ly(0.06);
+  cara(g, ox + 1.2, oy + 1.6, 'hierro', -3, caja(8, t, T - 8, b), { dif: 0, filo: 0 });
+  cara(g, ox, oy, 'ceniza', -1.2, caja(8, t, T - 8, b), { dif: 1, ang: 270, filo: 0 });
+  g.strokeStyle = papel('ambar', -0.8); g.lineWidth = 2.2; g.strokeRect(ox + 8, oy + t, T - 16, b - t);
+  g.strokeStyle = papel('ambar', 1.4); g.lineWidth = 0.8; g.setLineDash([2.2, 1.6]); g.strokeRect(ox + 8, oy + t, T - 16, b - t); g.setLineDash([]);
+  for (const [x, y] of [[12, t + 4.5], [T - 12, t + 4.5], [12, b - 4.5], [T - 12, b - 4.5], [12, (t + b) / 2], [T - 12, (t + b) / 2]]) remache(g, ox + x, oy + y, 1.2);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -669,7 +766,17 @@ PAPELES_MURO.push(
   ['central_consola', (g, x, y) => costadoPuesto(g, x, y, 'ambar')],
   ['central_terminal', (g, x, y) => costadoPuesto(g, x, y, 'cian')],
   ['huerta_cantero', (g, x, y) => costadoCantero(g, x, y, 0.1)],
-  ['huerta_arbol', (g, x, y) => costadoCantero(g, x, y, 0.34)]
+  ['huerta_arbol', (g, x, y) => costadoCantero(g, x, y, 0.34)],
+  ['tunel_pared', (g, x, y) => paredTunel(g, x, y)],
+  ['tunel_pared_plancha', (g, x, y) => paredTunel(g, x, y, 'plancha')],
+  ['tunel_pared_cables', (g, x, y) => paredTunel(g, x, y, 'cables')],
+  ['tunel_sellada', (g, x, y) => plancha(g, x, y, paredTunel)],
+  ['carga_mamparo', (g, x, y) => mamparoCarga(g, x, y)],
+  ['carga_mamparo_luz', (g, x, y) => mamparoCarga(g, x, y, 'luz')],
+  ['carga_mamparo_reja', (g, x, y) => mamparoCarga(g, x, y, 'reja')],
+  ['carga_mamparo_tablero', (g, x, y) => mamparoCarga(g, x, y, 'tablero')],
+  ['carga_sellada', (g, x, y) => plancha(g, x, y, mamparoCarga)],
+  ['carga_compuerta', compuertaCarga]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

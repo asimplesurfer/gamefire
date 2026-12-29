@@ -124,6 +124,15 @@ static func por_la_cosecha(l, cajas: int = 3, rama: String = "aire") -> Dictiona
 	return out
 
 
+# Y después de pasar por la garganta, con todos los que quedaban y sin grietas abiertas.
+static func por_la_garganta(l, victoria: bool = true) -> Dictionary:
+	var s: Dictionary = Game.create_game(Data.chapter("chapter_tunel"), 3, l)
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	s.result = "victory" if victoria else "retreat"
+	return Game.legado(s)
+
+
 func ids(lista: Array) -> Array:
 	return lista.map(func(u): return u.id)
 

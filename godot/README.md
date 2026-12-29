@@ -5,8 +5,8 @@ y las mismas animaciones que la versión web. La interfaz es propia de esta vers
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
-nave, con sus tres primeros niveles: la sala de popa, la sala de relevo y la cubierta
-central ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
+nave, con sus cinco primeros niveles: la sala de popa, la de relevo, la de agricultura, la
+garganta (un túnel y una sala grande) y la cubierta central ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
 `user://cimbel.avance.v1.json` y sigue en el otro.
@@ -107,6 +107,7 @@ un mapa editado).
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó. La copa del árbol son casi mil ramitas en un MultiMesh: tapa media sala, así que se abre donde haya una pieza, el cursor (con su cantero), casillas marcadas o el camino del perforador. `huerta.gd` anota eso en una textura chica del piso y `copa.gdshader` encoge cada ramita que tape un punto anotado |
+| `src/render/tunel.gd` | La garganta: el carro y su gente, el camino que se elige al manejarlo, el perforador (que serpentea por el túnel, corre, se estrella y se aturde), las grietas, las columnas, la espuma y la puerta de la bodega, con sus animaciones y sus carteles. `src/ui/hud.gd` pone la barra de vida del perforador y la elección de quiénes suben |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
@@ -366,14 +367,40 @@ Juega ese capítulo por la interfaz y comprueba 59 cosas: el título, la charla 
 marcador, lo que aconseja Vera al tocarla, cosechar, pasar, cargar y soltar cajas, quemar,
 un cantero que se muerde y se infesta, guardar y continuar, el temblor, el perforador, la
 pregunta antes de cerrar la compuerta con alguien adentro, la rama, la pantalla del final,
-el paso al capítulo 5 con lo que Vera reparte, y la partida sin el capitán ni Greta. Borra lo
+el paso al capítulo 4 con lo que Vera reparte, y la partida sin el capitán ni Greta. Borra lo
 que Cimbel deja guardado, como `nave.gd`.
+
+```bash
+godot --headless --path godot --script res://tests/tunel.gd -- 20
+```
+
+Comprueba las reglas de la garganta, el capítulo 4 (331 cosas: quién va en el carro y quién
+va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
+aplastar, las grietas y la nave que se parte, la espuma, el paso a la sala, la carnada y
+cómo termina cada carrera, las columnas, la garganta a la vista, los mosquitos, la furia, la
+puerta de la bodega, quién toma el equipo de la operadora si cae, las tres maneras de
+terminar, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y
+juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `parte=0/4` a
+`parte=3/4` reparten los casos para medirlos a la vez.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
+```
+
+Juega ese capítulo por la interfaz y comprueba 74 cosas: el título, el borde del hoyo, la
+comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
+desde el carro, la espuma, la radio, el paso a la sala con los refuerzos, el señuelo con el
+camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
+continuar, los dos finales y lo que queda para la campaña. Con `-- entera` juega seis partidas
+enteras con el bot de `tunel.gd` y compara en cada paso lo que muestra el tablero con lo que
+dicen las reglas (`-- entera/0` a `-- entera/5`, una sola). Borra lo que Cimbel deja
+guardado, como `nave.gd`.
 
 ```bash
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 5 (4312 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4381 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -393,7 +420,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 144 cosas: los cuatro capítulos en el
+Juega la cubierta central por la interfaz y comprueba 144 cosas: los cinco capítulos en el
 título, la mesa de retrato a retrato, la comida que se reparte, el marcador, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
@@ -420,7 +447,9 @@ el registro que revienta, el relevo, las cápsulas que se abren, el final y la s
 dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 `tests/captura_cosecha.gd` saca las del capítulo 3: la charla, la sala desde los cuatro
 ángulos, el consejo de Vera, cosechar, el fuego, el perforador que cruza y el final (con `a` o
-`b` al final, solo una de las dos mitades). `tests/captura_mesa.gd` saca las del capítulo 5: la mesa, la cubierta con su marcador, la
+`b` al final, solo una de las dos mitades). `tests/captura_tunel.gd` saca las del 4: el
+borde del hoyo, quiénes suben, el túnel, manejar, la espuma, la radio (`a`), y la sala grande,
+la carnada, el choque, la garganta a la vista y el final (`b`). `tests/captura_mesa.gd` saca las del capítulo 5: la mesa, la cubierta con su marcador, la
 consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía.
@@ -429,7 +458,7 @@ de la cubierta vacía.
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (148 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (149 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y el logro «Nuevo oficio»: cada paso hecho,
@@ -442,7 +471,7 @@ xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 
 
 Con el ratón, lleva cada pieza por casillas a las que puede ir, la pasa por casillas a las
 que no y vuelve: comprueba que la pieza en la mano siga siempre al cursor y que, al
-soltarla, quede en la casilla sobre la que flotaba (60 cosas, en los cuatro capítulos de
+soltarla, quede en la casilla sobre la que flotaba (78 cosas, en los cinco capítulos de
 Cimbel). Necesita una ventana de verdad: con `--headless` el ratón no le llega al juego.
 
 ## Notas

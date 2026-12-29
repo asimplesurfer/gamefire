@@ -17,6 +17,7 @@ const Relieve = preload("res://src/render/relieve.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const Huerta = preload("res://src/render/huerta.gd")
+const Tunel = preload("res://src/render/tunel.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
@@ -106,6 +107,7 @@ var _nodo_cajas: Node3D                     # las cajas de suministros del desca
 var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
+var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
@@ -177,6 +179,8 @@ func _ready() -> void:
 	add_child(_nodo_cajas)
 	huerta = Huerta.new(self)
 	add_child(huerta)
+	tunel = Tunel.new(self)
+	add_child(tunel)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -385,7 +389,7 @@ var _pen_meta := 0.0
 
 # Al cambiar de mapa: prepara la textura, o la saca si la sala tiene luz.
 func _preparar_penumbra() -> void:
-	var oscura: bool = s.get("dark", false) or _de_descanso()
+	var oscura := _con_penumbra()
 	_pen_tam = Vector2(s.w, s.h) if oscura else Vector2.ZERO
 	_pen_firma = 0
 	_pen_lamparas = ""
@@ -414,6 +418,11 @@ func _preparar_penumbra() -> void:
 # cubierta y nada en el pasillo de servicio.
 func _de_descanso() -> bool:
 	return s.get("kind", "") == "descanso"
+
+
+# Las que llevan la textura de la luz.
+func _con_penumbra() -> bool:
+	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s)
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -464,6 +473,8 @@ func _luces_fijas() -> Array:
 				out.append([x + 0.5, y + 0.5, 1.5, PEN_CONSOLA * 0.6])
 			elif ch == "N":                                 # una terminal: la pantalla da a su cuarto
 				out.append([x + 0.5, y + 1.1, 1.8, PEN_FRIA * 0.7])
+	if tunel.visible:
+		out.append_array(tunel.luces_fijas())
 	for u in Game.pods(s):
 		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
 	return out
@@ -518,6 +529,8 @@ func _poner_penumbra(delta: float) -> void:
 		var fondo: Color = PEN_OSCURO.lerp(PEN_CLARO, smoothstep(0.0, 1.0, _pen_nivel))
 		if _de_descanso():
 			fondo = PEN_DESCANSO
+		elif tunel.visible:
+			fondo = tunel.fondo()
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
@@ -530,6 +543,9 @@ func _poner_penumbra(delta: float) -> void:
 			continue
 		lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
 		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
+	var moviles: Array = tunel.luces() if tunel.visible else []
+	for l in moviles:
+		firma_l += "%d,%d,%d;" % [roundi(l[0] * 12), roundi(l[1] * 12), roundi(l[3].r * 40)]
 	if not cambio and firma_l == _pen_lamparas:
 		return
 	_pen_lamparas = firma_l
@@ -537,8 +553,12 @@ func _poner_penumbra(delta: float) -> void:
 	var k := 1.0 - 0.75 * _pen_nivel                    # con la sala prendida, las lámparas casi no se notan
 	if _de_descanso():
 		k = 0.45
+	elif tunel.visible:
+		k = 0.4
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
+	for l in moviles:
+		_sumar_luz(l, bytes)
 	_pen_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_RGB8, bytes))
 
 
@@ -687,8 +707,9 @@ func set_state(state: Dictionary) -> void:
 	_haz_t0 = -1.0e12
 	_viento_hasta = 0.0
 	_racha_t0 = -1.0e12
-	if _capitulo != s.chapter:
-		_capitulo = s.chapter
+	var mapa := str(s.chapter) + ("_sala" if s.get("parte", "") == "sala" else "")      # la garganta tiene dos tableros
+	if _capitulo != mapa:
+		_capitulo = mapa
 		var base := "res://art/mapa/%s" % _capitulo
 		_info = leer_json(base + ".json")
 		_props = _info.props
@@ -708,6 +729,7 @@ func set_state(state: Dictionary) -> void:
 		_pen_nivel = _pen_meta
 	_soltar_cajas()
 	huerta.poner_estado(s)                                 # antes que el piso: dice cómo se ve cada cantero
+	tunel.poner_estado(s)
 	rebuild()
 	sync_views()
 	mirar(true)
@@ -810,6 +832,7 @@ func repaint() -> void:
 		elif p.cuando == "vacio": va = s.tiles[int(p.y)][int(p.x)] == "z"
 		elif p.cuando == "abierta": va = s.tiles[int(p.y)][int(p.x)] == "J"
 		elif p.cuando == "trabada": va = s.tiles[int(p.y)][int(p.x)] == "Y"
+		elif p.cuando == "casilla": va = (Game.floor_at(s, int(p.x), int(p.y)) if s.has("mayor") else s.tiles[int(p.y)][int(p.x)]) == p.letra
 		elif p.cuando == "conducto": va = s.tiles[int(p.y)][int(p.x)] == "V"
 		elif p.cuando in ["cantero", "coloso", "arrasada"]: va = huerta.se_pinta(p)
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
@@ -987,7 +1010,7 @@ func stand(x: int, y: int) -> float:
 	if y < 0 or y >= s.h or x < 0 or x >= s.w:
 		return 0.0
 	var ch: String = s.tiles[y][x]
-	return Data.height_of(ch) + (0.25 if ch == "t" or ch == "u" else 0.0)
+	return Data.height_of(ch) + (0.25 if ch == "t" or ch == "u" else 0.0) + (tunel.alto_en(x, y) if tunel.visible else 0.0)
 
 
 # altura de la superficie de una casilla en un punto suyo (fx, fy entre 0 y 1)
@@ -1001,6 +1024,8 @@ func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
 		return Data.height_of(ch) - 0.5 + 0.27 + a
 	if ch == "a" or ch == "o":
 		return Data.height_of(ch) + 0.52
+	if tunel.visible and tunel.alto_en(x, y) > 0.0:
+		return Tunel.ALTO_CARRO
 	return H.at(x, y) if y < H.rows else Data.height_of(ch)
 
 
@@ -1175,6 +1200,9 @@ func anim_rebote(id: String, dmg: int, hp: int, color: Color = Color("c9b8ff")) 
 # Los nodos de una unidad: la ficha del suelo y, encima, su pieza 3D o su figura de papel.
 func _armar_ficha(u: Dictionary, v: Dictionary) -> void:
 	var pieza = _piezas.get(u.look)
+	if u.has("coraza"):                                     # el perforador mayor lo dibuja tunel.gd
+		pieza = tunel.pieza_del_mayor()
+	v["aparte"] = u.has("coraza")
 	var ficha := MeshInstance3D.new()
 	ficha.mesh = _malla_ficha(u.team, pieza != null)
 	v.mat_ficha = _material(SH_SOBRE, _tex_muros, 3)
@@ -2122,6 +2150,7 @@ func _process(delta: float) -> void:
 	_velar(_visibles, f)
 	_poner_unidades(f)
 	huerta.poner(delta, _luz_de_la_camara())
+	tunel.poner(delta, _luz_de_la_camara())
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2197,8 +2226,8 @@ func _visible_units() -> Array:
 			elif t > 0:
 				caida = t * t * 9
 				alpha *= 1 - t * t * t
-		v.ficha.visible = se_nota and v.fall == null
-		v.cuerpo.visible = se_nota
+		v.ficha.visible = se_nota and v.fall == null and not v.get("aparte", false)
+		v.cuerpo.visible = se_nota and not v.get("aparte", false)
 		if not se_nota:
 			_ocultar_apoyo(v)
 			continue
@@ -2510,10 +2539,11 @@ func _dibujar_carteles() -> void:
 		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
 	_nombrar_cuartos(g)
 	huerta.dibujar(g)
+	tunel.dibujar(g)
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
-		if v.fall != null or it.alpha < 0.5 or plain:           # plain: sin carteles (pantalla de título)
+		if v.fall != null or it.alpha < 0.5 or plain or v.get("aparte", false):           # el perforador mayor lleva su barra en la interfaz; plain: sin carteles (pantalla de título)
 			continue
 		var p: Vector3 = it.p
 		var q := project(p.x, p.y + v.lift, p.z)
@@ -2662,7 +2692,7 @@ func _dibujar_carteles() -> void:
 # vapor de las chimeneas; en la nave, el aire que se escapa por las aberturas
 func _ambient() -> void:
 	var soplo := _racha_k()
-	if _en_nave and s.get("kind") == "brecha" and not reduced and not plain and now - _last_wisp > (24.0 if soplo > 0.0 else 300.0):
+	if _en_nave and s.get("kind") in ["brecha", "tunel"] and not reduced and not plain and now - _last_wisp > (24.0 if soplo > 0.0 else 300.0):
 		_last_wisp = now
 		var abiertas: Array = Game.open_breaches(s)
 		if not abiertas.is_empty():
@@ -2888,7 +2918,9 @@ func anim_spawn(lista: Array) -> void:
 	var entran := []
 	for ev in lista:
 		var u = Game.unit_by_id(s, ev.id)
-		var b = _abertura_de(ev.breach)
+		var b = {"x": 0, "y": 8} if ev.has("boca") else _abertura_de(ev.get("breach", -1))      # por la boca del túnel, o por una abertura
+		if b == null and tunel.visible:                                  # lo que el perforador deja a su paso
+			b = {"x": ev.x, "y": ev.y, "floor": true}
 		if u != null and (ev.has("bed") or ev.has("hoyo")):              # nace de un cantero, o sube por el hoyo
 			var de: Vector3 = huerta.origen(ev)
 			var nace := add_view(u)

@@ -615,7 +615,59 @@ def arbol(rng):
     return poner(y, _hojas(rng, 0.9, 40), 1.15, 0.55)
 
 
+def motor(rng):
+    """El carro que arranca: el motor eléctrico que sube, las ruedas sobre el piso roto."""
+    dur = 1.5
+    tt = t(dur)
+    env = loma(dur, 0.3, 0.8)
+    f = 58 + 74 * loma(dur, 0.45, 0.7)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = (np.sin(fase) + 0.55 * np.sin(2.02 * fase) + 0.35 * np.sin(4.03 * fase) + 0.18 * np.sin(7.1 * fase)) * env * 0.7
+    y = poner(y, ruido(rng, dur, 90, 900, -3) * env * _borboteo(rng, dur, 9, 22, 0.55), 0, 0.8)
+    cuando = 0.15
+    while cuando < 1.2:                                                   # las ruedas contra las cuadernas
+        y = poner(y, chapa(rng, [(rng.uniform(110, 170), 1.0, 0.07), (rng.uniform(300, 460), 0.4, 0.05)], 0.3), cuando, rng.uniform(0.2, 0.4))
+        cuando += rng.uniform(0.09, 0.17)
+    return y
+
+
+def grieta(rng):
+    """El casco que se raja: la chapa que se abre de golpe y el aire que silba."""
+    y = chapa(rng, [(118, 1.0, 0.4), (301, 0.7, 0.26), (742, 0.4, 0.16), (1630, 0.22, 0.09)], 0.7)
+    for i in range(9):
+        y = poner(y, chapa(rng, [(rng.uniform(420, 900), 1.0, 0.05), (rng.uniform(1500, 2800), 0.5, 0.03)], 0.6), 0.02 + i * rng.uniform(0.018, 0.04), 0.4)
+    return poner(y, soplo(rng, 0.9, (900, 3800), (2600, 8200), 0.12, 1.0), 0.08, 0.6)
+
+
+def espuma(rng):
+    """La espuma de sellado: el chorro a presión, y la masa que se hincha y se pega."""
+    y = soplo(rng, 0.55, (700, 3000), (2400, 9000), 0.15, 1.0) * 0.8
+    dur = 0.9
+    y = poner(y, ruido(rng, dur, 120, 900, -3) * loma(dur, 0.35, 0.9) * _borboteo(rng, dur, 12, 30, 0.7), 0.25, 0.9)
+    for i in range(12):
+        f = rng.uniform(180, 420)
+        y = poner(y, barrido(0.09, f, f * 1.7, 0.03), 0.3 + i * rng.uniform(0.03, 0.06), 0.35)
+    return y
+
+
+def portazo(rng):
+    """El perforador contra la puerta de la bodega: un golpe hondo sobre una chapa muy gruesa."""
+    y = tambor(0.9, 78, 34, 0.24) * 1.3
+    y = poner(y, chapa(rng, [(64, 1.0, 0.7), (151, 0.8, 0.5), (347, 0.4, 0.3), (812, 0.2, 0.14)], 0.5), 0.0, 1.0)
+    return poner(y, ruido(rng, 0.5, 60, 700, -2) * caida(0.5, 0.12), 0.0, 0.7)
+
+
+def radio(rng):
+    """Se abre el canal de radio: un chasquido, dos tonos y un poco de estática."""
+    y = ruido(rng, 0.32, 1200, 5200) * caida(0.32, 0.11) * 0.5
+    tt = t(0.07)
+    for i, f in enumerate((930, 1240)):
+        y = poner(y, cola(np.sin(2 * np.pi * f * tt) * np.minimum(1, tt / 0.004), 12), 0.05 + 0.1 * i, 0.7)
+    return y
+
+
 SONIDOS = {
+    'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4), 'radio': (radio, -15),
     'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),
     'temblor': (temblor, -6), 'coloso': (coloso, -5), 'arbol': (arbol, -5),
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),

@@ -32,6 +32,7 @@ try {
 // --- el visor conoce todo lo que el guion usa ---
 for (const cap of DATOS.capitulos) {
   const conocidas = new Set(ESCENAS[cap.id].flatMap(e => e.versiones || [e.id]));
+  ok(new Set(ESCENAS[cap.id].map(e => e.id)).size === ESCENAS[cap.id].length, `cada escena de ${cap.id} tiene su nombre`);
   for (const [nombre, lineas] of Object.entries(cap.guion)) {
     ok(conocidas.has(nombre), `el visor muestra la escena ${cap.id}.${nombre}`);
     for (const l of lineas) {
@@ -40,8 +41,9 @@ for (const cap of DATOS.capitulos) {
         try { texto = motivo(cond, DATOS); } catch (e) { texto = ''; }
         ok(texto !== '', `condición conocida: ${cond}`);
       }
-      // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea
-      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
+      // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
+      // va por refuerzos, y '@rocia', quien lleva el señuelo
+      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
     }
   }
 }
@@ -238,9 +240,123 @@ for (const cap of DATOS.capitulos) {
   ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 3 sin que nada reviente`);
 }
 
+// --- el capítulo 4: los mismos casos que revisa godot/tests/garganta.gd ---
+{
+  const nuevo = () => estadoInicial(DATOS).tunel;
+  const de = e => guion(DATOS, 'tunel', e);
+  let e = nuevo();
+  let g = de(e);
+  let h = g.hechos;
+  ok(h.fijo === 'clara' && h.rescata === 'ibarra' && h.despierta === 'robles' && String(h.suben) === 'clara,greta,nico,maidana' && String(h.reserva) === 'quiroga,ibarra,noemi,dante', `sin partida anterior: va Clara, Ibarra sale por refuerzos y va a despertar a Robles. ${h.suben} / ${h.reserva}`);
+  let intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Nico: ¿Hasta dónde baja?') && dijo(intro, 'Greta: Las puedo soldar a la carrera, si alguien me lleva cerca.') && dijo(intro, 'Con seis grietas abiertas a la vez nos partimos en dos.') && dijo(intro, 'Vera: El carro de la cosecha entra en ese túnel.') && dijo(intro, 'Hay cuatro cargas, y son las últimas.'), 'al borde del hoyo');
+  ok(dijo(intro, 'Quiroga: Clara va en el carro. Y tres más.') && dijo(intro, 'Ibarra: Yo no subo.') && dijo(intro, 'Ibarra: Se lo digo cuando la encuentre.') && !dijo(intro, 'Maidana: Yo no subo.'), 'quién va, y quién no');
+  const sube = g.bloques[0].lineas.find(l => l.tipo === 'decision' && l.clave === 'carro');
+  ok(sube.dicha && sube.varios && sube.opciones.length === 6 && sube.nota.startsWith('Clara va siempre.') && String(sube.elegida) === 'greta,nico,maidana', `se elige a tres entre seis: ${sube.opciones.map(o => o.v)}`);
+  ok(dijo(dichos(g, 'radio'), 'Ibarra: Carro, aquí Ibarra.') && dijo(dichos(g, 'radio'), 'Antes paso por la sala de relevo y despierto a Robles.') && dijo(dichos(g, 'radio'), 'Quiroga: ¿Con qué autorización?') && dijo(dichos(g, 'radio'), 'Ibarra: Con la mía.') && dijo(dichos(g, 'radio'), 'Maidana: Refuerzos. Solo falta la mitad del túnel.'), `a mitad del túnel avisa por radio: ${dichos(g, 'radio')}`);
+  let sala = dichos(g, 'sala');
+  ok(dijo(sala, 'Ibarra: Dije que venía con gente.') && dijo(sala, 'Robles: Teniente Robles. Salí del hielo hace media hora.') && dijo(sala, 'Clara: Un golpe de verdad se lo puede dar él solo.') && dijo(sala, 'Ibarra: El panel pide una tarjeta. Una sola. No acepta la mía.') && dijo(sala, 'Quiroga: No. Pide la mía.') && dijo(sala, 'Una pared de espuma también lo frena.'), 'llegan los refuerzos, y la puerta pide una sola tarjeta');
+  let fin = dichos(g, 'final');
+  ok(dijo(fin, 'Greta: Y ni una grieta abierta.') && dijo(fin, 'Quiroga: Teniente. Nadie autorizó que lo despertaran.') && dijo(fin, 'Ibarra: Capitán. ¿Qué llevamos en la bodega?') && dijo(fin, 'Quiroga: Suministros para una colonia.'), 'y la pregunta por la bodega');
+  ok(dichos(g, 'lejos') === null && dichos(g, 'puerta') === null && dichos(g, 'proyector') === null && dichos(g, 'aerosol') === null && dichos(g, 'aerosol_tunel') === null && dichos(g, 'retirada') === null, 'lo demás no ocurre');
+  ok(estrella(g, 'radio', '¿Con qué autorización?') && estrella(g, 'final', 'Entonces no le molestará que los veamos.') && !estrella(g, 'intro', 'Las puedo soldar a la carrera') && !estrella(g, 'intro', 'Dos cubiertas. Después dobla') && !estrella(g, 'sala', 'Dije que venía con gente'), 'la pregunta del capitán es suya; lo de Greta lo toma Nico, y el recorrido lo cuenta otro si falta Ibarra');
+  // en el carro, quien elija el jugador: los demás hablan por radio o no hablan
+  e.carro = ['quiroga', 'noemi', 'dante'];
+  g = de(e);
+  ok(String(g.hechos.suben) === 'clara,quiroga,noemi,dante' && dijo(dichos(g, 'radio'), 'Dante: Refuerzos.') && !dichos(g, 'intro').at(-1).startsWith('Maidana') && dichos(g, 'intro').at(-1) === 'Quiroga: Y que nadie se baje. Quien se baje, se queda.', `después de elegir solo hablan los del carro: ${dichos(g, 'intro').slice(-2)}`);
+  // nadie que duerma aparece solo: sin Ibarra ni Maidana, Robles sigue dormido
+  e = nuevo();
+  e.seis.ibarra = 'antes';
+  g = de(e);
+  ok(g.hechos.rescata === 'maidana' && dijo(dichos(g, 'intro'), 'Maidana: Yo no subo.') && dijo(dichos(g, 'radio'), 'Maidana: Póngalo a mi nombre, capitán.') && dijo(dichos(g, 'sala'), 'Robles: Teniente Robles.'), 'sin Ibarra va Maidana, y es quien despierta a Robles');
+  e.seis.maidana = 'antes';
+  g = de(e);
+  ok(g.hechos.rescata === '' && dichos(g, 'radio') === null && !dijo(dichos(g, 'sala'), 'Robles:') && dichos(g, 'sala').includes('Por la compuerta de servicio, de a uno, llegan los que habían quedado arriba.'), 'sin ninguno de los dos nadie despierta a Robles, y no aparece');
+  // Robles ya despierto o muerto: se despierta a Dante si sigue dormido; si no, a nadie
+  e = nuevo();
+  e.tropa.robles = 'despierta';
+  ok(de(e).hechos.despierta === '' && !dijo(dichos(de(e), 'radio'), 'sala de relevo'), 'si no queda a quién despertar, solo trae a los que quedaron');
+  e.tropa.robles = 'muerta'; e.tropa.dante = 'dormida';
+  g = de(e);
+  ok(g.hechos.despierta === 'dante' && dijo(dichos(g, 'radio'), 'Nico: ¿A Dante?') && dijo(dichos(g, 'sala'), 'Nico: Dante…'), 'o a Dante, y Nico lo oye por la radio');
+  // Clara: murió antes, cae en el túnel, cae en la sala
+  e = nuevo();
+  e.tropa.clara = 'muerta';
+  g = de(e);
+  ok(g.hechos.fijo === 'vera' && dijo(dichos(g, 'intro'), 'Vera: En el estuche de Clara había espuma de sellado.') && dijo(dichos(g, 'intro'), 'Quiroga: Vera va en el carro.') && dichos(g, 'proyector') === null, 'si Clara murió antes, en el carro va Vera');
+  e.relevos.vera = 'tunel';
+  g = de(e);
+  ok(dijo(dichos(g, 'aerosol_tunel'), 'Nico: El señuelo y la espuma los llevo yo.') && dijo(dichos(g, 'sala'), 'Nico: Un golpe de verdad') && !dijo(dichos(g, 'final'), 'Vera:'), 'y si cae ella, otro carga con la mochila');
+  e = nuevo();
+  e.tropa.clara = 'tunel';
+  g = de(e);
+  let orden = g.bloques.map(b => b.id);
+  ok(dijo(dichos(g, 'proyector'), 'Vera: Su proyector quedó en el carro') && orden.indexOf('proyector') === orden.indexOf('sala') - 1 && dijo(dichos(g, 'sala'), 'Vera: Un golpe de verdad') && dichos(g, 'aerosol_tunel') === null, 'si Clara cae en el túnel, Vera la reemplaza al llegar a la sala');
+  e.tropa.clara = 'sala';
+  g = de(e);
+  orden = g.bloques.map(b => b.id);
+  ok(dijo(dichos(g, 'proyector'), 'Vera:') && orden.indexOf('proyector') === orden.indexOf('clara') + 1 && orden.indexOf('clara') > orden.indexOf('puerta') && dijo(dichos(g, 'sala'), 'Clara: Un golpe de verdad'), 'y si cae en la sala, enseguida');
+  e.relevos.vera = 'sala';
+  g = de(e);
+  ok(g.bloques.filter(b => b.tipo === 'caida').map(b => b.id).join() === 'clara,vera' && dijo(dichos(g, 'aerosol'), 'Noemí: El señuelo y la espuma los llevo yo.'), 'si caen las dos, otro carga con la mochila');
+  // dormida no es muerta: sin operadora ni relevo, alguien carga con la mochila desde el principio
+  e = nuevo();
+  e.tropa.clara = 'dormida';
+  g = de(e);
+  ok(g.hechos.fijo === 'noemi' && !g.hechos.oficio && dijo(dichos(g, 'intro'), 'Noemí: En la mochila de la operadora quedaron el señuelo y la espuma de sellado.') && g.hechos.suplente === null, 'con Clara dormida, la mochila la lleva Noemí');
+  // cómo termina
+  e = nuevo();
+  Object.assign(e, { fin: 'bodega', grietas: 4, lejos: true, espuma: 0 });
+  g = de(e);
+  ok(dichos(g, 'final') === null && dijo(dichos(g, 'retirada'), 'La puerta de la bodega cede.') && dijo(dichos(g, 'retirada'), 'Quiroga: La orden fue mía.') && dijo(dichos(g, 'retirada'), '¿Desde cuándo?') && dichos(g, 'puerta') !== null && dichos(g, 'lejos') !== null && !dijo(dichos(g, 'sala'), 'Una pared de espuma'), 'si cede la bodega, la antesala se suelta');
+  e.fin = 'mayor';
+  ok(dijo(dichos(de(e), 'final'), 'Greta: Cuatro grietas sin sellar.'), 'las grietas que quedan');
+  e.fin = 'carro';
+  g = de(e);
+  ok(dichos(g, 'sala') === null && g.bloques.filter(b => b.tipo === 'caida').length === 4 && dijo(dichos(g, 'retirada'), 'Desde el carro ya no contesta nadie.') && dijo(dichos(g, 'retirada'), 'Quiroga: La orden fue mía.'), 'si se pierde el carro, hablan los que quedaron arriba');
+  e = nuevo();
+  for (const id of ['greta', 'nico', 'maidana']) e.seis[id] = 'tunel';
+  e.tropa.clara = 'tunel';
+  g = de(e);
+  ok(g.hechos.fin === 'carro' && dichos(g, 'radio') === null && dichos(g, 'retirada') !== null, 'si caen los cuatro del carro, se pierde aunque se elija otro final');
+  // quien no va en el carro no puede caer en el túnel: cae en la sala
+  e = nuevo();
+  e.seis.noemi = 'tunel';
+  g = de(e);
+  ok(String(g.hechos.caenSala) === 'noemi' && dijo(dichos(g, 'sala'), 'Noemí: Pero respira.') && !dijo(dichos(g, 'final'), 'Noemí:'), 'quien no iba en el carro cae en la sala');
+  // con cuatro o menos no se pregunta quién sube
+  e = nuevo();
+  for (const id of ['quiroga', 'noemi', 'greta']) e.seis[id] = 'antes';
+  e.tropa.dante = 'muerta';
+  g = de(e);
+  ok(!g.bloques[0].lineas.find(l => l.clave === 'carro').dicha && String(g.hechos.suben) === 'clara,nico,maidana' && dijo(dichos(g, 'intro'), 'Nico: Está masticando las cuadernas.'), 'si caben todos, no se pregunta');
+
+  let armadas = 0;
+  const A = AJUSTES.tunel, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);
+  const E = ESTADOS.tunel;
+  for (let m = 0; m < 4 ** 6 * 125 * 3; m += 977) {
+    const x = nuevo();
+    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 4 ** k) % 4]; });
+    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (4 ** 6 * 5 ** k)) % 5]; });
+    x.relevos.vera = E.relevos[m % 3];
+    x.carro = [seis[m % 6], tropa[m % 3], seis[(m + 2) % 6]];
+    Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5) % A[k].length]; });
+    try {
+      const gx = de(x), hx = gx.hechos;
+      exclusivas(gx);
+      if (gx.bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && ((l.texto || '') + (l.nota || '')).includes('{')))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
+      // nadie que duerma habla si nadie lo despertó
+      const duerme = tropa.filter(id => x.tropa[id] === 'dormida' && id !== hx.despierta);
+      if (gx.bloques.some(b => b.ocurre && b.lineas?.some(l => l.dicha && duerme.includes(l.quien)))) { ok(false, `habla alguien que duerme con ${JSON.stringify(x)}`); break; }
+      armadas++;
+    } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.stack}`); break; }
+  }
+  ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 4 sin que nada reviente`);
+}
+
 // --- el capítulo 5: los mismos casos que revisa godot/tests/mesa.gd ---
 {
-  const charlas = DATOS.capitulos[3].charlas;
+  const charlas = DATOS.capitulos[4].charlas;
   for (const ch of charlas) {
     for (const l of ch.lineas) {
       for (const cond of l.si || []) {
@@ -369,9 +485,20 @@ for (const cap of DATOS.capitulos) {
   const orden2 = g.bloques.map(b => b.id);
   ok(g.hechos.intruso === 'clara' && g.hechos.destino === 'cayo' && orden2.indexOf('proyector') === orden2.indexOf('clara') + 1 && orden2.indexOf('proyector') > orden2.indexOf('llegada'), 'y si era ella quien llevaba la tarjeta, cuando cae en el pasillo');
 
+  // lo que dejó la garganta: las grietas sin sellar, o la antesala perdida
+  const e6 = estadoInicial(DATOS).nave3;
+  ok(e6.tropa.robles === 'despierta' && !dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'grietas sin sellar ahí abajo'), 'sin partida anterior Robles está a la mesa, y no quedaron grietas');
+  e6.grietas = 2;
+  ok(dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'ya encontró uno de los conductos de esta cubierta.'), 'con dos grietas, el enjambre encontró un conducto');
+  e6.grietas = 4;
+  ok(dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'los de las dos bandas.'), 'con cuatro, los de las dos bandas');
+  e6.antesala = true;
+  g = guion(DATOS, 'nave3', e6);
+  ok(g.hechos.turnos === 10 && dijo(dichos(g, 'intro'), 'De la antesala de la bodega no quedó nada.') && dijo(dichos(g, 'intro'), 'Turno franco, y más corto de lo que quisiera') && !dijo(dichos(g, 'intro'), 'grietas sin sellar'), 'si se perdió la antesala, el descanso es más corto');
+
   // todas las combinaciones se pueden armar sin que nada reviente
   let armadas = 0;
-  const seis = DATOS.capitulos[3].tripulacion;
+  const seis = DATOS.capitulos[4].tripulacion;
   const A = AJUSTES.nave3;
   for (let m = 0; m < 3 ** seis.length * 64; m += 23) {
     const x = estadoInicial(DATOS).nave3;

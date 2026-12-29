@@ -193,7 +193,15 @@
 					"murio:clara",
 					"rocia:oficio"
 				],
-				"text": "En el estuche de Clara había espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas. Y el señuelo, que ya sé usar."
+				"text": "En el estuche de Clara había espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas."
+			},
+			{
+				"who": "vera",
+				"si": [
+					"murio:clara",
+					"rocia:oficio"
+				],
+				"text": "Y el señuelo, que ya sé usar. A quien se lo rocíe lo van a buscar todos, también ese. Mejor que sea alguien que aguante."
 			},
 			{
 				"who": "@rocia",
@@ -201,6 +209,13 @@
 					"rocia:aerosol"
 				],
 				"text": "En la mochila de la operadora quedaron el señuelo y la espuma de sellado. El proyector no sé ni encenderlo, pero esto es apretar un botón. La espuma tapa una grieta o corta un paso. Hay {espuma} cargas."
+			},
+			{
+				"who": "@rocia",
+				"si": [
+					"rocia:aerosol"
+				],
+				"text": "El señuelo llama a todo lo que muerde hacia quien lo lleve encima. Mejor que sea alguien que aguante."
 			},
 			{
 				"who": "quiroga",
@@ -1213,7 +1228,7 @@
 			]
 		],
 		"puerta": {
-			"hp": 9,
+			"hp": 7,
 			"x": 24,
 			"y": 8
 		},
@@ -1232,10 +1247,11 @@
 			"y": 8,
 			"cls": [
 				"mosquito",
+				"cortador",
 				"mosquito",
 				"cortador"
 			],
-			"max": 10
+			"max": 11
 		},
 		"bajan": [
 			[

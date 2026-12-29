@@ -12,3 +12,8 @@ mkdir -p "$raiz/docs/jugar"
 "$godot" --headless --path "$raiz/godot" --import
 "$godot" --headless --path "$raiz/godot" --export-release "Web" "$raiz/docs/jugar/index.html"
 ls -la "$raiz/docs/jugar"
+# GitHub no recibe archivos de más de 100 MB: mejor enterarse ahora que al subir.
+if [ "$(stat -c %s "$raiz/docs/jugar/index.pck" 2>/dev/null || stat -f %z "$raiz/docs/jugar/index.pck")" -gt 95000000 ]; then
+  echo "docs/jugar/index.pck pesa más de 95 MB: mirar qué creció en godot/art" >&2
+  exit 1
+fi

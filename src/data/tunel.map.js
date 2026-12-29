@@ -118,7 +118,7 @@ export default {
     // Por dónde asoman aquí las grietas que quedaron abiertas en el túnel.
     arrastre: [[3, 0], [9, 0], [10, 16], [15, 0], [15, 16]],
     // La puerta de la bodega: cuántos golpes aguanta.
-    puerta: { hp: 9, x: 24, y: 8 },
+    puerta: { hp: 7, x: 24, y: 8 },
     // El perforador mayor en la sala. Ocupa tres por tres (x, y es su centro) y delante lleva
     // la cabeza, que es la única parte a la que se le puede pegar, y solo mientras está
     // aturdido. Al terminar cada turno de la tripulación:
@@ -131,7 +131,7 @@ export default {
     // Con la mitad de su vida o menos (furia) entran más bichos por la boca del túnel.
     mayor: { x: 21, y: 8, golpe: 14, paso: 8, choque: 14, chicle: 8, carrera: 3, anda: 8 },
     // Lo que entra por la boca del túnel al final de cada turno, en rueda.
-    boca: { x: 0, y: 8, cls: ['mosquito', 'mosquito', 'cortador'], max: 10 },
+    boca: { x: 0, y: 8, cls: ['mosquito', 'cortador', 'mosquito', 'cortador'], max: 11 },
     // Dónde quedan los que venían en el carro, y dónde los que llegan por la compuerta.
     bajan: [[4, 7], [4, 8], [3, 9], [4, 9], [5, 8], [2, 9]],
     llegan: [[4, 14], [3, 14], [5, 14], [3, 15], [4, 15], [2, 14], [5, 15], [2, 15]],

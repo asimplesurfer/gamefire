@@ -276,7 +276,7 @@
 			"hp": 15,
 			"str": 2,
 			"skl": 6,
-			"spd": 9,
+			"spd": 7,
 			"def": 2,
 			"mov": 6,
 			"weapon": "espada",
@@ -310,7 +310,7 @@
 			"hp": 15,
 			"str": 2,
 			"skl": 6,
-			"spd": 9,
+			"spd": 7,
 			"def": 2,
 			"mov": 6,
 			"weapon": "soplete",
@@ -476,6 +476,41 @@
 				]
 			],
 			"note": "De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno."
+		},
+		"radista": {
+			"name": "Operadora de relevo",
+			"hp": 16,
+			"str": 2,
+			"skl": 5,
+			"spd": 5,
+			"def": 2,
+			"mov": 5,
+			"weapon": "pistolaLaser",
+			"apoyo": 3,
+			"lvl": 1,
+			"grow": {
+				"hp": 55,
+				"str": 25,
+				"skl": 50,
+				"spd": 40,
+				"def": 30
+			},
+			"primero": "oficioRadio",
+			"skills": [
+				[
+					"largoAlcance",
+					"enlace"
+				],
+				[
+					"dobleCapa",
+					"rebote"
+				],
+				[
+					"apoyoYPaso",
+					"vigor"
+				]
+			],
+			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio."
 		},
 		"capsula": {
 			"name": "Cápsula en deshielo",
@@ -734,7 +769,7 @@
 		},
 		"largoAlcance": {
 			"name": "Largo alcance",
-			"text": "La burbuja y el señuelo llegan a 7 casillas."
+			"text": "La burbuja y el señuelo llegan 2 casillas más lejos."
 		},
 		"enlace": {
 			"name": "Enlace",
@@ -755,6 +790,10 @@
 		"oficio": {
 			"name": "Oficio",
 			"text": "Ya no tarda el doble: suelda y sella al ritmo de una ingeniera."
+		},
+		"oficioRadio": {
+			"name": "Oficio",
+			"text": "La burbuja y el señuelo llegan 2 casillas más lejos, igual que los de una operadora."
 		},
 		"tiroLimpio": {
 			"name": "Tiro limpio",

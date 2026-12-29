@@ -1,0 +1,28 @@
+// Los logros: maneras poco comunes de jugar una campaña entera. No dan nada: son un desafío
+// para quien ya la conoce. Cada uno tiene sus pasos, que se cumplen en la misma partida, de un
+// capítulo al otro (ver godot/src/core/logros.gd).
+//
+//   campaign   en qué campaña
+//   icons      los símbolos de su chapa (src/ui/arma.gd)
+//   steps      los pasos, en orden:
+//     kind 'puesto'  who terminó el capítulo chapter siendo de la clase cls
+//     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
+//     text           lo que hay que hacer          done   lo que se dice al cumplirlo
+
+export const LOGROS = [
+  {
+    id: 'nuevoOficio', campaign: 'cimbel', name: 'Nuevo oficio', icons: ['soplete', 'pistola'],
+    text: 'Terminar la campaña con Nico en el puesto de Greta y con Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.',
+    steps: [
+      { kind: 'puesto', who: 'nico', cls: 'relevo', chapter: 'nave1',
+        text: 'Greta cae en «La sala de popa», y Nico toma su soplete.',
+        done: 'Nico se queda con el soplete de Greta.' },
+      { kind: 'puesto', who: 'vera', cls: 'radista', chapter: 'cosecha',
+        text: 'Clara cae antes de que termine «La última cosecha», y Vera toma su proyector.',
+        done: 'Vera se queda con el proyector de Clara.' },
+      { kind: 'final',
+        text: 'Nico y Vera llegan vivos a un final de la campaña.',
+        done: 'Nico y Vera llegan vivos al final.' }
+    ]
+  }
+];

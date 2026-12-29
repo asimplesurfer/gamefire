@@ -87,6 +87,9 @@ export default {
   // le lleva dos pasadas hasta que aprende el oficio). Sin médica a bordo, cada uno lleva
   // su dosis de adrenalina.
   relief: { id: 'nico', cls: 'relevo' },
+  // Y si murió la operadora de radio, Vera se hace cargo de su proyector. Acá no pelea
+  // (alguien tiene que sostener la compuerta): lo toma al terminar el capítulo.
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'vera' },
   adrenaline: { sin: 'noemi' },
 
   // Quien todavía dormía (robles, dante, clara: despierto) solo está si despertó en la sala
@@ -98,9 +101,9 @@ export default {
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 11, y: 14, look: 'noemi' },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 10, y: 13, look: 'greta' },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 12, y: 13, look: 'nico' },
-    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 14, y: 13, look: 'robles', despierto: true, protocolo: true },
+    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 14, y: 13, look: 'robles', despierto: true },
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 8, y: 13, look: 'dante', despierto: true, protocolo: true },
-    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 12, y: 14, look: 'clara', despierto: true },
+    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 12, y: 14, look: 'clara', despierto: true, protocolo: true },
     // la plaga: lo que ya salió del maíz y de los frijoles
     { cls: 'roedor', team: 'enemy', x: 5, y: 3, ai: 'plaga' },
     { cls: 'cortador', team: 'enemy', x: 6, y: 2, ai: 'hunt' },

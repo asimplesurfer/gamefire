@@ -158,6 +158,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 			"salas": legado.get("salas", []).duplicate(), "lealtad": legado.get("lealtad", {}).duplicate()}
 		for k in LEGADO_QUE_SIGUE:
 			if legado.has(k): s.legado[k] = _copia(legado[k])
+	if chapter.has("stand"): s["stand"] = Data.ints(chapter.stand.duplicate(true))
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
 	elif chapter.get("kind", "") == "descanso": _crear_descanso(s, chapter, legado)
@@ -165,6 +166,9 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	_autorizar_adrenalina(s, chapter)
 	_abrir_despensa(s, chapter, legado)
 	if legado != null and legado.get("suministros") is Dictionary: _repartir_suministros(s, legado.suministros)
+	if s.has("stand"):                            # si entra a mitad del capítulo, trae las mismas dosis que el resto
+		for u in s.units:
+			if u.team == "player": s.stand["adre"] = maxi(int(s.stand.get("adre", 0)), int(u.get("adre", 0)))
 	start_phase(s, "player")
 	return s
 
@@ -924,7 +928,8 @@ const REBOTE := 4                                 # lo que devuelve la burbuja d
 # Hasta cuántas casillas llega el proyector de u (0: no tiene).
 static func apoyo_of(u: Dictionary) -> int:
 	var n: int = class_of(u).get("apoyo", 0)
-	return n + 2 if n > 0 and _sabe(u, "largoAlcance") else n
+	if n == 0: return 0
+	return n + (2 if _sabe(u, "largoAlcance") else 0) + (2 if _sabe(u, "oficioRadio") else 0)
 
 
 # u mete a target (uno de commands_at().burb) en una burbuja láser.
@@ -1790,6 +1795,71 @@ static func _relevar(s: Dictionary, ev: Array) -> Variant:
 	return r
 
 
+# El otro relevo: el de la operadora de radio (s.stand: a quién reemplaza, quién la
+# reemplaza y en qué clase). Si Clara está muerta, Vera, que no peleaba, se hace cargo de su
+# proyector y desde entonces es una más de la tripulación. Entra en (x, y), o al lado, y
+# puede hacerlo en medio de un capítulo; donde stand no trae una casilla (la cosecha: ahí
+# sostiene la compuerta), lo toma al terminar (ver legado). Es una sola vez. Devuelve a
+# quien entra, o null.
+static func _suplir(s: Dictionary, ev: Array) -> Variant:
+	if not s.has("stand") or not s.stand.has("x"): return null
+	if not hace_falta_suplir(s): return null
+	var p = _lugar_cerca(s, int(s.stand.x), int(s.stand.y))
+	if p == null: return null
+	var u := _suplente(s)
+	u.x = p[0]
+	u.y = p[1]
+	u.home = [u.x, u.y]
+	u["sx"] = u.x
+	u["sy"] = u.y
+	if int(s.stand.get("adre", 0)) > 0: u["adre"] = int(s.stand.adre)
+	if s.has("racion"): _servir(u, str(s.racion))
+	s.units.append(u)
+	ev.append({"t": "stand", "id": u.id, "cls": u.cls, "x": u.x, "y": u.y})
+	return u
+
+
+# ¿murió la operadora y todavía nadie tomó su puesto?
+static func hace_falta_suplir(s: Dictionary) -> bool:
+	return s.has("stand") and unit_by_id(s, s.stand.id) == null and murio(s, str(s.stand.de)) and not murio(s, str(s.stand.id))
+
+
+# Quien toma el puesto, con lo que traiga del capítulo anterior si ya lo tenía.
+static func _suplente(s: Dictionary) -> Dictionary:
+	var r: Dictionary = s.stand
+	var u := _make_unit({"id": r.id, "name": r.name, "look": r.get("look", r.id), "cls": r.cls, "team": "player", "x": 0, "y": 0}, 0)
+	_heredar(u, s.get("legado", {}).get("tripulacion", {}).get(r.id))
+	return u
+
+
+# (x, y) si está libre o, si no, la casilla libre más cercana a la que se llegue caminando.
+static func _lugar_cerca(s: Dictionary, x: int, y: int) -> Variant:
+	var cola := [[x, y]]
+	var vistas := {key(x, y): true}
+	while not cola.is_empty():
+		var p: Array = cola.pop_front()
+		if unit_at(s, p[0], p[1]) == null: return p
+		for j in range(4):
+			var nx: int = p[0] + DIR_X[j]
+			var ny: int = p[1] + DIR_Y[j]
+			if vistas.has(key(nx, ny)) or not can_step(s, p[0], p[1], nx, ny): continue
+			vistas[key(nx, ny)] = true
+			cola.append([nx, ny])
+	return null
+
+
+# Si ese tripulante murió: cayó, antes o en este capítulo, o se rompió la cápsula donde
+# dormía. Quien sigue dormido en su cuna (o en una cápsula entera) no está, pero no murió.
+static func murio(s: Dictionary, id: String) -> bool:
+	for c in s.get("legado", {}).get("caidos", []):
+		if str(c.id) == id and not c.get("dormido", false): return true
+	for u in s.units:
+		if u.has("cosa"):
+			if not u.alive and u.has("wakes") and str(u.wakes.id) == id: return true
+		elif str(u.id) == id and u.team == "player" and (not u.alive or u.get("ejecutado", false)): return true
+	return false
+
+
 # Quien suelda es el relevo y todavía no aprendió el oficio: todo le lleva el doble.
 static func lento(s: Dictionary) -> bool:
 	return s.flags.get("relief", false) and not s.flags.get("oficio", false)
@@ -1916,12 +1986,6 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
 	s["sleepers"] = chapter.get("sleepers", []).duplicate(true)      # los de las cunas frías
 	s["decisiones"] = {}
-	# El orden en que se traen las cápsulas: el del mapa, salvo que falte quien el mapa
-	# nombra en podOrder (sin médica, primero quien cubre). Queda en la partida.
-	var orden: Array = chapter.get("pods", []).map(func(p): return str(p.id))
-	var otro = chapter.get("podOrder")
-	if otro is Dictionary and unit_by_id(s, str(otro.get("sin", ""))) == null: orden = otro.get("ids", orden).duplicate()
-	s["orden_capsulas"] = orden
 	_traer_capsulas(s, chapter, int(s.thaw.get("pods", 2)))       # el protocolo
 	var miran := {}                               # cada uno mira hacia su punta de la sala (dir, en el mapa)
 	for d in chapter.units:
@@ -1936,7 +2000,7 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 # Antes de que empiece el deshielo, quien manda puede apartarse del protocolo. El guion
 # del capítulo lo pregunta (una línea con elige, ver main.gd) y decidir() deja la partida
 # como quedó decidido; s.decisiones guarda qué se eligió (clave -> valor).
-#   capsulas   cuántas se traen a la tarima, en el orden de esta partida (s.orden_capsulas):
+#   capsulas   cuántas se traen a la tarima, en el orden del mapa (pods):
 #              1 (solo la primera: menos que cuidar, menos calor que atraiga al enjambre y
 #              menos manos al final), 2 (el protocolo) o 3 (todas). La que no se trae sigue
 #              en su cuna fría (s.sleepers): no corre peligro y, si la sala se pierde, queda
@@ -1965,17 +2029,12 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 			s.thaw.erase("merma")
 
 
-# Deja en la tarima las n primeras cápsulas, en el orden de esta partida, y las demás en
-# su cuna.
+# Deja en la tarima las n primeras cápsulas, en el orden del mapa, y las demás en su cuna.
 static func _traer_capsulas(s: Dictionary, chapter: Dictionary, n: int) -> void:
-	var por_id := {}
-	for p in chapter.get("pods", []): por_id[str(p.id)] = p
-	var i := 0
-	for id in s.get("orden_capsulas", por_id.keys()):
-		if not por_id.has(str(id)): continue
-		i += 1
-		if i <= n: _poner_capsula(s, por_id[str(id)])
-		else: _sacar_capsula(s, por_id[str(id)])
+	var pods: Array = chapter.get("pods", [])
+	for i in range(pods.size()):
+		if i < n: _poner_capsula(s, pods[i])
+		else: _sacar_capsula(s, pods[i])
 
 
 # Cuántas cápsulas se trajeron a la tarima (sigan enteras, rotas o ya abiertas).
@@ -2387,6 +2446,8 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 			o.home = [px, py]
 			face(o, s.console.x, s.console.y)
 	_revisar_soplete(s)
+	var v = _suplir(s, [])                        # la operadora murió antes: su relevo ya está a la mesa
+	if v != null: v.dir = s.stand.get("dir", [0, 1]).duplicate()
 
 
 static func _copia(v):
@@ -2916,7 +2977,9 @@ static func _check_descanso(s: Dictionary, ev: Array) -> void:
 	var it = intruder(s)
 	if it != null and not it.alive: s.flags["cayo"] = true
 	if not ingeniera: _relevar(s, ev)
-	if en_pie > 0: return
+	if en_pie > 0:
+		_suplir(s, ev)
+		return
 	s.result = "defeat"
 	s.reason = "todos"
 	ev.append({"t": "result", "result": "defeat", "reason": "todos"})
@@ -3537,12 +3600,15 @@ static func _repartir_racion(s: Dictionary, cual: String) -> void:
 	s["racion"] = cual
 	s.despensa -= int(RACIONES[cual])
 	for u in s.units:
-		if u.team != "player" or u.has("cosa"): continue
-		if cual == "entera":
-			u["comida"] = BIEN_COMIDO             # no es suyo: no pasa al capítulo que sigue (ver legado)
-			u.maxhp += BIEN_COMIDO
-			u.hp += BIEN_COMIDO
-		elif cual == "ayuno": u.hp = maxi(1, int(u.hp) - AYUNO)
+		if u.team == "player" and not u.has("cosa"): _servir(u, cual)
+
+
+static func _servir(u: Dictionary, cual: String) -> void:
+	if cual == "entera":
+		u["comida"] = BIEN_COMIDO                 # no es suyo: no pasa al capítulo que sigue (ver legado)
+		u.maxhp += BIEN_COMIDO
+		u.hp += BIEN_COMIDO
+	elif cual == "ayuno": u.hp = maxi(1, int(u.hp) - AYUNO)
 
 
 # Lo que la cosecha suma al legado (ver legado()).
@@ -3565,6 +3631,20 @@ static func _duelo(lealtad: Dictionary, id: String) -> void:
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
 const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama"]
+
+# Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
+static func _ficha(u: Dictionary) -> Dictionary:
+	var e := {"name": u.name, "cls": u.cls, "weapon": u.weapon, "maxhp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def, "mov": u.mov}
+	e.maxhp -= int(u.get("comida", 0))                # lo que comió de más es de este capítulo, no suyo
+	if u.has("lvl"): e["lvl"] = u.lvl
+	if u.get("debil", false): e["debil"] = true       # despertó de un deshielo corto: no se le pasa
+	if u.has("xp"):
+		e["xp"] = u.xp
+		e["skills"] = u.skills.duplicate()
+		e["picks"] = u.picks
+		e["pend"] = u.pend
+	return e
+
 
 # Lo que esta partida, ya terminada, le deja al capítulo que sigue (ver create_game): quién
 # cayó (caidos, que se acumula de capítulo en capítulo), con qué oficio, nivel, números y
@@ -3601,16 +3681,8 @@ static func legado(s: Dictionary) -> Dictionary:
 				_duelo(lealtad, str(u.id))
 			trip.erase(u.id)
 			continue
-		var e := {"name": u.name, "cls": u.cls, "weapon": u.weapon, "maxhp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def, "mov": u.mov}
-		e.maxhp -= int(u.get("comida", 0))                # lo que comió de más es de este capítulo, no suyo
-		if u.has("lvl"): e["lvl"] = u.lvl
-		if u.get("debil", false): e["debil"] = true       # despertó de un deshielo corto: no se le pasa
-		if u.has("xp"):
-			e["xp"] = u.xp
-			e["skills"] = u.skills.duplicate()
-			e["picks"] = u.picks
-			e["pend"] = u.pend
-		trip[u.id] = e
+		trip[u.id] = _ficha(u)
+	if hace_falta_suplir(s): trip[str(s.stand.id)] = _ficha(_suplente(s))    # toma el puesto entre un capítulo y el otro
 	var retirada: bool = s.result == "retreat"
 	var salas: Array = antes.get("salas", []).duplicate()
 	if retirada:

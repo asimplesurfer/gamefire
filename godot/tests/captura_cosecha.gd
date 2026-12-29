@@ -87,7 +87,7 @@ func _correr() -> void:
 		var s: Dictionary = main.s
 		s.units = s.units.filter(func(u): return u.team != "enemy" or u.x > 14)
 		main.tablero.sync_views()
-		for p in [["maidana", 3, 7], ["robles", 18, 11], ["dante", 10, 9], ["noemi", 12, 10], ["nico", 13, 5]]:
+		for p in [["maidana", 3, 7], ["clara", 18, 11], ["dante", 10, 9], ["noemi", 12, 10], ["nico", 13, 5]]:
 			var u: Dictionary = Game.unit_by_id(s, p[0]); u.x = p[1]; u.y = p[2]; main.tablero.place(p[0], p[1], p[2])
 		s.turn = 5
 		main.tablero.set_zoom(44.0)
@@ -108,10 +108,10 @@ func _correr() -> void:
 		await hasta_que(libre); await cuadros(60)
 		main.tablero.set_zoom(30.0); await cuadros(40); await main.tablero.focus(11, 8, true); await cuadros(60); await foto("29-entera")
 		main.tablero.set_zoom(62.0); await cuadros(40); await main.tablero.focus(12, 7, true); await cuadros(60); await foto("30-hoyo")
-		for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante"]:
+		for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "clara", "dante"]:
 			var u = Game.unit_by_id(s, id)
 			if u == null or id == "dante": continue
-			var k := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles"].find(id)
+			var k := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "clara"].find(id)
 			u.x = 8 + k; u.y = 15; main.tablero.place(id, u.x, 15)
 		s.coloso.cierra = s.turn
 		main.cycle()

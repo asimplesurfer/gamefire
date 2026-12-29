@@ -76,7 +76,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, y los dos niveles de la nave: la sala de popa (`nave1.map.js`, `nave1.js`) y la sala de relevo (`nave2.map.js`, `nave2.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los cuatro niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; y la cubierta central, `nave3`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -127,8 +127,8 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 - [docs/historia.md](docs/historia.md): mundo, personajes, decisiones y los 9 capítulos.
 - [docs/capitulo-1.md](docs/capitulo-1.md): el capítulo 1 en detalle, con las reglas del
   prototipo y la dificultad medida.
-- [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco y las
-  reglas de sus dos primeros niveles, la sala de popa y la de relevo.
+- [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco, las
+  reglas de sus cuatro niveles hechos, los relevos de oficio y los logros.
 - [El guion de Cimbel, según quién esté](https://asimplesurfer.github.io/gamefire/guion/):
   una página para leer las escenas de cada capítulo prendiendo y apagando personajes, con
   una estrella en las líneas que solo dice uno. Si cambia un diálogo:

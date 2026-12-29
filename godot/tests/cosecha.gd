@@ -136,7 +136,7 @@ func el_mapa() -> void:
 	for u in s.units:
 		ok(Game.walkable(s, u.x, u.y), "%s empieza en una casilla que se pisa" % u.id)
 		ok(Game.unit_at(s, u.x, u.y) != null and is_same(Game.unit_at(s, u.x, u.y), u), "y solo: " + u.id)
-	ok(Game.unit_by_id(s, "robles") != null and Game.unit_by_id(s, "dante") != null and Game.unit_by_id(s, "clara") == null, "sin partida anterior están los del protocolo")
+	ok(Game.unit_by_id(s, "clara") != null and Game.unit_by_id(s, "dante") != null and Game.unit_by_id(s, "robles") == null, "sin partida anterior están los del protocolo")
 	ok(Game.unit_by_id(s, "vera") == null, "Vera no es una pieza que se mueva")
 	# todo lo que se pisa está comunicado, antes y después de que pase el perforador
 	for cuando in ["antes", "después"]:
@@ -305,7 +305,7 @@ func la_antesala() -> void:
 	var e := bicho(s, "cortador", 11, 13)
 	for u in s.units:
 		if u.team == "player": u.y = 16
-	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante"]
+	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "clara", "dante"]
 	for i in ids.size(): poner(s, ids[i], 8 + i, 16)
 	var alcanza := Game.reachable(s, e)
 	ok(not alcanza.values().any(func(n): return Game.safe(s, n.x, n.y)), "el enjambre no cruza el arco")

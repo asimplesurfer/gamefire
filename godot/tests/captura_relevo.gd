@@ -62,6 +62,8 @@ func hasta_que(que: Callable, tope: int = 9000) -> bool:
 			return true
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.choosing() and i % 4 == 0:
+			main.hud.elegir_habilidad()
 		await process_frame
 	print("no pasó lo que se esperaba")
 	return false
@@ -341,18 +343,18 @@ func _correr() -> void:
 		resto.hp = 90
 		main.end_turn()
 		await hasta_que(func(): return main.s.flags.get("thawed", false))
-		await hasta_que(dice("Teniente Robles"))
-		await cuadros(40)
+		await hasta_que(dice("Clara, operadora"))
+		await cuadros(150)
 		await foto("35-despertar")
 		await hasta("idle")
 		await cuadros(40)
 		await foto("36-turno-9")
-		var robles: Dictionary = Game.unit_by_id(main.s, "robles")
-		main.click_tile(robles.x, robles.y)
+		var dante: Dictionary = Game.unit_by_id(main.s, "dante")
+		main.click_tile(dante.x, dante.y)
 		await cuadros(40)
 		main._pedido("detail")
 		await cuadros(90)
-		await foto("37-detalle-robles")
+		await foto("37-detalle-dante")
 		main.atras()
 		await cuadros(60)
 		main.atras()
@@ -362,10 +364,10 @@ func _correr() -> void:
 		resto.alive = false
 		tab.sync_views()
 		main.end_turn()
-		await hasta_que(dice("rascando el piso"))
+		await hasta_que(dice("La radio de largo alcance"))
 		await cuadros(50)
 		await foto("38-final-retratos")
-		await hasta_que(dice("La bodega"))
+		await hasta_que(dice("No responde desde antes"))
 		await cuadros(50)
 		await foto("39-final-quiroga")
 		await hasta("over")

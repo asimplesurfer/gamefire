@@ -3,6 +3,7 @@ extends Node
 # en render/ y los paneles en ui/; acá solo se decide qué pasa con cada toque.
 
 const Game = preload("res://src/core/game.gd")
+const Logros = preload("res://src/core/logros.gd")
 const AI = preload("res://src/core/ai.gd")
 const Data = preload("res://src/data/data.gd")
 const Tablero = preload("res://src/render/tablero.gd")
@@ -222,7 +223,7 @@ func legado_de(n: int):
 	if str(l.get("de", antes)) != antes:
 		return null
 	# en las partidas de antes de «La última cosecha», Vera figuraba entre los dormidos
-	l.caidos = l.get("caidos", []).filter(func(c): return str(c.id) != "vera")
+	l.caidos = l.get("caidos", []).filter(func(c): return str(c.id) != "vera" or not c.get("dormido", false))
 	return l
 
 
@@ -244,6 +245,46 @@ func dejar_legado(n: int, l) -> void:
 		f.close()
 
 
+# ---------- los logros ----------
+
+# Los capítulos de la campaña, por su id y en orden.
+func _ids_de_capitulos() -> Array:
+	return campania.capitulos.map(func(c): return str(Data.chapter(c.datos).id))
+
+
+# Los logros de la campaña y cómo va cada uno en la partida en curso, para mostrarlos.
+func logros_de_la_campania() -> Array:
+	var legados: Dictionary = _avance().legados
+	var ya: Dictionary = Logros.conseguidos()
+	return Logros.de(campania.id).map(func(l): return {"logro": l, "estado": Logros.estado(l, legados, _ids_de_capitulos()),
+		"conseguido": ya.has(str(l.id)), "en_curso": not legados.is_empty(), "sin_final": not campania.get("termina", false)})
+
+
+# Lo que el capítulo que acaba de terminar sumó a los logros: los pasos que se cumplieron en
+# él. termina: con él se llegó a un final de la campaña. Si con eso se completa uno, queda
+# conseguido para siempre.
+func _anotar_logros(termina: bool) -> Array:
+	var legados: Dictionary = _avance().legados
+	var antes := legados.duplicate()
+	antes.erase(str(cap + 1))
+	var ids := _ids_de_capitulos()
+	var out := []
+	for l in Logros.de(campania.id):
+		var a: Dictionary = Logros.estado(l, antes, ids)
+		var e: Dictionary = Logros.estado(l, legados, ids, termina)
+		var nuevos := []
+		for i in e.pasos.size():
+			if e.pasos[i] == "hecho" and a.pasos[i] != "hecho":
+				nuevos.append(str(l.steps[i].done))
+		if nuevos.is_empty() or e.perdido:
+			continue
+		var completo: bool = e.hechos == e.pasos.size()
+		if completo:
+			Logros.conseguir(str(l.id))
+		out.append({"logro": l, "nuevos": nuevos, "hechos": e.hechos, "completo": completo})
+	return out
+
+
 # Con quiénes arranca el capítulo elegido, para decirlo en la pantalla de título.
 func _nota_del_legado() -> String:
 	if cap == 0:
@@ -255,6 +296,8 @@ func _nota_del_legado() -> String:
 	var caidos: Array = l.get("caidos", []).filter(func(c): return not c.get("dormido", false)).map(func(c): return c.name)
 	var dormidos: Array = l.get("caidos", []).filter(func(c): return c.get("dormido", false)).map(func(c): return c.name)
 	partes.append("sin bajas" if caidos.is_empty() else "sin %s" % _lista(caidos))
+	if l.get("tripulacion", {}).has("vera"):                 # tomó el puesto de la operadora de radio
+		partes.append("con Vera en la radio")
 	if l.get("perdida", false):
 		partes.append("con la sala de popa perdida")
 	if not dormidos.is_empty():                              # quedaron en las cunas frías de la sala de relevo
@@ -344,6 +387,7 @@ func show_title() -> void:
 	hud.toast("")
 	mode = "title"
 	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
+	hud.con_logros(not Logros.de(campania.id).is_empty())
 	hud.show_title(true, load_save() != null)
 
 
@@ -595,7 +639,7 @@ func new_game(semilla: int = 0) -> void:
 	clear_selection()
 	refresh()
 	set_mode("busy")
-	hud.voces = chapter.get("voices", {})
+	hud.voces = _voces()
 	if s.has("despensa") and int(s.despensa) < 1:           # con la despensa vacía no hay nada que repartir
 		Game.decidir(s, chapter, "racion", "ayuno")
 		hud.sync(s)
@@ -630,7 +674,7 @@ func resume(state: Dictionary) -> void:
 	tablero.cam.sway = 0.0
 	hud.show_title(false)
 	hud.hide_end()
-	hud.voces = chapter.get("voices", {})
+	hud.voces = _voces()
 	s = state
 	if s.has("gust") and chapter.has("gust"):           # una partida guardada sigue con la racha de ahora
 		s.gust = Data.ints(chapter.gust.duplicate(true))
@@ -773,26 +817,24 @@ func _decidir(l: Dictionary) -> void:
 
 
 # Cómo nombra quien da la orden las cápsulas que hay en la tarima: por su número y por
-# quién duerme adentro ("Cápsulas dos y tres: el infante y la operadora de radio"; a
-# ciertos pares el mapa les da nombre, podNames: "la tropa"). Si están todas, solo los números.
+# quién duerme adentro ("Cápsulas uno y dos: la operadora de radio y el infante"). Si están
+# todas, solo los números.
 func _capsulas_dichas() -> String:
 	var numeros := ["uno", "dos", "tres", "cuatro", "cinco"]
 	var todas: Array = chapter.get("pods", [])
 	var cuales := []
 	var quienes := []
-	var ids := []
 	for i in range(todas.size()):
 		if Game.unit_by_id(s, str(todas[i].id)) == null:
 			continue
 		cuales.append(numeros[i] if i < numeros.size() else str(i + 1))
 		quienes.append(str(todas[i].wakes.get("rol", todas[i].wakes.name)))
-		ids.append(str(todas[i].wakes.id))
 	if cuales.is_empty():
 		return "Ninguna cápsula"
 	var dicho := "%s %s" % ["Cápsula" if cuales.size() == 1 else "Cápsulas", _lista(cuales)]
 	if cuales.size() == todas.size():
 		return dicho
-	return "%s: %s" % [dicho, chapter.get("podNames", {}).get("+".join(ids), _lista(quienes))]
+	return "%s: %s" % [dicho, _lista(quienes)]
 
 
 # Lo que una línea dice de esta partida: cuántas cápsulas se despiertan, cuánto dura el
@@ -916,7 +958,7 @@ func _cumple(cond: String) -> bool:
 	if cond.begins_with("sin:"):
 		return _voz(cond.substr(4)) == ""
 	if cond.begins_with("murio:"):
-		return _murio(cond.substr(6))
+		return Game.murio(s, cond.substr(6))
 	if cond.begins_with("dec:"):                            # dec:clave=valor: lo que se decidió en esta partida
 		var par := cond.substr(4).split("=")
 		return str(s.get("decisiones", {}).get(par[0], "")) == (par[1] if par.size() > 1 else "")
@@ -982,20 +1024,6 @@ func _cumple(cond: String) -> bool:
 	return false
 
 
-# Si ese tripulante murió: cayó, antes o en este capítulo, o se rompió la cápsula donde
-# dormía. Quien sigue dormido en su cuna (o en una cápsula entera) no está, pero no murió.
-func _murio(id: String) -> bool:
-	if s.get("legado", {}).get("caidos", []).any(func(c): return str(c.id) == id and not c.get("dormido", false)):
-		return true
-	for u in s.units:
-		if u.has("cosa"):
-			if not u.alive and u.has("wakes") and str(u.wakes.id) == id:
-				return true
-		elif str(u.id) == id and u.team == "player" and not u.alive:
-			return true
-	return false
-
-
 # Lo que una línea dice de la partida anterior: cuántos salieron y quiénes no.
 func _con_legado(texto: String) -> String:
 	if not texto.contains("{"):
@@ -1009,12 +1037,23 @@ func _con_legado(texto: String) -> String:
 		.replace("{quedaron}", "se quedó" if caidos.size() == 1 else "se quedaron"))
 
 
+# Quienes hablan en este capítulo sin estar en el tablero (voices, en sus datos), salvo que
+# hayan muerto antes.
+func _voces() -> Dictionary:
+	var out := {}
+	var v: Dictionary = chapter.get("voices", {})
+	for id in v:
+		if not Game.murio(s, str(id)):
+			out[id] = v[id]
+	return out
+
+
 # Quién dice una línea: who es un id o una lista de candidatos, y habla el primero que siga
-# en el mapa. "" si no queda ninguno.
+# en el mapa (o que hable sin estar en él). "" si no queda ninguno.
 func _voz(who) -> String:
 	for id in (who if who is Array else [who]):
 		var u = Game.unit_by_id(s, id)
-		if u != null and Game.on_map(u):
+		if Game.on_map(u) if u != null else hud.voces.has(str(id)):
 			return id
 	return ""
 
@@ -1337,6 +1376,12 @@ func play(events: Array) -> void:
 				if Game.on_map(relevo):
 					await tablero.focus(relevo.x, relevo.y)
 				await hud.banner("%s toma el soplete" % short(relevo), "player", ("Deja la espada: ahora suelda los conductos" if _deshielo() else ("Deja la espada: ahora quema los canteros infestados" if _cosecha() else "Deja la espada: ahora sella las aberturas")) + ("" if s.flags.get("oficio", false) else ", pero le lleva el doble de pasadas"))
+			"stand":                                                # cayó la operadora: quien no peleaba toma su proyector
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				await tablero.anim_arrive(str(ev.id))
+				await scene("proyector")
+				var entra: Dictionary = Game.unit_by_id(s, ev.id)
+				await hud.banner("%s toma el proyector" % short(entra), "player", "Pone la misma burbuja y el mismo señuelo, a %d casillas o menos hasta que aprenda el oficio" % Game.apoyo_of(entra))
 			"harvest":                                              # un cantero que se cosecha entero
 				await _ver_cantero(ev)
 				await tablero.huerta.anim_cosechar(ev)
@@ -1691,12 +1736,15 @@ func finish() -> void:
 			Game.cumplir_juicio(s)                          # la sentencia, después de la última palabra
 	# la sala ganada o perdida le deja lo suyo al capítulo que sigue; una derrota no deja nada
 	var sigue := false
+	var logros := []
 	if s.result == "victory" or s.result == "retreat":
 		dejar_legado(cap + 1, Game.legado(s))
 		sigue = cap + 1 < campania.capitulos.size()
+		logros = _anotar_logros(not sigue and campania.get("termina", false) and s.result == "victory")
 	set_mode("over")
 	sonido.tocar("victoria" if s.result == "victory" else "derrota")
 	hud.show_end(s, sigue)
+	hud.show_logros_del_final(logros)
 	hud.telon(false, "", true)
 
 
@@ -2916,6 +2964,8 @@ func _pedido(nombre: String) -> void:
 				new_game()
 		"howto", "help":
 			hud.show_help()
+		"logros":
+			hud.show_logros(logros_de_la_campania())
 		"goal":
 			hud.show_goal(s)
 		"speed":
@@ -2960,6 +3010,8 @@ func _input(e: InputEvent) -> void:
 func atras() -> void:
 	if hud.help_open():
 		hud.close_help()
+	elif hud.logros_open():
+		hud.close_logros()
 	elif hud.goal_open():
 		hud.close_goal()
 	elif hud.detail_open():
@@ -3072,6 +3124,8 @@ func _tecla(e: InputEventKey) -> void:
 		if acepta:
 			if hud.help_open():
 				hud.close_help()
+			elif hud.logros_open():
+				hud.close_logros()
 			elif hud.goal_open():
 				hud.close_goal()
 			elif hud.detail_open():

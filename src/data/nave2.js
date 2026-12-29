@@ -35,9 +35,9 @@
 //           apagon   se corta la luz de la sala y aparece el enjambre que ya estaba adentro
 //   En el texto: {salieron} cuántos salieron de popa ("Salimos cinco"; si quedó uno solo,
 //   "Salí yo"), {caidos} quiénes no, {quedaron} "se quedó" o "se quedaron". Y de esta
-//   partida: {capsulas} cuáles se despiertan ("Cápsulas uno y dos: la tropa"; sin médica,
-//   "Cápsulas dos y tres: el infante y la operadora de radio"), {minutos}
-//   cuánto dura el deshielo ("Ocho"), {frios} cuántos siguen en las cunas ("tres dormidos").
+//   partida: {capsulas} cuáles se despiertan ("Cápsulas uno y dos: la operadora de radio y
+//   el infante"), {minutos} cuánto dura el deshielo ("Ocho"), {frios} cuántos siguen en las
+//   cunas ("tres dormidos").
 //
 // Hay cosas que solo percibe cierto personaje. Lo que empuja bajo el registro del piso lo
 // nota la ingeniera (sense, en el mapa): sin Greta en la sala nadie avisa de nada; los
@@ -106,10 +106,6 @@ export const nave2 = {
       // sin médica a bordo, quien manda autoriza la adrenalina
       { who: 'quiroga', si: ['adrenalina'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
       { who: RESTO, si: ['adrenalina', 'sin:quiroga'], text: 'Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
-      // …y cambia el orden del relevo: primero quien cubre (ver podOrder, en el mapa)
-      { who: 'quiroga', si: ['sin:noemi'], text: 'Y cambia el orden del relevo. Sin médica nadie va a curar a nadie: la primera cápsula es la de la operadora de radio, que puede cubrir. Después, el infante. El teniente espera.' },
-      { who: RESTO, si: ['sin:noemi', 'sin:quiroga'], text: 'Y cambia el orden del relevo. Sin médica nadie va a curar a nadie: primero la operadora de radio, que puede cubrir. Después, el infante. El teniente espera.' },
-      { who: 'ibarra', si: ['sin:noemi', 'con:quiroga'], text: 'La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.' },
 
       // Con varias bajas, la situación es desesperada: se puede saltar el protocolo y
       // despertar a tres, o asegurar una sola cápsula (que además entibia menos la sala:
@@ -117,35 +113,20 @@ export const nave2 = {
       { who: ['ibarra', 'maidana', 'noemi', 'greta', 'nico'], si: ['varias_bajas'], text: 'La situación es desesperada. El protocolo despierta de a dos, pero no contaba con que quedáramos tan pocos. Quizás haya que saltárselo.' },
       { who: ['greta', 'noemi', 'nico', 'ibarra', 'maidana', 'quiroga'], si: ['varias_bajas'], text: 'La tarima tiene un tercer muelle. Tres cápsulas son tres pares de manos más… y tres cosas que cuidar a la vez.' },
       { who: ['maidana', 'noemi', 'nico', 'greta', 'ibarra', 'quiroga'], si: ['varias_bajas'], text: 'O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos.' },
-      { si: ['varias_bajas', 'con:noemi'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
-        nota: NOTA_CAPSULAS,
-        opciones: [
-          { v: 1, name: 'Una sola: Robles', text: 'Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. Dante sigue dormido en su cuna y despertará más adelante.' },
-          { v: 2, name: 'Dos: el protocolo', text: 'Robles y Dante. Dos cápsulas que cuidar, una a cada lado de la consola.', marca: true },
-          { v: 3, name: 'Tres: saltarse el protocolo', text: 'Robles, Dante y Clara, la operadora de radio. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
-        ] },
-      // sin médica, la primera es Clara y la segunda, Dante
-      { si: ['varias_bajas', 'sin:noemi'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
+      { si: ['varias_bajas'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
         nota: NOTA_CAPSULAS,
         opciones: [
           { v: 1, name: 'Una sola: Clara', text: 'La operadora de radio, que puede cubrir. Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. Dante y Robles siguen dormidos en sus cunas y despertarán más adelante.' },
-          { v: 2, name: 'Dos: el protocolo', text: 'Clara y Dante. Dos cápsulas que cuidar. Robles sigue dormido en su cuna y despertará más adelante.', marca: true },
-          { v: 3, name: 'Tres: saltarse el protocolo', text: 'Clara, Dante y Robles. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
+          { v: 2, name: 'Dos: el protocolo', text: 'Clara y Dante. Dos cápsulas que cuidar, una a cada lado de la consola. Robles sigue dormido en su cuna y despertará más adelante.', marca: true },
+          { v: 3, name: 'Tres: saltarse el protocolo', text: 'Clara, Dante y Robles, el teniente. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
         ] },
-      { who: 'quiroga', si: ['dec:capsulas=1', 'trae:robles'], text: 'Una sola. El teniente primero: el infante sigue en su cuna.' },
-      { who: RESTO, si: ['dec:capsulas=1', 'trae:robles', 'sin:quiroga'], text: 'Una sola, entonces. El teniente primero.' },
-      { who: 'quiroga', si: ['dec:capsulas=1', 'trae:clara'], text: 'Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.' },
-      { who: RESTO, si: ['dec:capsulas=1', 'trae:clara', 'sin:quiroga'], text: 'Una sola, entonces: la operadora de radio.' },
+      { who: 'quiroga', si: ['dec:capsulas=1'], text: 'Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.' },
+      { who: RESTO, si: ['dec:capsulas=1', 'sin:quiroga'], text: 'Una sola, entonces: la operadora de radio.' },
       { who: 'nico', si: ['dec:capsulas=1'], text: '¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan.' },
-      { who: 'quiroga', si: ['dec:capsulas=2', 'trae:robles'], text: 'El protocolo se cumple. Dos cápsulas: la tropa.' },
-      { who: RESTO, si: ['dec:capsulas=2', 'trae:robles', 'sin:quiroga'], text: 'Dos, como manda el protocolo. La tropa.' },
-      { who: 'quiroga', si: ['dec:capsulas=2', '!trae:robles'], text: 'Dos, como manda el protocolo: la operadora de radio y el infante. El teniente sigue en su cuna.' },
-      { who: RESTO, si: ['dec:capsulas=2', '!trae:robles', 'sin:quiroga'], text: 'Dos, como manda el protocolo: la operadora de radio y el infante.' },
-      { who: 'quiroga', si: ['dec:capsulas=3', 'con:noemi'], text: 'Tres. Que traigan también la cápsula de la operadora de radio.' },
-      { who: RESTO, si: ['dec:capsulas=3', 'con:noemi', 'sin:quiroga'], text: 'Tres, entonces. La tropa y la operadora de radio.' },
-      { who: 'ibarra', si: ['dec:capsulas=3', 'con:noemi', 'con:quiroga'], text: 'La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.' },
-      { who: 'quiroga', si: ['dec:capsulas=3', 'sin:noemi'], text: 'Tres. Que traigan también la cápsula del teniente.' },
-      { who: RESTO, si: ['dec:capsulas=3', 'sin:noemi', 'sin:quiroga'], text: 'Tres, entonces. La operadora de radio y la tropa.' },
+      { who: 'quiroga', si: ['dec:capsulas=2'], text: 'El protocolo se cumple. Dos cápsulas: la operadora de radio y el infante. El teniente espera.' },
+      { who: RESTO, si: ['dec:capsulas=2', 'sin:quiroga'], text: 'Dos, como manda el protocolo: la operadora de radio y el infante.' },
+      { who: 'quiroga', si: ['dec:capsulas=3'], text: 'Tres. Que traigan también la cápsula del teniente.' },
+      { who: RESTO, si: ['dec:capsulas=3', 'sin:quiroga'], text: 'Tres, entonces. La operadora de radio, el infante y el teniente.' },
 
       // Cuánto dura el deshielo: el ciclo completo o cortado antes de tiempo. Siempre se
       // puede elegir; con médica a bordo lo explica ella.
@@ -167,9 +148,10 @@ export const nave2 = {
       { who: 'quiroga', si: ['sin:greta'], text: 'Inicien el relevo. {capsulas}.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. {capsulas}.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. {minutos} minutos de deshielo.' },
-      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos.' },
-      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', 'trae:robles'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
-      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', '!trae:robles'], text: 'El protocolo despierta de a dos. Esta vez, quien cubre y quien pelea.' },
+      { who: 'ibarra', si: ['con:quiroga'], text: 'La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.' },
+      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas'], text: 'A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y quien pelea.' },
+      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos. El teniente sabe mandar tropa.' },
+      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas'], text: 'En esta nave ya hay quien manda. El teniente espera.' },
       { who: 'noemi', at: 'capsula1', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },
 
       // se corta la luz: empieza el asedio
@@ -222,8 +204,7 @@ export const nave2 = {
     // por perdida. Los de las cunas frías quedan adentro, vivos: más adelante se puede
     // volver por ellos.
     capsulas: [
-      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:1', 'trae:robles'], text: 'La cápsula está rota. El teniente no sobrevivió al corte del ciclo.' },
-      { who: ['greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:1', 'trae:clara'], text: 'La cápsula está rota. La operadora de radio no sobrevivió al corte del ciclo.' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:1'], text: 'La cápsula está rota. La operadora de radio no sobrevivió al corte del ciclo.' },
       { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:2'], text: 'Las dos cápsulas están rotas. Ninguno de los dos sobrevivió al corte del ciclo.' },
       { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:3'], text: 'Las tres cápsulas están rotas. Ninguno de los tres sobrevivió al corte del ciclo.' },
       { who: 'quiroga', text: 'Fuera todos. Sellen la puerta por fuera.' },

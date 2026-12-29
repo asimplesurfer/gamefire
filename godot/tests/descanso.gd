@@ -91,19 +91,22 @@ static func hasta_el_turno(s: Dictionary, n: int) -> void:
 
 
 # El legado de una campaña jugada hasta acá: caídos en popa, y si se perdió cada sala.
-static func legado_con(caidos: Array, pierde_popa: bool = false, pierde_relevo: bool = false, despiertan: Array = ["robles", "dante"]) -> Dictionary:
+static func legado_con(caidos: Array, pierde_popa: bool = false, pierde_relevo: bool = false, despiertan: Array = ["clara", "dante"]) -> Dictionary:
 	var s1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	for id in caidos: Game._kill(s1, Game.unit_by_id(s1, id), [], "combat")
 	s1.result = "retreat" if pierde_popa else "victory"
 	var l1: Dictionary = Game.legado(s1)
 	var s2: Dictionary = Game.create_game(Data.chapter("chapter_nave2"), 3, l1)
 	if despiertan.size() == 3: Game.decidir(s2, Data.chapter("chapter_nave2"), "capsulas", 3)
-	elif despiertan.size() == 1: Game.decidir(s2, Data.chapter("chapter_nave2"), "capsulas", 1)
+	elif despiertan == ["clara"]: Game.decidir(s2, Data.chapter("chapter_nave2"), "capsulas", 1)
 	if pierde_relevo:
 		s2.result = "retreat"
 		return Game.legado(s2)
 	sin_enjambre(s2)
 	Game._despertar(s2, [])
+	for id in ["clara", "dante"]:                 # quien despertó y cayó antes de que terminara
+		var u = Game.unit_by_id(s2, id)
+		if u != null and not despiertan.has(id): Game._kill(s2, u, [], "combat")
 	s2.result = "victory"
 	return Game.legado(s2)
 
@@ -142,8 +145,8 @@ func mesa() -> void:
 	ok(s.kind == "descanso" and s.result == null and s.phase == "player", "arranca en el turno del jugador")
 	ok(int(s.rest.turns) == 12 and Game.rest_left(s) == 12, "con las dos salas en pie el descanso dura 12 turnos")
 	# sin partida anterior: los seis, más los dos que despierta el protocolo
-	ok(tripulacion(s) == ["dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga", "robles"], "sin legado se sientan los seis, Robles y Dante: %s" % [tripulacion(s)])
-	ok(Game.unit_by_id(s, "clara") == null, "Clara sigue dormida si no se la despertó")
+	ok(tripulacion(s) == ["clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga"], "sin legado se sientan los seis, Clara y Dante: %s" % [tripulacion(s)])
+	ok(Game.unit_by_id(s, "robles") == null, "Robles sigue dormido si no se lo despertó")
 	# todos sentados menos quien se fue
 	var it: Dictionary = Game.intruder(s)
 	ok(it.id == "ibarra" and it.escaped and it.get("fuera", false) and not Game.on_map(it), "Ibarra no está en el tablero al empezar")
@@ -188,11 +191,11 @@ func mesa() -> void:
 	# con legado: solo quien despertó
 	var l := legado_con([])
 	var s2 := nueva(1, l)
-	ok(tripulacion(s2) == ["dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga", "robles"], "tras el deshielo normal: los seis, Robles y Dante")
-	var l3 := legado_con([], false, false, ["robles", "dante", "clara"])
+	ok(tripulacion(s2) == ["clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga"], "tras el deshielo normal: los seis, Clara y Dante")
+	var l3 := legado_con([], false, false, ["clara", "dante", "robles"])
 	var s3 := nueva(1, l3)
-	ok(tripulacion(s3).has("clara") and tripulacion(s3).size() == 9, "con tres cápsulas despierta también Clara")
-	var l1 := legado_con([], false, false, ["robles"])
+	ok(tripulacion(s3).has("robles") and tripulacion(s3).size() == 9, "con tres cápsulas despierta también Robles")
+	var l1 := legado_con([], false, false, ["clara"])
 	var s4 := nueva(1, l1)
 	ok(tripulacion(s4).size() == 7 and not tripulacion(s4).has("dante"), "con una cápsula, uno solo: %s" % [tripulacion(s4)])
 	# los números y lo aprendido se heredan
@@ -207,11 +210,11 @@ func mesa() -> void:
 	var n: Dictionary = Game.unit_by_id(sg, "nico")
 	ok(Game.at_console(sg, n.x, n.y) and Game.orders_left(sg) == 1, "sin Greta, Nico se sienta a la consola y da una orden por turno")
 	ok(n.cls == "relevo", "y ya tomó su soplete")
-	var si := nueva(1, legado_con(["ibarra"]))
+	var si := nueva(1, legado_con(["ibarra"], false, false, ["dante"]))
 	ok(Game.intruder(si).id == "dante", "sin Ibarra ni Clara, la tarjeta se la lleva Dante: %s" % Game.intruder(si).id)
-	var sic := nueva(1, legado_con(["ibarra"], false, false, ["robles", "dante", "clara"]))
+	var sic := nueva(1, legado_con(["ibarra"]))
 	ok(Game.intruder(sic).id == "clara", "sin Ibarra, la tarjeta se la lleva Clara")
-	var sn := nueva(1, legado_con(["ibarra", "greta"], false, false, ["robles"]))
+	var sn := nueva(1, legado_con(["ibarra", "greta"], false, false, []))
 	ok(Game.intruder(sn).id == "noemi", "sin Ibarra, con Nico en la consola y sin tropa: Noemí. %s" % Game.intruder(sn).id)
 	var solo := nueva(1, legado_con(["ibarra", "noemi", "maidana"], false, true))
 	ok(not solo.has("intruder") or Game.intruder(solo).id == "nico", "si casi no queda nadie, se la lleva Nico o nadie")
@@ -284,7 +287,7 @@ func compuertas() -> void:
 	plan = AI.plan_enemy(s2, b)
 	ok(plan.action != null and plan.action.type == "attack", "abierta la compuerta, entra y ataca")
 	# con la compuerta cerrada no hay tiro que la pase
-	var s3 := nueva()
+	var s3 := nueva(1, legado_con([], false, false, ["clara", "dante", "robles"]))
 	sin_enjambre(s3)
 	var r: Dictionary = Game.unit_by_id(s3, "robles")
 	poner(s3, "robles", 13, 4)
@@ -474,7 +477,7 @@ func charlas() -> void:
 	var t: Array = Game.talks_of(s, q, q.x, q.y)
 	var con: Array = t.map(func(x): return x.con.id)
 	con.sort()
-	ok(con == ["maidana", "nico", "noemi", "robles"], "el capitán puede conversar con Maidana, Nico, Noemí y Robles: %s" % [con])
+	ok(con == ["clara", "maidana", "nico", "noemi"], "el capitán puede conversar con Clara, Maidana, Nico y Noemí: %s" % [con])
 	ok(ids(Game.commands_at(s, q).charla.map(func(x): return x.con)).size() == 4, "commands_at lo ofrece")
 	var xq: int = q.xp
 	var xn: int = n.xp
@@ -486,6 +489,8 @@ func charlas() -> void:
 	ok(ev.any(func(x): return x.t == "loyal" and x.id == "nico" and x.n == 1), "y queda anotado")
 	ok(not Game.talks_of(s, q, q.x, q.y).any(func(x): return x.id == "capitan_nico"), "no se repite")
 	# hace falta estar sentado y sin actuar
+	ok(not Game.talks_of(s, Game.unit_by_id(s, "maidana"), 10, 7).any(func(x): return x.con.id == "robles"), "Robles no está: no hay conversación con él")
+	s = nueva(1, legado_con([], false, false, ["clara", "dante", "robles"]))
 	var m: Dictionary = Game.unit_by_id(s, "maidana")
 	var r: Dictionary = Game.unit_by_id(s, "robles")
 	ok(Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "Maidana y Robles pueden conversar")
@@ -495,10 +500,8 @@ func charlas() -> void:
 	r.acted = false
 	poner(s, "robles", 9, 4)
 	ok(not Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "si Robles se levantó, tampoco")
-	# quien no está no conversa
-	ok(not Game.talks_of(s, Game.unit_by_id(s, "noemi"), 12, 5).any(func(x): return x.con.id == "clara"), "Clara no está: no hay conversación con ella")
 	# con Dante muerto, la del capitán y Nico es otra
-	var l := legado_con([], false, false, ["robles", "dante", "clara"])
+	var l := legado_con([])
 	var s2 := nueva(1, l)
 	Game._kill(s2, Game.unit_by_id(s2, "dante"), [], "combat")
 	Game.act_talk(s2, Game.unit_by_id(s2, "quiroga"), "capitan_nico")
@@ -699,11 +702,14 @@ func juicio() -> void:
 	ok(l.pruebas.is_empty(), "y lo que averiguó se va con él")
 	ok(int(l.lealtad.get("noemi", 0)) == -2 and int(l.lealtad.get("nico", 0)) == -2 and int(l.lealtad.get("dante", 0)) == -2, "casi todos le pierden dos de lealtad")
 	ok(int(l.lealtad.get("greta", 0)) == -1, "Greta, que había ganado una por avisar, queda en menos uno")
-	ok(int(l.lealtad.get("robles", 0)) == -1 and int(l.lealtad.get("maidana", 0)) == 0, "Robles uno, Maidana ninguno")
+	ok(int(l.lealtad.get("clara", 0)) == -2 and int(l.lealtad.get("maidana", 0)) == 0, "Clara también, y Maidana ninguno")
+	s = base.call(legado_con([], false, false, ["clara", "dante", "robles"]))
+	Game.decidir(s, cap, "juicio", "espacio")
+	ok(int(Game.legado(s).lealtad.get("robles", 0)) == -1, "a Robles, que conoce el reglamento, le cuesta uno")
 	ok(not l.lealtad.has("quiroga") and not l.lealtad.has("ibarra"), "ni el capitán ni el ejecutado cuentan")
 	ok(int(l.prestigio) == 0, "el prestigio no baja: nadie vuelve a robarle")
 	# si el ejecutado es Dante, Nico además lo llora
-	var ld := legado_con(["ibarra"])
+	var ld := legado_con(["ibarra"], false, false, ["dante"])
 	s = base.call(ld)
 	ok(Game.intruder(s).id == "dante", "sin Ibarra, el de la tarjeta es Dante")
 	Game.decidir(s, cap, "juicio", "espacio")
@@ -834,7 +840,7 @@ func herencia() -> void:
 	ok(int(l.despensa) == int(s.despensa) + 2, "y las raciones pasan a la despensa: %d" % int(l.despensa))
 	ok(int(l.puertas_abiertas) == 6, "y cuántas compuertas quedaron abiertas: las dos que se abrieron y los cuatro cortes")
 	ok(l.pruebas.is_empty() and not l.descubierto, "sin pruebas ni descubierto")
-	ok(l.tripulacion.has("robles") and l.tripulacion.has("ibarra"), "y la tripulación de siempre")
+	ok(l.tripulacion.has("clara") and l.tripulacion.has("ibarra"), "y la tripulación de siempre")
 	# en el capítulo que sigue (lo probamos sobre la sala de relevo)
 	var sig: Dictionary = Game.create_game(Data.chapter("chapter_nave2"), 1, l)
 	var q: Dictionary = Game.unit_by_id(sig, "quiroga")

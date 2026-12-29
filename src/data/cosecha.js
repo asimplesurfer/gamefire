@@ -142,6 +142,12 @@ export const cosecha = {
       { who: ['noemi', 'greta', 'ibarra', 'robles', 'clara', 'dante', 'nico', 'maidana'], text: '¿Y después?' },
       { who: 'vera', text: 'Después no hay. En esta nave ya no crece nada. La reparto yo, antes de cada salida. No sé pelear, pero sé hacer que alcance.' },
 
+      // si murió la operadora de radio, Vera toma su puesto (stand, en el mapa)
+      { who: 'vera', si: ['murio:clara'], text: 'Y otra cosa. El proyector de la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo.' },
+      { who: ['quiroga', 'maidana', 'ibarra', 'noemi', 'greta', 'dante', 'nico', 'robles'], si: ['murio:clara'], text: 'Acaba de decir que no sabe pelear.' },
+      { who: 'vera', si: ['murio:clara'], text: 'Y no sé. Pero llevo años calibrando lámparas. Un proyector es una lámpara con peor carácter.' },
+      { si: ['murio:clara'], text: 'Vera se cuelga el proyector. La correa todavía tiene la medida de otra persona.' },
+
       // no vinieron por la comida
       { who: 'vera', text: 'Hay algo que no entiendo. Los chicos mordían. Pero ese… cruzó el trigo sin probarlo.' },
       { who: ['dante', 'nico', 'clara', 'robles', 'maidana', 'noemi', 'greta'], text: 'Nos tuvo delante. Nos hizo a un lado y siguió de largo.' },

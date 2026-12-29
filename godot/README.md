@@ -102,7 +102,7 @@ un mapa editado).
 | Ruta | Qué es |
 |---|---|
 | `main.tscn`, `src/main.gd` | Arranque, entrada del jugador y flujo de turnos |
-| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`) y el azar (`rng.gd`), sin nada de pantalla |
+| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros de la campaña (`logros.gd`) y el azar (`rng.gd`), sin nada de pantalla |
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
@@ -310,13 +310,13 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (3360 cosas: el plano de la sala, las cápsulas
+Comprueba las reglas de la sala de relevo (3094 cosas: el plano de la sala, las cápsulas
 y la médica que las sostiene, el roedor, los conductos y lo que sale por cada uno,
 soldarlos, el registro del piso, la penumbra que resta puntería, el deshielo, la sala que
 se pierde sin retirada, quién muere en su cápsula y quién queda dormido en las cunas
 frías, la lealtad de los hermanos, la adrenalina (también sobre una cápsula), los
-suministros, las decisiones (una, dos o tres cápsulas; el orden sin médica, que empieza por
-Clara; el calor, que con una sola cápsula trae menos roedores; el ciclo cortado y lo que
+suministros, las decisiones (una, dos o tres cápsulas; el orden, que empieza por Clara; el
+calor, que con una sola cápsula trae menos roedores; el ciclo cortado y lo que
 le cuesta a quien despierta), el apoyo de Clara (la burbuja, el señuelo y sus habilidades), lo que
 pasa de un capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
 la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
@@ -342,15 +342,14 @@ con una baja y la sala perdida, las dos cápsulas rotas (la tripulación huye y 
 pierde), la vuelta al título desde el menú del mapa y los hermanos: Nico cuando cae Dante
 (despierto o en su cápsula) y Dante cuando cae Nico, con el reproche al capitán; las dos
 decisiones en pantalla (tres cápsulas y el ciclo cortado), Clara con la burbuja y el señuelo
-desde el menú, y la partida sin Greta ni médica: una sola cápsula (la de Clara, porque sin
-médica cambia el orden), la adrenalina sobre la cápsula y el ruido que viene de abajo. Como `nave.gd`, borra
+desde el menú, y la partida sin Greta ni médica: una sola cápsula (la de Clara), la adrenalina sobre la cápsula y el ruido que viene de abajo. Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash
 godot --headless --path godot --script res://tests/cosecha.gd -- 12
 ```
 
-Comprueba las reglas de la sala de agricultura, el capítulo 3 (1744 cosas: el mapa, la plaga
+Comprueba las reglas de la sala de agricultura, el capítulo 3 (1822 cosas: el mapa, la plaga
 que muerde e infesta, los brotes, cosechar verde y maduro, quemar con Greta y con Nico, las
 cajas y la antesala, el temblor, el perforador que cruza, la compuerta que se cierra, la
 regla de cinco o menos, la despensa y las raciones, la rama del árbol, lo que pasa al
@@ -374,7 +373,7 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 5 (4226 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4312 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -425,6 +424,17 @@ dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
+```
+
+Comprueba los relevos y los logros (148 cosas), primero las reglas y después la interfaz: a
+Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
+sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
+capítulo al otro, y que si cae no hable más; y el logro «Nuevo oficio»: cada paso hecho,
+pendiente o perdido, el panel del título, el aviso en la pantalla del final y lo que queda
+guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
 
 ```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd

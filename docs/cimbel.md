@@ -36,28 +36,28 @@ pelea) y el resto va despertando.
 | Noemí | Médica | Pistola láser (dispara sin que importe el desnivel) |
 | Greta | Ingeniera: la que sella aberturas | Soplete de plasma |
 | Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea |
-| Nico | Grumete: el más flojo al empezar (fuerza 2) y el que más crece. Si Greta cae, la releva | Espada (el único) |
+| Nico | Grumete: el más flojo al empezar (fuerza 2, velocidad 7) y el que más crece. Si Greta cae, la releva | Espada (el único) |
 
 Los dos primeros en despertar, en el nivel 2 (si su cápsula llega entera):
 
 | Quién | Qué hace | Arma |
 |---|---|---|
-| Robles | Teniente de infantería. Obedece al puesto, no a la persona | Fusil de pulso (alcance 2 a 3; de cerca no sirve) |
+| Clara | Operadora de radio. De apoyo: no pelea, cubre (ver «El apoyo: la burbuja y el señuelo»). Quiere la verdad y no soporta que le mientan | Pistola láser |
 | Dante | Infante, hermano mayor de Nico. Quiere a Nico vivo | Maza de asalto |
 
-También puede despertar en el nivel 2, si el jugador se salta el protocolo (ver «Las
-decisiones del jugador»):
+El teniente sigue dormido y llega más adelante en la campaña. Solo despierta en el nivel 2
+si el jugador se salta el protocolo y trae las tres cápsulas (ver «Las decisiones del
+jugador»):
 
 | Quién | Qué hace | Arma |
 |---|---|---|
-| Clara | Operadora de radio. De apoyo: no pelea, cubre (ver «El apoyo: la burbuja y el señuelo»). Quiere la verdad y no soporta que le mientan | Pistola láser |
+| Robles | Teniente de infantería. Obedece al puesto, no a la persona | Fusil de pulso (alcance 2 a 3; de cerca no sirve) |
 
 **Vera**, la agrónoma, nunca durmió: alguien tenía que cuidar lo que se come. Aparece en el
-nivel 3, no pelea ni sale al tablero, y desde ahí lleva la despensa (ver «Vera, y para qué
-sirve»).
+nivel 3 y desde ahí lleva la despensa (ver «Vera, y para qué sirve»). No pelea ni sale al
+tablero, **salvo que muera Clara**: entonces toma su puesto (ver «Los relevos»).
 
-Sigue dormido Duarte (y Clara, si no se la despertó), en las cunas frías de la sala de
-relevo.
+Siguen dormidos Duarte y Robles, en las cunas frías de la sala de relevo.
 
 **El guion, según quién esté.** Para leer las escenas de cada capítulo prendiendo y
 apagando personajes hay un visor: <https://asimplesurfer.github.io/gamefire/guion/> (ver
@@ -116,6 +116,7 @@ quien está en nivel 2 y 5 al resto.
 | Greta | 2 | 45 · 40 · 35 · 25 · 35 |
 | Nico | 1 | 100 · 95 · 90 · 95 · 80 |
 | Nico de relevo | el que tenga | 40 · 25 · 35 · 35 · 25 |
+| Vera de relevo | 1 | 55 · 25 · 50 · 40 · 30 |
 | Clara | 2 | 45 · 25 · 45 · 45 · 25 |
 
 El número es la probabilidad (en %) de que suba un punto al pasar de nivel. Elija la
@@ -137,7 +138,7 @@ los anclajes ni las aberturas.
 | Ingeniera | Plasma a fondo (ignora la mitad de la defensa) o Llama larga (el soplete llega a dos casillas) | Blindaje (+2 de defensa) o Puesta a punto (+1 de daño a los aliados de al lado) | Fogonazo (aturde: el golpeado pierde su turno) o Vigor |
 | Artillero | Tiro limpio (la lanza no hiere a los compañeros) o Perforante (+2 a los que atraviesa) | Línea de tres (atraviesa tres casillas) o Plantado (+3 de daño si no se movió) | Blindaje o Puntería |
 | Grumete | Escurridizo (−15 al golpe de quien lo ataca) o Paso ligero (pasa entre los enemigos) | Golpe y fuga (después de atacar usa el movimiento que le quedaba) o Doble filo (pega dos veces con 3 de velocidad de ventaja) | Ensañado (+3 de daño a un enemigo herido) o Zancada |
-| Operadora de radio | Largo alcance (la burbuja y el señuelo llegan a 7 casillas) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) | Doble capa (la burbuja aguanta dos ataques) o Rebote (quien golpea una burbuja suya recibe 4 de daño) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Vigor |
+| Operadora de radio | Largo alcance (la burbuja y el señuelo llegan 2 casillas más lejos) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) | Doble capa (la burbuja aguanta dos ataques) o Rebote (quien golpea una burbuja suya recibe 4 de daño) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Vigor |
 
 En el tablero, lo que se gana se ve sobre la pieza: una barra azul del mismo tamaño que la
 de vida, justo encima, que se llena con el número al lado. Durante un combate la cámara se
@@ -147,6 +148,44 @@ subida de nivel, hasta que se cierra.
 Las reglas están en `godot/src/core/game.gd` (la sección «la experiencia») y los números,
 en `src/data/classes.js`. Solo junta experiencia la tripulación de la nave: Lastre no
 cambia. Niveles, experiencia y habilidades pasan de un capítulo al siguiente.
+
+## Los relevos
+
+Dos oficios no se pierden con quien los tenía: si muere, otro toma su puesto, lo hace peor y
+lo termina aprendiendo.
+
+| Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
+|---|---|---|---|---|
+| Greta | Nico, en el momento | El soplete (deja la espada) | Suelda, sella y quema en el doble de pasadas | Al ritmo de Greta |
+| Clara | Vera, al terminar «La última cosecha» (o en el momento, en «Puertas adentro») | El proyector: la burbuja y el señuelo | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
+
+**Vera de operadora** (clase `radista`) empieza en nivel 1, con 16 de vida, y desde ahí es
+una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
+llevando la despensa, y si cae, la comida la cuenta otro. Que Clara siga dormida no alcanza:
+tiene que haber muerto. En su primera subida no elige, aprende **Oficio**; después elige
+entre las mismas habilidades que Clara. Lo pide ella, al cerrar la cosecha: «El proyector de
+la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo».
+
+Son `relief` (Nico) y `stand` (Vera) en los mapas, y «los relevos» en
+`godot/src/core/game.gd`. Se prueban con `godot/tests/oficio.gd`.
+
+## Los logros
+
+Desde el título de Cimbel, el botón **Logros** muestra qué se consiguió y cómo va la partida
+en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o perdido: si
+en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
+se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
+
+Por ahora hay uno solo:
+
+- **Nuevo oficio.** Terminar la campaña con dos oficios heredados desde la primera
+  oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
+  termine «La última cosecha» y Vera toma su proyector; y los dos llegan vivos a un final.
+  El tercer paso **todavía no se puede cumplir**: la campaña no tiene final. Cuando lo tenga
+  alcanza con marcarla (`termina: true` en la campaña).
+
+Están en `src/data/logros.js`, la cuenta en `godot/src/core/logros.gd`, y lo conseguido se
+guarda en `user://logros.json`.
 
 ## Curar, y la adrenalina
 
@@ -171,7 +210,8 @@ las reglas, pero todavía no se puso en ningún mapa.
 
 ## El apoyo: la burbuja y el señuelo
 
-Clara, la operadora de radio, es de **apoyo**: casi no pega (fuerza 3) y **no cura**. En su
+Clara, la operadora de radio, es de **apoyo**: casi no pega (fuerza 3) y **no cura**. (Si
+muere, su proyector lo toma Vera: ver «Los relevos».) En su
 turno puede hacer una de dos cosas, a **5 casillas o menos**, nunca sobre sí misma, y antes
 de hacerla el juego muestra el mismo panel de confirmación que antes de un combate:
 
@@ -283,7 +323,7 @@ dificultad.
 
 Minutos después de la sala de popa. Lo que se escapó del enjambre va por los conductos
 hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda iniciar
-el relevo: se despierta de a dos, y primero a la tropa.
+el relevo: se despierta de a dos, uno que cubra y otro que pelee.
 
 **Cómo empieza.** Todo lo que se habla en el pasillo de popa (el recuento, las once
 semanas, la radio que no responde, la alarma) es una conversación de retrato a retrato, sin
@@ -302,8 +342,8 @@ la consola**, y el enjambre le sale de lo oscuro por las dos puntas y por los co
 W W W V W W W W V W W W W V W W W      V  conducto (nueve: tres en el mamparo de popa,
 W . . . . . . . . . . . . . . . W         dos en el de proa y uno a cada costado de cada punta)
 V . . . . . . . . . . . . . . . V      K  cuna vacía      Q  cuna con alguien dormido
-W . . K . K . . Q . . K . K . . W      T  tarima de deshielo
-W . . K . K . . Q . . K . K . . W      P  cápsula tibia (Robles a babor, Dante a estribor)
+W . . K . Q . . K . . K . K . . W      T  tarima de deshielo
+W . . K . Q . . K . . K . K . . W      P  cápsula tibia (Clara a babor, Dante a estribor)
 W . . . . . . . . . . . . . . . W      M  consola
 W . . . . . . . . . . . . . . . W      G  registro del piso, al fondo de proa
 W . . . . . . . . . . . . . . . W
@@ -336,9 +376,9 @@ tripulación sí es el final.
   adrenalina. Si una se rompe en pleno deshielo, quien duerme
   adentro **muere**: es una baja definitiva, no se lo recupera más adelante. Si era Dante
   y Nico sigue en la sala, Nico reacciona.
-- **Las cunas frías.** Clara y Duarte siguen dormidos en dos de las cunas del
-  fondo (Clara no, si se la trajo a la tarima; y Dante sí, si se despierta una sola cápsula). Al enjambre no le interesan y no corren peligro, pero si la sala se pierde quedan
-  adentro: a ellos sí se los puede ir a buscar más adelante.
+- **Las cunas frías.** Robles y Duarte siguen dormidos en dos de las cunas del fondo
+  (Robles no, si se lo trajo a la tarima; y Dante sí, si se despierta una sola cápsula). Al
+  enjambre no le interesan y no corren peligro, pero si la sala se pierde quedan adentro: a ellos sí se los puede ir a buscar más adelante.
 - **Los roedores** (6 de vida, 6 de movimiento) no pelean con la tripulación: van derecho a
   la cápsula más cercana y la muerden. Las bocas quedan a diez u once pasos de una cápsula:
   tardan dos turnos en llegar, pero llegan de cuatro lados.
@@ -401,11 +441,11 @@ hacen igual.
 - **Cuántas cápsulas se despiertan.** Solo se pregunta si en popa cayeron **dos o más**
   («La situación es desesperada… Quizás haya que saltárselo»). Con menos bajas vale el
   protocolo: dos.
-  - **Una sola (Robles).** Hay un único punto que cuidar, y **una sola cápsula entibia
+  - **Una sola (Clara).** Hay un único punto que cuidar, y **una sola cápsula entibia
     menos la sala: salen menos roedores** (ver «El calor», más abajo). Dante sigue dormido
     en su cuna fría, a salvo: despertará más adelante, y nadie lo da por muerto.
-  - **Dos (el protocolo).** Robles y Dante, una a cada lado de la consola.
-  - **Tres.** También Clara, en un tercer muelle de la tarima: tres pares de manos al final
+  - **Dos (el protocolo).** Clara y Dante, una a cada lado de la consola.
+  - **Tres.** También Robles, en un tercer muelle de la tarima: tres pares de manos al final
     y tres cápsulas que cuidar a la vez.
   - **Sin médica el orden cambia.** Si Noemí cayó en popa nadie va a poder curar, así que
     primero hace falta alguien de apoyo: **la primera cápsula es la de Clara, la segunda la
@@ -422,8 +462,8 @@ hacen igual.
     campaña**. Su ficha lo dice («Ciclo cortado»).
 
 Las decisiones quedan en la partida guardada. En el guion son líneas `elige` (ver
-`src/data/nave2.js`) y las aplica `decidir()` en `godot/src/core/game.gd`. El orden sin
-médica es `podOrder`, en `src/data/nave2.map.js`.
+`src/data/nave2.js`) y las aplica `decidir()` en `godot/src/core/game.gd`. El orden de las
+cápsulas es el de `pods`, en `src/data/nave2.map.js`: no cambia con las bajas.
 
 **El calor.** El enjambre viene al calor de las cápsulas. Con una sola en la tarima la
 sala entibia menos y los conductos de roedores tardan un turno más entre uno y otro: en
@@ -461,8 +501,7 @@ la sala de relevo se juega con lo que quedó:
 - **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las dos puntas de la
   sala: lo hace Ibarra, y el capitán acata.
 - **Sin Greta**, Nico llega ya como ingeniero de relevo (y con Oficio, si lo aprendió).
-- **Sin Noemí**, se autoriza la adrenalina, que también sostiene una cápsula dañada, y
-  cambia el orden del relevo: primero Clara, después Dante.
+- **Sin Noemí**, se autoriza la adrenalina, que también sostiene una cápsula dañada.
 - **Con dos bajas o más**, se puede saltar el protocolo: una, dos o tres cápsulas.
 
 El capítulo 2 también se puede elegir suelto desde el título: sin partida anterior, se
@@ -485,15 +524,16 @@ capitán»).
   abordaje. Suena la alarma de los conductos.
 - **Las decisiones**, todavía en el pasillo: cuántas cápsulas (con dos bajas o más) y
   cuánto dura el ciclo. Quien manda dice lo que se eligió.
-- **En la sala, con luz.** Se inicia el relevo, Ibarra discute que solo se despierte a dos
-  (si no hubo que decidirlo) y Noemí avisa que puede sostener una cápsula dañada.
+- **En la sala, con luz.** Se inicia el relevo. Ibarra espera algo de la operadora (que
+  alguien los escuche) y discute que el teniente siga dormido (si no hubo que decidirlo); el
+  capitán contesta que en la nave ya hay quien manda. Noemí avisa que puede sostener una cápsula dañada.
 - **El apagón.** Se corta la luz, y se reparten las puntas: un grupo mira a popa y el otro
   a proa.
 - **El registro**, al empezar el turno 2, si está Greta. Sin ella, **un ruido** que viene de
   abajo.
-- **Al abrirse las cápsulas.** Robles pregunta quién está al mando y se pone a la orden de
-  quien se lo diga. Dante pregunta por Nico. Clara, si se la despertó, pregunta quién la
-  relevó en la radio y dice lo que trae. Con el ciclo cortado, a alguno le pesan los brazos.
+- **Al abrirse las cápsulas.** Dante pregunta por Nico. Clara pregunta quién la relevó en la
+  radio y dice lo que trae. Robles, si se lo despertó, pregunta quién está al mando y se pone
+  a la orden de quien se lo diga. Con el ciclo cortado, a alguno le pesan los brazos.
 - **Con todas las cápsulas rotas.** «Fuera todos. Sellen la puerta por fuera.»
 - **Con la sala limpia** (retratos, sin mapa). Greta nota que las cápsulas ya están frías y
   el enjambre sigue rascando el piso. Debajo está la bodega. «Carga para la colonia», dice
@@ -516,63 +556,63 @@ por caso:
 
 | | Tripulación entera | Sala de popa perdida | Sin Greta | Sin Noemí (adrenalina) |
 |---|---|---|---|---|
-| Sala asegurada | 98% | 78% | 67% | 83% |
-| Sala perdida | 3% | 22% | 33% | 17% |
-| Se abren las dos cápsulas | 83% | 44% | 25% | 38% |
-| Se abre una sola | 15% | 34% | 43% | 45% |
-| No se abre ninguna | 3% | 22% | 33% | 17% |
-| Bajas por partida | 0,28 | 0,79 | 0,49 | 0,43 |
-| Turno medio de la victoria | 10,4 | 10,6 | 11,3 | 10,9 |
+| Sala asegurada | 98% | 78% | 66% | 62% |
+| Sala perdida | 3% | 23% | 35% | 38% |
+| Se abren las dos cápsulas | 83% | 44% | 24% | 29% |
+| Se abre una sola | 15% | 34% | 42% | 34% |
+| No se abre ninguna | 3% | 23% | 35% | 38% |
+| Bajas por partida | 0,20 | 0,70 | 0,47 | 0,49 |
+| Turno medio de la victoria | 10,6 | 11,0 | 12,2 | 11,1 |
 
 (Los porcentajes están redondeados, por eso alguna columna suma 101.) El bot no pierde por
 quedarse sin tripulación en ningún caso: cuando pierde, es porque le rompen las dos
-cápsulas. Lo que se hizo en popa pesa. Perder a la médica pesaba más que nada (la sala se
-perdía casi la mitad de las veces); ahora la adrenalina también sostiene una cápsula y,
-sobre todo, sin médica las cápsulas que se traen son la de Clara y la de Dante, que
-quedan más juntas en la tarima que las de siempre y se defienden mejor.
+cápsulas. Lo que se hizo en popa pesa, y perder a la médica pesa lo mismo que perder a la
+ingeniera: la adrenalina también sostiene una cápsula, pero es una sola dosis por persona.
+Cortar el ciclo es la salida en los dos casos.
 
 **Con las decisiones.** El mismo bot, que además sostiene con adrenalina la cápsula que baja
 de media vida y, si despierta Clara, cubre con una burbuja lo que esté amenazado:
 
 | | Sala asegurada | Se abren todas | Bajas por partida |
 |---|---|---|---|
-| Tripulación entera, ciclo cortado | 100% | 99% | 0,04 |
-| Sala de popa perdida, ciclo cortado | 100% | 94% | 0,34 |
-| Sin Greta, ciclo cortado | 99% | 77% | 0,12 |
-| Sin Noemí, ciclo cortado | 100% | 94% | 0,05 |
-| Sin Ibarra ni Maidana, el protocolo | 5% | 1% | 0,64 |
-| Sin Ibarra ni Maidana, una cápsula | 60% | 60% | 1,20 |
-| Sin Ibarra ni Maidana, una y ciclo cortado | 97% | 97% | 0,39 |
-| Sin Ibarra ni Maidana, tres cápsulas | 15% | 1% | 0,85 |
-| Sin Ibarra ni Maidana, dos y ciclo cortado | 73% | 20% | 0,78 |
-| Sin Ibarra ni Maidana, tres y ciclo cortado | 99% | 21% | 0,98 |
+| Tripulación entera, ciclo cortado | 100% | 99% | 0,05 |
+| Sala de popa perdida, ciclo cortado | 100% | 94% | 0,33 |
+| Sin Greta, ciclo cortado | 99% | 77% | 0,09 |
+| Sin Noemí, ciclo cortado | 100% | 89% | 0,20 |
+| Sin Ibarra ni Maidana, el protocolo | 4% | 1% | 0,67 |
+| Sin Ibarra ni Maidana, una cápsula | 59% | 59% | 1,19 |
+| Sin Ibarra ni Maidana, una y ciclo cortado | 97% | 97% | 0,23 |
+| Sin Ibarra ni Maidana, tres cápsulas | 13% | 1% | 0,93 |
+| Sin Ibarra ni Maidana, dos y ciclo cortado | 72% | 18% | 0,79 |
+| Sin Ibarra ni Maidana, tres y ciclo cortado | 99% | 19% | 1,10 |
 
 El ciclo cortado es la salida segura, y se paga durante toda la campaña. Con dos bajas en
 popa (y son los dos lanceros) el ciclo completo con dos o tres cápsulas casi no se
 sostiene. **Asegurar una sola** es la otra salida: despierta uno solo, pero entero. Sin la
 regla del calor el bot la sacaba el 14% de las veces, porque todos los roedores iban a la
-misma cápsula; con 17 roedores en lugar de 21 la saca el 60% (con 14 roedores, el 84%: por
+misma cápsula; con 17 roedores en lugar de 21 la saca el 59% (con 14 roedores, el 84%: por
 eso quedó en 17). Acortando el ciclo, tres cápsulas rinden más que dos (en una de cada
-cinco se abren las tres; a cambio, Clara recién despierta cae en una de cada cuatro).
+cinco se abren las tres; a cambio, Robles recién despierto cae en una de cada cuatro).
 
 **El muro.** Con una sola cápsula y cuatro tripulantes se pueden ocupar sus cuatro
 costados: los roedores no tienen por dónde morderla, y mientras haya cápsulas no atacan a
-la gente. No alcanza solo: un bot que arma el muro y no se mueve de ahí (`muro`, en
-`deshielo.gd`) asegura la sala el 25% de las veces, con los roedores de antes o con los
-de ahora. Lo que lo rompe son los cortadores y el perforador: cuatro quietos, la médica en
-un costado sin poder curar a nadie (los otros tres le quedan en diagonal), 2,6 bajas por
-partida, y cuando cae uno se abre el hueco. Una persona juega mejor que los dos bots
-(cierra el muro cuando llegan los roedores y sale a cazar entre medio), así que los
-números de arriba son un piso, no lo que le va a pasar a quien juegue bien.
+la gente. Un bot que arma el muro y no se mueve de ahí (`muro`, en `deshielo.gd`) abre la
+cápsula el 79% de las veces y gana el 60%, igual que el que se mueve, pero lo paga caro: casi
+3 bajas por partida contra 1,2, y en una de cada cinco se queda sin nadie. Lo que lo rompe
+son los cortadores y el perforador: cuatro quietos, la médica en un costado sin poder curar a
+nadie (los otros tres le quedan en diagonal), y cuando cae uno se abre el hueco. Una persona
+juega mejor que los dos bots (cierra el muro cuando llegan los roedores y sale a cazar entre
+medio), así que los números de arriba son un piso, no lo que le va a pasar a quien juegue
+bien.
 
 Salir de la luz a soldar es caro. Un bot que manda a la ingeniera sola hasta el registro
-del fondo gana menos (86% con la tripulación entera, 30% con la sala de popa perdida) y la
+del fondo gana menos (87% con la tripulación entera, 33% con la sala de popa perdida) y la
 pierde casi siempre en el segundo caso. Una persona puede hacerlo mejor (acompañarla,
 elegir el momento), pero la sala está armada para que no sea gratis.
 
-Quién cae: con la tripulación entera, Nico (10%), Greta (9%) y Noemí (9%), más por el
-perforador del registro que por los cortadores. Con la sala de popa perdida, Greta (32%) y
-Noemí (24%). Es un bot sencillo: estos números son una referencia y no un pronóstico.
+Quién cae: con la tripulación entera, Greta (8%), Clara recién despierta (6%) y Nico (4%),
+más por el perforador del registro que por los cortadores. Con la sala de popa perdida, Greta
+(31%), Noemí (20%) y Nico (14%). Es un bot sencillo: estos números son una referencia y no un pronóstico.
 
 Las reglas están en `godot/src/core/game.gd` (secciones «la nave: el deshielo» y «la
 adrenalina»), el paso de un capítulo al otro en `legado()` y en `godot/src/main.gd`, y se
@@ -658,8 +698,9 @@ muere**. En el último turno, si falta alguien, el juego lo pregunta antes de te
 ### Vera, y para qué sirve
 
 Nunca durmió: cuida lo que se come, y desde el abordaje de popa estaba encerrada con sus
-plantas. Por eso no había aparecido. **No pelea**, no está en el tablero como pieza y no
-puede morir. En cambio:
+plantas. Por eso no había aparecido. Mientras Clara
+viva (o siga dormida) **no pelea**, no está en el tablero como pieza y no puede morir. Si
+Clara muere, toma su puesto al terminar este capítulo (ver «Los relevos»). Además:
 
 - **En la sala**, mira los canteros desde la antesala: al tocarla dice cuál corre más
   peligro, cuál conviene cosechar y dónde va a nacer algo.
@@ -684,15 +725,15 @@ solo responde a la tarjeta del capitán; en el 5 se la lleva.
 ### Dificultad medida
 
 El bot de `godot/tests/cosecha.gd`, 12 partidas por caso. Los cuatro primeros, con la
-tripulación entera, Robles y Dante:
+tripulación entera, Clara y Dante:
 
 | Cómo juega | Cajas a salvo | Bajas por partida |
 |---|---|---|
-| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 5,3 | 1,7 |
-| Cosecha todo lo que puede desde el primer turno | 3,8 | 1,6 |
-| No cosecha nada hasta que tiembla | 3,3 | 2,2 |
-| Solo pelea y quema | 0 | 1,8 |
-| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 4,8 | 2,7 |
+| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 5,5 | 1,5 |
+| Cosecha todo lo que puede desde el primer turno | 4,1 | 1,4 |
+| No cosecha nada hasta que tiembla | 3,5 | 2,3 |
+| Solo pelea y quema | 0 | 2,3 |
+| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 5,0 | 2,4 |
 | Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 3,1 | 0,8 |
 
 Siempre llega alguien a la antesala, en unos 12 turnos. El último caso es el de la regla de
@@ -843,7 +884,9 @@ arriba, ni al revés.
   el conducto de ese costado abierto y con enjambre adentro desde el primer turno, dos
   turnos menos de descanso, y al capitán con menos prestigio.
 - **Quien despertó** en la sala de relevo se sienta a la mesa. Sin partida anterior están
-  Robles y Dante.
+  Clara y Dante.
+- **Si Clara murió**, en su silla está Vera, con el proyector. Si cae durante el descanso,
+  Vera se levanta de la mesa y lo toma en el momento.
 - **Sin Greta**, la consola es de Nico. **Sin Noemí**, cada uno lleva su adrenalina.
 
 ### El pasillo de servicio
@@ -920,26 +963,26 @@ Lo demás queda guardado para el capítulo 6, que todavía no está hecho.
 
 ### Qué tan difícil es
 
-Un jugador automático sencillo (`godot/tests/descanso.gd -- 30`), sin partida anterior,
-30 partidas por caso. Manda gente a los depósitos que se le indican, con dos por caja y una
+Un jugador automático sencillo (`godot/tests/descanso.gd -- 20`), sin partida anterior,
+20 partidas por caso. Manda gente a los depósitos que se le indican, con dos por caja y una
 escolta. Cada salida se juega de tres maneras: por el costado y **cerrando** los cortes antes
 de abrir, por el mismo camino **sin cerrar nada**, y derecho **por el medio** del pasillo:
 
 | Qué se intenta | Cómo | Cajas | Vida perdida | Bajas por partida |
 | --- | --- | --- | --- | --- |
 | Nadie sale del comedor | | 0 | 1 | 0 |
-| Solo la despensa (salen tres) | cerrando | 0,9 | 6 | 0 |
-| | sin cerrar | 0,6 | 9 | 0 |
-| | por el medio | 0,3 | 16 | 0 |
-| Despensa y pañol, el mismo costado (salen seis) | cerrando | 3,4 | 8 | 0,07 |
-| | sin cerrar | 2,3 | 35 | 0,37 |
-| | por el medio | 0,2 | 54 | 1,03 |
-| Despensa y enfermería, uno a cada lado (salen seis) | cerrando | 2,1 | 18 | 0,80 |
-| | sin cerrar | 1,9 | 35 | 0,73 |
-| | por el medio | 0,9 | 39 | 1,43 |
-| Tres depósitos (salen seis, sin escolta) | cerrando | 2,5 | 27 | 0,73 |
-| | sin cerrar | 1,8 | 40 | 0,67 |
-| | por el medio | 0,1 | 68 | 2,07 |
+| Solo la despensa (salen tres) | cerrando | 2,0 | 3 | 0 |
+| | sin cerrar | 1,1 | 7 | 0 |
+| | por el medio | 0 | 14 | 0,05 |
+| Despensa y pañol, el mismo costado (salen seis) | cerrando | 3,7 | 13 | 0,20 |
+| | sin cerrar | 0,2 | 60 | 1,85 |
+| | por el medio | 0,5 | 56 | 1,70 |
+| Despensa y enfermería, uno a cada lado (salen seis) | cerrando | 2,7 | 16 | 0,15 |
+| | sin cerrar | 2,6 | 34 | 0,90 |
+| | por el medio | 2,6 | 30 | 0,45 |
+| Tres depósitos (salen seis, sin escolta) | cerrando | 3,2 | 34 | 0,40 |
+| | sin cerrar | 2,4 | 45 | 0,70 |
+| | por el medio | 0,5 | 59 | 1,80 |
 
 Todas las partidas llegan al cambio de guardia. Cerrar rinde sobre todo cuando se trabaja un
 solo costado con la gente junta; repartida entre los dos, las compuertas no alcanzan a cubrir
@@ -959,8 +1002,8 @@ Ideas ya decididas que todavía no tienen capítulo.
 ### Recuperar la sala de relevo
 
 Si en «Deshielo» se rompen las dos cápsulas y la sala se da por perdida, más adelante hay
-un capítulo para volver a entrar. Robles y Dante murieron en sus cápsulas y no vuelven. La
-sala está infestada, pero quienes no se despertaron (Duarte y, según la partida, Clara o
+un capítulo para volver a entrar. Clara y Dante murieron en sus cápsulas y no vuelven. La
+sala está infestada, pero quienes no se despertaron (Duarte, Robles y, según la partida,
 Dante) siguen dormidos en las cunas frías:
 recuperarla es la forma de traerlos de vuelta. La campaña ya guarda lo que ese capítulo
 necesita: qué sala se perdió y quiénes quedaron dormidos adentro (no cuentan como caídos).
@@ -1001,7 +1044,8 @@ cuántas cajas de comida se salvaron, para qué quedó la rama y si el temblor s
 En el capítulo 5 se elige además cuánta comida hay y cuánta se reparte, qué salas se perdieron, quién despertó, qué hace Greta
 al ver la tarjeta, cuántas terminales se registran, cómo termina quien la lleva (vuelve a
 tiempo, no vuelve o cae), qué hace el capitán con él y qué queda en el comedor. La página
-deduce sola quién se lleva la tarjeta y quién está en la consola. Las conversaciones de
+deduce sola quién se lleva la tarjeta, quién está en la consola y si Vera tomó el puesto de
+Clara (y ahí también se elige si cae). Las conversaciones de
 la mesa aparecen como escenas optativas, con lo que deja cada una.
 
 - **★** marca las líneas exclusivas de un personaje: las dice él y, si faltara, nadie las

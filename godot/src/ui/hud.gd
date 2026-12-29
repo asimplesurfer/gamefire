@@ -172,6 +172,11 @@ var _btn_continuar: Button
 var _ayuda: Control
 var _ayuda_rollo: ScrollContainer
 var _ayuda_txt: Label
+var _logros: Control                        # los logros de la campaña y cómo va cada uno
+var _logros_rollo: ScrollContainer
+var _logros_caja: VBoxContainer
+var _btn_logros: Button
+var _fin_logros: VBoxContainer              # y, al terminar un capítulo, lo que sumó a alguno
 var _fin: Control
 var _fin_antetitulo: Label
 var _fin_titulo: Label
@@ -205,6 +210,7 @@ func _ready() -> void:
 	_armar_fin()
 	_armar_objetivo()
 	_armar_ayuda()
+	_armar_logros()
 	_armar_pregunta()
 	set_campaign("lastre")
 	_raiz.resized.connect(_acomodar)
@@ -1015,6 +1021,9 @@ func _armar_fin() -> void:
 	v.add_child(_fin_stats)
 	_fin_eleccion = _texto("", 14, AMBAR, true)
 	v.add_child(_fin_eleccion)
+	_fin_logros = _columna(8)
+	_fin_logros.visible = false
+	v.add_child(_fin_logros)
 	var botones := HFlowContainer.new()
 	botones.alignment = FlowContainer.ALIGNMENT_END
 	botones.add_theme_constant_override("h_separation", 8)
@@ -1098,6 +1107,8 @@ func _armar_titulo() -> void:
 	_btn_continuar = _boton("Continuar", "continue")
 	b.add_child(_btn_continuar)
 	b.add_child(_boton("Cómo se juega", "howto"))
+	_btn_logros = _boton("Logros", "logros")
+	b.add_child(_btn_logros)
 
 
 # Los textos de cada campaña en la pantalla de título, capítulo por capítulo.
@@ -1106,7 +1117,7 @@ const TITULOS := {
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
-		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a dos. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en los depósitos de las esquinas hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
 }
@@ -1178,6 +1189,7 @@ func _acomodar() -> void:
 	_pron_nota.custom_minimum_size.x = minf(340, libre - 24)
 	_marcador.chica = chica
 	_acomodar_ayuda()
+	_acomodar_logros()
 	_acomodar_aviso()
 	_acomodar_telon()
 	_acomodar_detalle()
@@ -1943,7 +1955,9 @@ func show_detail(s: Dictionary, u: Dictionary) -> void:
 	cab.add_child(quien)
 	var nombre := _texto(u.name, 24, color)
 	quien.add_child(nombre)
-	quien.add_child(_texto(str(de.get("cargo", cls.name)), 13, Color("c9cfda"), true))
+	# quien tomó el puesto de otro (Nico, Vera) lo lleva en la ficha
+	var cargo: String = str(cls.name) if cls.has("primero") else str(de.get("cargo", cls.name))
+	quien.add_child(_texto(cargo, 13, Color("c9cfda"), true))
 	if u.has("lvl"):
 		quien.add_child(_texto("Nivel %d" % int(u.lvl), 14))
 	var pv := _fila(8)
@@ -2387,14 +2401,14 @@ func show_help() -> void:
 			"",
 			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, habilidad, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola, las dos del protocolo o tres.",
+			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, habilidad, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Quien sigue en su cuna despierta más adelante.",
 			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
 			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
 			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
-			"• Por las cunas no se pasa, ni por las vacías ni por las tres donde todavía duerme alguien, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
+			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
 			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
 			"",
@@ -2510,6 +2524,143 @@ func close_help() -> void:
 	if _ayuda.visible:
 		_son("pagina")
 	_ayuda.visible = false
+
+
+# ---------- los logros ----------
+
+func _armar_logros() -> void:
+	var r := _pantalla(560)
+	_logros = r[0]
+	_cerrar_al_tocar_afuera(_logros, close_logros)
+	var v: VBoxContainer = r[1]
+	v.add_child(_texto("Logros", 22))
+	_logros_rollo = ScrollContainer.new()
+	_logros_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(_logros_rollo)
+	_logros_caja = _columna(14)
+	_logros_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_logros_rollo.add_child(_logros_caja)
+	var cerrar := _boton("Cerrar", "", true)
+	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	cerrar.pressed.connect(close_logros)
+	v.add_child(cerrar)
+
+
+# ¿la campaña elegida tiene logros? Si no, el botón no está.
+func con_logros(hay: bool) -> void:
+	_btn_logros.visible = hay
+
+
+# lista: ver logros_de_la_campania() en main.gd.
+func show_logros(lista: Array) -> void:
+	_son("menu")
+	for c in _logros_caja.get_children():
+		_logros_caja.remove_child(c)
+		c.queue_free()
+	for it in lista:
+		_logros_caja.add_child(_ficha_de_logro(it))
+	_logros_rollo.scroll_vertical = 0
+	_aparecer(_logros)
+	_acomodar_logros()
+	await get_tree().process_frame
+	_acomodar_logros()
+
+
+func logros_open() -> bool:
+	return _logros.visible
+
+
+func close_logros() -> void:
+	if _logros.visible:
+		_son("pagina")
+	_logros.visible = false
+
+
+# El rollo mide lo que mide su contenido, hasta donde entre en la pantalla.
+func _acomodar_logros() -> void:
+	var ancho: float = minf(560, _raiz.size.x - 2 * MARGEN - 40)
+	_logros_rollo.custom_minimum_size = Vector2(ancho, minf(_logros_caja.get_combined_minimum_size().y + 2, _tope_ayuda()))
+
+
+# Un logro: su chapa, qué hay que hacer, sus pasos y cómo viene la partida en curso.
+func _ficha_de_logro(it: Dictionary) -> Control:
+	var l: Dictionary = it.logro
+	var e: Dictionary = it.estado
+	var listo: bool = it.conseguido
+	var v := _columna(10)
+	var cab := _fila(14)
+	v.add_child(cab)
+	cab.add_child(_chapa_de_logro(l, 44, listo))
+	var t := _columna(2)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(t)
+	var fila := _fila(10)
+	t.add_child(fila)
+	fila.add_child(_texto(str(l.name), 18, Color("f1dcae") if listo else TINTA))
+	fila.add_child(_texto("Conseguido" if listo else "", 13, ORO))
+	t.add_child(_texto(str(l.text), 14, TENUE, true))
+	var caja := PanelContainer.new()
+	caja.add_theme_stylebox_override("panel", _caja(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.08), 3, 12))
+	v.add_child(caja)
+	var pasos := _columna(8)
+	caja.add_child(pasos)
+	for i in l.steps.size():
+		var como: String = "hecho" if listo else str(e.pasos[i])
+		var p := _fila(10)
+		pasos.add_child(p)
+		var marca := _texto({"hecho": "✓", "perdido": "✕"}.get(como, str(i + 1)), 14, {"hecho": VERDE, "perdido": ROJO}.get(como, TENUE))
+		marca.custom_minimum_size.x = 16
+		marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marca.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		p.add_child(marca)
+		var txt := _texto(str(l.steps[i].text), 14, TINTA if como != "perdido" else TENUE, true)
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.add_child(txt)
+	var nota := ""
+	if not listo:
+		if e.perdido:
+			nota = "En la partida en curso ya no es posible: hay que volver a empezar la campaña."
+		elif it.en_curso:
+			nota = "En la partida en curso: %d de %d." % [e.hechos, e.pasos.size()]
+		if it.sin_final:
+			nota = (nota + " " if nota != "" else "") + "El final de la campaña todavía no está hecho: el último paso queda pendiente."
+	if nota != "":
+		v.add_child(_texto(nota, 13, AMBAR, true))
+	return v
+
+
+# La chapa de un logro: los símbolos de sus oficios, dorados si ya se consiguió.
+func _chapa_de_logro(l: Dictionary, lado: float, listo: bool) -> Control:
+	var h := _fila(4)
+	h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	for ic in l.get("icons", []):
+		var a := IconoArma.new(lado)
+		a.icono = str(ic)
+		a.color = Color("f1dcae") if listo else Color("c9d0dc")
+		a.fondo = Color(ORO, 0.34) if listo else Color(1, 1, 1, 0.09)
+		h.add_child(a)
+	return h
+
+
+# En la pantalla del final de un capítulo, los pasos que se cumplieron en él (ver
+# _anotar_logros en main.gd).
+func show_logros_del_final(lista: Array) -> void:
+	for c in _fin_logros.get_children():
+		_fin_logros.remove_child(c)
+		c.queue_free()
+	for it in lista:
+		var caja := PanelContainer.new()
+		caja.add_theme_stylebox_override("panel", _caja(Color(ORO, 0.1), Color(ORO, 0.4), 3, 10))
+		_fin_logros.add_child(caja)
+		var h := _fila(12)
+		caja.add_child(h)
+		h.add_child(_chapa_de_logro(it.logro, 30, it.completo))
+		var t := _columna(1)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(t)
+		t.add_child(_texto("Logro conseguido: %s" % it.logro.name if it.completo else "Logro «%s»: %d de %d" % [it.logro.name, it.hechos, it.logro.steps.size()], 14, Color("f1dcae")))
+		t.add_child(_texto(" ".join(it.nuevos), 13, TENUE, true))
+	_fin_logros.visible = not lista.is_empty()
 
 
 # El objetivo del capítulo y cómo viene la partida.
@@ -2679,13 +2830,14 @@ func close_goal() -> void:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _det.visible
+	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _det.visible
 
 
 # sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.
 func show_end(s: Dictionary, sigue: bool = false) -> void:
 	toast("")                                   # que no quede un aviso viejo detrás del velo
 	_fin_sigue.visible = sigue
+	_fin_logros.visible = false
 	var lista: Array = TITULOS.get(campania, [])
 	_fin_sigue.text = "Seguir al capítulo %s" % (str(lista[capitulo + 1][0]).get_slice(" ", 1) if capitulo + 1 < lista.size() else str(capitulo + 2))
 	if sigue:
@@ -2846,15 +2998,15 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	if win and not debiles.is_empty():
 		notas.append("El ciclo se cortó antes de tiempo: %s con una cuarta parte menos de sus números, para toda la campaña." % ("%s queda" % debiles[0] if debiles.size() == 1 else "%s quedan" % _enumerar(debiles)))
 	if win:
-		# la tropa que el protocolo habría despertado y esta vez se dejó en su cuna
-		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) in ["robles", "dante"]).map(func(d): return str(d.name))
+		# quien queda en su cuna: Robles, salvo que se trajeran las tres; Dante, si se trajo una
+		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) in ["dante", "robles"]).map(func(d): return str(d.name))
 		if en_cuna.size() == 1:
 			notas.append("%s sigue dormido en su cuna fría: no se lo despertó, y despertará más adelante." % en_cuna[0])
 		elif en_cuna.size() > 1:
 			notas.append("%s siguen dormidos en sus cunas frías: no se los despertó, y despertarán más adelante." % _enumerar(en_cuna))
-		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
+		notas.append("Despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
 	elif retirada:
-		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")
+		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la gente y la sala se perdió.")
 		var frios: Array = s.get("sleepers", []).map(func(d): return str(d.name))
 		if not frios.is_empty():
 			notas.append("%s en las cunas frías, con la sala infestada: para recuperar a quien quedó adentro habrá que volver a tomarla." % ("%s sigue dormido" % frios[0] if frios.size() == 1 else "%s siguen dormidos" % _enumerar(frios)))
@@ -2906,6 +3058,8 @@ func _fin_de_la_cosecha(s: Dictionary, sigue: bool) -> void:
 		if perdidos > 0:
 			notas.append("Se perdieron %s." % _plural(perdidos, "cantero", "canteros"))
 		notas.append("Antes de cada capítulo, Vera reparte la comida: la ración entera gasta dos cajas y la media, una.")
+		if Game.hace_falta_suplir(s):
+			notas.append("Vera toma el puesto de Clara: desde el capítulo que sigue pelea con la tripulación, con su burbuja y su señuelo.")
 		notas.append({"comida": "De la rama del árbol sale fruta: la despensa suma una caja antes de cada capítulo.",
 			"medicina": "De la rama del árbol sale medicina: cada tripulante lleva una dosis de adrenalina por capítulo.",
 			"aire": "La rama del árbol limpia el aire: en los dos primeros turnos de cada capítulo, todos se mueven una casilla más."}[str(s.get("decisiones", {}).get("rama", "comida"))])

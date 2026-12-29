@@ -48,7 +48,7 @@ export const CLASSES = {
     skills: [['tiroLimpio', 'perforante'], ['linea3', 'plantado'], ['blindaje', 'punteria']],
     note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
   // Nico arranca en nivel 1, flojo de fuerza, y crece cerca del doble que el resto.
-  grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada', consola: 1,
+  grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 7, def: 2, mov: 6, weapon: 'espada', consola: 1,
     lvl: 1, grow: { hp: 100, str: 95, skl: 90, spd: 95, def: 80 },
     skills: [['escurridizo', 'pasoLigero'], ['golpeYFuga', 'dobleFilo'], ['ensanado', 'zancada']],
     note: 'Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada.' },
@@ -57,7 +57,7 @@ export const CLASSES = {
   // espada y los crecimientos de grumete, y lo que le quede por elegir sale del oficio nuevo.
   // primero: la primera vez que sube de nivel con el soplete no elige entre dos: aprende esa
   // habilidad (Oficio: deja de tardar el doble). No le gasta ninguna de sus tres elecciones.
-  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true, consola: 1,
+  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 7, def: 2, mov: 6, weapon: 'soplete', seals: true, consola: 1,
     lvl: 1, grow: { hp: 40, str: 25, skl: 35, spd: 35, def: 25 },
     primero: 'oficio',
     skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
@@ -88,6 +88,15 @@ export const CLASSES = {
     lvl: 2, grow: { hp: 45, str: 25, skl: 45, spd: 45, def: 25 },
     skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
     note: 'De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno.' },
+
+  // El relevo de la operadora: si Clara muere, Vera, que no peleaba, se hace cargo de su
+  // proyector (ver stand en cosecha.map.js y «los relevos» en game.gd). Llega a menos
+  // casillas hasta que aprende el oficio (oficioRadio), igual que Nico con el soplete.
+  radista: { name: 'Operadora de relevo', hp: 16, str: 2, skl: 5, spd: 5, def: 2, mov: 5, weapon: 'pistolaLaser', apoyo: 3,
+    lvl: 1, grow: { hp: 55, str: 25, skl: 50, spd: 40, def: 30 },
+    primero: 'oficioRadio',
+    skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
+    note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio.' },
 
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
   // mueve, no pelea y nadie pasa por su casilla; lo que la golpea no falla ni pega dos
@@ -129,13 +138,15 @@ export const SKILLS = {
   puesta: { name: 'Puesta a punto', text: 'Los aliados de al lado hacen +1 de daño.' },
   fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },
   // operadora
-  largoAlcance: { name: 'Largo alcance', text: 'La burbuja y el señuelo llegan a 7 casillas.' },
+  largoAlcance: { name: 'Largo alcance', text: 'La burbuja y el señuelo llegan 2 casillas más lejos.' },
   enlace: { name: 'Enlace', text: 'Los aliados a 2 casillas o menos tienen +10 de golpe.' },
   dobleCapa: { name: 'Doble capa', text: 'La burbuja aguanta dos ataques.' },
   rebote: { name: 'Rebote', text: 'Quien golpea una burbuja suya recibe 4 de daño.' },
   apoyoYPaso: { name: 'Apoyo y sigue', text: 'Después de poner una burbuja o un señuelo se mueve lo que le quedaba.' },
   // ingeniero de relevo
   oficio: { name: 'Oficio', text: 'Ya no tarda el doble: suelda y sella al ritmo de una ingeniera.' },
+  // operadora de relevo
+  oficioRadio: { name: 'Oficio', text: 'La burbuja y el señuelo llegan 2 casillas más lejos, igual que los de una operadora.' },
   // artillero
   tiroLimpio: { name: 'Tiro limpio', text: 'La lanza no hiere a los compañeros que queden en la línea.' },
   perforante: { name: 'Perforante', text: '+2 de daño a los que la lanza alcanza después del primero.' },

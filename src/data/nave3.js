@@ -96,6 +96,8 @@ export const nave3 = {
       { who: 'vera', si: ['sirvio:entera'], text: 'Platos llenos, entonces. Coman despacio.' },
       { who: 'vera', si: ['sirvio:media'], text: 'Media ración. Alcanza para estar de pie.' },
       { who: 'vera', si: ['sirvio:ayuno'], text: 'Hoy no se come. No lo hagamos costumbre.' },
+      { who: ['maidana', 'noemi', 'dante', 'greta', 'nico', 'robles', 'quiroga'], si: ['murio:clara'], text: 'Vera. ¿Ya sabe usar el proyector de Clara?' },
+      { who: 'vera', si: ['murio:clara'], text: 'Ayer alumbré la pared. Hoy, casi siempre, a quien apunto.' },
 
       // el turno franco
       { who: 'quiroga', si: ['!sala:nave1', '!sala:nave2'], text: 'Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
@@ -204,6 +206,11 @@ export const nave3 = {
       { who: 'quiroga', text: '…Y falta mi tarjeta.' }
     ],
 
+    // Cae la operadora, y quien repartía la comida deja la mesa y toma su proyector.
+    proyector: [
+      { who: 'vera', text: 'Su proyector sigue encendido. Alguien tiene que sostenerlo.' }
+    ],
+
     // Con el turno terminado: de retrato a retrato, sin el mapa a la vista.
     final: [
       { fx: 'telon', lugar: 'Comedor' },
@@ -213,6 +220,8 @@ export const nave3 = {
       { who: 'vera', si: ['trajo:raciones'], text: 'Las raciones, a la despensa. Con esto tenemos {despensa}.' },
       { who: 'vera', si: ['!trajo:raciones', 'despensa_min:1'], text: 'Nadie trajo raciones. En la despensa hay {despensa}.' },
       { who: 'vera', si: ['!trajo:raciones', '!despensa_min:1'], text: 'Nadie trajo raciones. Y la despensa está vacía.' },
+      { who: ['noemi', 'maidana', 'greta', 'dante', 'nico', 'robles', 'ibarra', 'quiroga'], si: ['sin:vera', 'trajo:raciones'], text: 'Las raciones, a la despensa. Con esto hay {despensa}. Y falta quien lleve la cuenta.' },
+      { who: ['noemi', 'maidana', 'greta', 'dante', 'nico', 'robles', 'ibarra', 'quiroga'], si: ['sin:vera', '!trajo:raciones'], text: 'Nadie trajo raciones. Y Vera era la única que sabía estirar las que quedan.' },
       { who: 'noemi', cara: 'alegre', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
       { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', '!sala:nave2'], text: 'Todos los mamparos cerrados. Esta cubierta queda limpia.' },

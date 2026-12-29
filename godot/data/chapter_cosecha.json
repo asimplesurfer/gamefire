@@ -538,6 +538,42 @@
 			},
 			{
 				"who": "vera",
+				"si": [
+					"murio:clara"
+				],
+				"text": "Y otra cosa. El proyector de la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo."
+			},
+			{
+				"who": [
+					"quiroga",
+					"maidana",
+					"ibarra",
+					"noemi",
+					"greta",
+					"dante",
+					"nico",
+					"robles"
+				],
+				"si": [
+					"murio:clara"
+				],
+				"text": "Acaba de decir que no sabe pelear."
+			},
+			{
+				"who": "vera",
+				"si": [
+					"murio:clara"
+				],
+				"text": "Y no sé. Pero llevo años calibrando lámparas. Un proyector es una lámpara con peor carácter."
+			},
+			{
+				"si": [
+					"murio:clara"
+				],
+				"text": "Vera se cuelga el proyector. La correa todavía tiene la medida de otra persona."
+			},
+			{
+				"who": "vera",
 				"text": "Hay algo que no entiendo. Los chicos mordían. Pero ese… cruzó el trigo sin probarlo."
 			},
 			{
@@ -884,6 +920,13 @@
 		"id": "nico",
 		"cls": "relevo"
 	},
+	"stand": {
+		"de": "clara",
+		"id": "vera",
+		"cls": "radista",
+		"name": "Vera",
+		"look": "vera"
+	},
 	"adrenaline": {
 		"sin": "noemi"
 	},
@@ -950,8 +993,7 @@
 			"x": 14,
 			"y": 13,
 			"look": "robles",
-			"despierto": true,
-			"protocolo": true
+			"despierto": true
 		},
 		{
 			"id": "dante",
@@ -972,7 +1014,8 @@
 			"x": 12,
 			"y": 14,
 			"look": "clara",
-			"despierto": true
+			"despierto": true,
+			"protocolo": true
 		},
 		{
 			"cls": "roedor",

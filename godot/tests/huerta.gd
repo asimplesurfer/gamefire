@@ -263,8 +263,8 @@ func _correr() -> void:
 
 	# --- la plaga avanza ---
 	sin_enjambre()
-	for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "robles", "nico", "dante"]:
-		llevar(id, 8 + ["quiroga", "ibarra", "maidana", "noemi", "greta", "robles", "nico", "dante"].find(id), 15)
+	for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "clara", "nico", "dante"]:
+		llevar(id, 8 + ["quiroga", "ibarra", "maidana", "noemi", "greta", "clara", "nico", "dante"].find(id), 15)
 	cantero("frijoles").sale = 99
 	var roe := Reglas.bicho(s, "roedor", 4, 7)
 	tab.sync_views()
@@ -309,11 +309,11 @@ func _correr() -> void:
 	sin_enjambre()
 
 	# --- cruza ---
-	var robles := llevar("robles", 11, 5)
-	var vida: int = robles.hp
+	var clara := llevar("clara", 11, 5)
+	var vida: int = clara.hp
 	dichos.clear()
 	await pasar()
-	ok(s.flags.get("arrasada", false) and robles.alive and robles.hp < vida, "al cruzar hiere a quien quedó en el camino, y no lo mata: %d de %d" % [robles.hp, vida])
+	ok(s.flags.get("arrasada", false) and clara.alive and clara.hp < vida, "al cruzar hiere a quien quedó en el camino, y no lo mata: %d de %d" % [clara.hp, vida])
 	ok(not s.canteros.any(func(b): return b.estado == "sano" or b.estado == "infestado") and dijo("Vera: Cortó el riego y rajó el casco.") and dijo("Greta: La sala pierde aire."), "se pierde todo lo que quedaba: %s" % [dichos])
 	ok(marcador().contains("La compuerta se cierra en 4 turnos") and not marcador().contains("Canteros sanos"), "y empieza la cuenta de la compuerta: %s" % marcador())
 	ok(Game.food_of(s) == 2, "lo que estaba en la antesala sigue ahí")
@@ -325,7 +325,7 @@ func _correr() -> void:
 
 	# --- la compuerta y la rama ---
 	respuestas[RAMA] = 1
-	llevar("robles", 8, 16)
+	llevar("clara", 8, 16)
 	llevar("dante", 5, 5)
 	s.coloso.cierra = s.turn
 	sin_enjambre()
@@ -350,7 +350,7 @@ func _correr() -> void:
 	ok(hud._fin_eleccion.text.contains("Quedó del otro lado de la compuerta: Dante.") and hud._fin_eleccion.text.contains("sale medicina") and hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "a quién costó y para qué quedó la rama: %s" % hud._fin_eleccion.text)
 	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 5" and hud._fin_eleccion.text.contains("El capítulo 4 todavía no está hecho"), "y se puede seguir, por ahora, al 5: %s" % hud._fin_sigue.text)
 	var l = main.legado_de(3)
-	ok(l != null and int(l.despensa) == 2 and l.rama == "medicina" and l.caidos.any(func(c): return c.id == "dante") and l.tripulacion.has("robles"), "el legado lleva la despensa, la rama y las bajas")
+	ok(l != null and int(l.despensa) == 2 and l.rama == "medicina" and l.caidos.any(func(c): return c.id == "dante") and l.tripulacion.has("clara"), "el legado lleva la despensa, la rama y las bajas")
 
 	# --- y sigue en el capítulo 5 ---
 	dichos.clear()

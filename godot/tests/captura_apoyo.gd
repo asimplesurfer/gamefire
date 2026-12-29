@@ -145,7 +145,7 @@ func _correr() -> void:
 	# --- la burbuja ---
 	var cl: Dictionary = llevar("clara", 8, 12)
 	llevar("noemi", 8, 14)
-	llevar("robles", 10, 13)
+	llevar("dante", 10, 13)
 	llevar("quiroga", 6, 13)
 	await tab.focus(8, 13, true)
 	await cuadros(30)
@@ -182,7 +182,7 @@ func _correr() -> void:
 	await cuadros(30)
 	await foto("11-senuelo-confirmar")
 	main._confirmar()
-	await hasta_que(func(): return Game.unit_by_id(main.s, "robles").get("senuelo", false))
+	await hasta_que(func(): return Game.unit_by_id(main.s, "dante").get("senuelo", false))
 	await hasta("idle")
 	await cuadros(50)
 	await foto("12-burbuja-y-senuelo")

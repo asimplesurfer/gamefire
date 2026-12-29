@@ -67,7 +67,8 @@
 	},
 	"vera": {
 		"cargo": "Agrónoma",
-		"lore": "Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más."
+		"lore": "Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más.",
+		"cae": "Las semillas… están en el cajón de abajo."
 	},
 	"lena": {
 		"cargo": "Cartógrafa",

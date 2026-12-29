@@ -320,16 +320,16 @@ func _correr() -> void:
 	await menu_de("quiroga")
 	ok(menu().has("charla") and not menu().has("cargar"), "sentado a la mesa, el capitán puede conversar: %s" % [menu()])
 	var con_quien: Array = Game.commands_at(s, Game.unit_by_id(s, "quiroga")).charla.map(func(c): return str(c.con.id))
-	ok(con_quien.has("robles") and not con_quien.has("maidana") and not con_quien.has("nico"), "con quien siga sentado y no haya hecho nada: %s" % [con_quien])
+	ok(con_quien.has("clara") and not con_quien.has("maidana") and not con_quien.has("nico"), "con quien siga sentado y no haya hecho nada: %s" % [con_quien])
 	dichos.clear()
 	main.pick_menu("charla")
 	if main.mode == "target":
-		var robles: Dictionary = Game.unit_by_id(s, "robles")
-		main.click_tile(robles.x, robles.y)
-	await hasta_que(func(): return s.mesa.any(func(c): return c.id == "robles_capitan" and c.hecha))
+		var clara: Dictionary = Game.unit_by_id(s, "clara")
+		main.click_tile(clara.x, clara.y)
+	await hasta_que(func(): return s.mesa.any(func(c): return c.id == "clara_capitan" and c.hecha))
 	await hasta("idle")
-	ok(not dichos.is_empty() and dichos.any(func(l): return l.begins_with("Robles:")) and dichos.any(func(l): return l.begins_with("Quiroga:")), "la conversación se dice entera: %s" % [dichos.slice(0, 2)])
-	ok(Game.unit_by_id(s, "quiroga").acted and Game.unit_by_id(s, "robles").acted, "y les gasta el turno a los dos")
+	ok(not dichos.is_empty() and dichos.any(func(l): return l.begins_with("Clara:")) and dichos.any(func(l): return l.begins_with("Quiroga:")), "la conversación se dice entera: %s" % [dichos.slice(0, 2)])
+	ok(Game.unit_by_id(s, "quiroga").acted and Game.unit_by_id(s, "clara").acted, "y les gasta el turno a los dos")
 	ok(not dichos.any(func(l): return l.contains("{")), "sin datos sin completar")
 
 	# --- turno 2: dejar la caja en el comedor, pasarla de mano en mano ---
@@ -346,20 +346,20 @@ func _correr() -> void:
 	await hasta("idle")
 	ok(Game.crate_of(s, nico) == null and Game.supplies_total(s) == 1 and int(Game.supplies(s).get("botiquin", 0)) == 1, "la caja queda en el comedor y cuenta")
 	ok(marcador().contains("Cajas en el comedor 1/8"), "el marcador la suma: %s" % marcador())
-	# Dante trae raciones y se las pasa a Robles
+	# Dante trae raciones y se las pasa a Clara
 	var dante: Dictionary = llevar("dante", 1, 1)
 	Game.act_carry(s, dante, Game.crate_at(s, 1, 1))
 	dante.acted = false
 	llevar("dante", 11, 8)
-	llevar("robles", 12, 8)
+	llevar("clara", 12, 8)
 	await menu_de("dante")
 	ok(menu().has("pasar") and menu().has("soltar"), "con un compañero al lado, también puede pasarle la caja: %s" % [menu()])
 	main.pick_menu("pasar")
 	if main.mode == "target":
 		main.click_tile(12, 8)
-	await hasta_que(func(): return Game.crate_of(s, Game.unit_by_id(s, "robles")) != null)
+	await hasta_que(func(): return Game.crate_of(s, Game.unit_by_id(s, "clara")) != null)
 	await hasta("idle")
-	ok(Game.crate_of(s, dante) == null and str(Game.crate_of(s, Game.unit_by_id(s, "robles")).tipo) == "raciones", "la caja de raciones pasa a Robles")
+	ok(Game.crate_of(s, dante) == null and str(Game.crate_of(s, Game.unit_by_id(s, "clara")).tipo) == "raciones", "la caja de raciones pasa a Clara")
 	ok(Game.supplies_total(s) == 2 and marcador().contains("En la despensa 4 cajas"), "en brazos de alguien parado en el comedor ya cuenta: %s" % marcador())
 
 	# --- turno 3: alguien usa la tarjeta del capitán ---
@@ -487,7 +487,7 @@ func _correr() -> void:
 	ok(hud.end_open() and notas.contains("El capitán mandó lanzar a Ibarra al espacio") and not notas.contains("Cayeron: Ibarra"), "el final lo anota: %s" % notas)
 	l3 = main.legado_de(4)
 	ok(l3 != null and not l3.tripulacion.has("ibarra") and l3.caidos.any(func(c): return c.id == "ibarra") and l3.juicio == "espacio" and l3.pruebas.is_empty(), "es una baja más, y lo que sabía se fue con él")
-	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -2 and int(l3.lealtad.get("robles", 0)) == -1 and int(l3.lealtad.get("maidana", 0)) == 0 and int(l3.lealtad.get("greta", 0)) == -1, "con un gran costo: casi toda la tripulación le pierde lealtad al capitán: %s" % [l3.lealtad if l3 != null else null])
+	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -2 and int(l3.lealtad.get("clara", 0)) <= -2 and int(l3.lealtad.get("maidana", 0)) == 0 and int(l3.lealtad.get("greta", 0)) == -1, "con un gran costo: casi toda la tripulación le pierde lealtad al capitán: %s" % [l3.lealtad if l3 != null else null])
 
 	# --- encerrarlo: queda prisionero ---
 	respuestas[JUICIO] = 1

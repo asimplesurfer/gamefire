@@ -197,6 +197,9 @@ export default {
   // Si cae quien suelda, el grumete toma el soplete, como en las salas anteriores. Y sin
   // médica a bordo, cada uno lleva su dosis de adrenalina.
   relief: { id: 'nico', cls: 'relevo' },
+  // Vera, si tuvo que tomar el proyector de la operadora de radio, está sentada en (x, y). Y
+  // si la operadora cae en este capítulo, se levanta de la mesa y lo toma en el momento.
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'vera', x: 13, y: 5, dir: [0, 1] },
   adrenaline: { sin: 'noemi' },
 
   // La tripulación arranca sentada a la mesa. Quien todavía duerme (robles, dante, clara:
@@ -209,9 +212,9 @@ export default {
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 12, y: 5, look: 'noemi', dir: [0, 1] },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 16, y: 5, look: 'greta', dir: [0, 1] },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 14, y: 7, look: 'nico', dir: [0, -1] },
-    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 7, look: 'robles', dir: [0, -1], despierto: true, protocolo: true },
+    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 7, look: 'robles', dir: [0, -1], despierto: true },
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 15, y: 7, look: 'dante', dir: [0, -1], despierto: true, protocolo: true },
-    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 14, y: 5, look: 'clara', dir: [0, 1], despierto: true },
+    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 14, y: 5, look: 'clara', dir: [0, 1], despierto: true, protocolo: true },
     // lo que quedó suelto por la cubierta: uno en cada tramo de los dos pasillos largos, y
     // algo dentro de cada depósito
     { cls: 'roedor', team: 'enemy', x: 7, y: 1, ai: 'hunt' },

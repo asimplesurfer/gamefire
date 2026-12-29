@@ -47,6 +47,8 @@ export const ESCENAS = {
   nave3: [
     { id: 'intro', titulo: 'La mesa', momento: 'antes',
       cuando: 'Antes del nivel: la primera comida caliente desde el abordaje. Quien se lleva la tarjeta del capitán se levanta y se va.' },
+    { id: 'proyector', titulo: 'Vera toma el proyector', momento: 'asedio',
+      cuando: 'Cuando cae Clara: Vera, que repartía la comida, deja la mesa y toma su puesto.' },
     { id: 'llegada', titulo: 'El pasillo de servicio', momento: 'asedio',
       cuando: 'Al empezar el turno {llega}: quien se llevó la tarjeta aparece, solo, en el pasillo de servicio de babor.' },
     { id: 'tarjeta', titulo: 'La tarjeta, en el registro', momento: 'asedio',
@@ -83,12 +85,13 @@ export const ESCENAS = {
 //                          muerta (murió antes) · asedio · adentro
 //   Los seis, capítulo 5:  vivo · antes (cayó en una sala anterior) · asedio (cae durante el
 //                          descanso: está en la mesa de entrada y falta después)
-//   La tropa, capítulo 5:  despierta · dormida · muerta
+//   La tropa, capítulo 5:  despierta · dormida · muerta · asedio
+//   Los relevos, capítulo 5: quien tomó el puesto de otro (Vera, el de Clara). vivo · asedio
 export const ESTADOS = {
   nave1: { seis: ['vivo', 'cae'] },
   nave2: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'rota', 'final'] },
   cosecha: { seis: ['vivo', 'antes', 'asedio', 'adentro'], tropa: ['despierta', 'dormida', 'muerta', 'asedio', 'adentro'] },
-  nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta'] }
+  nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta', 'asedio'], relevos: ['vivo', 'asedio'] }
 };
 
 // Lo demás que se puede tocar en los capítulos 3 y 5, con los valores que admite.
@@ -138,6 +141,7 @@ export function estadoInicial(datos) {
         despensa: 3, racion: 'media', popa: false, relevo: false, raciones: 2, botiquin: 1, otras: 1, abiertas: 0,
         tarjeta: 'calla', pruebas: 2, destino: 'retirado', juicio: 'nada'
       });
+      if (c.suplente) e[c.id].relevos = { [c.suplente.quien]: 'vivo' };
     }
   }
   return e;
@@ -164,10 +168,7 @@ export function hechos(datos, capId, e) {
   h.bajas = cap.tripulacion.filter(id => e.seis[id] === 'antes');
   h.seDecide = h.bajas.length > 1;                    // con varias bajas se puede saltar el protocolo
   h.nCapsulas = h.seDecide ? e.capsulas : cap.protocolo;
-  // sin quien el mapa nombra (la médica, caída en popa) el orden en que se traen es otro:
-  // primero quien cubre
-  h.ordenCambiado = !!cap.orden && e.seis[cap.orden.sin] === 'antes';
-  h.orden = (h.ordenCambiado ? cap.orden.capsulas.map(id => cap.capsulas.find(p => p.id === id)) : cap.capsulas).map(p => p.quien);
+  h.orden = cap.capsulas.map(p => p.quien);           // el orden en que se traen
   h.enTarima = h.orden.slice(0, h.nCapsulas);
   h.dormidos = h.orden.slice(h.nCapsulas);
   // con pocas cápsulas la sala entibia menos y sale menos enjambre
@@ -195,6 +196,9 @@ function hechosDeLaCosecha(cap, e, h) {
   h.adentro = todos.filter(id => estado(id) === 'adentro');
   h.salen = h.aBordo.filter(id => !h.caen.includes(id) && !h.adentro.includes(id));
   h.soplete = ['greta', 'nico'].find(id => h.aBordo.includes(id)) || null;     // quién puede quemar
+  // si murió quien tenía el puesto, al terminar lo toma su relevo
+  const sup = cap.suplente;
+  h.suplente = sup && [...h.bajas, ...h.caen, ...h.adentro].includes(sup.de) ? { ...sup, desde: 'final' } : null;
   h.temprano = !!e.temprano;
   h.comida = e.comida;
   h.rama = e.rama;
@@ -209,8 +213,9 @@ function hechosDelDescanso(cap, e, h) {
   const todos = [...cap.tripulacion, ...tropa];
   h.enTarima = tropa;                                   // en la página, ninguno queda «en su cuna»
   h.orden = tropa;
+  const estado = id => e.seis[id] ?? e.tropa[id];
   h.bajas = [...cap.tripulacion.filter(id => e.seis[id] === 'antes'), ...tropa.filter(id => e.tropa[id] === 'muerta')];
-  h.aBordo = [...cap.tripulacion.filter(id => e.seis[id] !== 'antes'), ...tropa.filter(id => e.tropa[id] === 'despierta')];
+  h.aBordo = [...cap.tripulacion.filter(id => e.seis[id] !== 'antes'), ...tropa.filter(id => ['despierta', 'asedio'].includes(e.tropa[id]))];
   h.salas = [e.popa && 'nave1', e.relevo && 'nave2'].filter(Boolean);
   h.turnos = Math.max(cap.descanso.min, cap.descanso.turnos - cap.descanso.menos * h.salas.length);
   // la consola es de quien la sabe manejar; la tarjeta se la lleva el primero de la lista
@@ -219,7 +224,7 @@ function hechosDelDescanso(cap, e, h) {
   h.intruso = cap.intruso.quien.find(id => h.aBordo.includes(id) && id !== h.operador) || null;
   // quien cae durante el descanso falta en todo lo que sigue; si es quien lleva la
   // tarjeta, llega al pasillo y cae ahí
-  h.caen = cap.tripulacion.filter(id => e.seis[id] === 'asedio' && id !== h.intruso);
+  h.caen = todos.filter(id => estado(id) === 'asedio' && id !== h.intruso);
   h.enMesa = h.aBordo.filter(id => id !== h.intruso && !h.caen.includes(id));
   h.capitan = h.enMesa.includes(cap.capitan);
   h.enConsola = h.intruso ? cap.consola.find(id => h.enMesa.includes(id)) || null : null;
@@ -230,7 +235,13 @@ function hechosDelDescanso(cap, e, h) {
   // con la tarjeta anulada solo alcanza la terminal del cuarto que ya había abierto
   h.maxPruebas = !h.intruso ? 0 : h.revocada ? 1 : cap.terminales.length;
   h.pruebas = Math.min(e.pruebas, h.maxPruebas);
-  h.destino = !h.intruso ? '' : e.seis[h.intruso] === 'asedio' ? 'cayo' : e.destino;
+  h.intrusoCae = !!h.intruso && estado(h.intruso) === 'asedio';
+  h.destino = !h.intruso ? '' : h.intrusoCae ? 'cayo' : e.destino;
+  // si murió quien tenía el puesto, su relevo es uno más: desde antes, o desde que cae
+  const sup = cap.suplente;
+  const cayoAhora = sup && (h.caen.includes(sup.de) || (h.intruso === sup.de && h.destino === 'cayo'));
+  h.suplente = sup && (h.bajas.includes(sup.de) || cayoAhora) ? { ...sup, desde: cayoAhora ? 'asedio' : 'antes' } : null;
+  h.suplenteCae = !!h.suplente && e.relevos?.[sup.quien] === 'asedio';
   h.descubierto = h.revocada || (h.destino === 'tarde' && h.capitan);
   h.prestigioAlto = -h.salas.length >= (cap.juicio.prestigio || 0);   // cada sala perdida le costó uno
   h.seJuzga = h.descubierto && h.capitan && h.destino !== 'cayo' && h.prestigioAlto;
@@ -293,8 +304,7 @@ export function contexto(datos, capId, e, momento) {
   return c;
 }
 
-// La sala de agricultura. Vera habla siempre: no está en el tablero, y por eso no cuenta
-// para con: ni para sin:.
+// La sala de agricultura. Vera habla siempre: no está en el tablero, y no puede caer.
 function contextoDeLaCosecha(cap, h, momento) {
   const faltan = momento === 'antes' ? [] : momento === 'final' ? [...h.caen, ...h.adentro] : h.caen;
   const presentes = new Set(h.aBordo.filter(id => !faltan.includes(id)));
@@ -325,6 +335,11 @@ function contextoDelDescanso(cap, e, h, momento) {
     }
   }
   const final = momento === 'final';
+  if (h.suplente) {                                     // está en el tablero; si cae, cae sobre el final del descanso
+    const id = h.suplente.quien;
+    if (final && h.suplenteCae) { muertos.add(id); hablan.delete(id); }
+    else if (!antesDe(momento, h.suplente.desde)) presentes.add(id);
+  }
   const c = { cap, h, momento, presentes, muertos, hablan, flags: {}, elige: {}, decididas: {}, enTarima: 0 };
   c.flags = {
     bajas: h.bajas.length > 0,
@@ -349,6 +364,11 @@ function contextoDelDescanso(cap, e, h, momento) {
   return c;
 }
 
+// Quien puede hablar en la sala: los que están en el tablero y las voces de siempre (Vera).
+function esta(id, c) {
+  return c.presentes.has(id) || ((c.cap.voces || []).includes(id) && c.hablan.has(id));
+}
+
 // Una condición de una línea (ver src/data/nave2.js, cosecha.js y nave3.js). Con ! adelante, lo contrario.
 function cumple(cond, c, p) {
   if (cond.startsWith('!')) return !cumple(cond.slice(1), c, p);
@@ -363,8 +383,8 @@ function cumple(cond, c, p) {
   if (cond.startsWith('comida:')) return (c.h.comida || 0) === Number(cond.slice(7));
   if (cond.startsWith('despensa_min:')) return (c.momento === 'final' ? c.h.quedan - c.h.trajo.raciones : c.h.despensa) >= Number(cond.slice(13));
   if (cond.startsWith('sirvio:')) return c.h.racion === cond.slice(7);
-  if (cond.startsWith('con:')) return c.presentes.has(cond.slice(4));
-  if (cond.startsWith('sin:')) return !c.presentes.has(cond.slice(4));
+  if (cond.startsWith('con:')) return esta(cond.slice(4), c);
+  if (cond.startsWith('sin:')) return !esta(cond.slice(4), c);
   if (cond.startsWith('murio:')) return c.muertos.has(cond.slice(6));
   if (cond.startsWith('dec:')) {
     const [clave, valor = ''] = cond.slice(4).split('=');
@@ -490,7 +510,7 @@ function capsulasDichas(cap, tarima) {
   if (!en.length) return 'Ninguna cápsula';
   const dicho = `${en.length === 1 ? 'Cápsula' : 'Cápsulas'} ${lista(en.map(x => NUMEROS[x.numero]))}`;
   if (en.length === cap.capsulas.length) return dicho;
-  return `${dicho}: ${cap.apodos?.[en.map(x => x.quien).join('+')] ?? lista(en.map(x => x.rol))}`;
+  return `${dicho}: ${lista(en.map(x => x.rol))}`;
 }
 
 // Lo que una línea dice de esta partida y de la anterior (los {…} del texto).
@@ -607,6 +627,11 @@ function ocurre(datos, capId, e, esc, c) {
       return h.revocada && esc.prueba > 1 ? 'con la tarjeta anulada ya no puede abrir ese cuarto' : 'no llega a registrar esa terminal';
     }
     switch (esc.id) {
+      case 'proyector': {
+        const de = datos.elenco[cap.suplente.de].nombre;
+        if (!h.suplente) return h.aBordo.includes(cap.suplente.de) ? `${de} sigue en pie` : `${de} no está a bordo`;
+        return h.suplente.desde === 'asedio' ? '' : `${de} murió antes: ${datos.elenco[h.suplente.quien].nombre} ya tomó su puesto`;
+      }
       case 'llegada': return h.intruso ? '' : nadie;
       case 'tarjeta':
         if (!h.intruso) return nadie;
@@ -782,10 +807,14 @@ export function guion(datos, capId, e) {
   } else if (cap.descanso) {
     bloques.push(de('intro'));
     for (const id of h.caen) bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));
+    const enElPasillo = h.suplente?.desde === 'asedio' && h.intruso === h.suplente.de;    // cae ahí, y más tarde
+    if (!enElPasillo) bloques.push(de('proyector'));
     bloques.push(de('llegada'), de('tarjeta'), de('anulada'));
     bloques.push(...escenas.filter(b => b.id.startsWith('prueba_')));
     bloques.push(...cap.charlas.map(ch => charla(datos, capId, e, ch)));
-    if (h.intruso && e.seis[h.intruso] === 'asedio') bloques.push(caida(datos, capId, e, h.intruso, 'asedio', 'cae'));
+    if (h.intrusoCae) bloques.push(caida(datos, capId, e, h.intruso, 'asedio', 'cae'));
+    if (enElPasillo) bloques.push(de('proyector'));
+    if (h.suplenteCae) bloques.push(caida(datos, capId, e, h.suplente.quien, 'asedio', 'cae'));
     bloques.push(de('retirada'), de('tarde'), de('final'));
   } else if (capId === 'nave1') {
     for (const id of cap.tripulacion) if (e.seis[id] === 'cae') bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));

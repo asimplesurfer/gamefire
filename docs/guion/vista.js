@@ -26,7 +26,8 @@ const CUANDO = {
   },
   nave3: {
     seis: { antes: 'cayó antes', asedio: 'cae en el descanso' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes' }
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en el descanso' },
+    relevos: { vivo: 'en la radio', asedio: 'cae en el descanso' }
   }
 };
 const MOMENTO_DE_CAIDA = {
@@ -74,7 +75,7 @@ function cargar(guardado) {
   for (const [capId, p] of Object.entries(e.partida)) {
     const g = guardado.partida?.[capId];
     if (!g) continue;
-    for (const grupo of ['seis', 'tropa']) {
+    for (const grupo of ['seis', 'tropa', 'relevos']) {
       for (const id of Object.keys(p[grupo] || {})) {
         if (ESTADOS[capId][grupo].includes(g[grupo]?.[id])) p[grupo][id] = g[grupo][id];
       }
@@ -114,7 +115,7 @@ function ficha(cap, e, g, id, grupo) {
   }, retrato(id), h('span', { class: 'nombre' }, nombre(id)));
   let pie;
   if (enCuna) pie = h('span', { class: 'cuando' }, 'sigue en su cuna');
-  else if (dentro) pie = h('span', { class: 'cargo' }, grupo === 'tropa' && cap.id === 'nave2' ? rotulos.despierta : DATOS.elenco[id].cargo);
+  else if (dentro) pie = h('span', { class: 'cargo' }, grupo === 'relevos' ? rotulos.vivo : grupo === 'tropa' && cap.id === 'nave2' ? rotulos.despierta : DATOS.elenco[id].cargo);
   else if (fuera.length > 1) {
     pie = h('button', {
       class: 'cuando', type: 'button', 'data-k': `cuando-${id}`, title: 'Clic para cambiar cuándo',
@@ -188,7 +189,7 @@ function ajustesDelDescanso(cap, e, hch) {
       segmento('Terminales que registra', 'pruebas', [0, 1, 2, 3, 4].map(n => [n, String(n)]), sinTarjeta ? null : hch.pruebas, v => { e.pruebas = v; }, sinTarjeta,
         hch.revocada ? 'Con la tarjeta anulada solo alcanza la del cuarto que ya había abierto.' : ''),
       segmento('Cómo termina', 'destino', [['retirado', 'Vuelve'], ['tarde', 'No vuelve'], ['cayo', 'Cae ahí']], sinTarjeta ? null : hch.destino, v => { e.destino = v; },
-        sinTarjeta || e.seis[hch.intruso] === 'asedio'),
+        sinTarjeta || hch.intrusoCae),
       segmento('El capitán, con quien le robó', 'juicio', [['nada', 'Lo deja pasar'], ['preso', 'Lo encierra'], ['espacio', 'Al espacio']], hch.seJuzga ? e.juicio : null, v => { e.juicio = v; }, !hch.seJuzga, pistaJuicio)),
     h('section', { class: 'bloque' },
       h('h2', {}, 'Lo que queda en el comedor'),
@@ -216,7 +217,9 @@ function pintarPanel(cap, e, g) {
       h('div', { class: 'riel' }, cap.tripulacion.map(id => ficha(cap, e, g, id, 'seis'))),
       dos && h('h2', {}, 'En las cápsulas'),
       tres && h('h2', {}, 'Despertaron en la sala de relevo'),
-      (dos || tres) && h('div', { class: 'riel' }, g.hechos.orden.map(id => ficha(cap, e, g, id, 'tropa')))));
+      (dos || tres) && h('div', { class: 'riel' }, g.hechos.orden.map(id => ficha(cap, e, g, id, 'tropa'))),
+      mesa && g.hechos.suplente && h('h2', {}, `En el puesto de ${nombre(g.hechos.suplente.de)}`),
+      mesa && g.hechos.suplente && h('div', { class: 'riel' }, ficha(cap, e, g, g.hechos.suplente.quien, 'relevos'))));
 
   const bloques = [elenco];
   if (sala) bloques.push(...ajustesDeLaCosecha(cap, e, g.hechos));
@@ -230,7 +233,6 @@ function pintarPanel(cap, e, g) {
       segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.perdida, v => { e.perdida = v; }),
       segmento('Cápsulas que se despiertan', 'capsulas', [[1, 'Una'], [2, 'Dos'], [3, 'Tres']], hch.seDecide ? e.capsulas : cap.protocolo, v => { e.capsulas = v; }, !hch.seDecide,
         [hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en popa. Con menos, vale el protocolo: dos.',
-          hch.ordenCambiado ? `Sin médica cambia el orden: primero ${lista(hch.orden.map(id => DATOS.elenco[id].nombre))}.` : '',
           hch.menosEnjambre ? 'Con una sola, la sala entibia menos y salen menos roedores.' : ''].filter(Boolean).join(' ')),
       segmento('Deshielo', 'deshielo', [['normal', `Completo · ${cap.deshielo.normal} turnos`], ['corto', `Cortado · ${cap.deshielo.corto} turnos`]], e.deshielo, v => { e.deshielo = v; }),
       h('div', { class: 'ajuste' }, casilla('senuelo', 'Clara usó el señuelo durante el asedio', e.senuelo && claraDespierta, v => { e.senuelo = v; }, !claraDespierta))));
@@ -323,6 +325,7 @@ function resumen(cap, e, g) {
     filas.push(['Llegan a la sala', `${lista(hch.aBordo.map(nombre)) || 'nadie'} (${hch.aBordo.length})`]);
     if (hch.caen.length) filas.push(['Caen en la sala', lista(hch.caen.map(nombre))]);
     if (hch.adentro.length) filas.push(['Quedan adentro', lista(hch.adentro.map(nombre))]);
+    if (hch.suplente && hch.salen.length) filas.push(['La radio', `murió ${nombre(hch.suplente.de)}: al terminar, ${nombre(hch.suplente.quien)} toma su puesto`]);
     if (hch.aBordo.length && hch.aBordo.length <= 5) filas.push(['La plaga', 'con cinco o menos en la sala, es más chica']);
     filas.push(['Cómo termina', hch.salen.length
       ? `${hch.comida === 0 ? 'no se salva ninguna caja' : `${hch.comida} cajas de comida a salvo`} · la rama ${{ comida: 'da fruto: una caja más por capítulo', medicina: 'da medicina: una dosis de adrenalina para cada uno', aire: 'da aire: una casilla más en los dos primeros turnos' }[e.rama]}`
@@ -331,6 +334,7 @@ function resumen(cap, e, g) {
     const hch = g.hechos;
     const mesa = hch.aBordo.filter(id => id !== hch.intruso);
     filas.push(['En la mesa', `${lista(mesa.map(nombre)) || 'nadie'}${hch.bajas.length ? ` · ${hch.bajas.length === 1 ? 'una silla vacía' : `${hch.bajas.length} sillas vacías`}` : ''}`]);
+    if (hch.suplente) filas.push(['La radio', `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}${hch.suplente.desde === 'asedio' ? ', desde que cae' : ''}`]);
     filas.push(['El descanso', `${hch.turnos} turnos${hch.salas.length ? ` (${hch.salas.length === 1 ? 'una sala perdida' : 'dos salas perdidas'})` : ''}`]);
     filas.push(['La consola', hch.operador ? `${nombre(hch.operador)}, ${hch.operador === 'greta' ? 'dos órdenes' : 'una orden'} por turno` : 'nadie la sabe manejar: las compuertas, a mano']);
     if (hch.intruso) {
@@ -349,7 +353,7 @@ function resumen(cap, e, g) {
     const llegan = cap.tripulacion.filter(id => e.seis[id] !== 'antes');
     filas.push(['Llegan a la sala', `${lista(llegan.map(nombre)) || 'nadie'} (${llegan.length} de ${cap.tripulacion.length})`]);
     filas.push(['La sala de popa', e.perdida ? 'perdida: el capitán llega sin prestigio' : 'asegurada']);
-    filas.push(['En la tarima', `${hch.enTarima.length === 1 ? 'la cápsula' : 'las cápsulas'} de ${lista(hch.enTarima.map(nombre))}${hch.seDecide ? '' : hch.ordenCambiado ? ' (el protocolo, sin médica)' : ' (el protocolo)'}${hch.menosEnjambre ? ' · salen menos roedores' : ''} · ciclo ${e.deshielo === 'corto' ? 'cortado' : 'completo'}, ${hch.turnos} turnos`]);
+    filas.push(['En la tarima', `${hch.enTarima.length === 1 ? 'la cápsula' : 'las cápsulas'} de ${lista(hch.enTarima.map(nombre))}${hch.seDecide ? '' : ' (el protocolo)'}${hch.menosEnjambre ? ' · salen menos roedores' : ''} · ciclo ${e.deshielo === 'corto' ? 'cortado' : 'completo'}, ${hch.turnos} turnos`]);
     filas.push(['Cómo termina', hch.salaPerdida
       ? 'se rompen todas las cápsulas: la sala se pierde'
       : `la sala se asegura y ${hch.abiertas.length > 1 ? 'despiertan' : 'despierta'} ${lista(hch.abiertas.map(nombre))}`]);

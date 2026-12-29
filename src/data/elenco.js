@@ -49,9 +49,10 @@ export const ELENCO = {
     lore: 'Se durmió con la radio de largo alcance funcionando. No pelea: cubre. Lleva un proyector de campo y el aerosol con que se marca la carga, y nadie le explicó por qué el enjambre lo persigue.',
     cae: 'Sigo transmitiendo… ¿me copian?' },
 
-  // no pelea ni sale al tablero: por eso no tiene «cae»
+  // no sale al tablero salvo que tenga que tomar el puesto de Clara (stand, en los mapas)
   vera: { cargo: 'Agrónoma',
-    lore: 'Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más.' },
+    lore: 'Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más.',
+    cae: 'Las semillas… están en el cajón de abajo.' },
 
   // Lastre
   lena: { cargo: 'Cartógrafa',

@@ -285,6 +285,28 @@
 				"text": "Hoy no se come. No lo hagamos costumbre."
 			},
 			{
+				"who": [
+					"maidana",
+					"noemi",
+					"dante",
+					"greta",
+					"nico",
+					"robles",
+					"quiroga"
+				],
+				"si": [
+					"murio:clara"
+				],
+				"text": "Vera. ¿Ya sabe usar el proyector de Clara?"
+			},
+			{
+				"who": "vera",
+				"si": [
+					"murio:clara"
+				],
+				"text": "Ayer alumbré la pared. Hoy, casi siempre, a quien apunto."
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"!sala:nave1",
@@ -721,6 +743,12 @@
 				"text": "…Y falta mi tarjeta."
 			}
 		],
+		"proyector": [
+			{
+				"who": "vera",
+				"text": "Su proyector sigue encendido. Alguien tiene que sostenerlo."
+			}
+		],
 		"final": [
 			{
 				"fx": "telon",
@@ -783,6 +811,40 @@
 					"!despensa_min:1"
 				],
 				"text": "Nadie trajo raciones. Y la despensa está vacía."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"greta",
+					"dante",
+					"nico",
+					"robles",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:vera",
+					"trajo:raciones"
+				],
+				"text": "Las raciones, a la despensa. Con esto hay {despensa}. Y falta quien lleve la cuenta."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"greta",
+					"dante",
+					"nico",
+					"robles",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:vera",
+					"!trajo:raciones"
+				],
+				"text": "Nadie trajo raciones. Y Vera era la única que sabía estirar las que quedan."
 			},
 			{
 				"who": "noemi",
@@ -2327,6 +2389,19 @@
 		"id": "nico",
 		"cls": "relevo"
 	},
+	"stand": {
+		"de": "clara",
+		"id": "vera",
+		"cls": "radista",
+		"name": "Vera",
+		"look": "vera",
+		"x": 13,
+		"y": 5,
+		"dir": [
+			0,
+			1
+		]
+	},
 	"adrenaline": {
 		"sin": "noemi"
 	},
@@ -2421,8 +2496,7 @@
 				0,
 				-1
 			],
-			"despierto": true,
-			"protocolo": true
+			"despierto": true
 		},
 		{
 			"id": "dante",
@@ -2451,7 +2525,8 @@
 				0,
 				1
 			],
-			"despierto": true
+			"despierto": true,
+			"protocolo": true
 		},
 		{
 			"cls": "roedor",

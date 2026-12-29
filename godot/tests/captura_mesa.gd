@@ -159,9 +159,9 @@ func _correr() -> void:
 	await cuadros(20)
 	if main.mode == "target":
 		await foto("09-con-quien")
-		var robles: Dictionary = Game.unit_by_id(s, "robles")
-		main.click_tile(robles.x, robles.y)
-	await hasta_que(dice("Teniente Robles, a sus órdenes"))
+		var clara: Dictionary = Game.unit_by_id(s, "clara")
+		main.click_tile(clara.x, clara.y)
+	await hasta_que(dice("Solicito acceso al cuarto de radio"))
 	await cuadros(50)
 	await foto("10-charla")
 	await hasta("idle")

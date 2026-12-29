@@ -20,12 +20,10 @@ function capitulo(c) {
   const nombres = Object.fromEntries(c.units.filter(u => u.team === 'player').map(u => [u.id, u.name]));
   const out = { id: c.id, numero: c.number, titulo: c.title, lugar: c.place, tripulacion, nombres, guion: c.script };
   if (c.pods) {
-    // quién duerme en cada cápsula, en el orden en que se traen a la tarima; cuántas trae
-    // el protocolo; el otro orden (sin: sin quién vale) y cómo se nombra a ciertos pares
+    // quién duerme en cada cápsula, en el orden en que se traen a la tarima; y cuántas trae
+    // el protocolo
     out.capsulas = c.pods.map((p, i) => ({ id: p.id, quien: p.wakes.id, rol: p.wakes.rol || p.wakes.name, numero: i + 1 }));
     out.protocolo = c.thaw?.pods ?? 2;
-    if (c.podOrder) out.orden = { sin: c.podOrder.sin, capsulas: c.podOrder.ids };
-    if (c.podNames) out.apodos = c.podNames;
     // con pocas cápsulas en la tarima sale menos enjambre por los conductos
     if (c.spawn?.calor) out.calor = c.spawn.calor;
     for (const p of c.pods) out.nombres[p.wakes.id] = p.wakes.name;
@@ -62,6 +60,9 @@ function capitulo(c) {
     out.voces = Object.keys(c.voices);
     for (const [id, v] of Object.entries(c.voices)) out.nombres[id] = v.name;
   }
+  // quién toma el puesto de quien muere (Vera, el de Clara); entra: en el mismo capítulo, o
+  // recién al terminar
+  if (c.stand) out.suplente = { de: c.stand.de, quien: c.stand.id, entra: 'x' in c.stand };
   const registro = (c.breaches || []).find(b => b.floor);
   if (registro) out.registro = { avisa: registro.warn, revienta: registro.burst, percibe: registro.sense || '' };
   return out;

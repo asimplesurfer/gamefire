@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { CLASSES, WEAPONS, SKILLS } from '../../src/data/classes.js';
 import { TERRAIN, MAX_STEP } from '../../src/data/terrain.js';
 import { ELENCO } from '../../src/data/elenco.js';
+import { LOGROS } from '../../src/data/logros.js';
 import { chapter1 } from '../../src/data/chapter1.js';
 import { nave1 } from '../../src/data/nave1.js';
 import { nave2 } from '../../src/data/nave2.js';
@@ -24,6 +25,7 @@ const escribir = (nombre, datos) => {
 escribir('classes.json', { classes: CLASSES, weapons: WEAPONS, skills: SKILLS });
 escribir('terrain.json', { maxStep: MAX_STEP, terrain: TERRAIN });
 escribir('elenco.json', ELENCO);
+escribir('logros.json', LOGROS);
 escribir('chapter1.json', chapter1);
 escribir('chapter_nave1.json', nave1);
 escribir('chapter_nave2.json', nave2);

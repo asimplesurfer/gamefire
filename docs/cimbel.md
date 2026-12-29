@@ -614,6 +614,11 @@ H H H H H H H H H H H H H H H H H H H H H H H
 Lo contrario del dormitorio a oscuras: una sala grande (23 por 18), verde y a plena luz,
 con un árbol más viejo que la nave en el medio y ocho canteros alrededor.
 
+El árbol es enorme a propósito: la copa sobrepasa los muros, da sombra a media sala y tapa
+el trigo entero. No molesta para jugar porque se abre, hoja por hoja, donde haya alguien
+parado, donde esté el cursor (muestra el cantero completo), sobre las casillas marcadas y
+sobre el camino del perforador.
+
 ### La plaga y los canteros
 
 Con cada cantero hay que elegir, y la gente no alcanza para todos:

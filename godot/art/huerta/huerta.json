@@ -55,24 +55,24 @@
 		"triangulos": 3242
 	},
 	"arbol": {
-		"alto": 3.53595,
-		"vertices": 2343,
-		"triangulos": 2594
+		"alto": 7.61172,
+		"vertices": 3520,
+		"triangulos": 3874
 	},
 	"tronco": {
-		"alto": 1.46352,
-		"vertices": 2171,
-		"triangulos": 2486
+		"alto": 2.12991,
+		"vertices": 3186,
+		"triangulos": 3620
 	},
-	"copa1": {
-		"alto": 0.71238,
-		"vertices": 2158,
-		"triangulos": 1510
+	"ramo": {
+		"alto": 0.25413,
+		"vertices": 105,
+		"triangulos": 90
 	},
-	"copa2": {
-		"alto": 0.75835,
-		"vertices": 1872,
-		"triangulos": 1408
+	"grumo": {
+		"alto": 0.92384,
+		"vertices": 41,
+		"triangulos": 40
 	},
 	"mayor": {
 		"alto": 1.87222,

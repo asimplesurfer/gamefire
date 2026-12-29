@@ -6,8 +6,9 @@ extends Node3D
 #                    con los turnos, el fruto toma color cuando el cantero ya rinde el doble,
 #                    y se aplastan donde hay alguien parado
 #   el nido          sobre los canteros infestados
-#   el árbol         un tronco y siete macizos de hojas sueltos. Los que tapan a alguien, o a
-#                    la casilla del cursor, se vuelven casi transparentes
+#   el árbol         el tronco y una copa de cientos de ramitas (un MultiMesh). Es enorme y tapa
+#                    media sala, así que se abre, hoja por hoja, donde haya alguien o algo que
+#                    mirar (ver «lo que el árbol deja ver»)
 #   el perforador    la cabeza y siete anillos ensartados en un recorrido que entra por el
 #                    casco, llega al árbol y baja por el piso
 #   lo que deja      el tronco tendido, la copa desarmada y el borde roto del hoyo
@@ -19,17 +20,24 @@ const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const SH_CULTIVO = preload("res://src/render/shaders/cultivo.gdshader")
+const SH_COPA = preload("res://src/render/shaders/copa.gdshader")
+const SH_TRONCO = preload("res://src/render/shaders/tronco.gdshader")
+const SH_SOMBRA = preload("res://src/render/shaders/sombra_copa.gdshader")
 
 const ARBOL := Vector3(11.5, 0.3, 7.5)
-# cada macizo de la copa: dónde va (desde el pie del árbol), cuánto mide, cuánto gira y cuál es
-const COPA := [
-	[Vector3(0.1, 4.35, -0.15), 1.25, 0.4, 1], [Vector3(1.45, 3.65, 0.55), 1.12, 1.7, 2], [Vector3(0.35, 3.45, 1.5), 1.1, 2.9, 1],
-	[Vector3(-1.2, 3.6, 0.95), 1.14, 4.1, 2], [Vector3(-1.6, 3.75, -0.6), 1.1, 5.2, 1], [Vector3(-0.35, 3.7, -1.55), 1.12, 0.9, 2], [Vector3(1.15, 3.8, -1.2), 1.1, 2.2, 1]]
-# y dónde queda cuando el árbol cae
-const COPA_CAIDA := [
-	[Vector3(17.75, 0.42, 7.95), 0.95], [Vector3(19.25, 0.3, 8.35), 0.78], [Vector3(18.35, 0.36, 6.35), 0.86],
-	[Vector3(20.35, 0.28, 7.2), 0.74], [Vector3(19.35, 0.62, 7.25), 0.9], [Vector3(17.2, 0.26, 6.55), 0.62], [Vector3(20.4, 0.2, 8.6), 0.55]]
-const VELO_DE_LA_COPA := 0.74               # cuánto se deja ver a través de las hojas que tapan algo que importa
+# La copa, en bultos: dónde va el centro de cada uno (desde el pie del árbol) y cuánto mide
+# para cada lado. Las ramitas van por afuera, donde un bulto no se mete en otro.
+const BULTOS := [
+	[Vector3(0.1, 7.35, 0.0), Vector3(2.3, 1.5, 2.2)],
+	[Vector3(2.1, 6.55, 0.75), Vector3(1.75, 1.25, 1.6)], [Vector3(0.75, 6.4, 2.15), Vector3(1.7, 1.2, 1.55)], [Vector3(-1.3, 6.6, 1.9), Vector3(1.65, 1.25, 1.55)],
+	[Vector3(-2.35, 6.5, 0.1), Vector3(1.65, 1.2, 1.7)], [Vector3(-1.4, 6.65, -1.75), Vector3(1.75, 1.25, 1.55)], [Vector3(0.6, 6.5, -2.2), Vector3(1.7, 1.2, 1.5)], [Vector3(2.1, 6.4, -1.15), Vector3(1.6, 1.2, 1.55)],
+	[Vector3(3.15, 5.75, -0.2), Vector3(1.15, 0.8, 1.15)], [Vector3(2.0, 5.6, 2.35), Vector3(1.15, 0.8, 1.1)], [Vector3(-0.5, 5.65, 3.1), Vector3(1.2, 0.8, 1.05)], [Vector3(-2.7, 5.75, 1.75), Vector3(1.15, 0.8, 1.15)],
+	[Vector3(-2.8, 5.65, -1.45), Vector3(1.15, 0.8, 1.15)], [Vector3(-0.5, 5.75, -3.15), Vector3(1.2, 0.8, 1.05)], [Vector3(2.05, 5.6, -2.45), Vector3(1.15, 0.8, 1.1)]]
+const CENTRO_COPA := Vector3(0, 6.3, 0)
+const RADIO_COPA := 4.4
+const TUPIDO := 7.2                          # cuántas ramitas por casilla cuadrada de copa
+# y alrededor de dónde queda amontonada cuando el árbol cae
+const MONTON := Vector3(18.6, 0.0, 7.5)
 const ANILLOS := [1.0, 1.0, 0.97, 0.92, 0.84, 0.73, 0.58]     # el grueso de cada anillo, de la cabeza a la cola
 const POLVO := Color("9a8a74")
 const PASO_ANILLO := 1.12
@@ -44,14 +52,24 @@ var _celdas: Array = []                      # { b, x, y, giro, azar, k, meta, d
 var _visto := {}                             # id del cantero -> { estado, mordido }
 var _rota := false                           # si ya se ve el casco roto, y el suelo que deja al cruzar
 var _hundida := false
-var admirar := false                         # se está hablando del árbol: la copa se ve entera
+var admirar := false                         # se está hablando del árbol: la copa no se abre
 var _multi := {}                             # look -> MultiMeshInstance3D
 var _mats: Array = []                        # los materiales de cultivo, para pasarles la luz
 var _firma := 0
 var _sueltos: Array = []                     # lo que va una sola vez: { nodo, mat, tenue, velo, r }
-var _copa: Array = []
+var _hojas: Array = []                       # cada ramita, y después cada bulto: cómo va en la copa y cómo queda en el suelo
+var _ramitas: MultiMeshInstance3D = null
+var _grumos: MultiMeshInstance3D = null
 var _tronco = null                           # el árbol en pie
-var _restos: Array = []                      # el tronco tendido y su copa
+var _caido = null                            # o tendido
+var _sombra: MeshInstance3D = null
+var _abre := PackedFloat32Array()            # por dónde se abre la copa: cuánto, en cada punto del piso
+var _abre_meta := PackedFloat32Array()
+var _abre_tam := Vector2i.ZERO
+var _abre_firma := 0
+var _abre_quieto := true
+var _abre_tope := 0.0
+var _abre_tex: ImageTexture = null
 var _borde: MeshInstance3D = null            # los pedazos de piso alrededor del hoyo
 var _puerta: MeshInstance3D = null
 var _coloso: Array = []
@@ -87,10 +105,13 @@ func soltar() -> void:
 	_multi.clear()
 	_mats.clear()
 	_sueltos.clear()
-	_copa.clear()
-	_restos.clear()
+	_hojas.clear()
+	_ramitas = null
+	_grumos = null
+	_sombra = null
 	_coloso.clear()
 	_tronco = null
+	_caido = null
 	_borde = null
 	_puerta = null
 	_grietas = null
@@ -140,12 +161,15 @@ func poner_estado(estado: Dictionary) -> void:
 	_grietas.mesh = ArrayMesh.new()
 	_grietas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_grietas)
+	_preparar_abierto()
 	_armar_arbol()
 	if s.flags.get("arrasada", false):
-		_tirar_arbol(true)
+		_tirar_arbol()
 	_s_coloso = ASOMADO if s.coloso.get("dentro", false) else -100.0
 	_coloso_quieto = s.coloso.get("dentro", false)
 	_armar_coloso()
+	for m in [_ramitas.material_override, _grumos.material_override]:
+		_con_abierto(m)
 	marcar_paso()
 	for c in _celdas:
 		_meta_de(c)
@@ -171,7 +195,7 @@ func _suelta(look: String, donde: Transform3D) -> Dictionary:
 	return n
 
 
-func _varias(look: String, n: int, brisa: float = 1.0, brasa: float = 0.0) -> MultiMeshInstance3D:
+func _varias(look: String, n: int, brisa: float = 1.0, brasa: float = 0.0, shader: Shader = SH_CULTIVO) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -182,7 +206,7 @@ func _varias(look: String, n: int, brisa: float = 1.0, brasa: float = 0.0) -> Mu
 	nodo.multimesh = mm
 	nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	nodo.extra_cull_margin = 1000.0
-	var mat: ShaderMaterial = t._material(SH_CULTIVO, _piezas[look].tex)
+	var mat: ShaderMaterial = t._material(shader, _piezas[look].tex)
 	mat.set_shader_parameter("brisa", brisa)
 	mat.set_shader_parameter("brasa", brasa)
 	nodo.material_override = mat
@@ -300,30 +324,134 @@ func _poner_en(look: String, n: Dictionary, c: Dictionary, talla: Vector3, dato:
 
 func _armar_arbol() -> void:
 	_tronco = _nodo(_piezas.arbol, Transform3D(Basis(Vector3.UP, 0.35), ARBOL))
-	for c in COPA:
-		var n := _nodo(_piezas["copa%d" % c[3]], Transform3D(Basis(Vector3.UP, c[2]).scaled(Vector3.ONE * c[1]), ARBOL + c[0]))
-		n["c"] = c
-		_copa.append(n)
+	_repartir_hojas()
+	_ramitas = _varias("ramo", _hojas.filter(func(h): return not h.grumo).size(), 1.0, 0.0, SH_COPA)
+	_grumos = _varias("grumo", BULTOS.size(), 0.0, 0.0, SH_COPA)
+	_grumos.material_override.set_shader_parameter("grumo", 1.0)
+	_poner_hojas(0.0)
+	# la sombra moteada que deja en el piso
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 7
+	ruido.frequency = 0.045
+	ruido.fractal_octaves = 2
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * (RADIO_COPA * 2.0 + 3.4)
+	var mat := ShaderMaterial.new()
+	mat.shader = SH_SOMBRA
+	mat.render_priority = -2
+	mat.set_shader_parameter("motas", ImageTexture.create_from_image(ruido.get_seamless_image(128, 128)))
+	_sombra = MeshInstance3D.new()
+	_sombra.mesh = plano
+	_sombra.material_override = mat
+	_sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sombra.position = Vector3(ARBOL.x, 0.011, ARBOL.z)
+	add_child(_sombra)
+
+
+# Dónde va cada ramita: repartidas por la cara de afuera de cada bulto, mirando hacia afuera
+# y un poco hacia arriba. Las que quedan entre dos bultos van en sombra. De paso, dónde queda
+# cada una cuando el árbol cae.
+func _repartir_hojas() -> void:
+	_hojas.clear()
+	var aureo := PI * (3.0 - sqrt(5.0))
+	for b in BULTOS.size():
+		var c: Vector3 = BULTOS[b][0]
+		var r: Vector3 = BULTOS[b][1]
+		var n := roundi(4.0 * PI * pow((pow(r.x * r.y, 1.6) + pow(r.x * r.z, 1.6) + pow(r.y * r.z, 1.6)) / 3.0, 1.0 / 1.6) * TUPIDO)
+		for i in n:
+			var y := 1.0 - (i + 0.5) / n * 2.0
+			if y < -0.62:
+				break                                    # por debajo no se la mira nunca
+			var a := i * aureo + b * 1.7
+			var rr := sqrt(1.0 - y * y)
+			var u := Vector3(sin(a) * rr, y, cos(a) * rr)
+			var p := c + u * r * (0.9 + 0.16 * Relieve.azar(i, b, 431))
+			var hondo := 9.0
+			for o in BULTOS.size():
+				if o != b:
+					hondo = minf(hondo, ((p - BULTOS[o][0]) / BULTOS[o][1]).length())
+			if hondo < 0.9:
+				continue
+			var al_sol := clampf((hondo - 0.95) / 0.45, 0.0, 1.0) * clampf(0.62 + 0.45 * y, 0.0, 1.0) * clampf(0.5 + (p.y - 5.2) / 3.2, 0.35, 1.0)
+			var arriba := ((u / r).normalized() + Vector3(0, 0.55, 0)).normalized()
+			_hojas.append({"grumo": false, "p": p, "q": _hacia(arriba, Relieve.azar(i, b, 432) * TAU), "e": Vector3.ONE * (0.92 + 0.34 * Relieve.azar(i, b, 433)),
+				"b": b, "dato": Color(al_sol, Relieve.azar(i, b, 434) * Relieve.azar(i, b, 435), 0.0, Relieve.azar(i, b, 436)), "n": _hojas.size()})
+	for b in BULTOS.size():
+		_hojas.append({"grumo": true, "b": b, "p": BULTOS[b][0], "q": Quaternion.IDENTITY, "e": BULTOS[b][1] * 0.86, "dato": Color(0.25, 0, 0, 0.5), "n": b})
+	var hay := []                                             # cuántas tiene cada bulto, y cuántas van
+	hay.resize(BULTOS.size())
+	hay.fill(0)
+	for h in _hojas:
+		hay[h.b] += 0 if h.grumo else 1
+	var van := hay.duplicate()
+	for h in _hojas:
+		var i: int = h.n
+		var c: Vector3 = BULTOS[h.b][0]
+		var r: Vector3 = BULTOS[h.b][1]
+		# cada bulto se aplasta por su lado: los de arriba quedan más lejos
+		var medio := MONTON + Vector3((c.y - 6.4) * 1.9 - c.x * 0.52 + (Relieve.azar(h.b, 1, 441) - 0.5) * 0.7, 0.1 + 0.3 * Relieve.azar(h.b, 2, 441), c.z * 0.86 + (Relieve.azar(h.b, 3, 441) - 0.5) * 0.6)
+		var tam := Vector3(r.x * 0.92, r.y * (0.75 + 0.35 * Relieve.azar(h.b, 4, 441)), r.z * 0.92)
+		if h.grumo:
+			h["fin"] = medio
+			h["fin_q"] = Quaternion.IDENTITY
+			h["fin_e"] = Vector3(tam.x * 0.7, tam.y * 0.62, tam.z * 0.7)
+			continue
+		var suelta: bool = Relieve.azar(i, 2, 450) < 0.1      # las que saltaron lejos
+		van[h.b] -= 1
+		var sube: float = (van[h.b] + 0.5) / hay[h.b]                # parejas por toda la mitad de arriba
+		var gira: float = van[h.b] * aureo
+		var u := Vector3(sin(gira) * sqrt(1.0 - sube * sube), sube, cos(gira) * sqrt(1.0 - sube * sube))
+		var fin: Vector3 = medio + u * tam * (0.9 + 0.2 * Relieve.azar(i, 5, 450))
+		if suelta:
+			fin = Vector3(13.6 + Relieve.azar(i, 3, 450) * 8.0, 0.05, 4.3 + Relieve.azar(i, 4, 450) * 6.4)
+		fin.x = minf(fin.x, 21.75)
+		h["fin"] = fin
+		h["fin_q"] = _hacia(Vector3.UP if suelta else ((u / tam).normalized() + Vector3(0, 0.35, 0)).normalized(), Relieve.azar(i, 6, 450) * TAU)
+		h["fin_e"] = h.e * (0.7 if suelta else 0.95)
+
+
+func _hacia(arriba: Vector3, giro: float) -> Quaternion:
+	return Quaternion(Vector3.UP, arriba) * Quaternion(Vector3.UP, giro)
+
+
+# Las hojas en su lugar. k: cuánto cayó el árbol, de 0 (en pie) a 1 (desarmado en el piso).
+func _poner_hojas(k: float) -> void:
+	var a := -PI * 0.5 * k * k
+	var gira := Quaternion(Vector3.BACK, a)
+	var pie := _pie(k)
+	var suelta := clampf((k - 0.6) / 0.4, 0.0, 1.0)
+	for h in _hojas:
+		var donde := Transform3D(Basis(h.q).scaled_local(h.e), ARBOL + h.p)
+		if k > 0.0:
+			var q: Quaternion = (gira * h.q).slerp(h.fin_q, suelta)
+			donde = Transform3D(Basis(q).scaled_local(h.e.lerp(h.fin_e, suelta)), (pie + gira * h.p).lerp(h.fin, suelta))
+			donde.origin.y = maxf(donde.origin.y, 0.05)
+		var mm: MultiMesh = (_grumos if h.grumo else _ramitas).multimesh
+		mm.set_instance_transform(h.n, donde)
+		mm.set_instance_custom_data(h.n, Color(h.dato.r if k < 0.6 else maxf(h.dato.r, 0.35 * suelta + 0.3 * h.dato.a), h.dato.g, suelta * h.dato.a, h.dato.a))
+	for n in [_ramitas, _grumos]:
+		n.multimesh.visible_instance_count = n.multimesh.instance_count
+		n.material_override.set_shader_parameter("centro", (ARBOL + CENTRO_COPA + Vector3(0, -1.0, 0)).lerp(MONTON + Vector3(0, -1.6, 0), k))
+
+
+func _pie(k: float) -> Vector3:
+	return ARBOL + Vector3(1.6 * k, 0.12 * sin(PI * k), 0)
 
 
 # Lo que deja: el árbol tendido hacia estribor, con la copa sobre las papas, y el piso roto
 # alrededor del hoyo.
-func _tirar_arbol(_ya: bool = false) -> void:
+func _tirar_arbol() -> void:
+	if _caido != null:
+		return
 	if _tronco != null:
 		_tronco.nodo.queue_free()
 		_tronco = null
-	for n in _copa:
-		n.nodo.queue_free()
-	_copa.clear()
-	if not _restos.is_empty():
-		return
-	_restos.append(_nodo(_piezas.tronco, Transform3D(Basis(Vector3.UP, 0.04).scaled(Vector3(0.96, 0.86, 0.86)), Vector3(13.25, -0.02, 7.5))))
-	for i in COPA_CAIDA.size():
-		var c: Array = COPA_CAIDA[i]
-		var n := _nodo(_piezas["copa%d" % (1 + i % 2)], Transform3D(Basis(Vector3.UP, i * 1.3) * Basis(Vector3.RIGHT, 0.12 * (i % 3 - 1)).scaled(Vector3(c[1], c[1] * 0.6, c[1])), c[0]))
-		n["cerca"] = 1.05 * c[1]
-		_restos.append(n)
-	_armar_borde()
+	_caido = _nodo(_piezas.tronco, Transform3D(Basis(Vector3.UP, 0.03), Vector3(13.3, -0.02, 7.5)))
+	_poner_hojas(1.0)
+	if _sombra != null:
+		_sombra.visible = false
+	if _borde == null:
+		_armar_borde()
 
 
 # El borde del hoyo: losas y pedazos de tierra que se hundieron hacia adentro, apoyados
@@ -371,68 +499,134 @@ func _armar_borde() -> void:
 	add_child(_borde)
 
 
-# Lo que tapa a alguien, o a la casilla del cursor, se vuelve casi transparente.
-func _velar(f: float) -> void:
-	var puntos := []
+# ---------- lo que el árbol deja ver ----------
+#
+# Una cuadrícula del piso, de ABRE_Q puntos por casilla y con un margen alrededor, dice qué
+# hay que ver: donde está cada pieza (y lo que ocupa de alto), la casilla del cursor con su
+# cantero, las casillas marcadas y el camino del perforador. La copa y el tronco miran ahí,
+# punto por punto, si lo que tapan importa (abierto.gdshaderinc).
+
+const ABRE_Q := 2
+const ABRE_MARGEN := 4
+
+func _preparar_abierto() -> void:
+	_abre_tam = Vector2i((int(s.w) + ABRE_MARGEN * 2) * ABRE_Q, (int(s.h) + ABRE_MARGEN * 2) * ABRE_Q)
+	_abre.resize(_abre_tam.x * _abre_tam.y)
+	_abre.fill(0.0)
+	_abre_meta = _abre.duplicate()
+	_abre_firma = 0
+	_abre_tope = 0.0
+	_abre_quieto = true
+	_abre_tex = ImageTexture.create_from_image(Image.create(_abre_tam.x, _abre_tam.y, false, Image.FORMAT_L8))
+
+
+# Qué hay que ver ahora: cada punto, con su radio.
+func _que_importa() -> Array:
+	var out := []
+	if admirar and _coloso_quieto == false and _s_coloso < -50.0:
+		return out
+	var atras := Vector2(t._fwd.x, t._fwd.z).normalized()      # hacia dónde se corre lo que está en alto
 	for it in t._visibles:
-		var q: Vector3 = t.project(it.p.x, it.p.y + 0.5, it.p.z)
-		puntos.append([q, Vector2(it.p.x, it.p.z)])
+		if it.alpha > 0.2:
+			var p := Vector2(it.p.x, it.p.z)
+			out.append([p, 1.4])
+			out.append([p + atras * 0.6, 1.2])
+			out.append([p + atras * 1.15, 1.0])
+	for l in [t.hl.move, t.hl.attack, t.hl.heal, t.hl.danger, Game.colossus_tiles(s)]:
+		if l != null:
+			for k in l:
+				out.append([Vector2(Game.key_x(k) + 0.5, Game.key_y(k) + 0.5), 0.8])
+	for l in [t.hl.path, t.hl.targets]:
+		if l != null:
+			for c in l:
+				out.append([Vector2(c[0] + 0.5, c[1] + 0.5), 0.9])
 	var cur = t.hl.cursor
 	if cur != null:
-		puntos.append([t.project(cur[0] + 0.5, 0.1, cur[1] + 0.5), Vector2(cur[0] + 0.5, cur[1] + 0.5)])
-	# de siempre, un poco velados los que tapan un cantero con algo o el camino del perforador
-	var fondo := []
-	if not _copa.is_empty() and not admirar and s.has("coloso"):
-		for b in s.canteros:
-			if _visto[b.id].estado in ["sano", "infestado"]:
+		out.append([Vector2(cur[0] + 0.5, cur[1] + 0.5), 1.25])
+		var b = Game.bed_at(s, cur[0], cur[1])
+		if b != null:
+			for y in range(b.y0, b.y1 + 1):
 				for x in range(b.x0, b.x1 + 1):
-					fondo.append(t.project(x + 0.5, 0.2, (b.y0 + b.y1 + 1) / 2.0))
-		if _coloso_quieto:
-			fondo.append(t.project(11.5, 1.0, 3.0))
-		for k in Game.colossus_tiles(s):
-			fondo.append(t.project(Game.key_x(k) + 0.5, 0.1, Game.key_y(k) + 0.5))
-	for n in _copa:
-		var o: Vector3 = n.nodo.position
-		var c: Vector3 = t.project(o.x, o.y + 0.1, o.z)
-		var r: float = t._focal / maxf(0.1, c.z) * 0.98 * n.c[1]
-		var meta := 0.0
-		for q in fondo:
-			if q.z > c.z and absf(q.x - c.x) < r * 0.8 and absf(q.y - c.y) < r * 0.7:
-				meta = VELO_DE_LA_COPA
-				break
-		for p in puntos:
-			if p[0].z > c.z and absf(p[0].x - c.x) < r + 8.0 and absf(p[0].y - c.y) < r * 0.86 + 14.0:
-				meta = 0.92
-				break
-		_poner_velo(n, meta, f)
-	for n in _restos:
-		var meta := 0.0
-		if n.has("cerca"):
-			for p in puntos:
-				if p[1].distance_to(Vector2(n.nodo.position.x, n.nodo.position.z)) < n.cerca + 0.25:
-					meta = 0.72
-					break
-		_poner_velo(n, meta, f)
-	if _tronco != null:                                    # el tronco, solo si hay alguien justo detrás
-		var c: Vector3 = t.project(ARBOL.x, 1.5, ARBOL.z)
-		var ppu: float = t._focal / maxf(0.1, c.z)
-		var meta := 0.0
-		for p in puntos:
-			if p[0].z > c.z and absf(p[0].x - c.x) < ppu * 1.3 and p[0].y < c.y + ppu * 0.5 and p[0].y > c.y - ppu * 2.6:
-				meta = 0.72
-		_poner_velo(_tronco, meta, f)
+					out.append([Vector2(x + 0.5, y + 0.5), 0.9])
+	if _s_coloso > -50.0 and not _coloso.is_empty():           # el perforador, de la punta al casco
+		var z := minf(_s_coloso + 1.6, ARBOL.z + 0.5)
+		while z > -1.0:
+			for d in [0.0, 1.2, 2.4]:
+				out.append([Vector2(11.5, z) + atras * d, 1.75])
+			z -= 1.0
+	return out
 
 
-func _poner_velo(n: Dictionary, meta: float, f: float) -> void:
-	if n.velo == meta:
+func _abrir(delta: float) -> void:
+	if _ramitas == null:
 		return
-	n.velo = meta if t.reduced or absf(meta - n.velo) < 0.01 else n.velo + (meta - n.velo) * (1.0 - pow(0.8, f))
-	if n.velo > 0.0 and n.tenue == null:
-		n.tenue = t._material(t.SH_PIEZA_TENUE, n.tex, -1)       # por detrás de las piezas y de los resaltes
-	var m: ShaderMaterial = n.tenue if n.velo > 0.0 else n.mat
+	var puntos := _que_importa()
+	var firma := 17
+	for p in puntos:
+		firma = hash([firma, roundi(p[0].x * 8.0), roundi(p[0].y * 8.0), p[1]])
+	if firma != _abre_firma:
+		_abre_firma = firma
+		_abre_quieto = false
+		_abre_meta.fill(0.0)
+		# lo que cae lejos de la sombra que hace la copa en pantalla no hace falta anotarlo
+		var c: Vector3 = ARBOL + CENTRO_COPA if _caido == null else MONTON + Vector3(0, 0.8, 0)
+		var baja := maxf(0.12, (t._eye.y - c.y) / t._eye.y)
+		var piso := Vector2(t._eye.x, t._eye.z) + Vector2(c.x - t._eye.x, c.z - t._eye.z) / baja
+		var lejos := (RADIO_COPA + 2.6) / baja + 1.0 if _caido == null else 7.0
+		for p in puntos:
+			if p[0].distance_to(piso) < lejos or p[0].distance_to(Vector2(ARBOL.x, ARBOL.z)) < 5.0:
+				_anotar(p[0], p[1])
+	if _abre_quieto:
+		return
+	var f: float = 1.0 if t.reduced else 1.0 - pow(0.0009, delta * t.speed)
+	var bytes := PackedByteArray()
+	bytes.resize(_abre.size())
+	_abre_quieto = true
+	_abre_tope = 0.0
+	for i in _abre.size():
+		var v := _abre[i]
+		var m := _abre_meta[i]
+		if v != m:
+			v += (m - v) * f
+			if absf(m - v) < 0.01:
+				v = m
+			else:
+				_abre_quieto = false
+			_abre[i] = v
+		if v > 0.0:
+			bytes[i] = int(v * 255.0)
+			_abre_tope = maxf(_abre_tope, v)
+	_abre_tex.update(Image.create_from_data(_abre_tam.x, _abre_tam.y, false, Image.FORMAT_L8, bytes))
+
+
+func _anotar(p: Vector2, r: float) -> void:
+	var c := (p + Vector2.ONE * ABRE_MARGEN) * ABRE_Q
+	var rr := r * 1.2 * ABRE_Q
+	for y in range(maxi(1, floori(c.y - rr)), mini(_abre_tam.y - 1, ceili(c.y + rr))):
+		for x in range(maxi(1, floori(c.x - rr)), mini(_abre_tam.x - 1, ceili(c.x + rr))):
+			var d := Vector2(x + 0.5 - c.x, y + 0.5 - c.y).length() / ABRE_Q
+			var v := 1.0 - smoothstep(r * 0.72, r * 1.2, d)
+			var i := y * _abre_tam.x + x
+			if v > _abre_meta[i]:
+				_abre_meta[i] = v
+
+
+func _con_abierto(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("abierto", _abre_tex)
+	m.set_shader_parameter("abierto_donde", Vector4(-ABRE_MARGEN, -ABRE_MARGEN, float(ABRE_Q) / _abre_tam.x, float(ABRE_Q) / _abre_tam.y))
+
+
+# El tronco usa el material que se aclara solo mientras haya algo abierto, o con la cámara
+# metida entre las ramas.
+func _aclarar(n: Dictionary) -> void:
+	var va: bool = _abre_tope > 0.02 or t._eye.y < 14.0
+	if va and n.tenue == null:
+		n.tenue = t._material(SH_TRONCO, n.tex, -1)            # por detrás de las piezas y de los resaltes
+		_con_abierto(n.tenue)
+	n.velo = 1.0 if va else 0.0
+	var m: ShaderMaterial = n.tenue if va else n.mat
 	if n.nodo.material_override != m:
 		n.nodo.material_override = m
-	m.set_shader_parameter("alfa", 1.0 - n.velo)
 
 
 # ---------- el perforador mayor ----------
@@ -597,12 +791,15 @@ func poner(delta: float, luz: Vector3) -> void:
 		for m in _mats:
 			m.set_shader_parameter("luz", luz)
 	_poner_cultivos(delta)
-	_velar(delta * 60.0)
+	_abrir(delta)
+	for n in [_tronco, _caido]:
+		if n != null:
+			_aclarar(n)
 	if _coloso_quieto:
 		_poner_coloso()
 	if _mat_grietas != null:
 		_mat_grietas.set_shader_parameter("alfa", 0.74 + 0.26 * sin(t.now / 240.0))
-	for lista in [_sueltos, _copa, _restos, _coloso, [_tronco] if _tronco != null else []]:
+	for lista in [_sueltos, _coloso, [_tronco] if _tronco != null else [], [_caido] if _caido != null else []]:
 		for n in lista:
 			if n.nodo.visible:
 				(n.tenue if n.velo > 0.0 else n.mat).set_shader_parameter("luz", n.nodo.transform.basis.orthonormalized().transposed() * luz)
@@ -698,7 +895,7 @@ func anim_temblor(fuerte: float = 1.0) -> void:
 	for k in Game.colossus_tiles(s):
 		if randf() < 0.45:
 			t.puff(Game.key_x(k) + 0.5, 0.05, Game.key_y(k) + 0.5, 2, 0.7, POLVO)
-	_vuelan({"x0": 9, "x1": 13, "y0": 5, "y1": 9}, [Color("74ac55"), Color("4b8a47")], 24, 0.4, 1700.0)
+	_llueven(60)
 	await t.pause(900 * fuerte)
 
 
@@ -760,28 +957,31 @@ func anim_cruza(al_pasar: Callable) -> void:
 # El árbol cae hacia estribor y su copa se desarma sobre las papas.
 func _caer() -> void:
 	var tronco = _tronco
-	var copa := _copa.duplicate()
+	var sombra: ShaderMaterial = _sombra.material_override
 	var paso := func(k: float) -> void:
-		var e := k * k
-		var a := -PI * 0.5 * e
-		var pie := ARBOL + Vector3(1.6 * k, 0.12 * sin(PI * k), 0)
-		if tronco != null:
-			tronco.nodo.transform = Transform3D(Basis(Vector3.BACK, a) * Basis(Vector3.UP, 0.35), pie)
-		for i in copa.size():
-			var c: Array = copa[i].c
-			var girada: Vector3 = Basis(Vector3.BACK, a) * c[0]
-			var fin: Vector3 = COPA_CAIDA[i][0]
-			var p := (pie + girada).lerp(fin, clampf((k - 0.55) / 0.45, 0.0, 1.0))
-			var kk: float = lerpf(c[1], COPA_CAIDA[i][1], k)
-			copa[i].nodo.transform = Transform3D((Basis(Vector3.BACK, a * 0.6) * Basis(Vector3.UP, c[2])).scaled(Vector3(kk, kk * lerpf(1.0, 0.6, k), kk)), p)
-	await t.tween(1150, paso)
-	_tronco = tronco
+		if tronco != null and k < 1.0:
+			tronco.nodo.transform = Transform3D(Basis(Vector3.BACK, -PI * 0.5 * k * k) * Basis(Vector3.UP, 0.35), _pie(k))
+		_poner_hojas(k)
+		sombra.set_shader_parameter("fuerza", 1.0 - k)
+	_llueven(70)
+	await t.tween(1500, paso)
 	_tirar_arbol()
-	t.shake(500)
+	_abre_firma = 0
+	t.shake(700)
 	t._son("golpe_fuerte")
-	_vuelan({"x0": 15, "x1": 20, "y0": 5, "y1": 9}, [Color("74ac55"), Color("4b8a47"), Color("8fb96a")], 60, 1.2, 1500.0)
-	for i in 6:
-		t.puff(14.0 + i * 1.2, 0.3, 7.5, 5, 1.6, POLVO)
+	_vuelan({"x0": 14, "x1": 21, "y0": 4, "y1": 10}, [Color("74ac55"), Color("4b8a47"), Color("8fb96a")], 110, 1.5, 1700.0)
+	for i in 8:
+		t.puff(13.6 + i * 1.05, 0.3, 7.5, 6, 2.4, POLVO)
+
+
+# Hojas que se desprenden de la copa y bajan.
+func _llueven(n: int) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var r := RADIO_COPA * sqrt(randf())
+		t._fx.append({"type": "dot", "x": ARBOL.x + cos(a) * r, "y": 4.6 + randf() * 1.6, "z": ARBOL.z + sin(a) * r,
+			"vx": (randf() - 0.5) * 0.0012, "vy": 0.0006 + randf() * 0.0012, "vz": (randf() - 0.5) * 0.0012, "color": [Color("74ac55"), Color("4b8a47"), Color("8fb96a")][i % 3],
+			"t0": t._ahora() + randf() * 700.0, "dur": 1500.0 + randf() * 400.0, "size": 0.05 + randf() * 0.035, "spin": randf() * 6})
 
 
 # Lo que quedaba en pie se pierde: la onda pasa por todos los canteros.

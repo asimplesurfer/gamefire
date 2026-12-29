@@ -196,7 +196,7 @@ func _correr() -> void:
 	ok(dijo("Vera: Puente, habla Vera, de agricultura.") and dijo("Nico: ¿Vera está despierta?") and dijo("Nunca durmió."), "los corta la alarma de Vera, y se dice por qué no estaba con los demás")
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
 	ok(Game.unit_by_id(s, "vera") == null and tab.huerta._vera != null, "Vera está en la sala y no es una pieza que se mueva")
-	ok(tab.huerta._tronco != null and not tab.huerta._copa.is_empty(), "el árbol está en pie")
+	ok(tab.huerta._tronco != null and tab.huerta._ramitas.multimesh.visible_instance_count > 400, "el árbol está en pie")
 	var m := marcador()
 	ok(m.contains("Comida a salvo 0") and m.contains("Canteros sanos 6") and m.contains("Canteros infestados 2") and m.contains("Enjambre en la sala 6"), "el marcador: %s" % m)
 	ok(hud._aviso.visible and hud._aviso_txt.text.contains("cosecharlo") and hud._aviso_txt.text.contains("Vera"), "el primer turno explica qué hacer: %s" % hud._aviso_txt.text)

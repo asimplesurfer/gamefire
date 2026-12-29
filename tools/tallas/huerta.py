@@ -291,73 +291,79 @@ def rama(t, puntos, mat, lados=9, costillas=0.0, fase=0.0, tapas=True, bisel=0.0
     t.tramo(aros, mat, tapas=tapas, bisel=bisel)
 
 
-ALTO_TRONCO = 27.0
+# Las ramas maestras: hacia dónde salen (grados), hasta qué distancia y hasta qué altura.
+MAESTRAS = ((24, 29.0, 70), (96, 27.0, 66), (165, 30.0, 71), (238, 27.5, 67), (310, 28.5, 69))
 
 
 def arbol(t):
-    """El tronco: ancho, viejo, con raíces que se abren como contrafuertes y cuatro ramas
-    gruesas. La copa va aparte (copa1, copa2, copa3)."""
-    rama(t, [(0, -0.5, 0, 8.4), (0, 2.0, 0, 6.6), (0.3, 6.0, 0.1, 5.1), (0.7, 11.5, 0.0, 4.5), (0.3, 17.0, -0.2, 4.7), (0, 21.5, 0, 5.4), (0, 24.0, 0, 4.4)], 'corteza', lados=18, costillas=0.09, bisel=0.12)
-    for i, (g, largo, alto) in enumerate(((18, 13.2, 6.5), (74, 12.4, 5.2), (128, 13.6, 7.0), (176, 12.0, 5.0), (232, 13.4, 6.8), (296, 12.8, 5.8))):
+    """El árbol en pie, sin las hojas: el tronco (más de cuatro casillas hasta la horqueta),
+    las raíces que se abren como contrafuertes por todo el macetón y cinco ramas maestras,
+    cada una con las suyas. Las hojas las reparte el tablero (ramo y grumo)."""
+    rama(t, [(0, -0.5, 0, 10.4), (0, 2.2, 0, 8.6), (0.3, 5.5, 0.1, 7.3), (0.8, 11, 0.2, 6.5), (1.1, 20, 0.0, 6.0), (0.6, 30, -0.3, 6.0), (0.1, 38, -0.2, 6.7), (0, 44, 0, 7.4), (0, 48.5, 0, 6.0)],
+         'corteza', lados=22, costillas=0.1, bisel=0.14)
+    raices = ((8, 13.4, 8.5), (52, 15.8, 6.4), (97, 13.2, 9.2), (141, 16.2, 6.8), (184, 13.4, 8.8), (229, 16.0, 6.2), (273, 13.3, 9.0), (318, 16.2, 7.2))
+    for i, (g, largo, alto) in enumerate(raices):
         a = math.radians(g)
         d = lambda k, y, r, giro=0.0: (math.sin(a + giro) * k, y, math.cos(a + giro) * k, r)
-        rama(t, [d(3.4, alto + 3.6, 1.1), d(4.9, alto, 1.8), d(6.6, alto * 0.42, 1.9, 0.06), d(9.2, 0.8, 1.5, 0.16), d(largo, -0.5, 0.7, 0.3)], 'cortezaClara' if i % 2 else 'corteza', lados=8, costillas=0.08, bisel=0.08)
-    for i, (g, largo, alto) in enumerate(((40, 13.0, 34), (135, 12.0, 32), (222, 13.5, 35), (318, 11.5, 33))):
+        rama(t, [d(4.6, alto + 6.0, 1.3), d(6.2, alto, 2.3), d(8.2, alto * 0.46, 2.5, 0.05), d(10.6, 1.5, 2.0, 0.12), d(largo, -0.6, 0.9, 0.2)], 'cortezaClara' if i % 2 else 'corteza', lados=9, costillas=0.09, bisel=0.1)
+    for i, (g, largo, alto) in enumerate(MAESTRAS):
         a = math.radians(g)
         d = lambda k, y, r, giro=0.0: (math.sin(a + giro) * k, y, math.cos(a + giro) * k, r)
-        rama(t, [d(1.4, 18.5, 3.0), d(4.0, 22.5, 2.7), d(7.4, 26.0, 2.1, 0.1), d(10.2, 29.6, 1.5, 0.02), d(largo, alto, 0.7, 0.12)], 'corteza', lados=8, costillas=0.07, bisel=0.08)
-        rama(t, [d(7.0, 25.6, 1.4, 0.1), d(9.4, 26.6, 1.0, 0.5), d(12.6, 28.6, 0.5, 0.7)], 'cortezaClara', lados=6, costillas=0.05)
+        rama(t, [d(1.8, 38, 4.0), d(5.6, 46, 3.7), d(11, 53, 3.0, 0.08), d(18, 60, 2.2, -0.02), d(largo, alto, 1.0, 0.08)], 'corteza', lados=9, costillas=0.08, bisel=0.1)
+        rama(t, [d(10.4, 52.2, 2.1, 0.08), d(15, 54.6, 1.6, 0.34), d(22, 57.5, 1.1, 0.5), d(29, 60, 0.5, 0.58)], 'cortezaClara', lados=7, costillas=0.06)
+        rama(t, [d(8.0, 49.5, 2.0, 0.04), d(10.5, 58, 1.6, -0.3), d(13.5, 68, 1.0, -0.5), d(15, 76, 0.45, -0.6)], 'corteza', lados=7, costillas=0.06)
     r = azar('arbol')
-    for i in range(16):                            # musgo del lado del norte y sobre las raíces
-        g = 180 + r.uniform(-75, 75)
+    for i in range(26):                            # musgo del lado del norte y sobre las raíces
+        g = 180 + r.uniform(-80, 80)
         a = math.radians(g)
-        y = r.uniform(1.5, 14)
-        rr = 5.4 + 2.2 * max(0, 1 - y / 5)
-        with t.con(mover=(math.sin(a) * rr * 0.9, y, math.cos(a) * rr * 0.9), girar=(90 - 8, g, 0)):
-            t.torno([(r.uniform(0.7, 1.3), -0.2), (0.6, 0.5), (0, 0.62)], 6, 'musgo', fase=r.uniform(0, 60))
+        y = r.uniform(2, 30)
+        rr = 6.4 + 3.0 * max(0, 1 - y / 7)
+        with t.con(mover=(math.sin(a) * rr * 0.93, y, math.cos(a) * rr * 0.93), girar=(90 - 6, g, 0)):
+            t.torno([(r.uniform(0.9, 1.7), -0.2), (0.75, 0.55), (0, 0.7)], 6, 'musgo', fase=r.uniform(0, 60))
 
 
 def tronco(t):
     """El árbol ya caído: el mismo tronco, tendido a lo largo de x, partido en la base (en
-    x = 0) y con la copa hacia +x."""
+    x = 0) y con las ramas hacia +x."""
     r = azar('tronco')
-    rama(t, [(-1.0, 4.6, 0, 4.0), (1.0, 4.5, 0.2, 4.9), (6, 4.3, 0.3, 4.6), (14, 4.2, -0.2, 4.4), (24, 4.4, 0.1, 4.3), (32, 4.8, 0, 4.6), (37, 5.2, 0.2, 4.2)], 'corteza', lados=18, costillas=0.09, bisel=0.12)
-    for i in range(13):                            # las astillas de donde se partió
-        g = i / 13 * TAU
-        k = r.uniform(0.5, 1.0) * 3.6
-        c = (-0.6, 4.6 + math.cos(g) * k, math.sin(g) * k)
-        F.pua(t, c, (c[0] - r.uniform(1.6, 4.4), c[1] + r.uniform(-0.6, 0.6), c[2] + r.uniform(-0.5, 0.5)), r.uniform(0.5, 0.95), 'albura', n=4, bisel=0.03)
-    for (g, largo, sube) in ((52, 15, 7.5), (-48, 15, 5.0), (18, 17, 10.0), (-14, 16, 1.0)):
+    rama(t, [(-1.2, 6.2, 0, 5.4), (1.0, 6.0, 0.2, 6.4), (8, 5.7, 0.4, 5.9), (18, 5.6, -0.2, 5.6), (28, 5.7, 0.2, 5.7), (36, 6.0, 0.1, 6.3), (42, 6.4, 0.2, 5.4)], 'corteza', lados=22, costillas=0.1, bisel=0.14)
+    for i in range(17):                            # las astillas de donde se partió
+        g = i / 17 * TAU
+        k = r.uniform(0.45, 1.0) * 4.8
+        c = (-0.8, 6.2 + math.cos(g) * k, math.sin(g) * k)
+        F.pua(t, c, (c[0] - r.uniform(2.0, 6.4), c[1] + r.uniform(-0.8, 0.8), c[2] + r.uniform(-0.7, 0.7)), r.uniform(0.6, 1.25), 'albura', n=4, bisel=0.03)
+    for i, (g, largo, sube) in enumerate(((58, 27, 6.0), (-54, 28, 4.0), (24, 36, 13.0), (-20, 37, 2.0), (3, 34, 17.0))):
         a = math.radians(g)
-        d = lambda k, y, rr: (33 + math.cos(a) * k, y, math.sin(a) * k, rr)
-        rama(t, [d(0, 5.0, 2.9), d(5, 5.0 + sube * 0.35, 2.4), d(10, 4.4 + sube * 0.8, 1.6), d(largo, 4.0 + sube, 0.7)], 'cortezaClara' if g > 0 else 'corteza', lados=8, costillas=0.07, bisel=0.06)
-    for x, z, y in ((9, 3.6, 7.6), (19, -2.8, 8.0), (27, 2.4, 8.2)):       # muñones de ramas
-        rama(t, [(x, 6.0, z * 0.6, 1.5), (x + 0.8, y, z, 1.2), (x + 1.2, y + 1.6, z * 1.25, 0.9)], 'cortezaClara', lados=7, costillas=0.06)
+        d = lambda k, y, rr, giro=0.0: (37 + math.cos(a + giro) * k, y, math.sin(a + giro) * k, rr)
+        rama(t, [d(0, 6.2, 3.9), d(7, 6.0 + sube * 0.3, 3.2), d(16, 5.0 + sube * 0.75, 2.2, 0.08), d(largo, 3.4 + sube, 0.9, 0.02)], 'cortezaClara' if i % 2 else 'corteza', lados=9, costillas=0.08, bisel=0.08)
+        rama(t, [d(12, 5.4 + sube * 0.55, 1.6, 0.05), d(18, 5.0 + sube * 0.8, 1.1, 0.32), d(25, 4.0 + sube * 0.7, 0.5, 0.44)], 'cortezaClara', lados=6, costillas=0.05)
+    for x, z, y in ((10, 4.6, 9.8), (21, -3.8, 10.6), (30, 3.4, 10.4)):      # muñones de ramas
+        rama(t, [(x, 8.0, z * 0.6, 1.9), (x + 1.0, y, z, 1.5), (x + 1.6, y + 2.2, z * 1.25, 1.1)], 'cortezaClara', lados=7, costillas=0.06)
 
 
-def copa(t, semilla, rx=10.0, ry=6.4, rz=9.2, cuantas=230):
-    """Un macizo de hojas: un corazón oscuro y hojas encimadas como tejas, más claras
-    arriba. Con siete u ocho de estos se arma la copa del árbol."""
-    r = azar('copa%d' % semilla)
+def ramo(t):
+    """Una ramita con sus hojas, que se abren hacia arriba y a los costados. La copa del
+    árbol son cientos de estas: crece hacia +y, y el tablero la inclina hacia afuera."""
+    r = azar('ramo')
+    for i in range(15):
+        afuera = 1 - i / 15                        # de abajo (acostadas) hacia arriba (paradas)
+        g = i * 137.5 + r.uniform(-14, 14)
+        largo = r.uniform(2.9, 3.6) * (0.68 + 0.34 * afuera)
+        a = math.radians(g)
+        w = 1.75 * afuera
+        c = (math.sin(a) * w, 0.1 + 2.0 * (1 - afuera) + r.uniform(-0.2, 0.2), math.cos(a) * w)
+        hoja(t, c, g + r.uniform(-16, 16), largo, r.uniform(1.45, 1.8), 'copaClara' if i % 5 == 4 else 'copa', sube=largo * (0.3 + 0.55 * (1 - afuera)), cae=largo * 0.62, n=2, pliegue=0.24, talle=0.4, panza=0.5)
+
+
+def grumo(t):
+    """El corazón de la copa: un bulto oscuro que tapa los huecos entre las ramitas."""
+    r = azar('grumo')
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
     for v in bm.verts:
-        k = r.uniform(0.66, 0.8)
-        v.co = t.P((v.co.x * rx * k, v.co.z * ry * k, v.co.y * rz * k))
+        k = r.uniform(0.84, 1.0)
+        v.co = t.P((v.co.x * 10 * k, v.co.z * 10 * k, v.co.y * 10 * k))
     t.obj(bm, 'copaOsc')
-    aureo = math.pi * (3 - math.sqrt(5))
-    for i in range(cuantas):
-        y = 1 - ((i + 0.5) / cuantas) ** 1.16 * 1.7   # más tupido arriba, que es lo que se ve; abajo no hace falta
-        rr = math.sqrt(max(0, 1 - y * y))
-        a = i * aureo + r.uniform(-0.2, 0.2)
-        k = r.uniform(0.82, 1.0)
-        c = (math.sin(a) * rr * rx * k, y * ry * k, math.cos(a) * rr * rz * k)
-        n = Vector((math.sin(a) * rr / rx, y / ry, math.cos(a) * rr / rz)).normalized()
-        largo = r.uniform(2.7, 3.7)
-        cae = largo * (0.55 + 0.75 * (1 - max(0, n.y)))
-        mat = 'copaClara' if y > 0.35 + r.uniform(-0.45, 0.35) else 'copa'
-        base = (c[0] - n.x * 0.8, c[1] + 0.4, c[2] - n.z * 0.8)
-        hoja(t, base, math.degrees(a) + r.uniform(-38, 38), largo, r.uniform(1.7, 2.3), mat, sube=largo * 0.5 * max(0.15, n.y + 0.35), cae=cae, n=3, pliegue=0.22, talle=0.35, panza=0.5)
 
 
 # ---------- el perforador mayor ----------
@@ -430,8 +436,8 @@ HUERTA = {
     'tomates': (tomates, 256, (0, 2.6, 0), 36), 'papas': (papas, 256, (0, 1.2, 0), 34), 'espinaca': (espinaca, 256, (0, 0.8, 0), 34),
     'calabazas': (calabazas, 256, (0, 1.0, 0), 34), 'zanahorias': (zanahorias, 256, (0, 1.4, 0), 34), 'rastrojo': (rastrojo, 128, (0, 0.4, 0), 34),
     'nido': (nido, 256, (0, 1.0, 0), 30), 'torre': (torre, 256, (0, 5, 0), 44),
-    'arbol': (arbol, 512, (0, 16, 0), 130), 'tronco': (tronco, 512, (22, 5, 0), 170),
-    'copa1': (lambda t: copa(t, 1), 256, (0, 0, 0), 76), 'copa2': (lambda t: copa(t, 2, 9.0, 6.8, 9.6, 215), 256, (0, 0, 0), 76),
+    'arbol': (arbol, 512, (0, 34, 0), 270), 'tronco': (tronco, 512, (30, 6, 0), 260),
+    'ramo': (ramo, 128, (0, 1, 0), 34), 'grumo': (grumo, 128, (0, 0, 0), 76),
     'mayor': (mayor, 512, (0, 0, 6), 150), 'anilloMayor': (anillo_mayor, 512, (0, 0, 0), 130),
 }
 

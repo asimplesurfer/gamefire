@@ -15,9 +15,9 @@ import * as nido from './tallas/nido.js';
 import * as torre from './tallas/torre.js';
 import * as arbol from './tallas/arbol.js';
 import * as tronco from './tallas/tronco.js';
-import * as copa1 from './tallas/copa1.js';
-import * as copa2 from './tallas/copa2.js';
+import * as ramo from './tallas/ramo.js';
+import * as grumo from './tallas/grumo.js';
 import * as mayor from './tallas/mayor.js';
 import * as anilloMayor from './tallas/anilloMayor.js';
 
-export const TALLAS_HUERTA = { maiz, trigo, frijoles, tomates, papas, espinaca, calabazas, zanahorias, rastrojo, nido, torre, arbol, tronco, copa1, copa2, mayor, anilloMayor };
+export const TALLAS_HUERTA = { maiz, trigo, frijoles, tomates, papas, espinaca, calabazas, zanahorias, rastrojo, nido, torre, arbol, tronco, ramo, grumo, mayor, anilloMayor };

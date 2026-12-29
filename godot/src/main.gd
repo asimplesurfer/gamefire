@@ -1429,7 +1429,7 @@ func _pasa_el_coloso(ev: Dictionary, golpea: Array) -> void:
 		if g.t == "die":
 			var u: Dictionary = Game.unit_by_id(s, g.id)
 			donde = [u.x, u.y]
-		return 11.2 if int(donde[0]) > 12 else float(donde[1])      # al árbol le lleva un momento caer
+		return 13.4 if int(donde[0]) > 12 else float(donde[1])      # al árbol le lleva un momento caer
 	var estado := {"mira": false}
 	var al_pasar := func(punta: float) -> void:
 		if not sale and punta > 6.0 and not estado.mira:

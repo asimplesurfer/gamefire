@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjgfibj1ms4ps"
-path="res://.godot/imported/copa1.webp-578c9669ae541a0e7fac6894d7dd9728.ctex"
+uid="uid://c8js43vvs1wna"
+path="res://.godot/imported/ramo.webp-de941b1919cdf9a914762647837e19f3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/huerta/copa1.webp"
-dest_files=["res://.godot/imported/copa1.webp-578c9669ae541a0e7fac6894d7dd9728.ctex"]
+source_file="res://art/huerta/ramo.webp"
+dest_files=["res://.godot/imported/ramo.webp-de941b1919cdf9a914762647837e19f3.ctex"]
 
 [params]
 

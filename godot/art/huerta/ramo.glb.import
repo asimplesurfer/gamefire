@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bsaeruiwucdyx"
-path="res://.godot/imported/copa1.glb-1d0515780a7dda497b3644d08b335d88.scn"
+uid="uid://cfo64lcgnyfvd"
+path="res://.godot/imported/ramo.glb-928cb4712ddbfd42752fa9b2eb3cfbfb.scn"
 
 [deps]
 
-source_file="res://art/huerta/copa1.glb"
-dest_files=["res://.godot/imported/copa1.glb-1d0515780a7dda497b3644d08b335d88.scn"]
+source_file="res://art/huerta/ramo.glb"
+dest_files=["res://.godot/imported/ramo.glb-928cb4712ddbfd42752fa9b2eb3cfbfb.scn"]
 
 [params]
 

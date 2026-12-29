@@ -196,12 +196,58 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(dichos(g, 'despertar'), 'Nico: Aquí, Dante. Estoy entero.') && dijo(dichos(g, 'final'), 'Dante: Mi hermano entró a pelear con una espada y una orden.') && dijo(dichos(g, 'final'), 'Quiroga: Yo.'), 'y Dante pide cuentas');
   e.nave2.seis.nico = 'vivo'; e.nave2.tropa.dante = 'rota'; e.nave2.tropa.robles = 'rota';
   g = guion(DATOS, 'nave2', e.nave2);
-  ok(dijo(dichos(g, 'capsulas'), 'Las dos cápsulas están rotas.') && dijo(dichos(g, 'capsulas'), 'Quedan tres dormidos en las cunas frías.') && dichos(g, 'despertar') === null && dichos(g, 'final') === null, 'con las dos rotas, la sala se pierde');
+  ok(dijo(dichos(g, 'capsulas'), 'Las dos cápsulas están rotas.') && dijo(dichos(g, 'capsulas'), 'Quedan dos dormidos en las cunas frías.') && dichos(g, 'despertar') === null && dichos(g, 'final') === null, 'con las dos rotas, la sala se pierde');
 }
 
-// --- el capítulo 3: los mismos casos que revisa godot/tests/mesa.gd ---
+// --- el capítulo 3: los mismos casos que revisa godot/tests/huerta.gd ---
 {
-  const charlas = DATOS.capitulos[2].charlas;
+  const e = estadoInicial(DATOS).cosecha;
+  Object.assign(e, { comida: 2, rama: 'medicina' });
+  e.tropa.dante = 'adentro';
+  let g = guion(DATOS, 'cosecha', e);
+  let intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Ibarra: Capitán, repasé el registro de alarmas.') && dijo(intro, 'El capitán mira la pantalla apagada de la radio. No contesta.') && dijo(intro, 'Vera: Puente, habla Vera, de agricultura.') && dijo(intro, 'Nico: ¿Vera está despierta?'), 'Ibarra pregunta, el capitán no contesta y los corta Vera');
+  ok(dijo(dichos(g, 'temblor'), 'El piso tiembla.') && dijo(dichos(g, 'temblor'), 'Greta: Eso no viene de adentro.') && dijo(dichos(g, 'coloso'), 'Quiroga: Eso no se pelea. Despejen el centro.') && dijo(dichos(g, 'caida'), 'Greta: La sala pierde aire.'), 'tiembla, se abre el casco y cae el árbol');
+  const c = g.bloques.findIndex(b => b.tipo === 'caida' && b.id === 'dante');
+  ok(c > g.bloques.findIndex(b => b.id === 'caida') && c < g.bloques.findIndex(b => b.id === 'final') && g.bloques[c].ultima.includes('mi hermano') && g.bloques[c].duelo[0]?.quien === 'nico', 'Dante queda adentro, y Nico reacciona antes de la última escena');
+  let fin = dichos(g, 'final');
+  ok(dijo(fin, 'Noemí: Faltan los que quedaron adentro.') && dijo(fin, 'Vera: Dos cajas. No alcanza para todos los días.') && dijo(fin, 'Ibarra: Debajo de esto está la bodega.') && dijo(fin, 'Vera: Medicina, entonces.') && !dijo(fin, 'Fruta, entonces') && dijo(fin, 'Ibarra: Capitán. Sigo esperando la respuesta.'), `la cuenta, la bodega y la rama: ${fin}`);
+  ok(![...intro, ...fin].some(l => l.includes('{')), 'sin datos sin completar');
+  ok(!g.bloques.some(b => b.tipo === 'escena' && b.lineas.some(l => l.quien === 'vera' && l.estrella)), 'lo de Vera no lleva estrella: no puede faltar');
+  ok(estrella(g, 'intro', 'Ya está anotado. Le estoy preguntando por qué.') && !estrella(g, 'intro', 'Capitán, repasé el registro de alarmas'), 'la pregunta de Ibarra es suya; la cuenta de las alarmas la sigue otro');
+  // sin el capitán ni Greta
+  const e2 = estadoInicial(DATOS).cosecha;
+  e2.seis.quiroga = 'antes'; e2.seis.greta = 'antes'; e2.comida = 0; e2.temprano = true;
+  g = guion(DATOS, 'cosecha', e2);
+  intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Ibarra: Al margen de cada alarma escribió la misma palabra. «Previsto».') && dijo(intro, 'Nico: Con el soplete. Eso puedo hacerlo.') && !dijo(intro, 'Quiroga:'), 'sin el capitán, queda lo que escribió al margen');
+  ok(g.bloques.find(b => b.id === 'temblor').version === 'temblorTemprano' && dijo(dichos(g, 'caida'), 'Vera: La sala pierde aire.') && dijo(dichos(g, 'final'), 'Vera: No salió ni una caja.'), 'el temblor adelantado, y ni una caja');
+  // nadie llega a la antesala
+  const e3 = estadoInicial(DATOS).cosecha;
+  for (const id of Object.keys(e3.seis)) e3.seis[id] = 'adentro';
+  for (const id of Object.keys(e3.tropa)) if (e3.tropa[id] === 'despierta') e3.tropa[id] = 'asedio';
+  g = guion(DATOS, 'cosecha', e3);
+  ok(dichos(g, 'caida') !== null && dichos(g, 'final') === null, 'si nadie llega a la antesala, no hay escena final');
+  let armadas = 0;
+  const A = AJUSTES.cosecha, seis = Object.keys(e3.seis), tropa = Object.keys(e3.tropa);
+  for (let m = 0; m < 4 ** 6 * 125; m += 331) {
+    const x = estadoInicial(DATOS).cosecha;
+    seis.forEach((id, k) => { x.seis[id] = ESTADOS.cosecha.seis[Math.floor(m / 4 ** k) % 4]; });
+    tropa.forEach((id, k) => { x.tropa[id] = ESTADOS.cosecha.tropa[Math.floor(m / (4 ** 6 * 5 ** k)) % 5]; });
+    Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5) % A[k].length]; });
+    try {
+      const gx = guion(DATOS, 'cosecha', x);
+      exclusivas(gx);
+      if (gx.bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && (l.texto || '').includes('{')))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
+      armadas++;
+    } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.message}`); break; }
+  }
+  ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 3 sin que nada reviente`);
+}
+
+// --- el capítulo 5: los mismos casos que revisa godot/tests/mesa.gd ---
+{
+  const charlas = DATOS.capitulos[3].charlas;
   for (const ch of charlas) {
     for (const l of ch.lineas) {
       for (const cond of l.si || []) {
@@ -213,12 +259,19 @@ for (const cap of DATOS.capitulos) {
   }
   // sin partida anterior: Greta calla, Ibarra lee una terminal y vuelve a tiempo
   const e = estadoInicial(DATOS).nave3;
-  Object.assign(e, { raciones: 1, botiquin: 1, otras: 0, abiertas: 4, pruebas: 1, tarjeta: 'calla', destino: 'retirado' });
+  Object.assign(e, { despensa: 3, racion: 'media', raciones: 1, botiquin: 1, otras: 0, abiertas: 4, pruebas: 1, tarjeta: 'calla', destino: 'retirado' });
   let g = guion(DATOS, 'nave3', e);
   let h3 = g.hechos;
   ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 12 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son doce turnos');
   let intro = dichos(g, 'intro');
   ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: Popa sellada y la sala de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
+  ok(dijo(intro, 'Vera: Tres cajas de comida: es lo que queda en la despensa.') && dijo(intro, 'Vera: Media ración. Alcanza para estar de pie.') && g.bloques[0].lineas.some(l => l.tipo === 'decision' && l.clave === 'racion' && l.dicha && l.opciones.length === 3 && !l.nota.includes('{')), 'Vera reparte la comida');
+  {
+    const v = { ...structuredClone(e), despensa: 0 }, u = { ...structuredClone(e), despensa: 1, racion: 'entera', raciones: 0 };
+    const gv = guion(DATOS, 'nave3', v), gu = guion(DATOS, 'nave3', u);
+    ok(dijo(dichos(gv, 'intro'), 'Vera: La despensa está vacía.') && dijo(dichos(gv, 'intro'), 'Vera: Hoy no se come.') && !gv.bloques[0].lineas.some(l => l.clave === 'racion' && l.dicha), 'con la despensa vacía no se pregunta');
+    ok(gu.hechos.racion === 'media' && gu.bloques[0].lineas.find(l => l.clave === 'racion').opciones.length === 2 && dijo(dichos(gu, 'final'), 'Vera: Nadie trajo raciones. Y la despensa está vacía.'), 'con una sola caja, la ración entera no se ofrece');
+  }
   ok(dijo(intro, 'Ibarra: Con permiso, capitán. Voy a revisar las guardias de proa.') && dijo(intro, 'Quiroga: No tarde, Ibarra.') && dijo(intro, 'Ibarra deja el plato a medio terminar y sale del comedor.'), 'Ibarra se levanta de la mesa');
   ok(dijo(dichos(g, 'llegada'), 'Ibarra: La tarjeta del capitán. Veinte años sin soltarla'), 'y llega al pasillo de servicio');
   let tar = dichos(g, 'tarjeta');
@@ -226,7 +279,7 @@ for (const cap of DATOS.capitulos) {
   ok(dichos(g, 'anulada') === null && dijo(dichos(g, 'prueba_radio'), 'Ibarra: No se rompió en el abordaje.') && dichos(g, 'prueba_cartas') === null, 'lee una terminal, con la tarjeta todavía valiendo');
   ok(dijo(dichos(g, 'retirada'), 'Ibarra: Suficiente. Si vuelvo a la mesa antes del cambio de guardia, esto no pasó.') && dichos(g, 'tarde') === null, 'y se retira a tiempo');
   let fin = dichos(g, 'final');
-  ok(dijo(fin, 'Noemí: Dos cajas en el comedor.') && dijo(fin, 'Noemí: Faltan raciones.') && dijo(fin, 'Noemí: Hay botiquín.') && dijo(fin, 'Greta: Quedaron cuatro compuertas sin cerrar.'), 'el final cuenta lo que hay en el comedor y lo que quedó abierto');
+  ok(dijo(fin, 'Noemí: Dos cajas en el comedor.') && dijo(fin, 'Vera: Las raciones, a la despensa. Con esto tenemos tres cajas de comida.') && dijo(fin, 'Noemí: Hay botiquín.') && dijo(fin, 'Greta: Quedaron cuatro compuertas sin cerrar.'), 'el final cuenta lo que hay en el comedor y lo que quedó abierto');
   ok(dijo(fin, 'Ibarra vuelve a su silla. Nadie pregunta.') && dijo(fin, 'Quiroga: Llega tarde, Ibarra.') && dijo(fin, 'Desde la consola, Greta lo mira a él. Los dos saben.') && dijo(fin, 'Quiroga: Se terminó el descanso. A sus puestos.'), 'nadie sabe nada, salvo Greta');
   ok(!g.bloques.some(b => b.tipo === 'escena' && b.lineas.some(l => l.tipo === 'decision' && l.clave === 'juicio' && l.dicha)), 'y no hay juicio');
   ok(!fin.some(l => l.includes('{')) && !intro.some(l => l.includes('{')), 'sin datos sin completar');
@@ -297,7 +350,7 @@ for (const cap of DATOS.capitulos) {
 
   // todas las combinaciones se pueden armar sin que nada reviente
   let armadas = 0;
-  const seis = DATOS.capitulos[2].tripulacion;
+  const seis = DATOS.capitulos[3].tripulacion;
   const A = AJUSTES.nave3;
   for (let m = 0; m < 3 ** seis.length * 27; m += 11) {
     const x = estadoInicial(DATOS).nave3;
@@ -312,7 +365,7 @@ for (const cap of DATOS.capitulos) {
       armadas++;
     } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.message}`); break; }
   }
-  ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 3 sin que nada reviente`);
+  ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 5 sin que nada reviente`);
 }
 
 console.log(`\nvisor del guion: ${cuenta} comprobaciones, ${fallas} fallas`);

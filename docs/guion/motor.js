@@ -6,7 +6,7 @@
 export const SEIS = ['quiroga', 'ibarra', 'noemi', 'greta', 'maidana', 'nico'];
 
 // Los momentos de un capítulo, en orden. Quien cae en uno falta en todos los que siguen.
-// En el capítulo 3, «asedio» es lo que pasa durante el descanso.
+// En el capítulo 3, «asedio» es desde que tiembla el piso; en el 5, el descanso.
 export const MOMENTOS = ['antes', 'asedio', 'despertar', 'final'];
 
 // Qué escenas tiene cada capítulo, en qué orden y cuándo ocurre cada una. Eso no está en
@@ -30,6 +30,19 @@ export const ESCENAS = {
       cuando: 'Al terminar el deshielo, con al menos una cápsula entera.' },
     { id: 'final', titulo: 'Con la sala limpia', momento: 'final',
       cuando: 'Cuando, ya terminado el deshielo, no queda enjambre en la sala.' }
+  ],
+  cosecha: [
+    { id: 'intro', titulo: 'La alarma de Vera', momento: 'antes',
+      cuando: 'Antes del nivel: en el puente, Ibarra lleva la cuenta de las alarmas y el capitán no contesta. Los corta Vera, desde la sala de agricultura.' },
+    { id: 'temblor', titulo: 'Tiembla el piso', momento: 'asedio',
+      cuando: 'Al empezar el turno {avisa}, o antes si ya no queda ningún cantero que cuidar.',
+      versiones: ['temblor', 'temblorTemprano'], cual: c => c.h.temprano ? 'temblorTemprano' : 'temblor' },
+    { id: 'coloso', titulo: 'Se abre el casco', momento: 'asedio',
+      cuando: 'Dos turnos después: el perforador rompe el casco y se asoma. Al final de ese turno cruza la sala.' },
+    { id: 'caida', titulo: 'Cae el árbol', momento: 'asedio',
+      cuando: 'Cuando el perforador terminó de cruzar. Quedan {cierra} turnos para volver a la antesala.' },
+    { id: 'final', titulo: 'La compuerta cerrada', momento: 'final',
+      cuando: 'Cuando se cierra la compuerta, si alguien llegó a la antesala: la cuenta de la comida y la rama del árbol.' }
   ],
   nave3: [
     { id: 'intro', titulo: 'La mesa', momento: 'antes',
@@ -63,25 +76,35 @@ export const ESCENAS = {
 //   Los seis, capítulo 2:  vivo · antes (cayó en popa) · asedio (cae al empezar el asedio)
 //                          · final (cae después del deshielo, antes de la última escena)
 //   La tropa, capítulo 2:  despierta · rota (se rompe su cápsula) · final (despierta y cae)
-//   Los seis, capítulo 3:  vivo · antes (cayó en popa o en la sala de relevo) · asedio (cae
-//                          durante el descanso: está en la mesa de entrada y falta después)
+//   Los seis, capítulo 3:  vivo · antes (cayó en una sala anterior) · asedio (cae antes de
+//                          que tiemble el piso) · adentro (queda del otro lado de la
+//                          compuerta: muere cuando se cierra)
 //   La tropa, capítulo 3:  despierta · dormida (no se despertó a nadie en su cápsula) ·
-//                          muerta (murió en su cápsula, o después de despertar)
+//                          muerta (murió antes) · asedio · adentro
+//   Los seis, capítulo 5:  vivo · antes (cayó en una sala anterior) · asedio (cae durante el
+//                          descanso: está en la mesa de entrada y falta después)
+//   La tropa, capítulo 5:  despierta · dormida · muerta
 export const ESTADOS = {
   nave1: { seis: ['vivo', 'cae'] },
   nave2: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'rota', 'final'] },
+  cosecha: { seis: ['vivo', 'antes', 'asedio', 'adentro'], tropa: ['despierta', 'dormida', 'muerta', 'asedio', 'adentro'] },
   nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta'] }
 };
 
-// Lo demás que se puede tocar en el capítulo 3, con los valores que admite.
+// Lo demás que se puede tocar en los capítulos 3 y 5, con los valores que admite.
 export const AJUSTES = {
+  cosecha: { comida: [0, 2, 5, 8], rama: ['comida', 'medicina', 'aire'], temprano: [false, true] },
   nave3: {
+    despensa: [0, 1, 3, 6], racion: ['entera', 'media', 'ayuno'],
     popa: [false, true], relevo: [false, true],
     raciones: [0, 1, 2], botiquin: [0, 1, 2], otras: [0, 1, 2, 3, 4], abiertas: [0, 1, 2, 4],
     tarjeta: ['calla', 'avisa'], pruebas: [0, 1, 2, 3, 4], destino: ['retirado', 'tarde', 'cayo'],
     juicio: ['nada', 'preso', 'espacio']
   }
 };
+
+// Cuántas cajas gasta cada ración (RACIONES, en godot/src/core/game.gd).
+const RACIONES = { entera: 2, media: 1, ayuno: 0 };
 
 const NUMEROS = ['ninguno', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 const NUMERAS = ['ninguna', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
@@ -102,11 +125,17 @@ export function estadoInicial(datos) {
       e[c.id].deshielo = 'normal';
       e[c.id].senuelo = false;
     }
+    if (c.cosecha) {
+      Object.assign(e[c.id], {
+        tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
+        comida: 5, rama: 'comida', temprano: false
+      });
+    }
     if (c.descanso) {
       // sin partida anterior: despiertos los del protocolo, las dos salas en pie
       Object.assign(e[c.id], {
         tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
-        popa: false, relevo: false, raciones: 2, botiquin: 1, otras: 1, abiertas: 0,
+        despensa: 3, racion: 'media', popa: false, relevo: false, raciones: 2, botiquin: 1, otras: 1, abiertas: 0,
         tarjeta: 'calla', pruebas: 2, destino: 'retirado', juicio: 'nada'
       });
     }
@@ -129,6 +158,7 @@ function mayuscula(t) {
 export function hechos(datos, capId, e) {
   const cap = capitulo(datos, capId);
   const h = { cap, bajas: [], enTarima: [], rotas: [], abiertas: [], dormidos: [], salaPerdida: false, seDecide: false };
+  if (cap.cosecha) return hechosDeLaCosecha(cap, e, h);
   if (cap.descanso) return hechosDelDescanso(cap, e, h);
   if (!cap.capsulas) return h;
   h.bajas = cap.tripulacion.filter(id => e.seis[id] === 'antes');
@@ -151,7 +181,27 @@ export function hechos(datos, capId, e) {
   return h;
 }
 
-// Lo que se deduce de un estado del capítulo 3: quién está a bordo, quién maneja la
+// Lo que se deduce de un estado de la sala de agricultura: quién llega, quién cae en ella,
+// quién queda del otro lado de la compuerta y cuánta comida se salva.
+function hechosDeLaCosecha(cap, e, h) {
+  const tropa = cap.tropa.map(x => x.id);
+  h.enTarima = tropa;                                   // en la página, ninguno queda «en su cuna»
+  h.orden = tropa;
+  const estado = id => e.seis[id] ?? e.tropa[id];
+  const todos = [...cap.tripulacion, ...tropa];
+  h.bajas = todos.filter(id => ['antes', 'muerta'].includes(estado(id)));
+  h.aBordo = todos.filter(id => !['antes', 'muerta', 'dormida'].includes(estado(id)));
+  h.caen = todos.filter(id => estado(id) === 'asedio');
+  h.adentro = todos.filter(id => estado(id) === 'adentro');
+  h.salen = h.aBordo.filter(id => !h.caen.includes(id) && !h.adentro.includes(id));
+  h.soplete = ['greta', 'nico'].find(id => h.aBordo.includes(id)) || null;     // quién puede quemar
+  h.temprano = !!e.temprano;
+  h.comida = e.comida;
+  h.rama = e.rama;
+  return h;
+}
+
+// Lo que se deduce de un estado del capítulo 5: quién está a bordo, quién maneja la
 // consola, quién se lleva la tarjeta, quién la ve en el registro y cómo termina todo. Son
 // las reglas de «el descanso» en godot/src/core/game.gd.
 function hechosDelDescanso(cap, e, h) {
@@ -187,7 +237,10 @@ function hechosDelDescanso(cap, e, h) {
   h.juicio = h.seJuzga ? e.juicio : '';
   h.trajo = { raciones: e.raciones, botiquin: e.botiquin, otras: e.otras };
   h.cajas = e.raciones + e.botiquin + e.otras;
-  h.hambre = Math.max(0, cap.hambre.need - e.raciones) * cap.hambre.hp;
+  // la despensa: con ella vacía no se come, y la ración entera pide dos cajas
+  h.racion = e.despensa < 1 ? 'ayuno' : e.racion === 'entera' && e.despensa < RACIONES.entera ? 'media' : e.racion;
+  h.despensa = e.despensa;
+  h.quedan = e.despensa - RACIONES[h.racion] + e.raciones;      // lo que hay al final, con lo que se trajo
   h.puertas = e.abiertas;
   h.todos = todos;
   return h;
@@ -202,6 +255,7 @@ function antesDe(momento, otro) {
 export function contexto(datos, capId, e, momento) {
   const cap = capitulo(datos, capId);
   const h = hechos(datos, capId, e);
+  if (cap.cosecha) return contextoDeLaCosecha(cap, h, momento);
   if (cap.descanso) return contextoDelDescanso(cap, e, h, momento);
   const presentes = new Set();
   const muertos = new Set();
@@ -239,14 +293,26 @@ export function contexto(datos, capId, e, momento) {
   return c;
 }
 
-// El capítulo 3. presentes: quién está en el tablero (los que cuentan para con:, sin: y
+// La sala de agricultura. Vera habla siempre: no está en el tablero, y por eso no cuenta
+// para con: ni para sin:.
+function contextoDeLaCosecha(cap, h, momento) {
+  const faltan = momento === 'antes' ? [] : momento === 'final' ? [...h.caen, ...h.adentro] : h.caen;
+  const presentes = new Set(h.aBordo.filter(id => !faltan.includes(id)));
+  return {
+    cap, h, momento, presentes, muertos: new Set([...h.bajas, ...faltan]), hablan: new Set([...presentes, ...cap.voces]),
+    flags: { relevo: !h.aBordo.includes('greta') && h.aBordo.includes('nico'), quedaron: h.adentro.length > 0 },
+    elige: { rama: h.rama }, decididas: {}, enTarima: 0
+  };
+}
+
+// El capítulo 5. presentes: quién está en el tablero (los que cuentan para con:, sin: y
 // para elegir la voz entre varios); hablan: quién puede decir una línea que es solo suya,
 // aunque no esté en el tablero (quien se llevó la tarjeta, antes de llegar al pasillo y
 // después de salir de él).
 function contextoDelDescanso(cap, e, h, momento) {
   const presentes = new Set();
   const muertos = new Set(h.bajas);
-  const hablan = new Set();
+  const hablan = new Set(cap.voces);
   if (momento === 'antes') {
     for (const id of h.aBordo) { hablan.add(id); if (id !== h.intruso) presentes.add(id); }
   } else {
@@ -265,7 +331,6 @@ function contextoDelDescanso(cap, e, h, momento) {
     una_baja: h.bajas.length === 1,
     varias_bajas: h.bajas.length > 1,
     intruso: !!h.intruso,
-    hambre: h.hambre > 0,
     abiertas: h.puertas > 0,
     prestigio_alto: h.prestigioAlto
   };
@@ -279,12 +344,12 @@ function contextoDelDescanso(cap, e, h, momento) {
     retirado: final && h.destino === 'retirado',
     cayo: final && h.destino === 'cayo'
   };
-  c.elige = { tarjeta: e.tarjeta, juicio: e.juicio };
+  c.elige = { racion: h.racion, tarjeta: e.tarjeta, juicio: e.juicio };
   if (h.modo === 'decide' && momento !== 'antes') c.decididas.tarjeta = e.tarjeta;
   return c;
 }
 
-// Una condición de una línea (ver src/data/nave2.js y nave3.js). Con ! adelante, lo contrario.
+// Una condición de una línea (ver src/data/nave2.js, cosecha.js y nave3.js). Con ! adelante, lo contrario.
 function cumple(cond, c, p) {
   if (cond.startsWith('!')) return !cumple(cond.slice(1), c, p);
   if (cond.startsWith('sala:')) return (c.h.salas || []).includes(cond.slice(5));
@@ -294,6 +359,10 @@ function cumple(cond, c, p) {
   if (cond.startsWith('pruebas:')) return (c.h.pruebas || 0) === Number(cond.slice(8));
   if (cond.startsWith('cajas:')) return (c.h.cajas || 0) === Number(cond.slice(6));
   if (cond.startsWith('trajo:')) return (c.h.trajo?.[cond.slice(6)] || 0) > 0;
+  if (cond.startsWith('comida_min:')) return (c.h.comida || 0) >= Number(cond.slice(11));
+  if (cond.startsWith('comida:')) return (c.h.comida || 0) === Number(cond.slice(7));
+  if (cond.startsWith('despensa_min:')) return (c.momento === 'final' ? c.h.quedan - c.h.trajo.raciones : c.h.despensa) >= Number(cond.slice(13));
+  if (cond.startsWith('sirvio:')) return c.h.racion === cond.slice(7);
   if (cond.startsWith('con:')) return c.presentes.has(cond.slice(4));
   if (cond.startsWith('sin:')) return !c.presentes.has(cond.slice(4));
   if (cond.startsWith('murio:')) return c.muertos.has(cond.slice(6));
@@ -353,8 +422,27 @@ export function motivo(cond, datos) {
     const tipo = { raciones: 'raciones', botiquin: 'botiquín', celulas: 'células', chapas: 'chapas' }[k.slice(6)] || k.slice(6);
     return no ? `solo si no hay ${tipo} en el comedor` : `solo si hay ${tipo} en el comedor`;
   }
+  if (k.startsWith('comida_min:') || k.startsWith('despensa_min:')) {
+    const n = Number(k.split(':')[1]);
+    const donde = k.startsWith('comida') ? 'a salvo' : 'en la despensa';
+    const que = n === 1 ? 'alguna caja' : `${NUMERAS[n]} cajas o más`;
+    return no ? (n === 1 ? `solo sin ninguna caja ${donde}` : `solo con menos de ${NUMERAS[n]} cajas ${donde}`) : `solo con ${que} ${donde}`;
+  }
+  if (k.startsWith('comida:')) {
+    const n = Number(k.slice(7));
+    const que = n === 0 ? 'no se salvó ninguna caja' : n === 1 ? 'se salvó una caja' : `se salvaron ${NUMERAS[n]} cajas`;
+    return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
+  }
+  if (k.startsWith('sirvio:')) {
+    const que = { entera: 'se reparte la ración entera', media: 'se reparte media ración', ayuno: 'no se come' }[k.slice(7)];
+    return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
+  }
   if (k.startsWith('dec:')) {
     const [clave, valor] = k.slice(4).split('=');
+    if (clave === 'rama') {
+      const que = { comida: 'dé fruto', medicina: 'dé medicina', aire: 'dé aire' }[valor];
+      return no ? `solo si no se decide que la rama ${que}` : `solo si se decide que la rama ${que}`;
+    }
     if (clave === 'tarjeta') {
       const que = valor === 'calla' ? 'Greta calla lo de la tarjeta' : 'Greta avisa al capitán';
       return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
@@ -387,7 +475,7 @@ export function motivo(cond, datos) {
     senuelo: ['solo si Clara usó el señuelo', 'solo si nadie usó el señuelo'],
     debiles: ['solo con el ciclo cortado', 'solo con el ciclo completo'],
     intruso: ['solo si alguien se lleva la tarjeta', 'solo si nadie se lleva la tarjeta'],
-    hambre: ['solo si faltan raciones', 'solo si las raciones alcanzan'],
+    quedaron: ['solo si alguien quedó del otro lado de la compuerta', 'solo si no quedó nadie adentro'],
     abiertas: ['solo si quedó alguna compuerta sin cerrar', 'solo con todas las compuertas cerradas'],
     prestigio_alto: ['solo si el capitán conserva su prestigio', 'solo si el capitán perdió prestigio']
   };
@@ -417,6 +505,12 @@ function conDatos(texto, c, p, datos) {
       .replace('{minutos}', mayuscula(NUMEROS[turnos] ?? String(turnos)))
       .replace('{turnos}', NUMEROS[turnos] ?? String(turnos))
       .replace('{frios}', frios === 1 ? 'un dormido' : `${NUMEROS[frios] ?? frios} dormidos`);
+  }
+  const cajas = n => n === 0 ? 'ninguna caja' : n === 1 ? 'una caja' : `${NUMERAS[n] ?? n} cajas`;
+  if (cap.cosecha) texto = texto.replace('{comida}', mayuscula(cajas(c.h.comida)));
+  if (cap.despensa) {
+    const hay = `${cajas(c.momento === 'final' ? c.h.quedan : c.h.despensa)} de comida`;
+    texto = texto.replace('{despensa}', texto.startsWith('{despensa}') ? mayuscula(hay) : hay);
   }
   const caidos = c.h.bajas.map(id => datos.elenco[id].nombre);
   const salieron = cap.tripulacion.length - caidos.length;
@@ -459,7 +553,8 @@ export function decir(datos, lineas, c, decidido = null) {
         }
       }
       out.push({ i, tipo: 'decision', dicha: !falla, motivo: falla ? motivo(falla, datos) : '', clave: l.elige,
-        titulo: l.titulo, nota: l.nota, opciones: l.opciones, elegida });
+        titulo: l.titulo, nota: conDatos(l.nota, c, p, datos), elegida,
+        opciones: l.opciones.filter(o => (o.si || []).every(cond => cumple(cond, c, p))) });
       return;
     }
     // una voz sola habla aunque no esté en el tablero, mientras siga viva; '@intruso' es
@@ -500,6 +595,10 @@ function ocurre(datos, capId, e, esc, c) {
   const cap = c.cap;
   const h = c.h;
   if (capId === 'nave1') return c.presentes.size > 0 ? '' : 'no queda nadie en la sala';
+  if (cap.cosecha) {
+    if (c.presentes.size > 0) return '';
+    return esc.id === 'final' ? 'nadie llega a la antesala: la partida se pierde' : 'no queda nadie en la sala: la partida se pierde';
+  }
   if (cap.descanso) {
     const nadie = 'no queda nadie que pueda llevarse la tarjeta';
     if (esc.prueba) {
@@ -553,14 +652,14 @@ function escena(datos, capId, e, esc) {
   const nombre = esc.cual ? esc.cual(c) : esc.versiones ? version(cap, esc.versiones, c) : esc.id;
   const lineas = cap.guion[nombre] || cap.guion[esc.versiones?.[0] ?? esc.id] || [];
   // las decisiones se toman en la escena de entrada; las demás ya las encuentran tomadas
-  // (en el capítulo 3 cada una se toma en su escena)
+  // (en los capítulos 3 y 5 cada una se toma en su escena)
   const decidido = esc.momento === 'antes' ? null : nombre === 'tarjeta' ? {} : c.decididas;
   let porque = ocurre(datos, capId, e, esc, c);
   const dichas = decir(datos, lineas, c, decidido);
   if (!porque && cap.descanso && !dichas.some(l => l.dicha)) porque = 'no queda quién diga nada';
   return {
     tipo: 'escena', id: esc.id, version: nombre, titulo: esc.titulo, momento: esc.momento,
-    cuando: esc.cuando.replace('{avisa}', cap.registro?.avisa ?? '').replace('{llega}', cap.intruso?.llega ?? ''),
+    cuando: esc.cuando.replace('{avisa}', cap.registro?.avisa ?? cap.cosecha?.avisa ?? '').replace('{cierra}', NUMEROS[cap.cosecha?.turnos] ?? '').replace('{llega}', cap.intruso?.llega ?? ''),
     ocurre: !porque, porque, lineas: dichas
   };
 }
@@ -598,6 +697,11 @@ function charla(datos, capId, e, ch) {
 // El estado e, con id fuera de la sala desde justo antes de ese momento.
 function sin(capId, e, id, momento, intruso = null) {
   const o = structuredClone(e);
+  if (capId === 'cosecha') {
+    if (id in o.seis) o.seis[id] = momento === 'antes' ? 'antes' : 'asedio';
+    else if (id in o.tropa) o.tropa[id] = momento === 'antes' ? 'dormida' : 'asedio';
+    return o;
+  }
   if (capId === 'nave3') {
     // sin quien se llevó la tarjeta, se la lleva otro: hay que sacarlo desde antes
     if (id in o.seis) o.seis[id] = momento === 'antes' || id === intruso ? 'antes' : 'asedio';
@@ -619,6 +723,7 @@ function sin(capId, e, id, momento, intruso = null) {
 // estrella. Una acotación ("Nadie le contesta.") no cuenta como reemplazo.
 function estrellas(datos, capId, e, esc, base) {
   const fijos = new Set(base.lineas.filter(l => l.tipo === 'linea' && l.dicha && l.fijo).map(l => l.quien));
+  for (const id of capitulo(datos, capId).voces || []) fijos.delete(id);     // Vera no puede faltar
   const intruso = hechos(datos, capId, e).intruso || null;
   for (const id of fijos) {
     const otra = escena(datos, capId, sin(capId, e, id, esc.momento, intruso), esc);
@@ -668,7 +773,13 @@ export function guion(datos, capId, e) {
     return b;
   });
   const de = id => escenas.find(b => b.id === id);
-  if (cap.descanso) {
+  if (cap.cosecha) {
+    bloques.push(de('intro'));
+    for (const id of h.caen) bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));
+    bloques.push(de('temblor'), de('coloso'), de('caida'));
+    for (const id of h.adentro) bloques.push(caida(datos, capId, e, id, 'final', 'cae'));
+    bloques.push(de('final'));
+  } else if (cap.descanso) {
     bloques.push(de('intro'));
     for (const id of h.caen) bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));
     bloques.push(de('llegada'), de('tarjeta'), de('anulada'));

@@ -93,7 +93,7 @@ func _correr() -> void:
 	var hud = main.hud
 	var tab = main.tablero
 	main.elegir_campania("cimbel", false)
-	main.elegir_capitulo(2)
+	main.elegir_capitulo(3)
 	await cuadros(30)
 	await foto("01-titulo")
 
@@ -237,7 +237,7 @@ func _correr() -> void:
 
 	# --- otra partida: Greta avisa, y el capitán lo juzga ---
 	hud.hide_end()
-	main.elegir_capitulo(2)
+	main.elegir_capitulo(3)
 	main.new_game(11)
 	await hasta("idle")
 	s = main.s

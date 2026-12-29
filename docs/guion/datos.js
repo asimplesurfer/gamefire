@@ -67,6 +67,11 @@ export const DATOS = {
    "nombre": "Clara",
    "cargo": "Operadora de radio",
    "cae": "Sigo transmitiendo… ¿me copian?"
+  },
+  "vera": {
+   "nombre": "Vera",
+   "cargo": "Agrónoma",
+   "cae": ""
   }
  },
  "capitulos": [
@@ -423,7 +428,7 @@ export const DATOS = {
        "greta",
        "maidana"
       ],
-      "text": "Ahí duermen cinco personas."
+      "text": "Ahí duermen cuatro personas."
      },
      {
       "who": "quiroga",
@@ -853,7 +858,7 @@ export const DATOS = {
        "con:quiroga",
        "!varias_bajas"
       ],
-      "text": "¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos."
+      "text": "¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos."
      },
      {
       "who": "quiroga",
@@ -1372,7 +1377,7 @@ export const DATOS = {
      "roedor"
     ]
    },
-   "dormidos": 5,
+   "dormidos": 4,
    "deshielo": {
     "normal": 8,
     "corto": 5,
@@ -1385,8 +1390,684 @@ export const DATOS = {
    }
   },
   {
-   "id": "nave3",
+   "id": "cosecha",
    "numero": 3,
+   "titulo": "La última cosecha",
+   "lugar": "Sala de agricultura",
+   "tripulacion": [
+    "quiroga",
+    "ibarra",
+    "maidana",
+    "noemi",
+    "greta",
+    "nico"
+   ],
+   "guion": {
+    "intro": [
+     {
+      "fx": "telon",
+      "lugar": "Puente de mando"
+     },
+     {
+      "text": "Puente de mando. Dos días después."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "robles",
+       "clara",
+       "maidana",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "con:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "Capitán, Ibarra llevaba la cuenta de las alarmas. La seguí yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+     },
+     {
+      "who": "quiroga",
+      "text": "Sé contar."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Entonces habrá visto que cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "robles",
+       "clara",
+       "maidana",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "con:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "Cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura."
+     },
+     {
+      "who": "quiroga",
+      "text": "Anótelo en la bitácora."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Ya está anotado. Le estoy preguntando por qué."
+     },
+     {
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "El capitán mira la pantalla apagada de la radio. No contesta."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Y cada vez más seguidas."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "robles",
+       "clara",
+       "maidana",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:quiroga",
+       "con:ibarra"
+      ],
+      "text": "¿Dice por qué?"
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Al margen de cada alarma escribió la misma palabra. «Previsto»."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "robles",
+       "clara",
+       "maidana",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "El enjambre entra cada vez más seguido. Y nadie de los que quedamos sabe por qué."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "sin:ibarra"
+      ],
+      "text": "Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+     },
+     {
+      "text": "Tres tonos largos. Es una de las alarmas principales, y nadie a bordo la había oído nunca.",
+      "sound": "alarma"
+     },
+     {
+      "who": "vera",
+      "text": "Puente, habla Vera, de agricultura. Tengo plaga en los cultivos. Y esta camina."
+     },
+     {
+      "who": "nico",
+      "text": "¿Vera está despierta? Creí que dormía con los demás."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "con:nico"
+      ],
+      "text": "Nunca durmió. Alguien tiene que cuidar lo que comemos. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "sin:nico"
+      ],
+      "text": "¿Quién es Vera?"
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "con:clara",
+       "sin:nico"
+      ],
+      "text": "La agrónoma. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
+     },
+     {
+      "who": "maidana",
+      "text": "¿Una alarma principal por unas lechugas?"
+     },
+     {
+      "who": "vera",
+      "si": [
+       "con:maidana"
+      ],
+      "text": "Por lo que usted come, artillero. Y por la mitad de lo que respira."
+     },
+     {
+      "who": "quiroga",
+      "text": "Agricultura es prioridad. Vamos todos."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Sin esa sala no llega nadie. Vamos todos."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "No terminamos de hablar, capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "No. No terminamos."
+     },
+     {
+      "fx": "mapa",
+      "at": "arbol",
+      "text": "Sala de agricultura. Aquí siempre es mediodía. En el centro crece un árbol más viejo que la nave."
+     },
+     {
+      "who": [
+       "dante",
+       "nico",
+       "clara",
+       "robles",
+       "noemi"
+      ],
+      "at": "arbol",
+      "text": "Es enorme."
+     },
+     {
+      "who": "vera",
+      "at": "arbol",
+      "text": "Lo plantaron primero. Después armaron la nave alrededor."
+     },
+     {
+      "who": "vera",
+      "at": "maiz",
+      "text": "El maíz y los frijoles ya no se salvan: de ahí nacen. Los más chicos buscan el cantero sano que tengan más cerca, se meten y muerden. Si nadie los saca, al turno siguiente ese cantero también está infestado."
+     },
+     {
+      "who": "vera",
+      "at": "trigo",
+      "text": "Con cada cantero hay que elegir. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: da comida, pero queda vacío. Y si ya está infestado, quemarlo."
+     },
+     {
+      "who": "greta",
+      "text": "Quemar es lo mío."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "sin:greta",
+       "relevo"
+      ],
+      "text": "Con el soplete. Eso puedo hacerlo."
+     },
+     {
+      "who": "vera",
+      "at": "calabazas",
+      "text": "Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más me los cuiden, más comida hay."
+     },
+     {
+      "who": "vera",
+      "at": [
+       11,
+       15
+      ],
+      "text": "No sé pelear, y no voy a fingir que sé. Me quedo en la antesala, mirando los canteros. El enjambre no cruza el arco: cada caja que llegue hasta aquí está a salvo."
+     },
+     {
+      "who": "maidana",
+      "text": "Quien lleva una caja no pelea. Que nadie camine solo."
+     }
+    ],
+    "temblor": [
+     {
+      "fx": "temblor",
+      "at": [
+       11,
+       3
+      ],
+      "text": "El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol."
+     },
+     {
+      "who": "greta",
+      "text": "Eso no viene de adentro. Hay algo del otro lado del casco, y empuja."
+     },
+     {
+      "who": [
+       "nico",
+       "dante",
+       "clara",
+       "robles",
+       "noemi",
+       "greta"
+      ],
+      "si": [
+       "sin:greta"
+      ],
+      "text": "¿Qué fue eso? Vino de afuera."
+     },
+     {
+      "who": "vera",
+      "at": "arbol",
+      "text": "Las raíces se están moviendo. Que nadie se quede sobre la grieta. Y lo que se pueda cosechar, que se coseche."
+     }
+    ],
+    "temblorTemprano": [
+     {
+      "fx": "temblor",
+      "at": [
+       11,
+       3
+      ],
+      "text": "El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol."
+     },
+     {
+      "who": "vera",
+      "at": "arbol",
+      "text": "Las raíces se están moviendo. Que nadie se quede sobre la grieta."
+     }
+    ],
+    "coloso": [
+     {
+      "at": [
+       11,
+       2
+      ],
+      "text": "El casco se abre como si fuera papel. Lo que entra por ahí tarda en terminar de entrar."
+     },
+     {
+      "who": "nico",
+      "text": "Es… es un perforador."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "con:nico"
+      ],
+      "text": "Los que matamos eran crías."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "sin:nico"
+      ],
+      "text": "Un perforador. Los que matamos eran crías."
+     },
+     {
+      "who": [
+       "robles",
+       "ibarra",
+       "quiroga",
+       "noemi"
+      ],
+      "text": "¡Fuego!"
+     },
+     {
+      "at": [
+       11,
+       2
+      ],
+      "text": "Los disparos le rebotan. Ni siquiera gira la cabeza."
+     },
+     {
+      "who": "vera",
+      "at": "arbol",
+      "text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!"
+     },
+     {
+      "who": "quiroga",
+      "text": "Eso no se pelea. Despejen el centro."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Eso no se pelea. ¡Despejen el centro!"
+     }
+    ],
+    "caida": [
+     {
+      "at": "arbol",
+      "text": "El árbol tarda en caer. Después no se oye nada."
+     },
+     {
+      "who": "vera",
+      "text": "No…"
+     },
+     {
+      "who": "vera",
+      "text": "Cortó el riego y rajó el casco. No queda nada que cosechar. Vuelvan."
+     },
+     {
+      "who": "greta",
+      "text": "La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y no va a esperar a nadie."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "sin:greta"
+      ],
+      "text": "La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y desde aquí no puedo frenarla."
+     },
+     {
+      "who": "quiroga",
+      "text": "Todos a la antesala. Con lo que puedan cargar."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Todos a la antesala. Con lo que puedan cargar."
+     }
+    ],
+    "final": [
+     {
+      "fx": "telon",
+      "lugar": "Antesala de agricultura"
+     },
+     {
+      "text": "La compuerta se cierra. Del otro lado sale el último aire."
+     },
+     {
+      "who": [
+       "noemi",
+       "ibarra",
+       "robles",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "maidana",
+       "quiroga"
+      ],
+      "si": [
+       "quedaron"
+      ],
+      "text": "Faltan los que quedaron adentro. Todavía golpeaban la puerta."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "comida:0"
+      ],
+      "text": "No salió ni una caja. Lo que haya en los bolsillos es todo lo que hay."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "comida_min:1",
+       "!comida_min:4"
+      ],
+      "text": "{comida}. No alcanza para todos los días. Habrá que elegir cuáles."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "comida_min:4",
+       "!comida_min:7"
+      ],
+      "text": "{comida}. Con cuidado, alcanza para un tiempo. Con hambre, para un poco más."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "comida_min:7"
+      ],
+      "text": "{comida}. Es más de lo que esperaba. Y es menos de lo que hace falta."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "ibarra",
+       "robles",
+       "clara",
+       "dante",
+       "nico",
+       "maidana"
+      ],
+      "text": "¿Y después?"
+     },
+     {
+      "who": "vera",
+      "text": "Después no hay. En esta nave ya no crece nada. La reparto yo, antes de cada salida. No sé pelear, pero sé hacer que alcance."
+     },
+     {
+      "who": "vera",
+      "text": "Hay algo que no entiendo. Los chicos mordían. Pero ese… cruzó el trigo sin probarlo."
+     },
+     {
+      "who": [
+       "dante",
+       "nico",
+       "clara",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta"
+      ],
+      "text": "Nos tuvo delante. Nos hizo a un lado y siguió de largo."
+     },
+     {
+      "who": "greta",
+      "text": "Siguió hacia abajo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:greta"
+      ],
+      "text": "Debajo de esto está la bodega."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:greta"
+      ],
+      "text": "Siguió hacia abajo. Debajo de esto está la bodega."
+     },
+     {
+      "who": [
+       "robles",
+       "clara",
+       "noemi",
+       "maidana",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "sin:ibarra"
+      ],
+      "text": "Debajo de esto está la bodega."
+     },
+     {
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Todos miran al capitán. El capitán mira el hoyo."
+     },
+     {
+      "who": "vera",
+      "text": "Del árbol salvé una rama. Con una bandeja, agua y una lámpara, prende. Pero es una sola, y hay que decidir para qué."
+     },
+     {
+      "elige": "rama",
+      "titulo": "¿Qué hace Vera con la rama?",
+      "nota": "Se decide una sola vez y vale para el resto de la campaña.",
+      "opciones": [
+       {
+        "v": "comida",
+        "name": "Que dé fruto",
+        "text": "La bandeja da de comer. Antes de cada capítulo, la despensa suma una caja.",
+        "marca": true
+       },
+       {
+        "v": "medicina",
+        "name": "Que dé medicina",
+        "text": "Con la corteza se prepara un estimulante. En cada capítulo, cada tripulante lleva una dosis de adrenalina."
+       },
+       {
+        "v": "aire",
+        "name": "Que dé aire",
+        "text": "Las hojas van al sistema de ventilación. En los dos primeros turnos de cada capítulo, todos se mueven una casilla más."
+       }
+      ]
+     },
+     {
+      "who": "vera",
+      "si": [
+       "dec:rama=comida"
+      ],
+      "text": "Fruta, entonces. Una por semana, si nadie la mira demasiado."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "dec:rama=medicina"
+      ],
+      "text": "Medicina, entonces. Sabe horrible. Funciona."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "dec:rama=aire"
+      ],
+      "text": "Aire, entonces. Van a notar la diferencia al correr."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Capitán. Sigo esperando la respuesta."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "Que alguien selle esa puerta."
+     }
+    ]
+   },
+   "tropa": [
+    {
+     "id": "robles",
+     "protocolo": true
+    },
+    {
+     "id": "dante",
+     "protocolo": true
+    },
+    {
+     "id": "clara",
+     "protocolo": false
+    }
+   ],
+   "cosecha": {
+    "canteros": 8,
+    "avisa": 6,
+    "sale": 8,
+    "turnos": 4
+   },
+   "voces": [
+    "vera"
+   ]
+  },
+  {
+   "id": "nave3",
+   "numero": 5,
    "titulo": "Puertas adentro",
    "lugar": "Cubierta central",
    "tripulacion": [
@@ -1404,7 +2085,7 @@ export const DATOS = {
       "lugar": "Comedor"
      },
      {
-      "text": "Comedor de la cubierta central. La primera comida caliente desde el abordaje."
+      "text": "Comedor de la cubierta central. La primera comida caliente en muchos días."
      },
      {
       "who": "maidana",
@@ -1605,6 +2286,70 @@ export const DATOS = {
       "text": "Cuando haya con qué. Hoy no."
      },
      {
+      "who": "vera",
+      "si": [
+       "despensa_min:1"
+      ],
+      "text": "{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "!despensa_min:1"
+      ],
+      "text": "La despensa está vacía. Hay agua caliente, y no mucho más."
+     },
+     {
+      "elige": "racion",
+      "titulo": "¿Cuánta comida se reparte?",
+      "nota": "Quedan en la despensa: {despensa}. No se produce más.",
+      "si": [
+       "despensa_min:1"
+      ],
+      "opciones": [
+       {
+        "v": "entera",
+        "name": "Ración entera",
+        "si": [
+         "despensa_min:2"
+        ],
+        "text": "Gasta dos cajas. Todos juegan este capítulo con 3 más de vida."
+       },
+       {
+        "v": "media",
+        "name": "Media ración",
+        "text": "Gasta una caja. Todos empiezan con su vida de siempre.",
+        "marca": true
+       },
+       {
+        "v": "ayuno",
+        "name": "Nada",
+        "text": "No gasta. Todos empiezan con 4 menos de vida."
+       }
+      ]
+     },
+     {
+      "who": "vera",
+      "si": [
+       "sirvio:entera"
+      ],
+      "text": "Platos llenos, entonces. Coman despacio."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "sirvio:media"
+      ],
+      "text": "Media ración. Alcanza para estar de pie."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "sirvio:ayuno"
+      ],
+      "text": "Hoy no se come. No lo hagamos costumbre."
+     },
+     {
       "who": "quiroga",
       "si": [
        "!sala:nave1",
@@ -1637,7 +2382,7 @@ export const DATOS = {
      },
      {
       "who": "noemi",
-      "text": "Raciones, primero. Con hambre no se pelea igual."
+      "text": "Raciones, primero. En esta nave ya no crece nada: lo que no se junte hoy, no está."
      },
      {
       "who": "greta",
@@ -2082,26 +2827,27 @@ export const DATOS = {
       "text": "No trajimos nada. Comimos, y nada más."
      },
      {
-      "who": "noemi",
+      "who": "vera",
       "si": [
-       "hambre"
+       "trajo:raciones"
       ],
-      "text": "Faltan raciones. La próxima vez que haya que pelear, se va a pelear con hambre."
+      "text": "Las raciones, a la despensa. Con esto tenemos {despensa}."
      },
      {
-      "who": [
-       "maidana",
-       "robles",
-       "nico",
-       "dante",
-       "clara",
-       "quiroga"
-      ],
+      "who": "vera",
       "si": [
-       "hambre",
-       "sin:noemi"
+       "!trajo:raciones",
+       "despensa_min:1"
       ],
-      "text": "Faltan raciones. Se va a pelear con hambre."
+      "text": "Nadie trajo raciones. En la despensa hay {despensa}."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "!trajo:raciones",
+       "!despensa_min:1"
+      ],
+      "text": "Nadie trajo raciones. Y la despensa está vacía."
      },
      {
       "who": "noemi",
@@ -3059,7 +3805,7 @@ export const DATOS = {
    "cajas": {
     "raciones": {
      "nombre": "Raciones",
-     "texto": "Con dos cajas, la tripulación empieza el capítulo que sigue con la vida entera. Por cada caja que falte, todos empiezan con 3 de vida menos.",
+     "texto": "Cada caja va a la despensa. Es lo que se reparte antes de cada capítulo: una ración entera gasta dos, y media ración, una. Sin nada que repartir, todos empiezan con 4 de vida menos.",
      "hay": 2
     },
     "botiquin": {
@@ -3078,11 +3824,13 @@ export const DATOS = {
      "hay": 2
     }
    },
-   "hambre": {
-    "need": 2,
-    "hp": 3
+   "despensa": {
+    "cajas": 4
    },
-   "compuertas": 16
+   "compuertas": 16,
+   "voces": [
+    "vera"
+   ]
   }
  ]
 };

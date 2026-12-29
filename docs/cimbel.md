@@ -26,7 +26,8 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
 
 ## Elenco
 
-Once tripulantes; seis están despiertos al empezar y el resto va despertando.
+Once tripulantes: siete están despiertos al empezar (los seis de la tabla y Vera, que no
+pelea) y el resto va despertando.
 
 | Quién | Qué hace | Arma |
 |---|---|---|
@@ -51,8 +52,12 @@ decisiones del jugador»):
 |---|---|---|
 | Clara | Operadora de radio. De apoyo: no pelea, cubre (ver «El apoyo: la burbuja y el señuelo»). Quiere la verdad y no soporta que le mientan | Pistola láser |
 
-Siguen dormidos Vera y Duarte (y Clara, si no se la despertó), en las cunas frías de la
-sala de relevo.
+**Vera**, la agrónoma, nunca durmió: alguien tenía que cuidar lo que se come. Aparece en el
+nivel 3, no pelea ni sale al tablero, y desde ahí lleva la despensa (ver «Vera, y para qué
+sirve»).
+
+Sigue dormido Duarte (y Clara, si no se la despertó), en las cunas frías de la sala de
+relevo.
 
 **El guion, según quién esté.** Para leer las escenas de cada capítulo prendiendo y
 apagando personajes hay un visor: <https://asimplesurfer.github.io/gamefire/guion/> (ver
@@ -331,7 +336,7 @@ tripulación sí es el final.
   adrenalina. Si una se rompe en pleno deshielo, quien duerme
   adentro **muere**: es una baja definitiva, no se lo recupera más adelante. Si era Dante
   y Nico sigue en la sala, Nico reacciona.
-- **Las cunas frías.** Clara, Vera y Duarte siguen dormidos en tres de las cunas del
+- **Las cunas frías.** Clara y Duarte siguen dormidos en dos de las cunas del
   fondo (Clara no, si se la trajo a la tarima; y Dante sí, si se despierta una sola cápsula). Al enjambre no le interesan y no corren peligro, pero si la sala se pierde quedan
   adentro: a ellos sí se los puede ir a buscar más adelante.
 - **Los roedores** (6 de vida, 6 de movimiento) no pelean con la tripulación: van derecho a
@@ -574,13 +579,134 @@ adrenalina»), el paso de un capítulo al otro en `legado()` y en `godot/src/mai
 prueban con `godot/tests/deshielo.gd` (reglas y bot) y `godot/tests/relevo.gd` (por la
 interfaz).
 
-## Nivel 3: Puertas adentro
+## Nivel 3: La última cosecha
 
-> **Este capítulo se corre para más adelante** (el 5, o cerca). La nave tomada por todas
-> partes, la tripulación encerrada y la desconfianza de quien roba la tarjeta necesitan más
-> desarrollo antes. Mientras no estén los capítulos del medio, en el juego sigue siendo el 3.
+Dos días después de Deshielo. En el puente, Ibarra lleva la cuenta de las alarmas: en todo el
+viaje el enjambre tocó el casco cuatro veces; desde el abordaje de popa, nueve. Le pregunta
+al capitán por qué, y el capitán no contesta. Todavía no es desconfianza: es una pregunta
+sin respuesta. Los corta una alarma principal que nadie había oído nunca. La da **Vera**, la
+agrónoma, desde la sala de agricultura: la plaga entró en los cultivos.
 
-Horas después. La cubierta central, con todos los mamparos en cierre de emergencia desde
+Es el **punto de no retorno** de la campaña: la sala no se puede salvar, y desde ahí la nave
+no produce más comida. Lo que se decide es cuánta sale.
+
+```
+H H H H H H H H H H H H H H H H H H H H H H H     1  cantero sano     2  cantero infestado
+H H H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H H H     5  el árbol         +  torre de brotes (tapa los tiros)
+H H 0 2 2 2 2 0 0 1 1 1 1 1 0 0 2 2 2 2 0 H H     9  el arco: el enjambre no lo cruza
+H 0 0 2 2 2 2 0 0 1 1 1 1 1 0 0 2 2 2 2 0 0 H     8  la antesala: lo que llega está a salvo
+H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H     &  Vera, con su tablero (?)
+H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H
+H 0 1 1 1 1 0 + 0 0 5 5 5 0 0 + 0 1 1 1 1 0 H     arriba:   maíz (infestado) · trigo · frijoles (infestado)
+H 0 1 1 1 1 0 0 0 0 5 5 5 0 0 0 0 1 1 1 1 0 H     al medio: tomates · el árbol · papas
+H 0 1 1 1 1 0 + 0 0 5 5 5 0 0 + 0 1 1 1 1 0 H     abajo:    espinaca · calabazas · zanahorias
+H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H
+H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H
+H 0 0 1 1 1 1 0 0 1 1 1 1 1 0 0 1 1 1 1 0 0 H
+H H 0 1 1 1 1 0 0 1 1 1 1 1 0 0 1 1 1 1 0 H H
+H H H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H H H
+H H H H H H H H H H 9 9 9 H H H H H H H H H H
+H H H H H H 8 8 8 8 8 8 8 8 8 8 8 H H H H H H
+H H H H H H ? & 8 8 8 8 8 8 8 8 8 H H H H H H
+H H H H H H H H H H H H H H H H H H H H H H H
+```
+
+Lo contrario del dormitorio a oscuras: una sala grande (23 por 18), verde y a plena luz,
+con un árbol más viejo que la nave en el medio y ocho canteros alrededor.
+
+### La plaga y los canteros
+
+Con cada cantero hay que elegir, y la gente no alcanza para todos:
+
+- **Defenderlo.** Con alguien de la tripulación parado adentro, no se infesta.
+- **Cosecharlo.** Quien termina el movimiento en un cantero sano puede cosecharlo (gasta el
+  turno). Maduro da **dos cajas**, verde da una, y queda vacío. El trigo ya está maduro; los
+  tomates maduran en el turno 3, las papas en el 4, las zanahorias en el 5, la espinaca en el
+  6 y las calabazas en el 7. Cada cantero lleva un cartel con su nombre y lo que rinde.
+- **Quemarlo**, si ya está infestado. Greta lo hace de una pasada desde la casilla de al
+  lado; Nico, si tomó el soplete, en dos. El fuego les hace 8 de daño a los bichos de adentro.
+
+Un cantero sano con un bicho adentro al final del turno queda **mordido**; si al final del
+siguiente sigue igual, se **infesta**, y desde ahí suelta un bicho cada dos turnos. Los
+roedores van al cantero sano más cercano; los demás salen a cazar.
+
+Las cajas funcionan como en «Puertas adentro»: quien carga una no pelea y camina un paso
+menos, y se la puede pasar a un compañero. **Cuenta la que llega a la antesala.**
+
+**Con cinco tripulantes o menos** hay menos plaga: arranca con cuatro bichos en lugar de
+seis, no pasan de ocho a la vez (en lugar de trece), los canteros sueltan uno cada tres
+turnos y por el hoyo sube uno por turno en lugar de dos.
+
+### El perforador mayor
+
+No es una unidad: no se lo puede atacar. En el **turno 6** tiembla el piso y una grieta marca
+por dónde va a pasar; en el **8** rompe el casco y se asoma; al final de ese turno cruza la
+sala, golpea el árbol (que cae para el lado de las papas), arrasa todos los canteros y se va
+por el piso. A quien esté en el camino le saca 10 de vida y lo tira a un costado, sin
+matarlo: no va por ellos. Si antes del turno 6 ya no queda ningún cantero que cuidar, todo se
+adelanta.
+
+Desde ahí la sala pierde aire y quedan **cuatro turnos** para volver a la antesala, mientras
+por el hoyo siguen subiendo bichos. Después la compuerta se cierra y **quien siga adentro
+muere**. En el último turno, si falta alguien, el juego lo pregunta antes de terminar.
+
+### Vera, y para qué sirve
+
+Nunca durmió: cuida lo que se come, y desde el abordaje de popa estaba encerrada con sus
+plantas. Por eso no había aparecido. **No pelea**, no está en el tablero como pieza y no
+puede morir. En cambio:
+
+- **En la sala**, mira los canteros desde la antesala: al tocarla dice cuál corre más
+  peligro, cuál conviene cosechar y dónde va a nacer algo.
+- **En el resto de la campaña, lleva la despensa.** Lo que se salvó es toda la comida que
+  queda. Antes de cada capítulo reparte: la **ración entera** gasta dos cajas y todos juegan
+  ese capítulo con 3 más de vida; la **media** gasta una y no cambia nada; **nada** no gasta,
+  pero todos empiezan con 4 menos de vida. Con la despensa vacía no hay qué elegir.
+- **La rama del árbol**, que se decide una sola vez, al final de este capítulo: que dé
+  **fruto** (una caja más antes de cada capítulo), **medicina** (una dosis de adrenalina para
+  cada uno en cada capítulo) o **aire** (una casilla más de movimiento en los dos primeros
+  turnos).
+
+### Cómo termina
+
+Con la compuerta cerrada, Vera cuenta las cajas. Hay algo que no entiende: el perforador
+cruzó el trigo sin probarlo. Siguió de largo, hacia abajo. «Debajo de esto está la bodega.»
+Todos miran al capitán, y el capitán mira el hoyo.
+
+La desconfianza va de a poco: en este capítulo Ibarra **pregunta**; en el 4 ve que la bodega
+solo responde a la tarjeta del capitán; en el 5 se la lleva.
+
+### Dificultad medida
+
+El bot de `godot/tests/cosecha.gd`, 12 partidas por caso. Los cuatro primeros, con la
+tripulación entera, Robles y Dante:
+
+| Cómo juega | Cajas a salvo | Bajas por partida |
+|---|---|---|
+| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 5,3 | 1,7 |
+| Cosecha todo lo que puede desde el primer turno | 3,8 | 1,6 |
+| No cosecha nada hasta que tiembla | 3,3 | 2,2 |
+| Solo pelea y quema | 0 | 1,8 |
+| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 4,8 | 2,7 |
+| Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 3,1 | 0,8 |
+
+Siempre llega alguien a la antesala, en unos 12 turnos. El último caso es el de la regla de
+«con cinco o menos»: sin ella se perdía el 17% de las partidas y salía menos de una caja. Es
+un bot sencillo (no se releva para defender ni pasa cajas en cadena): los números son una
+referencia, y las bajas de una persona deberían ser bastantes menos.
+
+Las reglas están en `godot/src/core/game.gd` (secciones «la cosecha» y «la despensa»), el
+mapa en `src/data/cosecha.map.js`, el guion en `src/data/cosecha.js`, y se prueban con
+`godot/tests/cosecha.gd` (reglas y bot) y `godot/tests/huerta.gd` (por la interfaz).
+
+## Nivel 5: Puertas adentro
+
+> **El capítulo 4 todavía no está hecho.** Mientras tanto, después de «La última cosecha» el
+> juego sigue directamente en este. Lo previsto para el 4: bajar por el túnel del perforador
+> para cerrarlo antes de que el enjambre llegue a la bodega; el capitán prohíbe abrirla, e
+> Ibarra ve que solo responde a su tarjeta.
+
+La cubierta central, con todos los mamparos en cierre de emergencia desde
 el abordaje, y en el comedor la primera comida caliente. El capitán da **turno franco
 hasta el cambio de guardia**. Es un capítulo de descanso entre dos peleas: nadie defiende
 una sala ni tiene que matar nada, y termina solo. Lo que se decide es **cuánto se arriesga
@@ -588,7 +714,7 @@ para llegar mejor a lo que sigue**, y mientras tanto pasa otra cosa, en otro lad
 nave.
 
 **Cómo empieza.** La mesa, de retrato a retrato: quién falta (cada baja es una silla
-vacía que nadie corre de su lugar), qué sala se perdió, qué hay en los depósitos. Uno se
+vacía que nadie corre de su lugar), qué sala se perdió, cuánta comida reparte Vera. Uno se
 levanta con una excusa y se va. Después se levanta el telón sobre la cubierta.
 
 ```
@@ -668,7 +794,7 @@ compuerta cerrada, lo que no se ve tampoco puede atacar.
 
 | Depósito | Caja | Qué da en el capítulo que sigue |
 | --- | --- | --- |
-| Despensa | Raciones | Con las dos, la vida entera. Por cada una que falte, todos empiezan con 3 de vida menos |
+| Despensa | Raciones | Van a la despensa de Vera: cada una es una caja más de comida para lo que queda de campaña |
 | Enfermería | Botiquín | Por cada una, una dosis de adrenalina para cada tripulante, haya o no médica |
 | Pañol de armas | Células | Por cada una, +1 de daño para las armas de la tripulación |
 | Taller | Chapas | Cada una es un parche: una abertura que pida varias pasadas de soplete se cierra en una |
@@ -781,11 +907,11 @@ cuenta lo que haya en el comedor, lo que quedó abierto y lo que pasó con la ta
 
 ### Lo que pasa al capítulo siguiente
 
-Las cajas (y el hambre, si faltaron raciones), cuántas compuertas quedaron abiertas,
+La despensa y las demás cajas, cuántas compuertas quedaron abiertas,
 cuántos registros se leyeron y quién los leyó, si el capitán lo descubrió, qué decidió
 Greta, qué hizo el capitán, quién está preso, y la lealtad de cada uno. Las reglas ya
-aplican los suministros al capítulo que venga después (vida, adrenalina, daño y parches).
-Lo demás queda guardado para el capítulo 4, que todavía no está hecho.
+aplican los suministros al capítulo que venga después (adrenalina, daño y parches).
+Lo demás queda guardado para el capítulo 6, que todavía no está hecho.
 
 ### Qué tan difícil es
 
@@ -829,7 +955,7 @@ Ideas ya decididas que todavía no tienen capítulo.
 
 Si en «Deshielo» se rompen las dos cápsulas y la sala se da por perdida, más adelante hay
 un capítulo para volver a entrar. Robles y Dante murieron en sus cápsulas y no vuelven. La
-sala está infestada, pero quienes no se despertaron (Vera, Duarte y, según la partida, Clara o
+sala está infestada, pero quienes no se despertaron (Duarte y, según la partida, Clara o
 Dante) siguen dormidos en las cunas frías:
 recuperarla es la forma de traerlos de vuelta. La campaña ya guarda lo que ese capítulo
 necesita: qué sala se perdió y quiénes quedaron dormidos adentro (no cuentan como caídos).
@@ -864,7 +990,10 @@ señuelo. Al otro lado queda el libreto que resulta: las escenas que ocurren, qu
 cada línea, las decisiones (se pueden tocar ahí mismo) y lo que pasa cuando alguien cae:
 lo último que dice, quién reacciona y qué deja para la campaña.
 
-En el capítulo 3 se elige además qué salas se perdieron, quién despertó, qué hace Greta
+En el capítulo 3 se elige quién cayó antes, en la sala o del otro lado de la compuerta,
+cuántas cajas de comida se salvaron, para qué quedó la rama y si el temblor se adelantó.
+
+En el capítulo 5 se elige además cuánta comida hay y cuánta se reparte, qué salas se perdieron, quién despertó, qué hace Greta
 al ver la tarjeta, cuántas terminales se registran, cómo termina quien la lleva (vuelve a
 tiempo, no vuelve o cae), qué hace el capitán con él y qué queda en el comedor. La página
 deduce sola quién se lleva la tarjeta y quién está en la consola. Las conversaciones de
@@ -879,10 +1008,10 @@ la mesa aparecen como escenas optativas, con lo que deja cada una.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js`, `nave3.js` y `elenco.js`, y hay que correrlo
+partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `nave3.js` y `elenco.js`, y hay que correrlo
 cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
-casos que revisan `godot/tests/relevo.gd` y `godot/tests/mesa.gd` diga lo mismo que el
+casos que revisan `godot/tests/relevo.gd`, `huerta.gd` y `mesa.gd` diga lo mismo que el
 juego. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

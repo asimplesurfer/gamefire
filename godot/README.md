@@ -106,6 +106,7 @@ un mapa editado).
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
+| `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
@@ -346,10 +347,34 @@ médica cambia el orden), la adrenalina sobre la cápsula y el ruido que viene d
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash
+godot --headless --path godot --script res://tests/cosecha.gd -- 12
+```
+
+Comprueba las reglas de la sala de agricultura, el capítulo 3 (1744 cosas: el mapa, la plaga
+que muerde e infesta, los brotes, cosechar verde y maduro, quemar con Greta y con Nico, las
+cajas y la antesala, el temblor, el perforador que cruza, la compuerta que se cierra, la
+regla de cinco o menos, la despensa y las raciones, la rama del árbol, lo que pasa al
+capítulo siguiente y que los diálogos estén en español neutro) y juega 12 partidas por caso
+con un bot que cosecha de cuatro maneras. Con `-- 0` solo comprueba las reglas;
+`ver=madura` muestra una partida, turno por turno; `parte=0/3`, `parte=1/3` y `parte=2/3`
+reparten los casos para medirlos a la vez.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/huerta.gd
+```
+
+Juega ese capítulo por la interfaz y comprueba 59 cosas: el título, la charla del puente, el
+marcador, lo que aconseja Vera al tocarla, cosechar, pasar, cargar y soltar cajas, quemar,
+un cantero que se muerde y se infesta, guardar y continuar, el temblor, el perforador, la
+pregunta antes de cerrar la compuerta con alguien adentro, la rama, la pantalla del final,
+el paso al capítulo 5 con lo que Vera reparte, y la partida sin el capitán ni Greta. Borra lo
+que Cimbel deja guardado, como `nave.gd`.
+
+```bash
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 3 (4054 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4226 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -369,8 +394,8 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 141 cosas: los tres capítulos en el
-título, la mesa de retrato a retrato, el marcador, la consola (tocándola y desde el menú
+Juega la cubierta central por la interfaz y comprueba 144 cosas: los cuatro capítulos en el
+título, la mesa de retrato a retrato, la comida que se reparte, el marcador, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
 sigue la tarjeta, registrar una terminal, la retirada, la escena final, la pantalla del
@@ -394,7 +419,9 @@ el registro que revienta, el relevo, las cápsulas que se abren, el final y la s
 (con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
 `tests/captura_apoyo.gd` saca las de las decisiones del deshielo y el apoyo de Clara: los
 dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
-`tests/captura_mesa.gd` saca las del capítulo 3: la mesa, la cubierta con su marcador, la
+`tests/captura_cosecha.gd` saca las del capítulo 3: la charla, la sala desde los cuatro
+ángulos, el consejo de Vera, cosechar, el fuego, el perforador que cruza y el final (con `a` o
+`b` al final, solo una de las dos mitades). `tests/captura_mesa.gd` saca las del capítulo 5: la mesa, la cubierta con su marcador, la
 consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía.
@@ -405,7 +432,7 @@ xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 
 
 Con el ratón, lleva cada pieza por casillas a las que puede ir, la pasa por casillas a las
 que no y vuelve: comprueba que la pieza en la mano siga siempre al cursor y que, al
-soltarla, quede en la casilla sobre la que flotaba (52 cosas, en los tres capítulos de
+soltarla, quede en la casilla sobre la que flotaba (60 cosas, en los cuatro capítulos de
 Cimbel). Necesita una ventana de verdad: con `--headless` el ratón no le llega al juego.
 
 ## Notas

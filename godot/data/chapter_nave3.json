@@ -771,9 +771,18 @@
 			{
 				"who": "vera",
 				"si": [
-					"!trajo:raciones"
+					"!trajo:raciones",
+					"despensa_min:1"
 				],
 				"text": "Nadie trajo raciones. En la despensa hay {despensa}."
+			},
+			{
+				"who": "vera",
+				"si": [
+					"!trajo:raciones",
+					"!despensa_min:1"
+				],
+				"text": "Nadie trajo raciones. Y la despensa está vacía."
 			},
 			{
 				"who": "noemi",

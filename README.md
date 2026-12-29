@@ -6,12 +6,13 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugables sus tres primeros niveles, **La sala de popa**,
-**Deshielo** y **Puertas adentro** (solo en Godot): se elige en la pantalla de título, y
-lo que pasa en un nivel (quién cayó, si la sala se perdió) sigue en el otro. Los tres se
-juegan distinto: en popa se entra por una punta a sellar aberturas; en Deshielo se arranca
+en una nave espacial y ya tiene jugables cuatro niveles, **La sala de popa**, **Deshielo**,
+**La última cosecha** y **Puertas adentro** (el 5; el 4 todavía no está), solo en Godot: se
+elige en la pantalla de título, y lo que pasa en un nivel (quién cayó, si la sala se perdió,
+cuánta comida se salvó) sigue en el otro. Cada uno se juega distinto: en popa se entra por una punta a sellar aberturas; en Deshielo se arranca
 en el centro de un dormitorio al que le cortan la luz y se aguanta, sin retirada, hasta
-que despierta la tropa; Puertas adentro es un turno franco en el comedor, con los mamparos
+que despierta la tropa; en La última cosecha se elige, cantero por cantero, qué defender,
+qué cosechar y qué quemar, hasta que algo que no se puede matar arrasa con todo; Puertas adentro es un turno franco en el comedor, con los mamparos
 cerrados: se abren compuertas desde una consola para ir a buscar suministros, se conversa
 en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarjeta del capitán.
 Está descrita en [docs/cimbel.md](docs/cimbel.md), y el guion de cada nivel se puede leer
@@ -113,7 +114,8 @@ python3 tools/tallas/elenco.py pia
 la madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las
 piezas (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el
 resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la
-tripulación de la Buena Fe y el enjambre, en `tools/tallas/nave.py`. Las piezas no llevan
+tripulación de la Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y
+el perforador mayor, en `tools/tallas/huerta.py`. Las piezas no llevan
 el arma tallada (con `--armas` se la tallan igual, para fotos de referencia): en el juego,
 el arma de cada una la dice un icono junto a su vida. Cada
 script escribe `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la

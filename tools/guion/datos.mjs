@@ -1,5 +1,5 @@
 // Arma los datos del visor del guion (docs/guion/) a partir del guion real del juego:
-// las escenas de cada capítulo de Cimbel (src/data/nave*.js) y lo que se sabe de cada
+// las escenas de cada capítulo de Cimbel (src/data/nave*.js y cosecha.js) y lo que se sabe de cada
 // personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
 //   node tools/guion/datos.mjs            escribe docs/guion/datos.js
 //   node tools/guion/datos.mjs --mirar    no escribe: falla si el archivo quedó viejo
@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { nave1 } from '../../src/data/nave1.js';
 import { nave2 } from '../../src/data/nave2.js';
+import { cosecha } from '../../src/data/cosecha.js';
 import { nave3 } from '../../src/data/nave3.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
@@ -47,15 +48,26 @@ function capitulo(c) {
     out.juicio = c.trial;
     out.terminales = c.terminals.map(x => ({ id: x.id, nombre: x.name }));
     out.cajas = Object.fromEntries(Object.entries(c.kinds).map(([k, v]) => [k, { nombre: v.name, texto: v.text, hay: c.crates.filter(x => x.tipo === k).length }]));
-    out.hambre = c.hunger;
+    out.despensa = c.pantry;                          // con cuántas cajas de comida se llega, sin partida anterior
     out.compuertas = c.doors.filter(d => d.sector === 'cubierta').length;
+  }
+  if (c.kind === 'cosecha') {
+    const gente = c.units.filter(u => u.team === 'player');
+    out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
+    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.cosecha = { canteros: c.beds.length, avisa: c.colossus.avisa, sale: c.colossus.sale, turnos: c.colossus.turnos };
+  }
+  // quien habla sin ser una pieza del tablero (Vera): está siempre
+  if (c.voices) {
+    out.voces = Object.keys(c.voices);
+    for (const [id, v] of Object.entries(c.voices)) out.nombres[id] = v.name;
   }
   const registro = (c.breaches || []).find(b => b.floor);
   if (registro) out.registro = { avisa: registro.warn, revienta: registro.burst, percibe: registro.sense || '' };
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(nave3)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(nave3)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

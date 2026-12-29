@@ -251,7 +251,7 @@
 			},
 			{
 				"who": "greta",
-				"text": "Los mamparos están en cierre de emergencia desde el abordaje. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos."
+				"text": "El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos."
 			},
 			{
 				"who": "greta",
@@ -262,7 +262,7 @@
 				"si": [
 					"sin:greta"
 				],
-				"text": "Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos."
+				"text": "Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos."
 			},
 			{
 				"who": [
@@ -318,7 +318,7 @@
 			},
 			{
 				"fx": "mapa",
-				"text": "La cubierta central, con todos los mamparos cerrados. En los pasillos se oye rascar."
+				"text": "La cubierta central. El comedor está cerrado. En los dos pasillos largos, con los cortes abiertos, se oye rascar."
 			},
 			{
 				"who": [
@@ -1597,26 +1597,29 @@
 		"ibarra"
 	],
 	"rows": [
-		"HHHHHHHHHHVHHHHHHHHHH",
-		"HxxHxxxxxxxxxxxxxHxxH",
-		"HxxIxxxxxxxxxxxxxIxxH",
-		"HHHHIIHHHHIHHHHIIHHHH",
-		"HHHHxxHhlllllUHxxHHHH",
-		"HHHvxxIlAAAAAlIxxvHHH",
-		"HHHHxxHhlllllhHxxHHHH",
-		"HHHHIIHHHHIHHHHIIHHHH",
-		"HxxIxxxxxxxxxxxxxIxxH",
-		"HxxHxxxxxxxxxxxxxHxxH",
-		"HHHHHHHHHHVHHHHHHHHHH",
-		"WWWWWWWWWWWWWWWWWWWWW",
-		"WiNiWWiNiWWiNiWWiNiWW",
-		"WiiiWWiiiWWiiiWWiiiWW",
-		"WWIWWWWIWWWWIWWWWIWWW",
-		"RiiiiiiiiiIiiiiiiiiiV",
-		"WWWWWWWWWWWWWWWWWWWWW"
+		"HHHHHHHHVHHHHVHHHHVHHHHHHHH",
+		"HxxxxHxxxxIxxxxxIxxxxHxxxxH",
+		"HxxxxIxxxxIxxxxxIxxxxIxxxxH",
+		"HHHHHHIIHHHHHIHHHHHIIHHHHHH",
+		"HHHHHHxxHhhhhhhhhhHxxHHHHHH",
+		"HHHHHHxxHhlllllllUHxxHHHHHH",
+		"HHHHHvxxIlAAAAAAAlIxxvHHHHH",
+		"HHHHHHxxHhlllllllhHxxHHHHHH",
+		"HHHHHHxxHhhhhhhhhhHxxHHHHHH",
+		"HHHHHHIIHHHHHIHHHHHIIHHHHHH",
+		"HxxxxIxxxxIxxxxxIxxxxIxxxxH",
+		"HxxxxHxxxxIxxxxxIxxxxHxxxxH",
+		"HHHHHHHHVHHHHVHHHHVHHHHHHHH",
+		"WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+		"WiNiWWWiNiWWWWiNiWWWiNiWWWW",
+		"WiiiWWWiiiWWWWiiiWWWiiiWWWW",
+		"WWIWWWWWIWWWWWWIWWWWWIWWWWW",
+		"RiiiiiiiiiiiIiiiiiiiiiiiiiV",
+		"WWWWWWWWWWWWWWWWWWWWWWWWWWW"
 	],
+	"servicio": 13,
 	"rest": {
-		"turns": 10,
+		"turns": 12,
 		"menos": 2,
 		"min": 5
 	},
@@ -1625,7 +1628,7 @@
 			"id": "comedorPopa",
 			"tiles": [
 				[
-					10,
+					13,
 					3
 				]
 			],
@@ -1636,8 +1639,8 @@
 			"id": "comedorProa",
 			"tiles": [
 				[
-					10,
-					7
+					13,
+					9
 				]
 			],
 			"sector": "cubierta",
@@ -1647,8 +1650,8 @@
 			"id": "comedorBabor",
 			"tiles": [
 				[
-					6,
-					5
+					8,
+					6
 				]
 			],
 			"sector": "cubierta",
@@ -1658,8 +1661,8 @@
 			"id": "comedorEstribor",
 			"tiles": [
 				[
-					14,
-					5
+					18,
+					6
 				]
 			],
 			"sector": "cubierta",
@@ -1669,7 +1672,7 @@
 			"id": "despensa",
 			"tiles": [
 				[
-					3,
+					5,
 					2
 				]
 			],
@@ -1680,7 +1683,7 @@
 			"id": "enfermeria",
 			"tiles": [
 				[
-					17,
+					21,
 					2
 				]
 			],
@@ -1691,8 +1694,8 @@
 			"id": "panol",
 			"tiles": [
 				[
-					3,
-					8
+					5,
+					10
 				]
 			],
 			"sector": "cubierta",
@@ -1702,8 +1705,8 @@
 			"id": "taller",
 			"tiles": [
 				[
-					17,
-					8
+					21,
+					10
 				]
 			],
 			"sector": "cubierta",
@@ -1713,11 +1716,11 @@
 			"id": "baborPopa",
 			"tiles": [
 				[
-					4,
+					6,
 					3
 				],
 				[
-					5,
+					7,
 					3
 				]
 			],
@@ -1728,12 +1731,12 @@
 			"id": "baborProa",
 			"tiles": [
 				[
-					4,
-					7
+					6,
+					9
 				],
 				[
-					5,
-					7
+					7,
+					9
 				]
 			],
 			"sector": "cubierta",
@@ -1743,11 +1746,11 @@
 			"id": "estriborPopa",
 			"tiles": [
 				[
-					15,
+					19,
 					3
 				],
 				[
-					16,
+					20,
 					3
 				]
 			],
@@ -1758,23 +1761,87 @@
 			"id": "estriborProa",
 			"tiles": [
 				[
-					15,
-					7
+					19,
+					9
 				],
 				[
-					16,
-					7
+					20,
+					9
 				]
 			],
 			"sector": "cubierta",
 			"name": "Mamparo de estribor, a proa"
 		},
 		{
+			"id": "cortePopaBabor",
+			"tiles": [
+				[
+					10,
+					1
+				],
+				[
+					10,
+					2
+				]
+			],
+			"sector": "cubierta",
+			"name": "Pasillo de popa, corte de babor",
+			"abierta": true
+		},
+		{
+			"id": "cortePopaEstribor",
+			"tiles": [
+				[
+					16,
+					1
+				],
+				[
+					16,
+					2
+				]
+			],
+			"sector": "cubierta",
+			"name": "Pasillo de popa, corte de estribor",
+			"abierta": true
+		},
+		{
+			"id": "corteProaBabor",
+			"tiles": [
+				[
+					10,
+					10
+				],
+				[
+					10,
+					11
+				]
+			],
+			"sector": "cubierta",
+			"name": "Pasillo de proa, corte de babor",
+			"abierta": true
+		},
+		{
+			"id": "corteProaEstribor",
+			"tiles": [
+				[
+					16,
+					10
+				],
+				[
+					16,
+					11
+				]
+			],
+			"sector": "cubierta",
+			"name": "Pasillo de proa, corte de estribor",
+			"abierta": true
+		},
+		{
 			"id": "radio",
 			"tiles": [
 				[
 					2,
-					14
+					16
 				]
 			],
 			"sector": "servicio",
@@ -1784,8 +1851,8 @@
 			"id": "cartas",
 			"tiles": [
 				[
-					7,
-					14
+					8,
+					16
 				]
 			],
 			"sector": "servicio",
@@ -1795,8 +1862,8 @@
 			"id": "sobrecargo",
 			"tiles": [
 				[
-					12,
-					14
+					15,
+					16
 				]
 			],
 			"sector": "servicio",
@@ -1806,8 +1873,8 @@
 			"id": "archivo",
 			"tiles": [
 				[
-					17,
-					14
+					21,
+					16
 				]
 			],
 			"sector": "servicio",
@@ -1817,8 +1884,8 @@
 			"id": "servicio",
 			"tiles": [
 				[
-					10,
-					15
+					12,
+					17
 				]
 			],
 			"sector": "servicio",
@@ -1826,11 +1893,11 @@
 		}
 	],
 	"console": {
-		"x": 13,
-		"y": 4,
+		"x": 17,
+		"y": 5,
 		"puesto": [
-			12,
-			4
+			16,
+			5
 		],
 		"quien": [
 			"greta",
@@ -1850,33 +1917,33 @@
 		},
 		{
 			"tipo": "botiquin",
-			"x": 19,
+			"x": 25,
 			"y": 1
 		},
 		{
 			"tipo": "botiquin",
-			"x": 19,
+			"x": 25,
 			"y": 2
 		},
 		{
 			"tipo": "celulas",
 			"x": 1,
-			"y": 8
+			"y": 10
 		},
 		{
 			"tipo": "celulas",
 			"x": 1,
-			"y": 9
+			"y": 11
 		},
 		{
 			"tipo": "chapas",
-			"x": 19,
-			"y": 8
+			"x": 25,
+			"y": 10
 		},
 		{
 			"tipo": "chapas",
-			"x": 19,
-			"y": 9
+			"x": 25,
+			"y": 11
 		}
 	],
 	"kinds": {
@@ -1915,7 +1982,7 @@
 	},
 	"breaches": [
 		{
-			"x": 10,
+			"x": 13,
 			"y": 0,
 			"need": 1,
 			"cls": [
@@ -1927,19 +1994,19 @@
 			"every": 3
 		},
 		{
-			"x": 10,
-			"y": 10,
+			"x": 13,
+			"y": 12,
 			"need": 1,
 			"cls": [
 				"cortador",
 				"roedor"
 			],
 			"first": 3,
-			"every": 4
+			"every": 3
 		},
 		{
-			"x": 3,
-			"y": 5,
+			"x": 5,
+			"y": 6,
 			"need": 1,
 			"cls": [
 				"cortador",
@@ -1950,8 +2017,8 @@
 			"si": "nave1"
 		},
 		{
-			"x": 17,
-			"y": 5,
+			"x": 21,
+			"y": 6,
 			"need": 1,
 			"cls": [
 				"roedor",
@@ -1963,8 +2030,8 @@
 			"si": "nave2"
 		},
 		{
-			"x": 20,
-			"y": 15,
+			"x": 26,
+			"y": 17,
 			"need": 2,
 			"cls": [
 				"roedor",
@@ -1973,10 +2040,56 @@
 			"first": 4,
 			"every": 2,
 			"desde": "intruso"
+		},
+		{
+			"x": 8,
+			"y": 0,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"cortador"
+			],
+			"first": 1,
+			"every": 3
+		},
+		{
+			"x": 18,
+			"y": 0,
+			"need": 1,
+			"cls": [
+				"cortador",
+				"roedor"
+			],
+			"first": 3,
+			"every": 3
+		},
+		{
+			"x": 8,
+			"y": 12,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"roedor",
+				"cortador"
+			],
+			"first": 2,
+			"every": 3
+		},
+		{
+			"x": 18,
+			"y": 12,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"cortador"
+			],
+			"first": 1,
+			"every": 3
 		}
 	],
 	"spawn": {
-		"max": 16
+		"max": 16,
+		"servicio": 9
 	},
 	"damage": [
 		{
@@ -1987,7 +2100,7 @@
 				{
 					"cls": "cortador",
 					"team": "enemy",
-					"x": 5,
+					"x": 7,
 					"y": 4,
 					"ai": "hunt"
 				}
@@ -2001,15 +2114,15 @@
 				{
 					"cls": "roedor",
 					"team": "enemy",
-					"x": 15,
-					"y": 6,
+					"x": 19,
+					"y": 8,
 					"ai": "hunt"
 				},
 				{
 					"cls": "roedor",
 					"team": "enemy",
-					"x": 16,
-					"y": 5,
+					"x": 20,
+					"y": 7,
 					"ai": "hunt"
 				}
 			]
@@ -2026,7 +2139,7 @@
 		],
 		"llega": 3,
 		"x": 1,
-		"y": 15,
+		"y": 17,
 		"dir": [
 			1,
 			0
@@ -2039,25 +2152,25 @@
 		{
 			"id": "radio",
 			"x": 2,
-			"y": 12,
+			"y": 14,
 			"name": "Registro de la radio"
 		},
 		{
 			"id": "cartas",
-			"x": 7,
-			"y": 12,
+			"x": 8,
+			"y": 14,
 			"name": "Carta de navegación"
 		},
 		{
 			"id": "manifiesto",
-			"x": 12,
-			"y": 12,
+			"x": 15,
+			"y": 14,
 			"name": "Manifiesto de carga"
 		},
 		{
 			"id": "orden",
-			"x": 17,
-			"y": 12,
+			"x": 21,
+			"y": 14,
 			"name": "Orden de zarpe"
 		}
 	],
@@ -2109,8 +2222,8 @@
 			"cls": "capitan",
 			"team": "player",
 			"name": "Quiroga",
-			"x": 7,
-			"y": 5,
+			"x": 9,
+			"y": 6,
 			"look": "quiroga",
 			"dir": [
 				1,
@@ -2122,8 +2235,8 @@
 			"cls": "segundo",
 			"team": "player",
 			"name": "Ibarra",
-			"x": 8,
-			"y": 4,
+			"x": 10,
+			"y": 5,
 			"look": "ibarra",
 			"dir": [
 				0,
@@ -2135,8 +2248,8 @@
 			"cls": "artillero",
 			"team": "player",
 			"name": "Maidana",
-			"x": 8,
-			"y": 6,
+			"x": 10,
+			"y": 7,
 			"look": "maidana",
 			"dir": [
 				0,
@@ -2148,8 +2261,8 @@
 			"cls": "medica",
 			"team": "player",
 			"name": "Noemí",
-			"x": 10,
-			"y": 4,
+			"x": 12,
+			"y": 5,
 			"look": "noemi",
 			"dir": [
 				0,
@@ -2161,8 +2274,8 @@
 			"cls": "ingeniera",
 			"team": "player",
 			"name": "Greta",
-			"x": 12,
-			"y": 4,
+			"x": 16,
+			"y": 5,
 			"look": "greta",
 			"dir": [
 				0,
@@ -2174,8 +2287,8 @@
 			"cls": "grumete",
 			"team": "player",
 			"name": "Nico",
-			"x": 11,
-			"y": 6,
+			"x": 14,
+			"y": 7,
 			"look": "nico",
 			"dir": [
 				0,
@@ -2187,8 +2300,8 @@
 			"cls": "teniente",
 			"team": "player",
 			"name": "Robles",
-			"x": 9,
-			"y": 6,
+			"x": 12,
+			"y": 7,
 			"look": "robles",
 			"dir": [
 				0,
@@ -2202,8 +2315,8 @@
 			"cls": "infante",
 			"team": "player",
 			"name": "Dante",
-			"x": 12,
-			"y": 6,
+			"x": 15,
+			"y": 7,
 			"look": "dante",
 			"dir": [
 				0,
@@ -2217,8 +2330,8 @@
 			"cls": "operadora",
 			"team": "player",
 			"name": "Clara",
-			"x": 11,
-			"y": 4,
+			"x": 14,
+			"y": 5,
 			"look": "clara",
 			"dir": [
 				0,
@@ -2227,6 +2340,13 @@
 			"despierto": true
 		},
 		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 7,
+			"y": 1,
+			"ai": "hunt"
+		},
+		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 15,
@@ -2236,14 +2356,35 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 5,
-			"y": 9,
+			"x": 19,
+			"y": 2,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 7,
+			"y": 11,
 			"ai": "hunt"
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 18,
+			"x": 11,
+			"y": 10,
+			"ai": "hunt"
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 19,
+			"y": 11,
+			"ai": "hunt"
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 3,
 			"y": 1,
 			"ai": "lair",
 			"leash": 3
@@ -2251,7 +2392,15 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 18,
+			"x": 23,
+			"y": 1,
+			"ai": "lair",
+			"leash": 3
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 23,
 			"y": 2,
 			"ai": "lair",
 			"leash": 3
@@ -2259,47 +2408,55 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 2,
-			"y": 9,
+			"x": 3,
+			"y": 11,
 			"ai": "lair",
 			"leash": 3
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 6,
-			"y": 13,
+			"x": 23,
+			"y": 10,
+			"ai": "lair",
+			"leash": 3
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 7,
+			"y": 15,
 			"ai": "lair",
 			"leash": 4
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 13,
-			"y": 13,
+			"x": 16,
+			"y": 15,
 			"ai": "lair",
 			"leash": 4
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 15,
-			"y": 15,
+			"x": 18,
+			"y": 17,
 			"ai": "hunt"
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 18,
-			"y": 13,
+			"x": 22,
+			"y": 15,
 			"ai": "lair",
 			"leash": 4
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 16,
-			"y": 12,
+			"x": 20,
+			"y": 14,
 			"ai": "lair",
 			"leash": 4
 		}

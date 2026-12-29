@@ -1334,7 +1334,7 @@ func begin_player_phase(first: bool) -> void:
 			await _aviso_del_registro(lead)
 		set_mode("idle")
 		if s.turn == 1 and _descanso():
-			hud.toast("Las cajas de los depósitos hay que dejarlas en el comedor. Las compuertas se abren desde la consola (se toca la consola) o a mano, desde al lado.", 12000.0)
+			hud.toast("Las cajas de los depósitos hay que dejarlas en el comedor. Los pasillos largos están abiertos de punta a punta: desde la consola (se toca) se cierran sus cortes y se abre el paso. También se puede a mano, desde al lado.", 14000.0)
 		elif s.turn == 1:
 			hud.toast("Para mover una pieza con aro azul hay que tocarla. Al tocar una casilla vacía se abre el menú.", 9000.0)
 		return

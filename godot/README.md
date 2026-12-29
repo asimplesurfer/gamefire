@@ -345,7 +345,7 @@ al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos 
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 3 (3926 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 3 (4033 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -354,15 +354,18 @@ tarjeta anulada, las terminales, la retirada, el juicio (dejarlo pasar, encerrar
 lanzarlo al espacio, y el capitán sin prestigio), lo que deja cada sala perdida, los
 turnos del descanso, lo que pasa al capítulo siguiente y que los diálogos estén en español
 neutro) y juega 30 partidas por caso con un bot: sin que nadie salga del comedor, yendo a
-uno, dos o tres depósitos, con salas perdidas y con quien lleva la tarjeta yendo por los
-cuatro registros. Con `-- 0` solo comprueba las reglas; `ver` muestra una partida turno
-por turno, y `avisa` hace que Greta avise al capitán (si no, calla).
+uno, dos o tres depósitos (cerrando los cortes de los pasillos, sin cerrar nada, y por el
+medio del pasillo), con salas perdidas y con quien lleva la tarjeta yendo por los cuatro
+registros. Con `-- 0` solo comprueba las reglas; `ver=despensa` muestra una partida, turno
+por turno, de los casos que lleven esa palabra; `parte=0/3`, `parte=1/3` y `parte=2/3`
+reparten los casos para medirlos a la vez; y `avisa` hace que Greta avise al capitán (si no,
+calla).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 129 cosas: los tres capítulos en el
+Juega la cubierta central por la interfaz y comprueba 130 cosas: los tres capítulos en el
 título, la mesa de retrato a retrato, el marcador, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que

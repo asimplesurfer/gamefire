@@ -5,10 +5,12 @@ extends SceneTree
 # que dejan las salas perdidas y lo que pasa al capítulo siguiente. Después lo juega con un
 # jugador automático sencillo, para ver que la partida llega al final y cuánto se junta.
 #
-#   godot --headless --path godot --script res://tests/descanso.gd -- [partidas] [ver] [calla] [avisa]
+#   godot --headless --path godot --script res://tests/descanso.gd -- [partidas] [ver=texto] [parte=0/3] [avisa]
 #
-# Con 0 partidas solo comprueba las reglas. «calla» y «avisa» fijan lo que decide Greta ante
-# la tarjeta (sin ninguno, el jugador automático calla).
+# Con 0 partidas solo comprueba las reglas. «ver=despensa» dibuja, turno por turno, la primera
+# partida de los casos que llevan esa palabra en el nombre. «parte=0/3», «1/3» y
+# «2/3» reparten los casos para medirlos a la vez. «avisa»: Greta avisa al capitán al ver la
+# tarjeta (si no, el jugador automático calla).
 
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
@@ -18,6 +20,9 @@ const CAPITULO := "chapter_nave3"
 
 var fallas := 0
 var pruebas := 0
+var parte := 0                                 # parte=k/n: de los casos del jugador automático, uno de cada n
+var partes := 1
+var casos_vistos := 0
 
 
 func ok(cond: bool, que: String) -> void:
@@ -122,7 +127,7 @@ func mesa() -> void:
 	ok(cap.kind == "descanso" and int(cap.number) == 3, "el capítulo 3 es un descanso")
 	var s := nueva()
 	ok(s.kind == "descanso" and s.result == null and s.phase == "player", "arranca en el turno del jugador")
-	ok(int(s.rest.turns) == 10 and Game.rest_left(s) == 10, "con las dos salas en pie el descanso dura 10 turnos")
+	ok(int(s.rest.turns) == 12 and Game.rest_left(s) == 12, "con las dos salas en pie el descanso dura 12 turnos")
 	# sin partida anterior: los seis, más los dos que despierta el protocolo
 	ok(tripulacion(s) == ["dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga", "robles"], "sin legado se sientan los seis, Robles y Dante: %s" % [tripulacion(s)])
 	ok(Game.unit_by_id(s, "clara") == null, "Clara sigue dormida si no se la despertó")
@@ -135,10 +140,19 @@ func mesa() -> void:
 	var g: Dictionary = Game.unit_by_id(s, "greta")
 	ok(Game.at_console(s, g.x, g.y), "Greta arranca al lado de la consola")
 	ok(Game.orders_left(s) == 2, "Greta da dos órdenes por turno")
-	# todas las compuertas cerradas, y las dos zonas sin paso entre sí
-	ok(s.doors.size() == 17 and s.doors.all(func(d): return not d.open and not d.stuck), "17 compuertas, todas cerradas")
+	# las compuertas cerradas, menos los cuatro cortes de los pasillos largos, y las dos zonas sin paso entre sí
+	ok(s.doors.size() == 21 and s.doors.all(func(d): return not d.stuck), "21 compuertas, ninguna trabada")
+	var abiertas: Array = ids(s.doors.filter(func(d): return d.open))
+	abiertas.sort()
+	ok(abiertas == ["cortePopaBabor", "cortePopaEstribor", "corteProaBabor", "corteProaEstribor"], "arrancan abiertos los cuatro cortes, y nada más: %s" % [abiertas])
+	ok(Game.open_doors(s) == 4, "el marcador cuenta cuatro abiertas")
 	for d in s.doors:
-		for t in d.tiles: ok(Game.tile_at(s, t[0], t[1]) == "I", "la compuerta %s está cerrada en el mapa" % d.id)
+		for t in d.tiles: ok(Game.tile_at(s, t[0], t[1]) == ("J" if d.open else "I"), "la compuerta %s está en el mapa como dice" % d.id)
+	# con los cortes abiertos, cada pasillo largo es uno solo
+	var suelto := bicho(s, "roedor", 6, 1)
+	var corre: Dictionary = Game.reachable(s, suelto, null, 99)
+	ok(corre.has(Game.key(20, 2)) and not corre.has(Game.key(7, 4)) and not corre.has(Game.key(4, 2)), "por el pasillo de popa se va de punta a punta, y no se sale de él")
+	suelto.alive = false
 	var q: Dictionary = Game.unit_by_id(s, "quiroga")
 	var reach: Dictionary = Game.reachable(s, q, null, 99)
 	var afuera := false
@@ -148,8 +162,13 @@ func mesa() -> void:
 	# las cajas, las terminales y los conductos
 	ok(s.cajas.size() == 8 and Game.supplies_total(s) == 0, "ocho cajas en los depósitos, ninguna en el comedor")
 	ok(s.terminals.size() == 4 and s.pruebas.is_empty(), "cuatro terminales sin registrar")
-	ok(Game.open_breaches(s).size() == 3, "tres conductos abiertos (proa, popa y el del pasillo de servicio)")
-	ok(Game.tile_at(s, 3, 5) == "v" and Game.tile_at(s, 17, 5) == "v", "los conductos de las bandas arrancan soldados")
+	ok(Game.open_breaches(s).size() == 7, "siete conductos abiertos (tres a popa, tres a proa y el del pasillo de servicio)")
+	ok(Game.open_breaches(s).filter(func(b): return not Game.in_service(s, b.y)).size() == 6 and Game.in_service(s, 13) and not Game.in_service(s, 12), "seis de ellos en la cubierta, que es otro tablero que el pasillo de servicio")
+	var sueltos: Array = enjambre(s).filter(func(e): return not Game.in_service(s, e.y))
+	ok(sueltos.size() == 11 and enjambre(s).size() == 16, "once bichos sueltos en la cubierta y cinco en el pasillo de servicio: %d y %d" % [sueltos.size(), enjambre(s).size() - sueltos.size()])
+	for dep in [[1, 4, 1, 2], [22, 25, 1, 2], [1, 4, 10, 11], [22, 25, 10, 11]]:
+		ok(sueltos.any(func(e): return e.x >= dep[0] and e.x <= dep[1] and e.y >= dep[2] and e.y <= dep[3]), "hay enjambre dentro del depósito de (%d,%d)" % [dep[0], dep[2]])
+	ok(Game.tile_at(s, 5, 6) == "v" and Game.tile_at(s, 21, 6) == "v", "los conductos de las bandas arrancan soldados")
 	ok(not s.flags.get("corto", false), "sin salas perdidas no hay apuro")
 	ok(not s.flags.get("adrenalina", false), "con médica no hay adrenalina")
 
@@ -197,18 +216,18 @@ func compuertas() -> void:
 	var c: Dictionary = Game.commands_at(s, q)
 	ok(ids(c.puerta) == ["comedorBabor"], "Quiroga tiene a mano la compuerta de babor: %s" % [ids(c.puerta)])
 	var ev: Array = Game.act_door(s, q, c.puerta[0])
-	ok(Game.tile_at(s, 6, 5) == "J" and q.acted, "la abre a mano y le gasta el turno")
+	ok(Game.tile_at(s, 8, 6) == "J" and q.acted, "la abre a mano y le gasta el turno")
 	ok(ev.size() == 1 and ev[0].t == "door" and ev[0].open and not ev[0].order, "anota la apertura")
 	var reach: Dictionary = Game.reachable(s, Game.unit_by_id(s, "maidana"), null, 99)
-	ok(reach.has(Game.key(4, 5)) and not reach.has(Game.key(4, 2)), "por ahí se sale al pasillo de babor, y no más allá del mamparo")
+	ok(reach.has(Game.key(6, 6)) and not reach.has(Game.key(6, 2)), "por ahí se sale al pasillo de babor, y no más allá del mamparo")
 	# desde la consola
 	c = Game.commands_at(s, g)
 	ok(int(c.consola) == 2, "Greta puede dar dos órdenes desde su asiento")
 	var puertas: Array = Game.console_doors(s)
-	ok(puertas.size() == 12, "la consola manda sobre las doce compuertas de la cubierta, no sobre las de servicio: %d" % puertas.size())
+	ok(puertas.size() == 16, "la consola manda sobre las dieciséis compuertas de la cubierta, no sobre las de servicio: %d" % puertas.size())
 	ok(not ids(puertas).has("radio"), "las del pasillo de servicio no responden")
 	ev = Game.act_order(s, Game.door_by_id(s, "baborPopa"))
-	ok(Game.tile_at(s, 4, 3) == "J" and Game.tile_at(s, 5, 3) == "J", "el mamparo se abre entero, sus dos hojas")
+	ok(Game.tile_at(s, 6, 3) == "J" and Game.tile_at(s, 7, 3) == "J", "el mamparo se abre entero, sus dos hojas")
 	ok(g.acted and s.console.op == "greta" and Game.orders_left(s) == 1, "Greta tomó la consola: ya actuó y le queda una orden")
 	ok(ev[0].order and ev[0].by == "greta", "la orden queda anotada como de la consola")
 	ok(int(Game.commands_at(s, g).consola) == 1, "y le queda una")
@@ -217,24 +236,24 @@ func compuertas() -> void:
 	reach = Game.reachable(s, Game.unit_by_id(s, "maidana"), null, 99)
 	ok(reach.has(Game.key(1, 1)), "comedor, pasillo de babor, mamparo, despensa: hay camino")
 	# no se cierra con alguien en el umbral
-	var m: Dictionary = poner(s, "maidana", 6, 5)
+	var m: Dictionary = poner(s, "maidana", 8, 6)
 	ok(not Game.can_toggle(s, Game.door_by_id(s, "comedorBabor")), "con Maidana en el umbral la compuerta no cierra")
 	ok(Game.can_toggle(s, Game.door_by_id(s, "comedorBabor"), m), "salvo para quien se está corriendo de ahí")
-	poner(s, "maidana", 5, 5)
+	poner(s, "maidana", 7, 6)
 	pasar(s)
 	ok(Game.orders_left(s) == 2 and s.console.op == "", "al turno siguiente la consola vuelve a tener sus órdenes")
 	c = Game.commands_at(s, m)
 	ok(ids(c.puerta).has("comedorBabor"), "Maidana la puede cerrar a mano desde el pasillo")
 	Game.act_door(s, m, Game.door_by_id(s, "comedorBabor"))
-	ok(Game.tile_at(s, 6, 5) == "I", "cerrada otra vez")
+	ok(Game.tile_at(s, 8, 6) == "I", "cerrada otra vez")
 	# quien no está en la consola no da órdenes; quien se aleja tampoco
 	ok(int(Game.commands_at(s, q).consola) == 0, "el capitán no sabe usar la consola")
-	ok(int(Game.commands_at(s, g, 10, 6).consola) == 0, "Greta lejos de la consola no da órdenes")
-	poner(s, "greta", 10, 6)
+	ok(int(Game.commands_at(s, g, 11, 7).consola) == 0, "Greta lejos de la consola no da órdenes")
+	poner(s, "greta", 11, 7)
 	ok(Game.orders_left(s) == 0 and Game.operator(s) == null, "sin nadie en la consola no hay órdenes")
-	var n: Dictionary = poner(s, "nico", 13, 5)
+	var n: Dictionary = poner(s, "nico", 17, 6)
 	ok(Game.orders_left(s) == 1 and Game.operator(s).id == "nico", "Nico en la consola da una")
-	poner(s, "greta", 12, 4)
+	poner(s, "greta", 16, 5)
 	ok(Game.operator(s).id == "greta", "de los dos, manda quien más sabe")
 	g.acted = true
 	ok(Game.operator(s).id == "nico", "si Greta ya actuó en otra cosa, queda Nico")
@@ -243,10 +262,10 @@ func compuertas() -> void:
 	# el enjambre no pasa una compuerta cerrada, y se amontona contra ella
 	var s2 := nueva()
 	sin_enjambre(s2)
-	var b := bicho(s2, "cortador", 12, 1)
+	var b := bicho(s2, "cortador", 15, 1)
 	var plan: Dictionary = AI.plan_enemy(s2, b)
 	ok(plan.action == null, "sin camino, no ataca")
-	ok(absi(int(plan.x) - 10) + absi(int(plan.y) - 2) <= 1, "va hasta la compuerta del comedor y espera: %s,%s" % [plan.x, plan.y])
+	ok(absi(int(plan.x) - 13) + absi(int(plan.y) - 2) <= 1, "va hasta la compuerta del comedor y espera: %s,%s" % [plan.x, plan.y])
 	Game.move_unit(s2, b, plan.x, plan.y)
 	Game.act_order(s2, Game.door_by_id(s2, "comedorPopa"))
 	plan = AI.plan_enemy(s2, b)
@@ -255,16 +274,27 @@ func compuertas() -> void:
 	var s3 := nueva()
 	sin_enjambre(s3)
 	var r: Dictionary = Game.unit_by_id(s3, "robles")
-	poner(s3, "robles", 10, 4)
-	poner(s3, "noemi", 9, 4)
-	var e := bicho(s3, "cortador", 10, 2)
-	ok(not Game.can_hit(s3, r, 10, 4, e.x, e.y), "el fusil no atraviesa la compuerta cerrada")
+	poner(s3, "robles", 13, 4)
+	var e := bicho(s3, "cortador", 13, 2)
+	ok(not Game.can_hit(s3, r, 13, 4, e.x, e.y), "el fusil no atraviesa la compuerta cerrada")
 	Game.act_order(s3, Game.door_by_id(s3, "comedorPopa"))
-	ok(Game.can_hit(s3, r, 10, 4, e.x, e.y), "abierta, sí")
+	ok(Game.can_hit(s3, r, 13, 4, e.x, e.y), "abierta, sí")
 	# por encima de la mesa sí se dispara
-	var e2 := bicho(s3, "cortador", 10, 6)
-	poner(s3, "nico", 11, 6)
-	ok(Game.can_hit(s3, r, 10, 4, e2.x, e2.y), "el fusil tira por encima de la mesa")
+	var e2 := bicho(s3, "cortador", 13, 7)
+	ok(Game.can_hit(s3, r, 13, 5, e2.x, e2.y), "el fusil tira por encima de la mesa")
+	# un corte cerrado parte el pasillo: lo de un tramo no pasa al otro
+	var s4 := nueva()
+	sin_enjambre(s4)
+	var b4 := bicho(s4, "roedor", 7, 1)
+	Game.act_order(s4, Game.door_by_id(s4, "cortePopaBabor"))
+	ok(Game.tile_at(s4, 10, 1) == "I" and Game.tile_at(s4, 10, 2) == "I" and Game.open_doors(s4) == 3, "la consola cierra el corte de babor del pasillo de popa")
+	var tramo: Dictionary = Game.reachable(s4, b4, null, 99)
+	ok(tramo.has(Game.key(9, 2)) and not tramo.has(Game.key(11, 2)), "y lo que estaba en ese tramo queda encerrado en él")
+	# no cierra con un bicho en el umbral
+	var s5 := nueva()
+	sin_enjambre(s5)
+	bicho(s5, "roedor", 16, 2)
+	ok(not Game.can_toggle(s5, Game.door_by_id(s5, "cortePopaEstribor")) and not ids(Game.console_doors(s5)).has("cortePopaEstribor"), "con un bicho parado en el corte, no cierra")
 
 
 func cajas() -> void:
@@ -306,7 +336,7 @@ func cajas() -> void:
 	# la lleva al comedor
 	n.acted = false
 	Game.act_carry(s, n, Game.crate_at(s, 2, 2))
-	poner(s, "nico", 7, 4)
+	poner(s, "nico", 9, 4)
 	ok(Game.supplies(s).get("raciones", 0) == 1, "en brazos de alguien parado en el comedor ya cuenta")
 	n.acted = false
 	var xp0: int = n.xp
@@ -316,31 +346,31 @@ func cajas() -> void:
 	ok(Game.supplies(s) == {"raciones": 1} and Game.hunger_of(s) == 3, "una caja de raciones: falta una, 3 de vida menos")
 	# no se farmea
 	n.acted = false
-	Game.act_carry(s, n, Game.crate_at(s, 7, 4))
+	Game.act_carry(s, n, Game.crate_at(s, 9, 4))
 	n.acted = false
 	ev = Game.act_drop(s, n)
 	ok(not ev.any(func(x): return x.t == "xp"), "volver a soltarla no da más experiencia")
 	# no se suelta sobre otra
 	var k2: Dictionary = s.cajas[1]
-	k2.x = 7
-	k2.y = 6
-	var q: Dictionary = poner(s, "quiroga", 7, 6)
+	k2.x = 9
+	k2.y = 8
+	var q: Dictionary = poner(s, "quiroga", 9, 8)
 	Game.act_carry(s, q, k2)
 	q.acted = false
-	poner(s, "quiroga", 7, 4)
-	poner(s, "nico", 9, 6)
+	poner(s, "quiroga", 9, 4)
+	poner(s, "nico", 11, 7)
 	ok(not Game.commands_at(s, q).soltar, "no se suelta una caja encima de otra")
-	poner(s, "quiroga", 7, 6)
+	poner(s, "quiroga", 9, 8)
 	Game.act_drop(s, q)
 	ok(Game.supplies(s).raciones == 2 and Game.hunger_of(s) == 0, "con las dos de raciones no hay hambre")
 	# quien cae suelta la caja
 	var s2 := nueva()
-	var d: Dictionary = poner(s2, "dante", 19, 8)
-	Game.act_carry(s2, d, Game.crate_at(s2, 19, 8))
-	poner(s2, "dante", 16, 8)
+	var d: Dictionary = poner(s2, "dante", 25, 10)
+	Game.act_carry(s2, d, Game.crate_at(s2, 25, 10))
+	poner(s2, "dante", 20, 10)
 	ev = []
 	Game._kill(s2, d, ev, "combat")
-	ok(Game.crate_at(s2, 16, 8) != null and ev.any(func(x): return x.t == "drop"), "la caja queda donde cayó quien la llevaba")
+	ok(Game.crate_at(s2, 20, 10) != null and ev.any(func(x): return x.t == "drop"), "la caja queda donde cayó quien la llevaba")
 
 
 func charlas() -> void:
@@ -365,14 +395,14 @@ func charlas() -> void:
 	var m: Dictionary = Game.unit_by_id(s, "maidana")
 	var r: Dictionary = Game.unit_by_id(s, "robles")
 	ok(Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "Maidana y Robles pueden conversar")
-	ok(Game.talks_of(s, m, 7, 6).is_empty(), "de pie en el comedor no")
+	ok(Game.talks_of(s, m, 9, 8).is_empty(), "de pie en el comedor no")
 	r.acted = true
 	ok(not Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "si Robles ya actuó, tampoco")
 	r.acted = false
-	poner(s, "robles", 7, 4)
+	poner(s, "robles", 9, 4)
 	ok(not Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "si Robles se levantó, tampoco")
 	# quien no está no conversa
-	ok(not Game.talks_of(s, Game.unit_by_id(s, "noemi"), 10, 4).any(func(x): return x.con.id == "clara"), "Clara no está: no hay conversación con ella")
+	ok(not Game.talks_of(s, Game.unit_by_id(s, "noemi"), 12, 5).any(func(x): return x.con.id == "clara"), "Clara no está: no hay conversación con ella")
 	# con Dante muerto, la del capitán y Nico es otra
 	var l := legado_con([], false, false, ["robles", "dante", "clara"])
 	var s2 := nueva(1, l)
@@ -400,11 +430,11 @@ func tarjeta() -> void:
 	var ev := pasar(s)
 	ok(not Game.on_map(it) and not ev.any(func(x): return x.t == "arrive"), "en el turno 2 todavía no está")
 	ev = pasar(s)
-	ok(int(s.turn) == 3 and Game.on_map(it) and it.x == 1 and it.y == 15, "en el turno 3 aparece en el pasillo de servicio")
+	ok(int(s.turn) == 3 and Game.on_map(it) and it.x == 1 and it.y == 17, "en el turno 3 aparece en el pasillo de servicio")
 	ok(ev.any(func(x): return x.t == "arrive" and x.id == "ibarra"), "y queda anotado")
 	ok(it.get("tarjeta", false) and not it.acted and s.flags.get("llego", false), "con la tarjeta, y puede actuar")
-	ok(Game.door_by_id(s, "radio").open and Game.tile_at(s, 2, 14) == "J", "el cuarto de radio ya está abierto")
-	ok(Game.tile_at(s, 0, 15) == "R" and Game.is_exit(s, 0, 15), "tiene la compuerta de retirada a su espalda")
+	ok(Game.door_by_id(s, "radio").open and Game.tile_at(s, 2, 16) == "J", "el cuarto de radio ya está abierto")
+	ok(Game.tile_at(s, 0, 17) == "R" and Game.is_exit(s, 0, 17), "tiene la compuerta de retirada a su espalda")
 	# la consola lo ve
 	var ve = Game.card_seen_by(s)
 	ok(ve != null and ve.id == "greta", "Greta, en la consola, lo ve")
@@ -417,9 +447,9 @@ func tarjeta() -> void:
 	ok(int(s.lealtad.get("greta", 0)) == -1, "y Greta pierde lealtad al capitán")
 	ok(ids(Game.console_doors(s)).has("cartas"), "ahora la consola abre las compuertas de servicio")
 	Game.act_order(s, Game.door_by_id(s, "cartas"))
-	ok(Game.tile_at(s, 7, 14) == "J", "le abre el cuarto de cartas")
+	ok(Game.tile_at(s, 8, 16) == "J", "le abre el cuarto de cartas")
 	# registra la terminal
-	Game.move_unit(s, it, 2, 13)
+	Game.move_unit(s, it, 2, 15)
 	var c: Dictionary = Game.commands_at(s, it)
 	ok(c.registrar.size() == 1 and c.registrar[0].id == "radio", "al lado de la terminal de radio puede registrarla")
 	ev = Game.act_search(s, it, c.registrar[0])
@@ -427,17 +457,17 @@ func tarjeta() -> void:
 	ok(Game.commands_at(s, it).registrar.is_empty(), "no se registra dos veces")
 	# a mano, con la tarjeta
 	it.acted = false
-	Game.move_unit(s, it, 9, 15)
+	Game.move_unit(s, it, 11, 17)
 	c = Game.commands_at(s, it)
 	ok(ids(c.puerta) == ["servicio"], "abre a mano el mamparo del pasillo: %s" % [ids(c.puerta)])
 	Game.act_door(s, it, c.puerta[0])
-	ok(Game.tile_at(s, 10, 15) == "J", "abierto")
+	ok(Game.tile_at(s, 12, 17) == "J", "abierto")
 	# la tripulación no mueve las compuertas de servicio
 	var q: Dictionary = Game.unit_by_id(s, "quiroga")
-	ok(Game.hand_doors(s, q, 9, 15).is_empty(), "sin tarjeta, a mano no se abren")
+	ok(Game.hand_doors(s, q, 11, 17).is_empty(), "sin tarjeta, a mano no se abren")
 	# se retira
 	it.acted = false
-	Game.move_unit(s, it, 0, 15)
+	Game.move_unit(s, it, 0, 17)
 	ok(Game.commands_at(s, it).escape, "sobre la compuerta de salida puede retirarse")
 	ev = Game.act_escape(s, it)
 	ok(not Game.on_map(it) and s.flags.get("retirado", false) and s.result == null, "se retira y la partida sigue")
@@ -459,9 +489,9 @@ func tarjeta() -> void:
 	ok(s2.flags.get("revocada", false) and s2.flags.get("descubierto", false) and not s2.flags.get("sigue", false), "si avisa, el capitán anula la tarjeta y sabe")
 	ok(int(s2.lealtad.get("greta", 0)) == 1, "Greta gana lealtad al capitán")
 	ok(not Game.card_works(s2, it2), "la tarjeta ya no abre")
-	ok(Game.hand_doors(s2, it2, 7, 15).is_empty(), "ni a mano")
+	ok(Game.hand_doors(s2, it2, 8, 17).is_empty(), "ni a mano")
 	ok(not ids(Game.console_doors(s2)).has("cartas"), "ni desde la consola")
-	Game.move_unit(s2, it2, 2, 13)
+	Game.move_unit(s2, it2, 2, 15)
 	ok(Game.commands_at(s2, it2).registrar.size() == 1, "pero el cuarto que ya abrió lo puede registrar")
 	ok(Game.pending_trial(s2) and Game.can_punish(s2), "hay a quién juzgar, y el capitán conserva su prestigio")
 
@@ -475,10 +505,10 @@ func tarjeta() -> void:
 
 	# nadie en la consola: nadie lo ve; cuando vuelve, sí
 	var s4 := nueva()
-	poner(s4, "greta", 9, 4)
+	poner(s4, "greta", 11, 5)
 	hasta_el_turno(s4, 4)
 	ok(Game.card_seen_by(s4) == null and not s4.flags.get("visto", false), "con la consola sola, nadie lo ve")
-	poner(s4, "greta", 12, 4)
+	poner(s4, "greta", 16, 5)
 	ok(Game.card_seen_by(s4) != null, "cuando Greta vuelve a la consola, lo ve")
 
 	# sin capitán: la consola lo sigue sin preguntar
@@ -504,7 +534,7 @@ func tarjeta() -> void:
 	var s7 := nueva()
 	hasta_el_turno(s7, 3)
 	var it7: Dictionary = Game.intruder(s7)
-	Game.move_unit(s7, it7, 2, 13)
+	Game.move_unit(s7, it7, 2, 15)
 	Game.act_search(s7, it7, s7.terminals[0])
 	Game._kill(s7, it7, [], "combat")
 	ok(s7.flags.get("cayo", false) and s7.result == null, "si cae, la partida sigue")
@@ -531,10 +561,10 @@ func juicio() -> void:
 		var ve = Game.card_seen_by(s)
 		if Game.see_card(s, ve) == "decide": Game.decidir(s, cap, "tarjeta", "avisa")
 		var it: Dictionary = Game.intruder(s)
-		Game.move_unit(s, it, 2, 13)
+		Game.move_unit(s, it, 2, 15)
 		Game.act_search(s, it, s.terminals[0])
 		pasar(s)
-		Game.move_unit(s, it, 0, 15)
+		Game.move_unit(s, it, 0, 17)
 		Game.act_escape(s, it)
 		sin_enjambre(s)
 		hasta_el_turno(s, 99)
@@ -597,30 +627,36 @@ func juicio() -> void:
 func salas_perdidas() -> void:
 	var l1 := legado_con([], true)
 	var s := nueva(1, l1)
-	ok(int(s.rest.turns) == 8 and s.flags.get("corto", false), "con popa perdida el descanso dura 8 turnos")
+	ok(int(s.rest.turns) == 10 and s.flags.get("corto", false), "con popa perdida el descanso dura 10 turnos")
 	var d: Dictionary = Game.door_by_id(s, "baborPopa")
-	ok(d.open and d.stuck and Game.tile_at(s, 4, 3) == "Y" and Game.tile_at(s, 5, 3) == "Y", "el mamparo de babor a popa quedó trabado")
+	ok(d.open and d.stuck and Game.tile_at(s, 6, 3) == "Y" and Game.tile_at(s, 7, 3) == "Y", "el mamparo de babor a popa quedó trabado")
 	ok(not Game.can_toggle(s, d) and not ids(Game.console_doors(s)).has("baborPopa"), "y no cierra, ni desde la consola")
-	ok(not ids(Game.hand_doors(s, Game.unit_by_id(s, "quiroga"), 4, 2)).has("baborPopa"), "ni a mano")
-	ok(Game.tile_at(s, 3, 5) == "V" and s.breaches[2].open, "el conducto de babor está abierto")
-	ok(Game.tile_at(s, 17, 5) == "v" and not s.breaches[3].open, "el de estribor sigue soldado")
-	ok(enjambre(s).any(func(e): return e.x == 5 and e.y == 4), "y hay un cortador más del lado de babor")
+	ok(not ids(Game.hand_doors(s, Game.unit_by_id(s, "quiroga"), 6, 2)).has("baborPopa"), "ni a mano")
+	ok(Game.tile_at(s, 5, 6) == "V" and s.breaches[2].open, "el conducto de babor está abierto")
+	ok(Game.tile_at(s, 21, 6) == "v" and not s.breaches[3].open, "el de estribor sigue soldado")
+	ok(enjambre(s).any(func(e): return e.x == 7 and e.y == 4), "y hay un cortador más del lado de babor")
 	var sin := nueva()
 	ok(enjambre(s).size() == enjambre(sin).size() + 1, "uno más que con la sala en pie")
 	var l2 := legado_con([], false, true)
 	var s2 := nueva(1, l2)
-	ok(int(s2.rest.turns) == 8, "con la sala de relevo perdida, 8 turnos")
+	ok(int(s2.rest.turns) == 10, "con la sala de relevo perdida, 10 turnos")
 	ok(Game.door_by_id(s2, "estriborProa").stuck and s2.breaches[3].open and not s2.breaches[2].open, "trabado el de estribor, abierto su conducto")
 	ok(tripulacion(s2) == ["greta", "ibarra", "maidana", "nico", "noemi", "quiroga"], "y nadie despertó: %s" % [tripulacion(s2)])
 	var l3 := legado_con([], true, true)
 	var s3 := nueva(1, l3)
-	ok(int(s3.rest.turns) == 6, "con las dos perdidas, 6 turnos")
+	ok(int(s3.rest.turns) == 8, "con las dos perdidas, 8 turnos")
 	ok(Game.door_by_id(s3, "baborPopa").stuck and Game.door_by_id(s3, "estriborProa").stuck, "los dos mamparos trabados")
-	ok(Game.open_breaches(s3).size() == 5, "y los cinco conductos abiertos")
+	ok(Game.open_breaches(s3).size() == 9, "y los nueve conductos abiertos")
 	# el legado no cuenta como abierta una trabada
 	sin_enjambre(s3)
 	hasta_el_turno(s3, 99)
-	ok(int(Game.legado(s3).puertas_abiertas) == 0, "una compuerta trabada no cuenta como una que se dejó abierta")
+	ok(int(Game.legado(s3).puertas_abiertas) == 4, "una compuerta trabada no cuenta como una que se dejó abierta: quedan los cuatro cortes")
+	var s3b := nueva(1, l3)
+	sin_enjambre(s3b)
+	for d3 in s3b.doors:
+		if d3.open and not d3.stuck: Game._mover_compuerta(s3b, d3, "", [])
+	hasta_el_turno(s3b, 99)
+	ok(int(Game.legado(s3b).puertas_abiertas) == 0, "y cerrados los cortes, ninguna")
 
 
 func turnos() -> void:
@@ -641,7 +677,7 @@ func turnos() -> void:
 		var n := 0
 		var t := int(b.get("first", 1))
 		if b.get("desde", "") == "intruso": t = maxi(t, 3)
-		while t <= 9:
+		while t <= 11:
 			toca["%d:%d" % [t, i]] = b.cls[n % b.cls.size()]
 			n += 1
 			t += int(b.get("every", 2))
@@ -649,17 +685,17 @@ func turnos() -> void:
 	for k in salio:
 		ok(toca.has(k) and toca[k] == salio[k], "lo que salió en %s era lo que tocaba (%s)" % [k, salio[k]])
 	ok(salio.size() >= 6, "salieron bichos por los conductos: %d" % salio.size())
-	ok(not salio.keys().any(func(k): return k.begins_with("10:")), "al final del último turno no sale nada")
-	ok(int(s.turn) == 10 and s.result == "victory" and s.reason == "descanso", "el descanso termina al final del turno 10")
+	ok(not salio.keys().any(func(k): return k.begins_with("12:")), "al final del último turno no sale nada")
+	ok(int(s.turn) == 12 and s.result == "victory" and s.reason == "descanso", "el descanso termina al final del turno 12")
 	ok(ev.any(func(x): return x.t == "result"), "y anota el resultado")
 	# soldar un conducto
 	var s2 := nueva()
 	sin_enjambre(s2)
-	var g: Dictionary = poner(s2, "greta", 10, 1)
+	var g: Dictionary = poner(s2, "greta", 13, 1)
 	var c: Dictionary = Game.commands_at(s2, g)
 	ok(c.seal.size() == 1, "Greta puede soldar el conducto de popa")
 	Game.act_seal(s2, g, c.seal[0])
-	ok(not s2.breaches[0].open and Game.tile_at(s2, 10, 0) == "v" and Game.entry_in(s2, s2.breaches[0]) == -1, "soldado: por ahí ya no sale nada")
+	ok(not s2.breaches[0].open and Game.tile_at(s2, 13, 0) == "v" and Game.entry_in(s2, s2.breaches[0]) == -1, "soldado: por ahí ya no sale nada")
 	ok(s2.result == null, "y la partida sigue")
 	# si muere quien suelda, Nico toma el soplete
 	var s3 := nueva()
@@ -675,20 +711,20 @@ func turnos() -> void:
 	# el enjambre de los depósitos no sale de su rincón
 	var s5 := nueva()
 	for d in s5.doors:
-		if d.sector == "cubierta": Game._mover_compuerta(s5, d, "", [])
+		if d.sector == "cubierta" and not d.open: Game._mover_compuerta(s5, d, "", [])
 	var guardia = null
 	for e in enjambre(s5):
-		if e.ai == "lair" and e.x == 2 and e.y == 9: guardia = e
+		if e.ai == "lair" and e.x == 3 and e.y == 11: guardia = e
 	ok(guardia != null, "hay un cortador en el pañol")
 	for i in 3: enemigos(s5)
-	ok(absi(guardia.x - 2) + absi(guardia.y - 9) <= 3, "y no se aleja de ahí aunque esté todo abierto")
+	ok(absi(guardia.x - 3) + absi(guardia.y - 11) <= 3, "y no se aleja de ahí aunque esté todo abierto")
 
 
 func herencia() -> void:
 	var s := nueva()
 	sin_enjambre(s)
 	# dos de raciones, una de botiquín, una de células, las dos de chapas, al comedor
-	var destinos := {"raciones1": [7, 4], "raciones2": [7, 6], "botiquin1": [13, 6], "celulas1": [8, 4], "chapas1": [9, 4], "chapas2": [10, 6]}
+	var destinos := {"raciones1": [9, 4], "raciones2": [10, 4], "botiquin1": [11, 4], "celulas1": [12, 4], "chapas1": [14, 4], "chapas2": [15, 4]}
 	for k in s.cajas:
 		if destinos.has(k.id):
 			k.x = destinos[k.id][0]
@@ -701,7 +737,7 @@ func herencia() -> void:
 	hasta_el_turno(s, 99)
 	var l: Dictionary = Game.legado(s)
 	ok(l.de == "nave3" and l.suministros == {"hambre": 0, "raciones": 2, "botiquin": 1, "celulas": 1, "chapas": 2}, "el legado lleva los suministros: %s" % [l.suministros])
-	ok(int(l.puertas_abiertas) == 2, "y cuántas compuertas quedaron abiertas")
+	ok(int(l.puertas_abiertas) == 6, "y cuántas compuertas quedaron abiertas: las dos que se abrieron y los cuatro cortes")
 	ok(l.pruebas.is_empty() and not l.descubierto, "sin pruebas ni descubierto")
 	ok(l.tripulacion.has("robles") and l.tripulacion.has("ibarra"), "y la tripulación de siempre")
 	# en el capítulo que sigue (lo probamos sobre la sala de relevo)
@@ -784,22 +820,28 @@ func voces() -> void:
 # ---------- el jugador automático ----------
 # Sencillo, y sin picardía: sirve para ver que la partida llega al final y cuánto se junta
 # según cuánto se arriesgue. Va a buscar los depósitos de PLAN (de a dos por caja, más una
-# escolta), la consola abre la compuerta del comedor que da a ese pasillo y la del depósito,
-# y las cierra cuando ya no hay nadie afuera. Quien se queda conversa en la mesa. Quien lleva
-# la tarjeta lee «quiere» registros y se retira.
+# escolta) por uno de dos caminos (ruta):
+#   banda   sale por el costado del comedor, dobla en la esquina por el mamparo y entra al
+#           último tramo del pasillo, que antes se separó del resto cerrando el corte
+#   medio   sale derecho al medio del pasillo largo, con los tres conductos sueltos
+# cierra: si usa las compuertas contra el enjambre (los cortes al salir, y detrás al volver)
+# o las deja como están. Quien se queda conversa en la mesa. Quien lleva la tarjeta lee
+# «quiere» registros y se retira.
 
 const DEPOSITOS := {
-	"despensa": {"tipo": "raciones", "comedor": "comedorPopa", "afuera": [10, 2]},
-	"enfermeria": {"tipo": "botiquin", "comedor": "comedorPopa", "afuera": [10, 2]},
-	"panol": {"tipo": "celulas", "comedor": "comedorProa", "afuera": [10, 8]},
-	"taller": {"tipo": "chapas", "comedor": "comedorProa", "afuera": [10, 8]},
+	"despensa": {"tipo": "raciones", "medio": "comedorPopa", "corte": "cortePopaBabor", "banda": "comedorBabor", "mamparo": "baborPopa"},
+	"enfermeria": {"tipo": "botiquin", "medio": "comedorPopa", "corte": "cortePopaEstribor", "banda": "comedorEstribor", "mamparo": "estriborPopa"},
+	"panol": {"tipo": "celulas", "medio": "comedorProa", "corte": "corteProaBabor", "banda": "comedorBabor", "mamparo": "baborProa"},
+	"taller": {"tipo": "chapas", "medio": "comedorProa", "corte": "corteProaEstribor", "banda": "comedorEstribor", "mamparo": "estriborProa"},
 }
 # quién sale primero: adelante los que pelean (escoltan), atrás los que cargan
 const SALIDA := ["dante", "maidana", "robles", "quiroga", "clara", "noemi", "nico", "ibarra", "greta"]
 const PUERTA_DE := {"radio": "radio", "cartas": "cartas", "manifiesto": "sobrecargo", "orden": "archivo"}
-const TOPE := 14
+const TOPE := 16
 
 static var plan := ["despensa"]
+static var ruta := "banda"                     # por dónde sale: banda o medio
+static var cierra := true                      # si cierra compuertas para frenar al enjambre
 static var quiere := 2                         # registros que lee antes de retirarse
 static var decide := "calla"                   # lo que hace Greta al ver la tarjeta
 static var castigo := "preso"                  # lo que hace el capitán, si puede
@@ -855,11 +897,11 @@ static func _acercar(s: Dictionary, u: Dictionary, metas: Array, threat: Array) 
 
 
 static func _afuera(s: Dictionary, u: Dictionary) -> bool:
-	return u.y <= 10 and not Game.in_mess(s, u.x, u.y)
+	return not Game.in_service(s, u.y) and not Game.in_mess(s, u.x, u.y)
 
 
 static func _en_deposito(x: int) -> bool:
-	return x <= 2 or x >= 18
+	return x <= 4 or x >= 22
 
 
 # Las cajas que todavía están tiradas en un depósito del plan.
@@ -873,32 +915,55 @@ static func _por_buscar(s: Dictionary) -> Array:
 
 static func _sillas(s: Dictionary) -> Array:
 	var out := []
-	for y in range(3, 8):
-		for x in range(6, 15):
+	for y in range(4, 9):
+		for x in range(9, 18):
 			if Game.in_mess(s, x, y) and Game.unit_at(s, x, y) == null: out.append([x, y])
 	return out
 
 
-# La consola: abre lo que el plan necesita y cierra lo que ya no.
+# Las compuertas que hay que abrir para llegar a un depósito, en orden.
+static func _camino(id: String) -> Array:
+	var dep: Dictionary = DEPOSITOS[id]
+	return [dep.medio, dep.corte, id] if ruta == "medio" else [dep.banda, dep.mamparo, id]
+
+
+# Lo que falta cerrar antes de abrir el paso al depósito: por la banda, el corte.
+static func _suelto(s: Dictionary, id: String) -> bool:
+	return cierra and ruta == "banda" and Game.door_by_id(s, DEPOSITOS[id].corte).open and int(s.turn) < 5
+
+
+static func _quedan(faltan: Array, id: String) -> bool:
+	return faltan.any(func(k): return k.tipo == DEPOSITOS[id].tipo and _en_deposito(k.x))
+
+
+# La consola: antes de que salgan (cerrar en falso) separa el tramo y abre el camino; al
+# final del turno cierra lo que ya no hace falta.
 static func _ordenes(s: Dictionary, salen: Array, cerrar: bool) -> void:
 	if Game.operator(s) == null: return
 	var faltan := _por_buscar(s)
 	var afuera: bool = s.units.any(func(u): return u.team == "player" and Game.on_map(u) and _afuera(s, u))
-	var alcanza: bool = Game.rest_left(s) >= 6
+	if not cerrar:
+		if Game.rest_left(s) < 6 or salen.is_empty(): return
+		var van: Array = plan.filter(func(id): return _quedan(faltan, id))
+		for id in van:
+			var corte: Dictionary = Game.door_by_id(s, DEPOSITOS[id].corte)
+			if _suelto(s, id) and Game.console_doors(s).has(corte): Game.act_order(s, corte)
+		for paso in 3:
+			for id in van:
+				if paso > 0 and _suelto(s, id): continue
+				var d: Dictionary = Game.door_by_id(s, _camino(id)[paso])
+				if not d.open and Game.console_doors(s).has(d): Game.act_order(s, d)
+		return
+	if not cierra and afuera: return
 	for id in plan:
-		var dep: Dictionary = DEPOSITOS[id]
-		var quedan: bool = faltan.any(func(k): return k.tipo == dep.tipo and _en_deposito(k.x))
 		var d: Dictionary = Game.door_by_id(s, id)
-		var c: Dictionary = Game.door_by_id(s, dep.comedor)
-		var adentro: bool = s.units.any(func(u): return u.team == "player" and Game.on_map(u) and u.y <= 10 and _en_deposito(u.x) and absi(u.x - d.tiles[0][0]) <= 2 and absi(u.y - d.tiles[0][1]) <= 1)
-		if not cerrar and quedan and alcanza and not salen.is_empty():
-			if not c.open and Game.console_doors(s).has(c): Game.act_order(s, c)
-			if not d.open and Game.console_doors(s).has(d): Game.act_order(s, d)
-		elif cerrar and d.open and not quedan and not adentro and Game.console_doors(s).has(d):
-			Game.act_order(s, d)
-	if cerrar and not afuera:
+		var adentro: bool = s.units.any(func(u): return u.team == "player" and Game.on_map(u) and not Game.in_service(s, u.y) and _en_deposito(u.x) and absi(u.x - d.tiles[0][0]) <= 4 and absi(u.y - d.tiles[0][1]) <= 1)
+		if d.open and not _quedan(faltan, id) and not adentro and Game.console_doors(s).has(d): Game.act_order(s, d)
+	if afuera: return
+	# nadie afuera: primero las del comedor, después lo demás
+	for vuelta in 2:
 		for d in s.doors:
-			if d.sector == "cubierta" and d.open and Game.console_doors(s).has(d): Game.act_order(s, d)
+			if d.sector == "cubierta" and d.open and (vuelta == 1 or str(d.id).begins_with("comedor")) and Game.console_doors(s).has(d): Game.act_order(s, d)
 
 
 # Abre a mano una compuerta, si llega a ponerse al lado.
@@ -940,16 +1005,16 @@ static func _con_la_tarjeta(s: Dictionary, u: Dictionary, threat: Array) -> void
 				Game.move_unit(s, u, n.x, n.y)
 				Game.act_search(s, u, sigue)
 				return
-	if a != null and a.sc > 0.5:
+	if a != null and a.sc > 0.5 and not apuro:
 		Game.move_unit(s, u, a.n.x, a.n.y)
 		Game.act_attack(s, u, a.t)
 		return
 	if sigue != null:
-		if int(sigue.x) > 10 and u.x < 10 and _a_mano(s, u, "servicio"): return
+		if int(sigue.x) > 12 and u.x < 12 and _a_mano(s, u, "servicio"): return
 		if _a_mano(s, u, PUERTA_DE[sigue.id]): return
 		var metas := [[int(sigue.x), int(sigue.y) + 1]]
-		if not Game.door_by_id(s, PUERTA_DE[sigue.id]).open: metas = [[int(sigue.x), 15]]
-		if int(sigue.x) > 10 and not Game.door_by_id(s, "servicio").open: metas = [[9, 15]]
+		if not Game.door_by_id(s, PUERTA_DE[sigue.id]).open: metas = [[int(sigue.x), 17]]
+		if int(sigue.x) > 12 and not Game.door_by_id(s, "servicio").open: metas = [[11, 17]]
 		_acercar(s, u, metas, threat)
 		Game.act_wait(s, u)
 		return
@@ -972,7 +1037,7 @@ static func turno(s: Dictionary) -> void:
 	var libres := []
 	for id in SALIDA:
 		var u = Game.unit_by_id(s, id)
-		if u == null or u.team != "player" or not Game.on_map(u) or u.y > 10: continue
+		if u == null or u.team != "player" or not Game.on_map(u) or Game.in_service(s, u.y): continue
 		if op != null and is_same(u, op): continue
 		libres.append(u)
 	var salen: Array = libres.slice(0, mini(libres.size(), plan.size() * 3))
@@ -1009,12 +1074,14 @@ static func turno(s: Dictionary) -> void:
 		var a = _mejor_ataque(s, u, threat)
 		var sale: bool = salen.has(u)
 		var puesto: int = salen.find(u)
-		# sin consola, las compuertas se abren a mano
-		if sale and op == null and Game.rest_left(s) >= 6 and not faltan.is_empty():
+		var suyo: String = plan[puesto % plan.size()] if sale else ""       # cada uno a un depósito
+		# lo que la consola no llegó a abrir (o si no hay quién la maneje), a mano
+		if sale and Game.orders_left(s) == 0 and Game.rest_left(s) >= 6 and not faltan.is_empty():
 			var abrio := false
 			for id in plan:
-				if not abrio and faltan.any(func(k): return k.tipo == DEPOSITOS[id].tipo):
-					abrio = _a_mano(s, u, DEPOSITOS[id].comedor) or _a_mano(s, u, id)
+				if abrio or not _quedan(faltan, id) or (id != suyo and _quedan(faltan, suyo)): continue
+				for paso in 3:
+					if not abrio and not (paso > 0 and op != null and _suelto(s, id)): abrio = _a_mano(s, u, _camino(id)[paso])
 			if abrio: continue
 		# una caja a tiro: la levanta (los que cargan primero; la escolta, si no hay a quién pegarle)
 		var carga: bool = sale and (puesto >= escoltas or (a == null and not faltan.is_empty()))
@@ -1037,7 +1104,7 @@ static func turno(s: Dictionary) -> void:
 		if carga and Game.rest_left(s) >= 4:
 			var metas := []
 			for k in faltan:
-				if not tomadas.has(k.id): metas.append([k.x, k.y])
+				if not tomadas.has(k.id) and (k.tipo == DEPOSITOS[suyo].tipo or not _quedan(faltan, suyo)): metas.append([k.x, k.y])
 			if not metas.is_empty() and _acercar(s, u, metas, threat) < 90:
 				Game.act_wait(s, u)
 				continue
@@ -1105,17 +1172,20 @@ static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
 	return s
 
 
-func medir(n: int, ver: bool, legado, rotulo: String) -> void:
+func medir(n: int, ver: String, legado, rotulo: String) -> void:
+	casos_vistos += 1
+	if (casos_vistos - 1) % partes != parte: return
 	var cuenta := {"victory": 0, "retreat": 0, "defeat": 0, "tiempo": 0}
 	var cajas := {"raciones": 0, "botiquin": 0, "celulas": 0, "chapas": 0}
 	var abiertas := 0
 	var registros := 0
 	var bajas := {}
 	var caidos := 0
+	var herida := 0
 	var fin := {"retirado": 0, "tarde": 0, "cayo": 0, "nadie": 0}
 	var t0 := Time.get_ticks_msec()
 	for i in range(1, n + 1):
-		var s := jugar(i * 7919, legado, ver and i == 1)
+		var s := jugar(i * 7919, legado, ver != "" and rotulo.contains(ver) and i == 1)
 		var r: String = s.result if s.result != null else "tiempo"
 		cuenta[r] += 1
 		var hay: Dictionary = Game.supplies(s)
@@ -1129,7 +1199,9 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 		for u in s.units:
 			if u.team == "enemy":
 				if not u.alive: caidos += 1
-			elif not u.alive and not u.get("ejecutado", false):
+				continue
+			herida += int(u.maxhp) - (int(u.hp) if u.alive else 0)
+			if not u.alive and not u.get("ejecutado", false):
 				bajas[u.id] = bajas.get(u.id, 0) + 1
 	var fn := float(n)
 	print("%s: %d partidas · llegan al cambio de guardia %d%% · derrota %d%% · trabadas %d · bichos caídos %.1f · %.1f s" % [
@@ -1142,7 +1214,7 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 	for id in SALIDA:
 		if bajas.has(id): lista.append("%s %d%%" % [id, round(100.0 * bajas[id] / fn)])
 		total += bajas.get(id, 0)
-	print("  bajas por partida: %.2f · %s" % [total / fn, " · ".join(lista) if not lista.is_empty() else "ninguna"])
+	print("  vida perdida entre todos: %.1f · bajas por partida: %.2f · %s" % [herida / fn, total / fn, " · ".join(lista) if not lista.is_empty() else "ninguna"])
 
 
 func reglas() -> void:
@@ -1163,25 +1235,39 @@ func _init() -> void:
 	var n := 0
 	for a in args:
 		if a.is_valid_int(): n = int(a)
-	var ver := args.has("ver")
+	var ver := ""                                 # ver=texto: dibuja la primera partida de los casos que lo digan
+	for a in args:
+		if a.begins_with("ver="): ver = a.substr(4)
+		if a.begins_with("parte="):
+			parte = int(a.substr(6).get_slice("/", 0))
+			partes = maxi(1, int(a.substr(6).get_slice("/", 1)))
 	if args.has("avisa"): decide = "avisa"
 	reglas()
 	print("reglas de la cubierta central: %d comprobaciones, %d fallas" % [pruebas, fallas])
 	if n > 0:
+		# por la banda y cerrando los cortes, por la banda sin cerrar nada, y derecho por el medio
+		var modos := [["cerrando", "banda", true], ["sin cerrar nada", "banda", false], ["por el medio del pasillo", "medio", false]]
 		var casos := [
 			["nadie sale", []],
 			["solo la despensa", ["despensa"]],
-			["despensa y enfermería", ["despensa", "enfermeria"]],
+			["despensa y pañol, por el mismo costado", ["despensa", "panol"]],
+			["despensa y enfermería, uno a cada lado", ["despensa", "enfermeria"]],
 			["tres depósitos", ["despensa", "enfermeria", "panol"]],
 		]
 		for c in casos:
-			plan.assign(c[1])
-			medir(n, ver and c[0] == "solo la despensa", null, c[0])
+			for m in modos:
+				if c[1].is_empty() and m[0] != "cerrando": continue
+				plan.assign(c[1])
+				ruta = m[1]
+				cierra = m[2]
+				medir(n, ver, null, "%s, %s" % [c[0], m[0]])
+		ruta = "banda"
+		cierra = true
 		plan.assign(["despensa"])
-		medir(n, false, legado_con(["greta", "noemi"], true), "solo la despensa, sin Greta ni Noemí y con popa perdida")
+		medir(n, ver, legado_con(["greta", "noemi"], true), "solo la despensa, sin Greta ni Noemí y con popa perdida")
 		plan.assign(["despensa", "enfermeria"])
-		medir(n, false, legado_con([], true, true), "despensa y enfermería, con las dos salas perdidas")
+		medir(n, ver, legado_con([], true, true), "despensa y enfermería, con las dos salas perdidas")
 		quiere = 4
-		medir(n, false, null, "despensa y enfermería, y quien lleva la tarjeta va por los cuatro registros")
+		medir(n, ver, null, "despensa y enfermería, y quien lleva la tarjeta va por los cuatro registros")
 		quiere = 2
 	quit(1 if fallas > 0 else 0)

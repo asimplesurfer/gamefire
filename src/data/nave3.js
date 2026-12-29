@@ -88,9 +88,9 @@ export const nave3 = {
       { who: 'noemi', text: 'Raciones, primero. Con hambre no se pelea igual.' },
 
       // la consola
-      { who: 'greta', text: 'Los mamparos están en cierre de emergencia desde el abordaje. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos.' },
+      { who: 'greta', text: 'El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos.' },
       { who: 'greta', text: 'Y los que queden abiertos cuando termine el turno, abiertos se quedan. Por ahí va a seguir entrando lo que ande suelto.' },
-      { who: 'nico', si: ['sin:greta'], text: 'Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos.' },
+      { who: 'nico', si: ['sin:greta'], text: 'Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos.' },
       { who: ['maidana', 'noemi', 'robles', 'quiroga', 'clara', 'dante'], si: ['sin:greta', 'sin:nico'], text: 'Nadie sabe manejar la consola. Cada compuerta habrá que moverla a mano, desde al lado.' },
 
       // quien robó la tarjeta se va
@@ -100,7 +100,7 @@ export const nave3 = {
       { who: '@intruso', si: ['intruso', '!intruso:ibarra'], text: 'No tengo hambre. Voy a caminar un poco.' },
       { si: ['intruso'], text: '{intruso} deja el plato a medio terminar y sale del comedor.' },
 
-      { fx: 'mapa', text: 'La cubierta central, con todos los mamparos cerrados. En los pasillos se oye rascar.' },
+      { fx: 'mapa', text: 'La cubierta central. El comedor está cerrado. En los dos pasillos largos, con los cortes abiertos, se oye rascar.' },
       { who: MANDO, at: [1, 1], text: 'La despensa, a babor y a popa. Ahí están las raciones.' },
       { who: ['maidana', 'robles', 'noemi', 'greta', 'nico', 'quiroga'], text: 'Quien carga una caja no puede pelear. Que nadie salga solo.' }
     ],

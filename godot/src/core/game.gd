@@ -2137,8 +2137,11 @@ static func _entrar(s: Dictionary, b: Dictionary, p: Array, ev: Array) -> void:
 # Lo que sale por los conductos al final del turno.
 static func _entradas(s: Dictionary, ev: Array) -> void:
 	var vivos := 0
+	var abajo := 0                                # el pasillo de servicio lleva su propia cuenta
 	for u in s.units:
-		if u.team == "enemy" and on_map(u): vivos += 1
+		if u.team == "enemy" and on_map(u):
+			if in_service(s, u.y): abajo += 1
+			else: vivos += 1
 	for b in s.breaches:
 		if entry_in(s, b) != 0: continue
 		var p = _free_near(s, b)
@@ -2153,9 +2156,14 @@ static func _entradas(s: Dictionary, ev: Array) -> void:
 			_entrar(s, b, p, ev)
 			vivos += 1
 			continue
-		if p == null or vivos >= int(s.spawn.max): continue
+		if p == null: continue
+		if in_service(s, b.y):
+			if abajo >= int(s.spawn.get("servicio", s.spawn.max)): continue
+			abajo += 1
+		else:
+			if vivos >= int(s.spawn.max): continue
+			vivos += 1
 		_entrar(s, b, p, ev)
-		vivos += 1
 
 
 # Termina el deshielo: cada cápsula entera se abre y quien dormía adentro queda parado en
@@ -2294,6 +2302,7 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 	s["rest"] = {"turns": maxi(int(r.get("min", 1)), int(r.turns) - int(r.get("menos", 0)) * perdidas.size())}
 	if not perdidas.is_empty(): s.flags["corto"] = true
 	s["captain"] = str(chapter.get("captain", "quiroga"))
+	if chapter.has("servicio"): s["servicio"] = int(chapter.servicio)
 	s["trial"] = Data.ints(chapter.get("trial", {}).duplicate(true))
 	s["card"] = Data.ints(chapter.get("card", {}).duplicate(true))
 	s["hunger"] = Data.ints(chapter.get("hunger", {"need": 0, "hp": 0}).duplicate(true))
@@ -2304,14 +2313,15 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 	s["born"] = 0
 	s["spawn"] = Data.ints(chapter.get("spawn", {"max": 12}).duplicate(true))
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
-	# las compuertas, todas cerradas
+	# las compuertas: cerradas, salvo las que el mapa deja abiertas (abierta)
 	var puertas := []
 	for d in chapter.get("doors", []):
 		var hojas := []
+		var abierta: bool = d.get("abierta", false)
 		for t in d.tiles:
 			hojas.append([int(t[0]), int(t[1])])
-			s.tiles[int(t[1])][int(t[0])] = "I"
-		puertas.append({"id": str(d.id), "tiles": hojas, "sector": str(d.get("sector", "cubierta")), "name": str(d.get("name", "")), "open": false, "stuck": false})
+			s.tiles[int(t[1])][int(t[0])] = "J" if abierta else "I"
+		puertas.append({"id": str(d.id), "tiles": hojas, "sector": str(d.get("sector", "cubierta")), "name": str(d.get("name", "")), "open": abierta, "stuck": false})
 	s["doors"] = puertas
 	# lo que dejó cada sala perdida: un mamparo trabado y lo que entró por él
 	var n := 0
@@ -2412,6 +2422,12 @@ static func _copia(v):
 
 
 # Turnos de descanso que quedan contando este: 1 si termina al final de este turno.
+# En el descanso hay dos tableros: la cubierta y, desde la fila s.servicio, el pasillo de
+# servicio. Lo que anda en uno no cuenta para el otro.
+static func in_service(s: Dictionary, y: int) -> bool:
+	return s.has("servicio") and y >= int(s.servicio)
+
+
 static func rest_left(s: Dictionary) -> int:
 	if not s.has("rest") or s.result != null: return 0
 	return maxi(1, int(s.rest.turns) - int(s.turn) + 1)

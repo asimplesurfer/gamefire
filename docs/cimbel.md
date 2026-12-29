@@ -588,40 +588,50 @@ vacía que nadie corre de su lugar), qué sala se perdió, qué hay en los depó
 levanta con una excusa y se va. Después se levanta el telón sobre la cubierta.
 
 ```
-H H H H H H H H H H V H H H H H H H H H H      h l  el comedor y sus sillas   A  la mesa
-H # . H . . . . . . . . . . . . . H . # H      U    la consola de compuertas
-H # . I . . . . . . . . . . . . . I . # H      I    compuerta (cerrada)
-H H H H I I H H H H I H H H H I I H H H H      #    caja: despensa (arriba a la izquierda),
-H H H H . . H h l l l l l U H . . H H H H           enfermería, pañol de armas y taller
-H H H v . . I l A A A A A l I . . v H H H      V    conducto abierto   v  conducto soldado
-H H H H . . H h l l l l l h H . . H H H H
-H H H H I I H H H H I H H H H I I H H H H      abajo, sin paso a la cubierta:
-H # . I . . . . . . . . . . . . . I . # H      N    terminal (una por cuarto)
-H # . H . . . . . . . . . . . . . H . # H      R    por donde entra, y se retira, quien
-H H H H H H H H H H V H H H H H H H H H H           lleva la tarjeta del capitán
-W W W W W W W W W W W W W W W W W W W W W
-W . N . W W . N . W W . N . W W . N . W W
-W . . . W W . . . W W . . . W W . . . W W
-W W I W W W W I W W W W I W W W W I W W W
-R . . . . . . . . . I . . . . . . . . . V
-W W W W W W W W W W W W W W W W W W W W W
+H H H H H H H H V H H H H V H H H H V H H H H H H H H     h l  el comedor y sus sillas   A  la mesa
+H # . . . H . . . . J . . . . . J . . . . H . . . # H     U    la consola de compuertas
+H # . . . I . . . . J . . . . . J . . . . I . . . # H     I    compuerta (cerrada)
+H H H H H H I I H H H H H I H H H H H I I H H H H H H     J    corte del pasillo (abierto)
+H H H H H H . . H h h h h h h h h h H . . H H H H H H     #    caja: despensa (arriba a la izquierda),
+H H H H H H . . H h l l l l l l l U H . . H H H H H H          enfermería, pañol de armas y taller
+H H H H H v . . I l A A A A A A A l I . . v H H H H H     V    conducto abierto   v  conducto soldado
+H H H H H H . . H h l l l l l l l h H . . H H H H H H
+H H H H H H . . H h h h h h h h h h H . . H H H H H H
+H H H H H H I I H H H H H I H H H H H I I H H H H H H
+H # . . . I . . . . J . . . . . J . . . . I . . . # H
+H # . . . H . . . . J . . . . . J . . . . H . . . # H
+H H H H H H H H V H H H H V H H H H V H H H H H H H H
+W W W W W W W W W W W W W W W W W W W W W W W W W W W     abajo, sin paso a la cubierta:
+W . N . W W W . N . W W W W . N . W W W . N . W W W W     N    terminal (una por cuarto)
+W . . . W W W . . . W W W W . . . W W W . . . W W W W     R    por donde entra, y se retira, quien
+W W I W W W W W I W W W W W W I W W W W W I W W W W W          lleva la tarjeta del capitán
+R . . . . . . . . . . . I . . . . . . . . . . . . . V
+W W W W W W W W W W W W W W W W W W W W W W W W W W W
 ```
 
-Son dos tableros en uno. Arriba, el comedor en el centro, un anillo de pasillos alrededor
-y un depósito en cada esquina, con dos cajas cada uno. Abajo, el pasillo de servicio de
-babor: cuatro cuartos cerrados con la llave del capitán.
+Son dos tableros en uno (27 por 19 casillas). Arriba, el comedor en el centro, un anillo de
+pasillos alrededor y un depósito en cada esquina, con dos cajas cada uno. Los dos pasillos
+largos, el de popa y el de proa, tienen tres conductos cada uno y dos cortes que los parten
+en tres tramos. Abajo, el pasillo de servicio de babor: cuatro cuartos cerrados con la llave
+del capitán.
 
 ### El turno franco
 
-- **Dura 10 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
-  dos (8 con una, 6 con las dos).
+- **Dura 12 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
+  dos (10 con una, 8 con las dos).
 - **Cuenta lo que esté en el comedor** cuando termina: las cajas, y quién llegó a sentarse.
 - **No se pierde por tiempo.** Solo si cae toda la tripulación.
 
 ### Las compuertas
 
-Doce en la cubierta: las cuatro del comedor, las de los cuatro depósitos y los cuatro
-mamparos de dos hojas que cortan el anillo. Arrancan todas cerradas.
+Dieciséis en la cubierta: las cuatro del comedor, las de los cuatro depósitos, los cuatro
+mamparos de dos hojas que cortan el anillo en las esquinas y los cuatro cortes de los
+pasillos largos. Arrancan todas cerradas **menos los cortes**, que quedaron abiertos: por
+ahí el enjambre corre de punta a punta y se junta contra la puerta que se vaya a abrir.
+
+La jugada es separar antes de abrir. Con el corte cerrado, el último tramo de un pasillo
+tiene un solo conducto y lo que haya quedado adentro; saliendo por el costado del comedor y
+doblando por el mamparo de la esquina se llega al depósito sin cruzarse con el resto.
 
 - Cerrada no la pasa nadie, **tampoco el enjambre**, que se amontona contra ella.
 - Se abren y se cierran **desde la consola** o **a mano**, desde la casilla de al lado
@@ -649,8 +659,9 @@ mamparos de dos hojas que cortan el anillo. Arrancan todas cerradas.
 - **Se deja** en cualquier casilla; cuenta si queda en el comedor. Dejarla ahí da
   experiencia.
 
-Ir y volver de un depósito lleva unos seis turnos: en diez no alcanza para todo, y con
-el descanso acortado por una sala perdida apenas alcanza para uno.
+Ir y volver de un depósito lleva unos seis turnos para quien esté sentado cerca de la
+puerta, y varios más si hay que pelear en el camino: en doce no alcanza para todo, y con el
+descanso acortado por una sala perdida, apenas para uno.
 
 ### La mesa
 
@@ -662,9 +673,15 @@ también es jugar.
 
 ### El enjambre
 
-Poco, y suelto: un cortador y un roedor en los pasillos, dos roedores en la enfermería y
-un cortador en el pañol, que no salen hasta que se les abre. Los conductos de popa y de
-proa sueltan uno cada tres o cuatro turnos. Mientras nadie abra, no le llega a nadie.
+Es lo que le da sentido a las compuertas. Arranca un bicho suelto en cada uno de los seis
+tramos de los pasillos largos y al menos uno dentro de cada depósito, once en total, y los
+**seis conductos** sueltan dos por turno entre todos, hasta que haya dieciséis en la
+cubierta. Los de los depósitos no salen de ahí; los demás van hacia la tripulación y, si no
+hay paso, se amontonan contra la compuerta más cercana y esperan. Mientras nadie abra, no le
+llega a nadie. Quien lleva el soplete puede soldar un conducto desde la casilla de al lado.
+
+El pasillo de servicio lleva su cuenta aparte: lo que haya abajo no frena lo que sale
+arriba, ni al revés.
 
 ### Lo que viene de antes
 
@@ -695,7 +712,7 @@ espalda.
   silla y nadie pregunta. Si el descanso termina con él adentro, lo echan en falta y el
   capitán se entera. Si cae, cae solo.
 
-En ocho turnos no alcanza para las cuatro terminales y la vuelta: hay que elegir cuánto
+En diez turnos no alcanza para las cuatro terminales y la vuelta: hay que elegir cuánto
 quiere saber y cuánto quiere que no se sepa.
 
 ### Lo que ve la consola
@@ -752,23 +769,32 @@ Lo demás queda guardado para el capítulo 4, que todavía no está hecho.
 ### Qué tan difícil es
 
 Un jugador automático sencillo (`godot/tests/descanso.gd -- 30`), sin partida anterior,
-30 partidas por caso. Va a buscar los depósitos que se le indican con dos por caja y una
-escolta, y cierra detrás:
+30 partidas por caso. Manda gente a los depósitos que se le indican, con dos por caja y una
+escolta. Cada salida se juega de tres maneras: por el costado y **cerrando** los cortes antes
+de abrir, por el mismo camino **sin cerrar nada**, y derecho **por el medio** del pasillo:
 
-| Qué se intenta | Raciones | Botiquín | Células | Bajas por partida | Compuertas sin cerrar |
-| --- | --- | --- | --- | --- | --- |
-| Nadie sale del comedor | 0 | 0 | 0 | 0 | 0 |
-| Solo la despensa (salen tres) | 0,87 | 0 | 0 | 0 | 1,17 |
-| Despensa y enfermería (salen seis) | 1,87 | 1,83 | 0 | 0 | 1,07 |
-| Tres depósitos (salen seis, sin escolta) | 1,57 | 1,27 | 0 | 1,10 | 3,33 |
+| Qué se intenta | Cómo | Cajas | Vida perdida | Bajas por partida |
+| --- | --- | --- | --- | --- |
+| Nadie sale del comedor | | 0 | 1 | 0 |
+| Solo la despensa (salen tres) | cerrando | 0,9 | 6 | 0 |
+| | sin cerrar | 0,6 | 9 | 0 |
+| | por el medio | 0,3 | 16 | 0 |
+| Despensa y pañol, el mismo costado (salen seis) | cerrando | 3,4 | 8 | 0,07 |
+| | sin cerrar | 2,3 | 35 | 0,37 |
+| | por el medio | 0,2 | 54 | 1,03 |
+| Despensa y enfermería, uno a cada lado (salen seis) | cerrando | 2,1 | 18 | 0,80 |
+| | sin cerrar | 1,9 | 35 | 0,73 |
+| | por el medio | 0,9 | 39 | 1,43 |
+| Tres depósitos (salen seis, sin escolta) | cerrando | 2,5 | 27 | 0,73 |
+| | sin cerrar | 1,8 | 40 | 0,67 |
+| | por el medio | 0,1 | 68 | 2,07 |
 
-Todas las partidas llegan al cambio de guardia. Con los mamparos cerrados no pasa nada;
-ir por la mitad de la cubierta sale bien si se va acompañado; querer todo deja gente sola
-en un pasillo, y ahí es donde cae alguien (al bot se le muere Nico cada vez). Con salas
-perdidas el bot no llega a tiempo con ninguna caja: con seis u ocho turnos hace falta
-pasarse las cajas en cadena, y el bot no sabe. Quien lleva la tarjeta, jugado con
-prudencia, lee dos registros y vuelve siempre. Es un bot sencillo: los números son una
-referencia.
+Todas las partidas llegan al cambio de guardia. Cerrar rinde sobre todo cuando se trabaja un
+solo costado con la gente junta; repartida entre los dos, las compuertas no alcanzan a cubrir
+a todos y cae alguien, casi siempre Nico. Con popa perdida todavía se trae alguna caja de la
+despensa; con las dos salas perdidas el bot no trae ninguna, porque no sabe pasarlas en
+cadena. Quien lleva la tarjeta lee dos registros y vuelve siempre. Es un bot sencillo: los
+números son una referencia.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el descanso»), el mapa en
 `src/data/nave3.map.js`, el guion en `src/data/nave3.js`, y se prueban con

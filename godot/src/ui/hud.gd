@@ -612,17 +612,19 @@ func _filas_del_descanso(s: Dictionary) -> Array:
 	else:
 		filas.append({"icono": "consola", "texto": "Consola sin nadie: a mano", "color": TENUE})
 	# el pasillo de servicio es otro tablero: lo que anda ahí no cuenta para la cubierta
-	var corte: int = s.h
-	for t in s.get("terminals", []):
-		corte = mini(corte, int(t.y) - 1)
 	var bichos := 0
 	var abajo := 0
 	for u in s.units:
 		if u.team == "enemy" and Game.on_map(u):
-			if u.y >= corte:
+			if Game.in_service(s, u.y):
 				abajo += 1
 			else:
 				bichos += 1
+	var bocas := 0
+	for b in Game.open_breaches(s):
+		if not Game.in_service(s, b.y):
+			bocas += 1
+	filas.append({"icono": "chapa", "texto": "Conductos abiertos", "valor": str(bocas), "valor_color": VERDE if bocas == 0 else TINTA})
 	if bichos > 0:
 		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre en la cubierta", "valor": str(bichos), "valor_color": ROJO})
 	if s.flags.get("llego", false):
@@ -1067,7 +1069,7 @@ const TITULOS := {
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
 		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
-		["CAPÍTULO 3", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, con todos los mamparos cerrados, y en los depósitos de alrededor hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre. Mientras tanto, alguien falta a la mesa."]]
+		["CAPÍTULO 3", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en los depósitos de las esquinas hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
 }
 
 
@@ -2352,8 +2354,9 @@ func show_help() -> void:
 			"• En los cuatro depósitos de las esquinas hay cajas. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
 			"• Raciones: hacen falta dos cajas; por cada una que falte, todos empiezan lo que sigue con 3 de vida menos. Botiquín: una dosis de adrenalina por caja para cada tripulante. Células: 1 más de daño por caja. Chapas: cada caja es un parche que cierra en una pasada una abertura que pida varias.",
 			"• Las compuertas (franjas amarillas) frenan a todos, tripulación y enjambre. Cualquiera las abre o las cierra a mano desde la casilla de al lado, y eso gasta su turno.",
+			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
-			"• Por los conductos abiertos (los que respiran rojo) sale enjambre cada tantos turnos. Quien lleve el soplete puede soldarlos desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
+			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
 			"• Dos que están sentados a la mesa, uno al lado del otro, pueden conversar: gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
 			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
 			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",

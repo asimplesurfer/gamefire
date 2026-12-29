@@ -102,7 +102,7 @@ func _correr() -> void:
 	await hasta_que(dice("Sopa de sobre"))
 	await cuadros(50)
 	await foto("02-mesa")
-	await hasta_que(dice("La cubierta central, con todos los mamparos cerrados"))
+	await hasta_que(dice("La cubierta central. El comedor está cerrado"))
 	await cuadros(80)
 	await foto("03-cubierta-llegada")
 	await hasta("idle")
@@ -111,13 +111,13 @@ func _correr() -> void:
 	await foto("04-turno-1")
 
 	# --- la consola ---
-	main.click_tile(13, 4)
+	main.click_tile(17, 5)
 	await cuadros(50)
 	await foto("05-consola")
-	main.click_tile(14, 5)
+	main.click_tile(18, 6)
 	await hasta_que(func(): return Game.door_by_id(s, "comedorEstribor").open)
 	await hasta_que(func(): return main.mode == "consola")
-	main.click_tile(17, 2)
+	main.click_tile(21, 2)
 	await hasta_que(func(): return Game.door_by_id(s, "enfermeria").open)
 	await hasta("idle")
 	await cuadros(40)
@@ -125,20 +125,20 @@ func _correr() -> void:
 
 	# --- una caja en brazos, y el enjambre que anda suelto ---
 	despejar()
-	var nico: Dictionary = llevar("nico", 19, 2)
-	Game.act_carry(s, nico, Game.crate_at(s, 19, 2))
+	var nico: Dictionary = llevar("nico", 25, 2)
+	Game.act_carry(s, nico, Game.crate_at(s, 25, 2))
 	nico.acted = false
-	llevar("nico", 16, 4)
-	llevar("maidana", 16, 3)
-	var suelto: Dictionary = Game._make_unit({"id": "suelto", "cls": "cortador", "team": "enemy", "x": 15, "y": 1, "ai": "hunt"}, 0)
+	llevar("nico", 20, 4)
+	llevar("maidana", 20, 3)
+	var suelto: Dictionary = Game._make_unit({"id": "suelto", "cls": "cortador", "team": "enemy", "x": 19, "y": 1, "ai": "hunt"}, 0)
 	s.units.append(suelto)
 	tab.sync_views()
 	main.refresh()
 	await cuadros(40)
 	await foto("07-con-la-caja")
-	main.click_tile(16, 4)
+	main.click_tile(20, 4)
 	await cuadros(30)
-	main.click_tile(15, 5)
+	main.click_tile(19, 5)
 	await hasta_que(func(): return hud.menu_open())
 	await cuadros(40)
 	await foto("07-menu-con-la-caja")
@@ -149,9 +149,9 @@ func _correr() -> void:
 	despejar()
 
 	# --- conversar en la mesa ---
-	main.click_tile(7, 5)
+	main.click_tile(9, 6)
 	await cuadros(30)
-	main.click_tile(7, 5)
+	main.click_tile(9, 6)
 	await hasta_que(func(): return hud.menu_open())
 	await cuadros(30)
 	await foto("08-menu-mesa")
@@ -167,7 +167,7 @@ func _correr() -> void:
 	await hasta("idle")
 
 	# --- turno 3: el pasillo de servicio y la tarjeta ---
-	llevar("nico", 11, 6)
+	llevar("nico", 14, 7)
 	for turno in [2, 3]:
 		despejar()
 		main.end_turn()
@@ -186,10 +186,10 @@ func _correr() -> void:
 	despejar()
 
 	# --- una terminal ---
-	var ibarra: Dictionary = llevar("ibarra", 2, 13)
-	main.click_tile(2, 13)
+	var ibarra: Dictionary = llevar("ibarra", 2, 15)
+	main.click_tile(2, 15)
 	await cuadros(30)
-	main.click_tile(2, 13)
+	main.click_tile(2, 15)
 	await hasta_que(func(): return hud.menu_open())
 	await cuadros(30)
 	await foto("13-menu-terminal")
@@ -200,19 +200,19 @@ func _correr() -> void:
 	await hasta("idle")
 	# el pasillo, con el enjambre que le llega por el fondo
 	Game.start_phase(s, "player")
-	llevar("ibarra", 8, 15)
-	for p in [[13, 15, "roedor"], [15, 15, "cortador"]]:
+	llevar("ibarra", 9, 17)
+	for p in [[14, 17, "roedor"], [16, 17, "cortador"]]:
 		s.units.append(Game._make_unit({"id": "fondo%d" % p[0], "cls": p[2], "team": "enemy", "x": p[0], "y": p[1], "ai": "hunt"}, 0))
 	Game._mover_compuerta(s, Game.door_by_id(s, "cartas"), "ibarra", [])
 	tab.sync_views()
 	tab.rebuild()
 	main.refresh()
-	main.click_tile(8, 15)
+	main.click_tile(9, 17)
 	await cuadros(60)
 	await foto("15-pasillo-de-servicio")
 	main.atras()
 	await cuadros(10)
-	main.click_tile(4, 9)
+	main.click_tile(8, 11)
 	await hasta_que(func(): return hud.menu_open())
 	await cuadros(30)
 	await foto("16-menu-del-mapa")
@@ -226,7 +226,7 @@ func _correr() -> void:
 
 	# --- el final, sin que nadie lo descubra ---
 	despejar()
-	llevar("ibarra", 0, 15)
+	llevar("ibarra", 0, 17)
 	Game.act_escape(s, ibarra)
 	tab.sync_views()
 	s.turn = int(s.rest.turns)

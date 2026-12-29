@@ -57,31 +57,31 @@ func _correr() -> void:
 	t.set_state(s)
 	t.resize()
 	t.cam.sway = 0.0
-	t.set_zoom(40.0)
-	t.cam.x = 10.5
-	t.cam.z = 8.6
+	t.set_zoom(34.0)
+	t.cam.x = 13.5
+	t.cam.z = 9.6
 	t.cam.tx = null
 	t.cam.tz = null
 	await foto("cubierta")
 	t.set_zoom(78.0)
-	t.cam.x = 10.5
-	t.cam.z = 5.4
+	t.cam.x = 13.5
+	t.cam.z = 6.6
 	await foto("comedor")
 	# una compuerta abierta, una caja en camino y otra en el comedor
 	for d in s.doors:
 		if d.id in ["comedorPopa", "despensa", "radio", "estriborPopa"]:
 			Game._mover_compuerta(s, d, "", [], false)
 	var nico = Game.unit_by_id(s, "nico")
-	nico.x = 7
+	nico.x = 8
 	nico.y = 2
 	Game.act_carry(s, nico, s.cajas[0])
-	s.cajas[2].x = 9
-	s.cajas[2].y = 6
+	s.cajas[2].x = 11
+	s.cajas[2].y = 8
 	var intruso = Game.unit_by_id(s, "ibarra")
 	if intruso != null:
 		intruso.escaped = false
 		intruso.x = 2
-		intruso.y = 13
+		intruso.y = 15
 	t.set_state(s)
 	await foto("comedor-abierto")
 	t.set_zoom(70.0)
@@ -89,15 +89,15 @@ func _correr() -> void:
 	t.cam.z = 2.6
 	await foto("despensa")
 	t.cam.x = 5.0
-	t.cam.z = 14.2
+	t.cam.z = 16.2
 	await foto("servicio")
-	t.cam.x = 15.5
-	t.cam.z = 6.0
+	t.cam.x = 20.0
+	t.cam.z = 7.0
 	await foto("estribor")
 	t.set_zoom(52.0)
 	t.rotate_step(1)
 	await cuadros(60)
-	t.cam.x = 10.5
-	t.cam.z = 6.5
+	t.cam.x = 13.5
+	t.cam.z = 7.5
 	await foto("girada")
 	quit(0)

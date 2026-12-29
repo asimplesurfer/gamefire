@@ -216,7 +216,7 @@ for (const cap of DATOS.capitulos) {
   Object.assign(e, { raciones: 1, botiquin: 1, otras: 0, abiertas: 4, pruebas: 1, tarjeta: 'calla', destino: 'retirado' });
   let g = guion(DATOS, 'nave3', e);
   let h3 = g.hechos;
-  ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 10 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son diez turnos');
+  ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 12 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son doce turnos');
   let intro = dichos(g, 'intro');
   ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: Popa sellada y la sala de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
   ok(dijo(intro, 'Ibarra: Con permiso, capitán. Voy a revisar las guardias de proa.') && dijo(intro, 'Quiroga: No tarde, Ibarra.') && dijo(intro, 'Ibarra deja el plato a medio terminar y sale del comedor.'), 'Ibarra se levanta de la mesa');
@@ -264,7 +264,7 @@ for (const cap of DATOS.capitulos) {
   e2.seis.greta = 'antes';
   g = guion(DATOS, 'nave3', e2);
   h3 = g.hechos;
-  ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 8 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son ocho turnos y no hay castigo');
+  ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 10 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son diez turnos y no hay castigo');
   intro = dichos(g, 'intro');
   ok(dijo(intro, 'Hay una silla vacía. Nadie la corre de su lugar.') && dijo(intro, 'Greta. Que alguien sirva su plato igual.') && dijo(intro, 'Perdimos popa. Y el mamparo de babor quedó trabado') && dijo(intro, 'Quiroga: Turno franco, y más corto de lo que quisiera'), 'una silla vacía y un descanso más corto');
   ok(dijo(intro, 'Nico: Greta me enseñó la consola de compuertas.'), 'Nico explica la consola');

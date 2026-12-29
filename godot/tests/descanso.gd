@@ -144,9 +144,9 @@ func mesa() -> void:
 	var s := nueva()
 	ok(s.kind == "descanso" and s.result == null and s.phase == "player", "arranca en el turno del jugador")
 	ok(int(s.rest.turns) == 12 and Game.rest_left(s) == 12, "con las dos salas en pie el descanso dura 12 turnos")
-	# sin partida anterior: los seis, más los dos que despierta el protocolo
-	ok(tripulacion(s) == ["clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga"], "sin legado se sientan los seis, Clara y Dante: %s" % [tripulacion(s)])
-	ok(Game.unit_by_id(s, "robles") == null, "Robles sigue dormido si no se lo despertó")
+	# sin partida anterior: los seis, los dos que despierta el protocolo y Robles, a quien despiertan en la antesala de la bodega
+	ok(tripulacion(s) == ["clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga", "robles"], "sin legado se sientan los seis, Clara, Dante y Robles: %s" % [tripulacion(s)])
+	ok(Game.unit_by_id(nueva(1, legado_con([])), "robles") == null, "Robles sigue dormido si no se lo despertó")
 	# todos sentados menos quien se fue
 	var it: Dictionary = Game.intruder(s)
 	ok(it.id == "ibarra" and it.escaped and it.get("fuera", false) and not Game.on_map(it), "Ibarra no está en el tablero al empezar")
@@ -477,8 +477,8 @@ func charlas() -> void:
 	var t: Array = Game.talks_of(s, q, q.x, q.y)
 	var con: Array = t.map(func(x): return x.con.id)
 	con.sort()
-	ok(con == ["clara", "maidana", "nico", "noemi"], "el capitán puede conversar con Clara, Maidana, Nico y Noemí: %s" % [con])
-	ok(ids(Game.commands_at(s, q).charla.map(func(x): return x.con)).size() == 4, "commands_at lo ofrece")
+	ok(con == ["clara", "maidana", "nico", "noemi", "robles"], "el capitán puede conversar con Clara, Maidana, Nico, Noemí y Robles: %s" % [con])
+	ok(ids(Game.commands_at(s, q).charla.map(func(x): return x.con)).size() == 5, "commands_at lo ofrece")
 	var xq: int = q.xp
 	var xn: int = n.xp
 	var ev: Array = Game.act_talk(s, q, "capitan_nico")
@@ -489,7 +489,8 @@ func charlas() -> void:
 	ok(ev.any(func(x): return x.t == "loyal" and x.id == "nico" and x.n == 1), "y queda anotado")
 	ok(not Game.talks_of(s, q, q.x, q.y).any(func(x): return x.id == "capitan_nico"), "no se repite")
 	# hace falta estar sentado y sin actuar
-	ok(not Game.talks_of(s, Game.unit_by_id(s, "maidana"), 10, 7).any(func(x): return x.con.id == "robles"), "Robles no está: no hay conversación con él")
+	var sin_robles := nueva(1, legado_con([]))
+	ok(not Game.talks_of(sin_robles, Game.unit_by_id(sin_robles, "maidana"), 10, 7).any(func(x): return x.con.id == "robles"), "Robles no está: no hay conversación con él")
 	s = nueva(1, legado_con([], false, false, ["clara", "dante", "robles"]))
 	var m: Dictionary = Game.unit_by_id(s, "maidana")
 	var r: Dictionary = Game.unit_by_id(s, "robles")

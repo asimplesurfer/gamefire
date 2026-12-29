@@ -9,8 +9,10 @@
 //
 // Las escenas se escriben como en nave2.js (who, si, at, fx, elige), con esto de más:
 //   who   '@intruso' es quien robó la tarjeta, sea quien sea.
-//   si    sala:id          esa sala se perdió (nave1: popa; nave2: la sala de relevo)
+//   si    sala:id          esa sala se perdió (nave1: popa; nave2: la sala de relevo;
+//                          tunel: la antesala de la bodega)
 //         intruso          alguien robó la tarjeta en esta partida (intruso:id, quién)
+//         grietas_min:n    en la antesala de la bodega (tunel) quedaron al menos n grietas
 //         flag:nombre      una marca de la partida: llego (ya entró al pasillo de servicio),
 //                          sigue (la consola lo sigue), revocada (le anularon la tarjeta),
 //                          descubierto (el capitán sabe), tarde (no volvió a tiempo),
@@ -75,12 +77,15 @@ export const nave3 = {
       { who: ['noemi', 'maidana'], si: ['varias_bajas', 'con:nico'], text: 'Come igual. Es una orden médica.' },
 
       // las salas
-      { who: 'greta', si: ['!sala:nave1', '!sala:nave2'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora.' },
-      { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', 'sin:greta'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera.' },
+      { who: 'greta', si: ['!sala:nave1', '!sala:nave2', '!sala:tunel'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora.' },
+      { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', '!sala:tunel', 'sin:greta'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
       { who: 'maidana', si: ['sala:nave1', 'sala:nave2'], text: 'Dos salas cedidas. En mi lista eso también se anota.' },
+      { who: ['greta', 'nico', 'noemi', 'maidana', 'robles'], si: ['sala:tunel'], text: 'De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo.' },
+      { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:2', '!grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró uno de los conductos de esta cubierta.' },
+      { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró los conductos de esta cubierta, los de las dos bandas.' },
       { who: ['noemi', 'clara', 'dante', 'nico'], si: ['sala:nave2'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
       { who: 'quiroga', si: ['sala:nave2'], text: 'Cuando haya con qué. Hoy no.' },
 
@@ -100,8 +105,8 @@ export const nave3 = {
       { who: 'vera', si: ['murio:clara'], text: 'Ayer alumbré la pared. Hoy, casi siempre, a quien apunto.' },
 
       // el turno franco
-      { who: 'quiroga', si: ['!sala:nave1', '!sala:nave2'], text: 'Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
-      { who: 'quiroga', si: ['flag:corto'], text: 'Turno franco, y más corto de lo que quisiera: con una cubierta que no cierra no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas.' },
+      { who: 'quiroga', si: ['!flag:corto'], text: 'Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
+      { who: 'quiroga', si: ['flag:corto'], text: 'Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
       { who: 'noemi', text: 'Raciones, primero. En esta nave ya no crece nada: lo que no se junte hoy, no está.' },
 
@@ -225,7 +230,8 @@ export const nave3 = {
       { who: 'noemi', cara: 'alegre', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
       { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', '!sala:nave2'], text: 'Todos los mamparos cerrados. Esta cubierta queda limpia.' },
-      { who: CONSOLA, si: ['!abiertas', 'flag:corto'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
+      { who: CONSOLA, si: ['!abiertas', 'sala:nave1'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
+      { who: CONSOLA, si: ['!abiertas', '!sala:nave1', 'sala:nave2'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
       { who: CONSOLA, si: ['abiertas'], text: 'Quedaron {abiertas} sin cerrar. Por ahí va a seguir entrando lo que ande suelto.' },
       { who: ['maidana', 'robles', 'noemi', 'quiroga'], si: ['abiertas', 'sin:greta', 'sin:nico'], text: 'Quedaron {abiertas} sin cerrar. Por ahí va a seguir entrando lo que ande suelto.' },
 

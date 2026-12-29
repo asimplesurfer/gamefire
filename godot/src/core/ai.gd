@@ -99,7 +99,7 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 	var hay_capsulas: bool = s.has("thaw") and not Game.pods(s).is_empty()
 	var hay_canteros: bool = Game.beds_in(s, "sano") > 0
 	for e in s.units:
-		if not Game.on_map(e) or e.team != "enemy": continue
+		if not Game.on_map(e) or e.team != "enemy" or e.has("coraza"): continue
 		if hay_capsulas and e.ai == "roe": continue     # mientras haya cápsulas, el roedor no ataca a la gente
 		if hay_canteros and e.ai == "plaga": continue   # ni mientras haya un cantero sano que morder
 		var arma = Game.weapon_of(e)
@@ -156,7 +156,7 @@ static func danger_tiles(s: Dictionary, seen = null) -> Dictionary:
 
 
 static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
-	if not Game.on_map(e) or e.stun > 0: return _stay(e)
+	if not Game.on_map(e) or e.stun > 0 or e.has("coraza"): return _stay(e)
 	var cebo := _plan_senuelo(s, e)
 	if not cebo.is_empty(): return cebo
 	if e.ai == "roe": return _plan_roedor(s, e)
@@ -217,7 +217,15 @@ static func _plan_senuelo(s: Dictionary, e: Dictionary) -> Dictionary:
 			if f.out == null: continue
 			var sc: float = Game.expected_damage(f.out) - Game.expected_damage(f.back) * 0.3 - p.cost * 0.05
 			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
-	if best == null: return {}
+	if best == null:
+		if s.get("kind") != "tunel" or reach == null or stops.is_empty(): return {}
+		var metas := []                             # en la garganta, si no le llega va hacia él igual
+		for t in cebos:
+			for j in range(4):
+				var x: int = t.x + Game.DIR_X[j]
+				var y: int = t.y + Game.DIR_Y[j]
+				if Game.can_step(s, t.x, t.y, x, y): metas.append([x, y])
+		return _acercarse(s, e, reach, stops, metas)
 	return {"x": best.p.x, "y": best.p.y,
 		"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
 		"action": {"type": "attack", "target": best.t.id}}
@@ -485,7 +493,7 @@ static func plan_ally(s: Dictionary, u: Dictionary) -> Dictionary:
 static func ai_order(s: Dictionary, team: String) -> Array:
 	var list := []
 	for u in s.units:
-		if u.team == team and Game.on_map(u) and not u.acted: list.append(u)
+		if u.team == team and Game.on_map(u) and not u.acted and not u.has("coraza"): list.append(u)
 	if team == "ally":
 		Game.stable_sort(list, func(a, b): return a.y - b.y if a.ai == b.ai else (-1 if a.ai == "milicia" else 1))
 	else:

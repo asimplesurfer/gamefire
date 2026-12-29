@@ -71,6 +71,15 @@ export const CLASSES = {
   // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
   roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1,
     note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos.' },
+  // Vuela: ni los nuestros ni los desniveles le cierran el paso. Lo que muerde se lo lleva:
+  // recupera de vida lo que hace de daño (drena, en su arma). Contra una burbuja no hace daño
+  // y, entonces, no recupera nada.
+  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, vuela: true,
+    note: 'Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada.' },
+  // La cabeza del perforador mayor (ver «la garganta» en godot/src/core/game.gd): lo único de
+  // él a lo que se le puede pegar, y solo mientras está aturdido.
+  mayor: { name: 'Perforador mayor', hp: 150, str: 14, skl: 0, spd: 0, def: 4, mov: 0, weapon: null, lvl: 8,
+    note: 'Su coraza no deja pasar ningún golpe. Solo queda la garganta a la vista cuando se estrella contra algo y se aturde.' },
 
   // La tropa, que despierta en la sala de relevo.
   teniente: { name: 'Teniente de infantería', hp: 24, str: 7, skl: 9, spd: 6, def: 5, mov: 5, weapon: 'fusil',
@@ -180,6 +189,7 @@ export const WEAPONS = {
   garras: { name: 'Garras', type: 'espada', icon: 'garras', mt: 4, hit: 80, min: 1, max: 1 },
   mandibula: { name: 'Mandíbula', type: 'hacha', icon: 'mandibula', mt: 7, hit: 75, min: 1, max: 1 },
   dientes: { name: 'Dientes', type: 'diente', icon: 'dientes', mt: 4, hit: 90, min: 1, max: 1 },
+  aguijon: { name: 'Aguijón', type: 'diente', icon: 'aguijon', mt: 4, hit: 85, min: 1, max: 1, drena: true },
   // La tropa. El fusil no sirve contra quien está pegado (min: 2).
   fusil: { name: 'Fusil de pulso', type: 'tiro', icon: 'fusil', mt: 5, hit: 85, min: 2, max: 3, tiro: true },
   maza: { name: 'Maza de asalto', type: 'hacha', icon: 'maza', mt: 7, hit: 80, min: 1, max: 1 }

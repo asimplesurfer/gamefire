@@ -142,8 +142,8 @@ export default {
   breaches: [
     { x: 13, y: 0, need: 1, cls: ['roedor', 'roedor', 'cortador'], first: 2, every: 3 },
     { x: 13, y: 12, need: 1, cls: ['cortador', 'roedor'], first: 3, every: 3 },
-    { x: 5, y: 6, need: 1, cls: ['cortador', 'roedor'], first: 1, every: 3, si: 'nave1' },
-    { x: 21, y: 6, need: 1, cls: ['roedor', 'roedor', 'cortador'], first: 1, every: 2, si: 'nave2' },
+    { x: 5, y: 6, need: 1, cls: ['cortador', 'roedor'], first: 1, every: 3, si: 'nave1', grietas: 2 },
+    { x: 21, y: 6, need: 1, cls: ['roedor', 'roedor', 'cortador'], first: 1, every: 2, si: 'nave2', grietas: 4 },
     { x: 26, y: 17, need: 2, cls: ['roedor', 'cortador'], first: 4, every: 2, desde: 'intruso' },
     { x: 8, y: 0, need: 1, cls: ['roedor', 'cortador'], first: 1, every: 3 },
     { x: 18, y: 0, need: 1, cls: ['cortador', 'roedor'], first: 3, every: 3 },
@@ -212,7 +212,7 @@ export default {
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 12, y: 5, look: 'noemi', dir: [0, 1] },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 16, y: 5, look: 'greta', dir: [0, 1] },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 14, y: 7, look: 'nico', dir: [0, -1] },
-    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 7, look: 'robles', dir: [0, -1], despierto: true },
+    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 7, look: 'robles', dir: [0, -1], despierto: true, protocolo: true },
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 15, y: 7, look: 'dante', dir: [0, -1], despierto: true, protocolo: true },
     { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 14, y: 5, look: 'clara', dir: [0, 1], despierto: true, protocolo: true },
     // lo que quedó suelto por la cubierta: uno en cada tramo de los dos pasillos largos, y

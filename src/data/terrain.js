@@ -95,7 +95,25 @@ export const TERRAIN = {
   '*': { name: 'Piso roto', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí pasó el perforador. Se pisa igual que un sendero.' },
   '!': { name: 'Perforador mayor', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Ocupa todo el ancho de la grieta. Nada de lo que lleva la tripulación le hace daño.' },
   '?': { name: 'Puesto de agronomía', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'El tablero desde donde Vera vigila cada cantero.' },
-  '&': { name: 'Vera', group: 'Nave', nave: true, h: 0, hint: 'Vera, la agrónoma. No pelea: vigila los canteros desde la antesala.' }
+  '&': { name: 'Vera', group: 'Nave', nave: true, h: 0, hint: 'Vera, la agrónoma. No pelea: vigila los canteros desde la antesala.' },
+
+  // La nave: la garganta (capítulo 4). El túnel del perforador mayor, y la antesala de la
+  // bodega, adonde lleva (ver «la garganta» en godot/src/core/game.gd).
+  '~': { name: 'Túnel', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso del túnel: cubierta masticada y cables. Solo el carro anda por aquí.' },
+  '=': { name: 'Pared del túnel', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Lo que el perforador empujó a los costados. No se pisa y tapa los disparos.' },
+  '%': { name: 'Escombro', group: 'Nave', nave: true, h: 0, hint: 'Un pedazo de cubierta caído. Si el carro lo choca, queda clavado y lastima a quienes van arriba.' },
+  '<': { name: 'Grieta del casco', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'El casco, rajado. Mientras siga abierta entra enjambre, y con demasiadas a la vez la nave se parte.' },
+  '>': { name: 'Grieta sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Una grieta que ya se selló.' },
+  ',': { name: 'Cubierta de carga', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso de la antesala de la bodega.' },
+  '{': { name: 'Mamparo de carga', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Los mamparos de la antesala de la bodega. No se pisa y tapa los disparos.' },
+  '|': { name: 'Columna', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Una columna de carga. Si el perforador se estrella contra ella, se derrumba, y donde se apoyaba el casco se raja.' },
+  ';': { name: 'Columna derribada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Lo que quedó de una columna. Se puede pasar por encima, y ya no frena a nadie.' },
+  '[': { name: 'Puerta de la bodega', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta de la bodega. Está cerrada, y solo la abre el capitán.' },
+  ']': { name: 'Puerta vencida', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta de la bodega, vencida.' },
+  ':': { name: 'Boca del túnel', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí entró el perforador, y por aquí sigue entrando enjambre.' },
+  '}': { name: 'Compuerta de servicio', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'Por aquí llegan los que no iban en el carro.' },
+  '@': { name: 'El carro', group: 'Nave', nave: true, wall: true, h: 0, hint: 'El carro de carga, donde quedó. No se pisa, pero deja pasar los disparos. El perforador también puede estrellarse contra él, una vez.' },
+  '$': { name: 'Pared de espuma', group: 'Nave', nave: true, h: 0, hint: 'Espuma de sellado, dura y pegajosa. Nadie la pasa mientras dure, y al perforador lo frena como una columna.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

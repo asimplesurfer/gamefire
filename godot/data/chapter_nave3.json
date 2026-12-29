@@ -133,7 +133,8 @@
 				"who": "greta",
 				"si": [
 					"!sala:nave1",
-					"!sala:nave2"
+					"!sala:nave2",
+					"!sala:tunel"
 				],
 				"text": "Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora."
 			},
@@ -147,6 +148,7 @@
 				"si": [
 					"!sala:nave1",
 					"!sala:nave2",
+					"!sala:tunel",
 					"sin:greta"
 				],
 				"text": "Popa sellada y la sala de relevo en pie. La nave está entera."
@@ -200,6 +202,48 @@
 					"sala:nave2"
 				],
 				"text": "Dos salas cedidas. En mi lista eso también se anota."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"noemi",
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"sala:tunel"
+				],
+				"text": "De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"robles",
+					"quiroga"
+				],
+				"si": [
+					"grietas_min:2",
+					"!grietas_min:4"
+				],
+				"text": "Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró uno de los conductos de esta cubierta."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"robles",
+					"quiroga"
+				],
+				"si": [
+					"grietas_min:4"
+				],
+				"text": "Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró los conductos de esta cubierta, los de las dos bandas."
 			},
 			{
 				"who": [
@@ -309,8 +353,7 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"!sala:nave1",
-					"!sala:nave2"
+					"!flag:corto"
 				],
 				"text": "Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
 			},
@@ -319,7 +362,7 @@
 				"si": [
 					"flag:corto"
 				],
-				"text": "Turno franco, y más corto de lo que quisiera: con una cubierta que no cierra no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas."
+				"text": "Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas."
 			},
 			{
 				"who": [
@@ -888,7 +931,19 @@
 				],
 				"si": [
 					"!abiertas",
-					"flag:corto"
+					"sala:nave1"
+				],
+				"text": "Cerré todo lo que cierra. Lo trabado, trabado queda."
+			},
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!abiertas",
+					"!sala:nave1",
+					"sala:nave2"
 				],
 				"text": "Cerré todo lo que cierra. Lo trabado, trabado queda."
 			},
@@ -2190,7 +2245,8 @@
 			],
 			"first": 1,
 			"every": 3,
-			"si": "nave1"
+			"si": "nave1",
+			"grietas": 2
 		},
 		{
 			"x": 21,
@@ -2203,7 +2259,8 @@
 			],
 			"first": 1,
 			"every": 2,
-			"si": "nave2"
+			"si": "nave2",
+			"grietas": 4
 		},
 		{
 			"x": 26,
@@ -2496,7 +2553,8 @@
 				0,
 				-1
 			],
-			"despierto": true
+			"despierto": true,
+			"protocolo": true
 		},
 		{
 			"id": "dante",

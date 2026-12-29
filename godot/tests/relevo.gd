@@ -95,6 +95,35 @@ func dijo(parte: String) -> bool:
 	return dichos.any(func(l): return l.contains(parte))
 
 
+# Una partida nueva del capítulo 2 llevada hasta que la tropa despierta, con un solo bicho
+# inofensivo en la sala (para que no se dé por asegurada).
+func despertar_a_la_tropa(semilla: int) -> void:
+	main.elegir_capitulo(1)
+	main.new_game(semilla)
+	await hasta("idle")
+	sin_enjambre()
+	main.s.turn = 8
+	var resto := bicho("resto", "cortador", 8, 1)
+	resto.spd = 0
+	resto.str = 0
+	resto.hp = 90
+	main.end_turn()
+	await hasta_que(func(): return main.s.flags.get("thawed", false))
+	await hasta("idle")
+
+
+# Deja a alguien solo y malherido en un rincón, con un bicho al lado que lo remata (lejos
+# de la tarima: que al bicho no le quede nadie más a su alcance).
+func apartar(id: String, x: int, y: int) -> void:
+	var u: Dictionary = Game.unit_by_id(main.s, id)
+	u.x = x
+	u.y = y
+	u.hp = 1
+	var verdugo := bicho("verdugo", "cortador", x + 1, y)
+	verdugo.str = 30
+	verdugo.skl = 60
+
+
 func marcador() -> String:
 	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + f.get("valor", "")).strip_edges()))
 
@@ -324,7 +353,11 @@ func _correr() -> void:
 	main.end_turn()
 	await hasta_que(func(): return not Game.unit_by_id(s, "capsula2").alive)
 	await hasta_solo(func(): return hud.banner_waiting() and hud._cartel_txt.text == "Se rompe la cápsula", 900)
-	ok(hud._cartel_txt.text == "Se rompe la cápsula" and hud._cartel_sub.text == "El ciclo se corta: Dante no despierta hoy", "un roedor rompe la cápsula de Dante, y se avisa: %s · %s" % [hud._cartel_txt.text, hud._cartel_sub.text])
+	ok(hud._cartel_txt.text == "Se rompe la cápsula" and hud._cartel_sub.text == "Dante muere en pleno deshielo", "un roedor rompe la cápsula de Dante, y se avisa: %s · %s" % [hud._cartel_txt.text, hud._cartel_sub.text])
+	await hasta_que(func(): return dijo("Nico: Dante… No."), 1500)
+	ok(dijo("Nico: Dante… No. Ni siquiera llegó a abrir los ojos."), "y Nico reacciona: su hermano murió sin despertar: %s" % [dichos.slice(-2)])
+	await hasta_que(func(): return dijo("Nico: Usted ordenó despertarlo"), 600)
+	ok(dijo("Nico: Usted ordenó despertarlo, capitán. No lo voy a olvidar."), "y se lo reprocha al capitán")
 	await hasta_que(func(): return s.turn >= 7)
 	await hasta("idle")
 	ok(marcador().contains("Cápsula de Dante rota"), "el marcador la da por rota")
@@ -377,10 +410,13 @@ func _correr() -> void:
 	ok(dijo("¿Por qué siguen rascando el piso?") and dijo("Quiroga: La bodega. Carga para la colonia."), "y la escena final deja la pregunta: %s" % [dichos])
 	ok(not hud.telon_open(), "y el telón se va cuando sale la pantalla del final")
 	ok(hud.end_open() and hud._fin_titulo.text == "Sala asegurada" and hud._fin_antetitulo.text == "CIMBEL · DESHIELO", "la pantalla del final")
-	ok(hud._fin_txt.text.contains("solo se abrió una cápsula: Robles. Dante no despertó hoy"), "cuenta quién despertó: %s" % hud._fin_txt.text)
+	ok(hud._fin_txt.text.contains("solo se abrió una cápsula: Robles. Dante murió en la suya") and hud._fin_eleccion.text.contains("Murió en su cápsula: Dante."), "cuenta quién despertó y quién no: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
 	ok(not hud.onward_offered() and hud._fin_eleccion.text.contains("capítulo 3"), "y que la campaña sigue en un capítulo que todavía no está")
+	ok(dijo("Nico: Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.") and dijo("Quiroga: La orden fue mía."), "en la escena final Nico pide cuentas por su hermano")
+	ok(hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "y el final anota lo que le costó al capitán: %s" % hud._fin_eleccion.text)
 	var l2 = main.legado_de(2)
-	ok(l2 != null and l2.caidos.any(func(c): return c.id == "dante" and c.get("dormido", false)) and l2.tripulacion.has("robles"), "lo que queda para después: Robles sigue, Dante no")
+	ok(l2 != null and l2.lealtad == {"nico": -1}, "la lealtad de Nico queda quebrada para el resto de la campaña: %s" % [l2.lealtad if l2 != null else null])
+	ok(l2 != null and l2.caidos.any(func(c): return c.id == "dante" and not c.get("dormido", false)) and l2.caidos.size() == 1 and l2.tripulacion.has("robles"), "lo que queda para después: Robles sigue, Dante es una baja definitiva y los de las cunas frías no faltan")
 
 	# --- desde el capítulo 1: una baja y la sala perdida ---
 	hud.hide_end()
@@ -450,9 +486,13 @@ func _correr() -> void:
 	await hasta("over")
 	ok(s.result == "retreat" and s.reason == "capsulas", "sin cápsulas enteras, la sala se da por perdida")
 	ok(dijo("Las dos cápsulas están rotas.") and dijo("Quiroga: Fuera todos. Sellen la puerta por fuera."), "nadie ordena la retirada antes: cuando se rompe la segunda, salen todos: %s" % [dichos])
+	ok(dijo("Nico: Dante… No. Ni siquiera llegó a abrir los ojos."), "Nico reacciona cuando se rompe la cápsula de su hermano")
+	ok(dijo("Quedan tres dormidos en las cunas frías.") and dijo("Quiroga: Entonces volveremos por ellos. Hoy no."), "y queda dicho que los de las cunas frías siguen adentro")
 	ok(s.units.filter(func(u): return u.team == "player" and u.alive).all(func(u): return u.escaped and tab.views[u.id].alpha == 0.0), "y las piezas de quienes seguían en pie se van del tablero")
-	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_txt.text.contains("Las cápsulas se rompieron") and hud._fin_txt.text.contains("La campaña sigue") and hud._fin_eleccion.text.contains("No despertaron: Robles y Dante."), "y el final lo cuenta: %s" % hud._fin_eleccion.text)
-	ok(hud._fin_eleccion.text.contains("pierde prestigio") and hud._fin_eleccion.text.contains("habrá que volver a tomarla"), "con lo que cuesta y lo que queda pendiente")
+	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_txt.text.contains("Las cápsulas se rompieron") and hud._fin_txt.text.contains("La campaña sigue") and hud._fin_eleccion.text.contains("Murieron en sus cápsulas: Robles y Dante."), "y el final lo cuenta: %s" % hud._fin_eleccion.text)
+	ok(hud._fin_eleccion.text.contains("pierde prestigio") and hud._fin_eleccion.text.contains("Clara, Vera y Duarte siguen dormidos en las cunas frías") and hud._fin_eleccion.text.contains("habrá que volver a tomarla"), "con lo que cuesta y lo que queda pendiente: %s" % hud._fin_eleccion.text)
+	var l3 = main.legado_de(2)
+	ok(l3 != null and l3.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id) == ["clara", "vera", "duarte"] and l3.caidos.any(func(c): return c.id == "dante" and not c.get("dormido", false)), "el legado: Robles y Dante muertos, los otros tres dormidos en la sala perdida")
 	main._pedido("title")
 	await cuadros(5)
 	ok(main.mode == "title" and hud.title_open() and not hud.end_open() and not hud.continue_offered(), "y se puede volver al título")
@@ -471,6 +511,63 @@ func _correr() -> void:
 	hud.responder(true)
 	await cuadros(20)
 	ok(main.mode == "title" and hud.title_open() and hud.continue_offered(), "al aceptar va al título, con la partida guardada para continuar")
+
+	# --- los hermanos: Dante cae ya despierto, y Nico reacciona ---
+	await despertar_a_la_tropa(9)
+	s = main.s
+	var dante = Game.unit_by_id(s, "dante")
+	ok(dante != null and Game.on_map(dante) and Game.on_map(Game.unit_by_id(s, "nico")), "Dante despierta, con Nico en la sala")
+	apartar("dante", 2, 17)
+	dichos.clear()
+	main.end_turn()
+	await hasta_que(func(): return dijo("Nico: Usted ordenó despertarlo"), 4000)
+	ok(not dante.alive and dijo("Dante: Mi hermano… ¿dónde está mi hermano?"), "Dante cae y pregunta por su hermano: %s" % [dichos])
+	ok(dijo("Nico: Aquí, Dante. Estoy aquí… Estoy aquí."), "y Nico le contesta")
+	ok(dichos.find("Nico: Aquí, Dante. Estoy aquí… Estoy aquí.") == dichos.find("Dante: Mi hermano… ¿dónde está mi hermano?") + 1, "justo después de su última línea")
+	ok(dijo("Nico: Usted ordenó despertarlo, capitán. No lo voy a olvidar."), "y se lo reprocha al capitán")
+	await hasta("idle")
+	ok(Game.legado(s).lealtad == {"nico": -1}, "Nico deja de ser leal al capitán: %s" % [Game.legado(s).lealtad])
+	# sin Nico en la sala, nadie dice nada
+	Game.unit_by_id(s, "nico").alive = false
+	tab.sync_views()
+	dichos.clear()
+	await main._duelo("dante", "cae")
+	await main._duelo("dante", "capsula")
+	_anotar()
+	ok(dichos.is_empty() and not hud.talking(), "si Nico ya no está, nadie reacciona")
+	await main._duelo("robles", "cae")
+	ok(not hud.talking(), "y por Robles no reacciona nadie: no conoce a esta tripulación")
+
+	# --- y al revés: Nico cae con Dante despierto ---
+	await despertar_a_la_tropa(11)
+	s = main.s
+	apartar("nico", 2, 17)
+	dichos.clear()
+	main.end_turn()
+	await hasta_que(func(): return dijo("Dante: Era un grumete"), 4000)
+	ok(not Game.unit_by_id(s, "nico").alive and dijo("Nico: Que Dante sepa… que no me escondí."), "Nico cae: %s" % [dichos])
+	ok(dijo("Dante: Lo sé, Nico. Lo sé.") and dichos.find("Dante: Lo sé, Nico. Lo sé.") == dichos.find("Nico: Que Dante sepa… que no me escondí.") + 1, "y Dante le contesta")
+	ok(dijo("Dante: Era un grumete, capitán. Y usted lo puso en la primera línea."), "y se lo reprocha al capitán")
+	await hasta("idle")
+	# sin el capitán en la sala no hay a quién reprochárselo
+	Game.unit_by_id(s, "quiroga").alive = false
+	tab.sync_views()
+	dichos.clear()
+	main._duelo("nico", "cae")
+	await hasta_que(func(): return dijo("Dante: Lo sé, Nico."), 1500)
+	await hasta("idle")
+	ok(dijo("Dante: Lo sé, Nico. Lo sé.") and not dijo("Era un grumete"), "sin el capitán en la sala, Dante llora a su hermano y no reprocha nada: %s" % [dichos])
+	Game.unit_by_id(s, "quiroga").alive = true
+	tab.sync_views()
+	# la sala se asegura igual: el final cuenta lo que le costó al capitán
+	sin_enjambre()
+	dichos.clear()
+	main.end_turn()
+	await hasta("over")
+	ok(s.result == "victory" and dijo("Dante: Mi hermano entró a pelear con una espada y una orden. Quiero saber quién dio la orden.") and dijo("Quiroga: Yo."), "en la escena final Dante pide cuentas: %s" % [dichos])
+	ok(hud._fin_eleccion.text.contains("Dante no le perdona al capitán la muerte de su hermano"), "y el final lo anota: %s" % hud._fin_eleccion.text)
+	var l4 = main.legado_de(2)
+	ok(l4 != null and l4.lealtad == {"dante": -1} and l4.tripulacion.has("dante") and not l4.tripulacion.has("nico"), "queda para el resto de la campaña: %s" % [l4.lealtad if l4 != null else null])
 
 	limpiar()
 	main.elegir_campania("lastre", false)

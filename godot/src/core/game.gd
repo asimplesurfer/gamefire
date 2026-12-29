@@ -148,7 +148,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	if legado != null:
 		s["legado"] = {"perdida": legado.get("perdida", false), "prestigio": int(legado.get("prestigio", 0)),
 			"caidos": legado.get("caidos", []).duplicate(true), "tripulacion": legado.get("tripulacion", {}).duplicate(true),
-			"salas": legado.get("salas", []).duplicate()}
+			"salas": legado.get("salas", []).duplicate(), "lealtad": legado.get("lealtad", {}).duplicate()}
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
 	_autorizar_adrenalina(s, chapter)
@@ -1697,8 +1697,10 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 # terminado y la sala limpia. De esta sala no hay retirada (el mapa no tiene salida): si se
 # rompen todas las cápsulas, quien siga en pie sale corriendo (evento "flee"), la sala se da
 # por perdida (result "retreat", reason "capsulas"), el capitán pierde prestigio y la
-# campaña sigue. Quien no llegó a despertar queda anotado como dormido en el legado (ver
-# legado): sigue en frío en la sala infestada, y un capítulo posterior podrá ir a buscarlo.
+# campaña sigue. Quien dormía en una cápsula que se rompe muere en pleno deshielo: es una
+# baja definitiva. Los que siguen en las cunas frías (sleepers) no corren peligro, pero si
+# la sala se pierde quedan adentro: el legado los anota como dormidos (ver legado), y un
+# capítulo posterior podrá ir a buscarlos.
 
 static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	s["kind"] = "deshielo"
@@ -1736,6 +1738,7 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	s["thaw"] = Data.ints(chapter.get("thaw", {"turns": 8}).duplicate(true))
 	s["born"] = 0
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	s["sleepers"] = chapter.get("sleepers", []).duplicate(true)      # los de las cunas frías
 	var caidos := {}
 	if s.has("legado"):
 		for c in s.legado.caidos: caidos[c.id] = true
@@ -1942,15 +1945,28 @@ static func _check_deshielo(s: Dictionary, ev: Array) -> void:
 
 # ---------- de un capítulo al siguiente ----------
 
+# Murió id: a quien le toca de cerca (duelo, en src/data/elenco.js) le cambia la lealtad.
+static func _duelo(lealtad: Dictionary, id: String) -> void:
+	var d = Data.ELENCO.get(id, {}).get("duelo")
+	if d is Dictionary and d.has("lealtad"):
+		lealtad[str(d.who)] = int(lealtad.get(str(d.who), 0)) + int(d.lealtad)
+
+
 # Lo que esta partida, ya terminada, le deja al capítulo que sigue (ver create_game): quién
 # cayó (caidos, que se acumula de capítulo en capítulo), con qué oficio, nivel, números y
 # habilidades sigue cada tripulante (tripulacion), si se perdió la sala de popa (perdida),
 # qué salas se perdieron (salas) y el prestigio del capitán, que baja uno por cada sala que
-# se da por perdida. Quien dormía en una cápsula que no llegó a abrirse cuenta como caído.
+# se da por perdida. Quien dormía en una cápsula que se rompió murió: es un caído más. Si
+# la sala de relevo se pierde, los de las cunas frías quedan adentro: van a caidos con
+# dormido: true (no están, pero se los puede ir a buscar), igual que quien quedó en una
+# cápsula entera que no llegó a abrirse. lealtad lleva, por tripulante, lo que la campaña
+# le fue cambiando a su lealtad hacia el capitán (0 si nada la tocó): la baja la muerte de
+# alguien cercano (duelo, en src/data/elenco.js), esté o no en la sala cuando ocurre.
 static func legado(s: Dictionary) -> Dictionary:
 	var antes: Dictionary = s.get("legado", {})
 	var caidos: Array = antes.get("caidos", []).duplicate(true)
 	var trip: Dictionary = antes.get("tripulacion", {}).duplicate(true)
+	var lealtad: Dictionary = antes.get("lealtad", {}).duplicate()
 	var ya := {}
 	for c in caidos: ya[c.id] = true
 	var listo: bool = s.flags.get("thawed", false)
@@ -1958,11 +1974,17 @@ static func legado(s: Dictionary) -> Dictionary:
 		if u.team == "enemy": continue
 		if u.has("cosa"):
 			if not (listo and u.alive and u.escaped) and u.has("wakes") and not ya.has(u.wakes.id):
-				caidos.append({"id": u.wakes.id, "name": u.wakes.name, "dormido": true})
+				if u.alive: caidos.append({"id": u.wakes.id, "name": u.wakes.name, "dormido": true})
+				else:
+					caidos.append({"id": u.wakes.id, "name": u.wakes.name, "capsula": true})   # murió sin despertar
+					_duelo(lealtad, str(u.wakes.id))
+				ya[u.wakes.id] = true
 			continue
 		if u.team != "player": continue
 		if not u.alive:
-			if not ya.has(u.id): caidos.append({"id": u.id, "name": u.name})
+			if not ya.has(u.id):
+				caidos.append({"id": u.id, "name": u.name})
+				_duelo(lealtad, str(u.id))
 			trip.erase(u.id)
 			continue
 		var e := {"name": u.name, "cls": u.cls, "weapon": u.weapon, "maxhp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def, "mov": u.mov}
@@ -1975,7 +1997,10 @@ static func legado(s: Dictionary) -> Dictionary:
 		trip[u.id] = e
 	var retirada: bool = s.result == "retreat"
 	var salas: Array = antes.get("salas", []).duplicate()
-	if retirada: salas.append(s.chapter)
-	return {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas,
+	if retirada:
+		salas.append(s.chapter)
+		for d in s.get("sleepers", []):               # la sala se perdió con ellos adentro
+			if not ya.has(d.id): caidos.append({"id": d.id, "name": d.name, "dormido": true})
+	return {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas, "lealtad": lealtad,
 		"perdida": antes.get("perdida", false) or (retirada and s.get("kind") == "brecha"),
 		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}

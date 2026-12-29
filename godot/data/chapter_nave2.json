@@ -325,7 +325,7 @@
 			{
 				"who": "noemi",
 				"at": "capsula2",
-				"text": "Puedo sostener una cápsula dañada. Pero si se rompe, el ciclo se corta y quien duerme adentro no despierta hoy."
+				"text": "Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive."
 			},
 			{
 				"fx": "apagon",
@@ -522,12 +522,12 @@
 				"who": [
 					"noemi",
 					"greta",
-					"nico",
 					"maidana",
 					"ibarra",
+					"nico",
 					"quiroga"
 				],
-				"text": "Las dos cápsulas están rotas. El ciclo se cortó: aquí ya no despierta nadie."
+				"text": "Las dos cápsulas están rotas. Ninguno de los dos sobrevivió al corte del ciclo."
 			},
 			{
 				"who": "quiroga",
@@ -545,6 +545,20 @@
 					"sin:quiroga"
 				],
 				"text": "Fuera todos. Hay que sellar la puerta por fuera."
+			},
+			{
+				"who": [
+					"noemi",
+					"greta",
+					"ibarra",
+					"maidana",
+					"nico"
+				],
+				"text": "Quedan tres dormidos en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan."
+			},
+			{
+				"who": "quiroga",
+				"text": "Entonces volveremos por ellos. Hoy no."
 			},
 			{
 				"who": [
@@ -619,6 +633,21 @@
 					"sin:quiroga"
 				],
 				"text": "El capitán. Y el capitán ya no está para responderle."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"sin:dante"
+				],
+				"text": "Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"con:nico",
+					"sin:dante"
+				],
+				"text": "La orden fue mía."
 			}
 		]
 	},
@@ -794,6 +823,20 @@
 				"name": "Dante",
 				"look": "dante"
 			}
+		}
+	],
+	"sleepers": [
+		{
+			"id": "clara",
+			"name": "Clara"
+		},
+		{
+			"id": "vera",
+			"name": "Vera"
+		},
+		{
+			"id": "duarte",
+			"name": "Duarte"
 		}
 	],
 	"relief": {

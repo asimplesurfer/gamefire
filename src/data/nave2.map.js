@@ -80,6 +80,14 @@ export default {
     { id: 'capsula1', x: 6, y: 9, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles' } },
     { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante' } }
   ],
+  // Los tres que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan: si la
+  // sala se pierde quedan adentro, vivos, y más adelante se puede volver por ellos. Quien
+  // dormía en una cápsula tibia que se rompe, en cambio, muere en pleno deshielo.
+  sleepers: [
+    { id: 'clara', name: 'Clara' },
+    { id: 'vera', name: 'Vera' },
+    { id: 'duarte', name: 'Duarte' }
+  ],
   // Si cae quien suelda y no queda otro, el relevo toma el soplete (como en la sala de popa).
   relief: { id: 'nico', cls: 'relevo' },
   // Si la sala de popa se perdió, lo que quedó adentro llega antes: esto se suma a units.

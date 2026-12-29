@@ -93,7 +93,7 @@ export const nave2 = {
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. Ocho minutos de deshielo.' },
       { who: 'ibarra', si: ['con:quiroga'], text: '¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos.' },
       { who: 'quiroga', si: ['con:ibarra'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
-      { who: 'noemi', at: 'capsula2', text: 'Puedo sostener una cápsula dañada. Pero si se rompe, el ciclo se corta y quien duerme adentro no despierta hoy.' },
+      { who: 'noemi', at: 'capsula2', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },
 
       // se corta la luz: empieza el asedio
       { fx: 'apagon', sound: 'apagon', text: 'Se apagan las luces de la sala. En los mamparos, algo roe los cables.' },
@@ -129,12 +129,15 @@ export const nave2 = {
       { si: ['con:dante', 'sin:nico'], text: 'Nadie le contesta.' }
     ],
 
-    // Se rompieron las dos cápsulas: ya no hay a quién despertar. De esta sala no hay
-    // retirada ordenada: quien siga en pie sale corriendo y la sala se da por perdida.
+    // Se rompieron las dos cápsulas: quienes dormían adentro murieron. De esta sala no hay
+    // retirada ordenada: quien siga en pie sale corriendo y la sala se da por perdida. Los
+    // tres de las cunas frías quedan adentro, vivos: más adelante se puede volver por ellos.
     capsulas: [
-      { who: ['noemi', 'greta', 'nico', 'maidana', 'ibarra', 'quiroga'], text: 'Las dos cápsulas están rotas. El ciclo se cortó: aquí ya no despierta nadie.' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], text: 'Las dos cápsulas están rotas. Ninguno de los dos sobrevivió al corte del ciclo.' },
       { who: 'quiroga', text: 'Fuera todos. Sellen la puerta por fuera.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Fuera todos. Hay que sellar la puerta por fuera.' },
+      { who: ['noemi', 'greta', 'ibarra', 'maidana', 'nico'], text: 'Quedan tres dormidos en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan.' },
+      { who: 'quiroga', text: 'Entonces volveremos por ellos. Hoy no.' },
       { who: ['ibarra', 'maidana'], si: ['con:quiroga'], text: 'Es otra sala que cedemos, capitán. Y esta vez con gente adentro.' }
     ],
 
@@ -147,7 +150,9 @@ export const nave2 = {
       { who: ['maidana', 'ibarra'], si: ['sin:quiroga'], text: 'La bodega. Carga para la colonia: eso decía el capitán.' },
       { who: 'dante', si: ['sin:nico'], text: 'Mi hermano entró a pelear con una espada y una orden. Quiero saber quién dio la orden.' },
       { who: 'quiroga', si: ['con:dante', 'sin:nico'], text: 'Yo.' },
-      { who: 'ibarra', si: ['con:dante', 'sin:nico', 'sin:quiroga'], text: 'El capitán. Y el capitán ya no está para responderle.' }
+      { who: 'ibarra', si: ['con:dante', 'sin:nico', 'sin:quiroga'], text: 'El capitán. Y el capitán ya no está para responderle.' },
+      { who: 'nico', si: ['sin:dante'], text: 'Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.' },
+      { who: 'quiroga', si: ['con:nico', 'sin:dante'], text: 'La orden fue mía.' }
     ]
   },
   // quiénes cuentan como "los seis" del recuento

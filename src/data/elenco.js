@@ -1,7 +1,14 @@
 // El elenco: lo que se sabe de cada personaje, por su id. Lo usa la ficha de detalle
 // (cargo y lore) y el juego cuando alguien cae (cae: lo último que dice). Quien no está acá
-// (el enjambre, la Guardia, los vecinos sin nombre propio) muestra la nota de su clase y cae
-// sin decir nada. La tripulación de la nave habla en español neutro.
+// (el enjambre, la Guardia, los vecinos sin nombre propio) muestra la nota de su clase y
+// cae sin decir nada. La tripulación de la nave habla en español neutro.
+//
+// duelo: a quién le pega esa muerte. who es quien reacciona, si su pieza sigue en el
+// tablero: dice cae (si el otro cayó peleando) o capsula (si murió en su cápsula sin llegar
+// a despertar), y después reproche, si a (el capitán) también sigue ahí. lealtad es lo que
+// esa muerte le cambia a la lealtad de who hacia el capitán, para el resto de la campaña
+// (ver legado en el juego): vale aunque who no esté en la sala, o siga dormido. nota es lo
+// que cuenta de eso la pantalla del final.
 
 export const ELENCO = {
   // Cimbel
@@ -22,13 +29,22 @@ export const ELENCO = {
     cae: 'Anoten mi nombre… en la lista.' },
   nico: { cargo: 'Grumete',
     lore: 'El más joven de a bordo: se embarcó detrás de su hermano Dante. Todavía verde, pero aprende más rápido que nadie.',
-    cae: 'Que Dante sepa… que no me escondí.' },
+    cae: 'Que Dante sepa… que no me escondí.',
+    duelo: { who: 'dante', lealtad: -1,
+      cae: 'Lo sé, Nico. Lo sé.',
+      reproche: { a: 'quiroga', text: 'Era un grumete, capitán. Y usted lo puso en la primera línea.' },
+      nota: 'Dante no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad.' } },
   robles: { cargo: 'Teniente de infantería',
     lore: 'Se durmió en el puerto de salida y despertó en medio de un abordaje. No conoce a esta tripulación: conoce el reglamento.',
     cae: 'Teniente Robles… sin novedad que reportar.' },
   dante: { cargo: 'Infante',
     lore: 'Hermano mayor de Nico. Se enroló para que el chico no viajara solo. Con la coraza puesta, es el que más aguanta.',
-    cae: 'Mi hermano… ¿dónde está mi hermano?' },
+    cae: 'Mi hermano… ¿dónde está mi hermano?',
+    duelo: { who: 'nico', lealtad: -1,
+      cae: 'Aquí, Dante. Estoy aquí… Estoy aquí.',
+      capsula: 'Dante… No. Ni siquiera llegó a abrir los ojos.',
+      reproche: { a: 'quiroga', text: 'Usted ordenó despertarlo, capitán. No lo voy a olvidar.' },
+      nota: 'Nico no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad.' } },
 
   // Lastre
   lena: { cargo: 'Cartógrafa',

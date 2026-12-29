@@ -291,7 +291,7 @@ y que Lastre no junte experiencia.
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
 ```
 
-Juega la sala por la interfaz y comprueba 86 cosas: elegir la campaña en el título, el
+Juega la sala por la interfaz y comprueba 89 cosas: elegir la campaña en el título, el
 marcador del objetivo, el
 icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
 primera racha (hablan Greta y el capitán, o quien quede si alguno cayó; se encienden los
@@ -305,11 +305,12 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (2129 cosas: el plano de la sala, las cápsulas
+Comprueba las reglas de la sala de relevo (2222 cosas: el plano de la sala, las cápsulas
 y la médica que las sostiene, el roedor, los conductos y lo que sale por cada uno,
 soldarlos, el registro del piso, la penumbra que resta puntería, el deshielo, la sala que
-se pierde sin retirada, la adrenalina, los suministros, lo que pasa de un capítulo al otro
-y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
+se pierde sin retirada, quién muere en su cápsula y quién queda dormido en las cunas
+frías, la lealtad de los hermanos, la adrenalina, los suministros, lo que pasa de un
+capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
 la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
 con adrenalina). Con `-- 0` solo comprueba las reglas. El bot no sale de la luz a soldar:
 con `suelda` manda a quien suelde hasta los conductos, y con `soloRegistro`, solo al
@@ -319,7 +320,7 @@ registro del piso (para medir cuánto cuesta salir).
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 122 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 145 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, el mamparo de adelante
 cortado en los cuatro giros de cámara, la ficha de una cápsula, soldar un conducto desde
@@ -327,7 +328,8 @@ el menú, la nota de la penumbra en el pronóstico, curar una cápsula con confi
 vista de detalle, los carteles que esperan, el aviso y el reventón del registro, una
 cápsula que se rompe, las que se abren, el final en retratos, el paso desde el capítulo 1
 con una baja y la sala perdida, las dos cápsulas rotas (la tripulación huye y la sala se
-pierde) y la vuelta al título desde el menú del mapa. Como `nave.gd`, borra
+pierde), la vuelta al título desde el menú del mapa y los hermanos: Nico cuando cae Dante
+(despierto o en su cápsula) y Dante cuando cae Nico, con el reproche al capitán. Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash

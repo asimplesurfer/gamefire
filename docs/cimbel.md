@@ -44,13 +44,31 @@ Los dos primeros en despertar, en el nivel 2 (si su cápsula llega entera):
 | Robles | Teniente de infantería. Obedece al puesto, no a la persona | Fusil de pulso (alcance 2 a 3; de cerca no sirve) |
 | Dante | Infante, hermano mayor de Nico. Quiere a Nico vivo | Maza de asalto |
 
-Siguen dormidos: Clara, Vera y Duarte.
+Siguen dormidos: Clara, Vera y Duarte, en las cunas frías de la sala de relevo.
 
 Cada tripulante tiene su cargo, dos líneas de historia y lo último que dice si cae, en
 `src/data/elenco.js`. La historia se lee en la **vista de detalle** (la tecla F, o el botón
 de la mini ficha): la cámara se acerca a la cara de la pieza, que gira a mirar, y al lado
 aparecen su retrato, su cargo, su historia, su arma y sus números. Lo último que dice se
 oye cuando cae, sea en combate o porque la racha lo sacó de la nave.
+
+### Los hermanos, y la lealtad al capitán
+
+Solo los dos jefes tienen bando fijo; la lealtad del resto se va decidiendo por lo que
+pasa en la campaña. La primera regla es la de Nico y Dante: **la lealtad de cada uno al
+capitán depende de que el otro siga vivo.**
+
+- Si **Dante muere** (despierto, o en su cápsula sin llegar a despertar) y Nico está en la
+  sala, Nico reacciona y se lo reprocha al capitán. Desde ahí el capitán no cuenta con Nico.
+- Si **Nico muere**, lo mismo al revés: Dante, si ya despertó, le contesta su última línea
+  y se lo reprocha al capitán. Si Nico cayó antes de que Dante despertara (en la sala de
+  popa, por ejemplo), Dante se entera al despertar y pide cuentas en la escena final.
+- Sin el capitán en la sala no hay reproche, pero la lealtad se pierde igual.
+
+La campaña lo guarda de capítulo en capítulo (`lealtad`, un número por tripulante: 0 si
+nada la tocó, −1 por la muerte del hermano), para que el capítulo del motín lo lea. La
+pantalla del final lo anota la primera vez que ocurre. Quién reacciona por quién, qué
+dice y cuánto pesa está en `src/data/elenco.js` (`duelo`), así que se puede sumar a otros.
 
 ## Experiencia
 
@@ -270,8 +288,12 @@ tripulación sí es el final.
 
 - **Las cápsulas** son piezas con vida (12, defensa 3) del lado de la tripulación: no se
   mueven, no esquivan y cortan el paso. La médica puede **sostener una cápsula dañada**
-  (curarla) desde la casilla de al lado. Si una se rompe, el ciclo se corta: quien duerme
-  adentro **no despierta hoy**, pero sigue vivo ahí adentro.
+  (curarla) desde la casilla de al lado. Si una se rompe en pleno deshielo, quien duerme
+  adentro **muere**: es una baja definitiva, no se lo recupera más adelante. Si era Dante
+  y Nico sigue en la sala, Nico reacciona.
+- **Las cunas frías.** Clara, Vera y Duarte siguen dormidos en tres de las cunas del
+  fondo. Al enjambre no le interesan y no corren peligro, pero si la sala se pierde quedan
+  adentro: a ellos sí se los puede ir a buscar más adelante.
 - **Los roedores** (6 de vida, 6 de movimiento) no pelean con la tripulación: van derecho a
   la cápsula más cercana y la muerden. Las bocas quedan a diez u once pasos de una cápsula:
   tardan dos turnos en llegar, pero llegan de cuatro lados.
@@ -342,9 +364,12 @@ El capítulo 2 también se puede elegir suelto desde el título: sin partida ant
 juega con la tripulación entera y la sala de popa asegurada. Volver a jugar un capítulo
 borra lo que venía después de él.
 
-De este nivel pasa al siguiente quién despertó y quién quedó dormido en una cápsula rota,
-si la sala se perdió (y el prestigio que eso cuesta) y quién cayó. Si Nico cayó, Dante
-pregunta quién dio la orden.
+De este nivel pasa al siguiente quién despertó, quién murió en su cápsula (cuenta como
+un caído más), si la sala se perdió (y el prestigio que eso cuesta, y los tres de las
+cunas frías que quedaron adentro) y quién cayó. Si Nico cayó, Dante pregunta quién dio la
+orden. Si es Dante el que cae, despierto o en su cápsula, Nico reacciona, y al revés; de
+eso depende la lealtad de cada uno al capitán (ver «Los hermanos, y la lealtad al
+capitán»).
 
 ### Diálogos
 
@@ -413,10 +438,10 @@ Ideas ya decididas que todavía no tienen capítulo.
 ### Recuperar la sala de relevo
 
 Si en «Deshielo» se rompen las dos cápsulas y la sala se da por perdida, más adelante hay
-un capítulo para volver a entrar. La sala está infestada, pero quien quedó dormido en una
-cápsula rota sigue ahí: recuperarla es la forma de traer de vuelta a los compañeros que
-faltan. La campaña ya guarda lo que ese capítulo necesita: qué sala se perdió y quién quedó
-dormido (no cuentan como caídos).
+un capítulo para volver a entrar. Robles y Dante murieron en sus cápsulas y no vuelven. La
+sala está infestada, pero Clara, Vera y Duarte siguen dormidos en las cunas frías:
+recuperarla es la forma de traerlos de vuelta. La campaña ya guarda lo que ese capítulo
+necesita: qué sala se perdió y quiénes quedaron dormidos adentro (no cuentan como caídos).
 
 ### La adrenalina con la médica viva
 

@@ -2193,7 +2193,7 @@ func show_help() -> void:
 			"",
 			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las dos cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Las dos cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero. Si una se rompe, el ciclo se corta: quien dormía adentro no despierta hoy, y su luz se apaga.",
+			"• Las dos cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
 			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta.",
@@ -2476,6 +2476,8 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 	var notas := []
 	if not caidos.is_empty():
 		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if win or retirada:
+		notas.append_array(_notas_de_lealtad(s))
 	if win:
 		notas.append("El capitán conserva su prestigio ante la tripulación." if caidos.is_empty() else "La sala se sostuvo, pero la tripulación va a recordar a qué precio.")
 	elif retirada:
@@ -2501,7 +2503,7 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	var caidos := []
 	var bichos := 0
 	var despiertos := []                    # los que salieron de su cápsula
-	var dormidos := []                      # los que no llegaron a despertar
+	var dormidos := []                      # los que murieron en la suya, sin llegar a despertar
 	var capsulas := 0
 	for u in s.units:
 		if u.team == "enemy":
@@ -2519,26 +2521,30 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		if dormidos.is_empty():
 			_fin_txt.text = "Las cápsulas se abrieron a tiempo y en la sala de relevo no queda nada vivo que no sea de la tripulación. %s." % ("%s ya está en pie" % despiertos[0] if despiertos.size() == 1 else "%s ya están en pie" % _enumerar(despiertos))
 		else:
-			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s no despertó hoy: sigue en frío, en su cápsula rota." % [_enumerar(despiertos), _enumerar(dormidos)]
+			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s murió en la suya, en pleno deshielo." % [_enumerar(despiertos), _enumerar(dormidos)]
 	elif retirada:
-		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo. Ya no queda a quién despertar: quien sigue en pie sale corriendo, sella la puerta por fuera y da la sala por perdida. La campaña sigue."
+		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo y quienes dormían adentro murieron. Quien sigue en pie sale corriendo, sella la puerta por fuera y da la sala por perdida. La campaña sigue."
 	else:
 		_fin_txt.text = "Nadie salió de la sala de relevo."
 	for c in _fin_stats.get_children():
 		_fin_stats.remove_child(c)
 		c.queue_free()
-	for par in [["Turno", s.turn], ["Cápsulas abiertas", "%d/%d" % [despiertos.size(), capsulas]], ["Enjambre abatido", bichos], ["Bajas", caidos.size()]]:
+	for par in [["Turno", s.turn], ["Cápsulas abiertas", "%d/%d" % [despiertos.size(), capsulas]], ["Enjambre abatido", bichos], ["Bajas", caidos.size() + dormidos.size()]]:
 		_fin_stats.add_child(_dato(par[0], str(par[1])))
 	var notas := []
 	if not caidos.is_empty():
 		notas.append("Cayeron: %s." % ", ".join(caidos))
-	if not dormidos.is_empty() and not (win and despiertos.size() > 0):
-		notas.append("%s: %s." % ["No despertó" if dormidos.size() == 1 else "No despertaron", _enumerar(dormidos)])
+	if win or retirada:
+		notas.append_array(_notas_de_lealtad(s))
+	if not dormidos.is_empty():
+		notas.append("%s: %s." % ["Murió en su cápsula" if dormidos.size() == 1 else "Murieron en sus cápsulas", _enumerar(dormidos)])
 	if win:
 		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
 	elif retirada:
 		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")
-		notas.append("%s adentro, en frío, con la sala infestada: para recuperar a quien falta habrá que volver a tomarla." % ("%s sigue" % dormidos[0] if dormidos.size() == 1 else "%s siguen" % _enumerar(dormidos)))
+		var frios: Array = s.get("sleepers", []).map(func(d): return str(d.name))
+		if not frios.is_empty():
+			notas.append("%s en las cunas frías, con la sala infestada: para recuperar a quien quedó adentro habrá que volver a tomarla." % ("%s sigue dormido" % frios[0] if frios.size() == 1 else "%s siguen dormidos" % _enumerar(frios)))
 	else:
 		notas.append("Las cápsulas no se defienden solas, pero tampoco valen la tripulación entera: quien queda malherido puede apartarse de la pelea.")
 	if (win or retirada) and not sigue:
@@ -2547,6 +2553,25 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
+
+
+# Lo que esta partida le cambió a la lealtad de alguien que sigue en la tripulación (duelo,
+# en src/data/elenco.js). Se cuenta en el primer final en que esa persona ya es de la
+# tripulación: Dante, por ejemplo, se entera al despertar de lo que pasó en la sala de popa.
+func _notas_de_lealtad(s: Dictionary) -> Array:
+	var notas := []
+	var antes: Dictionary = s.get("legado", {})
+	var leg: Dictionary = Game.legado(s)
+	for c in leg.caidos:
+		if c.get("dormido", false):
+			continue
+		var d = Data.ELENCO.get(str(c.id), {}).get("duelo")
+		if not (d is Dictionary) or not d.has("nota") or not leg.tripulacion.has(d.who):
+			continue
+		var nueva: bool = int(leg.lealtad.get(d.who, 0)) < int(antes.get("lealtad", {}).get(d.who, 0))
+		if nueva or not antes.get("tripulacion", {}).has(d.who):
+			notas.append(str(d.nota))
+	return notas
 
 
 # "Robles", "Robles y Dante", "Robles, Dante y Clara".

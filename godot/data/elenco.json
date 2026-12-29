@@ -27,7 +27,17 @@
 	"nico": {
 		"cargo": "Grumete",
 		"lore": "El más joven de a bordo: se embarcó detrás de su hermano Dante. Todavía verde, pero aprende más rápido que nadie.",
-		"cae": "Que Dante sepa… que no me escondí."
+		"cae": "Que Dante sepa… que no me escondí.",
+		"duelo": {
+			"who": "dante",
+			"lealtad": -1,
+			"cae": "Lo sé, Nico. Lo sé.",
+			"reproche": {
+				"a": "quiroga",
+				"text": "Era un grumete, capitán. Y usted lo puso en la primera línea."
+			},
+			"nota": "Dante no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad."
+		}
 	},
 	"robles": {
 		"cargo": "Teniente de infantería",
@@ -37,7 +47,18 @@
 	"dante": {
 		"cargo": "Infante",
 		"lore": "Hermano mayor de Nico. Se enroló para que el chico no viajara solo. Con la coraza puesta, es el que más aguanta.",
-		"cae": "Mi hermano… ¿dónde está mi hermano?"
+		"cae": "Mi hermano… ¿dónde está mi hermano?",
+		"duelo": {
+			"who": "nico",
+			"lealtad": -1,
+			"cae": "Aquí, Dante. Estoy aquí… Estoy aquí.",
+			"capsula": "Dante… No. Ni siquiera llegó a abrir los ojos.",
+			"reproche": {
+				"a": "quiroga",
+				"text": "Usted ordenó despertarlo, capitán. No lo voy a olvidar."
+			},
+			"nota": "Nico no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad."
+		}
 	},
 	"lena": {
 		"cargo": "Cartógrafa",

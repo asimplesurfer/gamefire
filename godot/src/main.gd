@@ -230,10 +230,13 @@ func _nota_del_legado() -> String:
 	if l == null:
 		return "Sin partida anterior: se juega con la tripulación entera."
 	var partes := []
-	var caidos: Array = l.get("caidos", []).map(func(c): return c.name)
+	var caidos: Array = l.get("caidos", []).filter(func(c): return not c.get("dormido", false)).map(func(c): return c.name)
+	var dormidos: Array = l.get("caidos", []).filter(func(c): return c.get("dormido", false)).map(func(c): return c.name)
 	partes.append("sin bajas" if caidos.is_empty() else "sin %s" % _lista(caidos))
 	if l.get("perdida", false):
 		partes.append("con la sala de popa perdida")
+	if not dormidos.is_empty():                              # quedaron en las cunas frías de la sala de relevo
+		partes.append("con %s en la sala de relevo perdida" % ("%s dormido" % dormidos[0] if dormidos.size() == 1 else "%s dormidos" % _lista(dormidos)))
 	return "Sigue la partida anterior: %s." % ", ".join(partes)
 
 
@@ -662,7 +665,7 @@ func _efecto(line: Dictionary) -> void:
 			await tablero.pause(350)
 
 
-# Los que cayeron antes de este capítulo (sin contar a quien no llegó a despertar).
+# Los que cayeron antes de este capítulo (sin contar a quien quedó dormido en una sala perdida).
 func _bajas_de_antes() -> Array:
 	return s.get("legado", {}).get("caidos", []).filter(func(c): return not c.get("dormido", false))
 
@@ -798,14 +801,17 @@ func play(events: Array) -> void:
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				if ev.cause == "void":                              # la racha ya se la llevó (ver "gust")
 					await _ultima_linea(u, false)
+					await _duelo(str(u.id), "cae")
 				elif u.has("cosa"):                                 # una cápsula: adentro dormía alguien
 					await tablero.anim_die(ev.id)
 					sonido.tocar("alarma", -3.0)
-					await hud.banner("Se rompe la cápsula", "enemy", "El ciclo se corta: %s no despierta hoy" % u.wakes.name)
+					await hud.banner("Se rompe la cápsula", "enemy", "%s muere en pleno deshielo" % u.wakes.name)
+					await _duelo(str(u.wakes.id), "capsula")
 				else:
 					await _ultima_linea(u, ev.cause != "fall")
 					if ev.cause != "fall":
 						await tablero.anim_die(ev.id)
+					await _duelo(str(u.id), "cae")
 			"escape":
 				await tablero.anim_escape(ev.id)
 			"heal":
@@ -967,6 +973,33 @@ func _ultima_linea(u: Dictionary, mira: bool) -> void:
 	if mira:
 		await tablero.focus(u.x, u.y)
 	await hud.say(s, [{"who": u.id, "text": texto}], Callable())
+
+
+# Quien reacciona cuando cae alguien cercano (duelo, en src/data/elenco.js), si su pieza
+# sigue en el tablero. como: "cae" si el otro cayó peleando, "capsula" si murió en su
+# cápsula sin despertar. Después se lo reprocha al capitán, si el capitán también sigue ahí.
+func _duelo(id: String, como: String) -> void:
+	var d = Data.ELENCO.get(id, {}).get("duelo")
+	if not (d is Dictionary):
+		return
+	var quien = Game.unit_by_id(s, str(d.get("who", "")))
+	var texto := str(d.get(como, ""))
+	if quien == null or not _en_el_tablero(quien) or texto == "":
+		return
+	await tablero.focus(quien.x, quien.y)
+	var lineas := [{"who": quien.id, "text": texto}]
+	var r = d.get("reproche")
+	if r is Dictionary:
+		var a = Game.unit_by_id(s, str(r.get("a", "")))
+		if a != null and a.id != quien.id and _en_el_tablero(a):
+			lineas.append({"who": quien.id, "text": str(r.text)})
+	await hud.say(s, lineas, Callable())
+
+
+# Si la pieza de u sigue a la vista. Las reglas van adelante de lo que se muestra (quien cae
+# o sale más tarde en la misma tanda ya figura caído o afuera), así que se mira el tablero.
+func _en_el_tablero(u: Dictionary) -> bool:
+	return tablero.views.has(u.id) and tablero.views[u.id].alpha > 0.5
 
 
 # Un combate: la cámara se acerca un poco, encuadrando a los dos que pelean. Se queda así

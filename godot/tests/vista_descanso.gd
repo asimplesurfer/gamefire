@@ -51,6 +51,7 @@ func _correr() -> void:
 	var s: Dictionary = Game.create_game(Data.chapter("chapter_nave3"), 7, _legado())
 	main.s = s
 	main.hud.show_title(false)
+	main.hud.sync(s)                                        # el marcador de este capítulo
 	main.mode = "busy"
 	var t = main.tablero
 	t.plain = false

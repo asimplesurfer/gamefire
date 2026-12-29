@@ -209,6 +209,9 @@ func _correr() -> void:
 	ok(hud._aviso.visible and hud._aviso_txt.text.contains("comedor") and hud._aviso_txt.text.contains("consola"), "el primer turno explica qué hacer: %s" % hud._aviso_txt.text)
 	ok(tab._pen_tex != null and tab._luces_fijas().any(func(l): return l[3] == tab.PEN_MESA), "la cubierta está en penumbra, con la luz tibia de la mesa")
 	ok(tab._cajas.size() == 8, "y las ocho cajas están en sus depósitos")
+	var mira: Vector2i = main._centro_de_arranque()
+	var tope: Dictionary = tab.bounds()                      # lo que deja la pantalla: sin ventana es más chica
+	ok(mira == Vector2i(13, 6) and absf(tab.cam.x - clampf(13.5, tope.min_x, tope.max_x)) < 0.6 and absf(tab.cam.z - clampf(6.5, tope.min_z, tope.max_z)) < 0.6, "la cámara arranca sobre el medio del comedor: %s, (%.1f, %.1f)" % [mira, tab.cam.x, tab.cam.z])
 	sin_enjambre()
 
 	# --- la consola: se la toca y después se toca una compuerta ---

@@ -365,7 +365,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 130 cosas: los tres capítulos en el
+Juega la cubierta central por la interfaz y comprueba 131 cosas: los tres capítulos en el
 título, la mesa de retrato a retrato, el marcador, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que

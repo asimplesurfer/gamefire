@@ -561,8 +561,26 @@ func new_game(semilla: int = 0) -> void:
 	set_mode("busy")
 	await scene("intro")
 	checkpoint()
+	if _descanso() or _deshielo():                          # si se saltó la charla, la cámara todavía no llegó
+		var c := _centro_de_arranque()
+		tablero.focus(c.x, c.y, true)
 	await cartel_de_turno()
 	await begin_player_phase(true)
+
+
+# Adónde mira la cámara al empezar: en la cubierta central, el medio del comedor, que es
+# donde están todos; en el dormitorio, la tarima del centro.
+func _centro_de_arranque() -> Vector2i:
+	if not _descanso():
+		return Vector2i(int(s.w) / 2, int(s.h) / 2)
+	var de := Vector2i(int(s.w), int(s.h))
+	var a := Vector2i.ZERO
+	for y in int(s.h):
+		for x in int(s.w):
+			if Game.in_mess(s, x, y):
+				de = Vector2i(mini(de.x, x), mini(de.y, y))
+				a = Vector2i(maxi(a.x, x), maxi(a.y, y))
+	return (de + a) / 2
 
 
 func resume(state: Dictionary) -> void:
@@ -781,7 +799,8 @@ func _efecto(line: Dictionary) -> void:
 			if s.get("dark", false):
 				tablero.luces(true, true)
 			if _descanso():                                 # la cubierta: el comedor, que es donde están todos
-				tablero.focus(int(s.console.x) - 3, int(s.console.y) + 1, true)
+				var c := _centro_de_arranque()
+				tablero.focus(c.x, c.y, true)
 			else:
 				tablero.focus(int(s.w) / 2, int(s.h) / 2, true)
 			await tablero.pause(60)
@@ -1322,8 +1341,9 @@ func begin_player_phase(first: bool) -> void:
 	for u in pending:
 		if u.id == campania.lider:
 			lead = u
-	if first and _deshielo() and s.turn == 1:               # la tarima del centro: lo que hay que cuidar
-		await tablero.focus(int(s.w) / 2, int(s.h) / 2, true)
+	if first and s.turn == 1 and (_deshielo() or _descanso()):   # la tarima del centro, o el comedor entero
+		var c := _centro_de_arranque()
+		await tablero.focus(c.x, c.y, true)
 	else:
 		await tablero.focus(lead.x, lead.y, first)
 	tablero.sync_apoyo()                                    # burbujas y señuelos: lo que diga la partida

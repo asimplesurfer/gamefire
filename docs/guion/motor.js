@@ -56,7 +56,7 @@ export function estadoInicial(datos) {
     if (c.capsulas) {
       e[c.id].tropa = Object.fromEntries(c.capsulas.map(p => [p.quien, 'despierta']));
       e[c.id].perdida = false;
-      e[c.id].capsulas = c.capsulas.filter(p => !p.extra).length;
+      e[c.id].capsulas = c.protocolo;
       e[c.id].deshielo = 'normal';
       e[c.id].senuelo = false;
     }
@@ -82,10 +82,15 @@ export function hechos(datos, capId, e) {
   if (!cap.capsulas) return h;
   h.bajas = cap.tripulacion.filter(id => e.seis[id] === 'antes');
   h.seDecide = h.bajas.length > 1;                    // con varias bajas se puede saltar el protocolo
-  const protocolo = cap.capsulas.filter(p => !p.extra).length;
-  h.nCapsulas = h.seDecide ? e.capsulas : protocolo;
-  h.enTarima = cap.capsulas.slice(0, h.nCapsulas).map(p => p.quien);
-  h.dormidos = cap.capsulas.slice(h.nCapsulas).map(p => p.quien);
+  h.nCapsulas = h.seDecide ? e.capsulas : cap.protocolo;
+  // sin quien el mapa nombra (la médica, caída en popa) el orden en que se traen es otro:
+  // primero quien cubre
+  h.ordenCambiado = !!cap.orden && e.seis[cap.orden.sin] === 'antes';
+  h.orden = (h.ordenCambiado ? cap.orden.capsulas.map(id => cap.capsulas.find(p => p.id === id)) : cap.capsulas).map(p => p.quien);
+  h.enTarima = h.orden.slice(0, h.nCapsulas);
+  h.dormidos = h.orden.slice(h.nCapsulas);
+  // con pocas cápsulas la sala entibia menos y sale menos enjambre
+  h.menosEnjambre = !!cap.calor && h.nCapsulas <= cap.calor.capsulas;
   h.rotas = h.enTarima.filter(id => e.tropa[id] === 'rota');
   h.abiertas = h.enTarima.filter(id => e.tropa[id] !== 'rota');
   h.salaPerdida = h.abiertas.length === 0;
@@ -151,6 +156,7 @@ function cumple(cond, c, p) {
     return String(p.dec[clave] ?? '') === valor;
   }
   if (cond.startsWith('capsulas:')) return p.enTarima === Number(cond.slice(9));
+  if (cond.startsWith('trae:')) return p.tarima.includes(cond.slice(5));
   if (cond === 'debiles') return p.dec.deshielo === 'corto';
   if (cond in c.flags) return c.flags[cond];
   throw new Error(`condición que el visor no conoce: ${cond}`);
@@ -175,6 +181,9 @@ export function motivo(cond, datos) {
     const n = Number(k.slice(9));
     return `solo con ${n === 1 ? 'una cápsula' : `${NUMEROS[n]} cápsulas`} en la tarima`;
   }
+  if (k.startsWith('trae:')) {
+    return no ? `solo si la cápsula de ${nombre(k.slice(5))} no se trae a la tarima` : `solo si se trae la cápsula de ${nombre(k.slice(5))}`;
+  }
   const textos = {
     perdida: ['solo si la sala de popa se perdió', 'solo si la sala de popa se aseguró'],
     bajas: ['solo con bajas en popa', 'solo sin bajas en popa'],
@@ -191,6 +200,16 @@ export function motivo(cond, datos) {
   return textos[k][no ? 1 : 0];
 }
 
+// Cómo nombra quien da la orden las cápsulas de la tarima (como _capsulas_dichas en el
+// juego): por su número y por quién duerme adentro; si están todas, solo los números.
+function capsulasDichas(cap, tarima) {
+  const en = cap.capsulas.filter(x => tarima.includes(x.quien));
+  if (!en.length) return 'Ninguna cápsula';
+  const dicho = `${en.length === 1 ? 'Cápsula' : 'Cápsulas'} ${lista(en.map(x => NUMEROS[x.numero]))}`;
+  if (en.length === cap.capsulas.length) return dicho;
+  return `${dicho}: ${cap.apodos?.[en.map(x => x.quien).join('+')] ?? lista(en.map(x => x.rol))}`;
+}
+
 // Lo que una línea dice de esta partida y de la anterior (los {…} del texto).
 function conDatos(texto, c, p, datos) {
   if (!texto || !texto.includes('{')) return texto || '';
@@ -199,7 +218,7 @@ function conDatos(texto, c, p, datos) {
     const turnos = cap.deshielo[p.dec.deshielo || 'normal'];
     const frios = cap.dormidos - p.enTarima;
     texto = texto
-      .replace('{capsulas}', ['Ninguna cápsula', 'Cápsula uno: el teniente', 'Cápsulas uno y dos: la tropa', 'Cápsulas uno, dos y tres'][Math.max(0, Math.min(3, p.enTarima))])
+      .replace('{capsulas}', capsulasDichas(cap, p.tarima))
       .replace('{minutos}', mayuscula(NUMEROS[turnos] ?? String(turnos)))
       .replace('{turnos}', NUMEROS[turnos] ?? String(turnos))
       .replace('{frios}', frios === 1 ? 'un dormido' : `${NUMEROS[frios] ?? frios} dormidos`);
@@ -217,8 +236,11 @@ function conDatos(texto, c, p, datos) {
 // decidido: lo que ya se decidió antes de esta escena; null si las decisiones se toman en
 // ella (hasta que se decide, la tarima está como manda el protocolo).
 export function decir(datos, lineas, c, decidido = null) {
-  const p = { dec: { ...(decidido || {}) }, enTarima: c.enTarima };
-  if (decidido === null && c.cap.capsulas) p.enTarima = c.cap.capsulas.filter(x => !x.extra).length;
+  const p = { dec: { ...(decidido || {}) }, enTarima: c.enTarima, tarima: c.h.enTarima };
+  if (decidido === null && c.cap.capsulas) {
+    p.tarima = c.h.orden.slice(0, c.cap.protocolo);
+    p.enTarima = p.tarima.length;
+  }
   const out = [];
   lineas.forEach((l, i) => {
     const falla = (l.si || []).find(cond => !cumple(cond, c, p));
@@ -227,7 +249,10 @@ export function decir(datos, lineas, c, decidido = null) {
       const elegida = c.elige[l.elige];
       if (!falla) {
         p.dec[l.elige] = elegida;
-        if (l.elige === 'capsulas') p.enTarima = elegida;
+        if (l.elige === 'capsulas') {
+          p.tarima = c.h.orden.slice(0, elegida);
+          p.enTarima = p.tarima.length;
+        }
       }
       out.push({ i, tipo: 'decision', dicha: !falla, motivo: falla ? motivo(falla, datos) : '', clave: l.elige,
         titulo: l.titulo, nota: l.nota, opciones: l.opciones, elegida });

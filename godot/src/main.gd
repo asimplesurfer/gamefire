@@ -674,6 +674,29 @@ func _decidir(l: Dictionary) -> void:
 	refresh()
 
 
+# Cómo nombra quien da la orden las cápsulas que hay en la tarima: por su número y por
+# quién duerme adentro ("Cápsulas dos y tres: el infante y la operadora de radio"; a
+# ciertos pares el mapa les da nombre, podNames: "la tropa"). Si están todas, solo los números.
+func _capsulas_dichas() -> String:
+	var numeros := ["uno", "dos", "tres", "cuatro", "cinco"]
+	var todas: Array = chapter.get("pods", [])
+	var cuales := []
+	var quienes := []
+	var ids := []
+	for i in range(todas.size()):
+		if Game.unit_by_id(s, str(todas[i].id)) == null:
+			continue
+		cuales.append(numeros[i] if i < numeros.size() else str(i + 1))
+		quienes.append(str(todas[i].wakes.get("rol", todas[i].wakes.name)))
+		ids.append(str(todas[i].wakes.id))
+	if cuales.is_empty():
+		return "Ninguna cápsula"
+	var dicho := "%s %s" % ["Cápsula" if cuales.size() == 1 else "Cápsulas", _lista(cuales)]
+	if cuales.size() == todas.size():
+		return dicho
+	return "%s: %s" % [dicho, chapter.get("podNames", {}).get("+".join(ids), _lista(quienes))]
+
+
 # Lo que una línea dice de esta partida: cuántas cápsulas se despiertan, cuánto dura el
 # deshielo y cuántos siguen dormidos en las cunas frías. Y de la anterior (_con_legado).
 func _con_datos(texto: String) -> String:
@@ -681,10 +704,9 @@ func _con_datos(texto: String) -> String:
 		return texto
 	var numeros := ["ninguno", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"]
 	if s.has("thaw"):
-		var n: int = Game.pods(s).size()
 		var min: int = int(s.thaw.turns)
 		var frios: int = s.get("sleepers", []).size()
-		texto = (texto.replace("{capsulas}", ["Ninguna cápsula", "Cápsula uno: el teniente", "Cápsulas uno y dos: la tropa", "Cápsulas uno, dos y tres"][clampi(n, 0, 3)])
+		texto = (texto.replace("{capsulas}", _capsulas_dichas())
 			.replace("{minutos}", numeros[min].capitalize() if min < numeros.size() else str(min))
 			.replace("{turnos}", numeros[min] if min < numeros.size() else str(min))
 			.replace("{frios}", "un dormido" if frios == 1 else "%s dormidos" % (numeros[frios] if frios < numeros.size() else str(frios))))
@@ -742,7 +764,10 @@ func _cumple(cond: String) -> bool:
 		var par := cond.substr(4).split("=")
 		return str(s.get("decisiones", {}).get(par[0], "")) == (par[1] if par.size() > 1 else "")
 	if cond.begins_with("capsulas:"):                       # capsulas:n: cuántas cápsulas hay en la tarima (o hubo)
-		return s.units.filter(func(o): return o.has("cosa")).size() == int(cond.substr(9))
+		return Game.pods_brought(s) == int(cond.substr(9))
+	if cond.begins_with("trae:"):                           # trae:id: su cápsula se trajo a la tarima (entera, rota o ya abierta)
+		var quien := cond.substr(5)
+		return s.units.any(func(o): return o.has("cosa") and o.has("wakes") and str(o.wakes.id) == quien)
 	var l: Dictionary = s.get("legado", {})
 	match cond:
 		"perdida":
@@ -850,6 +875,8 @@ func _enfocar(line: Dictionary, u) -> void:
 		await tablero.focus(roundi(sx / g.size()), roundi(sy / g.size()), true)
 		return
 	var who = Game.unit_by_id(s, at) if at is String else u
+	if who == null and at is String and at.begins_with("capsula") and not Game.pods(s).is_empty():
+		who = Game.pods(s)[0]                               # esa cápsula no se trajo: la que haya
 	if who != null and Game.on_map(who):
 		await tablero.focus(who.x, who.y, true)
 

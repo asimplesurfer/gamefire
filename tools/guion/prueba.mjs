@@ -125,12 +125,43 @@ for (const cap of DATOS.capitulos) {
   ok(decisiones.join(' · ') === '¿Cuántas cápsulas se despiertan? · ¿Cuánto dura el deshielo?', `con dos bajas se deciden las dos cosas: ${decisiones}`);
   ok(dijo(intro, 'Entramos seis. Salimos cuatro. Noemí y Greta se quedaron ahí adentro.'), `el recuento nombra a las dos: ${intro[1]}`);
   ok(dijo(intro, 'La situación es desesperada.') && dijo(intro, 'Sin médica, nadie puede sostener una cápsula que se rompe.') && !dijo(intro, 'Noemí:'), 'la situación es desesperada, y lo del ciclo lo plantea otro');
-  ok(dijo(intro, 'Quiroga: Una sola. El teniente primero: el infante sigue en su cuna.') && dijo(intro, 'Nico: ¿Mi hermano se queda dormido?') && dijo(intro, 'Cápsula uno: el teniente.'), 'una sola cápsula');
+  ok(dijo(intro, 'Quiroga: Y cambia el orden del relevo.') && dijo(intro, 'Ibarra: La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.'), 'sin médica cambia el orden del relevo');
+  ok(g.bloques[0].lineas.filter(l => l.tipo === 'decision' && l.dicha && l.clave === 'capsulas').map(l => l.opciones[0].name).join() === 'Una sola: Clara', 'y la pregunta ofrece primero a Clara');
+  ok(dijo(intro, 'Quiroga: Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.') && dijo(intro, 'Nico: ¿Mi hermano se queda dormido?') && dijo(intro, 'Cápsula tres: la operadora de radio.'), `una sola cápsula, la de Clara: ${intro}`);
   ok(dijo(intro, 'Nico: El casco está cerrado, creo.') && dijo(intro, 'autorizo la adrenalina') && dijo(intro, 'Quiroga: Inicien el relevo.'), 'Nico lleva el soplete y se autoriza la adrenalina');
   ok(dichos(g, 'registro') === null && dijo(dichos(g, 'ruido'), '¿Oyeron eso? Un golpe sordo. Vino de abajo.'), 'sin Greta se oye un ruido y nada más');
   const fin = dichos(g, 'final');
   ok(!dijo(fin, 'rascando el piso') && !dijo(fin, 'La bodega') && !dijo(fin, 'murió en esta sala'), `al final nadie pregunta por el piso, ni Nico da por muerto a Dante: ${fin}`);
-  ok(hechos(DATOS, 'nave2', e.nave2).dormidos.join() === 'dante,clara' && !dijo(dichos(g, 'despertar'), 'Dante'), 'Dante sigue dormido');
+  const hch = hechos(DATOS, 'nave2', e.nave2);
+  ok(hch.ordenCambiado && hch.enTarima.join() === 'clara' && hch.dormidos.join() === 'dante,robles' && hch.menosEnjambre, `en la tarima, Clara; Dante y Robles siguen dormidos: ${hch.enTarima} · ${hch.dormidos}`);
+  const desp = dichos(g, 'despertar');
+  ok(dijo(desp, 'Clara: Clara, operadora de radio.') && dijo(desp, 'Y ya no hay médica a bordo. Va a hacer falta quien cubra.') && !dijo(desp, 'Dante') && !dijo(desp, 'Teniente Robles'), `despierta Clara, y nadie más: ${desp}`);
+}
+
+// --- capítulo 2, sin médica y nada más: el protocolo despierta a Clara y a Dante ---
+{
+  const e = estadoInicial(DATOS);
+  e.nave2.seis.noemi = 'antes';
+  const g = guion(DATOS, 'nave2', e.nave2);
+  const hch = hechos(DATOS, 'nave2', e.nave2);
+  const intro = dichos(g, 'intro');
+  ok(!hch.seDecide && hch.ordenCambiado && hch.orden.join() === 'clara,dante,robles' && hch.enTarima.join() === 'clara,dante' && hch.dormidos.join() === 'robles' && !hch.menosEnjambre,
+    `sin médica el protocolo trae a Clara y a Dante: ${hch.enTarima} · ${hch.dormidos}`);
+  ok(dijo(intro, 'Quiroga: Y cambia el orden del relevo.') && dijo(intro, 'Greta, inicie el relevo. Cápsulas dos y tres: el infante y la operadora de radio.'), `la orden las nombra: ${intro}`);
+  ok(dijo(intro, 'Ibarra: ¿Solo dos?') && dijo(intro, 'Quiroga: El protocolo despierta de a dos. Esta vez, quien cubre y quien pelea.') && !dijo(intro, 'Primero, quienes saben pelear.'), 'y el capitán responde otra cosa');
+  ok(!g.bloques[0].lineas.some(l => l.tipo === 'decision' && l.dicha && l.clave === 'capsulas'), 'con una sola baja no se pregunta cuántas');
+  const desp = dichos(g, 'despertar');
+  ok(dijo(desp, 'Clara: Clara, operadora de radio.') && dijo(desp, 'Dante: ¿Dónde está Nico?') && !dijo(desp, 'Teniente Robles'), 'despiertan Clara y Dante; Robles sigue en su cuna');
+  // si la médica cae durante el asedio, el orden no cambia
+  const e2 = estadoInicial(DATOS);
+  e2.nave2.seis.noemi = 'asedio';
+  const h2 = hechos(DATOS, 'nave2', e2.nave2);
+  ok(!h2.ordenCambiado && h2.enTarima.join() === 'robles,dante', 'si la médica cae en el asedio, vale el orden de siempre');
+  // las tres rotas con una sola cápsula, sin médica: se nombra a la operadora
+  const e3 = estadoInicial(DATOS);
+  e3.nave2.seis.noemi = 'antes'; e3.nave2.seis.maidana = 'antes'; e3.nave2.capsulas = 1; e3.nave2.tropa.clara = 'rota';
+  const rotas = dichos(guion(DATOS, 'nave2', e3.nave2), 'capsulas');
+  ok(dijo(rotas, 'La cápsula está rota. La operadora de radio no sobrevivió al corte del ciclo.') && !dijo(rotas, 'El teniente'), `si se rompe la única cápsula, es la de Clara: ${rotas}`);
 }
 
 // --- capítulo 2, tres cápsulas y el ciclo cortado (como _decisiones en relevo.gd) ---

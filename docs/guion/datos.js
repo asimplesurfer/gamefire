@@ -446,6 +446,35 @@ export const DATOS = {
       "text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más."
      },
      {
+      "who": "quiroga",
+      "si": [
+       "sin:noemi"
+      ],
+      "text": "Y cambia el orden del relevo. Sin médica nadie va a curar a nadie: la primera cápsula es la de la operadora de radio, que puede cubrir. Después, el infante. El teniente espera."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "sin:noemi",
+       "sin:quiroga"
+      ],
+      "text": "Y cambia el orden del relevo. Sin médica nadie va a curar a nadie: primero la operadora de radio, que puede cubrir. Después, el infante. El teniente espera."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:noemi",
+       "con:quiroga"
+      ],
+      "text": "La operadora de radio. Tal vez ella sí consiga que alguien nos escuche."
+     },
+     {
       "who": [
        "ibarra",
        "maidana",
@@ -484,11 +513,12 @@ export const DATOS = {
       "si": [
        "varias_bajas"
       ],
-      "text": "O una sola. Somos pocos para cuidar dos puntos: mejor asegurar una que perder las dos."
+      "text": "O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos."
      },
      {
       "si": [
-       "varias_bajas"
+       "varias_bajas",
+       "con:noemi"
       ],
       "elige": "capsulas",
       "titulo": "¿Cuántas cápsulas se despiertan?",
@@ -497,7 +527,7 @@ export const DATOS = {
        {
         "v": 1,
         "name": "Una sola: Robles",
-        "text": "Hay una sola cápsula que cuidar. Dante sigue dormido en su cuna y despertará más adelante."
+        "text": "Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. Dante sigue dormido en su cuna y despertará más adelante."
        },
        {
         "v": 2,
@@ -513,9 +543,37 @@ export const DATOS = {
       ]
      },
      {
+      "si": [
+       "varias_bajas",
+       "sin:noemi"
+      ],
+      "elige": "capsulas",
+      "titulo": "¿Cuántas cápsulas se despiertan?",
+      "nota": "Cada cápsula en la tarima hay que cuidarla hasta que termine el deshielo: si se rompe, quien duerme adentro muere. Quien se queda en su cuna fría no corre peligro.",
+      "opciones": [
+       {
+        "v": 1,
+        "name": "Una sola: Clara",
+        "text": "La operadora de radio, que puede cubrir. Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. Dante y Robles siguen dormidos en sus cunas y despertarán más adelante."
+       },
+       {
+        "v": 2,
+        "name": "Dos: el protocolo",
+        "text": "Clara y Dante. Dos cápsulas que cuidar. Robles sigue dormido en su cuna y despertará más adelante.",
+        "marca": true
+       },
+       {
+        "v": 3,
+        "name": "Tres: saltarse el protocolo",
+        "text": "Clara, Dante y Robles. Tres pares de manos al final, y tres cápsulas que cuidar a la vez."
+       }
+      ]
+     },
+     {
       "who": "quiroga",
       "si": [
-       "dec:capsulas=1"
+       "dec:capsulas=1",
+       "trae:robles"
       ],
       "text": "Una sola. El teniente primero: el infante sigue en su cuna."
      },
@@ -529,9 +587,33 @@ export const DATOS = {
       ],
       "si": [
        "dec:capsulas=1",
+       "trae:robles",
        "sin:quiroga"
       ],
       "text": "Una sola, entonces. El teniente primero."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:capsulas=1",
+       "trae:clara"
+      ],
+      "text": "Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "dec:capsulas=1",
+       "trae:clara",
+       "sin:quiroga"
+      ],
+      "text": "Una sola, entonces: la operadora de radio."
      },
      {
       "who": "nico",
@@ -543,7 +625,8 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "dec:capsulas=2"
+       "dec:capsulas=2",
+       "trae:robles"
       ],
       "text": "El protocolo se cumple. Dos cápsulas: la tropa."
      },
@@ -557,6 +640,7 @@ export const DATOS = {
       ],
       "si": [
        "dec:capsulas=2",
+       "trae:robles",
        "sin:quiroga"
       ],
       "text": "Dos, como manda el protocolo. La tropa."
@@ -564,7 +648,31 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "dec:capsulas=3"
+       "dec:capsulas=2",
+       "!trae:robles"
+      ],
+      "text": "Dos, como manda el protocolo: la operadora de radio y el infante. El teniente sigue en su cuna."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "dec:capsulas=2",
+       "!trae:robles",
+       "sin:quiroga"
+      ],
+      "text": "Dos, como manda el protocolo: la operadora de radio y el infante."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:capsulas=3",
+       "con:noemi"
       ],
       "text": "Tres. Que traigan también la cápsula de la operadora de radio."
      },
@@ -578,6 +686,7 @@ export const DATOS = {
       ],
       "si": [
        "dec:capsulas=3",
+       "con:noemi",
        "sin:quiroga"
       ],
       "text": "Tres, entonces. La tropa y la operadora de radio."
@@ -586,9 +695,33 @@ export const DATOS = {
       "who": "ibarra",
       "si": [
        "dec:capsulas=3",
+       "con:noemi",
        "con:quiroga"
       ],
       "text": "La operadora de radio. Tal vez ella sí consiga que alguien nos escuche."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:capsulas=3",
+       "sin:noemi"
+      ],
+      "text": "Tres. Que traigan también la cápsula del teniente."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "dec:capsulas=3",
+       "sin:noemi",
+       "sin:quiroga"
+      ],
+      "text": "Tres, entonces. La operadora de radio y la tropa."
      },
      {
       "who": "noemi",
@@ -725,9 +858,19 @@ export const DATOS = {
       "who": "quiroga",
       "si": [
        "con:ibarra",
-       "!varias_bajas"
+       "!varias_bajas",
+       "trae:robles"
       ],
       "text": "El protocolo despierta de a dos. Primero, quienes saben pelear."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra",
+       "!varias_bajas",
+       "!trae:robles"
+      ],
+      "text": "El protocolo despierta de a dos. Esta vez, quien cubre y quien pelea."
      },
      {
       "who": "noemi",
@@ -924,6 +1067,20 @@ export const DATOS = {
       "text": "Nadie. Hay enjambre a bordo."
      },
      {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "greta",
+       "maidana",
+       "nico"
+      ],
+      "si": [
+       "con:clara",
+       "sin:noemi"
+      ],
+      "text": "Y ya no hay médica a bordo. Va a hacer falta quien cubra."
+     },
+     {
       "who": "clara",
       "text": "Entonces cubro. Llevo el proyector de campo: una burbuja, y a quien esté adentro no le entra un golpe. Y el aerosol con que se marcó la carga… No sé por qué, pero el enjambre lo sigue."
      },
@@ -971,9 +1128,24 @@ export const DATOS = {
        "quiroga"
       ],
       "si": [
-       "capsulas:1"
+       "capsulas:1",
+       "trae:robles"
       ],
       "text": "La cápsula está rota. El teniente no sobrevivió al corte del ciclo."
+     },
+     {
+      "who": [
+       "greta",
+       "maidana",
+       "ibarra",
+       "nico",
+       "quiroga"
+      ],
+      "si": [
+       "capsulas:1",
+       "trae:clara"
+      ],
+      "text": "La cápsula está rota. La operadora de radio no sobrevivió al corte del ciclo."
      },
      {
       "who": [
@@ -1164,19 +1336,41 @@ export const DATOS = {
     {
      "id": "capsula1",
      "quien": "robles",
-     "extra": false
+     "rol": "el teniente",
+     "numero": 1
     },
     {
      "id": "capsula2",
      "quien": "dante",
-     "extra": false
+     "rol": "el infante",
+     "numero": 2
     },
     {
      "id": "capsula3",
      "quien": "clara",
-     "extra": true
+     "rol": "la operadora de radio",
+     "numero": 3
     }
    ],
+   "protocolo": 2,
+   "orden": {
+    "sin": "noemi",
+    "capsulas": [
+     "capsula3",
+     "capsula2",
+     "capsula1"
+    ]
+   },
+   "apodos": {
+    "robles+dante": "la tropa"
+   },
+   "calor": {
+    "capsulas": 1,
+    "mas": 1,
+    "cls": [
+     "roedor"
+    ]
+   },
    "dormidos": 5,
    "deshielo": {
     "normal": 8,

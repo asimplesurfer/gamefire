@@ -18,8 +18,14 @@ function capitulo(c) {
   const nombres = Object.fromEntries(c.units.filter(u => u.team === 'player').map(u => [u.id, u.name]));
   const out = { id: c.id, numero: c.number, titulo: c.title, lugar: c.place, tripulacion, nombres, guion: c.script };
   if (c.pods) {
-    // quién duerme en cada cápsula de la tarima (extra: solo si se salta el protocolo)
-    out.capsulas = c.pods.map(p => ({ id: p.id, quien: p.wakes.id, extra: !!p.extra }));
+    // quién duerme en cada cápsula, en el orden en que se traen a la tarima; cuántas trae
+    // el protocolo; el otro orden (sin: sin quién vale) y cómo se nombra a ciertos pares
+    out.capsulas = c.pods.map((p, i) => ({ id: p.id, quien: p.wakes.id, rol: p.wakes.rol || p.wakes.name, numero: i + 1 }));
+    out.protocolo = c.thaw?.pods ?? 2;
+    if (c.podOrder) out.orden = { sin: c.podOrder.sin, capsulas: c.podOrder.ids };
+    if (c.podNames) out.apodos = c.podNames;
+    // con pocas cápsulas en la tarima sale menos enjambre por los conductos
+    if (c.spawn?.calor) out.calor = c.spawn.calor;
     for (const p of c.pods) out.nombres[p.wakes.id] = p.wakes.name;
     // cuántos duermen en total: los de las cápsulas y los de las cunas frías
     out.dormidos = new Set([...c.pods.map(p => p.wakes.id), ...(c.sleepers || []).map(d => d.id)]).size;

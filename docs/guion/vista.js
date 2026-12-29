@@ -138,7 +138,7 @@ function pintarPanel(cap, e, g) {
     h('div', { class: 'rieles' },
       h('div', { class: 'riel' }, cap.tripulacion.map(id => ficha(cap, e, g, id, 'seis'))),
       dos && h('h2', {}, 'En las cápsulas'),
-      dos && h('div', { class: 'riel' }, cap.capsulas.map(p => ficha(cap, e, g, p.quien, 'tropa')))));
+      dos && h('div', { class: 'riel' }, g.hechos.orden.map(id => ficha(cap, e, g, id, 'tropa')))));
 
   const bloques = [elenco];
   if (dos) {
@@ -148,8 +148,10 @@ function pintarPanel(cap, e, g) {
       h('h2', {}, 'Qué pasó y qué se decide'),
       h('p', { class: 'pista' }, 'Las decisiones también se pueden tocar en el guion, donde se toman.'),
       segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.perdida, v => { e.perdida = v; }),
-      segmento('Cápsulas que se despiertan', 'capsulas', [[1, 'Una'], [2, 'Dos'], [3, 'Tres']], hch.seDecide ? e.capsulas : 2, v => { e.capsulas = v; }, !hch.seDecide,
-        hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en popa. Con menos, vale el protocolo: dos.'),
+      segmento('Cápsulas que se despiertan', 'capsulas', [[1, 'Una'], [2, 'Dos'], [3, 'Tres']], hch.seDecide ? e.capsulas : cap.protocolo, v => { e.capsulas = v; }, !hch.seDecide,
+        [hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en popa. Con menos, vale el protocolo: dos.',
+          hch.ordenCambiado ? `Sin médica cambia el orden: primero ${lista(hch.orden.map(id => DATOS.elenco[id].nombre))}.` : '',
+          hch.menosEnjambre ? 'Con una sola, la sala entibia menos y salen menos roedores.' : ''].filter(Boolean).join(' ')),
       segmento('Deshielo', 'deshielo', [['normal', `Completo · ${cap.deshielo.normal} turnos`], ['corto', `Cortado · ${cap.deshielo.corto} turnos`]], e.deshielo, v => { e.deshielo = v; }),
       h('div', { class: 'ajuste' }, casilla('senuelo', 'Clara usó el señuelo durante el asedio', e.senuelo && claraDespierta, v => { e.senuelo = v; }, !claraDespierta))));
   }
@@ -240,7 +242,7 @@ function resumen(cap, e, g) {
     const llegan = cap.tripulacion.filter(id => e.seis[id] !== 'antes');
     filas.push(['Llegan a la sala', `${lista(llegan.map(nombre)) || 'nadie'} (${llegan.length} de ${cap.tripulacion.length})`]);
     filas.push(['La sala de popa', e.perdida ? 'perdida: el capitán llega sin prestigio' : 'asegurada']);
-    filas.push(['En la tarima', `${hch.enTarima.length === 1 ? 'la cápsula' : 'las cápsulas'} de ${lista(hch.enTarima.map(nombre))}${hch.seDecide ? '' : ' (el protocolo)'} · ciclo ${e.deshielo === 'corto' ? 'cortado' : 'completo'}, ${hch.turnos} turnos`]);
+    filas.push(['En la tarima', `${hch.enTarima.length === 1 ? 'la cápsula' : 'las cápsulas'} de ${lista(hch.enTarima.map(nombre))}${hch.seDecide ? '' : hch.ordenCambiado ? ' (el protocolo, sin médica)' : ' (el protocolo)'}${hch.menosEnjambre ? ' · salen menos roedores' : ''} · ciclo ${e.deshielo === 'corto' ? 'cortado' : 'completo'}, ${hch.turnos} turnos`]);
     filas.push(['Cómo termina', hch.salaPerdida
       ? 'se rompen todas las cápsulas: la sala se pierde'
       : `la sala se asegura y ${hch.abiertas.length > 1 ? 'despiertan' : 'despierta'} ${lista(hch.abiertas.map(nombre))}`]);

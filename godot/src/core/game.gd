@@ -1857,8 +1857,13 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
 	s["sleepers"] = chapter.get("sleepers", []).duplicate(true)      # los de las cunas frías
 	s["decisiones"] = {}
-	for p in chapter.get("pods", []):                 # el protocolo: las cápsulas que no son extra
-		if not p.get("extra", false): _poner_capsula(s, p)
+	# El orden en que se traen las cápsulas: el del mapa, salvo que falte quien el mapa
+	# nombra en podOrder (sin médica, primero quien cubre). Queda en la partida.
+	var orden: Array = chapter.get("pods", []).map(func(p): return str(p.id))
+	var otro = chapter.get("podOrder")
+	if otro is Dictionary and unit_by_id(s, str(otro.get("sin", ""))) == null: orden = otro.get("ids", orden).duplicate()
+	s["orden_capsulas"] = orden
+	_traer_capsulas(s, chapter, int(s.thaw.get("pods", 2)))       # el protocolo
 	var miran := {}                               # cada uno mira hacia su punta de la sala (dir, en el mapa)
 	for d in chapter.units:
 		if d.has("id") and d.has("dir"): miran[d.id] = [int(d.dir[0]), int(d.dir[1])]
@@ -1888,10 +1893,11 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 # Antes de que empiece el deshielo, quien manda puede apartarse del protocolo. El guion
 # del capítulo lo pregunta (una línea con elige, ver main.gd) y decidir() deja la partida
 # como quedó decidido; s.decisiones guarda qué se eligió (clave -> valor).
-#   capsulas   cuántas se traen a la tarima: 1 (solo la primera: menos que cuidar, menos
-#              manos al final), 2 (el protocolo) o 3 (también la que el mapa marca extra).
-#              La que no se trae sigue en su cuna fría (s.sleepers): no corre peligro y, si
-#              la sala se pierde, queda adentro como los demás dormidos.
+#   capsulas   cuántas se traen a la tarima, en el orden de esta partida (s.orden_capsulas):
+#              1 (solo la primera: menos que cuidar, menos calor que atraiga al enjambre y
+#              menos manos al final), 2 (el protocolo) o 3 (todas). La que no se trae sigue
+#              en su cuna fría (s.sleepers): no corre peligro y, si la sala se pierde, queda
+#              adentro como los demás dormidos.
 #   deshielo   "normal" o "corto": el ciclo cortado antes de tiempo (thaw.corto) dura menos
 #              turnos, pero quien despierta de él pierde merma % de cada número (uno, como
 #              mínimo), para toda la campaña, y queda marcado con debil.
@@ -1899,12 +1905,7 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) -> void:
 	if not s.has("decisiones"): s["decisiones"] = {}
 	s.decisiones[clave] = valor
-	if clave == "capsulas":
-		var i := 0
-		for p in chapter.get("pods", []):
-			i += 1
-			if i <= int(valor): _poner_capsula(s, p)
-			else: _sacar_capsula(s, p)
+	if clave == "capsulas": _traer_capsulas(s, chapter, int(valor))
 	elif clave == "deshielo" and s.has("thaw"):
 		var corto = s.thaw.get("corto")
 		if str(valor) == "corto" and corto is Dictionary:
@@ -1913,6 +1914,44 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 		else:
 			s.thaw.turns = int(chapter.get("thaw", {}).get("turns", s.thaw.turns))
 			s.thaw.erase("merma")
+
+
+# Deja en la tarima las n primeras cápsulas, en el orden de esta partida, y las demás en
+# su cuna.
+static func _traer_capsulas(s: Dictionary, chapter: Dictionary, n: int) -> void:
+	var por_id := {}
+	for p in chapter.get("pods", []): por_id[str(p.id)] = p
+	var i := 0
+	for id in s.get("orden_capsulas", por_id.keys()):
+		if not por_id.has(str(id)): continue
+		i += 1
+		if i <= n: _poner_capsula(s, por_id[str(id)])
+		else: _sacar_capsula(s, por_id[str(id)])
+
+
+# Cuántas cápsulas se trajeron a la tarima (sigan enteras, rotas o ya abiertas).
+static func pods_brought(s: Dictionary) -> int:
+	var n := 0
+	for u in s.units:
+		if u.has("cosa"): n += 1
+	return n
+
+
+# El enjambre viene al calor de las cápsulas: ¿hay tan pocas en la tarima (spawn.calor:
+# capsulas o menos) que la sala entibia menos?
+static func cool(s: Dictionary) -> bool:
+	var c = s.get("spawn", {}).get("calor")
+	return c is Dictionary and pods_brought(s) <= int(c.get("capsulas", 0))
+
+
+# Cada cuántos turnos suelta algo el conducto b. Con la sala menos tibia (cool), los que
+# sueltan alguna de las clases de calor.cls tardan más: lento veces, y mas turnos encima.
+static func every_of(s: Dictionary, b: Dictionary) -> int:
+	var e: int = maxi(1, int(b.every))
+	if not cool(s): return e
+	var c: Dictionary = s.spawn.calor
+	if c.has("cls") and not b.get("cls", []).any(func(k): return c.cls.has(k)): return e
+	return e * maxi(1, int(c.get("lento", 1))) + int(c.get("mas", 0))
 
 
 # Trae a la tarima la cápsula p (del mapa): la para en su muelle, deja vacía su cuna y
@@ -1935,11 +1974,14 @@ static func _poner_capsula(s: Dictionary, p: Dictionary) -> void:
 	if estaba != null: _correr(s, estaba)
 
 
-# Devuelve a su cuna la cápsula p: quien duerme adentro sigue frío, con los demás.
+# Deja en su cuna la cápsula p (y la saca de la tarima, si estaba): quien duerme adentro
+# sigue frío, con los demás. No hace nada si ya cayó antes.
 static func _sacar_capsula(s: Dictionary, p: Dictionary) -> void:
+	if s.has("legado"):
+		for c in s.legado.caidos:
+			if c.id == p.wakes.id: return
 	var u = unit_by_id(s, p.id)
-	if u == null: return
-	s.units.erase(u)
+	if u != null: s.units.erase(u)
 	for c in p.get("cuna", []): s.tiles[int(c[1])][int(c[0])] = "Q"
 	if not s.get("sleepers", []).any(func(d): return d.id == p.wakes.id):
 		s.sleepers.append({"id": p.wakes.id, "name": p.wakes.name})
@@ -2003,7 +2045,7 @@ static func entry_in(s: Dictionary, b: Dictionary) -> int:
 	var t: int = s.turn
 	if int(b.burst) > 0:
 		return int(b.burst) - t if t <= int(b.burst) and int(b.burst) <= ultimo else -1
-	var e: int = maxi(1, int(b.every))
+	var e: int = every_of(s, b)                   # con poco calor en la tarima, sale menos
 	var cuando: int = maxi(t, int(b.first))
 	cuando += (e - ((cuando - int(b.first)) % e)) % e
 	return cuando - t if cuando <= ultimo else -1

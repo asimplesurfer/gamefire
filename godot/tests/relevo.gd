@@ -21,6 +21,7 @@ var cuenta := 0
 var dichos: Array = []                  # lo que se fue diciendo en los diálogos: "Nombre: texto"
 var preguntas: Array = []               # las decisiones que se fueron pidiendo (sus títulos)
 var respuestas := {}                    # título -> qué opción elegir (su lugar); si no figura, la señalada
+var ofrecido := {}                      # título -> los textos del panel de esa decisión
 
 
 func _initialize() -> void:
@@ -77,6 +78,7 @@ func hasta(modo: String, tope: int = 12000) -> void:
 func _elegir() -> void:
 	var titulo: String = main.hud._elec_titulo.text
 	preguntas.append(titulo)
+	ofrecido[titulo] = _textos(main.hud._elec_caja)
 	main.hud.elegir_habilidad(int(respuestas.get(titulo, -1)))
 
 
@@ -617,7 +619,7 @@ func _decisiones() -> void:
 	main.new_game(11)
 	await hasta_solo(func(): _pasar_charla(); return hud.choosing(), 6000)
 	ok(hud.choosing() and hud._elec_titulo.text == "¿Cuántas cápsulas se despiertan?" and hud.telon_open(), "con dos bajas, en el pasillo se pregunta cuántas cápsulas: %s" % hud._elec_titulo.text)
-	ok(dijo("La situación es desesperada.") and dijo("Quizás haya que saltárselo.") and dijo("mejor asegurar una que perder las dos"), "y antes alguien lo plantea: %s" % [dichos.slice(-3)])
+	ok(dijo("La situación es desesperada.") and dijo("Quizás haya que saltárselo.") and dijo("Mejor asegurar una que perder las dos") and dijo("una sola cápsula entibia menos la sala"), "y antes alguien lo plantea: %s" % [dichos.slice(-3)])
 	var opciones := _textos(hud._elec_caja)
 	ok(hud._elec_caja.get_child_count() == 3 and hud._elec_i == 1 and opciones.has("Una sola: Robles") and opciones.has("Dos: el protocolo") and opciones.has("Tres: saltarse el protocolo"), "tres opciones, con el protocolo señalado: %s" % [opciones])
 	ok(hud._elec_nota.visible and hud._elec_nota.text.contains("quien duerme adentro muere"), "y la nota dice lo que se juega")
@@ -764,26 +766,30 @@ func _sin_greta() -> void:
 	await hasta("idle")
 	ok(preguntas == ["¿Cuántas cápsulas se despiertan?", "¿Cuánto dura el deshielo?"], "las dos decisiones: %s" % [preguntas])
 	ok(dijo("Sin médica, nadie puede sostener una cápsula que se rompe.") and not dijo("Noemí:"), "sin médica, lo del ciclo cortado lo plantea otro")
-	ok(dijo("Quiroga: Una sola. El teniente primero: el infante sigue en su cuna.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula uno: el teniente."), "una sola cápsula: Dante sigue dormido, y Nico lo acepta")
-	ok(Game.pods(main.s).size() == 1 and main.s.tiles[3][11] == "Q" and main.s.sleepers.size() == 4 and not tab.views.has("capsula2"), "en la tarima queda la de Robles; Dante, en su cuna fría")
+	ok(dijo("Quiroga: Y cambia el orden del relevo. Sin médica nadie va a curar a nadie: la primera cápsula es la de la operadora de radio") and dijo("Ibarra: La operadora de radio. Tal vez ella sí consiga que alguien nos escuche."), "sin médica cambia el orden del relevo: primero quien cubre")
+	var opciones: Array = ofrecido.get("¿Cuántas cápsulas se despiertan?", [])
+	ok(opciones.has("Una sola: Clara") and not opciones.has("Una sola: Robles") and opciones.any(func(o): return str(o).contains("salen menos roedores")), "y la pregunta ofrece primero a Clara, y avisa que con una sola viene menos enjambre: %s" % [opciones])
+	ok(dijo("Quiroga: Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula tres: la operadora de radio."), "una sola cápsula: la de Clara. Dante sigue dormido, y Nico lo acepta")
+	ok(Game.pods(main.s).size() == 1 and Game.pods(main.s)[0].id == "capsula3" and main.s.tiles[3][11] == "Q" and main.s.tiles[3][5] == "Q" and main.s.sleepers.size() == 4
+		and tab.views.has("capsula3") and not tab.views.has("capsula2") and not tab.views.has("capsula1"), "en la tarima queda la de Clara; Dante y Robles, en sus cunas frías")
+	ok(Game.cool(main.s), "y con una sola cápsula salen menos roedores por los conductos")
 	ok(dijo("para sostener una cápsula"), "la adrenalina se autoriza, y se dice que sirve para una cápsula")
 	var s: Dictionary = main.s
 	# una dosis para la cápsula
-	Game.unit_by_id(s, "capsula1").hp = 4
-	llevar("quiroga", 6, 10)
-	main.click_tile(6, 10)
+	Game.unit_by_id(s, "capsula3").hp = 4
+	llevar("quiroga", 7, 8)
+	main.click_tile(7, 8)
 	await cuadros(20)
-	main.click_tile(6, 10)
+	main.click_tile(7, 8)
 	await hasta_que(func(): return hud.menu_open())
 	ok(hud._menu_items.any(func(it): return it.id == "adre"), "al lado de la cápsula dañada, el menú ofrece la adrenalina: %s" % [hud._menu_items.map(func(it): return it.texto)])
 	main.pick_menu("adre")
 	await hasta_que(func(): return hud.forecast_open())
-	ok(hud._pron_caras[1].nombre.text == "Cápsula" and hud._pron_caras[1].pv.text == "4 → 12" and hud._pron_nota.text.contains("Sostiene la cápsula donde duerme Robles"), "y dice cuánto la sostiene: %s · %s" % [hud._pron_caras[1].pv.text, hud._pron_nota.text])
+	ok(hud._pron_caras[1].nombre.text == "Cápsula" and hud._pron_caras[1].pv.text == "4 → 12" and hud._pron_nota.text.contains("Sostiene la cápsula donde duerme Clara"), "y dice cuánto la sostiene: %s · %s" % [hud._pron_caras[1].pv.text, hud._pron_nota.text])
 	main._confirmar()
-	await hasta_que(func(): return Game.unit_by_id(s, "capsula1").hp == 12)
+	await hasta_que(func(): return Game.unit_by_id(s, "capsula3").hp == 12)
 	await hasta("idle")
 	ok(Game.unit_by_id(s, "quiroga").adre == 0, "la dosis se gasta")
-	llevar("quiroga", 7, 8)
 	# el turno 2: un ruido, y nada más
 	dichos.clear()
 	sin_enjambre()
@@ -809,9 +815,10 @@ func _sin_greta() -> void:
 	await hasta("over")
 	ok(s.result == "victory" and not dijo("rascando el piso") and not dijo("¿Qué hay debajo de esta sala?") and not dijo("La bodega"), "al final nadie pregunta por el piso ni por la bodega: %s" % [dichos.slice(-4)])
 	ok(not dijo("murió en esta sala") and not dijo("La orden fue mía"), "ni Nico da por muerto a su hermano, que sigue dormido en su cuna: %s" % [dichos])
-	ok(hud._fin_txt.text.contains("Robles ya está en pie") and hud._fin_eleccion.text.contains("Dante sigue dormido en su cuna fría"), "y el final dice que Dante sigue durmiendo: %s" % hud._fin_eleccion.text)
+	ok(dijo("Clara: Clara, operadora de radio.") and dijo("Y ya no hay médica a bordo. Va a hacer falta quien cubra.") and not dijo("Teniente Robles"), "despierta Clara, y le dicen por qué hace falta")
+	ok(hud._fin_txt.text.contains("Clara ya está en pie") and hud._fin_eleccion.text.contains("Robles y Dante siguen dormidos en sus cunas frías"), "y el final dice que Robles y Dante siguen durmiendo: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
 	var l = main.legado_de(2)
-	ok(l != null and l.tripulacion.has("robles") and not l.tripulacion.has("dante") and not l.caidos.any(func(c): return c.id == "dante"), "ni tripulante ni baja")
+	ok(l != null and l.tripulacion.has("clara") and not l.tripulacion.has("dante") and not l.tripulacion.has("robles") and not l.caidos.any(func(c): return c.id == "dante" or c.id == "robles"), "ni tripulantes ni bajas")
 
 
 # Pasa la charla sin contestar las decisiones.

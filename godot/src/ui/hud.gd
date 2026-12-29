@@ -2608,9 +2608,12 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	if win and not debiles.is_empty():
 		notas.append("El ciclo se cortó antes de tiempo: %s con una cuarta parte menos de sus números, para toda la campaña." % ("%s queda" % debiles[0] if debiles.size() == 1 else "%s quedan" % _enumerar(debiles)))
 	if win:
-		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) == "dante").map(func(d): return str(d.name))
-		if not en_cuna.is_empty():
+		# la tropa que el protocolo habría despertado y esta vez se dejó en su cuna
+		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) in ["robles", "dante"]).map(func(d): return str(d.name))
+		if en_cuna.size() == 1:
 			notas.append("%s sigue dormido en su cuna fría: no se lo despertó, y despertará más adelante." % en_cuna[0])
+		elif en_cuna.size() > 1:
+			notas.append("%s siguen dormidos en sus cunas frías: no se los despertó, y despertarán más adelante." % _enumerar(en_cuna))
 		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
 	elif retirada:
 		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")

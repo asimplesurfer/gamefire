@@ -63,7 +63,14 @@ export default {
     { x: 8, y: 17, need: 2, cls: ['perforador'], burst: 5, warn: 2, floor: true, sense: 'greta' }
   ],
 
-  spawn: { max: 14 },                       // el tope de enjambre en la sala
+  // max: el tope de enjambre en la sala. calor: el enjambre viene al calor de las
+  // cápsulas. Con capsulas o menos en la tarima la sala entibia menos y los conductos que
+  // sueltan alguna de las clases de cls (los roedores, que son los que roen las cápsulas)
+  // tardan mas turnos más entre un bicho y el siguiente (y lento veces, si se pone): en
+  // todo el deshielo salen 17 roedores en lugar de 21. Los cortadores y el registro del
+  // piso no cambian. Medido con el bot, sin Ibarra ni Maidana y con una sola cápsula: sin
+  // esta regla asegura la sala el 14% de las veces; con mas: 1, el 60%; con mas: 2, el 84%.
+  spawn: { max: 14, calor: { capsulas: 1, mas: 1, cls: ['roedor'] } },
   dark: true,                               // la sala queda a oscuras (ver «la penumbra» en tablero.gd)
   // Lejos de la luz de la tarima se apunta peor: a free casillas o menos de ella no se
   // pierde nada; de ahí, per puntos de puntería por casilla, hasta max. Solo a la
@@ -76,21 +83,29 @@ export default {
   // corto: el ciclo cortado antes de tiempo, si el jugador lo decide (ver «las decisiones»
   // en game.gd): dura turns turnos y quien despierta pierde merma % de sus números para el
   // resto de la campaña.
-  thaw: { turns: 8, corto: { turns: 5, merma: 25 } },
+  // pods: cuántas cápsulas despierta el protocolo, si el jugador no decide otra cosa.
+  thaw: { turns: 8, pods: 2, corto: { turns: 5, merma: 25 } },
   // Las cápsulas en deshielo: cada una es una cosa con vida (clase capsula) parada en su
-  // muelle. wakes: quién sale de ella. El protocolo despierta de a dos; con extra: true, la
-  // que solo se trae a la tarima si el jugador decide saltárselo. cuna: las casillas de su
-  // cuna en el dormitorio, que queda vacía (K) si la cápsula está en la tarima y ocupada
-  // (Q) si no.
+  // muelle. wakes: quién sale de ella (rol: cómo lo nombra quien da la orden). Se traen a
+  // la tarima en este orden: el protocolo despierta primero a la tropa, y la operadora de
+  // radio solo si el jugador decide saltárselo. cuna: las casillas de su cuna en el
+  // dormitorio, que queda vacía (K) si la cápsula está en la tarima y ocupada (Q) si no.
   pods: [
-    { id: 'capsula1', x: 6, y: 9, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles' } },
-    { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante' }, cuna: [[11, 3], [11, 4]] },
-    { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Clara', wakes: { id: 'clara', cls: 'operadora', name: 'Clara', look: 'clara' }, cuna: [[8, 3], [8, 4]], extra: true }
+    { id: 'capsula1', x: 6, y: 9, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles', rol: 'el teniente' }, cuna: [[5, 3], [5, 4]] },
+    { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante', rol: 'el infante' }, cuna: [[11, 3], [11, 4]] },
+    { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Clara', wakes: { id: 'clara', cls: 'operadora', name: 'Clara', look: 'clara', rol: 'la operadora de radio' }, cuna: [[8, 3], [8, 4]] }
   ],
+  // Sin médica a bordo el orden cambia: nadie va a poder curar, así que primero hace falta
+  // alguien de apoyo que cubra (Clara); después Dante, y el teniente queda para el final.
+  // Con una sola cápsula despierta Clara; con dos, Clara y Dante.
+  podOrder: { sin: 'noemi', ids: ['capsula3', 'capsula2', 'capsula1'] },
+  // Cómo se nombra a ciertos pares al dar la orden, en lugar de uno por uno.
+  podNames: { 'robles+dante': 'la tropa' },
   // Los que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan: si la
   // sala se pierde quedan adentro, vivos, y más adelante se puede volver por ellos. Quien
   // dormía en una cápsula tibia que se rompe, en cambio, muere en pleno deshielo. (Si a
-  // Clara la traen a la tarima sale de esta lista; si a Dante lo dejan en su cuna, entra.)
+  // Clara la traen a la tarima sale de esta lista; si a Dante o a Robles los dejan en su
+  // cuna, entran.)
   sleepers: [
     { id: 'clara', name: 'Clara' },
     { id: 'vera', name: 'Vera' },

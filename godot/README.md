@@ -305,25 +305,28 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (3026 cosas: el plano de la sala, las cápsulas
+Comprueba las reglas de la sala de relevo (3360 cosas: el plano de la sala, las cápsulas
 y la médica que las sostiene, el roedor, los conductos y lo que sale por cada uno,
 soldarlos, el registro del piso, la penumbra que resta puntería, el deshielo, la sala que
 se pierde sin retirada, quién muere en su cápsula y quién queda dormido en las cunas
 frías, la lealtad de los hermanos, la adrenalina (también sobre una cápsula), los
-suministros, las decisiones (una, dos o tres cápsulas; el ciclo cortado y lo que le cuesta
-a quien despierta), el apoyo de Clara (la burbuja, el señuelo y sus habilidades), lo que
+suministros, las decisiones (una, dos o tres cápsulas; el orden sin médica, que empieza por
+Clara; el calor, que con una sola cápsula trae menos roedores; el ciclo cortado y lo que
+le cuesta a quien despierta), el apoyo de Clara (la burbuja, el señuelo y sus habilidades), lo que
 pasa de un capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
 la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
 con adrenalina). Con `-- 0` solo comprueba las reglas. El bot no sale de la luz a soldar:
 con `suelda` manda a quien suelde hasta los conductos, y con `soloRegistro`, solo al
 registro del piso (para medir cuánto cuesta salir). `dosBajas` y `tresBajas` parten de una
 sala de popa con esas bajas, y `una`, `tres` y `corto` eligen las decisiones del deshielo.
+Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de ahí, y con
+`sinCalor` mide sin la regla del calor.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 200 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 204 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, el mamparo de adelante
 cortado en los cuatro giros de cámara, la ficha de una cápsula, soldar un conducto desde
@@ -334,8 +337,8 @@ con una baja y la sala perdida, las dos cápsulas rotas (la tripulación huye y 
 pierde), la vuelta al título desde el menú del mapa y los hermanos: Nico cuando cae Dante
 (despierto o en su cápsula) y Dante cuando cae Nico, con el reproche al capitán; las dos
 decisiones en pantalla (tres cápsulas y el ciclo cortado), Clara con la burbuja y el señuelo
-desde el menú, y la partida sin Greta ni médica: una sola cápsula, la adrenalina sobre la
-cápsula y el ruido que viene de abajo. Como `nave.gd`, borra
+desde el menú, y la partida sin Greta ni médica: una sola cápsula (la de Clara, porque sin
+médica cambia el orden), la adrenalina sobre la cápsula y el ruido que viene de abajo. Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash

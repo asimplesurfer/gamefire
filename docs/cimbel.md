@@ -396,11 +396,18 @@ hacen igual.
 - **Cuántas cápsulas se despiertan.** Solo se pregunta si en popa cayeron **dos o más**
   («La situación es desesperada… Quizás haya que saltárselo»). Con menos bajas vale el
   protocolo: dos.
-  - **Una sola (Robles).** Hay un único punto que cuidar. Dante sigue dormido en su cuna
-    fría, a salvo: despertará más adelante, y nadie lo da por muerto.
+  - **Una sola (Robles).** Hay un único punto que cuidar, y **una sola cápsula entibia
+    menos la sala: salen menos roedores** (ver «El calor», más abajo). Dante sigue dormido
+    en su cuna fría, a salvo: despertará más adelante, y nadie lo da por muerto.
   - **Dos (el protocolo).** Robles y Dante, una a cada lado de la consola.
   - **Tres.** También Clara, en un tercer muelle de la tarima: tres pares de manos al final
     y tres cápsulas que cuidar a la vez.
+  - **Sin médica el orden cambia.** Si Noemí cayó en popa nadie va a poder curar, así que
+    primero hace falta alguien de apoyo: **la primera cápsula es la de Clara, la segunda la
+    de Dante**, y Robles queda para el final. Con una sola despierta Clara; con dos (también
+    cuando no se pregunta y vale el protocolo), Clara y Dante, y Robles sigue en su cuna;
+    con tres, los tres. El orden se fija al entrar a la sala: si la médica cae durante el
+    asedio, ya no cambia.
 - **Cuánto dura el deshielo.** Se pregunta siempre. Lo explica Noemí; sin médica, lo
   plantea otro.
   - **Ciclo completo: 8 turnos.** Quien despierta, despierta entero.
@@ -410,7 +417,14 @@ hacen igual.
     campaña**. Su ficha lo dice («Ciclo cortado»).
 
 Las decisiones quedan en la partida guardada. En el guion son líneas `elige` (ver
-`src/data/nave2.js`) y las aplica `decidir()` en `godot/src/core/game.gd`.
+`src/data/nave2.js`) y las aplica `decidir()` en `godot/src/core/game.gd`. El orden sin
+médica es `podOrder`, en `src/data/nave2.map.js`.
+
+**El calor.** El enjambre viene al calor de las cápsulas. Con una sola en la tarima la
+sala entibia menos y los conductos de roedores tardan un turno más entre uno y otro: en
+todo el deshielo salen 17 roedores en lugar de 21. Los cortadores y el registro del piso
+no cambian, y con dos o tres cápsulas todo sigue igual. Es `spawn.calor` en el mapa (un
+número: `mas`), y cuenta la cápsula que se trajo aunque después se rompa.
 
 ### Lo que solo percibe cierto personaje
 
@@ -442,7 +456,8 @@ la sala de relevo se juega con lo que quedó:
 - **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las dos puntas de la
   sala: lo hace Ibarra, y el capitán acata.
 - **Sin Greta**, Nico llega ya como ingeniero de relevo (y con Oficio, si lo aprendió).
-- **Sin Noemí**, se autoriza la adrenalina, que también sostiene una cápsula dañada.
+- **Sin Noemí**, se autoriza la adrenalina, que también sostiene una cápsula dañada, y
+  cambia el orden del relevo: primero Clara, después Dante.
 - **Con dos bajas o más**, se puede saltar el protocolo: una, dos o tres cápsulas.
 
 El capítulo 2 también se puede elegir suelto desde el título: sin partida anterior, se
@@ -496,19 +511,20 @@ por caso:
 
 | | Tripulación entera | Sala de popa perdida | Sin Greta | Sin Noemí (adrenalina) |
 |---|---|---|---|---|
-| Sala asegurada | 98% | 78% | 67% | 62% |
-| Sala perdida | 3% | 22% | 33% | 39% |
-| Se abren las dos cápsulas | 83% | 44% | 25% | 28% |
-| Se abre una sola | 15% | 34% | 43% | 34% |
-| No se abre ninguna | 3% | 22% | 33% | 39% |
-| Bajas por partida | 0,28 | 0,79 | 0,49 | 0,57 |
-| Turno medio de la victoria | 10,4 | 10,6 | 11,3 | 10,6 |
+| Sala asegurada | 98% | 78% | 67% | 83% |
+| Sala perdida | 3% | 22% | 33% | 17% |
+| Se abren las dos cápsulas | 83% | 44% | 25% | 38% |
+| Se abre una sola | 15% | 34% | 43% | 45% |
+| No se abre ninguna | 3% | 22% | 33% | 17% |
+| Bajas por partida | 0,28 | 0,79 | 0,49 | 0,43 |
+| Turno medio de la victoria | 10,4 | 10,6 | 11,3 | 10,9 |
 
 (Los porcentajes están redondeados, por eso alguna columna suma 101.) El bot no pierde por
 quedarse sin tripulación en ningún caso: cuando pierde, es porque le rompen las dos
-cápsulas. Lo que se hizo en popa pesa, y perder a la médica pesa más que nada, aunque
-desde que la adrenalina también sostiene una cápsula la sala se pierde menos (antes, casi
-la mitad de las veces).
+cápsulas. Lo que se hizo en popa pesa. Perder a la médica pesaba más que nada (la sala se
+perdía casi la mitad de las veces); ahora la adrenalina también sostiene una cápsula y,
+sobre todo, sin médica las cápsulas que se traen son la de Clara y la de Dante, que
+quedan más juntas en la tarima que las de siempre y se defienden mejor.
 
 **Con las decisiones.** El mismo bot, que además sostiene con adrenalina la cápsula que baja
 de media vida y, si despierta Clara, cubre con una burbuja lo que esté amenazado:
@@ -518,20 +534,31 @@ de media vida y, si despierta Clara, cubre con una burbuja lo que esté amenazad
 | Tripulación entera, ciclo cortado | 100% | 99% | 0,04 |
 | Sala de popa perdida, ciclo cortado | 100% | 94% | 0,34 |
 | Sin Greta, ciclo cortado | 99% | 77% | 0,12 |
-| Sin Noemí, ciclo cortado | 100% | 89% | 0,24 |
+| Sin Noemí, ciclo cortado | 100% | 94% | 0,05 |
 | Sin Ibarra ni Maidana, el protocolo | 5% | 1% | 0,64 |
-| Sin Ibarra ni Maidana, una cápsula | 14% | 14% | 0,53 |
+| Sin Ibarra ni Maidana, una cápsula | 60% | 60% | 1,20 |
+| Sin Ibarra ni Maidana, una y ciclo cortado | 97% | 97% | 0,39 |
 | Sin Ibarra ni Maidana, tres cápsulas | 15% | 1% | 0,85 |
 | Sin Ibarra ni Maidana, dos y ciclo cortado | 73% | 20% | 0,78 |
 | Sin Ibarra ni Maidana, tres y ciclo cortado | 99% | 21% | 0,98 |
 
 El ciclo cortado es la salida segura, y se paga durante toda la campaña. Con dos bajas en
-popa (y son los dos lanceros) el ciclo completo casi no se sostiene, se despierte a
-cuantos se despierte: una sola cápsula ayuda poco, porque todos los roedores van a la
-misma. Lo que cambia el resultado es acortar el ciclo, y ahí tres cápsulas rinden más que
-dos (en una de cada cinco se abren las tres; a cambio, Clara recién despierta cae en una
-de cada cuatro). Queda anotado como algo a ajustar: que cuidar una sola cápsula sea de
-verdad más fácil.
+popa (y son los dos lanceros) el ciclo completo con dos o tres cápsulas casi no se
+sostiene. **Asegurar una sola** es la otra salida: despierta uno solo, pero entero. Sin la
+regla del calor el bot la sacaba el 14% de las veces, porque todos los roedores iban a la
+misma cápsula; con 17 roedores en lugar de 21 la saca el 60% (con 14 roedores, el 84%: por
+eso quedó en 17). Acortando el ciclo, tres cápsulas rinden más que dos (en una de cada
+cinco se abren las tres; a cambio, Clara recién despierta cae en una de cada cuatro).
+
+**El muro.** Con una sola cápsula y cuatro tripulantes se pueden ocupar sus cuatro
+costados: los roedores no tienen por dónde morderla, y mientras haya cápsulas no atacan a
+la gente. No alcanza solo: un bot que arma el muro y no se mueve de ahí (`muro`, en
+`deshielo.gd`) asegura la sala el 25% de las veces, con los roedores de antes o con los
+de ahora. Lo que lo rompe son los cortadores y el perforador: cuatro quietos, la médica en
+un costado sin poder curar a nadie (los otros tres le quedan en diagonal), 2,6 bajas por
+partida, y cuando cae uno se abre el hueco. Una persona juega mejor que los dos bots
+(cierra el muro cuando llegan los roedores y sale a cazar entre medio), así que los
+números de arriba son un piso, no lo que le va a pasar a quien juegue bien.
 
 Salir de la luz a soldar es caro. Un bot que manda a la ingeniera sola hasta el registro
 del fondo gana menos (86% con la tripulación entera, 30% con la sala de popa perdida) y la

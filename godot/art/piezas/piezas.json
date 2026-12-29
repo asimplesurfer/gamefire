@@ -99,6 +99,11 @@
 		"vertices": 10096,
 		"triangulos": 12596
 	},
+	"clara": {
+		"alto": 1.15969,
+		"vertices": 10222,
+		"triangulos": 13212
+	},
 	"cortador": {
 		"alto": 0.84718,
 		"vertices": 4231,

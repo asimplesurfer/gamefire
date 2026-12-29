@@ -13,8 +13,17 @@
 //           bajas            cayó alguien antes de este capítulo (una_baja, varias_bajas)
 //           desprestigio     el capitán ya perdió prestigio ante la tripulación
 //           con:id, sin:id   ese tripulante está, o no, en la sala
+//           murio:id         ese tripulante murió: cayó, antes o en esta sala, o se rompió
+//                            la cápsula donde dormía (quien sigue en su cuna fría no murió)
 //           relevo           Nico lleva el soplete (oficio: y ya aprendió el oficio)
 //           adrenalina       en este capítulo está autorizada la adrenalina
+//           dec:clave=valor  lo que el jugador decidió en esta partida (ver elige)
+//           capsulas:n       cuántas cápsulas se trajeron a la tarima
+//           debiles          el deshielo se cortó antes de tiempo
+//           senuelo          alguien usó el señuelo en este mapa
+//   elige una decisión del jugador, en lugar de una línea (ver «las decisiones» en
+//         game.gd): la clave, con titulo, nota y opciones [{ v, name, text, marca }]. La
+//         opción con marca es la que queda señalada. Lo que sigue puede depender de ella.
 //   at    adónde mira la cámara mientras se dice: el id de una pieza (las cápsulas son
 //         capsula1 y capsula2) o 'registro'. Sin at, mira a quien habla.
 //   fx    algo que pasa en la pantalla antes de la línea (una línea puede ser solo eso):
@@ -23,13 +32,22 @@
 //           mapa     se levanta el telón: la sala, con las luces prendidas y sin enjambre a la vista
 //           apagon   se corta la luz de la sala y aparece el enjambre que ya estaba adentro
 //   En el texto: {salieron} cuántos salieron de popa ("Salimos cinco"; si quedó uno solo,
-//   "Salí yo"), {caidos} quiénes no, {quedaron} "se quedó" o "se quedaron".
+//   "Salí yo"), {caidos} quiénes no, {quedaron} "se quedó" o "se quedaron". Y de esta
+//   partida: {capsulas} cuáles se despiertan ("Cápsulas uno y dos: la tropa"), {minutos}
+//   cuánto dura el deshielo ("Ocho"), {frios} cuántos siguen en las cunas ("tres dormidos").
+//
+// Hay cosas que solo percibe cierto personaje. Lo que empuja bajo el registro del piso lo
+// nota la ingeniera (sense, en el mapa): sin Greta en la sala nadie avisa de nada; los
+// demás oyen un ruido que viene de abajo (escena ruido) y ahí queda. Lo mismo al final:
+// que el enjambre siga rascando el piso con las cápsulas ya frías solo le llama la
+// atención a ella.
 
 import map from './nave2.map.js';
 
 const TODOS = ['quiroga', 'ibarra', 'maidana', 'noemi', 'greta', 'nico'];
 const MANDO = ['quiroga', 'ibarra', 'maidana', 'noemi', 'greta', 'nico'];     // quien manda: el primero que quede
 const RESTO = ['ibarra', 'maidana', 'noemi', 'greta', 'nico'];
+const TROPA = ['robles', 'dante', 'clara'];                                   // los que pueden despertar acá
 
 export const nave2 = {
   id: 'nave2',
@@ -82,18 +100,53 @@ export const nave2 = {
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['perdida'], text: 'Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo.' },
       { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen cinco personas.' },
       // sin médica a bordo, quien manda autoriza la adrenalina
-      { who: 'quiroga', si: ['adrenalina'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona, para uno mismo o para quien esté al lado. No hay más.' },
-      { who: RESTO, si: ['adrenalina', 'sin:quiroga'], text: 'Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona, para uno mismo o para quien esté al lado. No hay más.' },
+      { who: 'quiroga', si: ['adrenalina'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
+      { who: RESTO, si: ['adrenalina', 'sin:quiroga'], text: 'Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
+
+      // Con varias bajas, la situación es desesperada: se puede saltar el protocolo y
+      // despertar a tres, o asegurar una sola cápsula. Lo decide el jugador.
+      { who: ['ibarra', 'maidana', 'noemi', 'greta', 'nico'], si: ['varias_bajas'], text: 'La situación es desesperada. El protocolo despierta de a dos, pero no contaba con que quedáramos tan pocos. Quizás haya que saltárselo.' },
+      { who: ['greta', 'noemi', 'nico', 'ibarra', 'maidana', 'quiroga'], si: ['varias_bajas'], text: 'La tarima tiene un tercer muelle. Tres cápsulas son tres pares de manos más… y tres cosas que cuidar a la vez.' },
+      { who: ['maidana', 'noemi', 'nico', 'greta', 'ibarra', 'quiroga'], si: ['varias_bajas'], text: 'O una sola. Somos pocos para cuidar dos puntos: mejor asegurar una que perder las dos.' },
+      { si: ['varias_bajas'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
+        nota: 'Cada cápsula en la tarima hay que cuidarla hasta que termine el deshielo: si se rompe, quien duerme adentro muere. Quien se queda en su cuna fría no corre peligro.',
+        opciones: [
+          { v: 1, name: 'Una sola: Robles', text: 'Hay una sola cápsula que cuidar. Dante sigue dormido en su cuna y despertará más adelante.' },
+          { v: 2, name: 'Dos: el protocolo', text: 'Robles y Dante. Dos cápsulas que cuidar, una a cada lado de la consola.', marca: true },
+          { v: 3, name: 'Tres: saltarse el protocolo', text: 'Robles, Dante y Clara, la operadora de radio. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
+        ] },
+      { who: 'quiroga', si: ['dec:capsulas=1'], text: 'Una sola. El teniente primero: el infante sigue en su cuna.' },
+      { who: RESTO, si: ['dec:capsulas=1', 'sin:quiroga'], text: 'Una sola, entonces. El teniente primero.' },
+      { who: 'nico', si: ['dec:capsulas=1'], text: '¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan.' },
+      { who: 'quiroga', si: ['dec:capsulas=2'], text: 'El protocolo se cumple. Dos cápsulas: la tropa.' },
+      { who: RESTO, si: ['dec:capsulas=2', 'sin:quiroga'], text: 'Dos, como manda el protocolo. La tropa.' },
+      { who: 'quiroga', si: ['dec:capsulas=3'], text: 'Tres. Que traigan también la cápsula de la operadora de radio.' },
+      { who: RESTO, si: ['dec:capsulas=3', 'sin:quiroga'], text: 'Tres, entonces. La tropa y la operadora de radio.' },
+      { who: 'ibarra', si: ['dec:capsulas=3', 'con:quiroga'], text: 'La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.' },
+
+      // Cuánto dura el deshielo: el ciclo completo o cortado antes de tiempo. Siempre se
+      // puede elegir; con médica a bordo lo explica ella.
+      { who: 'noemi', text: 'Una cosa más, antes de entrar. Puedo cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad… pero a medias. Lo que el frío no devuelve a tiempo no lo devuelve nunca.' },
+      { who: ['greta', 'ibarra', 'maidana', 'nico', 'quiroga'], si: ['sin:noemi'], text: 'Sin médica, nadie puede sostener una cápsula que se rompe. La consola permite cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad, pero mucho más débiles. Y eso no se recupera.' },
+      { elige: 'deshielo', titulo: '¿Cuánto dura el deshielo?',
+        nota: 'Mientras dura, el enjambre va derecho a las cápsulas.',
+        opciones: [
+          { v: 'normal', name: 'Ciclo completo: 8 turnos', text: 'Quien despierta, despierta entero. Hay que aguantar ocho turnos: el enjambre tiene tiempo de romper una cápsula.', marca: true },
+          { v: 'corto', name: 'Ciclo cortado: 5 turnos', text: 'Hay que aguantar solo cinco turnos. Quien despierta pierde una cuarta parte de su vida, fuerza, habilidad, velocidad y defensa, para toda la campaña.' }
+        ] },
+      { who: MANDO, si: ['dec:deshielo=normal'], text: 'El ciclo completo. Si despiertan, que despierten enteros.' },
+      { who: MANDO, si: ['dec:deshielo=corto'], text: 'Que se corte el ciclo. Los necesito despiertos, no perfectos.' },
+      { who: 'noemi', si: ['dec:deshielo=corto'], text: 'Queda anotado que lo advertí.' },
       { who: MANDO, text: 'Entonces ya se habló bastante. En marcha.' },
 
       { fx: 'mapa', text: 'Sala de relevo. Las luces están encendidas y las cunas, frías. La tripulación sube a la tarima de deshielo.' },
-      { who: 'quiroga', si: ['con:greta'], text: 'Greta, inicie el relevo. Cápsulas uno y dos: la tropa.' },
-      { who: 'quiroga', si: ['sin:greta'], text: 'Inicien el relevo. Cápsulas uno y dos: la tropa.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. Cápsulas uno y dos: la tropa.' },
-      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. Ocho minutos de deshielo.' },
-      { who: 'ibarra', si: ['con:quiroga'], text: '¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos.' },
-      { who: 'quiroga', si: ['con:ibarra'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
-      { who: 'noemi', at: 'capsula2', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },
+      { who: 'quiroga', si: ['con:greta'], text: 'Greta, inicie el relevo. {capsulas}.' },
+      { who: 'quiroga', si: ['sin:greta'], text: 'Inicien el relevo. {capsulas}.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. {capsulas}.' },
+      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. {minutos} minutos de deshielo.' },
+      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos.' },
+      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
+      { who: 'noemi', at: 'capsula1', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },
 
       // se corta la luz: empieza el asedio
       { fx: 'apagon', sound: 'apagon', text: 'Se apagan las luces de la sala. En los mamparos, algo roe los cables.' },
@@ -107,13 +160,17 @@ export const nave2 = {
       { who: RESTO, si: ['sin:quiroga'], text: 'Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa.' }
     ],
 
-    // Al empezar el turno en que se avisa del registro del piso (warn), si sigue sin soldar.
+    // Al empezar el turno en que se avisa del registro del piso (warn), si sigue sin
+    // soldar. Lo nota Greta y nadie más: conoce cómo suena una chapa que está por ceder.
     registro: [
-      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], at: 'registro', text: 'El registro del piso, al fondo de proa, está vibrando. Algo grande empuja desde abajo.' },
-      { who: MANDO, si: ['con:greta'], text: '¿Aguanta?' },
-      { who: 'greta', text: 'Cuatro minutos, no más. Puedo soldarlo, pero son dos pasadas y queda lejos de la luz.' },
-      { who: 'nico', si: ['sin:greta', 'relevo', '!oficio'], text: 'A mí me lleva el doble: no llego a soldarlo antes de que reviente. Mejor esperarlo cerca de la luz.' },
-      { who: 'nico', si: ['sin:greta', 'relevo', 'oficio'], text: 'Puedo soldarlo: son dos pasadas, y queda lejos de la luz.' }
+      { who: 'greta', at: 'registro', text: 'El registro del piso, al fondo de proa, está vibrando. Algo grande empuja desde abajo.' },
+      { who: ['quiroga', 'ibarra', 'maidana', 'noemi', 'nico'], text: '¿Aguanta?' },
+      { who: 'greta', text: 'Cuatro minutos, no más. Puedo soldarlo, pero son dos pasadas y queda lejos de la luz.' }
+    ],
+
+    // Lo mismo, sin Greta en la sala: se oye algo, y nadie sabe qué es.
+    ruido: [
+      { who: ['nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], text: '¿Oyeron eso? Un golpe sordo. Vino de abajo.' }
     ],
 
     // Cuando termina el deshielo y se abren las cápsulas que sigan enteras.
@@ -126,33 +183,50 @@ export const nave2 = {
       { who: 'robles', text: 'A la orden.' },
       { who: 'dante', text: '¿Dónde está Nico?' },
       { who: 'nico', si: ['con:dante'], text: 'Aquí, Dante. Estoy entero.' },
-      { si: ['con:dante', 'sin:nico'], text: 'Nadie le contesta.' }
+      { si: ['con:dante', 'sin:nico'], text: 'Nadie le contesta.' },
+      { who: 'clara', text: 'Clara, operadora de radio. Me dormí con el transmisor encendido. ¿Quién me relevó?' },
+      { who: ['ibarra', 'noemi', 'greta', 'maidana', 'nico'], si: ['con:clara'], text: 'Nadie. Hay enjambre a bordo.' },
+      { who: 'clara', text: 'Entonces cubro. Llevo el proyector de campo: una burbuja, y a quien esté adentro no le entra un golpe. Y el aerosol con que se marcó la carga… No sé por qué, pero el enjambre lo sigue.' },
+      { who: TROPA, si: ['debiles'], text: 'Me pesan los brazos. ¿Cuánto duró el ciclo?' },
+      { who: 'noemi', si: ['debiles'], text: 'Menos de lo que debía. Lo que le falta ya no vuelve.' },
+      { who: ['greta', 'ibarra', 'maidana', 'nico', 'quiroga'], si: ['debiles', 'sin:noemi'], text: 'Menos de lo que debía. No había otra manera.' }
     ],
 
-    // Se rompieron las dos cápsulas: quienes dormían adentro murieron. De esta sala no hay
-    // retirada ordenada: quien siga en pie sale corriendo y la sala se da por perdida. Los
-    // tres de las cunas frías quedan adentro, vivos: más adelante se puede volver por ellos.
+    // Se rompieron todas las cápsulas de la tarima: quienes dormían adentro murieron. De
+    // esta sala no hay retirada ordenada: quien siga en pie sale corriendo y la sala se da
+    // por perdida. Los de las cunas frías quedan adentro, vivos: más adelante se puede
+    // volver por ellos.
     capsulas: [
-      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], text: 'Las dos cápsulas están rotas. Ninguno de los dos sobrevivió al corte del ciclo.' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:1'], text: 'La cápsula está rota. El teniente no sobrevivió al corte del ciclo.' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:2'], text: 'Las dos cápsulas están rotas. Ninguno de los dos sobrevivió al corte del ciclo.' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:3'], text: 'Las tres cápsulas están rotas. Ninguno de los tres sobrevivió al corte del ciclo.' },
       { who: 'quiroga', text: 'Fuera todos. Sellen la puerta por fuera.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Fuera todos. Hay que sellar la puerta por fuera.' },
-      { who: ['noemi', 'greta', 'ibarra', 'maidana', 'nico'], text: 'Quedan tres dormidos en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan.' },
+      { who: ['noemi', 'greta', 'ibarra', 'maidana', 'nico'], text: 'Quedan {frios} en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan.' },
       { who: 'quiroga', text: 'Entonces volveremos por ellos. Hoy no.' },
       { who: ['ibarra', 'maidana'], si: ['con:quiroga'], text: 'Es otra sala que cedemos, capitán. Y esta vez con gente adentro.' }
     ],
 
     // Con la sala limpia: de retrato a retrato, sin el mapa a la vista.
+    // Lo del calor y el piso lo nota Greta, y solo ella: sin Greta nadie pregunta qué
+    // hay debajo. Lo del señuelo, Clara, si llegó a usarlo.
     final: [
       { fx: 'telon', lugar: 'Sala de relevo' },
-      { who: ['greta', 'noemi', 'nico', 'maidana', 'robles'], text: 'Las cápsulas ya están frías. ¿Por qué siguen rascando el piso?' },
-      { who: ['ibarra', 'robles', 'dante', 'noemi', 'nico'], text: '¿Qué hay debajo de esta sala?' },
-      { who: 'quiroga', text: 'La bodega. Carga para la colonia.' },
-      { who: ['maidana', 'ibarra'], si: ['sin:quiroga'], text: 'La bodega. Carga para la colonia: eso decía el capitán.' },
+      { who: 'greta', text: 'Las cápsulas ya están frías: no queda calor que los atraiga. ¿Por qué siguen rascando el piso?' },
+      { who: ['ibarra', 'robles', 'dante', 'noemi', 'nico', 'clara'], si: ['con:greta'], text: '¿Qué hay debajo de esta sala?' },
+      { who: 'quiroga', si: ['con:greta'], text: 'La bodega. Carga para la colonia.' },
+      { who: ['maidana', 'ibarra'], si: ['con:greta', 'sin:quiroga'], text: 'La bodega. Carga para la colonia: eso decía el capitán.' },
+      { who: 'clara', si: ['senuelo'], text: 'Rocié a uno de los nuestros con el aerosol de la carga y se le fueron todos encima. ¿Con qué marcaron esa bodega?' },
+      { who: 'quiroga', si: ['senuelo', 'con:clara'], text: 'Con lo que indica el manifiesto. Nada más.' },
+      { who: 'clara', text: 'La radio de largo alcance. Quiero verla.' },
+      { who: 'quiroga', si: ['con:clara'], text: 'No responde desde antes del abordaje.' },
+      { who: 'clara', si: ['con:quiroga'], text: 'Las radios no dejan de responder solas, capitán.' },
       { who: 'dante', si: ['sin:nico'], text: 'Mi hermano entró a pelear con una espada y una orden. Quiero saber quién dio la orden.' },
       { who: 'quiroga', si: ['con:dante', 'sin:nico'], text: 'Yo.' },
       { who: 'ibarra', si: ['con:dante', 'sin:nico', 'sin:quiroga'], text: 'El capitán. Y el capitán ya no está para responderle.' },
-      { who: 'nico', si: ['sin:dante'], text: 'Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.' },
-      { who: 'quiroga', si: ['con:nico', 'sin:dante'], text: 'La orden fue mía.' }
+      // Dante murió (con una sola cápsula sigue en su cuna, dormido: de eso no se habla)
+      { who: 'nico', si: ['murio:dante'], text: 'Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.' },
+      { who: 'quiroga', si: ['con:nico', 'murio:dante'], text: 'La orden fue mía.' }
     ]
   },
   // quiénes cuentan como "los seis" del recuento

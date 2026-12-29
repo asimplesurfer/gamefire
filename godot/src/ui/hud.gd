@@ -89,6 +89,7 @@ var _sube_titulo: Label
 var _sube_numeros: GridContainer
 var _elec: Control                          # la pantalla para elegir habilidad
 var _elec_titulo: Label
+var _elec_nota: Label
 var _elec_caja: VBoxContainer
 var _elec_opciones: Array = []              # los ids de las dos habilidades
 var _elec_i := 0
@@ -834,8 +835,10 @@ func _armar_experiencia() -> void:
 	r = _pantalla(440, 0.45)
 	_elec = r[0]
 	_elec_titulo = _texto("", 19)
+	_elec_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r[1].add_child(_elec_titulo)
-	r[1].add_child(_texto("Se queda con una de las dos. No se puede cambiar después.", 13, TENUE, true))
+	_elec_nota = _texto("", 13, TENUE, true)
+	r[1].add_child(_elec_nota)
 	_elec_caja = _columna(8)
 	r[1].add_child(_elec_caja)
 
@@ -1011,7 +1014,7 @@ const TITULOS := {
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
-		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las dos cápsulas los ocho turnos del deshielo y después limpiar la sala. De esta sala no hay retirada."]]
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."]]
 }
 
 
@@ -1487,10 +1490,15 @@ func _lado(lado: int, u: Dictionary, st, otro) -> void:
 	c.arma.icono = Arma.de(Game.weapon_of(u))
 	c.arma.color = TEAM_COLOR[u.team].lerp(Color.WHITE, 0.55)
 	c.arma.fondo = Color(TEAM_COLOR[u.team], 0.2)
-	var total: int = mini(u.hp, otro.dmg * otro.times) if otro != null else 0
+	var total: int = mini(u.hp, otro.dmg * otro.times) if otro != null and not otro.get("burbuja", false) else 0
 	c.pv.text = "%d → %d" % [u.hp, u.hp - total] if total > 0 else str(u.hp)
 	c.pv.add_theme_color_override("font_color", ROJO if total >= u.hp else TINTA)
-	if st != null:
+	if st != null and st.get("burbuja", false):             # del otro lado hay una burbuja: no le hace nada
+		c.golpe.text = "0"
+		c.golpe.add_theme_color_override("font_color", Color("c9b8ff"))
+		c.acierto.text = "burbuja"
+		c.acierto.add_theme_color_override("font_color", Color("c9b8ff"))
+	elif st != null:
 		c.golpe.text = "%d%s" % [st.dmg, " ×2" if st.times == 2 else ""]
 		c.golpe.add_theme_color_override("font_color", VERDE if st.tri > 0 else (ROJO if st.tri < 0 else TINTA))
 		c.acierto.text = "%d%%" % st.hit
@@ -1522,6 +1530,33 @@ func show_cure(a: Dictionary, d: Dictionary, amount: int, como: String, note: St
 	cd.pv.add_theme_color_override("font_color", VERDE)
 	cd.golpe.text = "+%d" % amount
 	cd.golpe.add_theme_color_override("font_color", VERDE)
+	_pron_nota.text = note
+	_pron_nota.visible = note != ""
+	_al_ok = on_ok
+	_al_volver = on_back
+	if not _pron.visible:
+		_aparecer(_pron)
+
+
+# Lo mismo, para el apoyo de la operadora: la burbuja láser ("burb") o el señuelo ("cebo").
+# No cambia la vida de nadie: lo que hace lo dice la nota.
+func show_apoyo(a: Dictionary, d: Dictionary, como: String, note: String, on_ok: Callable, on_back: Callable) -> void:
+	var burbuja := como == "burb"
+	_pron_contra.text = "cubre a" if burbuja else "rocía a"
+	_pron_ok.text = "Cubrir" if burbuja else "Rociar"
+	_pron_filas.golpe[1].text = "Burbuja" if burbuja else "Señuelo"
+	for c in _pron_filas.acierto:
+		c.visible = false
+	_lado(0, a, null, null)
+	_lado(1, d, null, null)
+	var ca: Dictionary = _pron_caras[0]
+	var cd: Dictionary = _pron_caras[1]
+	ca.golpe.text = ""
+	ca.pv.text = str(a.hp)
+	cd.pv.text = str(d.hp)
+	cd.pv.add_theme_color_override("font_color", TINTA)
+	cd.golpe.text = "1 turno"
+	cd.golpe.add_theme_color_override("font_color", Color("c9b8ff") if burbuja else AMBAR)
 	_pron_nota.text = note
 	_pron_nota.visible = note != ""
 	_al_ok = on_ok
@@ -1657,6 +1692,11 @@ func saltar() -> void:
 # Muestra las líneas una por una. focus(line, u) mueve la cámara antes de cada una (y hace
 # lo que pida su fx: ver src/data/nave2.js). Una línea sin texto es solo eso. Con el telón
 # bajo, quien habla sale en grande, de un lado o del otro.
+# Si el jugador saltó la última escena que se dijo.
+func saltada() -> bool:
+	return _salta
+
+
 func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 	_salta = false
 	_dlg_saltar.visible = lines.filter(func(l): return str(l.get("text", "")) != "").size() >= 2
@@ -1828,9 +1868,17 @@ func show_detail(s: Dictionary, u: Dictionary) -> void:
 		da.add_child(_texto("Poder %d · Golpe %d · Alcance %s" % [w.mt, w.hit, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]], 12, TENUE))
 	if cls.get("heal", 0) > 0:
 		_det_caja.add_child(_renglon("Cura", "+%d por turno, a quien tenga al lado" % Game.heal_of(u), VERDE))
+	if Game.apoyo_of(u) > 0:
+		_det_caja.add_child(_renglon("Apoyo", "burbuja láser o señuelo, a %d casillas o menos" % Game.apoyo_of(u), Color("c9b8ff")))
 	if u.has("adre"):
 		var n := int(u.adre)
 		_det_caja.add_child(_renglon("Adrenalina", ("%d dosis" % n) if n > 0 else "ya la usó", VERDE if n > 0 else TENUE))
+	if int(u.get("burbuja", 0)) > 0:
+		_det_caja.add_child(_renglon("Burbuja láser", "el próximo ataque no le hace nada" if int(u.burbuja) == 1 else "los dos próximos ataques no le hacen nada", Color("c9b8ff")))
+	if u.get("senuelo", false):
+		_det_caja.add_child(_renglon("Señuelo", "atrae los ataques de todo enemigo que llegue hasta aquí", AMBAR))
+	if u.get("debil", false):
+		_det_caja.add_child(_renglon("Ciclo cortado", "despertó antes de tiempo: sus números quedaron más bajos", AMBAR))
 	# los números
 	var grilla := GridContainer.new()
 	grilla.columns = 5
@@ -2074,15 +2122,27 @@ func leveling() -> bool:
 
 # u elige una de las dos habilidades de `opciones` (sus ids). Devuelve la elegida.
 func choose_skill(u: Dictionary, opciones: Array) -> String:
-	_elec_titulo.text = "%s aprende una habilidad" % u.name
-	_elec_opciones = opciones.duplicate()
-	_elec_i = 0
+	var lista := []
+	for id in opciones:
+		var h: Dictionary = Data.SKILLS.get(id, {})
+		lista.append({"id": str(id), "name": h.get("name", str(id)), "text": h.get("text", "")})
+	return await decide("%s aprende una habilidad" % u.name, "Se queda con una de las dos. No se puede cambiar después.", lista)
+
+
+# Una decisión: un título, una nota y dos o tres opciones ({ id, name, text }), una debajo
+# de la otra. marca: cuál queda señalada al abrir. Devuelve el id de la elegida.
+func decide(titulo: String, nota: String, opciones: Array, marca: int = 0) -> String:
+	_elec_titulo.text = titulo
+	_elec_nota.text = nota
+	_elec_nota.visible = nota != ""
+	_elec_opciones = opciones.map(func(o): return str(o.id))
+	_elec_i = clampi(marca, 0, maxi(0, opciones.size() - 1))
 	_elegida = null
 	for viejo in _elec_caja.get_children():
 		_elec_caja.remove_child(viejo)
 		viejo.queue_free()
 	for i in range(opciones.size()):
-		var h: Dictionary = Data.SKILLS.get(opciones[i], {})
+		var h: Dictionary = opciones[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 66)
@@ -2102,10 +2162,12 @@ func choose_skill(u: Dictionary, opciones: Array) -> String:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		m.add_child(v)
-		v.add_child(_texto(h.get("name", str(opciones[i])), 17))
-		v.add_child(_texto(h.get("text", ""), 13, Color("c9cfda"), true))
+		v.add_child(_texto(str(h.get("name", h.id)), 17))
+		var detalle := _texto(str(h.get("text", "")), 13, Color("c9cfda"), true)
+		v.add_child(detalle)
 		_sin_raton(v)
 		_elec_caja.add_child(b)
+		b.custom_minimum_size.y = maxf(66.0, 46.0 + 19.0 * ceilf(str(h.get("text", "")).length() / 46.0))     # que entre el texto largo
 	_marcar_eleccion()
 	_son("menu")
 	_aparecer(_elec)
@@ -2189,17 +2251,19 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 1:
 		_ayuda_txt.text = "\n".join([
-			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. De esta sala no hay retirada: si se rompen las dos cápsulas, quien siga en pie sale corriendo, la sala se da por perdida y el capitán pierde prestigio. La campaña sigue igual.",
+			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del último se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. De esta sala no hay retirada: si se rompen todas las cápsulas de la tarima, quien siga en pie sale corriendo, la sala se da por perdida y el capitán pierde prestigio. La campaña sigue igual.",
 			"",
-			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las dos cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
+			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Las dos cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
+			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, habilidad, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola, las dos del protocolo o tres.",
+			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
-			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta.",
+			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
+			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las tres donde todavía duerme alguien, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
-			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo o a quien esté al lado.",
+			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
 			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -2306,7 +2370,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_vecinos.add_theme_color_override("font_color", VERDE if listo and bichos == 0 else TINTA)
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		_meta_suelo.visible = true
-		_meta_suelo.text = "Ya no entra más enjambre: queda limpiar la sala." if listo else "De esta sala no hay retirada. Si se rompen las dos cápsulas, la sala se da por perdida y quien siga en pie sale corriendo."
+		_meta_suelo.text = "Ya no entra más enjambre: queda limpiar la sala." if listo else "De esta sala no hay retirada. Si se rompen todas las cápsulas de la tarima, la sala se da por perdida y quien siga en pie sale corriendo."
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
 		return
 	if s.has("kind"):
@@ -2493,7 +2557,7 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 
 
 # El final de la sala de relevo: asegurada (con las cápsulas que hayan llegado a abrirse),
-# perdida (las dos cápsulas rotas, o la retirada) o sin sobrevivientes.
+# perdida (todas las cápsulas rotas, o la retirada) o sin sobrevivientes.
 func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	var win: bool = s.result == "victory"
 	var retirada: bool = s.result == "retreat"
@@ -2521,7 +2585,9 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		if dormidos.is_empty():
 			_fin_txt.text = "Las cápsulas se abrieron a tiempo y en la sala de relevo no queda nada vivo que no sea de la tripulación. %s." % ("%s ya está en pie" % despiertos[0] if despiertos.size() == 1 else "%s ya están en pie" % _enumerar(despiertos))
 		else:
-			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s murió en la suya, en pleno deshielo." % [_enumerar(despiertos), _enumerar(dormidos)]
+			_fin_txt.text = "La sala de relevo quedó limpia, pero no todas las cápsulas llegaron a abrirse. %s. %s, en pleno deshielo." % [
+				"Despertó %s" % despiertos[0] if despiertos.size() == 1 else "Despertaron %s" % _enumerar(despiertos),
+				"%s murió en la suya" % dormidos[0] if dormidos.size() == 1 else "%s murieron en las suyas" % _enumerar(dormidos)]
 	elif retirada:
 		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo y quienes dormían adentro murieron. Quien sigue en pie sale corriendo, sella la puerta por fuera y da la sala por perdida. La campaña sigue."
 	else:
@@ -2538,7 +2604,13 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		notas.append_array(_notas_de_lealtad(s))
 	if not dormidos.is_empty():
 		notas.append("%s: %s." % ["Murió en su cápsula" if dormidos.size() == 1 else "Murieron en sus cápsulas", _enumerar(dormidos)])
+	var debiles: Array = s.units.filter(func(u): return u.team == "player" and u.alive and u.get("debil", false)).map(func(u): return str(u.name))
+	if win and not debiles.is_empty():
+		notas.append("El ciclo se cortó antes de tiempo: %s con una cuarta parte menos de sus números, para toda la campaña." % ("%s queda" % debiles[0] if debiles.size() == 1 else "%s quedan" % _enumerar(debiles)))
 	if win:
+		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) == "dante").map(func(d): return str(d.name))
+		if not en_cuna.is_empty():
+			notas.append("%s sigue dormido en su cuna fría: no se lo despertó, y despertará más adelante." % en_cuna[0])
 		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
 	elif retirada:
 		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")

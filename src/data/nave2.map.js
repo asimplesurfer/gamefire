@@ -60,7 +60,7 @@ export default {
     { x: 13, y: 18, need: 1, cls: ['roedor'], first: 2, every: 2 },
     { x: 0, y: 16, need: 1, cls: ['roedor', 'cortador'], first: 3, every: 3 },
     { x: 16, y: 16, need: 1, cls: ['roedor'], first: 2, every: 3 },
-    { x: 8, y: 17, need: 2, cls: ['perforador'], burst: 5, warn: 2, floor: true }
+    { x: 8, y: 17, need: 2, cls: ['perforador'], burst: 5, warn: 2, floor: true, sense: 'greta' }
   ],
 
   spawn: { max: 14 },                       // el tope de enjambre en la sala
@@ -73,16 +73,24 @@ export default {
   adrenaline: { sin: 'noemi' },
   // El deshielo dura turns turnos: al terminar el último, las cápsulas que sigan enteras
   // se abren y quien dormía adentro sale listo para pelear. Desde ahí no entra más enjambre.
-  thaw: { turns: 8 },
-  // Las dos cápsulas en deshielo: cada una es una cosa con vida (clase capsula) parada en
-  // su muelle. wakes: quién sale de ella.
+  // corto: el ciclo cortado antes de tiempo, si el jugador lo decide (ver «las decisiones»
+  // en game.gd): dura turns turnos y quien despierta pierde merma % de sus números para el
+  // resto de la campaña.
+  thaw: { turns: 8, corto: { turns: 5, merma: 25 } },
+  // Las cápsulas en deshielo: cada una es una cosa con vida (clase capsula) parada en su
+  // muelle. wakes: quién sale de ella. El protocolo despierta de a dos; con extra: true, la
+  // que solo se trae a la tarima si el jugador decide saltárselo. cuna: las casillas de su
+  // cuna en el dormitorio, que queda vacía (K) si la cápsula está en la tarima y ocupada
+  // (Q) si no.
   pods: [
     { id: 'capsula1', x: 6, y: 9, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles' } },
-    { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante' } }
+    { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante' }, cuna: [[11, 3], [11, 4]] },
+    { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Clara', wakes: { id: 'clara', cls: 'operadora', name: 'Clara', look: 'clara' }, cuna: [[8, 3], [8, 4]], extra: true }
   ],
-  // Los tres que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan: si la
+  // Los que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan: si la
   // sala se pierde quedan adentro, vivos, y más adelante se puede volver por ellos. Quien
-  // dormía en una cápsula tibia que se rompe, en cambio, muere en pleno deshielo.
+  // dormía en una cápsula tibia que se rompe, en cambio, muere en pleno deshielo. (Si a
+  // Clara la traen a la tarima sale de esta lista; si a Dante lo dejan en su cuna, entra.)
   sleepers: [
     { id: 'clara', name: 'Clara' },
     { id: 'vera', name: 'Vera' },

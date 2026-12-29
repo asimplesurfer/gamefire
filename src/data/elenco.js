@@ -45,6 +45,9 @@ export const ELENCO = {
       capsula: 'Dante… No. Ni siquiera llegó a abrir los ojos.',
       reproche: { a: 'quiroga', text: 'Usted ordenó despertarlo, capitán. No lo voy a olvidar.' },
       nota: 'Nico no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad.' } },
+  clara: { cargo: 'Operadora de radio',
+    lore: 'Se durmió con la radio de largo alcance funcionando. No pelea: cubre. Lleva un proyector de campo y el aerosol con que se marca la carga, y nadie le explicó por qué el enjambre lo persigue.',
+    cae: 'Sigo transmitiendo… ¿me copian?' },
 
   // Lastre
   lena: { cargo: 'Cartógrafa',

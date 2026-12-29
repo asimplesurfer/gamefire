@@ -440,6 +440,40 @@
 			],
 			"note": "Coraza pesada y maza de asalto: el que más aguanta. Lento."
 		},
+		"operadora": {
+			"name": "Operadora de radio",
+			"hp": 18,
+			"str": 3,
+			"skl": 8,
+			"spd": 8,
+			"def": 3,
+			"mov": 5,
+			"weapon": "pistolaLaser",
+			"apoyo": 5,
+			"lvl": 2,
+			"grow": {
+				"hp": 45,
+				"str": 25,
+				"skl": 45,
+				"spd": 45,
+				"def": 25
+			},
+			"skills": [
+				[
+					"largoAlcance",
+					"enlace"
+				],
+				[
+					"dobleCapa",
+					"rebote"
+				],
+				[
+					"apoyoYPaso",
+					"vigor"
+				]
+			],
+			"note": "De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno."
+		},
 		"capsula": {
 			"name": "Cápsula en deshielo",
 			"hp": 12,
@@ -450,7 +484,7 @@
 			"mov": 0,
 			"weapon": null,
 			"cosa": true,
-			"note": "Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, no despierta."
+			"note": "Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, quien duerme adentro muere."
 		}
 	},
 	"weapons": {
@@ -694,6 +728,26 @@
 		"fogonazo": {
 			"name": "Fogonazo",
 			"text": "Al golpear aturde al enemigo: pierde su próximo turno."
+		},
+		"largoAlcance": {
+			"name": "Largo alcance",
+			"text": "La burbuja y el señuelo llegan a 7 casillas."
+		},
+		"enlace": {
+			"name": "Enlace",
+			"text": "Los aliados a 2 casillas o menos tienen +10 de golpe."
+		},
+		"dobleCapa": {
+			"name": "Doble capa",
+			"text": "La burbuja aguanta dos ataques."
+		},
+		"rebote": {
+			"name": "Rebote",
+			"text": "Quien golpea una burbuja suya recibe 4 de daño."
+		},
+		"apoyoYPaso": {
+			"name": "Apoyo y sigue",
+			"text": "Después de poner una burbuja o un señuelo se mueve lo que le quedaba."
 		},
 		"oficio": {
 			"name": "Oficio",

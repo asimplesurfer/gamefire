@@ -23,6 +23,8 @@ const SH_SOBRE = preload("res://src/render/shaders/sobre.gdshader")
 const SH_FIGURA = preload("res://src/render/shaders/figura.gdshader")
 const SH_PIEZA = preload("res://src/render/shaders/pieza.gdshader")
 const SH_PIEZA_TENUE = preload("res://src/render/shaders/pieza_tenue.gdshader")
+const SH_BURBUJA = preload("res://src/render/shaders/burbuja.gdshader")
+const SH_SENUELO = preload("res://src/render/shaders/senuelo.gdshader")
 
 signal glide_done
 
@@ -701,6 +703,160 @@ func sync_views() -> void:
 		}
 		_armar_ficha(u, v)
 		views[u.id] = v
+	sync_apoyo()
+
+
+# ---------- el apoyo de la operadora ----------
+#
+# Sobre una pieza puede haber una burbuja láser (v.burb, de 0 a 1: cuánto se ve) y, en el
+# piso, el señuelo (v.cebo). Los nodos se arman la primera vez que hacen falta y van con
+# la pieza; _poner_unidades los coloca en cada cuadro.
+
+# Deja a la vista lo que dice el estado (al cargar una partida, al empezar un turno).
+func sync_apoyo() -> void:
+	for u in s.units:
+		var v = views.get(u.id)
+		if v == null:
+			continue
+		v["burb"] = 1.0 if int(u.get("burbuja", 0)) > 0 and Game.on_map(u) else 0.0
+		v["capas"] = float(int(u.get("burbuja", 0)))
+		v["cebo"] = 1.0 if u.get("senuelo", false) and Game.on_map(u) else 0.0
+
+
+func _nodo_apoyo(malla: Mesh, sombreador: Shader) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = malla
+	var m := ShaderMaterial.new()
+	m.shader = sombreador
+	m.render_priority = 6
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visible = false
+	_nodo_fichas.add_child(n)
+	return n
+
+
+func _ocultar_apoyo(v: Dictionary) -> void:
+	if v.has("n_burb"):
+		v.n_burb.visible = false
+	if v.has("n_cebo"):
+		v.n_cebo.visible = false
+
+
+func _poner_apoyo(v: Dictionary, p: Vector3, alpha: float) -> void:
+	var b: float = v.get("burb", 0.0)
+	if b > 0.0:
+		if not v.has("n_burb"):
+			var esfera := SphereMesh.new()
+			esfera.radius = 0.5
+			esfera.height = 1.0
+			esfera.radial_segments = 28
+			esfera.rings = 14
+			v["n_burb"] = _nodo_apoyo(esfera, SH_BURBUJA)
+		var n: MeshInstance3D = v.n_burb
+		var alto: float = (v.pieza.alto if v.pieza != null else 1.0) * TALLA
+		var k: float = lerpf(0.55, 1.0, _smooth(minf(1.0, b))) + maxf(0.0, b - 1.0) * 0.35       # al romperse se abre un poco
+		n.visible = true
+		n.transform = Transform3D(Basis.from_scale(Vector3(1.18 * k, (alto + 0.2) * k, 1.18 * k)), Vector3(p.x, p.y + v.lift + alto * 0.5, p.z))
+		var m: ShaderMaterial = n.material_override
+		m.set_shader_parameter("alfa", minf(1.0, b) * alpha * (1.0 - maxf(0.0, b - 1.0)))
+		m.set_shader_parameter("golpe", 1.0 if now < v.get("burb_golpe", 0.0) else 0.0)
+		m.set_shader_parameter("capas", v.get("capas", 1.0))
+	elif v.has("n_burb"):
+		v.n_burb.visible = false
+	var c: float = v.get("cebo", 0.0)
+	if c > 0.0:
+		if not v.has("n_cebo"):
+			var disco := QuadMesh.new()
+			disco.size = Vector2(1.5, 1.5)
+			disco.orientation = PlaneMesh.FACE_Y
+			v["n_cebo"] = _nodo_apoyo(disco, SH_SENUELO)
+		var n: MeshInstance3D = v.n_cebo
+		n.visible = true
+		n.position = Vector3(p.x, v.hy + 0.05, p.z)
+		n.material_override.set_shader_parameter("alfa", c * alpha)
+	elif v.has("n_cebo"):
+		v.n_cebo.visible = false
+
+
+# Se cierra la burbuja sobre una pieza.
+func anim_bubble(id: String, capas: int = 1) -> void:
+	var v = views.get(id)
+	if v == null:
+		return
+	_son("burbuja")
+	v["capas"] = float(capas)
+	var sube := func(t: float) -> void:
+		v["burb"] = maxf(0.02, t)
+	await tween(300, sube)
+	v["burb"] = 1.0
+	number(v, "burbuja", Color("c9b8ff"))
+	await pause(260)
+
+
+# La burbuja para un ataque: left dice cuántas capas le quedan. Sin capas, se rompe.
+func anim_bubble_pop(id: String, left: int) -> void:
+	var v = views.get(id)
+	if v == null or v.get("burb", 0.0) <= 0.0:
+		return
+	v["capas"] = float(left)
+	if left > 0:
+		return
+	_son("burbuja_rota")
+	sparks(v, Color("c9b8ff"), 12)
+	var rompe := func(t: float) -> void:
+		v["burb"] = 1.0 + t                                # de 1 a 2: se abre y se apaga
+	await tween(220, rompe)
+	v["burb"] = 0.0
+
+
+# Nadie la atacó: la burbuja se va sola.
+func anim_bubble_end(id: String) -> void:
+	var v = views.get(id)
+	if v == null or v.get("burb", 0.0) <= 0.0:
+		return
+	var baja := func(t: float) -> void:
+		v["burb"] = maxf(0.0, 1.0 - t)
+	await tween(260, baja)
+	v["burb"] = 0.0
+
+
+# El señuelo cae sobre una pieza.
+func anim_lure(id: String) -> void:
+	var v = views.get(id)
+	if v == null:
+		return
+	_son("senuelo")
+	sparks(v, Color("ffc24a"), 12)
+	var sube := func(t: float) -> void:
+		v["cebo"] = maxf(0.02, t)
+	await tween(320, sube)
+	v["cebo"] = 1.0
+	number(v, "señuelo", Color("ffc24a"))
+	await pause(260)
+
+
+func anim_lure_end(id: String) -> void:
+	var v = views.get(id)
+	if v == null or v.get("cebo", 0.0) <= 0.0:
+		return
+	var baja := func(t: float) -> void:
+		v["cebo"] = maxf(0.0, 1.0 - t)
+	await tween(260, baja)
+	v["cebo"] = 0.0
+
+
+# El rebote de una burbuja: lo que le devuelve a quien la golpeó.
+func anim_rebote(id: String, dmg: int, hp: int) -> void:
+	var v = views.get(id)
+	if v == null:
+		return
+	_son("golpe")
+	v.flash = _ahora() + 130
+	v.hp = hp
+	number(v, "-%d" % dmg, Color("c9b8ff"))
+	sparks(v, Color("c9b8ff"))
+	await pause(240)
 
 
 # Los nodos de una unidad: la ficha del suelo y, encima, su pieza 3D o su figura de papel.
@@ -1251,7 +1407,12 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	else:
 		_son("arco" if absf(d.x - a.x) + absf(d.y - a.y) > 1.5 and (arma == null or arma.type == "arco") else "tajo")
 	await tween(110, ida)
-	if ev.hit:
+	if ev.get("burbuja", false):                            # lo para la burbuja: no pasa nada
+		_son("bloqueo")
+		d["burb_golpe"] = _ahora() + 200
+		number(d, "burbuja", Color("c9b8ff"))
+		sparks(d, Color("c9b8ff"), 5)
+	elif ev.hit:
 		_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
 		d.flash = _ahora() + 130
 		d.hp = ev.hp
@@ -1690,6 +1851,7 @@ func _visible_units() -> Array:
 		v.ficha.visible = se_ve and v.fall == null
 		v.cuerpo.visible = se_ve
 		if not se_ve:
+			_ocultar_apoyo(v)
 			continue
 		var p := Vector3(v.x + 0.5 + v.ox, v.hy - caida, v.y + 0.5 + v.oz)
 		out.append({"u": u, "v": v, "p": p, "alpha": alpha, "depth": (p - _eye).dot(_fwd)})
@@ -1761,6 +1923,7 @@ func _poner_unidades(f: float) -> void:
 			v.mat.set_shader_parameter("destello", destello)
 			v.mat.set_shader_parameter("apagado", apagado)
 			v.mat.set_shader_parameter("alfa", alpha)
+		_poner_apoyo(v, p, alpha if v.fall == null else 0.0)
 	for a in _adornos:
 		a.mat.set_shader_parameter("luz", a.nodo.transform.basis.orthonormalized().transposed() * luz)
 

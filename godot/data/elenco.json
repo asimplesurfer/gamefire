@@ -60,6 +60,11 @@
 			"nota": "Nico no le perdona al capitán la muerte de su hermano: el capitán ya no cuenta con su lealtad."
 		}
 	},
+	"clara": {
+		"cargo": "Operadora de radio",
+		"lore": "Se durmió con la radio de largo alcance funcionando. No pelea: cubre. Lleva un proyector de campo y el aerosol con que se marca la carga, y nadie le explicó por qué el enjambre lo persigue.",
+		"cae": "Sigo transmitiendo… ¿me copian?"
+	},
 	"lena": {
 		"cargo": "Cartógrafa",
 		"lore": "Conoce el Borde plano por plano y camina por las pasarelas donde nadie más se anima. Tiene la llave de la casa de compuertas.",

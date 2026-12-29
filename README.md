@@ -82,7 +82,8 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `tools/sonido/` | Sintetiza los efectos de sonido del juego de Godot (`sonidos.py`), sin grabaciones |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
-| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages |
+| `tools/guion/` | Arma los datos del visor del guion a partir de los diálogos del juego (`datos.mjs`), sus retratos (`retratos.py`) y su prueba (`prueba.mjs`) |
+| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages. `docs/guion/` es el visor del guion de Cimbel |
 
 ## Tallar una pieza
 
@@ -122,3 +123,7 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
   prototipo y la dificultad medida.
 - [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco y las
   reglas de sus dos primeros niveles, la sala de popa y la de relevo.
+- [El guion de Cimbel, según quién esté](https://asimplesurfer.github.io/gamefire/guion/):
+  una página para leer las escenas de cada capítulo prendiendo y apagando personajes, con
+  una estrella en las líneas que solo dice uno. Si cambia un diálogo:
+  `npm run guion:datos` y `npm run guion:prueba`.

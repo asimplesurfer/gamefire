@@ -10,7 +10,7 @@ const DE := {
 	"escape": "salida", "wait": "reloj", "cancel": "volver",
 	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
-	"adre": "jeringa", "supply": "caja", "title": "casa"}
+	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo"}
 
 
 # Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
@@ -27,6 +27,18 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[0.54, -0.54], [0.3, -0.3]], color, w)
 			Arma._linea(ci, c, r, [[0.06, -0.54], [0.54, -0.06], [-0.06, 0.54], [-0.54, 0.06], [0.06, -0.54]], color, w)
 			Arma._linea(ci, c, r, [[-0.3, 0.3], [-0.84, 0.84]], color, w)
+		"burbuja":                                          # la burbuja láser: un campo con alguien adentro
+			ci.draw_arc(c, r * 0.84, 0, TAU, 40, color, w, true)
+			ci.draw_arc(c, r * 0.52, -2.5, -1.0, 12, color, w * 0.8, true)
+			ci.draw_circle(c + Vector2(0, r * 0.14), r * 0.2, color)
+		"senuelo":                                          # el señuelo: tres flechas que se cierran sobre un punto
+			ci.draw_circle(c, r * 0.2, color)
+			for a in [-PI / 2, PI / 6, 5 * PI / 6]:
+				var d := Vector2(cos(a), sin(a))
+				var n := Vector2(-d.y, d.x)
+				ci.draw_line(c + d * r * 0.9, c + d * r * 0.42, color, w, true)
+				ci.draw_line(c + d * r * 0.42, c + d * r * 0.62 + n * r * 0.2, color, w, true)
+				ci.draw_line(c + d * r * 0.42, c + d * r * 0.62 - n * r * 0.2, color, w, true)
 		"caja":                                             # una caja de suministros, con su cruz
 			Arma._linea(ci, c, r, [[-0.82, -0.5], [0.82, -0.5], [0.82, 0.74], [-0.82, 0.74], [-0.82, -0.5]], color, w)
 			Arma._linea(ci, c, r, [[-0.36, -0.5], [-0.36, -0.82], [0.36, -0.82], [0.36, -0.5]], color, w)

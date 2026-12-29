@@ -153,6 +153,8 @@ static func danger_tiles(s: Dictionary) -> Dictionary:
 
 static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	if not Game.on_map(e) or e.stun > 0: return _stay(e)
+	var cebo := _plan_senuelo(s, e)
+	if not cebo.is_empty(): return cebo
 	if e.ai == "roe": return _plan_roedor(s, e)
 	if e.ai == "hunt" or e.ai == "lair": return _plan_swarm(s, e)
 	var occ := Game.occupancy(s)
@@ -187,6 +189,33 @@ static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 		Game.stable_sort(safe, func(a, b): return a.y - b.y if a.y != b.y else a.cost - b.cost)
 		if not safe.is_empty(): return _go(r, safe[0], null)
 	return _stay(e)
+
+
+# El señuelo: si e tiene a su alcance, este turno, a alguien rociado con el señuelo, lo
+# ataca a él y a nadie más, sea cual sea su manera de pelear (los roedores sueltan la
+# cápsula; el que guarda un puesto no lo deja, pero le pega si le llega). De varias
+# casillas desde donde atacarlo, la que más daño le haga. {} si no hay señuelo a tiro.
+static func _plan_senuelo(s: Dictionary, e: Dictionary) -> Dictionary:
+	var cebos := []
+	for u in s.units:
+		if u.get("senuelo", false) and Game.on_map(u) and not Game.friendly(u, e): cebos.append(u)
+	if cebos.is_empty(): return {}
+	var es := _enemy_stops(s, e, Game.occupancy(s))
+	var stops: Array = es.stops
+	var reach = es.reach
+	var best = null
+	for p in stops:
+		if p == null: continue
+		for t in cebos:
+			if not Game.can_hit(s, e, p.x, p.y, t.x, t.y): continue
+			var f := Game.forecast(s, e, t, p.x, p.y)
+			if f.out == null: continue
+			var sc: float = Game.expected_damage(f.out) - Game.expected_damage(f.back) * 0.3 - p.cost * 0.05
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	if best == null: return {}
+	return {"x": best.p.x, "y": best.p.y,
+		"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
+		"action": {"type": "attack", "target": best.t.id}}
 
 
 # ---------- el enjambre ----------

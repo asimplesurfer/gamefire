@@ -19,6 +19,8 @@ var main: Node
 var fallas := 0
 var cuenta := 0
 var dichos: Array = []                  # lo que se fue diciendo en los diálogos: "Nombre: texto"
+var preguntas: Array = []               # las decisiones que se fueron pidiendo (sus títulos)
+var respuestas := {}                    # título -> qué opción elegir (su lugar); si no figura, la señalada
 
 
 func _initialize() -> void:
@@ -65,9 +67,17 @@ func hasta(modo: String, tope: int = 12000) -> void:
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
 		if main.hud.choosing() and i % 4 == 0:
-			main.hud.elegir_habilidad()
+			_elegir()
 		await process_frame
 	print("no llegó al modo ", modo, " (quedó en ", main.mode, ")")
+
+
+# Contesta lo que el juego pregunta: una habilidad, o una decisión del guion. Anota el
+# título y elige la opción señalada, salvo que respuestas diga otra.
+func _elegir() -> void:
+	var titulo: String = main.hud._elec_titulo.text
+	preguntas.append(titulo)
+	main.hud.elegir_habilidad(int(respuestas.get(titulo, -1)))
 
 
 func hasta_que(que: Callable, tope: int = 6000) -> bool:
@@ -77,6 +87,8 @@ func hasta_que(que: Callable, tope: int = 6000) -> bool:
 			return true
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.hud.choosing() and i % 4 == 0:
+			_elegir()
 		await process_frame
 	return false
 
@@ -189,6 +201,9 @@ func _correr() -> void:
 	ok(not main.s.units.any(func(u): return u.team == "enemy" and tab.views[u.id].cuerpo.visible), "ninguna pieza del enjambre a la vista")
 	await hasta_que(func(): return hud.talking() and hud._dlg_txt.text.begins_with("Iniciado."))
 	ok(tab._pen_meta == 1.0, "el deshielo se inicia con la sala prendida")
+	ok(preguntas == ["¿Cuánto dura el deshielo?"], "con la tripulación entera, antes de entrar solo se decide cuánto dura el ciclo: %s" % [preguntas])
+	ok(dijo("Noemí: Una cosa más, antes de entrar.") and dijo("El ciclo completo. Si despiertan, que despierten enteros.") and hud._dlg_txt.text == "Iniciado. Ocho minutos de deshielo.", "lo explica la médica, y sin tocar nada vale el ciclo completo: %s" % hud._dlg_txt.text)
+	ok(not dijo("La situación es desesperada") and main.s.decisiones == {"deshielo": "normal"} and Game.pods(main.s).size() == 2, "del protocolo no se habla: dos cápsulas")
 	await hasta_que(func(): return hud.talking() and hud._dlg_txt.text.begins_with("Cortaron la línea"))
 	ok(tab._pen_meta == 0.0 and tab.ocultos.is_empty() and main.s.units.any(func(u): return u.team == "enemy" and tab.views[u.id].cuerpo.visible), "después se corta la luz, y ahí aparece el enjambre")
 	await hasta("idle")
@@ -410,7 +425,7 @@ func _correr() -> void:
 	ok(dijo("¿Por qué siguen rascando el piso?") and dijo("Quiroga: La bodega. Carga para la colonia."), "y la escena final deja la pregunta: %s" % [dichos])
 	ok(not hud.telon_open(), "y el telón se va cuando sale la pantalla del final")
 	ok(hud.end_open() and hud._fin_titulo.text == "Sala asegurada" and hud._fin_antetitulo.text == "CIMBEL · DESHIELO", "la pantalla del final")
-	ok(hud._fin_txt.text.contains("solo se abrió una cápsula: Robles. Dante murió en la suya") and hud._fin_eleccion.text.contains("Murió en su cápsula: Dante."), "cuenta quién despertó y quién no: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
+	ok(hud._fin_txt.text.contains("no todas las cápsulas llegaron a abrirse. Despertó Robles. Dante murió en la suya") and hud._fin_eleccion.text.contains("Murió en su cápsula: Dante."), "cuenta quién despertó y quién no: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
 	ok(not hud.onward_offered() and hud._fin_eleccion.text.contains("capítulo 3"), "y que la campaña sigue en un capítulo que todavía no está")
 	ok(dijo("Nico: Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.") and dijo("Quiroga: La orden fue mía."), "en la escena final Nico pide cuentas por su hermano")
 	ok(hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "y el final anota lo que le costó al capitán: %s" % hud._fin_eleccion.text)
@@ -569,10 +584,242 @@ func _correr() -> void:
 	var l4 = main.legado_de(2)
 	ok(l4 != null and l4.lealtad == {"dante": -1} and l4.tripulacion.has("dante") and not l4.tripulacion.has("nico"), "queda para el resto de la campaña: %s" % [l4.lealtad if l4 != null else null])
 
+	await _decisiones()
+	await _sin_greta()
+
 	limpiar()
 	main.elegir_campania("lastre", false)
 	print("\nla sala de relevo por la interfaz: %d comprobaciones, %d fallas" % [cuenta, fallas])
 	quit(1 if fallas > 0 else 0)
+
+
+# Lo que deja la sala de popa asegurada, sin los que se nombran.
+func legado_sin(ids: Array) -> Dictionary:
+	var s1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
+	for id in ids:
+		Game._kill(s1, Game.unit_by_id(s1, id), [], "combat")
+	s1.result = "victory"
+	return Game.legado(s1)
+
+
+# Con dos bajas en popa, la situación es desesperada: se puede saltar el protocolo. Tres
+# cápsulas y el ciclo cortado, elegidos en la pantalla; y después, Clara en el tablero.
+func _decisiones() -> void:
+	var hud = main.hud
+	var tab = main.tablero
+	limpiar()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(1, legado_sin(["ibarra", "maidana"]))
+	main.elegir_capitulo(1)
+	dichos.clear()
+	preguntas.clear()
+	respuestas = {}
+	main.new_game(11)
+	await hasta_solo(func(): _pasar_charla(); return hud.choosing(), 6000)
+	ok(hud.choosing() and hud._elec_titulo.text == "¿Cuántas cápsulas se despiertan?" and hud.telon_open(), "con dos bajas, en el pasillo se pregunta cuántas cápsulas: %s" % hud._elec_titulo.text)
+	ok(dijo("La situación es desesperada.") and dijo("Quizás haya que saltárselo.") and dijo("mejor asegurar una que perder las dos"), "y antes alguien lo plantea: %s" % [dichos.slice(-3)])
+	var opciones := _textos(hud._elec_caja)
+	ok(hud._elec_caja.get_child_count() == 3 and hud._elec_i == 1 and opciones.has("Una sola: Robles") and opciones.has("Dos: el protocolo") and opciones.has("Tres: saltarse el protocolo"), "tres opciones, con el protocolo señalado: %s" % [opciones])
+	ok(hud._elec_nota.visible and hud._elec_nota.text.contains("quien duerme adentro muere"), "y la nota dice lo que se juega")
+	ok(Game.pods(main.s).size() == 2, "hasta que se elige, la sala sigue como manda el protocolo")
+	hud.mover_eleccion(1)
+	ok(hud._elec_i == 2, "con las flechas se cambia de opción")
+	hud.elegir_habilidad()
+	await hasta_solo(func(): _pasar_charla(); return hud.choosing() and hud._elec_titulo.text == "¿Cuánto dura el deshielo?", 6000)
+	ok(Game.pods(main.s).size() == 3 and main.s.decisiones.get("capsulas") == 3 and tab.views.has("capsula3") and tab.views["capsula3"].alpha > 0.5, "elegidas tres, la cápsula de Clara ya está en la tarima")
+	ok(dijo("Quiroga: Tres. Que traigan también la cápsula de la operadora de radio.") and not dijo("El protocolo se cumple"), "y el capitán lo ordena: %s" % [dichos.slice(-3)])
+	ok(hud._elec_caja.get_child_count() == 2 and hud._elec_i == 0 and _textos(hud._elec_caja).has("Ciclo cortado: 5 turnos"), "después, cuánto dura el ciclo: el completo señalado")
+	hud.elegir_habilidad(1)
+	await cuadros(3)
+	await hasta("idle")
+	ok(main.s.decisiones == {"capsulas": 3, "deshielo": "corto"} and int(main.s.thaw.turns) == 5, "queda decidido: %s" % [main.s.decisiones])
+	ok(dijo("Que se corte el ciclo. Los necesito despiertos, no perfectos.") and dijo("Noemí: Queda anotado que lo advertí."), "el ciclo cortado se ordena, y la médica deja constancia")
+	ok(dijo("Greta, inicie el relevo. Cápsulas uno, dos y tres.") and dijo("Iniciado. Cinco minutos de deshielo.") and not dijo("¿Solo dos?"), "al llegar, el relevo se inicia con lo decidido: %s" % [dichos.filter(func(l): return l.contains("relevo") or l.contains("Iniciado"))])
+	ok(marcador().contains("Cápsula de Clara") and marcador().contains("5 turnos"), "el marcador cuenta las tres cápsulas y los cinco turnos: %s" % marcador())
+	ok(main.s.tiles[8][8] == "P" and main.s.tiles[3][8] == "K" and Game.unit_by_id(main.s, "maidana") == null, "el tercer muelle, en la tarima; la cuna de Clara, vacía")
+	var guardada = main.load_save()
+	ok(guardada != null and guardada.decisiones == {"capsulas": 3, "deshielo": "corto"} and Game.pods(guardada).size() == 3 and int(guardada.thaw.turns) == 5, "y la partida guardada lo recuerda")
+
+	# con el ciclo cortado el registro no llega a reventar: nadie avisa de nada
+	dichos.clear()
+	sin_enjambre()
+	main.end_turn()
+	await hasta_que(func(): return main.s.turn >= 2)
+	await hasta("idle")
+	ok(not dijo("registro del piso") and not dijo("Vino de abajo") and not marcador().contains("registro") and not main.s.flags.get("sawHatch", false), "en el turno 2 nadie avisa del registro: %s" % [dichos])
+
+	# la adrenalina no está autorizada (hay médica): lo de la cápsula se prueba más abajo
+	# el despertar: salen los tres, a medias
+	sin_enjambre()
+	for b in main.s.breaches:
+		b.open = false
+	main.s.turn = 5
+	var resto := bicho("resto", "cortador", 8, 1)
+	resto.spd = 0
+	resto.str = 0
+	resto.hp = 90
+	dichos.clear()
+	main.end_turn()
+	await hasta_que(func(): return main.s.flags.get("thawed", false))
+	await hasta("idle")
+	var cl = Game.unit_by_id(main.s, "clara")
+	ok(cl != null and Game.on_map(cl) and cl.cls == "operadora" and cl.get("debil", false) and tab.views.has("clara") and tab.views["clara"].pieza != null, "Clara sale de su cápsula, con su pieza")
+	ok(dijo("Clara: Clara, operadora de radio.") and dijo("Llevo el proyector de campo"), "se presenta y dice lo que trae: %s" % [dichos.filter(func(l): return l.begins_with("Clara"))])
+	ok(dijo("Me pesan los brazos.") and dijo("Noemí: Menos de lo que debía. Lo que le falta ya no vuelve."), "y el ciclo cortado se nota al despertar")
+	ok(Game.unit_by_id(main.s, "robles").maxhp == 18 and Game.unit_by_id(main.s, "robles").get("debil", false), "Robles, con una cuarta parte menos")
+
+	# la ficha de detalle de Clara: de apoyo, y a medias
+	llevar("clara", 8, 12)
+	llevar("noemi", 8, 14)
+	main.ver_detalle(cl)
+	await cuadros(40)
+	var textos := _textos(hud._det_caja)
+	ok(hud.detail_open() and textos.has("Clara") and textos.any(func(x): return x.contains("Operadora de radio")) and textos.any(func(x): return x.contains("burbuja láser o señuelo, a 5 casillas")), "su ficha dice que es de apoyo: %s" % [textos.slice(0, 10)])
+	ok(textos.any(func(x): return x.contains("despertó antes de tiempo")), "y que despertó de un ciclo cortado")
+	main.atras()
+	await cuadros(40)
+
+	# la burbuja, desde el menú
+	main.click_tile(8, 12)
+	await cuadros(20)
+	main.click_tile(8, 12)
+	await hasta_que(func(): return hud.menu_open())
+	var ids: Array = hud._menu_items.map(func(it): return it.id)
+	ok(ids.has("burb") and ids.has("cebo") and not ids.has("heal"), "el menú de Clara ofrece la burbuja y el señuelo, y no curar: %s" % [hud._menu_items.map(func(it): return it.texto)])
+	main.pick_menu("burb")
+	await cuadros(10)
+	ok(main.mode == "target" and main.targets.size() >= 3 and main.targets.any(func(t): return t.unit.id == "noemi"), "primero deja ver a quién llega: %d a su alcance" % main.targets.size())
+	main.click_tile(8, 14)
+	await hasta_que(func(): return hud.forecast_open())
+	ok(hud._pron_ok.text == "Cubrir" and hud._pron_contra.text == "cubre a" and hud._pron_nota.text.contains("el próximo ataque no le hace nada") and not Game.unit_by_id(main.s, "noemi").has("burbuja"), "y antes de ponerla dice lo que hace: %s" % hud._pron_nota.text)
+	main._confirmar()
+	await hasta_que(func(): return int(Game.unit_by_id(main.s, "noemi").get("burbuja", 0)) == 1)
+	await hasta("idle")
+	ok(tab.views["noemi"].get("burb", 0.0) == 1.0 and tab.views["noemi"].has("n_burb") and main.sonido.cuenta.get("burbuja", 0) >= 1, "la burbuja queda a la vista sobre Noemí, con su sonido")
+	ok(cl.acted and cl.xp == Game.XP_APOYO, "Clara ya actuó, y sumó experiencia")
+	# un bicho la ataca: pierde el golpe, y la burbuja se rompe
+	var bi := bicho("torpe", "cortador", 8, 15)
+	bi.skl = 60
+	bi.mov = 0                                  # no se mueve: solo le llega a Noemí
+	var vida: int = Game.unit_by_id(main.s, "noemi").hp
+	main.end_turn()
+	await hasta_que(func(): return main.s.turn >= 7)
+	await hasta("idle")
+	ok(Game.unit_by_id(main.s, "noemi").hp == vida and not Game.unit_by_id(main.s, "noemi").has("burbuja") and tab.views["noemi"].get("burb", 0.0) == 0.0, "el ataque no le hace nada y la burbuja se gasta")
+	ok(main.sonido.cuenta.get("burbuja_rota", 0) >= 1, "con su sonido")
+
+	# el señuelo, desde el menú
+	bi.alive = false
+	tab.sync_views()
+	llevar("clara", 8, 12)
+	var ro: Dictionary = llevar("robles", 10, 13)
+	main.click_tile(8, 12)
+	await cuadros(20)
+	main.click_tile(8, 12)
+	await hasta_que(func(): return hud.menu_open())
+	main.pick_menu("cebo")
+	await cuadros(10)
+	main.click_tile(10, 13)
+	await hasta_que(func(): return hud.forecast_open())
+	ok(hud._pron_ok.text == "Rociar" and hud._pron_nota.text.contains("todo enemigo con Robles a su alcance ataca a Robles"), "el señuelo también se confirma: %s" % hud._pron_nota.text)
+	main._confirmar()
+	await hasta_que(func(): return ro.get("senuelo", false))
+	await hasta("idle")
+	ok(tab.views["robles"].get("cebo", 0.0) == 1.0 and main.sonido.cuenta.get("senuelo", 0) >= 1, "queda marcado en el piso, bajo Robles")
+	main.ver_detalle(ro)
+	await cuadros(40)
+	ok(_textos(hud._det_caja).any(func(x): return x.contains("atrae los ataques")), "y su ficha lo dice")
+	main.atras()
+	await cuadros(40)
+	main.end_turn()
+	await hasta_que(func(): return main.s.turn >= 8)
+	await hasta("idle")
+	ok(not ro.has("senuelo") and tab.views["robles"].get("cebo", 0.0) == 0.0, "al turno siguiente se fue")
+	# el final: Clara usó el señuelo y lo dice
+	dichos.clear()
+	sin_enjambre()
+	main.end_turn()
+	await hasta("over")
+	ok(main.s.result == "victory" and dijo("Clara: Rocié a uno de los nuestros con el aerosol de la carga") and dijo("Clara: Las radios no dejan de responder solas, capitán."), "en la escena final Clara pregunta por el aerosol y por la radio: %s" % [dichos])
+	ok(dijo("Greta: Las cápsulas ya están frías") and dijo("Quiroga: La bodega. Carga para la colonia."), "y Greta, por el piso")
+	ok(hud._fin_txt.text.contains("Robles, Dante y Clara ya están en pie") and hud._fin_eleccion.text.contains("El ciclo se cortó antes de tiempo: Robles, Dante y Clara quedan con una cuarta parte menos"), "el final cuenta a los tres, y lo que costó: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
+	var l = main.legado_de(2)
+	ok(l != null and l.tripulacion.has("clara") and l.tripulacion.clara.get("debil", false) and l.tripulacion.robles.get("debil", false), "y queda para el resto de la campaña")
+
+
+# Hay cosas que solo percibe cierto personaje: sin Greta, del registro nadie avisa; se oye
+# un ruido que viene de abajo y nada más. Tampoco pregunta nadie, al final, por el piso.
+# Y sin médica: la adrenalina, que también sostiene una cápsula; y una sola cápsula.
+func _sin_greta() -> void:
+	var hud = main.hud
+	var tab = main.tablero
+	limpiar()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(1, legado_sin(["greta", "noemi"]))
+	main.elegir_capitulo(1)
+	dichos.clear()
+	preguntas.clear()
+	respuestas = {"¿Cuántas cápsulas se despiertan?": 0}
+	main.new_game(13)
+	await hasta("idle")
+	ok(preguntas == ["¿Cuántas cápsulas se despiertan?", "¿Cuánto dura el deshielo?"], "las dos decisiones: %s" % [preguntas])
+	ok(dijo("Sin médica, nadie puede sostener una cápsula que se rompe.") and not dijo("Noemí:"), "sin médica, lo del ciclo cortado lo plantea otro")
+	ok(dijo("Quiroga: Una sola. El teniente primero: el infante sigue en su cuna.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula uno: el teniente."), "una sola cápsula: Dante sigue dormido, y Nico lo acepta")
+	ok(Game.pods(main.s).size() == 1 and main.s.tiles[3][11] == "Q" and main.s.sleepers.size() == 4 and not tab.views.has("capsula2"), "en la tarima queda la de Robles; Dante, en su cuna fría")
+	ok(dijo("para sostener una cápsula"), "la adrenalina se autoriza, y se dice que sirve para una cápsula")
+	var s: Dictionary = main.s
+	# una dosis para la cápsula
+	Game.unit_by_id(s, "capsula1").hp = 4
+	llevar("quiroga", 6, 10)
+	main.click_tile(6, 10)
+	await cuadros(20)
+	main.click_tile(6, 10)
+	await hasta_que(func(): return hud.menu_open())
+	ok(hud._menu_items.any(func(it): return it.id == "adre"), "al lado de la cápsula dañada, el menú ofrece la adrenalina: %s" % [hud._menu_items.map(func(it): return it.texto)])
+	main.pick_menu("adre")
+	await hasta_que(func(): return hud.forecast_open())
+	ok(hud._pron_caras[1].nombre.text == "Cápsula" and hud._pron_caras[1].pv.text == "4 → 12" and hud._pron_nota.text.contains("Sostiene la cápsula donde duerme Robles"), "y dice cuánto la sostiene: %s · %s" % [hud._pron_caras[1].pv.text, hud._pron_nota.text])
+	main._confirmar()
+	await hasta_que(func(): return Game.unit_by_id(s, "capsula1").hp == 12)
+	await hasta("idle")
+	ok(Game.unit_by_id(s, "quiroga").adre == 0, "la dosis se gasta")
+	llevar("quiroga", 7, 8)
+	# el turno 2: un ruido, y nada más
+	dichos.clear()
+	sin_enjambre()
+	main.end_turn()
+	await hasta_que(func(): return s.turn >= 2)
+	await hasta("idle")
+	ok(dijo("¿Oyeron eso? Un golpe sordo. Vino de abajo.") and not dijo("registro") and not dijo("soldar"), "sin Greta, en el turno 2 se oye un ruido que viene de abajo, y nada más: %s" % [dichos])
+	ok(not s.flags.get("sawHatch", false) and s.flags.get("heardHatch", false) and not marcador().contains("registro"), "nadie sabe qué es: el marcador no lo cuenta (%s)" % marcador())
+	dichos.clear()
+	for turno in [3, 4, 5, 6]:
+		sin_enjambre()
+		main.end_turn()
+		await hasta_que(func(): return s.turn >= turno)
+		await hasta("idle")
+	ok(s.tiles[17][8] == "O" and not dijo("Vino de abajo") and not marcador().contains("registro"), "el registro revienta igual, sin más aviso")
+	# el final, sin Greta: nadie pregunta por el piso
+	sin_enjambre()
+	for b in s.breaches:
+		b.open = false
+	s.turn = 8
+	dichos.clear()
+	main.end_turn()
+	await hasta("over")
+	ok(s.result == "victory" and not dijo("rascando el piso") and not dijo("¿Qué hay debajo de esta sala?") and not dijo("La bodega"), "al final nadie pregunta por el piso ni por la bodega: %s" % [dichos.slice(-4)])
+	ok(not dijo("murió en esta sala") and not dijo("La orden fue mía"), "ni Nico da por muerto a su hermano, que sigue dormido en su cuna: %s" % [dichos])
+	ok(hud._fin_txt.text.contains("Robles ya está en pie") and hud._fin_eleccion.text.contains("Dante sigue dormido en su cuna fría"), "y el final dice que Dante sigue durmiendo: %s" % hud._fin_eleccion.text)
+	var l = main.legado_de(2)
+	ok(l != null and l.tripulacion.has("robles") and not l.tripulacion.has("dante") and not l.caidos.any(func(c): return c.id == "dante"), "ni tripulante ni baja")
+
+
+# Pasa la charla sin contestar las decisiones.
+func _pasar_charla() -> bool:
+	_anotar()
+	if main.hud.talking():
+		main.hud.avanzar()
+	return true
 
 
 # Todos los textos de un panel, en orden.

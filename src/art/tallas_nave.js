@@ -4,6 +4,7 @@
 
 import * as capsula from './tallas/capsula.js';
 import * as capsulaFria from './tallas/capsulaFria.js';
+import * as clara from './tallas/clara.js';
 import * as cortador from './tallas/cortador.js';
 import * as dante from './tallas/dante.js';
 import * as greta from './tallas/greta.js';
@@ -18,4 +19,4 @@ import * as roedor from './tallas/roedor.js';
 
 // look -> módulo de la pieza. capsula es la cápsula de sueño en deshielo (una pieza con
 // vida, del lado de la tripulación) y capsulaFria la blindada, que es solo un adorno.
-export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, cortador, perforador, roedor, capsula, capsulaFria };
+export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, clara, cortador, perforador, roedor, capsula, capsulaFria };

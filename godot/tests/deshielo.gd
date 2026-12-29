@@ -7,13 +7,16 @@ extends SceneTree
 # al roedor que tiene una cápsula a tiro, suelda los conductos de su ala con quien suelde y
 # no planea más de un turno.
 #
-#   godot --headless --path godot --script res://tests/deshielo.gd -- [partidas] [ver] [entera] [perdida] [sinGreta] [sinNoemi] [suelda] [soloRegistro]
+#   godot --headless --path godot --script res://tests/deshielo.gd -- [partidas] [ver] [entera] [perdida] [sinGreta] [sinNoemi] [dosBajas] [suelda] [soloRegistro] [una] [tres] [corto]
 #
 # «ver» imprime la primera partida turno por turno; «entera» la juega con la tripulación
 # entera (es lo que hace si no se pide ningún caso); «perdida», como si la sala de popa se
 # hubiera perdido; «sinGreta», sin la ingeniera (Nico de relevo); «sinNoemi», sin la médica
 # (con adrenalina). Quien suelda se queda en la luz, peleando, salvo con «suelda» (sale a
 # soldar: el registro primero) o «soloRegistro» (sale, pero solo hasta el registro).
+# «dosBajas», sin Ibarra ni Maidana (el caso en que el juego deja elegir cuántas cápsulas).
+# Las decisiones de antes del deshielo: «una» o «tres» cápsulas en lugar de dos, y «corto»
+# para el ciclo cortado.
 # Con 0 partidas solo comprueba las reglas.
 
 const Data = preload("res://src/data/data.gd")
@@ -22,10 +25,11 @@ const AI = preload("res://src/core/ai.gd")
 
 const CAPITULO := "chapter_nave2"
 const TOPE := 40
-const ORDEN := ["quiroga", "ibarra", "nico", "maidana", "greta", "noemi", "robles", "dante"]
-const SIGLAS := {"quiroga": "Q", "ibarra": "I", "nico": "N", "maidana": "A", "greta": "G", "noemi": "O", "robles": "R", "dante": "D"}
+const ORDEN := ["quiroga", "ibarra", "nico", "maidana", "greta", "noemi", "robles", "dante", "clara"]
+const SIGLAS := {"quiroga": "Q", "ibarra": "I", "nico": "N", "maidana": "A", "greta": "G", "noemi": "O", "robles": "R", "dante": "D", "clara": "C"}
+const TROPA := ["robles", "dante", "clara"]         # los que pueden salir de una cápsula
 # a qué punta de la sala mira cada uno (0 popa, arriba; 1 proa, abajo), como lo reparte el capitán
-const PUNTA := {"quiroga": 0, "maidana": 0, "nico": 0, "ibarra": 1, "noemi": 1, "greta": 1, "robles": 0, "dante": 1}
+const PUNTA := {"quiroga": 0, "maidana": 0, "nico": 0, "ibarra": 1, "noemi": 1, "greta": 1, "robles": 0, "dante": 1, "clara": 0}
 
 var fallas := 0
 var pruebas := 0
@@ -495,12 +499,21 @@ func reglas() -> void:
 	ok(Game.commands_at(s, ib).adre.size() == 1 and is_same(Game.commands_at(s, ib).adre[0], ib), "Ibarra, herido, puede aplicarse la suya")
 	Game.unit_by_id(s, "capsula1").hp = 5
 	poner(s, "greta", 6, 10)
-	ok(not Game.commands_at(s, gr).adre.any(func(o): return o.has("cosa")), "a una cápsula no se le aplica")
+	var cap1: Dictionary = Game.unit_by_id(s, "capsula1")
+	ok(Game.commands_at(s, gr).adre.any(func(o): return is_same(o, cap1)), "a una cápsula dañada que tenga al lado también se le aplica")
+	ok(Game.adrenaline_of(cap1) == 7, "y le devuelve lo que le falta, hasta 10")
+	var dosis: Array = Game.act_adrenaline(s, gr, cap1)
+	ok(cap1.hp == cap1.maxhp and gr.adre == 0 and gr.acted and dosis[0].t == "heal" and dosis[0].get("adre", false), "la dosis sostiene la cápsula, y se gasta")
+	ok(Game.commands_at(s, gr).adre.is_empty(), "sin dosis, ya no hay a quién")
+	gr.adre = 1                                   # para lo que sigue: que no cuente como gastada
+	gr.acted = false
 	for b in s.breaches: b.open = false
 	for t in range(1, 9): pasar(s)
 	ok(Game.unit_by_id(s, "robles").get("adre", 0) == 1 and Game.unit_by_id(s, "dante").get("adre", 0) == 1, "quien despierta también trae su dosis")
 
 	herencia()
+	decisiones()
+	apoyo()
 	voces()
 
 
@@ -575,10 +588,274 @@ func herencia() -> void:
 	ok(s.flags.get("oficio", false) and not Game.lento(s) and s.breaches[2].need == 2 and s.breaches[0].need == 1, "con el oficio aprendido en popa, en la sala de relevo ya no tarda el doble")
 
 
+# Un legado de la sala de popa asegurada, sin los que se nombran.
+static func legado_sin(ids: Array) -> Dictionary:
+	var s1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
+	for id in ids: Game._kill(s1, Game.unit_by_id(s1, id), [], "combat")
+	s1.result = "victory"
+	return Game.legado(s1)
+
+
+# Lo que se decide antes del deshielo: cuántas cápsulas y cuánto dura.
+func decisiones() -> void:
+	var cap: Dictionary = Data.chapter(CAPITULO)
+	var s := nueva(3)
+	ok(Game.pods(s).size() == 2 and Game.unit_by_id(s, "capsula3") == null and s.decisiones.is_empty(), "sin decidir nada vale el protocolo: dos cápsulas")
+	ok(s.sleepers.map(func(d): return d.id) == ["clara", "vera", "duarte"] and s.tiles[3][8] == "Q" and s.tiles[4][8] == "Q" and s.tiles[8][8] == "T", "Clara duerme en su cuna, y el tercer muelle es tarima")
+	# tres: saltarse el protocolo
+	Game.decidir(s, cap, "capsulas", 3)
+	var c3 = Game.unit_by_id(s, "capsula3")
+	ok(Game.pods(s).size() == 3 and c3 != null and c3.x == 8 and c3.y == 8 and c3.wakes.id == "clara" and c3.wakes.cls == "operadora", "con tres, la cápsula de Clara va al tercer muelle")
+	ok(s.tiles[8][8] == "P" and s.tiles[3][8] == "K" and s.tiles[4][8] == "K", "el muelle es un muelle, y su cuna queda vacía")
+	ok(s.sleepers.map(func(d): return d.id) == ["vera", "duarte"], "Clara ya no cuenta entre los dormidos")
+	var ma: Dictionary = Game.unit_by_id(s, "maidana")
+	ok(ma.x == 8 and ma.y == 7 and is_same(Game.unit_at(s, 8, 8), c3), "Maidana, que estaba parado ahí, se corre un paso hacia popa")
+	ok(s.decisiones.capsulas == 3, "queda anotado lo que se decidió")
+	var una_por_casilla := {}
+	for u in s.units:
+		if Game.on_map(u): una_por_casilla[Game.key(u.x, u.y)] = una_por_casilla.get(Game.key(u.x, u.y), 0) + 1
+	ok(una_por_casilla.values().all(func(n): return n == 1), "nadie queda encimado")
+	# tres cápsulas: se pierde la sala recién cuando se rompen las tres
+	sin_enjambre(s)
+	Game._kill(s, Game.unit_by_id(s, "capsula1"), [], "combat")
+	Game._kill(s, Game.unit_by_id(s, "capsula2"), [], "combat")
+	ok(s.result == null, "con dos rotas y una entera, la sala sigue")
+	for b in s.breaches: b.open = false
+	for t in range(1, 9): pasar(s)
+	var cl = Game.unit_by_id(s, "clara")
+	ok(s.flags.get("thawed", false) and cl != null and cl.cls == "operadora" and cl.x == 8 and cl.y == 8 and Game.on_map(cl) and not cl.get("debil", false), "al terminar el deshielo Clara sale de la suya, entera")
+	ok(s.result == "victory", "sin enjambre, la sala queda asegurada")
+	var leg: Dictionary = Game.legado(s)
+	ok(leg.tripulacion.has("clara") and leg.tripulacion.clara.cls == "operadora" and not leg.tripulacion.clara.has("debil"), "y sigue en la tripulación")
+	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["robles", "dante"] and int(leg.lealtad.get("nico", 0)) == -1, "los otros dos murieron en la suya (y Nico no lo perdona)")
+	# vuelta al protocolo, y a una sola
+	s = nueva(3)
+	Game.decidir(s, cap, "capsulas", 3)
+	Game.decidir(s, cap, "capsulas", 2)
+	ok(Game.pods(s).size() == 2 and Game.unit_by_id(s, "capsula3") == null and s.tiles[3][8] == "Q" and s.sleepers.any(func(d): return d.id == "clara") and s.sleepers.size() == 3, "se puede volver al protocolo: Clara vuelve a su cuna")
+	Game.decidir(s, cap, "capsulas", 1)
+	ok(Game.pods(s).size() == 1 and Game.pods(s)[0].id == "capsula1" and Game.unit_by_id(s, "capsula2") == null, "con una sola queda la de Robles")
+	ok(s.tiles[3][11] == "Q" and s.tiles[4][11] == "Q" and s.sleepers.any(func(d): return d.id == "dante") and s.sleepers.size() == 4, "Dante sigue en su cuna fría, con los demás")
+	sin_enjambre(s)
+	var ev := []
+	Game._kill(s, Game.unit_by_id(s, "capsula1"), ev, "combat")
+	ok(s.result == "retreat" and s.reason == "capsulas", "con una sola cápsula, si se rompe se pierde la sala")
+	leg = Game.legado(s)
+	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["robles"], "Robles murió en la suya")
+	var frios: Array = leg.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id)
+	frios.sort()
+	ok(frios == ["clara", "dante", "duarte", "vera"] and int(leg.lealtad.get("nico", 0)) == 0, "Dante quedó adentro, dormido y vivo: se lo puede ir a buscar, y Nico no tiene nada que reprochar")
+	s = nueva(3)
+	Game.decidir(s, cap, "capsulas", 1)
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	for t in range(1, 9): pasar(s)
+	leg = Game.legado(s)
+	ok(s.result == "victory" and leg.tripulacion.has("robles") and not leg.tripulacion.has("dante") and not leg.caidos.any(func(c): return c.id == "dante"), "y si la sala se asegura, Dante sigue durmiendo: ni tripulante ni baja")
+	# quien ya cayó no vuelve a una cápsula
+	# el ciclo cortado
+	s = nueva(3)
+	var normal := nueva(3)
+	ok(int(s.thaw.turns) == 8 and Game.thaw_in(s) == 8 and Game.entry_in(s, s.breaches[9]) == 4, "el ciclo completo dura ocho turnos, y el registro revienta en el quinto")
+	Game.decidir(s, cap, "deshielo", "corto")
+	ok(int(s.thaw.turns) == 5 and Game.thaw_in(s) == 5 and int(s.thaw.merma) == 25 and s.decisiones.deshielo == "corto", "cortado, dura cinco")
+	ok(Game.entry_in(s, s.breaches[9]) == -1, "y el registro del piso no llega a reventar")
+	Game.decidir(s, cap, "deshielo", "normal")
+	ok(int(s.thaw.turns) == 8 and not s.thaw.has("merma"), "se puede volver al ciclo completo")
+	Game.decidir(s, cap, "deshielo", "corto")
+	for st in [s, normal]:
+		sin_enjambre(st)
+		for b in st.breaches: b.open = false
+	for t in range(1, 5): pasar(s)
+	ok(not s.flags.get("thawed", false) and Game.thaw_in(s) == 1, "en el quinto turno todavía dura")
+	ev = pasar(s)
+	for t in range(1, 9): pasar(normal)
+	var ro: Dictionary = Game.unit_by_id(s, "robles")
+	var ro0: Dictionary = Game.unit_by_id(normal, "robles")
+	ok(s.flags.get("thawed", false) and ro != null and ro.get("debil", false) and ev.any(func(e): return e.t == "wake" and e.get("debil", false)), "al final del quinto se abren, y quien sale queda marcado")
+	ok(not ro0.get("debil", false) and [ro0.maxhp, ro0.str, ro0.skl, ro0.spd, ro0.def] == [24, 7, 9, 6, 5], "del ciclo completo Robles sale entero")
+	ok([ro.maxhp, ro.str, ro.skl, ro.spd, ro.def] == [18, 5, 6, 4, 3] and ro.hp == ro.maxhp and ro.mov == ro0.mov, "del cortado, con una cuarta parte menos de cada número (el movimiento no cambia)")
+	var da: Dictionary = Game.unit_by_id(s, "dante")
+	var da0: Dictionary = Game.unit_by_id(normal, "dante")
+	ok(da.get("debil", false) and da.maxhp < da0.maxhp and da.str < da0.str and da.def < da0.def and da.spd >= 1, "Dante, lo mismo")
+	ok(Game.unit_by_id(s, "quiroga").maxhp == Game.unit_by_id(normal, "quiroga").maxhp and not Game.unit_by_id(s, "quiroga").has("debil"), "a los que ya estaban despiertos no les cambia nada")
+	leg = Game.legado(s)
+	ok(leg.tripulacion.robles.get("debil", false) and leg.tripulacion.robles.maxhp == 18 and leg.tripulacion.robles.str == 5, "la debilidad pasa al capítulo siguiente")
+	var heredero := {"hp": 1, "maxhp": 24, "str": 7}
+	Game._heredar(heredero, leg.tripulacion.robles)
+	ok(heredero.get("debil", false) and heredero.maxhp == 18 and heredero.hp == 18 and heredero.str == 5, "y quien la hereda sigue así: no se le pasa")
+	# las dos decisiones juntas
+	s = nueva(3, legado_sin(["ibarra", "maidana"]))
+	Game.decidir(s, cap, "capsulas", 3)
+	Game.decidir(s, cap, "deshielo", "corto")
+	ok(Game.pods(s).size() == 3 and Game.unit_at(s, 8, 8).id == "capsula3" and Game.unit_by_id(s, "maidana") == null, "con dos bajas y tres cápsulas, el tercer muelle estaba libre")
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	for t in range(1, 6): pasar(s)
+	ok(TROPA.all(func(id): return Game.unit_by_id(s, id) != null and Game.unit_by_id(s, id).get("debil", false)), "tres despiertos, los tres a medias")
+	ok(s.breaches[9].sense == "greta", "lo que empuja bajo el registro lo percibe Greta")
+
+
+# Clara, la operadora de radio: la burbuja láser, el señuelo y sus habilidades.
+func apoyo() -> void:
+	var s := nueva(5)
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	var cl: Dictionary = Game._make_unit({"cls": "operadora", "team": "player", "id": "clara", "name": "Clara", "look": "clara", "x": 8, "y": 11}, 0)
+	s.units.append(cl)
+	Game.start_phase(s, "player")
+	var c: Dictionary = Game.commands_at(s, cl)
+	ok(Game.apoyo_of(cl) == 5 and int(Game.class_of(cl).get("heal", 0)) == 0 and c.heal.is_empty(), "Clara es de apoyo: su proyector llega a cinco casillas, y no cura")
+	ok(Game.weapon_of(cl).icon == "pistola" and cl.has("xp") and Game.class_of(cl).skills.size() == 3, "lleva una pistola y aprende como los demás")
+	ok(c.burb.size() == 8 and c.burb.any(func(o): return o.has("cosa")) and not c.burb.any(func(o): return is_same(o, cl)), "la burbuja: a cualquier compañero a su alcance, también a una cápsula; a sí misma no")
+	ok(c.cebo.size() == 6 and not c.cebo.any(func(o): return o.has("cosa") or is_same(o, cl)), "el señuelo: a un compañero, no a una cápsula ni a sí misma")
+	var qu: Dictionary = poner(s, "quiroga", 2, 11)
+	ok(not Game.commands_at(s, cl).burb.any(func(o): return is_same(o, qu)), "a seis casillas no llega")
+	cl.skills.append("largoAlcance")
+	ok(Game.apoyo_of(cl) == 7 and Game.commands_at(s, cl).burb.any(func(o): return is_same(o, qu)) and Game.commands_at(s, cl).cebo.any(func(o): return is_same(o, qu)), "con Largo alcance, a siete")
+	cl.skills.erase("largoAlcance")
+	var bi := bicho(s, "cortador", 12, 12)
+	ok(not Game.commands_at(s, cl).burb.any(func(o): return is_same(o, bi)) and not Game.commands_at(s, cl).cebo.any(func(o): return is_same(o, bi)), "al enjambre no se le pone ni una cosa ni la otra")
+	bi.alive = false
+
+	# la burbuja para un ataque entero, pegue las veces que pegue
+	var no: Dictionary = poner(s, "noemi", 4, 12)
+	var ev: Array = Game.act_bubble(s, cl, no)
+	ok(int(no.get("burbuja", 0)) == 1 and cl.acted and ev[0].t == "bubble" and ev[0].to == "noemi" and cl.xp == Game.XP_APOYO, "poner la burbuja gasta el turno y da experiencia de apoyo")
+	cl.acted = false
+	ok(not Game.commands_at(s, cl).burb.any(func(o): return is_same(o, no)), "a quien ya tiene una no se le pone otra")
+	var co := bicho(s, "cortador", 4, 13)
+	co.spd = 30
+	co.skl = 60
+	var f: Dictionary = Game.forecast(s, co, no)
+	ok(f.out.times == 2 and f.out.dmg > 0 and f.out.get("burbuja", false), "el pronóstico avisa de la burbuja sin cambiar los números: el enjambre no la ve")
+	var vida: int = no.hp
+	ev = Game.act_attack(s, co, no)
+	var golpes: Array = ev.filter(func(e): return e.t == "strike" and e.to == "noemi")
+	ok(golpes.size() == 2 and golpes.all(func(e): return e.get("burbuja", false) and e.dmg == 0) and no.hp == vida, "los dos golpes de un mismo ataque quedan en la burbuja")
+	ok(not no.has("burbuja") and ev.any(func(e): return e.t == "bubble_pop" and e.id == "noemi" and e.left == 0), "y la burbuja se gasta")
+	ok(ev.any(func(e): return e.t == "strike" and e.from == "noemi"), "quien está adentro contesta igual")
+	co.acted = false
+	ev = Game.act_attack(s, co, no)
+	ok(no.hp < vida and not ev.any(func(e): return e.get("burbuja", false)), "el ataque siguiente ya entra")
+	# si nadie la ataca, se va sola
+	no.hp = no.maxhp
+	co.alive = false
+	Game.act_bubble(s, cl, no)
+	Game.end_phase(s)
+	ok(int(no.get("burbuja", 0)) == 1, "durante el turno del enjambre sigue puesta")
+	ev = Game.end_phase(s)
+	ok(not no.has("burbuja") and ev.any(func(e): return e.t == "bubble_end" and e.id == "noemi"), "al empezar el turno siguiente, sin que nadie la atacara, se termina")
+	# doble capa y rebote
+	cl.skills.append("dobleCapa")
+	cl.skills.append("rebote")
+	Game.act_bubble(s, cl, no)
+	ok(int(no.burbuja) == 2 and no.get("rebota", false), "con Doble capa aguanta dos ataques")
+	co = bicho(s, "cortador", 4, 13)
+	co.skl = 60
+	var vida_bicho: int = co.hp
+	ev = Game.act_attack(s, co, no)
+	ok(int(no.get("burbuja", 0)) == 1 and no.hp == no.maxhp and ev.any(func(e): return e.t == "bubble_pop" and e.left == 1), "el primero le quita una capa")
+	ok(ev.any(func(e): return e.t == "rebote" and e.id == co.id and e.dmg == Game.REBOTE) and co.alive, "y con Rebote, quien la golpea recibe 4")
+	co.hp = 3
+	co.acted = false
+	ev = Game.act_attack(s, co, no)
+	ok(not no.has("burbuja") and not no.has("rebota") and no.hp == no.maxhp and not co.alive and ev.any(func(e): return e.t == "die" and e.id == co.id), "el segundo la gasta; y el rebote puede matar")
+	ok(vida_bicho > Game.REBOTE, "un cortador sano aguanta un rebote")
+	cl.skills.erase("dobleCapa")
+	cl.skills.erase("rebote")
+	# la burbuja también para la respuesta, y el lanzazo de un compañero
+	cl.acted = false
+	var ib: Dictionary = poner(s, "ibarra", 4, 11)
+	poner(s, "noemi", 14, 12)
+	Game.act_bubble(s, cl, ib)
+	co = bicho(s, "cortador", 4, 12)
+	co.hp = 60
+	co.skl = 60
+	vida = ib.hp
+	ev = Game.act_attack(s, ib, co)
+	ok(ib.hp == vida and not ib.has("burbuja") and ev.any(func(e): return e.t == "strike" and e.to == "ibarra" and e.get("burbuja", false)), "ataca desde adentro: la respuesta queda en la burbuja")
+	co.alive = false
+	var ma: Dictionary = poner(s, "maidana", 12, 5)
+	var gr: Dictionary = poner(s, "greta", 12, 6)
+	poner(s, "clara", 10, 6)
+	cl.acted = false
+	Game.act_bubble(s, cl, gr)
+	co = bicho(s, "cortador", 12, 7)
+	co.hp = 60
+	vida = gr.hp
+	ev = Game.act_attack(s, ma, co)
+	ok(gr.hp == vida and not gr.has("burbuja") and ev.any(func(e): return e.t == "strike" and e.to == "greta" and e.get("burbuja", false)), "el lanzazo de un compañero que la agarra en la línea tampoco le hace nada")
+	co.alive = false
+	# sobre una cápsula: el roedor muerde y pierde el mordisco
+	var c1: Dictionary = Game.unit_by_id(s, "capsula1")
+	poner(s, "clara", 6, 12)
+	cl.acted = false
+	Game.act_bubble(s, cl, c1)
+	var ra := bicho(s, "roedor", 5, 9)
+	var plan: Dictionary = AI.plan_enemy(s, ra)
+	ok(plan.action != null and plan.action.target == "capsula1", "el roedor va a la cápsula igual: no distingue la burbuja")
+	ev = _aplicar(s, ra, plan)
+	ok(c1.hp == c1.maxhp and not c1.has("burbuja"), "y pierde el mordisco")
+
+	# el señuelo: todo enemigo que lo tenga a su alcance lo ataca a él
+	ra.acted = false
+	c1.hp = 6
+	ib = poner(s, "ibarra", 4, 9)
+	ok(AI.plan_enemy(s, ra).action.target == "capsula1", "sin señuelo, el roedor muerde la cápsula que tiene al lado")
+	cl.acted = false
+	ev = Game.act_lure(s, cl, ib)
+	ok(ib.get("senuelo", false) and s.flags.get("lured", false) and cl.acted and ev[0].t == "lure" and ev[0].to == "ibarra", "rociar con el señuelo gasta el turno")
+	plan = AI.plan_enemy(s, ra)
+	ok(plan.action != null and plan.action.target == "ibarra", "con Ibarra rociado a su alcance, el roedor suelta la cápsula y lo ataca a él")
+	var lejos := bicho(s, "roedor", 14, 16)
+	var plan_lejos: Dictionary = AI.plan_enemy(s, lejos)
+	ok(plan_lejos.action == null or plan_lejos.action.target != "ibarra", "el que no lo tiene a su alcance sigue con lo suyo")
+	lejos.alive = false
+	var caza := bicho(s, "cortador", 6, 11)
+	poner(s, "nico", 6, 12).hp = 1
+	plan = AI.plan_enemy(s, caza)
+	ok(plan.action != null and plan.action.target == "ibarra", "el cortador también: deja a Nico, que estaba a un golpe, y va por el rociado")
+	cl.acted = false
+	ok(not Game.commands_at(s, cl).cebo.any(func(o): return is_same(o, ib)), "a quien ya está rociado no se lo rocía otra vez")
+	caza.alive = false
+	ra.alive = false
+	Game.end_phase(s)
+	ok(ib.get("senuelo", false), "el señuelo dura todo el turno del enjambre")
+	ev = Game.end_phase(s)
+	ok(not ib.has("senuelo") and ev.any(func(e): return e.t == "lure_end" and e.id == "ibarra"), "y se termina al empezar el turno siguiente")
+
+	# las otras habilidades
+	var blanco := bicho(s, "cortador", 13, 12)
+	blanco.spd = 20
+	var tira: Dictionary = poner(s, "quiroga", 12, 12)
+	poner(s, "clara", 12, 10)
+	var antes: int = Game.forecast(s, tira, blanco).out.hit
+	cl.skills.append("enlace")
+	ok(antes < 90 and Game.forecast(s, tira, blanco).out.hit == antes + 10, "Enlace: +10 de golpe a los aliados a dos casillas")
+	poner(s, "clara", 12, 9)
+	ok(Game.forecast(s, tira, blanco).out.hit == antes, "a tres ya no llega")
+	cl.skills.erase("enlace")
+	blanco.alive = false
+	Game.start_phase(s, "player")
+	Game.move_unit(s, cl, 12, 8)
+	cl.skills.append("apoyoYPaso")
+	ev = Game.act_bubble(s, cl, tira)
+	ok(not cl.acted and int(cl.get("resto", 0)) == int(cl.mov) - 1 and ev.any(func(e): return e.t == "again"), "Apoyo y sigue: después de cubrir se mueve lo que le quedaba")
+	ok(Game.commands_at(s, cl).burb.is_empty() and Game.commands_at(s, cl).cebo.is_empty() and Game.commands_at(s, cl).attack.is_empty(), "pero ya no hace otra cosa")
+	for k in ["largoAlcance", "enlace", "dobleCapa", "rebote", "apoyoYPaso", "vigor"]:
+		ok(Data.SKILLS.has(k) and Game.class_of(cl).skills.any(func(par): return par.has(k)), "la habilidad existe y es de su clase: %s" % k)
+	for par in Game.class_of(cl).skills:
+		for k in par:
+			var texto: String = str(Data.SKILLS[k].text).to_lower()
+			ok(not texto.contains("cápsula") and not texto.contains("conducto") and not texto.contains("racha"), "ninguna depende de un nivel en particular: %s" % k)
+
+
 # Los diálogos: en español neutro y con voces que existen.
 func voces() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
-	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante"]
+	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante", "clara"]
+	var decisiones := 0
 	var prohibidas := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 	var signos := RegEx.new()
 	signos.compile("[^a-záéíóúüñ]+")
@@ -587,6 +864,15 @@ func voces() -> void:
 		for l in cap.script[nombre]:
 			lineas += 1
 			var texto: String = l.get("text", "")
+			if l.has("elige"):                        # una decisión: se lee entera, con sus opciones
+				decisiones += 1
+				texto = "%s %s" % [l.get("titulo", ""), l.get("nota", "")]
+				var marcadas := 0
+				for o in l.get("opciones", []):
+					texto += " %s %s" % [o.get("name", ""), o.get("text", "")]
+					ok(o.has("v") and str(o.get("name", "")) != "" and str(o.get("text", "")) != "", "cada opción dice qué es y qué cuesta (%s)" % l.elige)
+					if o.get("marca", false): marcadas += 1
+				ok(l.get("opciones", []).size() >= 2 and marcadas == 1 and ["capsulas", "deshielo"].has(l.elige), "una decisión conocida, con una opción señalada: %s" % l.elige)
 			ok(texto != "" or l.has("fx"), "una línea sin texto es un efecto (%s)" % nombre)
 			ok(not l.has("fx") or ["telon", "mapa", "apagon"].has(l.fx), "efecto conocido: %s" % l.get("fx", ""))
 			var palabras: Array = signos.sub(texto.to_lower(), " ", true).split(" ", false)
@@ -596,7 +882,20 @@ func voces() -> void:
 				ok(ids.has(w), "habla alguien que existe: %s" % w)
 			for c in l.get("si", []):
 				var k: String = str(c).trim_prefix("!")
-				ok(["perdida", "bajas", "una_baja", "varias_bajas", "desprestigio", "relevo", "oficio", "adrenalina"].has(k) or ((k.begins_with("con:") or k.begins_with("sin:")) and ids.has(k.substr(4))), "condición conocida: %s" % c)
+				ok(["perdida", "bajas", "una_baja", "varias_bajas", "desprestigio", "relevo", "oficio", "adrenalina", "senuelo", "debiles",
+					"dec:capsulas=1", "dec:capsulas=2", "dec:capsulas=3", "dec:deshielo=normal", "dec:deshielo=corto", "capsulas:1", "capsulas:2", "capsulas:3"].has(k)
+					or ((k.begins_with("con:") or k.begins_with("sin:")) and ids.has(k.substr(4)))
+					or (k.begins_with("murio:") and ids.has(k.substr(6))), "condición conocida: %s" % c)
+	ok(decisiones == 2 and cap.script.intro.filter(func(l): return l.has("elige")).size() == 2, "las dos decisiones se toman en el pasillo, antes de entrar")
+	var antes_del_mapa := true
+	for l in cap.script.intro:
+		if l.get("fx", "") == "mapa": antes_del_mapa = false
+		if l.has("elige"): ok(antes_del_mapa, "se decide antes de que aparezca la sala: %s" % l.elige)
+	# hay cosas que solo percibe cierto personaje: lo del registro, y lo del calor, son de Greta
+	ok(cap.script.registro.filter(func(l): return l.has("who") and l.who is String and l.who == "greta").size() == 2 and cap.script.registro.all(func(l): return l.get("who") is String or not l.who.has("greta")), "del registro del piso avisa Greta, y nadie en su lugar")
+	ok(cap.script.has("ruido") and cap.script.ruido.size() == 1 and not cap.script.ruido[0].who.has("greta") and not str(cap.script.ruido[0].text).to_lower().contains("registro"), "sin ella, los demás oyen un ruido que viene de abajo y nada más")
+	ok(str(cap.script.final[1].get("who")) == "greta" and str(cap.script.final[1].text).contains("calor"), "lo del calor, al final, lo dice Greta y solo ella")
+	ok(cap.script.final.filter(func(l): return str(l.get("text", "")).contains("bodega") and not l.get("si", []).has("senuelo")).all(func(l): return l.get("si", []).has("con:greta")), "y sin Greta nadie pregunta qué hay debajo")
 	ok(lineas >= 40 and cap.script.has("intro") and cap.script.has("registro") and cap.script.has("despertar") and cap.script.has("final") and cap.script.has("capsulas"), "están las cinco escenas")
 	ok(cap.script.intro[0].get("fx") == "telon" and cap.script.final[0].get("fx") == "telon", "la charla del pasillo y la del final son de retrato a retrato, sin el mapa")
 	var orden: Array = cap.script.intro.map(func(l): return l.get("fx", ""))
@@ -701,6 +1000,10 @@ static func _puesto(s: Dictionary, u: Dictionary) -> Array:
 # «suelda» va (el registro primero); con «soloRegistro», al registro del fondo y a nada más.
 static var solo_registro := false
 static var nadie_suelda := true
+# Lo que se decide antes del deshielo: cuántas cápsulas (0: no se pregunta, vale el
+# protocolo) y si el ciclo se corta.
+static var dec_capsulas := 0
+static var dec_corto := false
 
 
 static func _sellar(s: Dictionary, u: Dictionary, threat: Array, solo: Array = []) -> bool:
@@ -729,6 +1032,44 @@ static func _sellar(s: Dictionary, u: Dictionary, threat: Array, solo: Array = [
 	return false
 
 
+# u gasta su dosis en la cápsula más rota de las que le quedan a un paso, si le falta la
+# mitad de la vida o más.
+static func _sostener(s: Dictionary, u: Dictionary, threat: Array) -> bool:
+	var mejor = null
+	for n in _paradas(s, u):
+		for o in Game.commands_at(s, u, n.x, n.y).adre:
+			if not o.has("cosa") or o.hp * 2 > o.maxhp: continue
+			var sc: float = -float(o.hp) - _riesgo(s, threat, u, n.x, n.y) * 0.2 - n.cost * 0.01
+			if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n, "o": o}
+	if mejor == null: return false
+	Game.move_unit(s, u, mejor.n.x, mejor.n.y)
+	Game.act_adrenaline(s, u, mejor.o)
+	return true
+
+
+# La operadora mete en una burbuja a quien el enjambre puede dejar peor este turno: una
+# cápsula con un roedor a tiro, o un compañero al que le pueden sacar la mitad de lo que le queda.
+static func _cubrir(s: Dictionary, u: Dictionary, threat: Array) -> bool:
+	var roen := enjambre(s).filter(func(e): return _muerde(s, e))
+	var mejor = null
+	for n in _paradas(s, u):
+		var riesgo := _riesgo(s, threat, u, n.x, n.y)
+		for o in Game.commands_at(s, u, n.x, n.y).burb:
+			var apuro := 0.0
+			if o.has("cosa"):
+				if roen.any(func(e): return AI.plan_enemy(s, e).action.target == o.id): apuro = 20.0 - o.hp
+			else:
+				var a := AI.threat_at(s, threat, o, o.x, o.y)
+				if a * 2 >= o.hp: apuro = 6.0 + a - o.hp * 0.3
+			if apuro <= 0.0: continue
+			var sc: float = apuro - riesgo - n.cost * 0.01
+			if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n, "o": o}
+	if mejor == null: return false
+	Game.move_unit(s, u, mejor.n.x, mejor.n.y)
+	Game.act_bubble(s, u, mejor.o)
+	return true
+
+
 static func turno(s: Dictionary) -> void:
 	var lista: Array = Game.pending_units(s, "player")
 	lista.sort_custom(func(a, b): return ORDEN.find(a.id) < ORDEN.find(b.id))
@@ -753,6 +1094,10 @@ static func turno(s: Dictionary) -> void:
 		if int(u.get("adre", 0)) > 0 and u.hp * 3 <= u.maxhp and not urgente and Game.commands_at(s, u).adre.has(u):
 			Game.act_adrenaline(s, u, u)
 			continue
+		# una cápsula a punto de romperse, y una dosis a mano: la sostiene
+		if int(u.get("adre", 0)) > 0 and not urgente and _sostener(s, u, threat): continue
+		# la operadora cubre a quien más lo necesite
+		if Game.apoyo_of(u) > 0 and not urgente and _cubrir(s, u, threat): continue
 		# quien releva a la ingeniera tarda el doble: no sale de la luz a soldar, pelea
 		if Game.class_of(u).get("seals", false) and Game.thaw_in(s) > 1 and not s.flags.get("relief", false) and not nadie_suelda:
 			if _sellar(s, u, threat, [9]): continue                       # el registro primero: revienta en el turno 5
@@ -782,6 +1127,8 @@ static var mordidas := 0
 
 static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
 	var s := nueva(semilla, legado)
+	if dec_capsulas > 0: Game.decidir(s, Data.chapter(CAPITULO), "capsulas", dec_capsulas)
+	if dec_corto: Game.decidir(s, Data.chapter(CAPITULO), "deshielo", "corto")
 	while s.result == null and s.turn <= TOPE:
 		turno(s)
 		if s.result != null: break
@@ -824,7 +1171,8 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 	var despiertos := 0
 	var caidos := 0
 	var soldados := 0
-	var salvadas := [0, 0, 0]                   # partidas con 0, 1 y 2 cápsulas que llegan a abrirse
+	var salvadas := [0, 0, 0, 0]                # partidas con 0, 1, 2 y 3 cápsulas que llegan a abrirse
+	var habia := 2                              # cuántas cápsulas se trajeron a la tarima
 	causas = {}
 	mordidas = 0
 	var t0 := Time.get_ticks_msec()
@@ -836,8 +1184,9 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 		soldados += Game.sealed_count(s)
 		var abiertas := 0
 		for u in s.units:
-			if u.id == "robles" or u.id == "dante": abiertas += 1
+			if TROPA.has(u.id): abiertas += 1
 		salvadas[abiertas] += 1
+		habia = s.units.filter(func(u): return u.has("cosa")).size()
 		for u in s.units:
 			if u.team == "enemy":
 				if not u.alive: caidos += 1
@@ -845,7 +1194,7 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 				pass
 			elif not u.alive:
 				bajas[u.id] = bajas.get(u.id, 0) + 1
-			elif u.id == "robles" or u.id == "dante":
+			elif TROPA.has(u.id):
 				despiertos += 1
 	var fn := float(n)
 	print("%s: %d partidas · victoria %d%% · sala perdida %d%% · derrota %d%% · trabadas %d · turno medio de la victoria %.1f · bichos caídos %.1f · %.1f s" % [
@@ -856,8 +1205,8 @@ func medir(n: int, ver: bool, legado, rotulo: String) -> void:
 	for id in ORDEN:
 		lista.append("%s %d%%" % [id, round(100.0 * bajas.get(id, 0) / fn)])
 		total += bajas.get(id, 0)
-	print("  cápsulas que llegan a abrirse: las dos %d%% · una %d%% · ninguna %d%%" % [round(100.0 * salvadas[2] / fn), round(100.0 * salvadas[1] / fn), round(100.0 * salvadas[0] / fn)])
-	print("  siguen en pie al final %.2f de 2 · mordidas a las cápsulas %.1f · conductos soldados %.1f · causas de baja: %s" % [despiertos / fn, mordidas / fn, soldados / fn, causas])
+	print("  cápsulas que llegan a abrirse (de %d): tres %d%% · dos %d%% · una %d%% · ninguna %d%%" % [habia, round(100.0 * salvadas[3] / fn), round(100.0 * salvadas[2] / fn), round(100.0 * salvadas[1] / fn), round(100.0 * salvadas[0] / fn)])
+	print("  siguen en pie al final %.2f de %d · mordidas a las cápsulas %.1f · conductos soldados %.1f · causas de baja: %s" % [despiertos / fn, habia, mordidas / fn, soldados / fn, causas])
 	print("  bajas por partida: %.2f · %s" % [total / fn, " · ".join(lista)])
 
 
@@ -879,22 +1228,39 @@ func _init() -> void:
 	if casos.has("suelda"):                       # quien suelda sale de la luz: el registro primero, después los conductos
 		nadie_suelda = false
 		casos.erase("suelda")
+	var decidido := ""
+	if casos.has("una"):
+		dec_capsulas = 1
+		decidido += " · una cápsula"
+		casos.erase("una")
+	if casos.has("tres"):
+		dec_capsulas = 3
+		decidido += " · tres cápsulas"
+		casos.erase("tres")
+	if casos.has("corto"):
+		dec_corto = true
+		decidido += " · ciclo cortado"
+		casos.erase("corto")
 	if n > 0:
 		var popa: Dictionary = Data.chapter("chapter_nave1")
 		if casos.is_empty() or casos.has("entera"):
-			medir(n, ver, null, "tripulación entera")
+			medir(n, ver, null, "tripulación entera" + decidido)
 		if casos.has("perdida"):
 			var s1: Dictionary = Game.create_game(popa, 1)
 			s1.result = "retreat"
-			medir(n, ver, Game.legado(s1), "sala de popa perdida")
+			medir(n, ver, Game.legado(s1), "sala de popa perdida" + decidido)
 		if casos.has("sinGreta"):
 			var s2: Dictionary = Game.create_game(popa, 1)
 			Game._kill(s2, Game.unit_by_id(s2, "greta"), [], "combat")
 			s2.result = "victory"
-			medir(n, ver, Game.legado(s2), "sin Greta (Nico de relevo)")
+			medir(n, ver, Game.legado(s2), "sin Greta (Nico de relevo)" + decidido)
 		if casos.has("sinNoemi"):
 			var s3: Dictionary = Game.create_game(popa, 1)
 			Game._kill(s3, Game.unit_by_id(s3, "noemi"), [], "combat")
 			s3.result = "victory"
-			medir(n, ver, Game.legado(s3), "sin Noemí (con adrenalina)")
+			medir(n, ver, Game.legado(s3), "sin Noemí (con adrenalina)" + decidido)
+		if casos.has("dosBajas"):
+			medir(n, ver, legado_sin(["ibarra", "maidana"]), "sin Ibarra ni Maidana" + decidido)
+		if casos.has("tresBajas"):
+			medir(n, ver, legado_sin(["ibarra", "maidana", "noemi"]), "sin Ibarra, Maidana ni Noemí" + decidido)
 	quit(1 if fallas > 0 else 0)

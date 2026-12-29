@@ -80,13 +80,20 @@ export const CLASSES = {
     lvl: 3, grow: { hp: 60, str: 40, skl: 30, spd: 25, def: 45 },
     skills: [['guardia', 'cobertura'], ['blindaje', 'temple'], ['empuje', 'vigor']],
     note: 'Coraza pesada y maza de asalto: el que más aguanta. Lento.' },
+  // La operadora de radio: de apoyo, no cura. Con su proyector mete a un compañero (o a
+  // una cápsula) en una burbuja láser, o lo rocía con el señuelo: una cosa por turno (ver
+  // «el apoyo» en game.gd). apoyo: hasta cuántas casillas llega.
+  operadora: { name: 'Operadora de radio', hp: 18, str: 3, skl: 8, spd: 8, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 5,
+    lvl: 2, grow: { hp: 45, str: 25, skl: 45, spd: 45, def: 25 },
+    skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
+    note: 'De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno.' },
 
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
   // mueve, no pelea y nadie pasa por su casilla; lo que la golpea no falla ni pega dos
   // veces. Está del lado de la tripulación: el enjambre la puede romper, y la médica la
   // repara igual que cura a un compañero.
   capsula: { name: 'Cápsula en deshielo', hp: 12, str: 0, skl: 0, spd: 0, def: 3, mov: 0, weapon: null, cosa: true,
-    note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, no despierta.' }
+    note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, quien duerme adentro muere.' }
 };
 
 // Las habilidades que se eligen al subir de nivel. Todas son pasivas y usan solo lo que hay
@@ -120,6 +127,12 @@ export const SKILLS = {
   blindaje: { name: 'Blindaje', text: '+2 de defensa.' },
   puesta: { name: 'Puesta a punto', text: 'Los aliados de al lado hacen +1 de daño.' },
   fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },
+  // operadora
+  largoAlcance: { name: 'Largo alcance', text: 'La burbuja y el señuelo llegan a 7 casillas.' },
+  enlace: { name: 'Enlace', text: 'Los aliados a 2 casillas o menos tienen +10 de golpe.' },
+  dobleCapa: { name: 'Doble capa', text: 'La burbuja aguanta dos ataques.' },
+  rebote: { name: 'Rebote', text: 'Quien golpea una burbuja suya recibe 4 de daño.' },
+  apoyoYPaso: { name: 'Apoyo y sigue', text: 'Después de poner una burbuja o un señuelo se mueve lo que le quedaba.' },
   // ingeniero de relevo
   oficio: { name: 'Oficio', text: 'Ya no tarda el doble: suelda y sella al ritmo de una ingeniera.' },
   // artillero

@@ -485,6 +485,33 @@ def nivel(rng):
     return poner(y, campana(1760.0, 0.4), 0.3, 0.1)
 
 
+def burbuja(rng):
+    # el campo que se cierra: un zumbido que sube y queda vibrando
+    tt = t(0.42)
+    f = 220 + 420 * (1 - np.exp(-tt / 0.09))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * loma(0.42, 0.3) * (1 + 0.25 * np.sin(2 * np.pi * 38 * tt))
+    y = poner(y, np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR) * loma(0.42, 0.35) * 0.3, 0, 1.0)
+    y = poner(y, campana(1318.5, 0.16), 0.2, 0.35)
+    return poner(y, soplo(rng, 0.3, (600, 1800), (2500, 7000), 0.4), 0.0, 0.12)
+
+
+def burbuja_rota(rng):
+    # el campo que cede: un chasquido de vidrio y el zumbido que se cae
+    y = tic(rng, 3200, 0.9)
+    y = poner(y, modos(0.3, [(1760, 1.0, 0.05), (2637, 0.6, 0.04), (3951, 0.35, 0.03)]), 0.0, 0.6)
+    y = poner(y, barrido(0.3, 640, 150, 0.09), 0.01, 0.7)
+    return poner(y, ruido(rng, 0.22, 2500, 9000) * caida(0.22, 0.05), 0.0, 0.25)
+
+
+def senuelo(rng):
+    # el aerosol: dos soplos cortos y un goteo
+    y = ruido(rng, 0.16, 2200, 9000) * loma(0.16, 0.15, 0.7)
+    y = poner(y, ruido(rng, 0.22, 1800, 8000) * loma(0.22, 0.12, 0.7), 0.19, 0.9)
+    for i, f in enumerate([980, 760, 1150]):
+        y = poner(y, modos(0.08, [(f, 1.0, 0.018)]), 0.36 + i * 0.07, 0.3)
+    return y
+
+
 SONIDOS = {
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),
     'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'laser': (laser, -13),
@@ -500,6 +527,7 @@ SONIDOS = {
     'victoria': (victoria, -9), 'derrota': (derrota, -10),
     'exp': (experiencia, -17), 'nivel': (nivel, -10),
     'deshielo': (deshielo, -9), 'revienta': (revienta, -5), 'apagon': (apagon, -7),
+    'burbuja': (burbuja, -13), 'burbuja_rota': (burbuja_rota, -10), 'senuelo': (senuelo, -15),
 }
 
 

@@ -305,22 +305,25 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (2222 cosas: el plano de la sala, las cápsulas
+Comprueba las reglas de la sala de relevo (3026 cosas: el plano de la sala, las cápsulas
 y la médica que las sostiene, el roedor, los conductos y lo que sale por cada uno,
 soldarlos, el registro del piso, la penumbra que resta puntería, el deshielo, la sala que
 se pierde sin retirada, quién muere en su cápsula y quién queda dormido en las cunas
-frías, la lealtad de los hermanos, la adrenalina, los suministros, lo que pasa de un
-capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
+frías, la lealtad de los hermanos, la adrenalina (también sobre una cápsula), los
+suministros, las decisiones (una, dos o tres cápsulas; el ciclo cortado y lo que le cuesta
+a quien despierta), el apoyo de Clara (la burbuja, el señuelo y sus habilidades), lo que
+pasa de un capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
 la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
 con adrenalina). Con `-- 0` solo comprueba las reglas. El bot no sale de la luz a soldar:
 con `suelda` manda a quien suelde hasta los conductos, y con `soloRegistro`, solo al
-registro del piso (para medir cuánto cuesta salir).
+registro del piso (para medir cuánto cuesta salir). `dosBajas` y `tresBajas` parten de una
+sala de popa con esas bajas, y `una`, `tres` y `corto` eligen las decisiones del deshielo.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 145 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 200 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, el mamparo de adelante
 cortado en los cuatro giros de cámara, la ficha de una cápsula, soldar un conducto desde
@@ -329,7 +332,10 @@ vista de detalle, los carteles que esperan, el aviso y el reventón del registro
 cápsula que se rompe, las que se abren, el final en retratos, el paso desde el capítulo 1
 con una baja y la sala perdida, las dos cápsulas rotas (la tripulación huye y la sala se
 pierde), la vuelta al título desde el menú del mapa y los hermanos: Nico cuando cae Dante
-(despierto o en su cápsula) y Dante cuando cae Nico, con el reproche al capitán. Como `nave.gd`, borra
+(despierto o en su cápsula) y Dante cuando cae Nico, con el reproche al capitán; las dos
+decisiones en pantalla (tres cápsulas y el ciclo cortado), Clara con la burbuja y el señuelo
+desde el menú, y la partida sin Greta ni médica: una sola cápsula, la adrenalina sobre la
+cápsula y el ruido que viene de abajo. Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash
@@ -345,6 +351,8 @@ la charla del pasillo, la llegada con luz, el apagón, los giros de cámara, las
 vista de detalle, curar con confirmación, el zoom de combate con la barra de experiencia,
 el registro que revienta, el relevo, las cápsulas que se abren, el final y la sala perdida
 (con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
+`tests/captura_apoyo.gd` saca las de las decisiones del deshielo y el apoyo de Clara: los
+dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 
 ```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd

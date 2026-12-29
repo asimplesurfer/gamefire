@@ -459,6 +459,12 @@ def astronauta(t, quien):
                         franja(t, CASCO, s * 0.3, s * 0.66, 47, 152, 'acento', nx=1)
                 elif quien == 'dante':          # una banda en V, con la punta adelante
                     uve(t, CASCO, 'acento')
+                elif quien == 'clara':          # la operadora de radio: una franja fina y una antena corta a cada lado
+                    franja(t, CASCO, -0.2, 0.2, 47, 152, 'acento', nx=1)
+                    for s in (-1, 1):
+                        F.vara(t, (s * 2.3, 10.2, -0.6), (s * 2.62, 11.5, -0.85), 0.07, 'grafito', n=6, bisel=0.01)
+                        with t.con(mover=(s * 2.62, 11.42, -0.85)):
+                            t.torno([(0.0, 0), (0.19, 0.09), (0.19, 0.27), (0.0, 0.36)], 8, 'acento', bisel=0.03)
     if F.ARMAS:
         if quien in ('quiroga', 'ibarra'):
             lanza_laser(t)
@@ -754,6 +760,7 @@ NAVE = {
     'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
     'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
+    'clara': (lambda t: astronauta(t, 'clara'), tripulante('#d6a37a', '#a274e6', ('#7a5fc4', '#3e2f6c', '#bcaae8'), ceja='#2a2230', pelo='#2e2636')),
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
     'roedor': (roedor, {}),

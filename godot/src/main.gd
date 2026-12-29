@@ -610,12 +610,27 @@ func cartel_de_turno() -> void:
 
 # ---------- escenas ----------
 
+# Una escena del guion del capítulo. Las líneas se dicen de corrido hasta que una pide una
+# decisión (elige): ahí se pregunta, la partida queda como se decidió (Game.decidir) y la
+# escena sigue. Por eso cada condición se mira recién al llegar a su línea: lo que se dice
+# después de una decisión puede depender de ella. Si el jugador salta la escena se saltea lo
+# que falta por decir, pero las decisiones se le preguntan igual.
 func scene(nombre: String) -> void:
 	var filas: String = "se suelta una fila" if s.fallPerTurn == 1 else "se sueltan %d filas" % s.fallPerTurn
 	var gente := "%d vecino%s" % [s.npcNeeded, "" if s.npcNeeded == 1 else "s"]
-	var lines := []
+	var tanda := []
+	var hubo := false
+	var saltada := false
 	for l in chapter.script.get(nombre, []):
 		if l.get("si", []).any(func(c): return not _cumple(c)):
+			continue
+		if l.has("elige"):
+			if not saltada and await _decir(tanda):
+				hubo = true
+				saltada = hud.saltada()
+			tanda = []
+			await _decidir(l)
+			hubo = true
 			continue
 		var linea: Dictionary = l.duplicate()
 		if l.has("who"):
@@ -624,13 +639,56 @@ func scene(nombre: String) -> void:
 			var quien = Game.unit_by_id(s, linea.who)
 			if quien == null or not quien.alive:
 				continue
-		linea.text = _con_legado(str(l.get("text", ""))).replace("{vecinos}", gente).replace("{filas}", filas)
-		lines.append(linea)
+		linea.text = _con_datos(str(l.get("text", ""))).replace("{vecinos}", gente).replace("{filas}", filas)
+		tanda.append(linea)
+	if not saltada and await _decir(tanda):
+		hubo = true
+	if hubo:
+		await _fin_de_escena()
+
+
+# Dice una tanda de líneas. false si no había nada que decir.
+func _decir(lines: Array) -> bool:
 	if not lines.any(func(l): return str(l.text) != ""):
-		return
+		return false
 	hud.toast("")
 	await hud.say(s, lines, _enfocar)
-	await _fin_de_escena()
+	return true
+
+
+# Una decisión del guion (ver «las decisiones» en game.gd): { elige: clave, titulo, nota,
+# opciones: [{ v, name, text, marca }] }. La opción con marca es la que queda señalada.
+func _decidir(l: Dictionary) -> void:
+	var opciones := []
+	var marca := 0
+	for o in l.get("opciones", []):
+		if o.get("marca", false):
+			marca = opciones.size()
+		opciones.append({"id": str(int(o.v)) if (o.v is float or o.v is int) else str(o.v), "name": str(o.get("name", "")), "text": _con_datos(str(o.get("text", "")))})
+	if opciones.is_empty():
+		return
+	var v: String = await hud.decide(_con_datos(str(l.get("titulo", ""))), _con_datos(str(l.get("nota", ""))), opciones, marca)
+	Game.decidir(s, chapter, str(l.elige), int(v) if v.is_valid_int() else v)
+	tablero.set_state(s)                                    # la sala queda como se decidió
+	tablero.resize()
+	refresh()
+
+
+# Lo que una línea dice de esta partida: cuántas cápsulas se despiertan, cuánto dura el
+# deshielo y cuántos siguen dormidos en las cunas frías. Y de la anterior (_con_legado).
+func _con_datos(texto: String) -> String:
+	if not texto.contains("{"):
+		return texto
+	var numeros := ["ninguno", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"]
+	if s.has("thaw"):
+		var n: int = Game.pods(s).size()
+		var min: int = int(s.thaw.turns)
+		var frios: int = s.get("sleepers", []).size()
+		texto = (texto.replace("{capsulas}", ["Ninguna cápsula", "Cápsula uno: el teniente", "Cápsulas uno y dos: la tropa", "Cápsulas uno, dos y tres"][clampi(n, 0, 3)])
+			.replace("{minutos}", numeros[min].capitalize() if min < numeros.size() else str(min))
+			.replace("{turnos}", numeros[min] if min < numeros.size() else str(min))
+			.replace("{frios}", "un dormido" if frios == 1 else "%s dormidos" % (numeros[frios] if frios < numeros.size() else str(frios))))
+	return _con_legado(texto)
 
 
 var _telon_queda := false                   # al terminar la escena, el telón no se levanta (lo saca quien la pidió)
@@ -678,6 +736,13 @@ func _cumple(cond: String) -> bool:
 		return _voz(cond.substr(4)) != ""
 	if cond.begins_with("sin:"):
 		return _voz(cond.substr(4)) == ""
+	if cond.begins_with("murio:"):
+		return _murio(cond.substr(6))
+	if cond.begins_with("dec:"):                            # dec:clave=valor: lo que se decidió en esta partida
+		var par := cond.substr(4).split("=")
+		return str(s.get("decisiones", {}).get(par[0], "")) == (par[1] if par.size() > 1 else "")
+	if cond.begins_with("capsulas:"):                       # capsulas:n: cuántas cápsulas hay en la tarima (o hubo)
+		return s.units.filter(func(o): return o.has("cosa")).size() == int(cond.substr(9))
 	var l: Dictionary = s.get("legado", {})
 	match cond:
 		"perdida":
@@ -696,6 +761,24 @@ func _cumple(cond: String) -> bool:
 			return s.flags.get("oficio", false)
 		"adrenalina":
 			return s.flags.get("adrenalina", false)
+		"senuelo":                                          # alguien usó el señuelo en este mapa
+			return s.flags.get("lured", false)
+		"debiles":                                          # el deshielo se cortó antes de tiempo
+			return s.has("thaw") and int(s.thaw.get("merma", 0)) > 0
+	return false
+
+
+# Si ese tripulante murió: cayó, antes o en este capítulo, o se rompió la cápsula donde
+# dormía. Quien sigue dormido en su cuna (o en una cápsula entera) no está, pero no murió.
+func _murio(id: String) -> bool:
+	if s.get("legado", {}).get("caidos", []).any(func(c): return str(c.id) == id and not c.get("dormido", false)):
+		return true
+	for u in s.units:
+		if u.has("cosa"):
+			if not u.alive and u.has("wakes") and str(u.wakes.id) == id:
+				return true
+		elif str(u.id) == id and u.team == "player" and not u.alive:
+			return true
 	return false
 
 
@@ -816,6 +899,22 @@ func play(events: Array) -> void:
 				await tablero.anim_escape(ev.id)
 			"heal":
 				await tablero.anim_heal(ev.to, ev.amount, ev.hp)
+			"bubble":                                               # el apoyo de la operadora
+				var cubierto = Game.unit_by_id(s, ev.to)
+				await tablero.focus(cubierto.x, cubierto.y)
+				await tablero.anim_bubble(ev.to, int(ev.n))
+			"bubble_pop":
+				await tablero.anim_bubble_pop(ev.id, int(ev.left))
+			"bubble_end":
+				tablero.anim_bubble_end(ev.id)
+			"lure":
+				var rociado = Game.unit_by_id(s, ev.to)
+				await tablero.focus(rociado.x, rociado.y)
+				await tablero.anim_lure(ev.to)
+			"lure_end":
+				tablero.anim_lure_end(ev.id)
+			"rebote":
+				await tablero.anim_rebote(ev.id, int(ev.dmg), int(ev.hp))
 			"regen":                                                # los cuidados de la médica, al empezar el turno
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				if Game.on_map(u):
@@ -924,8 +1023,14 @@ func play(events: Array) -> void:
 				await tablero.anim_wake(abren)
 			"thawed":
 				tablero.prender_luces()
-				var tropa: Array = s.units.filter(func(o): return o.team == "player" and Game.on_map(o) and (o.id == "robles" or o.id == "dante"))
+				var salen := {}                                 # quiénes salieron de una cápsula
+				for o in s.units:
+					if o.has("cosa") and o.alive and o.escaped:
+						salen[o.wakes.id] = true
+				var tropa: Array = s.units.filter(func(o): return o.team == "player" and Game.on_map(o) and salen.has(o.id))
 				await hud.banner("Termina el deshielo", "player", "No queda ninguna cápsula por abrir" if tropa.is_empty() else "%s: ahora, a limpiar la sala" % ("Despierta %s" % tropa[0].name if tropa.size() == 1 else "Despiertan %s" % _lista(tropa.map(func(o): return o.name))))
+				if tropa.any(func(o): return o.get("debil", false)):
+					await hud.banner("Ciclo cortado", "floor", "%s a medias: con menos vida, fuerza, habilidad, velocidad y defensa, para toda la campaña" % ("%s despierta" % tropa[0].name if tropa.size() == 1 else "%s despiertan" % _lista(tropa.map(func(o): return o.name))))
 				await scene("despertar")
 			"widen":
 				var fondo: Dictionary = s.breaches[int(ev.breach)]
@@ -1056,6 +1161,7 @@ func begin_player_phase(first: bool) -> void:
 		await tablero.focus(int(s.w) / 2, int(s.h) / 2, true)
 	else:
 		await tablero.focus(lead.x, lead.y, first)
+	tablero.sync_apoyo()                                    # burbujas y señuelos: lo que diga la partida
 	if _nave():
 		if _popa():
 			await _aviso_de_racha(lead)
@@ -1091,18 +1197,26 @@ func _aviso_de_racha(lead: Dictionary) -> void:
 		tablero.anim_anclajes(lead.x, lead.y)                  # el haz de cada anclaje, sin frenar el turno
 
 
-# En la sala de relevo, dos turnos antes de que reviente el registro del piso, quien sepa
-# soldar avisa: todavía se llega a cerrarlo.
+# En la sala de relevo, unos turnos antes de que reviente el registro del piso, la
+# ingeniera avisa: todavía se llega a soldarlo. Hay cosas que solo percibe cierto
+# personaje (sense, en el conducto): sin ella en la sala, los demás oyen un ruido que viene
+# de abajo y nada más; nadie sabe qué es ni cuánto falta, y el marcador tampoco lo cuenta.
 func _aviso_del_registro(lead: Dictionary) -> void:
-	if s.flags.get("sawHatch", false):
+	if s.flags.get("sawHatch", false) or s.flags.get("heardHatch", false):
 		return
 	for b in s.breaches:
-		if b.get("floor", false) and b.open and int(b.burst) > 0 and int(s.turn) >= int(b.get("warn", int(b.burst) - 1)):
-			s.flags["sawHatch"] = true
+		if b.get("floor", false) and b.open and int(b.burst) > 0 and int(s.turn) >= int(b.get("warn", int(b.burst) - 1)) and Game.entry_in(s, b) >= 0:
+			var siente := str(b.get("sense", ""))
 			set_mode("busy")
-			sonido.tocar("alarma", -4.0)
-			await scene("registro")
-			hud.sync(s)                                         # desde acá el marcador cuenta cuánto falta
+			if siente == "" or _voz(siente) != "":
+				s.flags["sawHatch"] = true
+				sonido.tocar("alarma", -4.0)
+				await scene("registro")
+				hud.sync(s)                                     # desde acá el marcador cuenta cuánto falta
+			else:
+				s.flags["heardHatch"] = true
+				sonido.tocar("revienta", -14.0, 0.7)
+				await scene("ruido")
 			await tablero.focus(lead.x, lead.y)
 
 
@@ -1388,6 +1502,10 @@ func open_menu() -> void:
 		items.append({"id": "attack", "label": "Atacar"})
 	if not c.heal.is_empty():
 		items.append({"id": "heal", "label": "Curar"})
+	if not c.burb.is_empty():
+		items.append({"id": "burb", "label": "Burbuja láser", "corto": "Burbuja"})
+	if not c.cebo.is_empty():
+		items.append({"id": "cebo", "label": "Señuelo"})
 	if not c.adre.is_empty():
 		items.append({"id": "adre", "label": "Adrenalina", "nota": "queda 1" if int(sel.get("adre", 0)) == 1 else "quedan %d" % int(sel.get("adre", 0))})
 	if c.supply:
@@ -1465,7 +1583,7 @@ func pick_menu(id: String) -> void:
 	else:
 		for t in c[id]:
 			lista.append({"x": t.x, "y": t.y, "unit": t})
-	if lista.size() == 1:
+	if lista.size() == 1 and not id in ["burb", "cebo"]:        # el apoyo siempre deja ver hasta dónde llega
 		run_target(id, lista[0])
 		return
 	kind = id
@@ -1473,9 +1591,9 @@ func pick_menu(id: String) -> void:
 	tablero.hl.targets = lista.map(func(t): return [t.x, t.y])
 	hud.hide_menu()
 	if _nave():
-		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "adre": "¿A quién aplicarle la adrenalina?", "open": "¿Qué puerta abrir?", "seal": "¿Qué conducto soldar?" if _deshielo() else "¿Qué abertura sellar?"}[id])
+		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "burb": "¿A quién cubrir con la burbuja?", "cebo": "¿A quién rociar con el señuelo?", "adre": "¿A quién aplicarle la adrenalina?", "open": "¿Qué puerta abrir?", "seal": "¿Qué conducto soldar?" if _deshielo() else "¿Qué abertura sellar?"}[id])
 	else:
-		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "adre": "Elegí a quién aplicarle la adrenalina.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
+		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "burb": "Elegí a quién cubrir con la burbuja.", "cebo": "Elegí a quién rociar con el señuelo.", "adre": "Elegí a quién aplicarle la adrenalina.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
 
 
@@ -1483,7 +1601,7 @@ func run_target(k: String, t: Dictionary) -> void:
 	var u: Dictionary = sel
 	if k == "attack":
 		show_forecast(t.unit)
-	elif k == "heal" or k == "adre":                        # se confirma siempre, aunque haya un solo compañero a mano
+	elif k in ["heal", "adre", "burb", "cebo"]:             # se confirma siempre, aunque haya un solo compañero a mano
 		show_cure(t.unit, k)
 	elif k == "seal":
 		act(func(): return Game.act_seal(s, u, t.breach))
@@ -1502,15 +1620,26 @@ func show_cure(t: Dictionary, k: String) -> void:
 	hud.hide_menu()
 	hud.toast("")
 	tablero.hl.targets = [[t.x, t.y]]
+	set_mode("forecast")
+	sonido.tocar("menu")
+	if k == "burb":
+		var capas := 2 if Game._sabe(u, "dobleCapa") else 1
+		var que := "La cápsula de %s" % t.wakes.name if t.has("cosa") else str(t.name)
+		hud.show_apoyo(u, t, "burb", "%s: %s. Dura hasta el próximo turno" % [que,
+			"los dos próximos ataques no le hacen nada" if capas == 2 else "el próximo ataque no le hace nada"], _confirmar, back_to_menu)
+		return
+	if k == "cebo":
+		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo enemigo con %s a su alcance ataca a %s y a nadie más" % [t.name, t.name], _confirmar, back_to_menu)
+		return
 	var n: int = Game.adrenaline_of(t) if k == "adre" else mini(Game.heal_of(u), int(t.maxhp) - int(t.hp))
 	var nota := ""
 	if k == "adre":
 		var quedan: int = int(u.get("adre", 0)) - 1
 		nota = "Es la última dosis de %s en este mapa" % u.name if quedan <= 0 else "A %s le quedan %d después de esta" % [u.name, quedan]
+		if t.has("cosa"):
+			nota = "Sostiene la cápsula donde duerme %s. %s" % [t.wakes.name, nota]
 	elif t.has("cosa"):
 		nota = "Repara la cápsula donde duerme %s" % t.wakes.name
-	set_mode("forecast")
-	sonido.tocar("menu")
 	hud.show_cure(u, t, n, "adre" if k == "adre" else "heal", nota, _confirmar, back_to_menu)
 
 
@@ -1528,6 +1657,10 @@ func _confirmar() -> void:
 	_cura = ""
 	if k == "adre":
 		act(func(): return Game.act_adrenaline(s, a, d))
+	elif k == "burb":
+		act(func(): return Game.act_bubble(s, a, d))
+	elif k == "cebo":
+		act(func(): return Game.act_lure(s, a, d))
 	else:
 		act(func(): return Game.act_heal(s, a, d))
 
@@ -1551,6 +1684,10 @@ func show_forecast(t: Dictionary) -> void:
 	var sombra: int = Game.gloom_at(s, u.x, u.y) if s.has("gloom") and u.team == "player" else 0
 	if sombra > 0:
 		notas.append("Lejos de la luz: −%d de acierto" % sombra)
+	if f.out != null and f.out.get("burbuja", false):
+		notas.append("Una burbuja lo cubre: este ataque no le hace nada")
+	if f.back != null and f.back.get("burbuja", false):
+		notas.append("La burbuja de %s para la respuesta" % u.name)
 	if f.back == null:
 		notas.append(("Está aturdido: no responde" if _nave() else "Está en el suelo: no responde") if t.stun > 0 else "No puede responder")
 	elif f.get("first", false):

@@ -21,6 +21,12 @@ uniform vec2 penumbra_tam = vec2(0.0);    // el tamaño del mapa, en casillas
 uniform float penumbra_min = 0.0;         // la luz que nunca le falta (a las piezas)
 uniform float penumbra_max = 2.0;         // y la que nunca le sobra
 
+// La niebla de la cubierta central: cuánto se ve de cada punto (1, todo; 0, nada). Lo que
+// está detrás de una compuerta cerrada queda en una mancha oscura, sin nada que leer en
+// ella. La arma tablero.gd (ver «la niebla»), con la misma cuadrícula que la penumbra.
+uniform sampler2D vista : filter_linear, repeat_disable, hint_default_white;
+const vec3 TAPADO = vec3(0.022, 0.028, 0.043);
+
 varying vec2 v_penumbra;
 
 // en vertex(): dónde cae en la textura un punto del mundo
@@ -34,7 +40,8 @@ vec3 alumbrar(vec3 rgb) {
 		return rgb;
 	}
 	vec3 l = texture(penumbra, v_penumbra).rgb * 2.0;
-	return rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
+	vec3 con_luz = rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
+	return mix(TAPADO + rgb * 0.035, con_luz, texture(vista, v_penumbra).r);
 }
 
 vec3 a_lineal(vec3 c) {

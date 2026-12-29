@@ -49,7 +49,7 @@ var bars_always := false                  # barras de vida sobre todas las pieza
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
-var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
+var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "puertas": null}
 var speed := 1.0
 var reduced := false
 var plain := false                          # sin carteles (pantalla de título)
@@ -123,6 +123,7 @@ var _hl_sucio := true
 var _agua_puesta := false
 var _fuente: Font
 var _reloj := 0.0
+var _delta := 0.0
 var _salida_lineal := false               # ver shaders/comun.gdshaderinc
 # la nave
 var aviso_racha := false                  # turno de racha: los anclajes quedan encendidos
@@ -332,6 +333,7 @@ func _material(shader: Shader, tex: Texture2D, prioridad: int = 0) -> ShaderMate
 	if _pen_tex != null:
 		m.set_shader_parameter("penumbra", _pen_tex)
 		m.set_shader_parameter("penumbra_tam", _pen_tam)
+		m.set_shader_parameter("vista", _ver_tex)
 	if shader == SH_PIEZA or shader == SH_PIEZA_TENUE:
 		m.set_shader_parameter("penumbra_min", PEN_MIN_PIEZA)
 		m.set_shader_parameter("penumbra_max", PEN_MAX_PIEZA)
@@ -391,12 +393,17 @@ func _preparar_penumbra() -> void:
 		var img := Image.create(_pen_w, _pen_h, false, Image.FORMAT_RGB8)
 		img.fill(Color(0.5, 0.5, 0.5))
 		_pen_tex = ImageTexture.create_from_image(img)
+		var ver := Image.create(_pen_w, _pen_h, false, Image.FORMAT_L8)
+		ver.fill(Color.WHITE)
+		_ver_tex = ImageTexture.create_from_image(ver)
+		_ver.clear()
 	for ref in _con_niebla:
 		var m = ref.get_ref()
 		if m:
 			m.set_shader_parameter("penumbra_tam", _pen_tam)
 			if oscura:
 				m.set_shader_parameter("penumbra", _pen_tex)
+				m.set_shader_parameter("vista", _ver_tex)
 
 
 # El descanso tiene su propia luz: tibia en el comedor, lámparas en los pasillos de la
@@ -531,11 +538,144 @@ func _poner_penumbra(delta: float) -> void:
 	_pen_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_RGB8, bytes))
 
 
+# ---------- la niebla ----------
+#
+# En la cubierta central no se ve qué hay detrás de una compuerta cerrada (la regla está en
+# Game.seen_tiles). Lo tapado es una mancha oscura: sin piezas, sin cajas, sin conductos que
+# respiren. Los materiales mezclan con ella según una textura con la misma cuadrícula que
+# la penumbra (vista, en comun.gdshaderinc). Se vuelve a mirar con mirar(), que llaman las
+# animaciones: así lo que hay detrás de una compuerta aparece cuando se abre, y no antes.
+
+const VER_FUNDE := 0.45                     # segundos que tarda en verse, o en taparse
+var _vista = null                           # las casillas a la vista, o null si se ve todo
+var _tapadas := 0                           # filas del fondo que todavía no existen para el jugador
+var _ver_tex: ImageTexture
+var _ver := PackedFloat32Array()            # por muestra, cuánto se ve ahora
+var _ver_meta := PackedFloat32Array()       # y cuánto se tiene que ver
+var _ver_quieto := true
+var cuartos: Array = []                     # nombres para lo que está tapado: { name, x, y }
+
+
+# Cuántas filas del mapa se dibujan.
+func filas() -> int:
+	return int(s.h) - view_fallen - _tapadas
+
+
+# Vuelve a mirar qué se ve. ya: sin el fundido.
+func mirar(ya: bool = false) -> void:
+	_vista = Game.seen_tiles(s)
+	if _pen_tam == Vector2.ZERO or (_vista == null and _ver.is_empty()):
+		return
+	_medir_vista()
+	if ya or _ver.size() != _ver_meta.size() or reduced:
+		_ver = _ver_meta.duplicate()
+		_subir_vista()
+		for id in views:
+			views[id].erase("ver")
+	_ver_quieto = false
+
+
+# El pasillo de servicio pasa a existir (o deja de hacerlo, al empezar otra partida):
+# aparece tapado, y recién se ve con quien llega.
+func destapar() -> bool:
+	var antes := _tapadas
+	_tapadas = int(s.h) - Game.rows_shown(s)
+	return antes != _tapadas
+
+
+func se_ve(x: int, y: int) -> bool:
+	return _vista == null or _vista.has(Game.key(x, y))
+
+
+func a_la_vista(u: Dictionary) -> bool:
+	return not ocultos.has(u.team) and Game.sees(_vista, u)
+
+
+# Lo que se tiene que ver de cada muestra. En el piso, todo o nada. Una pared se ve del
+# lado que da a lo que está a la vista, y hacia el otro lado se pierde.
+func _medir_vista() -> void:
+	_ver_meta.resize(_pen_w * _pen_h)
+	_ver_meta.fill(1.0 if _vista == null else 0.0)
+	if _vista == null:
+		return
+	for k in _vista:
+		var x := Game.key_x(k)
+		var y := Game.key_y(k)
+		var piso: bool = Game.walkable(s, x, y)
+		var cerca := []
+		if not piso:
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					if (dx != 0 or dy != 0) and _vista.has(Game.key(x + dx, y + dy)) and Game.in_map(s, x + dx, y + dy) and Game.walkable(s, x + dx, y + dy):
+						cerca.append([dx, dy])
+		for j in PEN_Q:
+			for i in PEN_Q:
+				var v := 1.0
+				if not piso:
+					var fx := (i + 0.5) / PEN_Q
+					var fy := (j + 0.5) / PEN_Q
+					var d := 2.0
+					for c in cerca:
+						var ex: float = 0.0 if c[0] == 0 else (fx if c[0] < 0 else 1.0 - fx)
+						var ey: float = 0.0 if c[1] == 0 else (fy if c[1] < 0 else 1.0 - fy)
+						d = minf(d, maxf(ex, ey))
+					v = 1.0 - smoothstep(0.5, 1.0, d)
+				_ver_meta[(y * PEN_Q + j) * _pen_w + x * PEN_Q + i] = v
+
+
+# Cada cuadro, mientras algo se está viendo o tapando.
+func _poner_vista(delta: float) -> void:
+	if _ver_quieto or _ver.is_empty() or _pen_tam == Vector2.ZERO:
+		return
+	var paso := delta / VER_FUNDE * speed
+	var quieto := true
+	for n in _ver.size():
+		var v := _ver[n]
+		var m := _ver_meta[n]
+		if v != m:
+			v = move_toward(v, m, paso)
+			_ver[n] = v
+			if v != m:
+				quieto = false
+	_ver_quieto = quieto
+	_subir_vista()
+
+
+func _subir_vista() -> void:
+	var bytes := PackedByteArray()
+	bytes.resize(_ver.size())
+	for n in _ver.size():
+		bytes[n] = int(_ver[n] * 255.0)
+	_ver_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_L8, bytes))
+
+
+# Los nombres de los cuartos que no se ven: la tripulación conoce su nave, aunque no sepa
+# qué hay adentro ahora.
+func _nombrar_cuartos(g: Control) -> void:
+	if plain or _vista == null or _ver.is_empty():
+		return
+	for c in cuartos:
+		var x := int(c.x)
+		var y := int(c.y)
+		if y >= filas():
+			continue
+		var tapado: float = 1.0 - _ver[(y * PEN_Q + 1) * _pen_w + x * PEN_Q + 1]
+		if tapado < 0.05:
+			continue
+		var q := project(float(c.x) + 0.5, 0.1, float(c.y) + 0.5)
+		if q.z <= 0:
+			continue
+		var letra := int(clampf(0.23 * _focal / q.z, 10, 15))
+		var ancho := _fuente.get_string_size(str(c.name), HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
+		g.draw_string(_fuente, Vector2(roundf(q.x - ancho / 2), roundf(q.y)), str(c.name), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.56, 0.65, 0.78, 0.8 * tapado))
+
+
 # ---------- estado ----------
 
 func set_state(state: Dictionary) -> void:
 	s = state
 	view_fallen = s.fallen
+	_tapadas = int(s.h) - Game.rows_shown(s)
 	_fx.clear()
 	_soltar_sueltas()
 	_flood = null
@@ -565,6 +705,7 @@ func set_state(state: Dictionary) -> void:
 	_soltar_cajas()
 	rebuild()
 	sync_views()
+	mirar(true)
 
 
 # repinta el papel de arriba y vuelve a armar las cajas
@@ -581,7 +722,7 @@ func _armar_adornos() -> void:
 	var sitios := []
 	var pieza = _piezas.get("capsulaFria")
 	if pieza != null:
-		for y in int(s.h) - view_fallen:
+		for y in filas():
 			for x in int(s.w):
 				if s.tiles[y][x] == "C":
 					sitios.append(Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5))
@@ -679,7 +820,7 @@ func repaint() -> void:
 
 
 func remesh() -> void:
-	var rows: int = s.h - view_fallen
+	var rows := filas()
 	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows), frente() if s.has("kind") else -1)
 	H = t.H
 	var malla := ArrayMesh.new()
@@ -767,7 +908,7 @@ func _poner_cajas() -> void:
 		else:
 			var n := int(str(k.id).hash() & 0xffff)
 			var rincon := Vector2(0.24 if n % 2 == 0 else -0.24, 0.22 if (n >> 1) % 2 == 0 else -0.22)
-			nodo.visible = true
+			nodo.visible = _vista == null or _ver.is_empty() or _ver[(int(k.y) * PEN_Q + 1) * _pen_w + int(k.x) * PEN_Q + 1] > 0.02
 			nodo.transform = Transform3D(Basis(Vector3.UP, (float(n % 7) - 3.0) * 0.07), Vector3(k.x + 0.5 + rincon.x, stand(k.x, k.y) + 0.005, k.y + 0.5 + rincon.y))
 	for id in _cajas.keys():
 		if not vivas.has(id):
@@ -780,9 +921,23 @@ func anim_door(ev: Dictionary) -> void:
 	_son("puerta", -4.0, 1.0 if ev.open else 0.86)
 	rebuild()
 	_hl_sucio = true
+	var antes := _bichos_a_la_vista()
+	mirar()
 	for c in ev.tiles:
-		puff(c[0] + 0.5, 0.3, c[1] + 0.5, 4, 0.5)
+		if se_ve(c[0], c[1]):
+			puff(c[0] + 0.5, 0.3, c[1] + 0.5, 4, 0.5)
 	await pause(240)
+	if _bichos_a_la_vista() > antes:                        # lo que había del otro lado
+		_son("enjambre", -7.0)
+		await pause(420)
+
+
+func _bichos_a_la_vista() -> int:
+	var n := 0
+	for u in s.units:
+		if u.team == "enemy" and Game.on_map(u) and a_la_vista(u):
+			n += 1
+	return n
 
 
 # Alguien que no estaba en el mapa aparece en su casilla (quien robó la tarjeta, en el
@@ -791,11 +946,14 @@ func anim_arrive(id: String) -> void:
 	var u = Game.unit_by_id(s, id)
 	if u == null:
 		return
+	if destapar():
+		rebuild()
 	var v := add_view(u)
 	v.x = float(u.x)
 	v.y = float(u.y)
 	v.hy = stand(u.x, u.y)
 	v.alpha = 0.0
+	mirar()                                                # la luz llega con quien entra
 	var paso := func(t: float) -> void:
 		v.alpha = t
 	await tween(520, paso)
@@ -1253,7 +1411,7 @@ func _span(size: float, e: float, lo: float, hi: float) -> Vector2:
 func bounds() -> Dictionary:
 	var e := _extent()
 	var bx := _span(s.w, e.x, 3.2, 3.2)
-	var bz := _span(s.h - view_fallen, e.y, 2.6, 3.4)
+	var bz := _span(filas(), e.y, 2.6, 3.4)
 	return {"min_x": bx.x, "max_x": bx.y, "min_z": bz.x, "max_z": bz.y}
 
 
@@ -1349,7 +1507,7 @@ func pick(cx: float, cy: float) -> Array:
 		return [-1, -1]
 	var t0 := maxf(0, (2.4 - o.y) / d.y)
 	var t1 := (-0.02 - o.y) / d.y
-	var rows: int = s.h - view_fallen
+	var rows := filas()
 	var px := 0.0
 	var pz := 0.0
 	var t := t0
@@ -1375,7 +1533,7 @@ func tile_at_css(cx: float, cy: float) -> Array:
 	var x: int = p[0]
 	var y: int = p[1]
 	var k := Game.key(x, y)
-	var inside: bool = x >= 0 and y >= 0 and x < s.w and y < s.h - view_fallen
+	var inside: bool = x >= 0 and y >= 0 and x < s.w and y < filas()
 	if inside:
 		if _en(hl.move, k) or _en(hl.attack, k) or _en(hl.heal, k):
 			return [x, y]
@@ -1390,7 +1548,7 @@ func tile_at_css(cx: float, cy: float) -> Array:
 	var best_w := INF
 	for u in s.units:
 		var v = views.get(u.id)
-		if not Game.on_map(u) or v == null or v.alpha <= 0 or v.held != null or ocultos.has(u.team):
+		if not Game.on_map(u) or v == null or v.alpha <= 0 or v.held != null or not a_la_vista(u):
 			continue                                        # la que va en la mano no está en su casilla: no cuenta
 		var q := project(v.x + 0.5, v.hy, v.y + 0.5)
 		var ppu := _focal / q.z
@@ -1875,6 +2033,7 @@ func _step_pieces() -> void:
 
 func _process(delta: float) -> void:
 	_reloj += delta * 1000.0
+	_delta = delta
 	if s.is_empty():
 		return
 	now = _reloj
@@ -1920,6 +2079,7 @@ func _process(delta: float) -> void:
 	_poner_resaltes()
 	_poner_nave()
 	_poner_penumbra(delta)
+	_poner_vista(delta)
 	_carteles.queue_redraw()
 	_ambient()
 
@@ -1974,17 +2134,22 @@ func _visible_units() -> Array:
 			continue
 		var alpha: float = v.alpha
 		var caida := 0.0
-		var se_ve := alpha > 0 and not ocultos.has(u.team)
-		if se_ve and v.fall != null:
+		var se_nota := alpha > 0 and not ocultos.has(u.team)
+		if _vista != null and u.team != "player":                 # detrás de una compuerta cerrada
+			var ver := 1.0 if _vista.has(Game.key(roundi(v.x), roundi(v.y))) else 0.0
+			v["ver"] = ver if reduced or not v.has("ver") else move_toward(v.ver, ver, _delta / VER_FUNDE * speed)
+			alpha *= v.ver
+			se_nota = se_nota and v.ver > 0.0
+		if se_nota and v.fall != null:
 			var t: float = (now - v.fall.t0) / v.fall.dur
 			if t >= 1:
-				se_ve = false
+				se_nota = false
 			elif t > 0:
 				caida = t * t * 9
 				alpha *= 1 - t * t * t
-		v.ficha.visible = se_ve and v.fall == null
-		v.cuerpo.visible = se_ve
-		if not se_ve:
+		v.ficha.visible = se_nota and v.fall == null
+		v.cuerpo.visible = se_nota
+		if not se_nota:
 			_ocultar_apoyo(v)
 			continue
 		var p := Vector3(v.x + 0.5 + v.ox, v.hy - caida, v.y + 0.5 + v.oz)
@@ -2169,7 +2334,7 @@ func _claves(lista) -> Array:
 func _poner_resaltes() -> void:
 	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
 	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1]]
-	for k in ["danger", "attack", "move", "heal", "path", "targets"]:
+	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas"]:
 		var val = hl[k]
 		firma.append(val)
 		firma.append(-1 if val == null else val.size())
@@ -2196,6 +2361,16 @@ func _poner_resaltes() -> void:
 	_rellenar(b, hl.attack, Color(0.91, 0.31, 0.24, 0.36), Color(1, 0.7, 0.62, 0.62))
 	_rellenar(b, hl.move, Color(0.27, 0.5, 0.98, 0.36), Color(0.72, 0.84, 1, 0.66))
 	_rellenar(b, hl.heal, Color(0.35, 0.8, 0.51, 0.36), Color(0.74, 0.97, 0.8, 0.66))
+
+	# lo que muestra la consola: cada compuerta, abierta o cerrada, se vea o no
+	if hl.puertas != null:
+		for d in hl.puertas:
+			if int(d[1]) >= filas():
+				continue
+			var tono := Color(0.3, 0.86, 0.72) if d[2] else Color(0.95, 0.68, 0.22)
+			_rect(b, d[0], d[1], 0.06, 0.06, 0.94, 0.94, 0.016, Color(tono, 0.2 if d[2] else 0.42))
+			for r in [[0.06, 0.06, 0.94, 0.12], [0.06, 0.88, 0.94, 0.94], [0.06, 0.12, 0.12, 0.88], [0.88, 0.12, 0.94, 0.88]]:
+				_rect(b, d[0], d[1], r[0], r[1], r[2], r[3], 0.02, Color(tono, 0.85))
 
 	if hl.path != null and hl.path.size() > 1:
 		var c := Color(1, 0.96, 0.78, 0.96)
@@ -2225,7 +2400,7 @@ func _poner_resaltes() -> void:
 func _rellenar(b, lista, c: Color, borde: Color) -> void:
 	if lista == null:
 		return
-	var rows: int = s.h - view_fallen
+	var rows := filas()
 	for k in _claves(lista):
 		var x := Game.key_x(k)
 		var y := Game.key_y(k)
@@ -2241,7 +2416,7 @@ func _rellenar(b, lista, c: Color, borde: Color) -> void:
 # Cuatro esquineros finos alrededor de una casilla: el cursor y los blancos. Una línea
 # clara con un filo oscuro apenas más ancho, para que se lea sobre cualquier piso.
 func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
-	if x < 0 or y < 0 or x >= s.w or y >= s.h - view_fallen:
+	if x < 0 or y < 0 or x >= s.w or y >= filas():
 		return
 	var l := 0.25
 	var w := 0.032
@@ -2279,6 +2454,7 @@ func _dibujar_carteles() -> void:
 		var lleno := Color(0.86, 0.96, 1.0, 0.2 * soplo)
 		g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)]), PackedColorArray([lleno, lleno, claro, claro]))
 		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
+	_nombrar_cuartos(g)
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
@@ -2668,6 +2844,13 @@ func anim_spawn(lista: Array) -> void:
 		v.alpha = 0.0
 		entran.append({"v": v, "bx": float(b.x), "by": float(b.y), "h0": h0, "x": float(ev.x), "y": float(ev.y), "h1": stand(ev.x, ev.y)})
 	if entran.is_empty():
+		return
+	if not entran.any(func(e): return se_ve(int(e.x), int(e.y))):       # del otro lado de una compuerta: no se cuenta
+		for e in entran:
+			e.v.x = e.x
+			e.v.y = e.y
+			e.v.hy = e.h1
+			e.v.alpha = 1.0
 		return
 	_son("enjambre")
 	var paso := func(t: float) -> void:

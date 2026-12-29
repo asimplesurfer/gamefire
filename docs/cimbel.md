@@ -576,6 +576,10 @@ interfaz).
 
 ## Nivel 3: Puertas adentro
 
+> **Este capítulo se corre para más adelante** (el 5, o cerca). La nave tomada por todas
+> partes, la tripulación encerrada y la desconfianza de quien roba la tarjeta necesitan más
+> desarrollo antes. Mientras no estén los capítulos del medio, en el juego sigue siendo el 3.
+
 Horas después. La cubierta central, con todos los mamparos en cierre de emergencia desde
 el abordaje, y en el comedor la primera comida caliente. El capitán da **turno franco
 hasta el cambio de guardia**. Es un capítulo de descanso entre dos peleas: nadie defiende
@@ -642,6 +646,23 @@ doblando por el mamparo de la esquina se llega al depósito sin cruzarse con el 
 - **Sin Greta, la maneja Nico: una orden por turno.** Sin ninguno de los dos, a mano.
 - **Cada compuerta que quede abierta** al terminar es por donde va a seguir entrando el
   enjambre más adelante. El marcador las cuenta.
+
+### La niebla
+
+Detrás de una compuerta cerrada no se ve nada: ni el enjambre, ni las cajas, ni los
+conductos. Se ve todo lo que está comunicado con alguien de la tripulación sin pasar por
+una compuerta cerrada. Abrir una muestra lo que hay del otro lado; cerrarla lo vuelve a
+tapar, salvo que alguien haya quedado ahí. Como nadie pasa ni pega a través de una
+compuerta cerrada, lo que no se ve tampoco puede atacar.
+
+- El **pasillo de servicio** ni se dibuja hasta que llega quien trae la tarjeta, en el
+  turno 3. Desde ahí se ve su tramo, y cada cuarto cuando lo abre. Si se retira o cae, se
+  vuelve a tapar.
+- El marcador, la zona de peligro y la cámara cuentan solo lo que está a la vista. Lo que
+  el enjambre hace a oscuras no se muestra: apenas se oye.
+- En lo tapado se lee el nombre de cada cuarto (la tripulación conoce su nave), y la
+  consola marca todas las compuertas de la cubierta, en ámbar las cerradas y en verde las
+  abiertas.
 
 ### Las cajas
 

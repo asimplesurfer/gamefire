@@ -88,9 +88,9 @@ export const nave3 = {
       { who: 'noemi', text: 'Raciones, primero. Con hambre no se pelea igual.' },
 
       // la consola
-      { who: 'greta', text: 'El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos.' },
+      { who: 'greta', text: 'El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos. Y la consola no me dice qué hay detrás: eso se sabe al abrir.' },
       { who: 'greta', text: 'Y los que queden abiertos cuando termine el turno, abiertos se quedan. Por ahí va a seguir entrando lo que ande suelto.' },
-      { who: 'nico', si: ['sin:greta'], text: 'Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos.' },
+      { who: 'nico', si: ['sin:greta'], text: 'Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos. Y no se sabe qué hay detrás hasta abrirlo.' },
       { who: ['maidana', 'noemi', 'robles', 'quiroga', 'clara', 'dante'], si: ['sin:greta', 'sin:nico'], text: 'Nadie sabe manejar la consola. Cada compuerta habrá que moverla a mano, desde al lado.' },
 
       // quien robó la tarjeta se va

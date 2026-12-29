@@ -2428,6 +2428,58 @@ static func in_service(s: Dictionary, y: int) -> bool:
 	return s.has("servicio") and y >= int(s.servicio)
 
 
+# --- lo que se ve ---
+#
+# En la cubierta central no se ve qué hay detrás de una compuerta cerrada. Se ve todo lo
+# que está comunicado con alguien de la tripulación sin pasar por una: abrir una compuerta
+# muestra lo que hay del otro lado, y cerrarla lo vuelve a tapar, salvo que quede alguien
+# ahí. Es solo lo que se le muestra al jugador: nadie pega a través de una compuerta y el
+# enjambre tampoco las pasa, así que las reglas y la IA no necesitan mirarlo.
+
+static func fogged(s: Dictionary) -> bool:
+	return s.get("kind", "") == "descanso"
+
+
+# Las casillas a la vista ({ clave: true }), con las paredes, las compuertas y los
+# conductos que las rodean; null si en este capítulo se ve todo.
+static func seen_tiles(s: Dictionary) -> Variant:
+	if not fogged(s): return null
+	var out := {}
+	var cola := []
+	for u in s.units:
+		if u.team != "player" or not on_map(u): continue
+		var k := key(u.x, u.y)
+		if not out.has(k):
+			out[k] = true
+			cola.append([u.x, u.y])
+	while not cola.is_empty():
+		var c: Array = cola.pop_back()
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var x: int = c[0] + dx
+				var y: int = c[1] + dy
+				if (dx == 0 and dy == 0) or not in_map(s, x, y): continue
+				var k := key(x, y)
+				if out.has(k): continue
+				if not walkable(s, x, y): out[k] = true          # una pared: se ve, pero no deja ver más allá
+				elif dx == 0 or dy == 0:
+					out[k] = true
+					cola.append([x, y])
+	return out
+
+
+# ¿Se ve a u? seen: lo que devuelve seen_tiles().
+static func sees(seen, u: Dictionary) -> bool:
+	return seen == null or u.team == "player" or seen.has(key(u.x, u.y))
+
+
+# Cuántas filas del mapa se muestran: el pasillo de servicio no existe para el jugador
+# hasta que alguien aparece ahí con la tarjeta.
+static func rows_shown(s: Dictionary) -> int:
+	if fogged(s) and s.has("servicio") and not s.flags.get("llego", false): return int(s.servicio)
+	return int(s.h)
+
+
 static func rest_left(s: Dictionary) -> int:
 	if not s.has("rest") or s.result != null: return 0
 	return maxi(1, int(s.rest.turns) - int(s.turn) + 1)

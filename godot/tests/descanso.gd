@@ -297,6 +297,87 @@ func compuertas() -> void:
 	ok(not Game.can_toggle(s5, Game.door_by_id(s5, "cortePopaEstribor")) and not ids(Game.console_doors(s5)).has("cortePopaEstribor"), "con un bicho parado en el corte, no cierra")
 
 
+static func ve(s: Dictionary, x: int, y: int) -> bool:
+	return Game.seen_tiles(s).has(Game.key(x, y))
+
+
+static func a_la_vista(s: Dictionary) -> int:
+	return enjambre(s).filter(func(u): return Game.sees(Game.seen_tiles(s), u)).size()
+
+
+# Lo que se ve: todo lo comunicado con la tripulación, y nada de lo que hay detrás de una
+# compuerta cerrada.
+func niebla() -> void:
+	var s := nueva()
+	ok(Game.fogged(s) and Game.seen_tiles(Game.create_game(Data.chapter("chapter_nave1"), 1)) == null and Game.seen_tiles(Game.create_game(Data.chapter("chapter_nave2"), 1)) == null, "la niebla es de este capítulo")
+	var solo_mesa := true
+	for y in int(s.h):
+		for x in int(s.w):
+			if Game.walkable(s, x, y) and ve(s, x, y) != Game.in_mess(s, x, y): solo_mesa = false
+	ok(solo_mesa, "con el comedor cerrado se ve el comedor y nada más")
+	ok(ve(s, 13, 3) and ve(s, 8, 6) and ve(s, 13, 6) and ve(s, 17, 5), "con sus compuertas, la mesa y la consola")
+	ok(a_la_vista(s) == 0 and enjambre(s).size() > 11, "del enjambre no se ve ninguno, aunque está")
+	ok(not Game.open_breaches(s).any(func(b): return ve(s, b.x, b.y)), "ni de los conductos")
+	ok(Game.rows_shown(s) == 13, "el pasillo de servicio no existe todavía: %d filas" % Game.rows_shown(s))
+	ok(AI.danger_tiles(s, Game.seen_tiles(s)).is_empty() and not AI.danger_tiles(s).is_empty(), "y la zona de peligro no los delata")
+	# se abre el comedor a popa: aparece el pasillo entero, porque sus cortes están abiertos
+	var popa: Dictionary = Game.door_by_id(s, "comedorPopa")
+	Game.act_order(s, popa)
+	ok(ve(s, 13, 1) and ve(s, 6, 1) and ve(s, 20, 2), "abierta la compuerta, se ve el pasillo de popa de punta a punta")
+	ok(a_la_vista(s) >= 3 and ve(s, 13, 0) and ve(s, 8, 0), "con lo que anda por ahí y sus conductos: %d" % a_la_vista(s))
+	ok(not ve(s, 2, 1) and ve(s, 5, 2) and not ve(s, 6, 5) and not ve(s, 13, 10), "la despensa, el pasillo de babor y el de proa siguen tapados")
+	ok(not AI.danger_tiles(s, Game.seen_tiles(s)).is_empty(), "los que se ven sí marcan peligro")
+	var todos: int = a_la_vista(s)
+	# un corte cerrado tapa el resto del pasillo
+	Game.act_order(s, Game.door_by_id(s, "cortePopaBabor"))
+	ok(not ve(s, 8, 1) and ve(s, 11, 1) and ve(s, 20, 2) and a_la_vista(s) < todos, "al cerrar un corte se tapa su tramo")
+	# y al cerrar, todo vuelve a taparse
+	s.console.used = 0
+	Game.act_order(s, popa)
+	ok(not ve(s, 13, 1) and a_la_vista(s) == 0, "al cerrar la compuerta se vuelve a tapar todo")
+	# quien queda del otro lado sigue viendo
+	poner(s, "maidana", 13, 2)
+	ok(ve(s, 13, 1) and ve(s, 20, 2) and not ve(s, 8, 1) and ve(s, 13, 5), "si alguien quedó del otro lado, ese tramo se sigue viendo")
+	Game.unit_by_id(s, "maidana").alive = false
+	ok(not ve(s, 13, 1), "y si cae, no")
+	# el pasillo de servicio: nada hasta el turno 3, y después lo que alumbra quien llega
+	s = nueva(4)
+	sin_enjambre(s)
+	hasta_el_turno(s, 2)
+	ok(Game.rows_shown(s) == 13 and not ve(s, 3, 17), "en el turno 2 todavía no se ve el pasillo de servicio")
+	hasta_el_turno(s, 3)
+	ok(s.flags.get("llego", false) and Game.rows_shown(s) == int(s.h), "aparece con quien trae la tarjeta")
+	ok(ve(s, 3, 17) and ve(s, 11, 17) and not ve(s, 14, 17), "se ve hasta el mamparo del medio")
+	ok(ve(s, 2, 15) and not ve(s, 8, 15) and not ve(s, 21, 15), "y el cuarto que abrió; los otros, no")
+	Game.unit_by_id(s, "ibarra").escaped = true
+	ok(not ve(s, 3, 17) and not ve(s, 2, 15), "cuando se retira, el pasillo se vuelve a tapar")
+	# nadie puede pegarle a quien no ve, ni recibir un golpe de ahí: lo que está a tiro está comunicado
+	var tiros := 0
+	var ciegos := 0
+	for caso in 3:
+		s = nueva(5)
+		if caso == 1: Game.act_order(s, Game.door_by_id(s, "baborPopa"))
+		elif caso == 2:
+			for d in s.doors: Game._mover_compuerta(s, d, "", [])
+		for u in s.units:
+			if u.team == "player": u.alive = false
+		var q: Dictionary = Game.unit_by_id(s, "quiroga")
+		q.alive = true
+		for y in int(s.h):
+			for x in int(s.w):
+				if not Game.walkable(s, x, y): continue
+				q.x = x
+				q.y = y
+				var seen: Dictionary = Game.seen_tiles(s)
+				for dy in range(-3, 4):
+					for dx in range(-3, 4):
+						if absi(dx) + absi(dy) > 3 or (dx == 0 and dy == 0) or not Game.in_map(s, x + dx, y + dy) or not Game.walkable(s, x + dx, y + dy): continue
+						if absi(dx) + absi(dy) > 1 and not Game.line_of_sight(s, x, y, x + dx, y + dy): continue
+						tiros += 1
+						if not seen.has(Game.key(x + dx, y + dy)): ciegos += 1
+	ok(tiros > 1000 and ciegos == 0, "nada pega desde donde no se ve: %d tiros posibles, %d a ciegas" % [tiros, ciegos])
+
+
 func cajas() -> void:
 	var s := nueva()
 	sin_enjambre(s)
@@ -1220,6 +1301,7 @@ func medir(n: int, ver: String, legado, rotulo: String) -> void:
 func reglas() -> void:
 	mesa()
 	compuertas()
+	niebla()
 	cajas()
 	charlas()
 	tarjeta()

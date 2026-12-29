@@ -144,9 +144,11 @@ static func threat_at(_s: Dictionary, threat: Array, u: Dictionary, x: int, y: i
 
 
 # Todas las casillas que la Guardia tiene a tiro: conjunto de claves (clave -> true).
-static func danger_tiles(s: Dictionary) -> Dictionary:
+# seen: si no es null, solo cuenta a los que se ven (ver Game.seen_tiles).
+static func danger_tiles(s: Dictionary, seen = null) -> Dictionary:
 	var all := {}
 	for th in build_threat(s):
+		if not Game.sees(seen, th.e): continue
 		for k in th.tiles: all[k] = true
 	return all
 

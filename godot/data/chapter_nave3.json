@@ -251,7 +251,7 @@
 			},
 			{
 				"who": "greta",
-				"text": "El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos."
+				"text": "El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos. Y la consola no me dice qué hay detrás: eso se sabe al abrir."
 			},
 			{
 				"who": "greta",
@@ -262,7 +262,7 @@
 				"si": [
 					"sin:greta"
 				],
-				"text": "Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos."
+				"text": "Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos. Y no se sabe qué hay detrás hasta abrirlo."
 			},
 			{
 				"who": [
@@ -1890,6 +1890,48 @@
 			],
 			"sector": "servicio",
 			"name": "Mamparo del pasillo de servicio"
+		}
+	],
+	"rooms": [
+		{
+			"name": "Despensa",
+			"x": 2.5,
+			"y": 1.5
+		},
+		{
+			"name": "Enfermería",
+			"x": 23.5,
+			"y": 1.5
+		},
+		{
+			"name": "Pañol de armas",
+			"x": 2.5,
+			"y": 10.5
+		},
+		{
+			"name": "Taller",
+			"x": 23.5,
+			"y": 10.5
+		},
+		{
+			"name": "Radio",
+			"x": 2,
+			"y": 15
+		},
+		{
+			"name": "Cartas",
+			"x": 8,
+			"y": 15
+		},
+		{
+			"name": "Sobrecargo",
+			"x": 15,
+			"y": 15
+		},
+		{
+			"name": "Archivo",
+			"x": 21,
+			"y": 15
 		}
 	],
 	"console": {

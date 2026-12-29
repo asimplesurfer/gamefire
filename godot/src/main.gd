@@ -88,6 +88,7 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_ajustar_escala)
 	_ajustar_escala()
 	tablero = Tablero.new()
+	tablero.cuartos = chapter.get("rooms", [])
 	add_child(tablero)
 	hud = Hud.new()
 	add_child(hud)
@@ -147,6 +148,7 @@ func elegir_campania(id: String, recordar: bool = true) -> void:
 func elegir_capitulo(n: int) -> void:
 	cap = clampi(n, 0, campania.capitulos.size() - 1)
 	chapter = Data.chapter(_cap().datos)
+	tablero.cuartos = chapter.get("rooms", [])
 	_zoom_elegido = false
 	_zoom_antes = null
 	tablero.forget_zoom()
@@ -344,6 +346,26 @@ func _process(_delta: float) -> void:
 
 func set_mode(m: String) -> void:
 	mode = m
+	tablero.hl.puertas = _plano() if m == "consola" else null
+
+
+# Quien está en esa casilla, si se lo ve: lo que hay detrás de una compuerta cerrada no
+# tiene ficha, ni se puede tocar.
+func _quien_se_ve(x: int, y: int):
+	var u = Game.unit_at(s, x, y) if Game.in_map(s, x, y) else null
+	return u if u == null or tablero.a_la_vista(u) else null
+
+
+# El plano de la consola: [x, y, abierta] de cada hoja de las compuertas que maneja. Dice
+# cómo está cada una, no qué hay detrás.
+func _plano() -> Array:
+	var out := []
+	for d in s.get("doors", []):
+		if d.sector == "servicio" and not s.flags.get("sigue", false):
+			continue
+		for hoja in d.tiles:
+			out.append([int(hoja[0]), int(hoja[1]), d.open])
+	return out
 
 
 # La mini ficha va sobre su unidad y la sigue. Se esconde mientras estorba: con la pieza
@@ -373,7 +395,7 @@ func _toque_para_el_mapa(p: Vector2) -> bool:
 	if stops.has(k):
 		return true
 	var hl: Dictionary = tablero.hl
-	if (hl.attack != null and hl.attack.has(k) and Game.unit_at(s, t[0], t[1]) != null) or (hl.heal != null and hl.heal.has(k)):
+	if (hl.attack != null and hl.attack.has(k) and _quien_se_ve(t[0], t[1]) != null) or (hl.heal != null and hl.heal.has(k)):
 		return true
 	if hl.targets != null:
 		for m in hl.targets:
@@ -433,7 +455,7 @@ func _ficha_por_cursor() -> void:
 		return
 	if hud.shown != null or Time.get_ticks_msec() - _cursor_desde < ESPERA_DE_FICHA:
 		return
-	var u = Game.unit_at(s, c[0], c[1])
+	var u = _quien_se_ve(c[0], c[1])
 	if u == null or not Game.on_map(u):
 		return
 	hud.show_unit(s, u)
@@ -454,7 +476,7 @@ func ver_detalle(u = null) -> void:
 	if u == null and sel != null:
 		u = sel
 	if u == null and tablero.hl.cursor != null:
-		u = Game.unit_at(s, tablero.hl.cursor[0], tablero.hl.cursor[1])
+		u = _quien_se_ve(tablero.hl.cursor[0], tablero.hl.cursor[1])
 	if u == null or u.has("cosa") or hud.modal_open() or hud.talking() or not mode in ["idle", "move", "menu"]:
 		return
 	_en_detalle = u
@@ -1113,6 +1135,8 @@ func play(events: Array) -> void:
 					await tablero.pause(420)
 			"arrive":                                               # quien se llevó la tarjeta aparece en el pasillo de servicio
 				hud.toast("")
+				if tablero.destapar():                              # hasta acá, ese pasillo no se veía ni existía
+					tablero.rebuild()
 				await tablero.focus(int(ev.x), int(ev.y), true)
 				await tablero.anim_arrive(str(ev.id))
 				await scene("llegada")
@@ -1180,7 +1204,8 @@ func play(events: Array) -> void:
 							bocas.append(e.breach)
 					for boca in bocas:
 						var de_ahi: Array = entran.filter(func(e): return e.breach == boca)
-						await tablero.focus(int(de_ahi[0].x), int(de_ahi[0].y))
+						if de_ahi.any(func(e): return tablero.se_ve(int(e.x), int(e.y))):      # si no se ve, la cámara no lo delata
+							await tablero.focus(int(de_ahi[0].x), int(de_ahi[0].y))
 						await tablero.anim_spawn(de_ahi)
 				else:
 					await tablero.focus(ev.x, ev.y)
@@ -1248,6 +1273,7 @@ func play(events: Array) -> void:
 					await cartel_de_turno()
 		hud.sync(s)
 		i += 1
+	tablero.mirar()                                         # quien cayó, o se fue, ya no alumbra nada
 	_fin_de_pelea()
 
 
@@ -1354,7 +1380,7 @@ func begin_player_phase(first: bool) -> void:
 			await _aviso_del_registro(lead)
 		set_mode("idle")
 		if s.turn == 1 and _descanso():
-			hud.toast("Las cajas de los depósitos hay que dejarlas en el comedor. Los pasillos largos están abiertos de punta a punta: desde la consola (se toca) se cierran sus cortes y se abre el paso. También se puede a mano, desde al lado.", 14000.0)
+			hud.toast("Las cajas de los depósitos hay que dejarlas en el comedor. Los pasillos largos están abiertos de punta a punta: desde la consola (se toca) se cierran sus cortes y se abre el paso. Lo que hay detrás de una compuerta cerrada no se ve hasta abrirla.", 14000.0)
 		elif s.turn == 1:
 			hud.toast("Para mover una pieza con aro azul hay que tocarla. Al tocar una casilla vacía se abre el menú.", 9000.0)
 		return
@@ -1430,6 +1456,7 @@ func cycle() -> void:
 
 func run_ai(team: String) -> void:
 	var caminando := Tareas.new()
+	var a_oscuras := false                                  # si algo se movió donde no se ve
 	while s.result == null:
 		var orden: Array = AI.ai_order(s, team)
 		if orden.is_empty():
@@ -1458,12 +1485,18 @@ func run_ai(team: String) -> void:
 			await tablero.pause(60)
 		else:
 			Game.act_wait(s, u)
-			if moved:
+			if moved and not tablero.a_la_vista(u):              # detrás de una compuerta cerrada: se mueve y no se ve
+				tablero.place(id, plan.x, plan.y)
+				a_oscuras = true
+			elif moved:
 				var paseo := func() -> void:
 					await tablero.anim_move(id, camino, 50)
 				caminando.lanzar(paseo)
 				await tablero.pause(45)
 	await caminando.esperar()
+	if a_oscuras:                                           # se lo oye, eso sí
+		sonido.tocar("enjambre", -17.0, 0.8)
+		await tablero.pause(260)
 	hud.sync(s)
 
 
@@ -1497,6 +1530,7 @@ func seguir() -> void:
 		return
 	cap += 1
 	chapter = Data.chapter(_cap().datos)
+	tablero.cuartos = chapter.get("rooms", [])
 	_zoom_elegido = false
 	_zoom_antes = null
 	tablero.forget_zoom()
@@ -1507,7 +1541,11 @@ func seguir() -> void:
 # ---------- selección y acciones del jugador ----------
 
 func refresh() -> void:
-	tablero.hl.danger = AI.danger_tiles(s) if danger and not s.is_empty() and s.result == null else null
+	tablero.hl.danger = AI.danger_tiles(s, Game.seen_tiles(s)) if danger and not s.is_empty() and s.result == null else null
+	if not s.is_empty():
+		tablero.mirar()
+		if visto != null and not tablero.a_la_vista(visto):      # se cerró una compuerta delante de quien se estaba mirando
+			inspect(null)
 	hud.sync(s)
 
 
@@ -2111,7 +2149,7 @@ func abrir_consola(quien = null, desde_menu: bool = false) -> void:
 		for hoja in d.tiles:
 			casillas.append([int(hoja[0]), int(hoja[1])])
 	tablero.hl.targets = casillas
-	hud.toast("Consola de compuertas, %s: %s. Se toca una compuerta resaltada para abrirla o cerrarla." % [op.name, "queda 1 orden" if quedan == 1 else "quedan %d órdenes" % quedan])
+	hud.toast("Consola de compuertas, %s: %s. En ámbar, las cerradas; en verde, las abiertas. Se toca una para cambiarla." % [op.name, "queda 1 orden" if quedan == 1 else "quedan %d órdenes" % quedan])
 	if not desde_menu:
 		sonido.tocar("menu")
 	set_mode("consola")
@@ -2141,6 +2179,7 @@ func _dar_orden(d: Dictionary) -> void:
 	tablero.hl.targets = null
 	sonido.tocar("confirmar")
 	var ev: Array = Game.act_order(s, d, quien)
+	tablero.hl.puertas = _plano()                           # el plano sigue a la vista mientras la compuerta se mueve
 	_consola_de = null
 	_consola_desde_menu = false
 	if sel != null:                                         # quien tomó la consola ya no se mueve este turno
@@ -2212,7 +2251,7 @@ func conversar(id: String) -> void:
 func click_tile(x: int, y: int) -> void:
 	if s.is_empty() or hud.modal_open() or hud.talking():
 		return
-	var u = Game.unit_at(s, x, y) if Game.in_map(s, x, y) else null
+	var u = _quien_se_ve(x, y)
 	match mode:
 		"idle":
 			if u != null and u.team == "player" and not u.acted and s.phase == "player":
@@ -2480,7 +2519,7 @@ func step_cursor(sx: int, sy: int) -> void:
 		x = u.x if u != null else int(s.w) / 2
 		y = u.y if u != null else int(s.h - s.fallen) / 2
 	x = clampi(x, 0, s.w - 1)
-	y = clampi(y, 0, s.h - s.fallen - 1)
+	y = clampi(y, 0, tablero.filas() - 1)
 	if tablero.hl.cursor == null or tablero.hl.cursor != [x, y]:
 		sonido.tocar("cursor", -4.0)
 	point_at(x, y)

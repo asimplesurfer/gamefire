@@ -89,6 +89,19 @@ export default {
     { id: 'servicio', tiles: [[12, 17]], sector: 'servicio', name: 'Mamparo del pasillo de servicio' }
   ],
 
+  // Los cuartos: cómo se llama cada uno y dónde va su nombre mientras no se ve qué hay
+  // adentro (detrás de una compuerta cerrada no se ve nada: ver seen_tiles en game.gd).
+  rooms: [
+    { name: 'Despensa', x: 2.5, y: 1.5 },
+    { name: 'Enfermería', x: 23.5, y: 1.5 },
+    { name: 'Pañol de armas', x: 2.5, y: 10.5 },
+    { name: 'Taller', x: 23.5, y: 10.5 },
+    { name: 'Radio', x: 2, y: 15 },
+    { name: 'Cartas', x: 8, y: 15 },
+    { name: 'Sobrecargo', x: 15, y: 15 },
+    { name: 'Archivo', x: 21, y: 15 }
+  ],
+
   // La consola: desde las casillas de al lado, quien tenga consola en su clase da órdenes a
   // las compuertas (la ingeniera, dos por turno; el grumete, una). puesto: dónde arranca
   // quien la maneja, el primero de quien que esté en la tripulación.

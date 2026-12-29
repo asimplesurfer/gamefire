@@ -322,6 +322,21 @@ def melena_noemi(t, cab):
         t.calco(z, puntos, 'mecha', alto=0.05, bisel=0.015)
 
 
+def ojos_noemi(t, cab):
+    """Los ojos de Noemí: la forma de siempre, pero bien abiertos (más altos y con el párpado
+    fino), la ceja cerca y el brillo del mismo lado en los dos, para que mire de frente."""
+    x0, x1, y0, y1 = 0.56, 1.36, 7.86, 8.86
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(cab.z, rrect(x0, y0, x1, y1, 0.17), 'iris', alto=0.03)
+            t.calco(cab.z, rrect(x0, y1 - 0.2, x1, y1, 0.09), 'irisOsc', alto=0.045)
+            t.calco(cab.z, rrect(x0 + 0.09, y0 + 0.07, x1 - 0.09, y0 + 0.28, 0.09), 'irisClaro', alto=0.045)
+            t.calco(cab.z, [(0.62, 9.06), (1.4, 9.02), (1.46, 9.1), (1.2, 9.24), (0.66, 9.2)], 'ceja', alto=0.09, bisel=0.03)
+    for a in (x0, -x1):
+        x = a + (x1 - x0) * 0.66
+        t.calco(cab.z, rrect(x - 0.11, 8.45, x + 0.11, 8.67, 0.055, 2), 'brillo', alto=0.075, anillos=2)
+
+
 def auriculares(t):
     """Un disco a cada lado del casco: aro de color, anillo blanco y el centro oscuro."""
     for espejo in (False, True):
@@ -481,8 +496,7 @@ def astronauta(t, quien):
                 hollin(t, cab)
             elif quien == 'noemi':             # como en su lámina: melena castaña y cejas finas
                 cab.tallar(t, nu=48, nv=30)
-                F.ojos(t, cab, x=(0.6, 1.44), y=(7.84, 8.66), radio=0.15, parpado=0.36,       # los de siempre
-                       ceja=[(0.72, 9.2), (1.42, 9.2), (1.3, 9.32), (0.78, 9.29)])
+                ojos_noemi(t, cab)
                 melena_noemi(t, cab)
             else:
                 cara(t, cab)
@@ -812,7 +826,7 @@ def capsula(t, caliente=True):
 NAVE = {
     'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
     'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
-    'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#f0c6a6', '#4fc39c', ('#4f8f6c', '#2b5140', '#9ccdb2'), ceja='#3c2a2b', pelo='#5b3b37')),
+    'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#f0c6a6', '#4fc39c', ('#2f9c7a', '#1d5a49', '#7fdcb8'), ceja='#3f2a28', pelo='#5b3b37')),
     'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
     'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
     'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),

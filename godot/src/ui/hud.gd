@@ -1172,7 +1172,10 @@ func _afinar_ayuda() -> void:
 # ---------- retratos ----------
 
 # El retrato de un personaje: la lámina de origami de quien la tenga, o el busto de su miniatura.
-func retrato(look: String) -> Texture2D:
+# gesto: otra cara del mismo personaje ("alegre"), si la tiene; si no, la de siempre.
+func retrato(look: String, gesto := "") -> Texture2D:
+	if gesto != "" and ResourceLoader.exists("res://art/retratos/%s-%s.webp" % [look, gesto]):
+		look += "-" + gesto
 	if not _retratos.has(look):
 		var ruta := "res://art/retratos/%s.webp" % look
 		_retratos[look] = load(ruta) if ResourceLoader.exists(ruta) else load("res://art/retratos/civilA.webp")
@@ -1779,9 +1782,9 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 		_dlg_txt.visible_characters = 0
 		if focus.is_valid():
 			await focus.call(line, u)
-		_dlg_retrato.texture = retrato(u.look) if u != null else null
+		_dlg_retrato.texture = retrato(u.look, str(line.get("cara", ""))) if u != null else null
 		_dlg_retrato.visible = u != null and not _telon.visible
-		_cara_del_telon(u)
+		_cara_del_telon(u, str(line.get("cara", "")))
 		if _salta:
 			break
 		_avanza = false
@@ -2096,7 +2099,7 @@ func _acomodar_telon() -> void:
 
 # Con el telón bajo: pone a quien habla en su lado (el que ya tenía, o el que deja libre el
 # otro), encendido, y apaga al de enfrente. Sin nadie (una acotación), los dos apagados.
-func _cara_del_telon(u) -> void:
+func _cara_del_telon(u, gesto := "") -> void:
 	if not _telon.visible:
 		return
 	var lado := -1
@@ -2106,10 +2109,10 @@ func _cara_del_telon(u) -> void:
 			lado = 0 if _telon_quien[0] == "" else (1 if _telon_quien[1] == "" else (1 - _telon_quien.find(_telon_ultimo)))
 			_telon_quien[lado] = u.id
 			var c: TextureRect = _telon_caras[lado]
-			c.texture = retrato(u.look)
 			c.visible = true
 			if not reduced:
 				c.modulate = Color(1, 1, 1, 0)
+		_telon_caras[lado].texture = retrato(u.look, gesto)
 		_telon_ultimo = u.id
 	for i in 2:
 		var c: TextureRect = _telon_caras[i]

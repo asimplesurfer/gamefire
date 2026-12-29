@@ -69,7 +69,7 @@ export const nave2 = {
     intro: [
       { fx: 'telon', lugar: 'Pasillo de popa' },
       { text: 'Pasillo de popa, minutos después.' },
-      { who: 'noemi', si: ['!bajas'], text: 'Entramos seis y salimos seis. Hoy no pido más.' },
+      { who: 'noemi', cara: 'alegre', si: ['!bajas'], text: 'Entramos seis y salimos seis. Hoy no pido más.' },
       { who: ['noemi', 'ibarra', 'maidana', 'greta', 'nico', 'quiroga'], si: ['bajas'], text: 'Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro.' },
       { who: 'maidana', si: ['una_baja'], text: 'Otro nombre para la lista. Que haya servido de algo.' },
       { who: 'maidana', si: ['varias_bajas'], text: 'Más nombres para la lista. Que hayan servido de algo.' },

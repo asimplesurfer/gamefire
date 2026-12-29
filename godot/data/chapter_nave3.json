@@ -715,6 +715,7 @@
 			},
 			{
 				"who": "noemi",
+				"cara": "alegre",
 				"si": [
 					"trajo:botiquin"
 				],
@@ -1330,6 +1331,7 @@
 			"lines": [
 				{
 					"who": "noemi",
+					"cara": "alegre",
 					"text": "Muéstrame ese brazo. …Un rasguño. Tuviste suerte."
 				},
 				{

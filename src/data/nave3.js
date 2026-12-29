@@ -196,7 +196,7 @@ export const nave3 = {
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['cajas:0'], text: 'No trajimos nada. Comimos, y nada más.' },
       { who: 'noemi', si: ['hambre'], text: 'Faltan raciones. La próxima vez que haya que pelear, se va a pelear con hambre.' },
       { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['hambre', 'sin:noemi'], text: 'Faltan raciones. Se va a pelear con hambre.' },
-      { who: 'noemi', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
+      { who: 'noemi', cara: 'alegre', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
       { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', '!sala:nave2'], text: 'Todos los mamparos cerrados. Esta cubierta queda limpia.' },
       { who: CONSOLA, si: ['!abiertas', 'flag:corto'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
@@ -299,7 +299,7 @@ export const nave3 = {
     { id: 'noemi_nico', entre: ['noemi', 'nico'], name: 'La médica y el grumete',
       efecto: { xp: 15 },
       lines: [
-        { who: 'noemi', text: 'Muéstrame ese brazo. …Un rasguño. Tuviste suerte.' },
+        { who: 'noemi', cara: 'alegre', text: 'Muéstrame ese brazo. …Un rasguño. Tuviste suerte.' },
         { who: 'nico', text: 'No fue suerte. Me moví rápido.' },
         { who: 'noemi', text: 'Entonces muévete así siempre. No quiero aprender cuánto pesas.' },
         { who: 'nico', text: '¿Cuánto falta para la colonia? De verdad.' },

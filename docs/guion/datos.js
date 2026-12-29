@@ -208,6 +208,7 @@ export const DATOS = {
      },
      {
       "who": "noemi",
+      "cara": "alegre",
       "si": [
        "!bajas"
       ],
@@ -2104,6 +2105,7 @@ export const DATOS = {
      },
      {
       "who": "noemi",
+      "cara": "alegre",
       "si": [
        "trajo:botiquin"
       ],
@@ -2733,6 +2735,7 @@ export const DATOS = {
      "lineas": [
       {
        "who": "noemi",
+       "cara": "alegre",
        "text": "Muéstrame ese brazo. …Un rasguño. Tuviste suerte."
       },
       {

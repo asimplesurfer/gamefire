@@ -79,7 +79,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
-| `assets/` | La figura de Lena en origami, las láminas de retrato (`lena-origami.webp`, `cayo-origami.webp`, `greta-origami.webp`) y los originales de Lena en pixel art |
+| `assets/` | La figura de Lena en origami, las láminas de retrato (`lena-origami.webp`, `cayo-origami.webp`, `greta-origami.webp`, `noemi-origami.webp` y su gesto, `noemi-alegre-origami.webp`) y los originales de Lena en pixel art |
 | `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
 | `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
 | `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) y exporta el juego para navegador (`web.sh`) |

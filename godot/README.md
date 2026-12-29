@@ -157,6 +157,10 @@ lámina trae solo el busto, se recorta con la tolerancia baja:
 python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
 ```
 
+La de Noemí ya vino recortada (con el fondo transparente) y se usa tal cual. Tiene un segundo
+gesto, `noemi-alegre`: una línea de diálogo lo pide con `cara: 'alegre'`, y si el personaje no
+tiene esa lámina sale la de siempre.
+
 El resto de la tripulación de la nave sigue con la foto de su pieza hasta tener lámina.
 
 ```bash

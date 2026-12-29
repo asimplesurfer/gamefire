@@ -19,6 +19,10 @@ fondo (por defecto si). A quien viste de blanco hay que bajarle la tolerancia y 
 los claros, o el recorte se le come el traje. Greta, cuya lámina trae solo el busto:
 
     python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
+
+Una lámina que ya viene con el fondo transparente se usa tal cual, sin recortar nada. Otro
+gesto del mismo personaje va como <nombre>-<gesto> (noemi-alegre): el juego lo pone en las
+líneas que lo piden con cara: '<gesto>'.
 """
 import base64
 import io
@@ -54,7 +58,12 @@ def inundar(ok, semillas):
 
 
 def recortar(nombre, hasta=885, tolerancia=TOLERANCIA, claros=True):
-    lamina = Image.open(os.path.join(RAIZ, 'assets', nombre + '-origami.webp')).convert('RGB')
+    lamina = Image.open(os.path.join(RAIZ, 'assets', nombre + '-origami.webp'))
+    if lamina.mode == 'RGBA' and lamina.getextrema()[3][0] < 8:
+        # ya recortada: solo se lleva a opaco lo que es figura (suele venir en 252 o 253)
+        lamina.putalpha(lamina.getchannel('A').point(lambda a: 255 if a >= 248 else a))
+        return lamina.crop(lamina.getchannel('A').getbbox())
+    lamina = lamina.convert('RGB')
     lamina = lamina.crop((0, 0, hasta, lamina.height))
     px = np.asarray(lamina).astype(np.int32)
     alto, ancho, _ = px.shape

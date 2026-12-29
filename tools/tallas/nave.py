@@ -48,6 +48,7 @@ LIMPIAS = {
     'lente': L('#3b3438', rugoso=0.22),            # las antiparras de Greta: vidrio ahumado
     'correa': L('#5e5152', rugoso=0.6),
     'hollin': L('#54403f', rugoso=0.6),
+    'mecha': L('#75504a', rugoso=0.5),             # las facetas claras del pelo de Noemí
     # el enjambre
     'pizarra': L('#3a3f49', rugoso=0.5),           # su peana
     'brasa': L('#a23a5a'),                         # el aro de su peana
@@ -191,10 +192,11 @@ def casco(t, marco='acento'):
     t.torno([(1.2, 6.5), (1.9, 6.54), (2.02, 6.82), (1.9, 7.1), (1.2, 7.16)], 16, 'traje', ez=0.96, bisel=0.05)
 
 
-def cofia(t, cab):
-    """El gorro de tela que rodea la cara por dentro del casco."""
-    F.casquete(t, cab, [(7.15, 1.07, 0), (8.2, 1.08, 0), (9.3, 1.08, 0), (10.35, 1.08, 0)], 'cofia', n=20, a0=52, a1=308, grosor=0.2, bisel=0.05)
-    F.banda(t, cab, 9.78, 10.75, 'cofia', k=1.075, grosor=0.2, pasos=3)
+def cofia(t, cab, mat='cofia', pie=7.15, frente=9.78):
+    """El gorro de tela que rodea la cara por dentro del casco (o el pelo suelto, si mat lo
+    dice). pie: hasta dónde baja a los costados; frente: hasta dónde baja adelante."""
+    F.casquete(t, cab, [(pie, 1.07, 0), (8.2, 1.08, 0), (9.3, 1.08, 0), (10.35, 1.08, 0)], mat, n=20, a0=52, a1=308, grosor=0.2, bisel=0.05)
+    F.banda(t, cab, frente, 10.75, mat, k=1.075, grosor=0.2, pasos=3)
 
 
 def aro_cuello(t):
@@ -304,6 +306,53 @@ def flequillo_greta(t, cab):
     lamina_de_pelo(t, cab, base, tramos)
 
 
+def melena_noemi(t, cab):
+    """El pelo de Noemí: raya abierta con un mechón partido que cae entre los ojos, la
+    frente despejada sobre cada ceja y la melena a los lados, hasta abajo del visor."""
+    base = 9.62
+    lamina_de_pelo(t, cab, base, [
+        [(-0.92, base), (-0.62, 9.3), (-0.14, 8.36), (0.06, 8.82), (0.34, 8.5), (0.62, 9.24), (0.84, base)],
+        [(-1.97, 7.46), (-1.8, 7.42), (-1.66, 7.8), (-1.4, 7.98), (-1.68, 8.62), (-1.56, 9.25), (-0.92, base)],
+        [(0.84, base), (1.52, 9.28), (1.68, 8.7), (1.5, 7.66), (1.7, 7.9), (1.82, 7.42), (1.97, 7.46)],
+    ], techo=10.3)
+    # las facetas claras de los mechones
+    z = lambda x, y: cab.z(x, y) + 0.05
+    for puntos in ([(-1.42, 9.44), (-0.98, 9.72), (-0.6, 10.2), (-1.3, 10.1)], [(-0.12, 8.62), (0.2, 9.5), (0.34, 10.2), (-0.26, 10.2)],
+                   [(0.86, 9.76), (1.4, 9.5), (1.3, 10.16), (0.76, 10.2)]):
+        t.calco(z, puntos, 'mecha', alto=0.05, bisel=0.015)
+
+
+def auriculares(t):
+    """Un disco a cada lado del casco: aro de color, anillo blanco y el centro oscuro."""
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            with t.con(mover=(2.5, 8.75, 0.1), girar=(0, 0, -90)):
+                t.torno([(1.02, 0), (1.06, 0.2), (0.86, 0.46), (0.66, 0.5), (0, 0.5)], 16, 'acento', bisel=0.05)
+                t.torno([(0.7, 0.4), (0.7, 0.56), (0.56, 0.58), (0, 0.58)], 16, 'traje', bisel=0.02)
+                t.torno([(0.52, 0.5), (0.52, 0.62), (0, 0.62)], 16, 'cofia', bisel=0.02)
+
+
+def cuello_noemi(t):
+    """El cuello alto y blanco del traje, con el frente oscuro, en lugar del aro común."""
+    t.torno([(1.3, 5.6), (1.9, 5.62), (2.1, 5.8), (2.34, 6.34), (2.22, 6.46), (1.6, 6.4), (0, 6.4)], 16, 'traje', ez=0.95, bisel=0.06)
+    t.torno([(1.4, 6.2), (2.02, 6.3), (2.04, 6.62), (1.8, 6.74), (0, 6.74)], 16, 'cofia', ez=0.95, bisel=0.04)
+    # el frente oscuro: una tira que sigue el cono del cuello
+    filas = [[(math.sin(math.radians(a)) * r * 1.02, y, math.cos(math.radians(a)) * r * 0.95 * 1.02) for a in (a0, a0 / 2, 0, -a0 / 2, -a0)] for y, r, a0 in ((5.7, 1.99, -20), (5.8, 2.11, -23), (6.3, 2.33, -31), (6.47, 2.24, -32))]
+    t.malla(filas, 'cofia', cerrada=False, grosor=0.08, ref=(0, 6.2, 0), bisel=0.02)
+
+
+def pechera_noemi(t):
+    """La banda de color que baja de los hombros hasta la placa de la cruz, y la costura."""
+    z = F.sobre_torso()
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(z, [(0.4, 4.72), (1.55, 5.32), (1.55, 5.66), (1.3, 5.66), (0.4, 5.1)], 'acento', alto=0.12, bisel=0.03)
+    t.calco(z, rrect(-0.05, 3.86, 0.05, 4.4, 0.02, 2), 'acento', alto=0.06, anillos=2, bisel=0.01)
+    t.calco(z, rrect(-0.66, 4.3, 0.66, 5.3, 0.2), 'gris', alto=0.2, bisel=0.04)
+    t.calco(z, rrect(-0.13, 4.46, 0.13, 5.14, 0.03, 2), 'acento', alto=0.27, anillos=2, bisel=0.02)
+    t.calco(z, rrect(-0.34, 4.67, 0.34, 4.93, 0.03, 2), 'acento', alto=0.27, anillos=2, bisel=0.02)
+
+
 def hollin(t, cab):
     """Las dos rayas de hollín en cada mejilla."""
     for espejo in (False, True):
@@ -392,10 +441,7 @@ def astronauta(t, quien):
             for y in (4.5, 4.86):          # los galones
                 t.calco(z, [(-0.62, y), (0, y - 0.16), (0.62, y), (0.62, y + 0.2), (0, y + 0.04), (-0.62, y + 0.2)], 'acento', alto=0.15, anillos=2, bisel=0.02)
         elif quien == 'noemi':
-            panel(t, luces=())
-            z = F.sobre_torso()
-            t.calco(z, rrect(-0.15, 4.42, 0.15, 5.16, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
-            t.calco(z, rrect(-0.37, 4.64, 0.37, 4.94, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
+            pechera_noemi(t)
         elif quien == 'robles':             # las dos barras de teniente, como en el casco
             panel(t, luces=(), tun=TUN_ANCHO)
             z = F.sobre_torso(TUN_ANCHO)
@@ -407,7 +453,10 @@ def astronauta(t, quien):
             hombreras(t, mat='acento', vivo='grafito', r=1.28, x=2.5, y=4.95)
         else:
             hombreras(t)
-        aro_cuello(t)
+        if quien == 'noemi':
+            cuello_noemi(t)
+        else:
+            aro_cuello(t)
         mochila(t)
         if F.ARMAS:
             if quien == 'noemi':
@@ -430,10 +479,18 @@ def astronauta(t, quien):
                 cara(t, cab, ceja='firme', ojo=((0.6, 1.44), (8.04, 8.74)))
                 flequillo_greta(t, cab)
                 hollin(t, cab)
+            elif quien == 'noemi':             # como en su lámina: melena castaña y cejas finas
+                cab.tallar(t, nu=48, nv=30)
+                F.ojos(t, cab, x=(0.6, 1.44), y=(7.84, 8.66), radio=0.15, parpado=0.36,       # los de siempre
+                       ceja=[(0.72, 9.2), (1.42, 9.2), (1.3, 9.32), (0.78, 9.29)])
+                melena_noemi(t, cab)
             else:
                 cara(t, cab)
                 mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
-            cofia(t, cab)
+            if quien == 'noemi':               # sin gorro: el pelo suelto llega hasta el casco
+                cofia(t, cab, 'pelo', pie=7.6, frente=10.16)
+            else:
+                cofia(t, cab)
             with t.con(mover=(0, 9.14 * -0.05, 0) if chico else (0, 0, 0), escala=1.05 if chico else 1.0):
                 casco(t)
                 if quien == 'quiroga':          # la franja de mando: una ancha y dos finas
@@ -442,9 +499,10 @@ def astronauta(t, quien):
                         franja(t, CASCO, s * 1.0, s * 1.24, 52, 146, 'acento', nx=1)
                 elif quien == 'ibarra':
                     franja(t, CASCO, -0.3, 0.3, 47, 152, 'acento')
-                elif quien == 'noemi':          # la cruz, arriba
-                    franja(t, CASCO, -0.3, 0.3, 62, 122, 'acento')
-                    franja(t, CASCO, -1.3, 1.3, 84, 100, 'acento', nx=6)
+                elif quien == 'noemi':          # la cruz, sobre la frente: se ve de frente y desde arriba
+                    franja(t, CASCO, -0.36, 0.36, 43, 101, 'acento')
+                    franja(t, CASCO, -1.24, 1.24, 63.5, 80.5, 'acento', nx=6)
+                    auriculares(t)
                 elif quien == 'greta':
                     antiparras_soldar(t)
                 elif quien == 'maidana':
@@ -754,7 +812,7 @@ def capsula(t, caliente=True):
 NAVE = {
     'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
     'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
-    'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#e2b48a', '#5fd0a4', ('#4f8f6c', '#2b5140', '#9ccdb2'), pelo='#2d2622')),
+    'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#f0c6a6', '#4fc39c', ('#4f8f6c', '#2b5140', '#9ccdb2'), ceja='#3c2a2b', pelo='#5b3b37')),
     'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
     'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
     'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),

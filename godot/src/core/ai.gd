@@ -270,6 +270,25 @@ static func _acercarse(s: Dictionary, e: Dictionary, reach, stops: Array, metas:
 		if mejor == null or d < md or (d == md and n.cost < mejor.cost):
 			mejor = n
 			md = d
+	# No hay camino: si lo que lo corta es una compuerta cerrada, va hasta ella y espera
+	# del otro lado (el campo se mide otra vez, con las compuertas como si estuvieran abiertas).
+	if md >= 99 and s.has("doors"):
+		var cerradas := []
+		for d in s.doors:
+			if d.open: continue
+			for t in d.tiles:
+				cerradas.append(t)
+				s.tiles[t[1]][t[0]] = "J"
+		if not cerradas.is_empty():
+			field = Game.distance_field(s, metas)
+			for t in cerradas: s.tiles[t[1]][t[0]] = "I"
+			mejor = null
+			for n in stops:
+				var d: int = field.get(Game.key(n.x, n.y), 99)
+				if mejor == null or d < md or (d == md and n.cost < mejor.cost):
+					mejor = n
+					md = d
+		if md >= 99: return _stay(e)
 	if mejor == null or (mejor.x == e.x and mejor.y == e.y): return _stay(e)
 	return _go(reach, mejor, null)
 

@@ -6,8 +6,9 @@
 //   mapa/<capítulo>_borde.webp     cada fila tal como queda cuando es la última en pie
 //   mapa/<capítulo>_grietas.webp   las rasgaduras de las filas que están por caer
 //   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada,
-//                                  con cada puerta abierta, con cada abertura o conducto
-//                                  sellado y con el registro del piso reventado
+//                                  con cada puerta o compuerta abierta (o trabada), con
+//                                  cada abertura o conducto sellado (o abierto, si empieza
+//                                  soldado) y con el registro del piso reventado
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
@@ -31,7 +32,7 @@ import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-const CAPITULOS = ['chapter1', 'nave1', 'nave2'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'nave3'];
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -133,7 +134,12 @@ for (const nombre of CAPITULOS) {
     // del piso además puede reventar.
     for (const b of capitulo.breaches || []) {
       const sb = nuevo();
-      sb.tiles[b.y][b.x] = capitulo.kind === 'deshielo' ? (b.floor ? 'Z' : 'v') : 'b';
+      if (s0.tiles[b.y][b.x] === 'v') {                       // un conducto que empieza soldado y puede venir abierto
+        sb.tiles[b.y][b.x] = 'V';
+        lista.push(...parches(pintar(sb), { cuando: 'conducto', x: b.x, y: b.y }));
+        continue;
+      }
+      sb.tiles[b.y][b.x] = capitulo.kind === 'deshielo' || capitulo.kind === 'descanso' ? (b.floor ? 'Z' : 'v') : 'b';
       lista.push(...parches(pintar(sb), { cuando: 'sellada', x: b.x, y: b.y }));
       if (!b.floor) continue;
       const so = nuevo();
@@ -164,6 +170,19 @@ for (const nombre of CAPITULOS) {
       }
       for (const [tx, ty] of hojas) sd.tiles[ty][tx] = 'd';
       lista.push(...parches(pintar(sd), { cuando: 'puerta', x, y }));
+    }
+
+    // Las compuertas de la cubierta central: un parche por compuerta abierta y otro por
+    // cada una que puede venir trabada, anotados en su primera casilla.
+    const trabadas = new Set((capitulo.damage || []).map(d => d.door));
+    for (const d of capitulo.doors || []) {
+      const [x, y] = d.tiles[0];
+      for (const [letra, cuando] of [['J', 'abierta'], ['Y', 'trabada']]) {
+        if (letra === 'Y' && !trabadas.has(d.id)) continue;
+        const sj = nuevo();
+        for (const [tx, ty] of d.tiles) sj.tiles[ty][tx] = letra;
+        lista.push(...parches(pintar(sj), { cuando, x, y }));
+      }
     }
 
     // Cuando se cae el fondo, la última fila en pie cambia (los techos muestran su canto):
@@ -201,7 +220,7 @@ for (const nombre of CAPITULOS) {
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
   // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
   const vigentes = new Set(parches.map((p) => p.archivo));
-  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta)_.*\\.webp(\\.import)?$`);
+  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto)_.*\\.webp(\\.import)?$`);
   for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
     if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
   }

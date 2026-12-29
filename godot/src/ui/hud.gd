@@ -509,6 +509,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 	var filas := []
 	if s.get("kind") == "deshielo":
 		return _filas_del_deshielo(s)
+	if s.get("kind") == "descanso":
+		return _filas_del_descanso(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -584,6 +586,56 @@ func _filas_del_deshielo(s: Dictionary) -> Array:
 			"color": TINTA})
 		if revienta >= 0 and s.flags.get("sawHatch", false):            # del registro no se habla hasta que avisan
 			filas.append({"icono": "peligro", "color": AMBAR, "texto": "El registro revienta al final de este turno" if revienta == 0 else "El registro revienta en %s" % _plural(revienta, "turno", "turnos")})
+	return filas
+
+
+# La cubierta central: cuánto queda de descanso, las cajas que ya están en el comedor (y si
+# alcanzan las raciones), las compuertas que quedaron abiertas, las órdenes que le quedan
+# a la consola y, desde que alguien anda por el pasillo de servicio, lo que lleva leído.
+func _filas_del_descanso(s: Dictionary) -> Array:
+	var filas := []
+	var quedan: int = Game.rest_left(s)
+	filas.append({"icono": "reloj", "texto": "Cambio de guardia", "valor": "este turno" if quedan <= 1 else "en %d turnos" % quedan, "valor_color": ROJO if quedan <= 1 else (AMBAR if quedan <= 3 else TINTA)})
+	var total: int = s.get("cajas", []).size()
+	var cajas: int = Game.supplies_total(s)
+	filas.append({"icono": "caja", "texto": "Cajas en el comedor", "valor": "%d/%d" % [cajas, total], "valor_color": VERDE if cajas > 0 else TINTA})
+	var hambre: int = Game.hunger_of(s)
+	if hambre > 0:
+		filas.append({"icono": "peligro", "color": AMBAR, "texto": "Faltan raciones: %d de vida menos" % hambre})
+	var abiertas: int = Game.open_doors(s)
+	filas.append({"icono": "compuerta", "aparte": true, "texto": "Compuertas abiertas", "valor": str(abiertas), "valor_color": VERDE if abiertas == 0 else AMBAR})
+	# en la consola hay alguien que la sabe manejar (le queden o no órdenes por dar)
+	var sentado: bool = s.units.any(func(u): return u.team == "player" and Game.on_map(u) and Game.console_of(u) > 0 and Game.at_console(s, u.x, u.y))
+	if sentado:
+		var ordenes: int = Game.orders_left(s)
+		filas.append({"icono": "consola", "texto": "Órdenes de la consola", "valor": str(ordenes), "valor_color": TINTA if ordenes > 0 else TENUE})
+	else:
+		filas.append({"icono": "consola", "texto": "Consola sin nadie: a mano", "color": TENUE})
+	# el pasillo de servicio es otro tablero: lo que anda ahí no cuenta para la cubierta
+	var corte: int = s.h
+	for t in s.get("terminals", []):
+		corte = mini(corte, int(t.y) - 1)
+	var bichos := 0
+	var abajo := 0
+	for u in s.units:
+		if u.team == "enemy" and Game.on_map(u):
+			if u.y >= corte:
+				abajo += 1
+			else:
+				bichos += 1
+	if bichos > 0:
+		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre en la cubierta", "valor": str(bichos), "valor_color": ROJO})
+	if s.flags.get("llego", false):
+		var it = Game.intruder(s)
+		if abajo > 0 and it != null and Game.on_map(it):
+			filas.append({"icono": "peligro", "color": ROJO, "texto": "En el pasillo de servicio", "valor": str(abajo), "valor_color": ROJO})
+		var leidos: int = s.get("pruebas", []).size()
+		var texto := "Registros leídos"
+		if it != null and it.escaped:
+			texto = "Registros (ya se retiró)"
+		filas.append({"icono": "terminal", "aparte": true, "texto": texto, "valor": "%d/%d" % [leidos, s.get("terminals", []).size()], "valor_color": VERDE if leidos > 0 else TINTA})
+		if s.flags.get("revocada", false) and it != null and Game.on_map(it):
+			filas.append({"icono": "salida", "color": AMBAR, "texto": "Tarjeta anulada: debe retirarse"})
 	return filas
 
 
@@ -1014,7 +1066,8 @@ const TITULOS := {
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
-		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."]]
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
+		["CAPÍTULO 3", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, con todos los mamparos cerrados, y en los depósitos de alrededor hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre. Mientras tanto, alguien falta a la mesa."]]
 }
 
 
@@ -2065,6 +2118,23 @@ func _cara_del_telon(u) -> void:
 var _telon_ultimo := ""
 
 
+# Con el telón bajo: saca de su lado el retrato de alguien que ya no está.
+func sacar_cara(id: String) -> void:
+	var lado := _telon_quien.find(id)
+	if not _telon.visible or lado < 0:
+		return
+	_telon_quien[lado] = ""
+	var c: TextureRect = _telon_caras[lado]
+	if reduced:
+		c.visible = false
+		return
+	var t := create_tween()
+	t.tween_property(c, "modulate", Color(0.42, 0.45, 0.52, 0), 0.7)
+	t.tween_callback(func():
+		if _telon_quien[lado] == "":
+			c.visible = false)
+
+
 func talking() -> bool:
 	return _dlg.visible or _sube.visible or _cartel_espera
 
@@ -2275,6 +2345,29 @@ func show_help() -> void:
 		await get_tree().process_frame
 		_afinar_ayuda()
 		return
+	if campania == "cimbel" and capitulo == 2:
+		_ayuda_txt.text = "\n".join([
+			"Es un turno franco: no hay sala que asegurar. La tripulación come en el comedor, con los mamparos cerrados, y el descanso termina solo al final del último turno. Lo que cuenta es qué hay para entonces sobre el piso del comedor, cuántas compuertas quedaron abiertas y quién sigue en pie.",
+			"",
+			"• En los cuatro depósitos de las esquinas hay cajas. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
+			"• Raciones: hacen falta dos cajas; por cada una que falte, todos empiezan lo que sigue con 3 de vida menos. Botiquín: una dosis de adrenalina por caja para cada tripulante. Células: 1 más de daño por caja. Chapas: cada caja es un parche que cierra en una pasada una abertura que pida varias.",
+			"• Las compuertas (franjas amarillas) frenan a todos, tripulación y enjambre. Cualquiera las abre o las cierra a mano desde la casilla de al lado, y eso gasta su turno.",
+			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
+			"• Por los conductos abiertos (los que respiran rojo) sale enjambre cada tantos turnos. Quien lleve el soplete puede soldarlos desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
+			"• Dos que están sentados a la mesa, uno al lado del otro, pueden conversar: gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
+			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
+			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
+			"• Cada compuerta de la cubierta que quede abierta al terminar le deja paso al enjambre en lo que sigue.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	if campania == "cimbel":
 		var renglones := [
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
@@ -2340,6 +2433,35 @@ func show_goal(s: Dictionary) -> void:
 
 
 func _llenar_objetivo(s: Dictionary) -> void:
+	if s.get("kind") == "descanso":
+		var quedan: int = Game.rest_left(s)
+		var sum: Dictionary = Game.supplies(s)
+		var partes := []
+		for tipo in ["raciones", "botiquin", "celulas", "chapas"]:
+			var hay := 0
+			for k in s.get("cajas", []):
+				if str(k.tipo) == tipo:
+					hay += 1
+			if hay > 0:
+				partes.append("%s %d/%d" % [{"raciones": "Raciones", "botiquin": "Botiquín", "celulas": "Células", "chapas": "Chapas"}[tipo], int(sum.get(tipo, 0)), hay])
+		var abiertas: int = Game.open_doors(s)
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_cayo.text = "· Llevar cajas al comedor (%s)" % ("último turno" if quedan <= 1 else "quedan %d turnos" % quedan)
+		_meta_cayo.add_theme_color_override("font_color", TINTA)
+		_meta_lena.text = "· %s" % " · ".join(partes)
+		_meta_lena.add_theme_color_override("font_color", TINTA)
+		_meta_vecinos.text = "%s Cerrar las compuertas antes del cambio de guardia (abiertas: %d)" % ["✔" if abiertas == 0 else "·", abiertas]
+		_meta_vecinos.add_theme_color_override("font_color", VERDE if abiertas == 0 else TINTA)
+		var hambre: int = Game.hunger_of(s)
+		var pie := "Con las raciones que hay, la tripulación empieza lo que sigue con %d de vida menos." % hambre if hambre > 0 else "Las raciones alcanzan."
+		if s.flags.get("llego", false):
+			pie += " Registros leídos en el pasillo de servicio: %d de %d." % [s.get("pruebas", []).size(), s.get("terminals", []).size()]
+		_meta_pie.text = pie
+		_meta_suelo.visible = true
+		_meta_suelo.text = "El descanso termina solo, al final del último turno: cuenta lo que esté en el comedor. Cada compuerta que quede abierta le deja paso al enjambre en lo que sigue."
+		_meta_suelo.add_theme_color_override("font_color", TENUE)
+		return
 	if s.get("kind") == "deshielo":
 		var falta: int = Game.thaw_in(s)
 		var listo: bool = s.flags.get("thawed", false)
@@ -2462,6 +2584,9 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 		_destacar(_fin_otra)
 	if s.get("kind") == "deshielo":
 		_fin_del_relevo(s, sigue)
+		return
+	if s.get("kind") == "descanso":
+		_fin_del_descanso(s, sigue)
 		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
@@ -2626,6 +2751,85 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		notas.append("La campaña sigue en el capítulo 3, que todavía no está hecho.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# El final del turno franco: lo que quedó en el comedor y para qué sirve, las compuertas
+# abiertas, lo que leyó quien se llevó la tarjeta y lo que el capitán hizo con él.
+func _fin_del_descanso(s: Dictionary, sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	_fin_antetitulo.text = "CIMBEL · PUERTAS ADENTRO"
+	_fin_titulo.text = "Cambio de guardia" if win else "Sin sobrevivientes"
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else ROJO)
+	var caidos := []
+	var bichos := 0
+	var it = Game.intruder(s)
+	for u in s.units:
+		if u.team == "enemy":
+			if not u.alive:
+				bichos += 1
+		elif not u.alive and not u.has("cosa") and not u.get("ejecutado", false):
+			caidos.append(str(u.name))
+	var sum: Dictionary = Game.supplies(s)
+	var cajas: int = Game.supplies_total(s)
+	var total: int = s.get("cajas", []).size()
+	var abiertas: int = Game.open_doors(s)
+	var leidos: int = s.get("pruebas", []).size()
+	var juicio: String = str(s.get("decisiones", {}).get("juicio", ""))
+	if not win:
+		_fin_txt.text = "En la cubierta central no quedó nadie en pie."
+	elif cajas == 0:
+		_fin_txt.text = "Termina el turno franco y la tripulación vuelve a sus puestos con las manos vacías: de los depósitos no salió una sola caja."
+	else:
+		_fin_txt.text = "Termina el turno franco y la tripulación vuelve a sus puestos. En el comedor %s, de las %d que había en los depósitos." % ["quedó una caja" if cajas == 1 else "quedaron %d cajas" % cajas, total]
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Cajas", "%d/%d" % [cajas, total]], ["Compuertas abiertas", abiertas], ["Registros leídos", "%d/%d" % [leidos, s.get("terminals", []).size()]], ["Bajas", caidos.size() + (1 if juicio == "espacio" else 0)]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if win:
+		var hambre: int = Game.hunger_of(s)
+		notas.append("Raciones: alcanzan." if hambre == 0 else "Raciones: no alcanzan; todos empiezan lo que sigue con %d de vida menos." % hambre)
+		var dosis: int = int(sum.get("botiquin", 0))
+		if dosis > 0:
+			notas.append("Botiquín: %s de adrenalina para cada uno." % ("una dosis" if dosis == 1 else "%d dosis" % dosis))
+		var celulas: int = int(sum.get("celulas", 0))
+		if celulas > 0:
+			notas.append("Células: las armas hacen %d más de daño." % celulas)
+		var chapas: int = int(sum.get("chapas", 0))
+		if chapas > 0:
+			notas.append("Chapas: %s para el casco." % ("un parche" if chapas == 1 else "%d parches" % chapas))
+		if abiertas > 0:
+			notas.append("%s: por ahí va a pasar el enjambre." % ("Quedó una compuerta abierta" if abiertas == 1 else "Quedaron %d compuertas abiertas" % abiertas))
+		else:
+			notas.append("La cubierta quedó cerrada.")
+		if it != null:
+			var quien := str(it.name)
+			if not it.alive and juicio != "espacio":
+				notas.append("%s no volvió del pasillo de servicio, y lo que averiguó se perdió con él." % quien)
+			elif juicio == "espacio":
+				notas.append("El capitán mandó lanzar a %s al espacio. Lo que había averiguado se fue con él, y casi toda la tripulación le perdió lealtad al capitán." % quien)
+			elif juicio == "preso":
+				notas.append("%s queda prisionero: la tripulación lo pierde hasta que alguien lo saque de ahí%s." % [quien, "" if leidos == 0 else ", y se lleva al calabozo lo que leyó"])
+			elif juicio == "nada":
+				notas.append("El capitán amonestó a %s delante de todos y lo dejó en su puesto: pierde prestigio." % quien)
+			elif s.flags.get("descubierto", false):
+				notas.append("Todos vieron que %s le robó la tarjeta al capitán, y el capitán no pudo castigarlo: pierde prestigio." % quien)
+			elif leidos > 0:
+				notas.append("%s volvió a la mesa con %s, y el capitán no sabe nada." % [quien, "un registro leído" if leidos == 1 else "%d registros leídos" % leidos])
+			else:
+				notas.append("%s volvió a la mesa sin haber leído nada." % quien)
+		notas.append_array(_notas_de_lealtad(s))
+		if not sigue:
+			notas.append("La campaña sigue en el capítulo 4, que todavía no está hecho.")
+	else:
+		notas.append("Con los mamparos del comedor cerrados, al enjambre le cuesta llegar a la mesa: conviene no abrir más compuertas de las que se puedan vigilar.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
 

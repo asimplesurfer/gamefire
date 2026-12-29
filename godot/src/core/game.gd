@@ -105,9 +105,16 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	var caidos := {}
 	if legado != null:
 		for c in legado.get("caidos", []): caidos[c.id] = true
+		for c in legado.get("presos", []): caidos[c.id] = true      # encerrado: tampoco está
 	for i in range(defs.size()):
 		var def: Dictionary = defs[i]
 		if def.team == "player" and caidos.has(def.get("id")): continue
+		# quien dormía (despierto) solo está si ya despertó; sin partida anterior, a quien
+		# despierta el protocolo
+		if def.get("despierto", false):
+			if legado == null:
+				if not def.get("protocolo", false): continue
+			elif not legado.get("tripulacion", {}).has(def.get("id")): continue
 		var u := _make_unit(def, i)
 		if legado != null and def.team == "player": _heredar(u, legado.get("tripulacion", {}).get(u.id))
 		units.append(u)
@@ -149,9 +156,13 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 		s["legado"] = {"perdida": legado.get("perdida", false), "prestigio": int(legado.get("prestigio", 0)),
 			"caidos": legado.get("caidos", []).duplicate(true), "tripulacion": legado.get("tripulacion", {}).duplicate(true),
 			"salas": legado.get("salas", []).duplicate(), "lealtad": legado.get("lealtad", {}).duplicate()}
+		for k in LEGADO_QUE_SIGUE:
+			if legado.has(k): s.legado[k] = _copia(legado[k])
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
+	elif chapter.get("kind", "") == "descanso": _crear_descanso(s, chapter, legado)
 	_autorizar_adrenalina(s, chapter)
+	if legado != null and legado.get("suministros") is Dictionary: _repartir_suministros(s, legado.suministros)
 	start_phase(s, "player")
 	return s
 
@@ -391,6 +402,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 static func mov_of(u: Dictionary) -> int:
 	if u.has("resto"): return int(u.resto)
 	if u.get("fijo", false): return 0
+	if u.has("carga"): return maxi(1, int(u.mov) + int(u.get("paso", 0)) - 1)    # con una caja en brazos
 	return int(u.mov) + int(u.get("paso", 0))
 
 
@@ -606,6 +618,7 @@ static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, a
 			if sd.has("guardia") and lado_d.has("alguien"): def += 2
 			if sd.has("escurridizo"): hit -= 15
 	if s.has("gloom") and a.team != "enemy": hit -= gloom_at(s, ax, ay)     # lejos de la luz se apunta peor
+	if a.team == "player" and s.flags.has("celulas"): dmg += int(s.flags.celulas)   # células de sobra para las armas
 	dmg = maxi(0, dmg - def - menos)
 	hit = maxi(0, mini(100, hit))
 	var times := 2 if a.spd - d.spd >= ventaja else 1
@@ -654,10 +667,10 @@ static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay 
 		for g in pierce_hits(s, a, d, ax, ay):
 			if is_same(g.u, d): suyo = g.st
 			else: otros.append(g)
-		var vuelta = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, ax, ay)
+		var vuelta = null if d.stun > 0 or d.has("carga") else _strike(s, d, a, d.x, d.y, ax, ay)
 		return {"out": suyo, "back": vuelta, "also": otros}
 	var out = _strike(s, a, d, ax, ay, d.x, d.y)
-	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, ax, ay)
+	var back = null if d.stun > 0 or d.has("carga") else _strike(s, d, a, d.x, d.y, ax, ay)
 	if back != null and _sabe(d, "anticipo"):
 		return {"out": out, "back": back, "first": true}     # d se anticipa: golpea primero
 	return {"out": out, "back": back}
@@ -739,7 +752,37 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 			if not o.has("cosa") and not o.get("senuelo", false): c.cebo.append(o)
 	c.supply = libre and u.team == "player" and not u.has("cosa") and tile_at(s, x, y) == "S" and s.flags.get("adrenalina", false)
 	c.escape = is_exit(s, x, y)
+	if s.get("kind") == "descanso": _comandos_del_descanso(s, u, x, y, c, libre)
 	return c
+
+
+# Lo propio del descanso (ver «el descanso»): puerta (compuertas que mueve a mano), consola
+# (órdenes que puede dar desde ahí), cargar (la caja que hay en la casilla), pasar (a
+# quiénes les puede pasar la suya), soltar, charla (conversaciones de la mesa) y registrar
+# (terminales).
+static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
+	c["puerta"] = []
+	c["consola"] = 0
+	c["cargar"] = null
+	c["pasar"] = []
+	c["soltar"] = false
+	c["charla"] = []
+	c["registrar"] = []
+	if u.team != "player" or u.has("cosa"): return
+	if u.has("carga"): c.attack = []              # con una caja en brazos no se pelea
+	if not libre: return
+	c.puerta = hand_doors(s, u, x, y)
+	if console_of(u) > 0 and at_console(s, x, y) and str(s.console.op) in ["", str(u.id)]:
+		c.consola = maxi(0, console_of(u) - int(s.console.used))
+	if u.has("carga"):
+		c.soltar = crate_at(s, x, y) == null
+		for j in range(4):
+			var o = unit_at(s, x + DIR_X[j], y + DIR_Y[j])
+			if o != null and not is_same(o, u) and o.team == "player" and not o.has("cosa") and not o.has("carga"): c.pasar.append(o)
+	else:
+		c.cargar = crate_at(s, x, y)
+		c.charla = talks_of(s, u, x, y)
+	c.registrar = terminals_at(s, u, x, y)
 
 
 # Cuánto cura u de una vez.
@@ -1029,6 +1072,7 @@ static func act_escape(s: Dictionary, u: Dictionary) -> Array:
 	u.acted = true
 	if u.team == "ally": s.escapedNpc += 1
 	if u.id == "lena" and not s.leverPulled: s.flags["lenaFled"] = true
+	if s.get("kind") == "descanso": s.flags["retirado"] = true       # volvió del pasillo de servicio
 	var ev := [{"t": "escape", "id": u.id}]
 	_check_result(s, ev)
 	return ev
@@ -1077,6 +1121,11 @@ static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> voi
 	u.hp = 0
 	if u.team == "ally": s.lostNpc += 1
 	ev.append({"t": "die", "id": u.id, "cause": cause})
+	if u.has("carga"):                            # la caja que llevaba queda donde cayó
+		var k = crate_of(s, u)
+		if k != null:
+			_soltar(s, u, k)
+			ev.append({"t": "drop", "id": u.id, "caja": k.id, "tipo": k.tipo, "x": k.x, "y": k.y, "mesa": in_mess(s, k.x, k.y)})
 	_check_result(s, ev)
 
 
@@ -1084,6 +1133,9 @@ static func _check_result(s: Dictionary, ev: Array) -> void:
 	if s.result != null: return
 	if s.get("kind") == "deshielo":
 		_check_deshielo(s, ev)
+		return
+	if s.get("kind") == "descanso":
+		_check_descanso(s, ev)
 		return
 	if s.has("breaches"):
 		_check_brecha(s, ev)
@@ -1155,6 +1207,7 @@ static func end_phase(s: Dictionary) -> Array:
 		if u.team == s.phase and u.stun > 0: u.stun -= 1
 	# el orden de las fases: player, ally, enemy
 	if s.get("kind") == "deshielo": return _fin_de_fase_deshielo(s, ev)
+	if s.get("kind") == "descanso": return _fin_de_fase_descanso(s, ev)
 	if s.has("breaches"):
 		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
 		# entra más enjambre por las aberturas que sigan abiertas
@@ -1698,6 +1751,9 @@ static func _spawn(s: Dictionary, ev: Array) -> void:
 
 # La ingeniera suelda la abertura b (una de commands_at().seal).
 static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
+	if int(s.flags.get("chapas", 0)) > 0 and int(b.need) - int(b.done) > 1:
+		b.done = int(b.need) - 1                  # una chapa de parche: lo que falte, en una pasada
+		s.flags.chapas = int(s.flags.chapas) - 1
 	b.done += 1
 	face(u, b.x, b.y)
 	u.acted = true
@@ -1906,6 +1962,11 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 	if not s.has("decisiones"): s["decisiones"] = {}
 	s.decisiones[clave] = valor
 	if clave == "capsulas": _traer_capsulas(s, chapter, int(valor))
+	elif clave == "tarjeta":                      # lo que hace la ingeniera al ver la tarjeta (ver «el descanso»)
+		if str(valor) == "calla": s.flags["sigue"] = true
+		else: _revocar(s)
+		_sumar_lealtad(s, s.get("card", {}).get(str(valor), {}).get("lealtad", {}))
+	elif clave == "juicio": _juzgar(s, str(valor))
 	elif clave == "deshielo" and s.has("thaw"):
 		var corto = s.thaw.get("corto")
 		if str(valor) == "corto" and corto is Dictionary:
@@ -2040,6 +2101,7 @@ static func sealed_count(s: Dictionary) -> int:
 # Cuántos turnos faltan para que salga algo por el conducto b: 0 si sale al final de este
 # turno. -1 si por ahí ya no sale nada: está soldado, ya reventó o se termina antes el deshielo.
 static func entry_in(s: Dictionary, b: Dictionary) -> int:
+	if s.get("kind") == "descanso": return _entrada_del_descanso(s, b)
 	if not b.open or s.flags.get("thawed", false) or not s.has("thaw"): return -1
 	var ultimo: int = int(s.thaw.turns) - 1       # al final del último turno se abren las cápsulas: ya no entra nada
 	var t: int = s.turn
@@ -2183,6 +2245,706 @@ static func _check_deshielo(s: Dictionary, ev: Array) -> void:
 		ev.append({"t": "result", "result": result, "reason": reason})
 
 
+# ---------- la nave: el descanso ----------
+#
+# Un capítulo con kind "descanso" (la cubierta central). No hay sala que defender: es un
+# turno franco que dura s.rest.turns turnos (menos por cada sala perdida antes) y termina
+# solo, con result "victory" y reason "descanso". Lo que cuenta es lo que se hace mientras:
+#
+#   las compuertas (s.doors)  Cada una son una o dos casillas que se abren (J) y se cierran
+#       (I) juntas. Cerrada no la pasa nadie, tampoco el enjambre, que se amontona contra
+#       ella (ver ai.gd). No se cierra con alguien en el umbral, y una trabada (stuck, Y:
+#       lo que dejó una sala perdida) no se cierra nunca. Las del sector "cubierta" las
+#       mueve cualquiera a mano, desde al lado, y le gasta el turno. Las del sector
+#       "servicio" solo las mueve a mano quien lleva la tarjeta del capitán.
+#   la consola (s.console)  Quien tenga consola en su clase y esté al lado da órdenes a las
+#       compuertas, tantas por turno como diga su clase. Con la primera toma la consola
+#       (console.op) y ese turno ya no hace otra cosa, pero las que le quedan las puede dar
+#       en cualquier momento del turno: abrir, dejar pasar y cerrar detrás. Sobre el sector
+#       "servicio" solo manda si sigue a la tarjeta (flags.sigue).
+#   las cajas (s.cajas)  Quien termina su movimiento sobre una la carga (le gasta el turno).
+#       Mientras la lleva (u.carga) no ataca ni contesta, y anda una casilla menos. Se la
+#       pasa a un compañero de al lado, que la puede seguir llevando ese mismo turno, o la
+#       suelta. Al terminar el descanso cuentan las que estén en el comedor (ver supplies).
+#   la mesa (s.mesa)  Dos tripulantes sentados (casilla l) que no hayan actuado pueden
+#       tener su conversación, una sola vez: les gasta el turno a los dos y les deja
+#       experiencia y, a veces, lealtad (s.lealtad: lo que cambió en este capítulo).
+#   la tarjeta (s.intruder)  Uno de la tripulación no se sienta: está fuera del tablero
+#       (u.fuera) hasta que empieza el turno llega, cuando aparece en el pasillo de servicio
+#       con la tarjeta del capitán (u.tarjeta). Ahí abre compuertas, registra terminales
+#       (s.terminals: cada una es una prueba, s.pruebas) y se retira por donde entró. Si
+#       alguien está en la consola cuando él anda por el pasillo, lo ve (card_seen_by y
+#       see_card): la ingeniera decide si avisa o calla; cualquier otro lo dice. Avisado, el
+#       capitán anula la tarjeta (flags.revocada) y sabe quién fue (flags.descubierto).
+#       También lo descubre si el descanso termina con él todavía adentro (flags.tarde).
+#       Sin capitán no hay a quién avisarle: la consola lo sigue.
+#   el juicio  Con el descanso terminado, si el capitán lo descubrió y conserva su
+#       prestigio (can_punish), el jugador decide (decidir "juicio"): dejarlo pasar,
+#       encerrarlo (u.preso: pasa a legado.presos y no está en los capítulos que siguen) o
+#       lanzarlo al espacio (u.ejecutado: un caído más). Los costos están en s.trial.
+#   los conductos (s.breaches)  Como en el deshielo: sueltan enjambre cada tantos turnos y
+#       quien suelda los cierra. Los que tienen desde "intruso" solo sueltan mientras él
+#       esté en el pasillo.
+
+static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
+	s["kind"] = "descanso"
+	s["alturas"] = true
+	var perdidas: Array = legado.get("salas", []) if legado != null else []
+	var r: Dictionary = Data.ints(chapter.get("rest", {"turns": 10}).duplicate(true))
+	s["rest"] = {"turns": maxi(int(r.get("min", 1)), int(r.turns) - int(r.get("menos", 0)) * perdidas.size())}
+	if not perdidas.is_empty(): s.flags["corto"] = true
+	s["captain"] = str(chapter.get("captain", "quiroga"))
+	s["trial"] = Data.ints(chapter.get("trial", {}).duplicate(true))
+	s["card"] = Data.ints(chapter.get("card", {}).duplicate(true))
+	s["hunger"] = Data.ints(chapter.get("hunger", {"need": 0, "hp": 0}).duplicate(true))
+	s["decisiones"] = {}
+	s["lealtad"] = {}
+	s["prestigio"] = 0
+	s["pruebas"] = []
+	s["born"] = 0
+	s["spawn"] = Data.ints(chapter.get("spawn", {"max": 12}).duplicate(true))
+	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	# las compuertas, todas cerradas
+	var puertas := []
+	for d in chapter.get("doors", []):
+		var hojas := []
+		for t in d.tiles:
+			hojas.append([int(t[0]), int(t[1])])
+			s.tiles[int(t[1])][int(t[0])] = "I"
+		puertas.append({"id": str(d.id), "tiles": hojas, "sector": str(d.get("sector", "cubierta")), "name": str(d.get("name", "")), "open": false, "stuck": false})
+	s["doors"] = puertas
+	# lo que dejó cada sala perdida: un mamparo trabado y lo que entró por él
+	var n := 0
+	for dm in chapter.get("damage", []):
+		if not perdidas.has(dm.si): continue
+		var d = door_by_id(s, str(dm.get("door", "")))
+		if d != null:
+			d.open = true
+			d.stuck = true
+			for t in d.tiles: s.tiles[t[1]][t[0]] = "Y"
+		for def in dm.get("units", []):
+			n += 1
+			s.units.append(_make_unit(def, 200 + n))
+	# los conductos: los que dependen de una sala (si) arrancan soldados si esa sala sigue en pie
+	var lista := []
+	var bocas: Array = chapter.get("breaches", [])
+	for i in range(bocas.size()):
+		var b: Dictionary = bocas[i]
+		var abierto: bool = not b.has("si") or perdidas.has(b.si)
+		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": abierto,
+			"shut": "v", "cls": b.get("cls", ["cortador"]).duplicate(), "first": int(b.get("first", 1)),
+			"every": int(b.get("every", 2)), "floor": false, "burst": 0, "leash": 0, "out": 0, "warn": 0, "sense": "",
+			"desde": str(b.get("desde", ""))})
+		s.tiles[int(b.y)][int(b.x)] = "V" if abierto else "v"
+	s["breaches"] = lista
+	# la consola, las cajas, las terminales y la mesa
+	var c: Dictionary = chapter.get("console", {})
+	s["console"] = {"x": int(c.get("x", -1)), "y": int(c.get("y", -1)), "op": "", "used": 0}
+	var cajas := []
+	var cuenta := {}
+	for k in chapter.get("crates", []):
+		var tipo := str(k.tipo)
+		cuenta[tipo] = int(cuenta.get(tipo, 0)) + 1
+		cajas.append({"id": "%s%d" % [tipo, cuenta[tipo]], "tipo": tipo, "x": int(k.x), "y": int(k.y), "por": ""})
+	s["cajas"] = cajas
+	var terminales := []
+	for t in chapter.get("terminals", []):
+		terminales.append({"id": str(t.id), "x": int(t.x), "y": int(t.y), "name": str(t.get("name", "")), "done": false})
+	s["terminals"] = terminales
+	var mesa := []
+	for m in chapter.get("charlas", []):
+		mesa.append({"id": str(m.id), "entre": [str(m.entre[0]), str(m.entre[1])], "efecto": Data.ints(_copia(m.get("efecto", {}))), "hecha": false})
+	s["mesa"] = mesa
+	# quién maneja la consola y quién se llevó la tarjeta
+	var op := ""
+	for id in c.get("quien", []):
+		var u = unit_by_id(s, str(id))
+		if u != null and u.team == "player":
+			op = str(id)
+			break
+	var it: Dictionary = chapter.get("intruder", {})
+	for id in it.get("quien", []):
+		if str(id) == op or str(id) == s.captain: continue
+		var u = unit_by_id(s, str(id))
+		if u == null or u.team != "player": continue
+		var mira: Array = it.get("dir", [1, 0])
+		s["intruder"] = {"id": str(id), "llega": int(it.get("llega", 3)), "x": int(it.x), "y": int(it.y),
+			"dir": [int(mira[0]), int(mira[1])], "abre": it.get("abre", []).duplicate()}
+		var ausente: Dictionary = u
+		ausente.escaped = true                    # todavía no está en el tablero
+		ausente["fuera"] = true
+		break
+	var miran := {}                               # cada uno mira a la mesa (dir, en el mapa)
+	for d in chapter.units:
+		if d.has("id") and d.has("dir"): miran[d.id] = [int(d.dir[0]), int(d.dir[1])]
+	for u in s.units:
+		if u.team == "player": u.dir = miran.get(u.id, [0, 1])
+	if op != "" and c.has("puesto"):              # quien maneja la consola se sienta al lado
+		var o = unit_by_id(s, op)
+		var px := int(c.puesto[0])
+		var py := int(c.puesto[1])
+		var ya = unit_at(s, px, py)
+		if ya == null or is_same(ya, o):
+			o.x = px
+			o.y = py
+			o.home = [px, py]
+			face(o, s.console.x, s.console.y)
+	# quien ya venía de relevo sigue soldando a su ritmo, y sin nadie que suelde lo toma ahora
+	var entera := false
+	var relevo := false
+	var con_oficio := false
+	for u in s.units:
+		if u.team != "player": continue
+		if s.has("relief") and u.cls == s.relief.cls:
+			relevo = true
+			if _sabe(u, "oficio"): con_oficio = true
+		elif class_of(u).get("seals", false): entera = true
+	if relevo and not entera:
+		s.flags["relief"] = true
+		if con_oficio: s.flags["oficio"] = true
+		else:
+			for b in lista: b.need = int(b.need) * 2
+	elif not entera: _relevar(s, [])
+
+
+static func _copia(v):
+	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+# Turnos de descanso que quedan contando este: 1 si termina al final de este turno.
+static func rest_left(s: Dictionary) -> int:
+	if not s.has("rest") or s.result != null: return 0
+	return maxi(1, int(s.rest.turns) - int(s.turn) + 1)
+
+
+# --- las compuertas ---
+
+static func door_by_id(s: Dictionary, id: String) -> Variant:
+	for d in s.get("doors", []):
+		if d.id == id: return d
+	return null
+
+
+# La compuerta que tiene esa casilla entre sus hojas.
+static func door_at(s: Dictionary, x: int, y: int) -> Variant:
+	for d in s.get("doors", []):
+		for t in d.tiles:
+			if t[0] == x and t[1] == y: return d
+	return null
+
+
+# ¿Se puede mover la compuerta d? Trabada, nunca; abierta, solo si no hay nadie en el
+# umbral (salvo: a quién no contar, porque es quien se está corriendo de ahí).
+static func can_toggle(s: Dictionary, d: Dictionary, salvo = null) -> bool:
+	if d.stuck: return false
+	if not d.open: return true
+	for t in d.tiles:
+		var o = unit_at(s, t[0], t[1])
+		if o != null and not (salvo != null and is_same(o, salvo)): return false
+	return true
+
+
+static func _mover_compuerta(s: Dictionary, d: Dictionary, por: String, ev: Array, orden: bool = false) -> void:
+	d.open = not d.open
+	for t in d.tiles: s.tiles[t[1]][t[0]] = "J" if d.open else "I"
+	ev.append({"t": "door", "id": d.id, "open": d.open, "tiles": d.tiles.duplicate(true), "by": por, "order": orden})
+
+
+# ¿La tarjeta que lleva u todavía abre?
+static func card_works(s: Dictionary, u: Dictionary) -> bool:
+	return u.get("tarjeta", false) and not s.flags.get("revocada", false)
+
+
+# Las compuertas que u puede mover a mano parada en (x, y).
+static func hand_doors(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	if u.team != "player" or u.has("cosa"): return out
+	for d in s.get("doors", []):
+		if d.sector == "servicio" and not card_works(s, u): continue
+		var cerca := false
+		var encima := false
+		for t in d.tiles:
+			var dist: int = absi(t[0] - x) + absi(t[1] - y)
+			if dist == 1: cerca = true
+			elif dist == 0: encima = true
+		if cerca and not encima and can_toggle(s, d, u): out.append(d)
+	return out
+
+
+# u mueve a mano la compuerta d (una de commands_at().puerta).
+static func act_door(s: Dictionary, u: Dictionary, d: Dictionary) -> Array:
+	var ev := []
+	face(u, d.tiles[0][0], d.tiles[0][1])
+	_mover_compuerta(s, d, u.id, ev)
+	u.acted = true
+	return ev
+
+
+# --- la consola ---
+
+static func console_of(u: Dictionary) -> int:
+	return int(class_of(u).get("consola", 0))
+
+
+static func at_console(s: Dictionary, x: int, y: int) -> bool:
+	return s.has("console") and absi(x - int(s.console.x)) + absi(y - int(s.console.y)) == 1
+
+
+# Quién puede dar una orden ahora: quien ya tomó la consola este turno o, si nadie la
+# tomó, quien esté al lado sin haber actuado (de varios, quien más órdenes da; con quien,
+# ese y no otro: es la pieza que el jugador tiene en la mano).
+static func operator(s: Dictionary, quien = null) -> Variant:
+	if not s.has("console") or s.phase != "player": return null
+	if str(s.console.op) != "":
+		var op = unit_by_id(s, str(s.console.op))
+		return op if op != null and on_map(op) and at_console(s, op.x, op.y) else null
+	if quien != null:
+		var apto: bool = quien.team == "player" and on_map(quien) and not quien.acted and not quien.has("resto") and not quien.get("fijo", false)
+		return quien if apto and console_of(quien) > 0 and at_console(s, quien.x, quien.y) else null
+	var mejor = null
+	for u in s.units:
+		if u.team != "player" or not on_map(u) or u.acted or u.has("resto") or u.get("fijo", false): continue
+		if console_of(u) <= 0 or not at_console(s, u.x, u.y): continue
+		if mejor == null or console_of(u) > console_of(mejor): mejor = u
+	return mejor
+
+
+# Cuántas órdenes le quedan a la consola este turno.
+static func orders_left(s: Dictionary, quien = null) -> int:
+	var op = operator(s, quien)
+	return maxi(0, console_of(op) - int(s.console.used)) if op != null else 0
+
+
+# Las compuertas a las que la consola les puede dar una orden ahora.
+static func console_doors(s: Dictionary, quien = null) -> Array:
+	var out := []
+	if orders_left(s, quien) <= 0: return out
+	var sigue: bool = s.flags.get("sigue", false)
+	for d in s.doors:
+		if d.sector == "servicio" and not sigue: continue
+		if can_toggle(s, d): out.append(d)
+	return out
+
+
+# La consola le da una orden a la compuerta d (una de console_doors()).
+static func act_order(s: Dictionary, d: Dictionary, quien = null) -> Array:
+	var ev := []
+	var op = operator(s, quien)
+	if op == null or console_of(op) <= int(s.console.used): return ev
+	if str(s.console.op) == "":
+		s.console.op = op.id
+		op.acted = true
+		face(op, s.console.x, s.console.y)
+	s.console.used = int(s.console.used) + 1
+	_mover_compuerta(s, d, op.id, ev, true)
+	return ev
+
+
+# --- las cajas ---
+
+# La caja suelta que hay en esa casilla.
+static func crate_at(s: Dictionary, x: int, y: int) -> Variant:
+	for k in s.get("cajas", []):
+		if k.por == "" and k.x == x and k.y == y: return k
+	return null
+
+
+# La caja que lleva u.
+static func crate_of(s: Dictionary, u: Dictionary) -> Variant:
+	if not u.has("carga"): return null
+	for k in s.get("cajas", []):
+		if k.por == u.id: return k
+	return null
+
+
+static func in_mess(s: Dictionary, x: int, y: int) -> bool:
+	var t := tile_at(s, x, y)
+	return t == "h" or t == "l"
+
+
+# Las cajas que están en el comedor, por tipo: sueltas en su piso o en brazos de alguien
+# parado ahí. Es lo que la tripulación se lleva del descanso.
+static func supplies(s: Dictionary) -> Dictionary:
+	var out := {}
+	for k in s.get("cajas", []):
+		var x: int = k.x
+		var y: int = k.y
+		if k.por != "":
+			var u = unit_by_id(s, k.por)
+			if u == null or not on_map(u): continue
+			x = u.x
+			y = u.y
+		if in_mess(s, x, y): out[k.tipo] = int(out.get(k.tipo, 0)) + 1
+	return out
+
+
+static func supplies_total(s: Dictionary) -> int:
+	var n := 0
+	for v in supplies(s).values(): n += int(v)
+	return n
+
+
+# Cuánta vida le va a costar a cada uno el hambre, con lo que hay ahora en el comedor.
+static func hunger_of(s: Dictionary) -> int:
+	if not s.has("hunger"): return 0
+	return maxi(0, int(s.hunger.get("need", 0)) - int(supplies(s).get("raciones", 0))) * int(s.hunger.get("hp", 0))
+
+
+static func act_carry(s: Dictionary, u: Dictionary, k: Dictionary) -> Array:
+	k.por = u.id
+	u["carga"] = k.id
+	u.acted = true
+	return [{"t": "carry", "id": u.id, "caja": k.id, "tipo": k.tipo}]
+
+
+# u le pasa su caja a o, que está al lado y tiene las manos libres. Si o todavía no actuó,
+# la puede seguir llevando este mismo turno.
+static func act_pass(s: Dictionary, u: Dictionary, o: Dictionary) -> Array:
+	var k = crate_of(s, u)
+	if k == null: return []
+	k.por = o.id
+	o["carga"] = k.id
+	u.erase("carga")
+	face(u, o.x, o.y)
+	u.acted = true
+	return [{"t": "pass", "from": u.id, "to": o.id, "caja": k.id, "tipo": k.tipo}]
+
+
+# u deja su caja en el piso, donde está parada. La primera vez que una caja queda en el
+# comedor, quien la trajo se lleva experiencia.
+static func act_drop(s: Dictionary, u: Dictionary) -> Array:
+	var k = crate_of(s, u)
+	if k == null: return []
+	_soltar(s, u, k)
+	u.acted = true
+	var mesa := in_mess(s, u.x, u.y)
+	var ev := [{"t": "drop", "id": u.id, "caja": k.id, "tipo": k.tipo, "x": k.x, "y": k.y, "mesa": mesa}]
+	if mesa and not k.get("contada", false):
+		k["contada"] = true
+		gain_xp(s, u, XP_OBJETIVO, ev)
+	return ev
+
+
+static func _soltar(_s: Dictionary, u: Dictionary, k: Dictionary) -> void:
+	k.por = ""
+	k.x = u.x
+	k.y = u.y
+	u.erase("carga")
+
+
+# --- la mesa ---
+
+# Las conversaciones que u puede tener ahora sentada en (x, y): cada una es { id, con }.
+static func talks_of(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	if tile_at(s, x, y) != "l" or u.team != "player": return out
+	for m in s.get("mesa", []):
+		if m.hecha or not m.entre.has(u.id): continue
+		var o = unit_by_id(s, m.entre[0] if m.entre[1] == u.id else m.entre[1])
+		if o == null or o.team != "player" or not on_map(o) or o.acted or o.has("resto"): continue
+		if tile_at(s, o.x, o.y) != "l": continue
+		out.append({"id": m.id, "con": o})
+	return out
+
+
+# Lo que deja una conversación: el efecto tal cual o, si es una lista, el primero cuya
+# condición (si) se cumpla: murio:id, bajas.
+static func _efecto(s: Dictionary, e) -> Dictionary:
+	if e is Dictionary: return e
+	if e is Array:
+		for x in e:
+			if not (x is Dictionary): continue
+			if not x.has("si") or _paso(s, str(x.si)): return x
+	return {}
+
+
+static func _paso(s: Dictionary, cond: String) -> bool:
+	var caidos: Array = s.get("legado", {}).get("caidos", [])
+	if cond == "bajas":
+		if caidos.any(func(c): return not c.get("dormido", false)): return true
+		return s.units.any(func(u): return u.team == "player" and not u.alive and not u.has("cosa"))
+	if cond.begins_with("murio:"):
+		var id := cond.substr(6)
+		if caidos.any(func(c): return str(c.id) == id and not c.get("dormido", false)): return true
+		var u = unit_by_id(s, id)
+		return u != null and not u.alive
+	return false
+
+
+# u tiene la conversación id (una de talks_of()) con quien corresponde.
+static func act_talk(s: Dictionary, u: Dictionary, id: String) -> Array:
+	var ev := []
+	for m in s.get("mesa", []):
+		if m.id != id or m.hecha: continue
+		var o = unit_by_id(s, m.entre[0] if m.entre[1] == u.id else m.entre[1])
+		if o == null: return ev
+		m.hecha = true
+		u.acted = true
+		o.acted = true
+		var e := _efecto(s, m.efecto)
+		ev.append({"t": "talk", "id": m.id, "a": u.id, "b": o.id})
+		_sumar_lealtad(s, e.get("lealtad", {}), ev)
+		gain_xp(s, u, int(e.get("xp", 0)), ev)
+		gain_xp(s, o, int(e.get("xp", 0)), ev)
+		break
+	return ev
+
+
+# Le cambia la lealtad hacia el capitán a cada tripulante vivo, según cambios (por id;
+# resto: a todos los demás). El capitán no cuenta, ni salvo.
+static func _sumar_lealtad(s: Dictionary, cambios: Dictionary, ev = null, salvo = null) -> void:
+	if cambios.is_empty(): return
+	var resto: int = int(cambios.get("resto", 0))
+	for u in s.units:
+		if u.team != "player" or not u.alive or u.has("cosa") or u.id == s.get("captain", ""): continue
+		if salvo != null and is_same(u, salvo): continue
+		var n: int = int(cambios.get(u.id, resto))
+		if n == 0: continue
+		s.lealtad[u.id] = int(s.lealtad.get(u.id, 0)) + n
+		if ev != null: ev.append({"t": "loyal", "id": u.id, "n": n})
+
+
+# --- la tarjeta ---
+
+# Quien se llevó la tarjeta del capitán (esté donde esté), o null.
+static func intruder(s: Dictionary) -> Variant:
+	return unit_by_id(s, str(s.intruder.id)) if s.has("intruder") else null
+
+
+static func captain_alive(s: Dictionary) -> bool:
+	var c = unit_by_id(s, str(s.get("captain", "")))
+	return c != null and c.alive and not c.has("fuera")
+
+
+# Empieza el turno en que aparece en el pasillo de servicio.
+static func _llegar(s: Dictionary, ev: Array) -> void:
+	var u = intruder(s)
+	if u == null or not u.alive or not u.has("fuera"): return
+	var p := [int(s.intruder.x), int(s.intruder.y)]
+	if unit_at(s, p[0], p[1]) != null:
+		var libre = _free_near(s, {"x": p[0], "y": p[1]})
+		if libre == null: return                  # no hay dónde pararse: llega al turno siguiente
+		p = libre
+	u.x = p[0]
+	u.y = p[1]
+	u.home = [u.x, u.y]
+	u.dir = s.intruder.dir.duplicate()
+	u.escaped = false
+	u.erase("fuera")
+	u["tarjeta"] = true
+	s.flags["llego"] = true
+	ev.append({"t": "arrive", "id": u.id, "x": u.x, "y": u.y})
+	for id in s.intruder.get("abre", []):
+		var d = door_by_id(s, str(id))
+		if d != null and not d.open and not d.stuck: _mover_compuerta(s, d, u.id, ev)
+
+
+# Quién está en la consola para ver que la tarjeta del capitán anda por el pasillo de
+# servicio: null si nadie, si ya se vio o si él no está ahí.
+static func card_seen_by(s: Dictionary) -> Variant:
+	if not s.has("intruder") or not s.flags.get("llego", false) or s.flags.get("visto", false): return null
+	var it = intruder(s)
+	if it == null or not on_map(it): return null
+	var mejor = null
+	for u in s.units:
+		if u.team != "player" or not on_map(u) or console_of(u) <= 0 or not at_console(s, u.x, u.y): continue
+		if mejor == null or console_of(u) > console_of(mejor): mejor = u
+	return mejor
+
+
+# quien (el de card_seen_by) lo ve. Devuelve qué pasa: "mando" (no hay capitán: la consola
+# lo sigue), "decide" (puede callarlo: falta decidir "tarjeta") o "avisa" (lo dice en voz
+# alta y el capitán anula la tarjeta).
+static func see_card(s: Dictionary, quien: Dictionary) -> String:
+	s.flags["visto"] = true
+	if not captain_alive(s):
+		s.flags["sigue"] = true
+		return "mando"
+	if s.get("card", {}).get("decide", []).has(quien.id): return "decide"
+	_revocar(s)
+	return "avisa"
+
+
+static func _revocar(s: Dictionary) -> void:
+	s.flags["revocada"] = true
+	s.flags["descubierto"] = true
+
+
+# Las terminales que u puede registrar parada en (x, y).
+static func terminals_at(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	if not u.get("tarjeta", false): return out
+	for t in s.get("terminals", []):
+		if not t.done and absi(int(t.x) - x) + absi(int(t.y) - y) == 1: out.append(t)
+	return out
+
+
+static func act_search(s: Dictionary, u: Dictionary, t: Dictionary) -> Array:
+	t.done = true
+	s.pruebas.append(t.id)
+	face(u, t.x, t.y)
+	u.acted = true
+	var ev := [{"t": "proof", "id": t.id, "by": u.id, "n": s.pruebas.size()}]
+	gain_xp(s, u, XP_OBJETIVO, ev)
+	return ev
+
+
+# --- el juicio ---
+
+# ¿Hay a quién juzgar? El capitán lo descubrió y los dos siguen vivos.
+static func pending_trial(s: Dictionary) -> bool:
+	if not s.flags.get("descubierto", false) or not captain_alive(s): return false
+	var it = intruder(s)
+	return it != null and it.alive and not it.get("preso", false) and not it.get("ejecutado", false)
+
+
+# ¿El capitán conserva el prestigio que hace falta para castigar?
+static func can_punish(s: Dictionary) -> bool:
+	return int(s.get("legado", {}).get("prestigio", 0)) + int(s.get("prestigio", 0)) >= int(s.get("trial", {}).get("prestigio", 0))
+
+
+static func _juzgar(s: Dictionary, v: String) -> void:
+	var it = intruder(s)
+	var caso: Dictionary = s.get("trial", {}).get(v, {})
+	_sumar_lealtad(s, caso.get("lealtad", {}), null, it)
+	s["prestigio"] = int(s.get("prestigio", 0)) + int(caso.get("prestigio", 0))
+	if it == null: return
+	if v == "preso": it["preso"] = true
+	elif v == "espacio": it["ejecutado"] = true   # sigue en la escena hasta decir lo suyo (ver cumplir_juicio)
+
+
+# La sentencia se cumple: quien fue lanzado al espacio ya no está.
+static func cumplir_juicio(s: Dictionary) -> void:
+	var it = intruder(s)
+	if it != null and it.get("ejecutado", false):
+		it.alive = false
+		it.hp = 0
+
+
+# --- el turno ---
+
+static func _entrada_del_descanso(s: Dictionary, b: Dictionary) -> int:
+	if not b.open or s.result != null: return -1
+	if str(b.get("desde", "")) == "intruso":
+		var it = intruder(s)
+		if it == null or not on_map(it): return -1
+	var ultimo: int = int(s.rest.turns) - 1       # al final del último turno termina el descanso
+	var t: int = s.turn
+	var e: int = maxi(1, int(b.every))
+	var cuando: int = maxi(t, int(b.first))
+	cuando += (e - ((cuando - int(b.first)) % e)) % e
+	return cuando - t if cuando <= ultimo else -1
+
+
+static func _fin_de_fase_descanso(s: Dictionary, ev: Array) -> Array:
+	if s.phase != "enemy":
+		start_phase(s, "enemy")
+		ev.append({"t": "phase", "team": "enemy"})
+		return ev
+	if int(s.turn) >= int(s.rest.turns):
+		_terminar_descanso(s, ev)
+		return ev
+	_entradas(s, ev)
+	_check_result(s, ev)
+	if s.result != null: return ev
+	s.turn += 1
+	ev.append({"t": "turn", "n": s.turn})
+	s.console.op = ""
+	s.console.used = 0
+	if s.has("intruder") and int(s.turn) >= int(s.intruder.llega): _llegar(s, ev)
+	var arranque := []
+	start_phase(s, "player", arranque)
+	ev.append({"t": "phase", "team": "player"})
+	ev.append_array(arranque)
+	return ev
+
+
+# Cambio de guardia. Si quien se llevó la tarjeta sigue en el pasillo, lo echan en falta.
+static func _terminar_descanso(s: Dictionary, ev: Array) -> void:
+	var it = intruder(s)
+	if it != null and on_map(it):
+		s.flags["tarde"] = true
+		if captain_alive(s): s.flags["descubierto"] = true
+		it.escaped = true
+		ev.append({"t": "late", "id": it.id})
+	s.result = "victory"
+	s.reason = "descanso"
+	ev.append({"t": "result", "result": "victory", "reason": "descanso"})
+
+
+static func _check_descanso(s: Dictionary, ev: Array) -> void:
+	var en_pie := 0
+	var ingeniera := false
+	for u in s.units:
+		if u.team != "player" or not u.alive or u.has("cosa"): continue
+		if class_of(u).get("seals", false): ingeniera = true
+		if not u.escaped: en_pie += 1
+	var it = intruder(s)
+	if it != null and not it.alive: s.flags["cayo"] = true
+	if not ingeniera: _relevar(s, ev)
+	if en_pie > 0: return
+	s.result = "defeat"
+	s.reason = "todos"
+	ev.append({"t": "result", "result": "defeat", "reason": "todos"})
+
+
+# Cuántas compuertas de la cubierta están abiertas pudiendo cerrarse: las que queden así
+# cuando termine el descanso le dejan paso al enjambre.
+static func open_doors(s: Dictionary) -> int:
+	var n := 0
+	for d in s.get("doors", []):
+		if d.sector == "cubierta" and d.open and not d.stuck: n += 1
+	return n
+
+
+# Lo que el descanso suma al legado (ver legado()).
+static func _legar_descanso(s: Dictionary, out: Dictionary) -> void:
+	var sum := supplies(s)
+	var suministros := {"hambre": hunger_of(s)}
+	for k in s.get("cajas", []):
+		if not suministros.has(k.tipo): suministros[k.tipo] = 0
+	for k in sum: suministros[k] = int(sum[k])
+	out["suministros"] = suministros
+	out["puertas_abiertas"] = open_doors(s)
+	var it = intruder(s)
+	var perdio: bool = it == null or not it.alive or it.get("ejecutado", false)   # con él se pierde lo que averiguó
+	out["pruebas"] = [] if perdio else s.get("pruebas", []).duplicate()
+	out["descubierto"] = s.flags.get("descubierto", false)
+	for k in ["tarjeta", "juicio"]:
+		if s.get("decisiones", {}).has(k): out[k] = s.decisiones[k]
+	if it != null: out["intruso"] = it.id
+	var prestigio: int = int(s.get("prestigio", 0))
+	if pending_trial(s) and not s.get("decisiones", {}).has("juicio"):
+		prestigio += int(s.get("trial", {}).get("nada", {}).get("prestigio", 0))    # lo vieron todos, y no pudo hacer nada
+	out.prestigio = int(out.prestigio) + prestigio
+	for id in s.get("lealtad", {}):
+		out.lealtad[id] = int(out.lealtad.get(id, 0)) + int(s.lealtad[id])
+	if it != null and it.get("preso", false):
+		var presos: Array = out.get("presos", []).duplicate(true)
+		presos.append({"id": it.id, "name": it.name, "datos": out.tripulacion.get(it.id, {})})
+		out["presos"] = presos
+		out.tripulacion.erase(it.id)
+	if it != null and it.get("ejecutado", false):
+		for c in out.caidos:
+			if c.id == it.id: c["ejecutado"] = true
+
+
+# Lo que el capítulo anterior juntó para este (legado.suministros): con hambre, todos
+# empiezan con menos vida; con botiquín, cada uno lleva dosis de adrenalina; con células,
+# las armas de la tripulación pegan más; con chapas, hay parches para el casco.
+static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
+	var hambre: int = int(sum.get("hambre", 0))
+	var dosis: int = int(sum.get("botiquin", 0))
+	for u in s.units:
+		if u.team != "player" or u.has("cosa"): continue
+		if hambre > 0: u.hp = maxi(1, int(u.hp) - hambre)
+		if dosis > 0: u["adre"] = int(u.get("adre", 0)) + dosis
+	if hambre > 0: s.flags["hambre"] = hambre
+	if dosis > 0: s.flags["adrenalina"] = true
+	if int(sum.get("celulas", 0)) > 0: s.flags["celulas"] = int(sum.celulas)
+	if int(sum.get("chapas", 0)) > 0: s.flags["chapas"] = int(sum.chapas)
+
+
 # ---------- de un capítulo al siguiente ----------
 
 # Murió id: a quien le toca de cerca (duelo, en src/data/elenco.js) le cambia la lealtad.
@@ -2191,6 +2953,12 @@ static func _duelo(lealtad: Dictionary, id: String) -> void:
 	if d is Dictionary and d.has("lealtad"):
 		lealtad[str(d.who)] = int(lealtad.get(str(d.who), 0)) + int(d.lealtad)
 
+
+# Lo que pasa de un legado al siguiente sin que el capítulo del medio lo toque: quién está
+# preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
+# se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
+# del descanso, y ahí se gastan.
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas"]
 
 # Lo que esta partida, ya terminada, le deja al capítulo que sigue (ver create_game): quién
 # cayó (caidos, que se acumula de capítulo en capítulo), con qué oficio, nivel, números y
@@ -2221,7 +2989,7 @@ static func legado(s: Dictionary) -> Dictionary:
 				ya[u.wakes.id] = true
 			continue
 		if u.team != "player": continue
-		if not u.alive:
+		if not u.alive or u.get("ejecutado", false):
 			if not ya.has(u.id):
 				caidos.append({"id": u.id, "name": u.name})
 				_duelo(lealtad, str(u.id))
@@ -2242,6 +3010,10 @@ static func legado(s: Dictionary) -> Dictionary:
 		salas.append(s.chapter)
 		for d in s.get("sleepers", []):               # la sala se perdió con ellos adentro
 			if not ya.has(d.id): caidos.append({"id": d.id, "name": d.name, "dormido": true})
-	return {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas, "lealtad": lealtad,
+	var out := {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas, "lealtad": lealtad,
 		"perdida": antes.get("perdida", false) or (retirada and s.get("kind") == "brecha"),
 		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}
+	for k in LEGADO_QUE_SIGUE:                    # lo que viene de antes y sigue valiendo
+		if antes.has(k): out[k] = _copia(antes[k])
+	if s.get("kind") == "descanso": _legar_descanso(s, out)
+	return out

@@ -574,6 +574,206 @@ adrenalina»), el paso de un capítulo al otro en `legado()` y en `godot/src/mai
 prueban con `godot/tests/deshielo.gd` (reglas y bot) y `godot/tests/relevo.gd` (por la
 interfaz).
 
+## Nivel 3: Puertas adentro
+
+Horas después. La cubierta central, con todos los mamparos en cierre de emergencia desde
+el abordaje, y en el comedor la primera comida caliente. El capitán da **turno franco
+hasta el cambio de guardia**. Es un capítulo de descanso entre dos peleas: nadie defiende
+una sala ni tiene que matar nada, y termina solo. Lo que se decide es **cuánto se arriesga
+para llegar mejor a lo que sigue**, y mientras tanto pasa otra cosa, en otro lado de la
+nave.
+
+**Cómo empieza.** La mesa, de retrato a retrato: quién falta (cada baja es una silla
+vacía que nadie corre de su lugar), qué sala se perdió, qué hay en los depósitos. Uno se
+levanta con una excusa y se va. Después se levanta el telón sobre la cubierta.
+
+```
+H H H H H H H H H H V H H H H H H H H H H      h l  el comedor y sus sillas   A  la mesa
+H # . H . . . . . . . . . . . . . H . # H      U    la consola de compuertas
+H # . I . . . . . . . . . . . . . I . # H      I    compuerta (cerrada)
+H H H H I I H H H H I H H H H I I H H H H      #    caja: despensa (arriba a la izquierda),
+H H H H . . H h l l l l l U H . . H H H H           enfermería, pañol de armas y taller
+H H H v . . I l A A A A A l I . . v H H H      V    conducto abierto   v  conducto soldado
+H H H H . . H h l l l l l h H . . H H H H
+H H H H I I H H H H I H H H H I I H H H H      abajo, sin paso a la cubierta:
+H # . I . . . . . . . . . . . . . I . # H      N    terminal (una por cuarto)
+H # . H . . . . . . . . . . . . . H . # H      R    por donde entra, y se retira, quien
+H H H H H H H H H H V H H H H H H H H H H           lleva la tarjeta del capitán
+W W W W W W W W W W W W W W W W W W W W W
+W . N . W W . N . W W . N . W W . N . W W
+W . . . W W . . . W W . . . W W . . . W W
+W W I W W W W I W W W W I W W W W I W W W
+R . . . . . . . . . I . . . . . . . . . V
+W W W W W W W W W W W W W W W W W W W W W
+```
+
+Son dos tableros en uno. Arriba, el comedor en el centro, un anillo de pasillos alrededor
+y un depósito en cada esquina, con dos cajas cada uno. Abajo, el pasillo de servicio de
+babor: cuatro cuartos cerrados con la llave del capitán.
+
+### El turno franco
+
+- **Dura 10 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
+  dos (8 con una, 6 con las dos).
+- **Cuenta lo que esté en el comedor** cuando termina: las cajas, y quién llegó a sentarse.
+- **No se pierde por tiempo.** Solo si cae toda la tripulación.
+
+### Las compuertas
+
+Doce en la cubierta: las cuatro del comedor, las de los cuatro depósitos y los cuatro
+mamparos de dos hojas que cortan el anillo. Arrancan todas cerradas.
+
+- Cerrada no la pasa nadie, **tampoco el enjambre**, que se amontona contra ella.
+- Se abren y se cierran **desde la consola** o **a mano**, desde la casilla de al lado
+  (gasta el turno de quien lo hace). No se cierra con alguien parado en el umbral.
+- **La consola es de Greta: dos órdenes por turno.** Con la primera se queda sentada ese
+  turno, pero la segunda la puede dar cuando quiera: abrir, dejar pasar y cerrar detrás.
+  Se toca la consola, o «Compuertas» en el menú, y después la compuerta resaltada.
+- **Sin Greta, la maneja Nico: una orden por turno.** Sin ninguno de los dos, a mano.
+- **Cada compuerta que quede abierta** al terminar es por donde va a seguir entrando el
+  enjambre más adelante. El marcador las cuenta.
+
+### Las cajas
+
+| Depósito | Caja | Qué da en el capítulo que sigue |
+| --- | --- | --- |
+| Despensa | Raciones | Con las dos, la vida entera. Por cada una que falte, todos empiezan con 3 de vida menos |
+| Enfermería | Botiquín | Por cada una, una dosis de adrenalina para cada tripulante, haya o no médica |
+| Pañol de armas | Células | Por cada una, +1 de daño para las armas de la tripulación |
+| Taller | Chapas | Cada una es un parche: una abertura que pida varias pasadas de soplete se cierra en una |
+
+- **Se carga** terminando el movimiento sobre la caja (gasta el turno).
+- **Quien lleva una caja no ataca ni contesta**, y camina un paso menos.
+- **Se pasa** a un compañero de al lado, que puede seguir llevándola ese mismo turno: con
+  una cadena, una caja cruza la cubierta mucho más rápido que en brazos de uno solo.
+- **Se deja** en cualquier casilla; cuenta si queda en el comedor. Dejarla ahí da
+  experiencia.
+
+Ir y volver de un depósito lleva unos seis turnos: en diez no alcanza para todo, y con
+el descanso acortado por una sala perdida apenas alcanza para uno.
+
+### La mesa
+
+Dos que estén sentados y no hayan hecho nada ese turno pueden **conversar**. Cada
+conversación es de dos personas en particular (el capitán y Nico, Maidana y Robles, los
+hermanos, Noemí y Clara…), ocurre una sola vez, les gasta el turno a los dos y deja
+experiencia y, algunas, **lealtad al capitán** que sube o baja. Quedarse en la mesa
+también es jugar.
+
+### El enjambre
+
+Poco, y suelto: un cortador y un roedor en los pasillos, dos roedores en la enfermería y
+un cortador en el pañol, que no salen hasta que se les abre. Los conductos de popa y de
+proa sueltan uno cada tres o cuatro turnos. Mientras nadie abra, no le llega a nadie.
+
+### Lo que viene de antes
+
+- **Cada baja es una silla vacía**, y la mesa lo dice. Las conversaciones de quien falta
+  no ocurren.
+- **Cada sala perdida** deja un mamparo del anillo **trabado** (abierto, y ya no cierra),
+  el conducto de ese costado abierto y con enjambre adentro desde el primer turno, dos
+  turnos menos de descanso, y al capitán con menos prestigio.
+- **Quien despertó** en la sala de relevo se sienta a la mesa. Sin partida anterior están
+  Robles y Dante.
+- **Sin Greta**, la consola es de Nico. **Sin Noemí**, cada uno lleva su adrenalina.
+
+### El pasillo de servicio
+
+Quien se levantó de la mesa se llevó **la tarjeta del capitán**. Es Ibarra; si Ibarra no
+está, Clara; si no, Dante, Nico o Noemí (nunca quien maneja la consola). Aparece al
+empezar el **turno 3** en el pasillo de servicio, solo, con la compuerta de retirada a su
+espalda.
+
+- **Con la tarjeta abre a mano** las compuertas del pasillo: los cuatro cuartos y el
+  mamparo del medio.
+- **En cada cuarto hay una terminal**, y registrarla es una prueba: la radio apagada desde
+  el puente, la carta con un rumbo que no termina en ninguna colonia, el manifiesto con
+  una sola línea, la orden de zarpe. Cuatro en total.
+- **En el pasillo también hay enjambre**, y desde el turno 4 el conducto del fondo suelta
+  más mientras él esté adentro.
+- **Tiene que volver antes del cambio de guardia.** Si sale por donde entró, vuelve a su
+  silla y nadie pregunta. Si el descanso termina con él adentro, lo echan en falta y el
+  capitán se entera. Si cae, cae solo.
+
+En ocho turnos no alcanza para las cuatro terminales y la vuelta: hay que elegir cuánto
+quiere saber y cuánto quiere que no se sepa.
+
+### Lo que ve la consola
+
+Apenas la tarjeta se usa en el pasillo de servicio, el registro de compuertas lo marca.
+Lo ve quien esté sentado a la consola:
+
+- **Greta decide** (es una decisión del jugador):
+  - **Callar.** No dice nada y sigue la tarjeta desde su pantalla: a partir de ahí la
+    consola también abre y cierra las compuertas del pasillo de servicio, o sea que puede
+    ayudarlo, o encerrarlo. El capitán no se entera. Greta pierde lealtad al capitán.
+  - **Avisar.** El capitán manda anular la tarjeta: quien la lleva ya no abre nada más
+    (le queda la terminal del cuarto que ya había abierto) y tiene que volver. Greta gana
+    lealtad al capitán, y el capitán sabe quién fue.
+- **Nico no decide:** lo dice en voz alta, y es lo mismo que avisar.
+- **Sin capitán** no hay a quién avisarle: la consola sigue la tarjeta, y al final quien
+  la llevó le cuenta a todos lo que leyó.
+- **Sin nadie en la consola**, nadie ve nada.
+
+### El juicio
+
+Si el capitán sabe quién le robó la tarjeta, al terminar el descanso lo enfrenta delante
+de todos. Qué puede hacer depende de su **prestigio**:
+
+- **Si perdió alguna sala**, la tripulación no lo respalda: solo puede pedir la tarjeta
+  de vuelta.
+- **Si conserva su prestigio**, el jugador elige:
+  - **Dejarlo pasar.** Una amonestación, y sigue en su puesto. El capitán pierde
+    prestigio: todos vieron que se lo puede desobedecer.
+  - **Encerrarlo.** Traidor a las órdenes: queda prisionero en el calabozo. La tripulación
+    lo pierde hasta que alguien lo saque de ahí, y Noemí, Clara y Nico pierden lealtad al
+    capitán.
+  - **Lanzarlo al espacio.** La pena del reglamento para un motín. Muere, y con él lo que
+    averiguó. Es el costo político más alto: casi toda la tripulación pierde lealtad al
+    capitán, y mucha (Robles menos; Maidana, ninguna), además de quedarse sin una de sus
+    unidades más fuertes.
+
+### Diálogos
+
+Como en los niveles anteriores, cada línea tiene a quién le toca decirla, y si esa persona
+no está la dice otra o no se dice. La mesa cambia con las bajas y con las salas perdidas;
+lo que dice quien lleva la tarjeta cambia según quién sea (Ibarra sospecha, Clara quiere
+saber por qué la radio no responde, Dante busca a quién culpar por su hermano), y el final
+cuenta lo que haya en el comedor, lo que quedó abierto y lo que pasó con la tarjeta.
+
+### Lo que pasa al capítulo siguiente
+
+Las cajas (y el hambre, si faltaron raciones), cuántas compuertas quedaron abiertas,
+cuántos registros se leyeron y quién los leyó, si el capitán lo descubrió, qué decidió
+Greta, qué hizo el capitán, quién está preso, y la lealtad de cada uno. Las reglas ya
+aplican los suministros al capítulo que venga después (vida, adrenalina, daño y parches).
+Lo demás queda guardado para el capítulo 4, que todavía no está hecho.
+
+### Qué tan difícil es
+
+Un jugador automático sencillo (`godot/tests/descanso.gd -- 30`), sin partida anterior,
+30 partidas por caso. Va a buscar los depósitos que se le indican con dos por caja y una
+escolta, y cierra detrás:
+
+| Qué se intenta | Raciones | Botiquín | Células | Bajas por partida | Compuertas sin cerrar |
+| --- | --- | --- | --- | --- | --- |
+| Nadie sale del comedor | 0 | 0 | 0 | 0 | 0 |
+| Solo la despensa (salen tres) | 0,87 | 0 | 0 | 0 | 1,17 |
+| Despensa y enfermería (salen seis) | 1,87 | 1,83 | 0 | 0 | 1,07 |
+| Tres depósitos (salen seis, sin escolta) | 1,57 | 1,27 | 0 | 1,10 | 3,33 |
+
+Todas las partidas llegan al cambio de guardia. Con los mamparos cerrados no pasa nada;
+ir por la mitad de la cubierta sale bien si se va acompañado; querer todo deja gente sola
+en un pasillo, y ahí es donde cae alguien (al bot se le muere Nico cada vez). Con salas
+perdidas el bot no llega a tiempo con ninguna caja: con seis u ocho turnos hace falta
+pasarse las cajas en cadena, y el bot no sabe. Quien lleva la tarjeta, jugado con
+prudencia, lee dos registros y vuelve siempre. Es un bot sencillo: los números son una
+referencia.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: el descanso»), el mapa en
+`src/data/nave3.map.js`, el guion en `src/data/nave3.js`, y se prueban con
+`godot/tests/descanso.gd` (reglas y bot) y `godot/tests/mesa.gd` (por la interfaz).
+
 ## Para más adelante
 
 Ideas ya decididas que todavía no tienen capítulo.
@@ -617,6 +817,12 @@ señuelo. Al otro lado queda el libreto que resulta: las escenas que ocurren, qu
 cada línea, las decisiones (se pueden tocar ahí mismo) y lo que pasa cuando alguien cae:
 lo último que dice, quién reacciona y qué deja para la campaña.
 
+En el capítulo 3 se elige además qué salas se perdieron, quién despertó, qué hace Greta
+al ver la tarjeta, cuántas terminales se registran, cómo termina quien la lleva (vuelve a
+tiempo, no vuelve o cae), qué hace el capitán con él y qué queda en el comedor. La página
+deduce sola quién se lleva la tarjeta y quién está en la consola. Las conversaciones de
+la mesa aparecen como escenas optativas, con lo que deja cada una.
+
 - **★** marca las líneas exclusivas de un personaje: las dice él y, si faltara, nadie las
   diría en su lugar (lo que nota Greta, los comentarios de Ibarra). Se calcula sacando al
   personaje de la sala: si junto a su línea aparece otra dicha por otro, es un reemplazo y
@@ -626,9 +832,10 @@ lo último que dice, quién reacciona y qué deja para la campaña.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js` y `elenco.js`, y hay que correrlo cada vez que
-cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que usa el juego
-en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos estén al día,
-que el visor conozca todas las condiciones que el guion usa y que en los casos que revisa
-`godot/tests/relevo.gd` diga lo mismo que el juego. Los retratos chicos salen de
+partir de `src/data/nave1.js`, `nave2.js`, `nave3.js` y `elenco.js`, y hay que correrlo
+cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
+usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
+estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
+casos que revisan `godot/tests/relevo.gd` y `godot/tests/mesa.gd` diga lo mismo que el
+juego. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

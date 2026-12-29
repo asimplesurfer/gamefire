@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { nave1 } from '../../src/data/nave1.js';
 import { nave2 } from '../../src/data/nave2.js';
+import { nave3 } from '../../src/data/nave3.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
 const SALIDA = fileURLToPath(new URL('../../docs/guion/datos.js', import.meta.url));
@@ -31,12 +32,30 @@ function capitulo(c) {
     out.dormidos = new Set([...c.pods.map(p => p.wakes.id), ...(c.sleepers || []).map(d => d.id)]).size;
   }
   if (c.thaw) out.deshielo = { normal: c.thaw.turns, corto: c.thaw.corto.turns, merma: c.thaw.corto.merma };
+  if (c.kind === 'descanso') {
+    // la mesa: los seis de siempre y, aparte, quienes pueden haber despertado en la sala de
+    // relevo (protocolo: los que están si no hay partida anterior)
+    const tropa = c.units.filter(u => u.team === 'player' && u.despierto);
+    out.tripulacion = c.crew;
+    out.tropa = tropa.map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.charlas = c.charlas.map(ch => ({ id: ch.id, entre: ch.entre, titulo: ch.name, efecto: ch.efecto, lineas: ch.lines }));
+    out.descanso = { turnos: c.rest.turns, menos: c.rest.menos, min: c.rest.min };
+    out.consola = c.console.quien;                    // quién la maneja: el primero que esté
+    out.intruso = { quien: c.intruder.quien, llega: c.intruder.llega };
+    out.capitan = c.captain;
+    out.tarjeta = c.card;                             // decide: quién puede callarlo
+    out.juicio = c.trial;
+    out.terminales = c.terminals.map(x => ({ id: x.id, nombre: x.name }));
+    out.cajas = Object.fromEntries(Object.entries(c.kinds).map(([k, v]) => [k, { nombre: v.name, texto: v.text, hay: c.crates.filter(x => x.tipo === k).length }]));
+    out.hambre = c.hunger;
+    out.compuertas = c.doors.filter(d => d.sector === 'cubierta').length;
+  }
   const registro = (c.breaches || []).find(b => b.floor);
   if (registro) out.registro = { avisa: registro.warn, revienta: registro.burst, percibe: registro.sense || '' };
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(nave3)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

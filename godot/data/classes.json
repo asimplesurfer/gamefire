@@ -213,6 +213,7 @@
 			"mov": 5,
 			"weapon": "soplete",
 			"seals": true,
+			"consola": 2,
 			"lvl": 2,
 			"grow": {
 				"hp": 45,
@@ -279,6 +280,7 @@
 			"def": 2,
 			"mov": 6,
 			"weapon": "espada",
+			"consola": 1,
 			"lvl": 1,
 			"grow": {
 				"hp": 100,
@@ -313,6 +315,7 @@
 			"mov": 6,
 			"weapon": "soplete",
 			"seals": true,
+			"consola": 1,
 			"lvl": 1,
 			"grow": {
 				"hp": 40,

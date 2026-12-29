@@ -230,7 +230,19 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if not bajo:
 			return "nave_casco"
 		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	if ch == "I":                                           # la cubierta central: compuertas, mesa y puestos
+		return "central_compuerta"
+	if ch == "A":
+		return "central_mesa"
+	if ch == "U":
+		return "central_consola"
+	if ch == "N":
+		return "central_terminal"
 	var dorm: bool = s.get("dark", false)                   # el dormitorio tiene su juego de papeles
+	if not dorm and (ch == "V" or ch == "v"):               # y también el pasillo de servicio, que es igual de frío
+		for d in DIRS:
+			if Game.tile_at(s, x + d[0], y + d[1]) == "i":
+				dorm = true
 	if ch == "W":                                           # sus mamparos: aislante de pizarra
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
 			return "nave_exterior_luz" if h < 0.16 else "nave_exterior"
@@ -408,6 +420,30 @@ static func _abertura(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionar
 		_shard(buf, c.x, piso - 0.01, c.z, r, 0.05 + 0.1 * Relieve.azar(int(c.x * 5), int(c.z * 5), 351), Relieve.azar(int(c.x * 3), int(c.z * 3), 352) * 6.3, 3, q[2], uvw)
 
 
+# La pantalla de un puesto: un marco de grafito parado sobre el mueble, del lado del
+# mamparo (atras), con el vidrio encendido mirando a la sala.
+static func _pantalla(buf: Buf, x: int, y: int, h: float, atras: Array, luz: Color, uvw: Dictionary) -> void:
+	var ax: float = atras[0]
+	var az: float = atras[1]
+	var cx: float = x + 0.5 + ax * 0.39
+	var cz: float = y + 0.5 + az * 0.39
+	var hx := 0.055 if ax != 0.0 else 0.4
+	var hz := 0.055 if az != 0.0 else 0.4
+	_box(buf, cx - hx, h, cz - hz, cx + hx, h + 0.46, cz + hz, _tint(GRAFITO, 1.25), uvw)
+	var fx: float = cx - ax * (hx + 0.004)
+	var fz: float = cz - az * (hz + 0.004)
+	var lx := 0.0 if ax != 0.0 else 0.34
+	var lz := 0.0 if az != 0.0 else 0.34
+	var mira := Vector3(-ax, 0, -az)
+	_cara(buf, [Vector3(fx - lx, h + 0.41, fz - lz), Vector3(fx + lx, h + 0.41, fz + lz), Vector3(fx + lx, h + 0.06, fz + lz), Vector3(fx - lx, h + 0.06, fz - lz)],
+		[_tint(luz, 0.5), _tint(luz, 0.5), _tint(luz, 0.24), _tint(luz, 0.24)], uvw, mira)
+	for i in 3:                                             # los renglones
+		var ya: float = h + 0.34 - i * 0.085
+		var k := 0.62 if i == 1 else 0.86
+		_cara(buf, [Vector3(fx - lx * 0.82 - ax * 0.002, ya, fz - lz * 0.82 - az * 0.002), Vector3(fx + lx * (k * 2 - 0.82) - ax * 0.002, ya, fz + lz * (k * 2 - 0.82) - az * 0.002),
+			Vector3(fx + lx * (k * 2 - 0.82) - ax * 0.002, ya - 0.035, fz + lz * (k * 2 - 0.82) - az * 0.002), Vector3(fx - lx * 0.82 - ax * 0.002, ya - 0.035, fz - lz * 0.82 - az * 0.002)], _tint(luz, 1.25), uvw, mira)
+
+
 static func _corners(side: String, x: int, y: int) -> Array:
 	if side == "S":
 		return [Vector2(x, y + 1), Vector2(x + 1, y + 1)]
@@ -532,6 +568,35 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 			var al_sur: bool = Game.tile_at(s, x, y + 1) == "R"
 			var z := float(y + 1) if al_sur else float(y)   # la cara que da al pasillo, oscura, con su zócalo
 			_box(walls, x0, 0, z - (0.0 if al_sur else 0.002), x, h, z + (0.002 if al_sur else 0.0), _tint(GRAFITO, 1.25), uvw, "S" if al_sur else "N")
+
+	if ch == "U" or ch == "N":                              # un puesto: la pantalla, parada contra el mamparo
+		var atras := [0, -1]
+		for d in DIRS:                                       # el mamparo que tiene enfrente a quien la usa
+			if Data.WALLS.has(Game.tile_at(s, x + d[0], y + d[1])) and Game.walkable(s, x - d[0], y - d[1]):
+				atras = d
+				break
+		var luz := Color("7fdcec")
+		if ch == "U":
+			luz = Color("f2b45c")
+		else:
+			for term in s.get("terminals", []):                # ya registrada: la pantalla queda apagada
+				if int(term.x) == x and int(term.y) == y and term.get("done", false):
+					luz = Color("3c5560")
+		_pantalla(walls, x, y, h, atras, luz, uvw)
+
+	if ch == "Y":                                           # una compuerta trabada: la hoja torcida, a medio salir
+		var pared := "HWIJYVv"
+		var a_lo_ancho: bool = pared.contains(Game.tile_at(s, x - 1, y)) or pared.contains(Game.tile_at(s, x + 1, y))
+		if a_lo_ancho:
+			_cara(walls, [Vector3(x, 0.62, y + 0.36), Vector3(x + 0.42, 0.5, y + 0.33), Vector3(x + 0.46, 0, y + 0.33), Vector3(x, 0, y + 0.36)], _tint(GRAFITO, 1.5), uvw, Vector3(0, 0, -1))
+			_cara(walls, [Vector3(x, 0.62, y + 0.64), Vector3(x + 0.42, 0.5, y + 0.67), Vector3(x + 0.46, 0, y + 0.67), Vector3(x, 0, y + 0.64)], _tint(GRAFITO, 1.7), uvw, Vector3(0, 0, 1))
+			_cara(walls, [Vector3(x, 0.62, y + 0.36), Vector3(x + 0.42, 0.5, y + 0.33), Vector3(x + 0.42, 0.5, y + 0.67), Vector3(x, 0.62, y + 0.64)], _tint(GRAFITO, 2.1), uvw)
+			_cara(walls, [Vector3(x + 0.42, 0.5, y + 0.33), Vector3(x + 0.42, 0.5, y + 0.67), Vector3(x + 0.46, 0, y + 0.67), Vector3(x + 0.46, 0, y + 0.33)], Color("a07d23"), uvw, Vector3(1, 0, 0))
+		else:
+			_cara(walls, [Vector3(x + 0.36, 0.62, y), Vector3(x + 0.33, 0.5, y + 0.42), Vector3(x + 0.33, 0, y + 0.46), Vector3(x + 0.36, 0, y)], _tint(GRAFITO, 1.5), uvw, Vector3(-1, 0, 0))
+			_cara(walls, [Vector3(x + 0.64, 0.62, y), Vector3(x + 0.67, 0.5, y + 0.42), Vector3(x + 0.67, 0, y + 0.46), Vector3(x + 0.64, 0, y)], _tint(GRAFITO, 1.7), uvw, Vector3(1, 0, 0))
+			_cara(walls, [Vector3(x + 0.36, 0.62, y), Vector3(x + 0.33, 0.5, y + 0.42), Vector3(x + 0.67, 0.5, y + 0.42), Vector3(x + 0.64, 0.62, y)], _tint(GRAFITO, 2.1), uvw)
+			_cara(walls, [Vector3(x + 0.33, 0.5, y + 0.42), Vector3(x + 0.67, 0.5, y + 0.42), Vector3(x + 0.67, 0, y + 0.46), Vector3(x + 0.33, 0, y + 0.46)], Color("a07d23"), uvw, Vector3(0, 0, 1))
 
 	if ch == "a" or ch == "o":                              # el caño, sus bridas, las válvulas y la boca
 		var cy := h + 0.25

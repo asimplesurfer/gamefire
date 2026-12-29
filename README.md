@@ -6,12 +6,16 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugables sus dos primeros niveles, **La sala de popa** y
-**Deshielo** (solo en Godot): se elige en la pantalla de título, y lo que pasa en un nivel
-(quién cayó, si la sala se perdió) sigue en el otro. Los dos se juegan distinto: en popa
-se entra por una punta a sellar aberturas; en Deshielo se arranca en el centro de un
-dormitorio al que le cortan la luz y se aguanta, sin retirada, hasta que despierta la
-tropa. Está descrita en [docs/cimbel.md](docs/cimbel.md).
+en una nave espacial y ya tiene jugables sus tres primeros niveles, **La sala de popa**,
+**Deshielo** y **Puertas adentro** (solo en Godot): se elige en la pantalla de título, y
+lo que pasa en un nivel (quién cayó, si la sala se perdió) sigue en el otro. Los tres se
+juegan distinto: en popa se entra por una punta a sellar aberturas; en Deshielo se arranca
+en el centro de un dormitorio al que le cortan la luz y se aguanta, sin retirada, hasta
+que despierta la tropa; Puertas adentro es un turno franco en el comedor, con los mamparos
+cerrados: se abren compuertas desde una consola para ir a buscar suministros, se conversa
+en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarjeta del capitán.
+Está descrita en [docs/cimbel.md](docs/cimbel.md), y el guion de cada nivel se puede leer
+según quién esté vivo en <https://asimplesurfer.github.io/gamefire/guion/>.
 
 ## Jugar online
 

@@ -1,0 +1,2307 @@
+{
+	"id": "nave3",
+	"number": 3,
+	"campaign": "Cimbel",
+	"title": "Puertas adentro",
+	"place": "Cubierta central",
+	"kind": "descanso",
+	"fallPerTurn": 0,
+	"npcNeeded": 0,
+	"script": {
+		"intro": [
+			{
+				"fx": "telon",
+				"lugar": "Comedor"
+			},
+			{
+				"text": "Comedor de la cubierta central. La primera comida caliente desde el abordaje."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"!bajas"
+				],
+				"text": "Sopa de sobre. Y la mesa completa. He salido de abordajes peores con mucho menos."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"!bajas"
+				],
+				"text": "¿Siempre se come así después de pelear?"
+			},
+			{
+				"who": [
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"!bajas",
+					"con:nico"
+				],
+				"text": "Casi nunca. Aprovecha."
+			},
+			{
+				"si": [
+					"una_baja"
+				],
+				"text": "{sillas}. Nadie la corre de su lugar."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"greta",
+					"nico",
+					"quiroga"
+				],
+				"si": [
+					"una_baja"
+				],
+				"text": "{caidos}. Que alguien sirva su plato igual."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"una_baja"
+				],
+				"text": "Es la costumbre. Se sirve, y no se toca."
+			},
+			{
+				"si": [
+					"varias_bajas"
+				],
+				"text": "{sillas}. Nadie toca la comida."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"greta",
+					"nico",
+					"quiroga"
+				],
+				"si": [
+					"varias_bajas"
+				],
+				"text": "{caidos}. Quiero oír los nombres en voz alta, al menos una vez."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"varias_bajas"
+				],
+				"text": "Anotados. Todos."
+			},
+			{
+				"who": [
+					"robles",
+					"dante",
+					"clara"
+				],
+				"si": [
+					"bajas"
+				],
+				"text": "Me dormí con esa gente a bordo. Nadie me dijo que no iba a volver a verla."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"varias_bajas"
+				],
+				"text": "No tengo hambre."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana"
+				],
+				"si": [
+					"varias_bajas",
+					"con:nico"
+				],
+				"text": "Come igual. Es una orden médica."
+			},
+			{
+				"who": "greta",
+				"si": [
+					"!sala:nave1",
+					"!sala:nave2"
+				],
+				"text": "Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora."
+			},
+			{
+				"who": [
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"!sala:nave1",
+					"!sala:nave2",
+					"sin:greta"
+				],
+				"text": "Popa sellada y la sala de relevo en pie. La nave está entera."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"sala:nave1",
+					"!sala:nave2"
+				],
+				"text": "Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"!sala:nave1",
+					"sala:nave2"
+				],
+				"text": "Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"sala:nave1",
+					"sala:nave2"
+				],
+				"text": "Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"sala:nave1",
+					"sala:nave2"
+				],
+				"text": "Dos salas cedidas. En mi lista eso también se anota."
+			},
+			{
+				"who": [
+					"noemi",
+					"clara",
+					"dante",
+					"nico"
+				],
+				"si": [
+					"sala:nave2"
+				],
+				"text": "Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"sala:nave2"
+				],
+				"text": "Cuando haya con qué. Hoy no."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"!sala:nave1",
+					"!sala:nave2"
+				],
+				"text": "Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:corto"
+				],
+				"text": "Turno franco, y más corto de lo que quisiera: con una cubierta que no cierra no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"ibarra"
+				],
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
+			},
+			{
+				"who": "noemi",
+				"text": "Raciones, primero. Con hambre no se pelea igual."
+			},
+			{
+				"who": "greta",
+				"text": "Los mamparos están en cierre de emergencia desde el abordaje. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos."
+			},
+			{
+				"who": "greta",
+				"text": "Y los que queden abiertos cuando termine el turno, abiertos se quedan. Por ahí va a seguir entrando lo que ande suelto."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"sin:greta"
+				],
+				"text": "Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos."
+			},
+			{
+				"who": [
+					"maidana",
+					"noemi",
+					"robles",
+					"quiroga",
+					"clara",
+					"dante"
+				],
+				"si": [
+					"sin:greta",
+					"sin:nico"
+				],
+				"text": "Nadie sabe manejar la consola. Cada compuerta habrá que moverla a mano, desde al lado."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"intruso:ibarra",
+					"con:quiroga"
+				],
+				"text": "Con permiso, capitán. Voy a revisar las guardias de proa. Coman sin mí."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"intruso:ibarra"
+				],
+				"text": "No tarde, Ibarra."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"intruso:ibarra",
+					"sin:quiroga"
+				],
+				"text": "Coman sin mí. Hay puertas en esta nave que solo abría el capitán, y ahora la tarjeta la tengo yo. Quiero saber qué guardaba."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"intruso",
+					"!intruso:ibarra"
+				],
+				"text": "No tengo hambre. Voy a caminar un poco."
+			},
+			{
+				"si": [
+					"intruso"
+				],
+				"text": "{intruso} deja el plato a medio terminar y sale del comedor."
+			},
+			{
+				"fx": "mapa",
+				"text": "La cubierta central, con todos los mamparos cerrados. En los pasillos se oye rascar."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico"
+				],
+				"at": [
+					1,
+					1
+				],
+				"text": "La despensa, a babor y a popa. Ahí están las raciones."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"nico",
+					"quiroga"
+				],
+				"text": "Quien carga una caja no puede pelear. Que nadie salga solo."
+			}
+		],
+		"llegada": [
+			{
+				"fx": "pasillo",
+				"text": "Pasillo de servicio de babor. Cerrado con la llave del capitán desde el día de la salida."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"con:quiroga"
+				],
+				"text": "La tarjeta del capitán. Veinte años sin soltarla, y hoy la dejó en el abrigo mientras servían la sopa."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "La tarjeta del capitán. Ya no la necesita. Yo sí."
+			},
+			{
+				"who": "ibarra",
+				"text": "Cuatro puertas que solo él abría. Si en esta nave hay respuestas, están detrás de alguna."
+			},
+			{
+				"who": "clara",
+				"si": [
+					"intruso:clara"
+				],
+				"text": "La tarjeta del capitán. Dicen que la radio dejó de responder sola. Quiero ver quién la hizo callar."
+			},
+			{
+				"who": "dante",
+				"si": [
+					"intruso:dante"
+				],
+				"text": "La tarjeta del capitán. En esta nave se muere por órdenes que nadie leyó. Yo quiero leerlas."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"intruso:nico"
+				],
+				"text": "La tarjeta del capitán. No debería tenerla. Pero alguien tiene que mirar qué hay detrás de estas puertas."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"intruso:noemi"
+				],
+				"text": "La tarjeta del capitán. Llevo la cuenta de los muertos de esta nave. Quiero saber para qué."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"con:quiroga"
+				],
+				"text": "Tengo hasta el cambio de guardia. Si para entonces no volví a la mesa, me van a echar en falta."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Tengo hasta el cambio de guardia. Y aquí adentro hay algo que se mueve."
+			}
+		],
+		"tarjeta": [
+			{
+				"who": "greta",
+				"at": "consola",
+				"text": "El registro de compuertas marca una apertura en el pasillo de servicio de babor. Con la tarjeta del capitán."
+			},
+			{
+				"at": "consola",
+				"text": "El capitán está en esta cubierta, lejos de babor. Solo Greta mira esa pantalla."
+			},
+			{
+				"elige": "tarjeta",
+				"titulo": "La tarjeta del capitán se usó donde el capitán no está",
+				"nota": "Lo que Greta haga ahora cambia de qué lado queda.",
+				"opciones": [
+					{
+						"v": "calla",
+						"name": "Callar",
+						"text": "Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde lealtad al capitán.",
+						"marca": true
+					},
+					{
+						"v": "avisa",
+						"name": "Avisar al capitán",
+						"text": "El capitán anula la tarjeta: quien la lleva ya no abre nada más y tiene que volver. Greta gana lealtad al capitán, y al terminar el descanso el capitán decide qué hace con quien le robó."
+					}
+				]
+			},
+			{
+				"who": "greta",
+				"si": [
+					"dec:tarjeta=calla"
+				],
+				"at": "consola",
+				"text": "…Un error del registro. Lo dejo correr."
+			},
+			{
+				"si": [
+					"dec:tarjeta=calla"
+				],
+				"at": "consola",
+				"text": "Greta no borra el aviso. Lo pasa a su pantalla, donde nadie más mira."
+			},
+			{
+				"who": "greta",
+				"si": [
+					"dec:tarjeta=avisa"
+				],
+				"text": "Capitán. Alguien está usando su tarjeta en el pasillo de servicio de babor."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:tarjeta=avisa"
+				],
+				"text": "…Anule esa tarjeta. Ahora."
+			},
+			{
+				"who": "greta",
+				"si": [
+					"dec:tarjeta=avisa"
+				],
+				"text": "Anulada."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"dec:tarjeta=avisa"
+				],
+				"text": "¿Quién falta en esta mesa?"
+			},
+			{
+				"si": [
+					"dec:tarjeta=avisa"
+				],
+				"text": "Nadie contesta. Todos miran la silla de {intruso}."
+			}
+		],
+		"tarjetaNico": [
+			{
+				"who": "nico",
+				"at": "consola",
+				"text": "Capitán… la consola dice que su tarjeta acaba de abrir una compuerta en el pasillo de servicio de babor. ¿No la tiene usted?"
+			},
+			{
+				"who": "quiroga",
+				"text": "…Anule esa tarjeta, grumete. Ahora."
+			},
+			{
+				"who": "nico",
+				"text": "Anulada. ¿Hice algo mal?"
+			},
+			{
+				"who": [
+					"maidana",
+					"robles"
+				],
+				"text": "Tú no. Mira qué silla está vacía."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"sin:maidana",
+					"sin:robles",
+					"!intruso:noemi"
+				],
+				"text": "Tú no. Mira qué silla está vacía."
+			}
+		],
+		"tarjetaMando": [
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"at": "consola",
+				"text": "La tarjeta del capitán abrió el pasillo de servicio de babor. Es {intruso}."
+			},
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"at": "consola",
+				"text": "Lo sigo desde la consola: puedo abrirle y cerrarle compuertas ahí adentro."
+			}
+		],
+		"anulada": [
+			{
+				"fx": "pasillo",
+				"who": "@intruso",
+				"text": "La tarjeta ya no responde. La anularon… Ya lo saben."
+			},
+			{
+				"who": "@intruso",
+				"text": "Lo que haya visto hasta aquí es todo lo que me llevo. Hay que volver."
+			}
+		],
+		"prueba_radio": [
+			{
+				"text": "Registro de la radio de largo alcance. Último estado: «transmisor apagado desde el puente». La fecha es la del día de la salida."
+			},
+			{
+				"who": "@intruso",
+				"text": "No se rompió en el abordaje. La apagaron antes de zarpar. Y al puente llega una sola tarjeta: esta."
+			}
+		],
+		"prueba_cartas": [
+			{
+				"text": "Carta de navegación. El rumbo termina en un punto sin nombre: ni colonia, ni estación, ni baliza de puerto."
+			},
+			{
+				"who": "@intruso",
+				"text": "Once semanas de viaje hacia un lugar donde las cartas no ponen nada."
+			}
+		],
+		"prueba_manifiesto": [
+			{
+				"text": "Manifiesto de carga. Un solo bulto. Sin peso declarado, sin destinatario. Una sola instrucción: «mantener encendido»."
+			},
+			{
+				"who": "@intruso",
+				"text": "A una colonia no se le lleva algo que tiene que seguir encendido en la bodega."
+			}
+		],
+		"prueba_orden": [
+			{
+				"text": "La orden de zarpe, sellada. Faltan casi todas las hojas. En la que queda se lee: «la tripulación no será informada»."
+			},
+			{
+				"text": "Y arriba, el nombre de la operación. Una sola palabra: CIMBEL."
+			},
+			{
+				"who": "@intruso",
+				"text": "No sé qué significa. Pero alguien la eligió con cuidado."
+			}
+		],
+		"retirada": [
+			{
+				"who": "@intruso",
+				"si": [
+					"!flag:descubierto",
+					"con:quiroga",
+					"pruebas_min:1"
+				],
+				"text": "Suficiente. Si vuelvo a la mesa antes del cambio de guardia, esto no pasó."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"!flag:descubierto",
+					"con:quiroga",
+					"pruebas:0"
+				],
+				"text": "Nada. Vuelvo con las manos vacías, pero vuelvo a tiempo."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"flag:descubierto"
+				],
+				"text": "Vuelvo. Que me lo pregunten mirándome a la cara."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Suficiente por hoy. Esto lo tiene que oír el resto."
+			}
+		],
+		"tarde": [
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"nico",
+					"dante",
+					"clara",
+					"greta"
+				],
+				"si": [
+					"con:quiroga"
+				],
+				"text": "Cambio de guardia. Falta {intruso}."
+			},
+			{
+				"who": "quiroga",
+				"text": "…Y falta mi tarjeta."
+			}
+		],
+		"final": [
+			{
+				"fx": "telon",
+				"lugar": "Comedor"
+			},
+			{
+				"text": "Cambio de guardia. Termina el turno franco."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"robles",
+					"greta",
+					"nico",
+					"dante",
+					"clara",
+					"quiroga"
+				],
+				"si": [
+					"!cajas:0"
+				],
+				"text": "{cajas} en el comedor."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"robles",
+					"greta",
+					"nico",
+					"dante",
+					"clara",
+					"quiroga"
+				],
+				"si": [
+					"cajas:0"
+				],
+				"text": "No trajimos nada. Comimos, y nada más."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"hambre"
+				],
+				"text": "Faltan raciones. La próxima vez que haya que pelear, se va a pelear con hambre."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"quiroga"
+				],
+				"si": [
+					"hambre",
+					"sin:noemi"
+				],
+				"text": "Faltan raciones. Se va a pelear con hambre."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"trajo:botiquin"
+				],
+				"text": "Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"quiroga"
+				],
+				"si": [
+					"trajo:botiquin",
+					"sin:noemi"
+				],
+				"text": "Hay botiquín. Sin médica, es lo único que tenemos."
+			},
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!abiertas",
+					"!sala:nave1",
+					"!sala:nave2"
+				],
+				"text": "Todos los mamparos cerrados. Esta cubierta queda limpia."
+			},
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!abiertas",
+					"flag:corto"
+				],
+				"text": "Cerré todo lo que cierra. Lo trabado, trabado queda."
+			},
+			{
+				"who": [
+					"greta",
+					"nico"
+				],
+				"si": [
+					"abiertas"
+				],
+				"text": "Quedaron {abiertas} sin cerrar. Por ahí va a seguir entrando lo que ande suelto."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"abiertas",
+					"sin:greta",
+					"sin:nico"
+				],
+				"text": "Quedaron {abiertas} sin cerrar. Por ahí va a seguir entrando lo que ande suelto."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"robles",
+					"nico",
+					"greta",
+					"dante",
+					"clara"
+				],
+				"si": [
+					"flag:cayo"
+				],
+				"text": "{intruso} no volvió. Dijo adónde iba, y ahí no está."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:cayo",
+					"!flag:descubierto"
+				],
+				"text": "Mañana se revisa la nave. Hoy, a sus puestos."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:cayo",
+					"flag:descubierto"
+				],
+				"text": "Sé dónde está. Y sé con qué tarjeta entró."
+			},
+			{
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"con:quiroga"
+				],
+				"text": "{intruso} vuelve a su silla. Nadie pregunta."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"intruso:ibarra"
+				],
+				"text": "Llega tarde, Ibarra."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"con:quiroga"
+				],
+				"text": "Las guardias de proa, capitán. Sin novedad."
+			},
+			{
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"con:quiroga",
+					"pruebas_min:2"
+				],
+				"text": "{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez."
+			},
+			{
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"con:quiroga",
+					"pruebas_min:1",
+					"dec:tarjeta=calla"
+				],
+				"text": "Desde la consola, Greta lo mira a él. Los dos saben."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga",
+					"pruebas_min:1"
+				],
+				"text": "Abrí las puertas del capitán. Leí {npruebas}. Lo que dicen lo tienen que leer todos."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga",
+					"pruebas:0"
+				],
+				"text": "Abrí las puertas del capitán y no llegué a leer nada. Hay que volver."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"sin:quiroga",
+					"intruso",
+					"pruebas_min:1"
+				],
+				"text": "El capitán tenía sus razones. Las tenía."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:descubierto",
+					"!flag:cayo"
+				],
+				"text": "Mi tarjeta, {intruso}."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"pruebas_min:1"
+				],
+				"text": "Su tarjeta, capitán. Y sus puertas. Leí {npruebas}. ¿Quiere que cuente lo que dicen, o lo cuenta usted?"
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"pruebas:0"
+				],
+				"text": "Su tarjeta, capitán. No llegué a leer nada. Pero ahora sé que hay algo que leer."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"!flag:cayo"
+				],
+				"text": "Eso es traición a las órdenes, capitán."
+			},
+			{
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"!flag:cayo",
+					"!prestigio_alto"
+				],
+				"text": "El capitán mira la mesa. Nadie se mueve para respaldarlo."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"flag:descubierto",
+					"!flag:cayo",
+					"!prestigio_alto"
+				],
+				"text": "…Devuélvala. Y que no se repita."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"!prestigio_alto"
+				],
+				"text": "No va a hacer falta repetirlo."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"!flag:cayo",
+					"!prestigio_alto"
+				],
+				"text": "Capitán… lo vieron todos."
+			},
+			{
+				"si": [
+					"flag:descubierto",
+					"con:quiroga",
+					"!flag:cayo",
+					"prestigio_alto"
+				],
+				"elige": "juicio",
+				"titulo": "¿Qué hace el capitán con quien le robó la tarjeta?",
+				"nota": "El capitán conserva su prestigio: la tripulación va a acatar lo que decida. Cualquier salida le cuesta algo.",
+				"opciones": [
+					{
+						"v": "nada",
+						"name": "Dejarlo pasar",
+						"text": "Una amonestación delante de todos, y sigue en su puesto. El capitán pierde prestigio: la tripulación vio que se lo puede desobedecer.",
+						"marca": true
+					},
+					{
+						"v": "preso",
+						"name": "Encerrarlo",
+						"text": "Traidor a las órdenes: queda prisionero en el calabozo. La tripulación lo pierde hasta que alguien lo saque de ahí, y quienes confiaban en él le pierden lealtad al capitán."
+					},
+					{
+						"v": "espacio",
+						"name": "Lanzarlo al espacio",
+						"text": "La pena del reglamento para un motín. Muere, y con él lo que averiguó. Nadie vuelve a robarle al capitán, y casi toda la tripulación le pierde lealtad."
+					}
+				]
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:juicio=nada"
+				],
+				"text": "Devuelva la tarjeta. Queda amonestado, delante de todos. La próxima vez no habrá mesa."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"dec:juicio=nada"
+				],
+				"text": "A la orden."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"dec:juicio=nada"
+				],
+				"text": "Capitán… con respeto: lo vieron todos."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:juicio=preso",
+					"con:maidana"
+				],
+				"text": "Maidana. Al calabozo. Queda relevado de su puesto por traición a las órdenes."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:juicio=preso",
+					"sin:maidana"
+				],
+				"text": "Al calabozo. Queda relevado de su puesto por traición a las órdenes."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"dec:juicio=preso"
+				],
+				"text": "A la orden."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"dec:juicio=preso",
+					"pruebas_min:1"
+				],
+				"text": "Pregúntenle por la radio. Pregúntenle adónde vamos."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"dec:juicio=preso",
+					"pruebas:0"
+				],
+				"text": "Pregúntenle qué guarda detrás de esas puertas."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"dec:juicio=preso"
+				],
+				"text": "Nos quedan pocas manos, capitán. Acaba de encerrar dos."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:juicio=espacio"
+				],
+				"text": "El reglamento tiene una sola pena para esto. Esclusa de babor."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"dec:juicio=espacio"
+				],
+				"text": "No. Capitán, no."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"dec:juicio=espacio"
+				],
+				"text": "…A la orden."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"dec:juicio=espacio",
+					"pruebas_min:1"
+				],
+				"text": "Pregúntenle adónde vamos. Pregúntenselo todos los días."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"dec:juicio=espacio",
+					"pruebas:0"
+				],
+				"text": "Si me mata por abrir una puerta, piensen qué hay detrás."
+			},
+			{
+				"fx": "esclusa",
+				"si": [
+					"dec:juicio=espacio"
+				],
+				"text": "La esclusa de babor se abre una vez y se cierra. En el comedor nadie habla."
+			},
+			{
+				"who": [
+					"nico",
+					"clara",
+					"dante",
+					"noemi"
+				],
+				"si": [
+					"dec:juicio=espacio",
+					"intruso:ibarra"
+				],
+				"text": "Era su segundo."
+			},
+			{
+				"who": "greta",
+				"si": [
+					"dec:juicio=espacio",
+					"dec:tarjeta=avisa"
+				],
+				"text": "Yo di el aviso. No pensé que…"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:juicio=espacio"
+				],
+				"text": "Ahora lo saben. A sus puestos."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico"
+				],
+				"si": [
+					"!dec:juicio=espacio"
+				],
+				"text": "Se terminó el descanso. A sus puestos."
+			}
+		]
+	},
+	"charlas": [
+		{
+			"id": "capitan_nico",
+			"entre": [
+				"quiroga",
+				"nico"
+			],
+			"name": "El capitán y el grumete",
+			"efecto": [
+				{
+					"si": "murio:dante",
+					"xp": 15
+				},
+				{
+					"xp": 15,
+					"lealtad": {
+						"nico": 1
+					}
+				}
+			],
+			"lines": [
+				{
+					"who": "quiroga",
+					"text": "Grumete. Se sienta como si fuera a pedir permiso para comer."
+				},
+				{
+					"who": "nico",
+					"text": "Es la primera vez que como en esta mesa, capitán."
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"!murio:dante"
+					],
+					"text": "Su hermano se enroló para cuidarlo. Por lo que vi en popa, va a terminar siendo al revés."
+				},
+				{
+					"who": "nico",
+					"si": [
+						"!murio:dante"
+					],
+					"text": "¿Puedo preguntarle qué hay en la colonia, capitán?"
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"!murio:dante"
+					],
+					"text": "Puede preguntar. Coma."
+				},
+				{
+					"who": "nico",
+					"si": [
+						"murio:dante"
+					],
+					"text": "Usted dio la orden."
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"murio:dante"
+					],
+					"text": "La di. No le pido que me perdone. Le pido que siga vivo."
+				},
+				{
+					"si": [
+						"murio:dante"
+					],
+					"text": "Nico no contesta. Tampoco se levanta."
+				}
+			]
+		},
+		{
+			"id": "capitan_maidana",
+			"entre": [
+				"quiroga",
+				"maidana"
+			],
+			"name": "El capitán y el artillero",
+			"efecto": {
+				"xp": 15,
+				"lealtad": {
+					"maidana": 1
+				}
+			},
+			"lines": [
+				{
+					"who": "maidana",
+					"text": "Dos abordajes antes de este, capitán. En ninguno hubo sopa después."
+				},
+				{
+					"who": "quiroga",
+					"text": "En ninguno llevábamos esta carga."
+				},
+				{
+					"who": "maidana",
+					"si": [
+						"bajas"
+					],
+					"text": "No pregunto qué es. Pregunto si vale los nombres de mi lista."
+				},
+				{
+					"who": "maidana",
+					"si": [
+						"!bajas"
+					],
+					"text": "No pregunto qué es. Pregunto si vale lo que va a costar."
+				},
+				{
+					"who": "quiroga",
+					"text": "Vale más que esta nave. Es todo lo que puedo decirle."
+				},
+				{
+					"who": "maidana",
+					"text": "Me alcanza."
+				}
+			]
+		},
+		{
+			"id": "noemi_capitan",
+			"entre": [
+				"noemi",
+				"quiroga"
+			],
+			"name": "La médica y el capitán",
+			"efecto": [
+				{
+					"si": "bajas",
+					"xp": 15,
+					"lealtad": {
+						"noemi": -1
+					}
+				},
+				{
+					"xp": 15
+				}
+			],
+			"lines": [
+				{
+					"who": "noemi",
+					"si": [
+						"bajas"
+					],
+					"text": "Llevo la cuenta, capitán. {caidos}. Necesito saber cuántos más entran en su orden."
+				},
+				{
+					"who": "noemi",
+					"si": [
+						"!bajas"
+					],
+					"text": "Nadie en mi lista todavía, capitán. Quiero que siga así. ¿Cuánto falta, de verdad?"
+				},
+				{
+					"who": "quiroga",
+					"text": "Once semanas."
+				},
+				{
+					"who": "noemi",
+					"text": "Eso es cuánto falta de viaje. Yo pregunto cuánto falta de esto."
+				},
+				{
+					"who": "quiroga",
+					"text": "…Coma, doctora."
+				}
+			]
+		},
+		{
+			"id": "noemi_nico",
+			"entre": [
+				"noemi",
+				"nico"
+			],
+			"name": "La médica y el grumete",
+			"efecto": {
+				"xp": 15
+			},
+			"lines": [
+				{
+					"who": "noemi",
+					"text": "Muéstrame ese brazo. …Un rasguño. Tuviste suerte."
+				},
+				{
+					"who": "nico",
+					"text": "No fue suerte. Me moví rápido."
+				},
+				{
+					"who": "noemi",
+					"text": "Entonces muévete así siempre. No quiero aprender cuánto pesas."
+				},
+				{
+					"who": "nico",
+					"text": "¿Cuánto falta para la colonia? De verdad."
+				},
+				{
+					"who": "noemi",
+					"text": "Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
+				}
+			]
+		},
+		{
+			"id": "maidana_robles",
+			"entre": [
+				"maidana",
+				"robles"
+			],
+			"name": "El artillero y el teniente",
+			"efecto": {
+				"xp": 15,
+				"lealtad": {
+					"robles": 1
+				}
+			},
+			"lines": [
+				{
+					"who": "robles",
+					"text": "Artillero. Me dormí con una tripulación y desperté con otra. ¿A quién se obedece en esta nave?"
+				},
+				{
+					"who": "maidana",
+					"text": "Al capitán. Mientras haya capitán, no hay más pregunta."
+				},
+				{
+					"who": "robles",
+					"text": "El reglamento dice lo mismo. Pero el reglamento no dice nada de un enjambre."
+				},
+				{
+					"who": "maidana",
+					"text": "El enjambre no cambia quién manda. Cambia cuánto dura."
+				}
+			]
+		},
+		{
+			"id": "dante_nico",
+			"entre": [
+				"dante",
+				"nico"
+			],
+			"name": "Los hermanos",
+			"efecto": {
+				"xp": 20
+			},
+			"lines": [
+				{
+					"who": "dante",
+					"text": "Te dije que te quedaras en el puerto."
+				},
+				{
+					"who": "nico",
+					"text": "Y tú te subiste igual."
+				},
+				{
+					"who": "dante",
+					"text": "Yo me subí porque tú te subiste. …Come. Estás más flaco."
+				},
+				{
+					"who": "nico",
+					"text": "Maté a uno, Dante. Con la espada."
+				},
+				{
+					"who": "dante",
+					"text": "Lo sé. Me lo contaron tres personas distintas. No lo cuentes más: se te va a notar que tuviste miedo."
+				},
+				{
+					"who": "nico",
+					"text": "Tuve miedo."
+				},
+				{
+					"who": "dante",
+					"text": "Bien. Yo también."
+				}
+			]
+		},
+		{
+			"id": "clara_noemi",
+			"entre": [
+				"clara",
+				"noemi"
+			],
+			"name": "La operadora y la médica",
+			"efecto": {
+				"xp": 15,
+				"lealtad": {
+					"noemi": -1
+				}
+			},
+			"lines": [
+				{
+					"who": "clara",
+					"si": [
+						"bajas"
+					],
+					"text": "Doctora. ¿La lista de bajas se transmitió a algún puerto?"
+				},
+				{
+					"who": "clara",
+					"si": [
+						"!bajas"
+					],
+					"text": "Doctora. ¿Alguien avisó a algún puerto de que nos abordaron?"
+				},
+				{
+					"who": "noemi",
+					"text": "La radio de largo alcance no responde. Eso dice el capitán."
+				},
+				{
+					"who": "clara",
+					"text": "Yo me dormí con esa radio encendida. Funcionaba."
+				},
+				{
+					"who": "noemi",
+					"text": "…¿Qué estás diciendo?"
+				},
+				{
+					"who": "clara",
+					"text": "Todavía nada. Que quiero verla."
+				}
+			]
+		},
+		{
+			"id": "clara_capitan",
+			"entre": [
+				"clara",
+				"quiroga"
+			],
+			"name": "La operadora y el capitán",
+			"efecto": {
+				"xp": 15,
+				"lealtad": {
+					"clara": -1
+				}
+			},
+			"lines": [
+				{
+					"who": "clara",
+					"text": "Capitán. Solicito acceso al cuarto de radio."
+				},
+				{
+					"who": "quiroga",
+					"text": "Denegado. Está sellado desde el abordaje."
+				},
+				{
+					"who": "clara",
+					"text": "Soy la operadora. Es mi puesto."
+				},
+				{
+					"who": "quiroga",
+					"text": "Su puesto, hoy, es esa silla. Coma."
+				}
+			]
+		},
+		{
+			"id": "robles_capitan",
+			"entre": [
+				"robles",
+				"quiroga"
+			],
+			"name": "El teniente y el capitán",
+			"efecto": {
+				"xp": 15,
+				"lealtad": {
+					"robles": 1
+				}
+			},
+			"lines": [
+				{
+					"who": "robles",
+					"text": "Capitán. Teniente Robles, a sus órdenes. Solicito el estado de la tropa."
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"con:dante"
+					],
+					"text": "La tropa son usted y el infante. Y un grumete con una espada."
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"sin:dante"
+					],
+					"text": "La tropa es usted, teniente."
+				},
+				{
+					"who": "robles",
+					"text": "Entendido. ¿Y la misión?"
+				},
+				{
+					"who": "quiroga",
+					"text": "Entregar la carga. No cambió."
+				},
+				{
+					"who": "robles",
+					"text": "Entonces yo tampoco."
+				}
+			]
+		},
+		{
+			"id": "maidana_dante",
+			"entre": [
+				"maidana",
+				"dante"
+			],
+			"name": "El artillero y el infante",
+			"efecto": {
+				"xp": 15
+			},
+			"lines": [
+				{
+					"who": "maidana",
+					"text": "Infante. Mi lanza atraviesa a dos en fila. No se me ponga delante."
+				},
+				{
+					"who": "dante",
+					"text": "Con esta coraza, delante es donde voy."
+				},
+				{
+					"who": "maidana",
+					"text": "Entonces no se ponga en la línea. Se lo digo una vez, con sopa. La próxima se lo digo con la lanza."
+				},
+				{
+					"who": "dante",
+					"text": "…Me cae bien, artillero."
+				}
+			]
+		}
+	],
+	"crew": [
+		"quiroga",
+		"ibarra",
+		"maidana",
+		"noemi",
+		"greta",
+		"nico"
+	],
+	"mesa": [
+		"quiroga",
+		"maidana",
+		"noemi",
+		"robles",
+		"clara",
+		"dante",
+		"nico",
+		"greta",
+		"ibarra"
+	],
+	"rows": [
+		"HHHHHHHHHHVHHHHHHHHHH",
+		"HxxHxxxxxxxxxxxxxHxxH",
+		"HxxIxxxxxxxxxxxxxIxxH",
+		"HHHHIIHHHHIHHHHIIHHHH",
+		"HHHHxxHhlllllUHxxHHHH",
+		"HHHvxxIlAAAAAlIxxvHHH",
+		"HHHHxxHhlllllhHxxHHHH",
+		"HHHHIIHHHHIHHHHIIHHHH",
+		"HxxIxxxxxxxxxxxxxIxxH",
+		"HxxHxxxxxxxxxxxxxHxxH",
+		"HHHHHHHHHHVHHHHHHHHHH",
+		"WWWWWWWWWWWWWWWWWWWWW",
+		"WiNiWWiNiWWiNiWWiNiWW",
+		"WiiiWWiiiWWiiiWWiiiWW",
+		"WWIWWWWIWWWWIWWWWIWWW",
+		"RiiiiiiiiiIiiiiiiiiiV",
+		"WWWWWWWWWWWWWWWWWWWWW"
+	],
+	"rest": {
+		"turns": 10,
+		"menos": 2,
+		"min": 5
+	},
+	"doors": [
+		{
+			"id": "comedorPopa",
+			"tiles": [
+				[
+					10,
+					3
+				]
+			],
+			"sector": "cubierta",
+			"name": "Comedor, a popa"
+		},
+		{
+			"id": "comedorProa",
+			"tiles": [
+				[
+					10,
+					7
+				]
+			],
+			"sector": "cubierta",
+			"name": "Comedor, a proa"
+		},
+		{
+			"id": "comedorBabor",
+			"tiles": [
+				[
+					6,
+					5
+				]
+			],
+			"sector": "cubierta",
+			"name": "Comedor, a babor"
+		},
+		{
+			"id": "comedorEstribor",
+			"tiles": [
+				[
+					14,
+					5
+				]
+			],
+			"sector": "cubierta",
+			"name": "Comedor, a estribor"
+		},
+		{
+			"id": "despensa",
+			"tiles": [
+				[
+					3,
+					2
+				]
+			],
+			"sector": "cubierta",
+			"name": "Despensa"
+		},
+		{
+			"id": "enfermeria",
+			"tiles": [
+				[
+					17,
+					2
+				]
+			],
+			"sector": "cubierta",
+			"name": "Enfermería"
+		},
+		{
+			"id": "panol",
+			"tiles": [
+				[
+					3,
+					8
+				]
+			],
+			"sector": "cubierta",
+			"name": "Pañol de armas"
+		},
+		{
+			"id": "taller",
+			"tiles": [
+				[
+					17,
+					8
+				]
+			],
+			"sector": "cubierta",
+			"name": "Taller"
+		},
+		{
+			"id": "baborPopa",
+			"tiles": [
+				[
+					4,
+					3
+				],
+				[
+					5,
+					3
+				]
+			],
+			"sector": "cubierta",
+			"name": "Mamparo de babor, a popa"
+		},
+		{
+			"id": "baborProa",
+			"tiles": [
+				[
+					4,
+					7
+				],
+				[
+					5,
+					7
+				]
+			],
+			"sector": "cubierta",
+			"name": "Mamparo de babor, a proa"
+		},
+		{
+			"id": "estriborPopa",
+			"tiles": [
+				[
+					15,
+					3
+				],
+				[
+					16,
+					3
+				]
+			],
+			"sector": "cubierta",
+			"name": "Mamparo de estribor, a popa"
+		},
+		{
+			"id": "estriborProa",
+			"tiles": [
+				[
+					15,
+					7
+				],
+				[
+					16,
+					7
+				]
+			],
+			"sector": "cubierta",
+			"name": "Mamparo de estribor, a proa"
+		},
+		{
+			"id": "radio",
+			"tiles": [
+				[
+					2,
+					14
+				]
+			],
+			"sector": "servicio",
+			"name": "Cuarto de radio"
+		},
+		{
+			"id": "cartas",
+			"tiles": [
+				[
+					7,
+					14
+				]
+			],
+			"sector": "servicio",
+			"name": "Cuarto de cartas"
+		},
+		{
+			"id": "sobrecargo",
+			"tiles": [
+				[
+					12,
+					14
+				]
+			],
+			"sector": "servicio",
+			"name": "Oficina del sobrecargo"
+		},
+		{
+			"id": "archivo",
+			"tiles": [
+				[
+					17,
+					14
+				]
+			],
+			"sector": "servicio",
+			"name": "Archivo del capitán"
+		},
+		{
+			"id": "servicio",
+			"tiles": [
+				[
+					10,
+					15
+				]
+			],
+			"sector": "servicio",
+			"name": "Mamparo del pasillo de servicio"
+		}
+	],
+	"console": {
+		"x": 13,
+		"y": 4,
+		"puesto": [
+			12,
+			4
+		],
+		"quien": [
+			"greta",
+			"nico"
+		]
+	},
+	"crates": [
+		{
+			"tipo": "raciones",
+			"x": 1,
+			"y": 1
+		},
+		{
+			"tipo": "raciones",
+			"x": 1,
+			"y": 2
+		},
+		{
+			"tipo": "botiquin",
+			"x": 19,
+			"y": 1
+		},
+		{
+			"tipo": "botiquin",
+			"x": 19,
+			"y": 2
+		},
+		{
+			"tipo": "celulas",
+			"x": 1,
+			"y": 8
+		},
+		{
+			"tipo": "celulas",
+			"x": 1,
+			"y": 9
+		},
+		{
+			"tipo": "chapas",
+			"x": 19,
+			"y": 8
+		},
+		{
+			"tipo": "chapas",
+			"x": 19,
+			"y": 9
+		}
+	],
+	"kinds": {
+		"raciones": {
+			"name": "Raciones",
+			"una": "una caja de raciones",
+			"varias": "cajas de raciones",
+			"lugar": "Despensa",
+			"text": "Con dos cajas, la tripulación empieza el capítulo que sigue con la vida entera. Por cada caja que falte, todos empiezan con 3 de vida menos."
+		},
+		"botiquin": {
+			"name": "Botiquín",
+			"una": "una caja de botiquín",
+			"varias": "cajas de botiquín",
+			"lugar": "Enfermería",
+			"text": "Por cada caja, cada tripulante lleva una dosis de adrenalina en el capítulo que sigue, haya o no médica a bordo."
+		},
+		"celulas": {
+			"name": "Células",
+			"una": "una caja de células",
+			"varias": "cajas de células",
+			"lugar": "Pañol de armas",
+			"text": "Por cada caja, las armas de la tripulación hacen 1 más de daño en el capítulo que sigue."
+		},
+		"chapas": {
+			"name": "Chapas",
+			"una": "una caja de chapas",
+			"varias": "cajas de chapas",
+			"lugar": "Taller",
+			"text": "Cada caja es un parche: en el capítulo que sigue, una abertura que pida varias pasadas de soplete se cierra en una sola."
+		}
+	},
+	"hunger": {
+		"need": 2,
+		"hp": 3
+	},
+	"breaches": [
+		{
+			"x": 10,
+			"y": 0,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"roedor",
+				"cortador"
+			],
+			"first": 2,
+			"every": 3
+		},
+		{
+			"x": 10,
+			"y": 10,
+			"need": 1,
+			"cls": [
+				"cortador",
+				"roedor"
+			],
+			"first": 3,
+			"every": 4
+		},
+		{
+			"x": 3,
+			"y": 5,
+			"need": 1,
+			"cls": [
+				"cortador",
+				"roedor"
+			],
+			"first": 1,
+			"every": 3,
+			"si": "nave1"
+		},
+		{
+			"x": 17,
+			"y": 5,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"roedor",
+				"cortador"
+			],
+			"first": 1,
+			"every": 2,
+			"si": "nave2"
+		},
+		{
+			"x": 20,
+			"y": 15,
+			"need": 2,
+			"cls": [
+				"roedor",
+				"cortador"
+			],
+			"first": 4,
+			"every": 2,
+			"desde": "intruso"
+		}
+	],
+	"spawn": {
+		"max": 16
+	},
+	"damage": [
+		{
+			"si": "nave1",
+			"door": "baborPopa",
+			"name": "popa",
+			"units": [
+				{
+					"cls": "cortador",
+					"team": "enemy",
+					"x": 5,
+					"y": 4,
+					"ai": "hunt"
+				}
+			]
+		},
+		{
+			"si": "nave2",
+			"door": "estriborProa",
+			"name": "la sala de relevo",
+			"units": [
+				{
+					"cls": "roedor",
+					"team": "enemy",
+					"x": 15,
+					"y": 6,
+					"ai": "hunt"
+				},
+				{
+					"cls": "roedor",
+					"team": "enemy",
+					"x": 16,
+					"y": 5,
+					"ai": "hunt"
+				}
+			]
+		}
+	],
+	"captain": "quiroga",
+	"intruder": {
+		"quien": [
+			"ibarra",
+			"clara",
+			"dante",
+			"nico",
+			"noemi"
+		],
+		"llega": 3,
+		"x": 1,
+		"y": 15,
+		"dir": [
+			1,
+			0
+		],
+		"abre": [
+			"radio"
+		]
+	},
+	"terminals": [
+		{
+			"id": "radio",
+			"x": 2,
+			"y": 12,
+			"name": "Registro de la radio"
+		},
+		{
+			"id": "cartas",
+			"x": 7,
+			"y": 12,
+			"name": "Carta de navegación"
+		},
+		{
+			"id": "manifiesto",
+			"x": 12,
+			"y": 12,
+			"name": "Manifiesto de carga"
+		},
+		{
+			"id": "orden",
+			"x": 17,
+			"y": 12,
+			"name": "Orden de zarpe"
+		}
+	],
+	"trial": {
+		"prestigio": 0,
+		"nada": {
+			"prestigio": -1
+		},
+		"preso": {
+			"lealtad": {
+				"noemi": -1,
+				"clara": -1,
+				"nico": -1
+			}
+		},
+		"espacio": {
+			"lealtad": {
+				"maidana": 0,
+				"robles": -1,
+				"resto": -2
+			}
+		}
+	},
+	"card": {
+		"decide": [
+			"greta"
+		],
+		"avisa": {
+			"lealtad": {
+				"greta": 1
+			}
+		},
+		"calla": {
+			"lealtad": {
+				"greta": -1
+			}
+		}
+	},
+	"relief": {
+		"id": "nico",
+		"cls": "relevo"
+	},
+	"adrenaline": {
+		"sin": "noemi"
+	},
+	"units": [
+		{
+			"id": "quiroga",
+			"cls": "capitan",
+			"team": "player",
+			"name": "Quiroga",
+			"x": 7,
+			"y": 5,
+			"look": "quiroga",
+			"dir": [
+				1,
+				0
+			]
+		},
+		{
+			"id": "ibarra",
+			"cls": "segundo",
+			"team": "player",
+			"name": "Ibarra",
+			"x": 8,
+			"y": 4,
+			"look": "ibarra",
+			"dir": [
+				0,
+				1
+			]
+		},
+		{
+			"id": "maidana",
+			"cls": "artillero",
+			"team": "player",
+			"name": "Maidana",
+			"x": 8,
+			"y": 6,
+			"look": "maidana",
+			"dir": [
+				0,
+				-1
+			]
+		},
+		{
+			"id": "noemi",
+			"cls": "medica",
+			"team": "player",
+			"name": "Noemí",
+			"x": 10,
+			"y": 4,
+			"look": "noemi",
+			"dir": [
+				0,
+				1
+			]
+		},
+		{
+			"id": "greta",
+			"cls": "ingeniera",
+			"team": "player",
+			"name": "Greta",
+			"x": 12,
+			"y": 4,
+			"look": "greta",
+			"dir": [
+				0,
+				1
+			]
+		},
+		{
+			"id": "nico",
+			"cls": "grumete",
+			"team": "player",
+			"name": "Nico",
+			"x": 11,
+			"y": 6,
+			"look": "nico",
+			"dir": [
+				0,
+				-1
+			]
+		},
+		{
+			"id": "robles",
+			"cls": "teniente",
+			"team": "player",
+			"name": "Robles",
+			"x": 9,
+			"y": 6,
+			"look": "robles",
+			"dir": [
+				0,
+				-1
+			],
+			"despierto": true,
+			"protocolo": true
+		},
+		{
+			"id": "dante",
+			"cls": "infante",
+			"team": "player",
+			"name": "Dante",
+			"x": 12,
+			"y": 6,
+			"look": "dante",
+			"dir": [
+				0,
+				-1
+			],
+			"despierto": true,
+			"protocolo": true
+		},
+		{
+			"id": "clara",
+			"cls": "operadora",
+			"team": "player",
+			"name": "Clara",
+			"x": 11,
+			"y": 4,
+			"look": "clara",
+			"dir": [
+				0,
+				1
+			],
+			"despierto": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 15,
+			"y": 1,
+			"ai": "hunt"
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 5,
+			"y": 9,
+			"ai": "hunt"
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 18,
+			"y": 1,
+			"ai": "lair",
+			"leash": 3
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 18,
+			"y": 2,
+			"ai": "lair",
+			"leash": 3
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 2,
+			"y": 9,
+			"ai": "lair",
+			"leash": 3
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 6,
+			"y": 13,
+			"ai": "lair",
+			"leash": 4
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 13,
+			"y": 13,
+			"ai": "lair",
+			"leash": 4
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 15,
+			"y": 15,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 18,
+			"y": 13,
+			"ai": "lair",
+			"leash": 4
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 16,
+			"y": 12,
+			"ai": "lair",
+			"leash": 4
+		}
+	]
+}

@@ -1,7 +1,9 @@
 extends SceneTree
 # La pieza en la mano sigue al cursor: pasa por casillas a las que no puede ir (ahí se queda
 # donde estaba) y, cuando el cursor vuelve a una casilla a la que sí, va a esa.
-#   godot --headless --path godot --fixed-fps 60 --script res://tests/mano.gd
+# Necesita una ventana de verdad (sin ella el ratón no le llega al juego):
+#   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
+#     --fixed-fps 60 --script res://tests/mano.gd
 
 const Game = preload("res://src/core/game.gd")
 
@@ -20,6 +22,7 @@ func ok(c: bool, que: String) -> void:
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	RenderingServer.render_loop_enabled = false        # no hace falta dibujar: así corre rápido
 	_correr()
 
 
@@ -45,7 +48,7 @@ func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
 	var tab = main.tablero
-	for camp in [["cimbel", 0], ["cimbel", 1]]:
+	for camp in [["cimbel", 0], ["cimbel", 1], ["cimbel", 2]]:
 		main.elegir_campania(camp[0], false)
 		await cuadros(10)
 		main.elegir_capitulo(camp[1]) if main.has_method("elegir_capitulo") else null
@@ -55,6 +58,8 @@ func _correr() -> void:
 				break
 			if hud.talking() and i % 4 == 0:
 				hud.avanzar()
+			if hud.choosing() and i % 4 == 0:               # las decisiones de antes del nivel: la señalada
+				hud.elegir_habilidad()
 			await process_frame
 		var s: Dictionary = main.s
 		print("capítulo: ", main.chapter.id)

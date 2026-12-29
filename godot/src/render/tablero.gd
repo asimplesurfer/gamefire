@@ -101,6 +101,9 @@ var _capa_resaltes: MeshInstance3D
 var _nodo_fichas: Node3D
 var _nodo_adornos: Node3D                   # lo que va de bulto sobre el tablero y no es de nadie
 var _adornos: Array = []                    # { nodo, mat }
+var _nodo_cajas: Node3D                     # las cajas de suministros del descanso
+var _cajas := {}                            # id de la caja -> su nodo
+var _mallas_caja := {}                      # tipo -> malla
 var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
@@ -167,6 +170,8 @@ func _ready() -> void:
 	add_child(_nodo_fichas)
 	_nodo_adornos = Node3D.new()
 	add_child(_nodo_adornos)
+	_nodo_cajas = Node3D.new()
+	add_child(_nodo_cajas)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -356,6 +361,9 @@ const PEN_ALARMA := Color(0.95, 0.26, 0.2)
 const PEN_SALIDA := Color(0.24, 0.8, 0.52)
 const PEN_CONSOLA := Color(0.7, 0.5, 0.3)
 const PEN_LAMPARA := Color(0.42, 0.47, 0.54)
+const PEN_DESCANSO := Color(0.25, 0.29, 0.38)   # la cubierta central sin sus lámparas: lo que queda en el pasillo de servicio
+const PEN_PASILLO := Color(0.25, 0.225, 0.17)   # una lámpara de los pasillos de la cubierta
+const PEN_MESA := Color(0.68, 0.42, 0.18)       # las del comedor, sobre la mesa
 
 var _pen_tex: ImageTexture
 var _pen_tam := Vector2.ZERO                # el tamaño del mapa, o cero si la sala no está a oscuras
@@ -371,7 +379,7 @@ var _pen_meta := 0.0
 
 # Al cambiar de mapa: prepara la textura, o la saca si la sala tiene luz.
 func _preparar_penumbra() -> void:
-	var oscura: bool = s.get("dark", false)
+	var oscura: bool = s.get("dark", false) or _de_descanso()
 	_pen_tam = Vector2(s.w, s.h) if oscura else Vector2.ZERO
 	_pen_firma = 0
 	_pen_lamparas = ""
@@ -389,6 +397,12 @@ func _preparar_penumbra() -> void:
 			m.set_shader_parameter("penumbra_tam", _pen_tam)
 			if oscura:
 				m.set_shader_parameter("penumbra", _pen_tex)
+
+
+# El descanso tiene su propia luz: tibia en el comedor, lámparas en los pasillos de la
+# cubierta y nada en el pasillo de servicio.
+func _de_descanso() -> bool:
+	return s.get("kind", "") == "descanso"
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -429,6 +443,16 @@ func _luces_fijas() -> Array:
 				out.append([x + 0.7, y + 0.5, 2.0, PEN_SALIDA])
 			elif ch == "M":
 				out.append([x + 0.5, y + 0.5, 1.6, PEN_CONSOLA])
+			elif ch == "A":                                 # el comedor: tres lámparas sobre la mesa
+				if x % 2 == 0:
+					out.append([x + 0.5, y + 0.5, 3.4, PEN_MESA])
+			elif ch == "x":                                 # los pasillos de la cubierta, de a tramos
+				if (x + 2 * y) % 4 == 0:
+					out.append([x + 0.5, y + 0.5, 2.7, PEN_PASILLO])
+			elif ch == "U":
+				out.append([x + 0.5, y + 0.5, 1.5, PEN_CONSOLA * 0.6])
+			elif ch == "N":                                 # una terminal: la pantalla da a su cuarto
+				out.append([x + 0.5, y + 1.1, 1.8, PEN_FRIA * 0.7])
 	for u in Game.pods(s):
 		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
 	return out
@@ -481,6 +505,8 @@ func _poner_penumbra(delta: float) -> void:
 		cambio = true
 	if cambio:
 		var fondo: Color = PEN_OSCURO.lerp(PEN_CLARO, smoothstep(0.0, 1.0, _pen_nivel))
+		if _de_descanso():
+			fondo = PEN_DESCANSO
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
@@ -498,6 +524,8 @@ func _poner_penumbra(delta: float) -> void:
 	_pen_lamparas = firma_l
 	var bytes := _pen_base.duplicate()
 	var k := 1.0 - 0.75 * _pen_nivel                    # con la sala prendida, las lámparas casi no se notan
+	if _de_descanso():
+		k = 0.45
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
 	_pen_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_RGB8, bytes))
@@ -534,6 +562,7 @@ func set_state(state: Dictionary) -> void:
 	else:
 		_pen_meta = 1.0 if s.get("dark", false) and s.flags.get("thawed", false) else 0.0
 		_pen_nivel = _pen_meta
+	_soltar_cajas()
 	rebuild()
 	sync_views()
 
@@ -633,6 +662,9 @@ func repaint() -> void:
 		elif p.cuando == "sellada": va = s.tiles[int(p.y)][int(p.x)] in ["b", "v", "Z"]
 		elif p.cuando == "reventado": va = s.tiles[int(p.y)][int(p.x)] == "O"
 		elif p.cuando == "vacio": va = s.tiles[int(p.y)][int(p.x)] == "z"
+		elif p.cuando == "abierta": va = s.tiles[int(p.y)][int(p.x)] == "J"
+		elif p.cuando == "trabada": va = s.tiles[int(p.y)][int(p.x)] == "Y"
+		elif p.cuando == "conducto": va = s.tiles[int(p.y)][int(p.x)] == "V"
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
 		if va:
 			var pi: Image = p.img
@@ -667,6 +699,107 @@ func remesh() -> void:
 			_rect(b, x, y, 0, 0, 1, 1, 0.012, Color(0.84, 0.27, 0.13, 1))
 	_poner(_capa_derrumbe, b)
 	_hl_sucio = true
+
+
+# ---------- las cajas de suministros ----------
+#
+# En el descanso hay cajas (s.cajas: { id, tipo, x, y, por }) que la tripulación lleva al
+# comedor. Cada una es un bulto chico: en el piso queda en un rincón de su casilla, para
+# que se vea aunque haya alguien parado ahí; cargada, va sobre la cabeza de quien la lleva.
+
+const CAJA_BANDA := {"raciones": Color("b99530"), "botiquin": Color("dfe5ea"), "celulas": Color("3fc6dd"), "chapas": Color("8d908d")}
+
+
+func _malla_caja(tipo: String) -> ArrayMesh:
+	if _mallas_caja.has(tipo):
+		return _mallas_caja[tipo]
+	var b := Terreno.Buf.new()
+	var banda: Color = CAJA_BANDA.get(tipo, Color("8d908d"))
+	if tipo == "chapas":                                  # un atado de chapas, con su fleje
+		for i in 4:
+			var d := 0.014 * (i % 2)
+			Terreno._box(b, -0.25 + d, i * 0.058, -0.19 - d, 0.25 + d, i * 0.058 + 0.046, 0.19 + d, banda.lightened(0.07 * i), _uvw)
+		for fx in [-0.12, 0.12]:
+			Terreno._box(b, fx - 0.022, 0.0, -0.21, fx + 0.022, 0.228, 0.21, Color("a07d23"), _uvw)
+	else:                                                 # un cajón: el cuerpo, la banda de su color, la tapa y la manija
+		Terreno._box(b, -0.22, 0.0, -0.18, 0.22, 0.3, 0.18, Color("3a4250"), _uvw)
+		Terreno._box(b, -0.228, 0.1, -0.188, 0.228, 0.2, 0.188, banda, _uvw, "SWEN")
+		Terreno._box(b, -0.236, 0.3, -0.196, 0.236, 0.345, 0.196, Color("566070"), _uvw)
+		Terreno._box(b, -0.06, 0.345, -0.03, 0.06, 0.372, 0.03, Color("222832"), _uvw)
+		if tipo == "botiquin":                             # la cruz, sobre la tapa
+			Terreno._box(b, -0.03, 0.345, -0.11, 0.03, 0.352, 0.11, Color("27a877"), _uvw, "T")
+			Terreno._box(b, -0.11, 0.345, -0.03, 0.11, 0.352, 0.03, Color("27a877"), _uvw, "T")
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	malla.surface_set_material(0, _mat_walls)
+	_mallas_caja[tipo] = malla
+	return malla
+
+
+func _soltar_cajas() -> void:
+	for id in _cajas:
+		_cajas[id].queue_free()
+	_cajas.clear()
+
+
+# Cada cuadro: cada caja donde dice el estado, o sobre quien la lleva.
+func _poner_cajas() -> void:
+	var lista: Array = s.get("cajas", [])
+	if lista.is_empty() and _cajas.is_empty():
+		return
+	var vivas := {}
+	for k in lista:
+		vivas[k.id] = true
+		var nodo: MeshInstance3D = _cajas.get(k.id)
+		if nodo == null:
+			nodo = MeshInstance3D.new()
+			nodo.mesh = _malla_caja(k.tipo)
+			nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_nodo_cajas.add_child(nodo)
+			_cajas[k.id] = nodo
+		var por: String = str(k.get("por", ""))
+		var v = views.get(por) if por != "" else null
+		if v != null:
+			var alto: float = (v.pieza.alto if v.pieza != null else 1.0) * TALLA
+			nodo.visible = v.alpha > 0.05
+			nodo.transform = Transform3D(Basis(Vector3.UP, (v.yaw if v.yaw != null else 0.0)).scaled(Vector3(0.82, 0.82, 0.82)),
+				Vector3(v.x + 0.5 + v.ox, v.hy + v.lift + alto + 0.05 + 0.012 * sin(now / 300.0), v.y + 0.5 + v.oz))
+		else:
+			var n := int(str(k.id).hash() & 0xffff)
+			var rincon := Vector2(0.24 if n % 2 == 0 else -0.24, 0.22 if (n >> 1) % 2 == 0 else -0.22)
+			nodo.visible = true
+			nodo.transform = Transform3D(Basis(Vector3.UP, (float(n % 7) - 3.0) * 0.07), Vector3(k.x + 0.5 + rincon.x, stand(k.x, k.y) + 0.005, k.y + 0.5 + rincon.y))
+	for id in _cajas.keys():
+		if not vivas.has(id):
+			_cajas[id].queue_free()
+			_cajas.erase(id)
+
+
+# Una compuerta que se abre o se cierra. ev: { id, open, tiles, by, order }.
+func anim_door(ev: Dictionary) -> void:
+	_son("puerta", -4.0, 1.0 if ev.open else 0.86)
+	rebuild()
+	_hl_sucio = true
+	for c in ev.tiles:
+		puff(c[0] + 0.5, 0.3, c[1] + 0.5, 4, 0.5)
+	await pause(240)
+
+
+# Alguien que no estaba en el mapa aparece en su casilla (quien robó la tarjeta, en el
+# pasillo de servicio).
+func anim_arrive(id: String) -> void:
+	var u = Game.unit_by_id(s, id)
+	if u == null:
+		return
+	var v := add_view(u)
+	v.x = float(u.x)
+	v.y = float(u.y)
+	v.hy = stand(u.x, u.y)
+	v.alpha = 0.0
+	var paso := func(t: float) -> void:
+		v.alpha = t
+	await tween(520, paso)
+	v.alpha = 1.0
 
 
 # altura a la que se para una figura en una casilla
@@ -1780,6 +1913,7 @@ func _process(delta: float) -> void:
 	_visibles = _visible_units()
 	_velar(_visibles, f)
 	_poner_unidades(f)
+	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
 	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))

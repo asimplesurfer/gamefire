@@ -204,7 +204,7 @@
 			"exit": true,
 			"grip": true,
 			"h": 0.5,
-			"hint": "Por acá se retira la tripulación. Si se van todos, la sala se da por perdida."
+			"hint": "Por aquí se retira la tripulación. Si se van todos, la sala se da por perdida."
 		},
 		"H": {
 			"name": "Mamparo",
@@ -292,7 +292,7 @@
 			"exit": true,
 			"grip": true,
 			"h": 0,
-			"hint": "Por acá se retira la tripulación. Si se van todos, la sala se da por perdida."
+			"hint": "Por aquí se retira la tripulación. Si se van todos, la sala se da por perdida."
 		},
 		"V": {
 			"name": "Conducto",
@@ -366,6 +366,79 @@
 			"walk": true,
 			"h": 0,
 			"hint": "Un armario de suministros que ya se vació."
+		},
+		"x": {
+			"name": "Cubierta central",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Los pasillos y los depósitos de la cubierta central."
+		},
+		"h": {
+			"name": "Comedor",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "El piso del comedor. Las cajas que queden en el comedor cuando termine el descanso son las que cuentan."
+		},
+		"l": {
+			"name": "Asiento",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Un asiento de la mesa del comedor. Dos que estén sentados pueden conversar; también cuenta como comedor."
+		},
+		"A": {
+			"name": "Mesa",
+			"group": "Nave",
+			"nave": true,
+			"wall": true,
+			"h": 0.36,
+			"hint": "La mesa larga del comedor. No se pisa, pero deja pasar los disparos."
+		},
+		"I": {
+			"name": "Compuerta",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 0.7,
+			"hint": "Una compuerta cerrada: no la pasa nadie, ni la tripulación ni el enjambre. Se abre desde la consola o a mano, desde al lado."
+		},
+		"J": {
+			"name": "Compuerta abierta",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Una compuerta abierta. Se cierra desde la consola o a mano, si no hay nadie en el umbral."
+		},
+		"Y": {
+			"name": "Compuerta trabada",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Una compuerta dañada, trabada a medio abrir: ya no cierra."
+		},
+		"U": {
+			"name": "Consola de compuertas",
+			"group": "Nave",
+			"nave": true,
+			"wall": true,
+			"h": 0.62,
+			"hint": "Desde la casilla de al lado, quien sepa usarla abre y cierra las compuertas de la cubierta."
+		},
+		"N": {
+			"name": "Terminal",
+			"group": "Nave",
+			"nave": true,
+			"wall": true,
+			"h": 0.62,
+			"hint": "Una terminal del pasillo de servicio. Se registra desde la casilla de al lado."
 		}
 	}
 }

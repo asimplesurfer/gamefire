@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DATOS } from '../../docs/guion/datos.js';
-import { ESCENAS, ESTADOS, estadoInicial, guion, exclusivas, hechos, motivo } from '../../docs/guion/motor.js';
+import { ESCENAS, ESTADOS, AJUSTES, estadoInicial, guion, exclusivas, hechos, motivo } from '../../docs/guion/motor.js';
 
 let cuenta = 0, fallas = 0;
 function ok(bien, que) {
@@ -40,7 +40,8 @@ for (const cap of DATOS.capitulos) {
         try { texto = motivo(cond, DATOS); } catch (e) { texto = ''; }
         ok(texto !== '', `condición conocida: ${cond}`);
       }
-      for (const id of l.who ? [].concat(l.who) : []) ok(!!DATOS.elenco[id], `habla alguien que existe: ${id}`);
+      // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea
+      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
     }
   }
 }
@@ -196,6 +197,122 @@ for (const cap of DATOS.capitulos) {
   e.nave2.seis.nico = 'vivo'; e.nave2.tropa.dante = 'rota'; e.nave2.tropa.robles = 'rota';
   g = guion(DATOS, 'nave2', e.nave2);
   ok(dijo(dichos(g, 'capsulas'), 'Las dos cápsulas están rotas.') && dijo(dichos(g, 'capsulas'), 'Quedan tres dormidos en las cunas frías.') && dichos(g, 'despertar') === null && dichos(g, 'final') === null, 'con las dos rotas, la sala se pierde');
+}
+
+// --- el capítulo 3: los mismos casos que revisa godot/tests/mesa.gd ---
+{
+  const charlas = DATOS.capitulos[2].charlas;
+  for (const ch of charlas) {
+    for (const l of ch.lineas) {
+      for (const cond of l.si || []) {
+        let texto = '';
+        try { texto = motivo(cond, DATOS); } catch { texto = ''; }
+        ok(texto !== '', `condición conocida en una conversación: ${cond}`);
+      }
+    }
+  }
+  // sin partida anterior: Greta calla, Ibarra lee una terminal y vuelve a tiempo
+  const e = estadoInicial(DATOS).nave3;
+  Object.assign(e, { raciones: 1, botiquin: 1, otras: 0, abiertas: 4, pruebas: 1, tarjeta: 'calla', destino: 'retirado' });
+  let g = guion(DATOS, 'nave3', e);
+  let h3 = g.hechos;
+  ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 10 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son diez turnos');
+  let intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: Popa sellada y la sala de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
+  ok(dijo(intro, 'Ibarra: Con permiso, capitán. Voy a revisar las guardias de proa.') && dijo(intro, 'Quiroga: No tarde, Ibarra.') && dijo(intro, 'Ibarra deja el plato a medio terminar y sale del comedor.'), 'Ibarra se levanta de la mesa');
+  ok(dijo(dichos(g, 'llegada'), 'Ibarra: La tarjeta del capitán. Veinte años sin soltarla'), 'y llega al pasillo de servicio');
+  let tar = dichos(g, 'tarjeta');
+  ok(dijo(tar, 'Greta: El registro de compuertas marca una apertura') && dijo(tar, 'Greta: …Un error del registro. Lo dejo correr.') && !dijo(tar, 'Anule esa tarjeta'), 'Greta lo ve y calla');
+  ok(dichos(g, 'anulada') === null && dijo(dichos(g, 'prueba_radio'), 'Ibarra: No se rompió en el abordaje.') && dichos(g, 'prueba_cartas') === null, 'lee una terminal, con la tarjeta todavía valiendo');
+  ok(dijo(dichos(g, 'retirada'), 'Ibarra: Suficiente. Si vuelvo a la mesa antes del cambio de guardia, esto no pasó.') && dichos(g, 'tarde') === null, 'y se retira a tiempo');
+  let fin = dichos(g, 'final');
+  ok(dijo(fin, 'Noemí: Dos cajas en el comedor.') && dijo(fin, 'Noemí: Faltan raciones.') && dijo(fin, 'Noemí: Hay botiquín.') && dijo(fin, 'Greta: Quedaron cuatro compuertas sin cerrar.'), 'el final cuenta lo que hay en el comedor y lo que quedó abierto');
+  ok(dijo(fin, 'Ibarra vuelve a su silla. Nadie pregunta.') && dijo(fin, 'Quiroga: Llega tarde, Ibarra.') && dijo(fin, 'Desde la consola, Greta lo mira a él. Los dos saben.') && dijo(fin, 'Quiroga: Se terminó el descanso. A sus puestos.'), 'nadie sabe nada, salvo Greta');
+  ok(!g.bloques.some(b => b.tipo === 'escena' && b.lineas.some(l => l.tipo === 'decision' && l.clave === 'juicio' && l.dicha)), 'y no hay juicio');
+  ok(!fin.some(l => l.includes('{')) && !intro.some(l => l.includes('{')), 'sin datos sin completar');
+  // las conversaciones de la mesa
+  const conv = id => g.bloques.find(b => b.id === `charla_${id}`);
+  ok(conv('robles_capitan').ocurre && conv('robles_capitan').opcional && conv('robles_capitan').deja.includes('Robles gana lealtad al capitán') && conv('robles_capitan').lineas.some(l => l.dicha && l.texto.includes('La tropa son usted y el infante')), 'el teniente y el capitán pueden conversar');
+  ok(!conv('clara_capitan').ocurre && conv('clara_capitan').porque === 'falta Clara', 'con Clara sin despertar, sus conversaciones no ocurren');
+  ok(g.bloques.filter(b => b.opcional).every(b => b.lineas.every(l => !l.estrella)), 'y las conversaciones no llevan estrellas');
+  // lo de quien se lleva la tarjeta no es exclusivo de nadie: se la puede llevar otro
+  ok(!estrella(g, 'llegada', 'Tengo hasta el cambio de guardia') && !estrella(g, 'prueba_radio', 'No se rompió en el abordaje'), 'lo que dice quien lleva la tarjeta no es exclusivo: sin él, lo diría otro');
+
+  // Greta avisa, Ibarra no vuelve y el capitán lo lanza al espacio
+  Object.assign(e, { tarjeta: 'avisa', destino: 'tarde', juicio: 'espacio', pruebas: 3, raciones: 0, botiquin: 0, otras: 0, abiertas: 0 });
+  g = guion(DATOS, 'nave3', e);
+  h3 = g.hechos;
+  ok(h3.revocada && h3.descubierto && h3.seJuzga && h3.pruebas === 1 && h3.juicio === 'espacio', 'si Greta avisa, la tarjeta queda anulada: solo alcanza una terminal');
+  tar = dichos(g, 'tarjeta');
+  ok(dijo(tar, 'Greta: Capitán. Alguien está usando su tarjeta') && dijo(tar, 'Quiroga: …Anule esa tarjeta. Ahora.') && dijo(tar, 'Nadie contesta. Todos miran la silla de Ibarra.'), 'el capitán manda anularla');
+  ok(dijo(dichos(g, 'anulada'), 'Ibarra: La tarjeta ya no responde.') && dichos(g, 'prueba_cartas') === null && dichos(g, 'retirada') === null, 'Ibarra lo nota y ya no abre nada');
+  ok(dijo(dichos(g, 'tarde'), 'Maidana: Cambio de guardia. Falta Ibarra.') && dijo(dichos(g, 'tarde'), 'Quiroga: …Y falta mi tarjeta.'), 'no vuelve, y lo echan en falta');
+  fin = dichos(g, 'final');
+  ok(dijo(fin, 'No trajimos nada.') && dijo(fin, 'Quiroga: Mi tarjeta, Ibarra.') && dijo(fin, 'Ibarra: Su tarjeta, capitán. Y sus puertas. Leí un registro.'), 'el capitán lo enfrenta');
+  ok(dijo(fin, 'Quiroga: El reglamento tiene una sola pena para esto. Esclusa de babor.') && dijo(fin, 'Noemí: No. Capitán, no.') && dijo(fin, 'La esclusa de babor se abre una vez y se cierra.') && dijo(fin, 'Greta: Yo di el aviso. No pensé que…') && dijo(fin, 'Quiroga: Ahora lo saben. A sus puestos.') && !dijo(fin, 'Se terminó el descanso'), 'y lo lanza al espacio');
+  ok(estrella(g, 'final', 'Yo di el aviso'), 'lo de Greta es exclusivo');
+  e.juicio = 'preso';
+  fin = dichos(guion(DATOS, 'nave3', e), 'final');
+  ok(dijo(fin, 'Quiroga: Maidana. Al calabozo.') && dijo(fin, 'Ibarra: Pregúntenle por la radio. Pregúntenle adónde vamos.') && dijo(fin, 'Noemí: Nos quedan pocas manos, capitán.') && dijo(fin, 'Se terminó el descanso. A sus puestos.'), 'o lo encierra');
+  e.juicio = 'nada';
+  fin = dichos(guion(DATOS, 'nave3', e), 'final');
+  ok(dijo(fin, 'Quiroga: Devuelva la tarjeta. Queda amonestado, delante de todos.') && dijo(fin, 'Capitán… con respeto: lo vieron todos.'), 'o lo deja pasar');
+
+  // sin Greta y con popa perdida: Nico en la consola, y el capitán sin prestigio
+  const e2 = estadoInicial(DATOS).nave3;
+  Object.assign(e2, { popa: true, destino: 'tarde', juicio: 'espacio' });
+  e2.seis.greta = 'antes';
+  g = guion(DATOS, 'nave3', e2);
+  h3 = g.hechos;
+  ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 8 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son ocho turnos y no hay castigo');
+  intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Hay una silla vacía. Nadie la corre de su lugar.') && dijo(intro, 'Greta. Que alguien sirva su plato igual.') && dijo(intro, 'Perdimos popa. Y el mamparo de babor quedó trabado') && dijo(intro, 'Quiroga: Turno franco, y más corto de lo que quisiera'), 'una silla vacía y un descanso más corto');
+  ok(dijo(intro, 'Nico: Greta me enseñó la consola de compuertas.'), 'Nico explica la consola');
+  tar = dichos(g, 'tarjeta');
+  ok(g.bloques.find(b => b.id === 'tarjeta').version === 'tarjetaNico' && dijo(tar, 'Nico: Capitán… la consola dice que su tarjeta') && dijo(tar, 'Quiroga: …Anule esa tarjeta, grumete. Ahora.') && dijo(tar, 'Maidana: Tú no. Mira qué silla está vacía.'), 'Nico lo dice en voz alta');
+  fin = dichos(g, 'final');
+  ok(dijo(fin, 'El capitán mira la mesa. Nadie se mueve para respaldarlo.') && dijo(fin, 'Quiroga: …Devuélvala. Y que no se repita.') && dijo(fin, 'Ibarra: No va a hacer falta repetirlo.') && !dijo(fin, 'Esclusa de babor'), 'sin prestigio, el capitán solo puede pedir la tarjeta de vuelta');
+
+  // sin capitán: la consola lo sigue, y al final lo cuenta a todos
+  const e3 = estadoInicial(DATOS).nave3;
+  e3.seis.quiroga = 'antes';
+  g = guion(DATOS, 'nave3', e3);
+  ok(g.hechos.modo === 'mando' && g.hechos.sigue && !g.hechos.descubierto && g.bloques.find(b => b.id === 'tarjeta').version === 'tarjetaMando', 'sin capitán no hay a quién avisarle');
+  ok(dijo(dichos(g, 'tarjeta'), 'Greta: La tarjeta del capitán abrió el pasillo de servicio de babor. Es Ibarra.') && dijo(dichos(g, 'llegada'), 'Ibarra: La tarjeta del capitán. Ya no la necesita. Yo sí.'), 'la consola lo sigue');
+  ok(dijo(dichos(g, 'final'), 'Ibarra: Abrí las puertas del capitán. Leí dos registros.') && dijo(dichos(g, 'final'), 'Maidana: El capitán tenía sus razones.'), 'y al final lo cuenta a todos');
+
+  // quién se lleva la tarjeta cuando Ibarra no está
+  const e4 = estadoInicial(DATOS).nave3;
+  e4.seis.ibarra = 'antes';
+  ok(hechos(DATOS, 'nave3', e4).intruso === 'dante', 'sin Ibarra, y con Clara dormida, se la lleva Dante');
+  e4.tropa.clara = 'despierta';
+  g = guion(DATOS, 'nave3', e4);
+  ok(g.hechos.intruso === 'clara' && dijo(dichos(g, 'llegada'), 'Clara: La tarjeta del capitán. Dicen que la radio dejó de responder sola.') && dijo(dichos(g, 'intro'), 'Clara: No tengo hambre. Voy a caminar un poco.'), 'con Clara despierta, se la lleva ella');
+  ok(!g.bloques.find(b => b.id === 'charla_clara_capitan').ocurre, 'y no está en la mesa para conversar');
+  e4.tropa.clara = 'dormida'; e4.tropa.dante = 'muerta'; e4.seis.greta = 'antes';
+  ok(hechos(DATOS, 'nave3', e4).intruso === 'noemi' && hechos(DATOS, 'nave3', e4).operador === 'nico', 'con Nico en la consola, la siguiente es Noemí');
+  e4.seis.noemi = 'antes';
+  g = guion(DATOS, 'nave3', e4);
+  ok(g.hechos.intruso === null && dichos(g, 'llegada') === null && dichos(g, 'tarjeta') === null && dijo(dichos(g, 'final'), 'Se terminó el descanso'), 'y si no queda nadie, nadie se la lleva');
+
+  // todas las combinaciones se pueden armar sin que nada reviente
+  let armadas = 0;
+  const seis = DATOS.capitulos[2].tripulacion;
+  const A = AJUSTES.nave3;
+  for (let m = 0; m < 3 ** seis.length * 27; m += 11) {
+    const x = estadoInicial(DATOS).nave3;
+    seis.forEach((id, k) => { x.seis[id] = ESTADOS.nave3.seis[Math.floor(m / 3 ** k) % 3]; });
+    ['robles', 'dante', 'clara'].forEach((id, k) => { x.tropa[id] = ESTADOS.nave3.tropa[Math.floor(m / (3 ** seis.length * 3 ** k)) % 3]; });
+    Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5) % A[k].length]; });
+    try {
+      const gx = guion(DATOS, 'nave3', x);
+      exclusivas(gx);
+      const textos = gx.bloques.filter(b => b.tipo === 'escena' && b.ocurre).flatMap(b => b.lineas.filter(l => l.dicha).map(l => l.texto || ''));
+      if (textos.some(tx => tx.includes('{'))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
+      armadas++;
+    } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.message}`); break; }
+  }
+  ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 3 sin que nada reviente`);
 }
 
 console.log(`\nvisor del guion: ${cuenta} comprobaciones, ${fallas} fallas`);

@@ -10,7 +10,9 @@ const DE := {
 	"escape": "salida", "wait": "reloj", "cancel": "volver",
 	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
-	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo"}
+	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo",
+	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar",
+	"charla": "charla", "registrar": "terminal"}
 
 
 # Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
@@ -44,6 +46,36 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[-0.36, -0.5], [-0.36, -0.82], [0.36, -0.82], [0.36, -0.5]], color, w)
 			Arma._linea(ci, c, r, [[0, -0.2], [0, 0.44]], color, w)
 			Arma._linea(ci, c, r, [[-0.32, 0.12], [0.32, 0.12]], color, w)
+		"consola":                                          # la consola de compuertas: una pantalla con el plano
+			Arma._linea(ci, c, r, [[-0.86, -0.78], [0.86, -0.78], [0.86, 0.36], [-0.86, 0.36], [-0.86, -0.78]], color, w)
+			Arma._linea(ci, c, r, [[-0.4, 0.82], [0.4, 0.82]], color, w)
+			Arma._linea(ci, c, r, [[0, 0.36], [0, 0.82]], color, w)
+			Arma._linea(ci, c, r, [[-0.44, -0.44], [0.44, -0.44], [0.44, 0.04], [-0.44, 0.04], [-0.44, -0.44]], color, w * 0.8)
+		"compuerta":                                        # dos hojas que se juntan en el medio
+			Arma._linea(ci, c, r, [[-0.86, -0.8], [-0.86, 0.8]], color, w)
+			Arma._linea(ci, c, r, [[0.86, -0.8], [0.86, 0.8]], color, w)
+			Arma._linea(ci, c, r, [[-0.86, -0.8], [0.86, -0.8]], color, w)
+			Arma._linea(ci, c, r, [[0, -0.8], [0, 0.8]], color, w)
+			Arma._linea(ci, c, r, [[-0.58, 0], [-0.2, 0]], color, w)
+			Arma._linea(ci, c, r, [[0.2, 0], [0.58, 0]], color, w)
+		"dejar":                                            # la caja, apoyada: una flecha que baja a la mesa
+			Arma._linea(ci, c, r, [[-0.9, 0.82], [0.9, 0.82]], color, w)
+			Arma._linea(ci, c, r, [[-0.5, 0.2], [0.5, 0.2], [0.5, 0.82], [-0.5, 0.82], [-0.5, 0.2]], color, w)
+			Arma._linea(ci, c, r, [[0, -0.9], [0, -0.16]], color, w)
+			Arma._linea(ci, c, r, [[-0.3, -0.44], [0, -0.14], [0.3, -0.44]], color, w)
+		"pasar":                                            # la caja, de una mano a otra
+			Arma._linea(ci, c, r, [[-0.9, -0.34], [-0.22, -0.34], [-0.22, 0.34], [-0.9, 0.34], [-0.9, -0.34]], color, w)
+			Arma._linea(ci, c, r, [[0.02, 0], [0.9, 0]], color, w)
+			Arma._linea(ci, c, r, [[0.5, -0.4], [0.9, 0], [0.5, 0.4]], color, w)
+		"charla":                                           # un globo de diálogo
+			Arma._linea(ci, c, r, [[-0.84, -0.72], [0.84, -0.72], [0.84, 0.3], [-0.1, 0.3], [-0.52, 0.8], [-0.46, 0.3], [-0.84, 0.3], [-0.84, -0.72]], color, w)
+			Arma._linea(ci, c, r, [[-0.46, -0.36], [0.46, -0.36]], color, w * 0.8)
+			Arma._linea(ci, c, r, [[-0.46, -0.04], [0.16, -0.04]], color, w * 0.8)
+		"terminal":                                         # una tarjeta que entra en la ranura
+			Arma._linea(ci, c, r, [[-0.86, 0.36], [0.86, 0.36], [0.86, 0.84], [-0.86, 0.84], [-0.86, 0.36]], color, w)
+			Arma._linea(ci, c, r, [[-0.44, 0.36], [-0.44, -0.84], [0.44, -0.84], [0.44, 0.36]], color, w)
+			Arma._linea(ci, c, r, [[-0.2, -0.5], [0.2, -0.5]], color, w * 0.8)
+			Arma._linea(ci, c, r, [[-0.2, -0.2], [0.2, -0.2]], color, w * 0.8)
 		"casa":                                             # la pantalla de título
 			Arma._linea(ci, c, r, [[-0.9, -0.02], [0, -0.84], [0.9, -0.02]], color, w)
 			Arma._linea(ci, c, r, [[-0.62, -0.2], [-0.62, 0.8], [0.62, 0.8], [0.62, -0.2]], color, w)

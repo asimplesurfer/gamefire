@@ -556,6 +556,60 @@ function costadoConsola(g, ox, oy) {
   luzDeSuenio(g, ox, oy, 0.14, 'ambar', 6, 34);
 }
 
+/* ---------- la cubierta central ---------- */
+
+// La hoja de una compuerta (de 0 a 0.7): grafito, en dos paños rehundidos que se
+// encuentran en el medio, con el testigo arriba y la franja de aviso al pie.
+function hojaCompuerta(g, ox, oy) {
+  cara(g, ox, oy, 'grafito', 2.5, FULL, { dif: 0.9, ang: 270, filo: 0 });
+  const t = ly(0.7);
+  plano(g, ox, oy, 'rgba(255,255,255,.2)', -PAD, t, T + PAD, t + 0.8);
+  for (const x of [2.6, 21.2]) {
+    g.beginPath(); g.roundRect(ox + x, oy + ly(0.6), 16.2, ly(0.17) - ly(0.6), 1.6);
+    g.fillStyle = papel('grafito', 1.4); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.7; g.stroke();
+    plano(g, ox, oy, 'rgba(255,255,255,.08)', x + 1, ly(0.6) + 0.8, x + 15.2, ly(0.6) + 1.4);
+  }
+  plano(g, ox, oy, 'rgba(0,0,0,.6)', 19.4, t, 20.6, HP);
+  plano(g, ox, oy, 'rgba(255,255,255,.12)', 20.6, t, 21.1, HP);
+  const y = ly(0.44);                                                  // el testigo: cerrada
+  plano(g, ox, oy, 'rgba(238,159,56,.28)', 4.6, y - 2.2, 16.8, y + 2.6);
+  plano(g, ox, oy, papel('ambar', 1.2), 6.4, y - 0.7, 15, y + 0.7);
+  plano(g, ox, oy, 'rgba(238,159,56,.28)', 23.2, y - 2.2, 35.4, y + 2.6);
+  plano(g, ox, oy, papel('ambar', 1.2), 25, y - 0.7, 33.6, y + 0.7);
+  const z = ly(0.11);                                                  // la franja de aviso
+  plano(g, ox, oy, papel('mostaza', 0.2), -PAD, z, T + PAD, HP);
+  g.save(); g.beginPath(); g.rect(ox - PAD, oy + z, T + 2 * PAD, HP - z); g.clip();
+  g.fillStyle = papel('grafito', 0.8);
+  for (let x = -12; x < T + 8; x += 8) { g.beginPath(); g.moveTo(ox + x, oy + HP); g.lineTo(ox + x + 4, oy + HP); g.lineTo(ox + x + 8.4, oy + z); g.lineTo(ox + x + 4.4, oy + z); g.fill(); }
+  g.restore();
+  plano(g, ox, oy, 'rgba(0,0,0,.4)', -PAD, z - 0.7, T + PAD, z);
+}
+
+// El costado de la mesa del comedor (de 0 a 0.36): el canto del tablero de nogal y, debajo,
+// la sombra y el pie.
+function costadoMesa(g, ox, oy) {
+  plano(g, ox, oy, '#0a0c10', -PAD, 0, T + PAD, HP);
+  const t = ly(0.36);
+  cara(g, ox, oy, 'nogal', 2.4, caja(-PAD, t, T + PAD, t + 3.6), { dif: 0.4, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,236,200,.22)', -PAD, t, T + PAD, t + 0.6);
+  plano(g, ox, oy, 'rgba(0,0,0,.6)', -PAD, t + 3.6, T + PAD, t + 5);
+  cara(g, ox, oy, 'grafito', 2.6, caja(16.4, t + 5, 23.6, HP), { dif: 0.9, ang: 180, filo: 0 });
+  plano(g, ox, oy, papel('grafito', 3.4), 11.5, HP - 2.2, 28.5, HP);
+}
+
+// El costado de un puesto (de 0 a 0.62): el mueble con sus rejas y una tira de luz.
+function costadoPuesto(g, ox, oy, color) {
+  cara(g, ox, oy, 'grafito', 1.5, FULL, { dif: 1.1, ang: 270, filo: 0 });
+  const t = ly(0.62);
+  plano(g, ox, oy, 'rgba(200,222,240,.22)', -PAD, t, T + PAD, t + 0.8);
+  g.beginPath(); g.roundRect(ox + 6, oy + ly(0.5), 28, ly(0.2) - ly(0.5), 1.6);
+  g.fillStyle = papel('grafito', 0.3); g.fill();
+  g.strokeStyle = 'rgba(200,222,240,.1)'; g.lineWidth = 0.6; g.stroke();
+  for (let i = 0; i < 4; i++) plano(g, ox, oy, 'rgba(0,0,0,.55)', 9, ly(0.46) + i * 2.6, 31, ly(0.46) + i * 2.6 + 1.1);
+  luzDeSuenio(g, ox, oy, 0.1, color, 6, 34);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -597,7 +651,11 @@ PAPELES_MURO.push(
   ['dorm_cuna', (g, x, y) => costadoCuna(g, x, y, false)],
   ['dorm_cuna_fria', (g, x, y) => costadoCuna(g, x, y, true)],
   ['dorm_tarima', costadoTarima],
-  ['dorm_consola', costadoConsola]
+  ['dorm_consola', costadoConsola],
+  ['central_compuerta', hojaCompuerta],
+  ['central_mesa', costadoMesa],
+  ['central_consola', (g, x, y) => costadoPuesto(g, x, y, 'ambar')],
+  ['central_terminal', (g, x, y) => costadoPuesto(g, x, y, 'cian')]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

@@ -373,6 +373,10 @@ const letra = (s, x, y) => (y >= 0 && y < s.h && x >= 0 && x < s.w ? s.tiles[y][
 // conducto, el registro, un muelle), si tienen al lado alguna de las propias.
 function enDormitorio(s, x, y) {
   if (!s) return false;
+  if ('Vv'.includes(letra(s, x, y))) {                                // un conducto es de la sala a la que da su boca
+    const [dx, dy] = haciaLaSala(s, x, y);
+    if ('xhlIJY'.includes(letra(s, x + dx, y + dy))) return false;
+  }
   if ('iTKQWR'.includes(letra(s, x, y))) return true;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ('iTKQWR'.includes(letra(s, x + dx, y + dy))) return true;
   return false;
@@ -596,6 +600,210 @@ function consola(g, px, py) {
   for (let i = 0; i < 5; i++) plano(g, px, py, papel(i === 1 ? 'cian' : 'grafito', i === 1 ? 0.8 : 2), caja(8 + i * 5.2, 28.5, 11.6 + i * 5.2, 30.4));
 }
 
+/* ---------- la cubierta central ---------- */
+// El descanso pasa en la cubierta central, que tampoco usa los papeles de las otras dos
+// salas: pasillos de goma gris con una guía mostaza al pie de los mamparos, el comedor
+// con piso de corcho y una mesa larga de nogal, y compuertas de grafito entre los tramos.
+// El pasillo de servicio usa los papeles del dormitorio: oscuro y frío.
+
+const esMamparo = c => 'HWVvUN'.includes(c);
+
+// Piso de goma: una baldosa por casilla, con pastillas antideslizantes y, donde hay un
+// mamparo al lado, la guía mostaza que lo acompaña.
+function central(g, px, py, x, y, s) {
+  const n = (hash(x, y, 101) - 0.5) * 0.3;
+  cara(g, px, py, 'goma', 1.25 + n, caja(0, 0, T, T), { dif: 0.22, filo: 0 });
+  plano(g, px, py, 'rgba(8,9,12,.44)', caja(0, 0, T, 0.8));
+  plano(g, px, py, 'rgba(8,9,12,.44)', caja(0, 0, 0.8, T));
+  plano(g, px, py, 'rgba(255,246,226,.09)', caja(0.8, 0.8, T, 1.4));
+  plano(g, px, py, 'rgba(255,246,226,.09)', caja(0.8, 0.8, 1.4, T));
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {                       // las pastillas
+    const cx = px + 11 + i * 9.5, cy = py + 11 + j * 9.5;
+    g.fillStyle = 'rgba(8,9,12,.22)'; redondo(g, cx - 1.9, cy - 1.9, 3.8, 3.8, 1.2); g.fill();
+    g.fillStyle = 'rgba(255,246,226,.07)'; redondo(g, cx - 1.9, cy - 2.4, 3.8, 1.2, 0.6); g.fill();
+  }
+  if (!s) return;
+  const muro = (dx, dy) => esMamparo(letra(s, x + dx, y + dy));
+  const A = 4.4, B = 6;                                                            // entre qué y qué va la guía
+  const guia = pts => { plano(g, px, py, papel('mostaza', 0.3), pts); plano(g, px, py, 'rgba(255,240,190,.2)', [pts[0], pts[1], pts[2], pts[3], pts[2], pts[3] + 0.5, pts[0], pts[1] + 0.5]); };
+  const n_ = muro(0, -1), s_ = muro(0, 1), o_ = muro(-1, 0), e_ = muro(1, 0);
+  if (n_) guia(caja(o_ ? A : 0, A, e_ ? T - A : T, B));
+  if (s_) guia(caja(o_ ? A : 0, T - B, e_ ? T - A : T, T - A));
+  if (o_) guia(caja(A, n_ ? A : 0, B, s_ ? T - A : T));
+  if (e_) guia(caja(T - B, n_ ? A : 0, T - A, s_ ? T - A : T));
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {                   // la esquina de un mamparo que asoma
+    if (!muro(dx, dy) || muro(dx, 0) || muro(0, dy)) continue;
+    const x0 = dx < 0 ? 0 : T - B, x1 = dx < 0 ? B : T, y0 = dy < 0 ? 0 : T - B, y1 = dy < 0 ? B : T;
+    guia(caja(x0, dy < 0 ? A : T - B, x1, dy < 0 ? B : T - A));
+    guia(caja(dx < 0 ? A : T - B, y0, dx < 0 ? B : T - A, y1));
+  }
+}
+
+// Piso del comedor: tablillas de corcho a lo ancho, cuatro por casilla, con las juntas de
+// punta alternadas de una hilera a la otra.
+function comedor(g, px, py, x, y) {
+  for (let i = 0; i < 4; i++) {
+    const fila = y * 4 + i, corte = fila % 2 ? 12 : 28, y0 = i * 10;
+    for (const [a, b, k] of [[0, corte, x - 1], [corte, T, x]]) {
+      const n = (hash(k, fila, 111) - 0.5) * 0.8;
+      cara(g, px, py, 'corcho', 1.2 + n, caja(a, y0, b, y0 + 10), { dif: 0.16, filo: 0, ang: 200 });
+    }
+    plano(g, px, py, 'rgba(22,12,5,.42)', caja(0, y0, T, y0 + 0.7));
+    plano(g, px, py, 'rgba(255,232,196,.08)', caja(0, y0 + 0.7, T, y0 + 1.2));
+    plano(g, px, py, 'rgba(22,12,5,.38)', caja(corte, y0, corte + 0.7, y0 + 10));
+  }
+}
+
+// Un asiento de la mesa: el piso del comedor y un taburete fijo, de tapizado oscuro.
+function asiento(g, px, py, x, y) {
+  comedor(g, px, py, x, y);
+  g.fillStyle = 'rgba(14,8,4,.42)'; g.beginPath(); g.ellipse(px + 21.6, py + 22.2, 12.2, 11.6, 0, 0, 7); g.fill();
+  g.fillStyle = papel('grafito', 1.4); g.beginPath(); g.arc(px + 20, py + 20, 11.6, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(230,236,244,.2)'; g.lineWidth = 0.6; g.stroke();
+  const tapiz = g.createRadialGradient(px + 16.5, py + 16, 1, px + 20, py + 20, 11);
+  tapiz.addColorStop(0, '#59636f'); tapiz.addColorStop(1, '#333b46');
+  g.fillStyle = tapiz; g.beginPath(); g.arc(px + 20, py + 20, 9.6, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(8,10,14,.5)'; g.lineWidth = 0.7; g.stroke();
+  g.strokeStyle = 'rgba(230,236,244,.15)'; g.lineWidth = 0.6;                        // la costura
+  g.beginPath(); g.arc(px + 20, py + 20, 6.8, 0, 7); g.stroke();
+}
+
+// La mesa del comedor, vista desde arriba: tablas de nogal a lo largo, el filete del canto
+// en los bordes libres y lo que quedó servido.
+function mesa(g, px, py, x, y, s) {
+  const es = (dx, dy) => letra(s, x + dx, y + dy) === 'A';
+  cara(g, px, py, 'nogal', 1.9, caja(0, 0, T, T), { dif: 0.3, filo: 0, ang: 250 });
+  for (let i = 0; i < 4; i++) {                                                     // las tablas y su veta
+    const n = (hash(i, y, 121) - 0.5) * 0.7;
+    cara(g, px, py, 'nogal', 1.9 + n, caja(0, i * 10, T, i * 10 + 10), { dif: 0.14, filo: 0, ang: 180 });
+    plano(g, px, py, 'rgba(8,5,3,.5)', caja(0, i * 10, T, i * 10 + 0.6));
+    for (let k = 0; k < 3; k++) {
+      const vy = i * 10 + 2.4 + k * 2.6 + hash(x, i * 3 + k, 122) * 0.8, va = hash(x + k, i, 123) * 22;
+      plano(g, px, py, 'rgba(255,224,180,.05)', caja(va, vy, va + 12 + hash(k, x, 124) * 10, vy + 0.45));
+    }
+  }
+  const canto = pts => { plano(g, px, py, papel('nogal', 3.2), pts); };
+  if (!es(0, -1)) { canto(caja(0, 0, T, 1.8)); plano(g, px, py, 'rgba(8,5,3,.4)', caja(0, 1.8, T, 2.4)); }
+  if (!es(0, 1)) { canto(caja(0, T - 1.8, T, T)); plano(g, px, py, 'rgba(8,5,3,.4)', caja(0, T - 2.4, T, T - 1.8)); }
+  if (!es(-1, 0)) { canto(caja(0, 0, 1.8, T)); plano(g, px, py, 'rgba(8,5,3,.4)', caja(1.8, 0, 2.4, T)); }
+  if (!es(1, 0)) { canto(caja(T - 1.8, 0, T, T)); plano(g, px, py, 'rgba(8,5,3,.4)', caja(T - 2.4, 0, T - 1.8, T)); }
+  const jarro = (cx, cy) => {
+    g.fillStyle = 'rgba(8,5,3,.4)'; g.beginPath(); g.arc(px + cx + 0.9, py + cy + 1.1, 3.5, 0, 7); g.fill();
+    g.fillStyle = papel('bruma', 1.4); g.beginPath(); g.arc(px + cx, py + cy, 3.3, 0, 7); g.fill();
+    g.fillStyle = '#231710'; g.beginPath(); g.arc(px + cx, py + cy, 2.2, 0, 7); g.fill();
+    g.fillStyle = papel('bruma', 1.4); g.fillRect(px + cx + 2.8, py + cy - 0.8, 2.4, 1.6);
+  };
+  const que = hash(x, y, 125);
+  if (que < 0.34) {                                                                 // una bandeja con su jarro
+    g.fillStyle = 'rgba(8,5,3,.4)'; redondo(g, px + 9.8, py + 12, 22, 17, 2.4); g.fill();
+    g.fillStyle = papel('bruma', 0.2); redondo(g, px + 9, py + 11, 22, 17, 2.4); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.6; g.stroke();
+    g.fillStyle = papel('bruma', -1.2); redondo(g, px + 11.4, py + 13.4, 10, 12.2, 1.4); g.fill();
+    jarro(26, 17);
+  } else if (que < 0.62) {                                                          // dos jarros
+    jarro(12, 14); jarro(27, 26);
+  } else if (que < 0.84) {                                                          // una tableta encendida
+    g.save(); g.translate(px + 20, py + 20); g.rotate(-0.22);
+    g.fillStyle = 'rgba(8,5,3,.4)'; redondo(g, -9.2, -6, 20, 14, 1.6); g.fill();
+    g.fillStyle = papel('grafito', 0.6); redondo(g, -10, -7, 20, 14, 1.6); g.fill();
+    g.fillStyle = '#0b2530'; redondo(g, -8.6, -5.6, 17.2, 11.2, 1); g.fill();
+    for (let i = 0; i < 3; i++) { g.fillStyle = papel('cian', i ? -0.4 : 0.8); g.fillRect(-7, -4 + i * 2.8, [11, 13.4, 7][i], 1); }
+    g.restore();
+  }
+}
+
+// Una compuerta. La hoja corre de mamparo a mamparo: se dibuja con el paso de arriba abajo
+// y se gira si los mamparos quedan arriba y abajo. Cerrada (I) es la tapa de la hoja, un
+// bloque de grafito; abierta (J), el umbral con sus rieles y el testigo en verde; trabada
+// (Y), la hoja torcida a medio camino y el testigo en rojo.
+function compuertaCentral(g, px, py, x, y, s, ch) {
+  const pared = c => 'HWIJYVv'.includes(c);
+  const aLoAncho = pared(letra(s, x - 1, y)) || pared(letra(s, x + 1, y));
+  const oscura = enDormitorio(s, x, y);
+  if (ch !== 'I') { if (oscura) cubierta(g, px, py, x, y, null); else central(g, px, py, x, y, null); }
+  g.save();
+  g.beginPath(); g.rect(px, py, T, T); g.clip();
+  g.translate(px + T / 2, py + T / 2);
+  if (!aLoAncho) g.rotate(Math.PI / 2);
+  const m = T / 2;
+  const r = (color, x0, y0, x1, y1) => { g.fillStyle = color; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
+  if (ch === 'I') {
+    const lomo = g.createLinearGradient(0, -m, 0, m);
+    lomo.addColorStop(0, papel('grafito', 3.4)); lomo.addColorStop(0.5, papel('grafito', 2.4)); lomo.addColorStop(1, papel('grafito', 1.6));
+    r(lomo, -m, -m, m, m);
+    r('rgba(255,255,255,.16)', -m, -m, m, -m + 0.8);
+    r('rgba(0,0,0,.4)', -m, m - 0.8, m, m);
+    for (const sy of [-1, 1]) {                                                     // la franja de aviso, a los dos lados del paso
+      const y0 = sy < 0 ? -m + 3 : m - 6.4;
+      r(papel('mostaza', 0.2), -m, y0, m, y0 + 3.4);
+      g.fillStyle = papel('grafito', 0.8);
+      for (let i = -m - 4; i < m + 4; i += 6.8) { g.beginPath(); g.moveTo(i, y0 + 3.4); g.lineTo(i + 3.4, y0 + 3.4); g.lineTo(i + 6.8, y0); g.lineTo(i + 3.4, y0); g.fill(); }
+    }
+    g.fillStyle = papel('grafito', 1.2); redondo(g, -m + 3, -8.6, T - 6, 17.2, 2); g.fill();      // el rebaje de la hoja
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 0.6; g.stroke();
+    r('rgba(0,0,0,.6)', -0.6, -8.6, 0.6, 8.6);                                      // donde se encuentran los dos paños
+    r('rgba(255,255,255,.14)', 0.6, -8.6, 1.1, 8.6);
+    for (const sx of [-1, 1]) {                                                     // el testigo: cerrada
+      r('rgba(238,159,56,.26)', sx * 9.5 - 5, -2.6, sx * 9.5 + 5, 2.6);
+      r(papel('ambar', 1.2), sx * 9.5 - 3.6, -0.9, sx * 9.5 + 3.6, 0.9);
+    }
+  } else {
+    const luz = ch === 'J' ? 'menta' : 'rojo', halo = ch === 'J' ? 'rgba(67,197,145,.2)' : 'rgba(222,100,80,.24)';
+    r(papel('grafito', 0.6), -m, -6.4, m, 6.4);                                     // el umbral
+    r('rgba(255,255,255,.12)', -m, -6.4, m, -5.8);
+    r(papel('grafito', 2.4), -m, -4.6, m, -2.6);                                    // los dos rieles
+    r(papel('grafito', 2.4), -m, 2.6, m, 4.6);
+    r('rgba(0,0,0,.5)', -m, -2.6, m, -2);
+    r('rgba(0,0,0,.5)', -m, 4.6, m, 5.2);
+    r(halo, -m + 5, -2, m - 5, 2);
+    r(papel(luz, 0.6), -m + 7, -0.7, m - 7, 0.7);
+    for (const sx of [-1, 1]) {                                                     // las hojas, guardadas en los mamparos
+      r(papel('grafito', 2.8), sx < 0 ? -m : m - 4.4, -7.6, sx < 0 ? -m + 4.4 : m, 7.6);
+      r('rgba(255,255,255,.14)', sx < 0 ? -m + 3.8 : m - 4.4, -7.6, sx < 0 ? -m + 4.4 : m - 3.8, 7.6);
+    }
+    if (ch === 'Y') {                                                               // trabada: una hoja torcida a medio salir
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.beginPath(); g.moveTo(-m, -6); g.lineTo(-3.2, -7.4); g.lineTo(-1.4, 7.8); g.lineTo(-m, 8); g.fill();
+      g.fillStyle = papel('grafito', 2.6);
+      g.beginPath(); g.moveTo(-m, -7.2); g.lineTo(-4.4, -8.6); g.lineTo(-2.6, 6.6); g.lineTo(-m, 6.8); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 0.6; g.stroke();
+      g.fillStyle = papel('mostaza', 0.2);
+      g.beginPath(); g.moveTo(-7.8, -8.3); g.lineTo(-4.4, -8.6); g.lineTo(-2.6, 6.6); g.lineTo(-6, 6.7); g.fill();
+      g.strokeStyle = 'rgba(8,9,12,.7)'; g.lineWidth = 0.9; g.lineCap = 'round';      // los arañazos
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-17 + i * 2.6, -4 + i * 1.5); g.lineTo(-10 + i * 2.6, 3 + i * 1.5); g.stroke(); }
+    }
+  }
+  g.restore();
+}
+
+// Un puesto: mueble de grafito con una pantalla. El de las compuertas (U) muestra el plano
+// de la cubierta, con el anillo del pasillo y las compuertas; una terminal del pasillo de
+// servicio (N), un registro de texto y la ranura de la tarjeta.
+function puesto(g, px, py, x, y, terminal) {
+  cara(g, px, py, 'grafito', 1.6, caja(0, 0, T, T), { dif: 0.5, filo: 0.6 });
+  redondo(g, px + 3, py + 3, T - 6, T - 6, 3);
+  g.fillStyle = papel('grafito', 0.4); g.fill();
+  g.strokeStyle = 'rgba(200,222,240,.16)'; g.lineWidth = 0.7; g.stroke();
+  redondo(g, px + 5.5, py + 5.5, T - 11, 19, 2);                                     // la pantalla
+  g.fillStyle = '#071a22'; g.fill();
+  g.strokeStyle = 'rgba(63,198,221,.28)'; g.lineWidth = 2; g.stroke();
+  if (terminal) {
+    for (let i = 0; i < 5; i++) plano(g, px, py, papel('cian', i === 1 ? 1.4 : -0.2), caja(8.5, 8.2 + i * 3, 8.5 + [17, 22, 12, 19, 9][i], 9.3 + i * 3));
+    plano(g, px, py, papel('grafito', 2.6), caja(8, 28.5, 22, 32.5));                // el teclado
+    for (let i = 0; i < 4; i++) plano(g, px, py, 'rgba(0,0,0,.45)', caja(9.2 + i * 3.2, 29.4, 11.4 + i * 3.2, 31.6));
+    plano(g, px, py, '#05080c', caja(25.5, 29.6, 33, 31.2));                         // la ranura de la tarjeta
+    plano(g, px, py, papel('ambar', 1), caja(25.5, 32, 28, 33));
+  } else {
+    g.strokeStyle = papel('cian', 0.2); g.lineWidth = 0.9;                           // el plano: el anillo y el comedor
+    g.strokeRect(px + 9, py + 8.4, T - 18, 13.2);
+    g.fillStyle = 'rgba(63,198,221,.3)'; g.fillRect(px + 15.5, py + 12.2, T - 31, 5.6);
+    g.fillStyle = papel('ambar', 1.4);                                               // las compuertas
+    for (const [dx, dy] of [[9, 12], [9, 17.5], [T - 10.6, 12], [T - 10.6, 17.5], [14, 7.6], [24.4, 7.6], [14, 20.8], [24.4, 20.8], [19.2, 11.4], [19.2, 17.6]]) g.fillRect(px + dx, py + dy, 1.6, 1.6);
+    for (let i = 0; i < 6; i++) plano(g, px, py, papel(i === 4 ? 'cian' : 'grafito', i === 4 ? 0.8 : 2.6), caja(7 + i * 4.5, 28.6, 10.2 + i * 4.5, 31.4));
+    plano(g, px, py, papel('ambar', 1), caja(7, 32.4, 12, 33.4));
+  }
+}
+
 // Pinta una casilla de la nave. Devuelve false si la letra no es de la nave.
 export function pintarNave(g, px, py, x, y, ch, s, H) {
   const nivel = NIVEL[ch];
@@ -620,6 +828,12 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'G' || ch === 'Z' || ch === 'O') registro(g, px, py, x, y, ch, s);
   else if (ch === 'C') zocaloCapsula(g, px, py);
   else if (ch === 'P') muelle(g, px, py, x, y, 'bruma', 0.55, s);
+  else if (ch === 'x') central(g, px, py, x, y, s);
+  else if (ch === 'h') comedor(g, px, py, x, y);
+  else if (ch === 'l') asiento(g, px, py, x, y);
+  else if (ch === 'A') mesa(g, px, py, x, y, s);
+  else if (ch === 'I' || ch === 'J' || ch === 'Y') compuertaCentral(g, px, py, x, y, s, ch);
+  else if (ch === 'U' || ch === 'N') puesto(g, px, py, x, y, ch === 'N');
   else return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

@@ -58,7 +58,13 @@ const MAPA = {
   menta: ['#136b4c', '#1b8a61', '#27a877', '#43c591', '#78dbb0', '#b4eed3'],
   // el dormitorio de la nave: cubierta de pizarra y la escarcha de las cunas
   pizarra: ['#1e2633', '#283242', '#333f52', '#404d62', '#4f5d73', '#606f86'],
-  escarcha: ['#8fb4c8', '#a6c6d6', '#bdd7e3', '#d3e6ee', '#e6f2f6', '#f5fbfd']
+  escarcha: ['#8fb4c8', '#a6c6d6', '#bdd7e3', '#d3e6ee', '#e6f2f6', '#f5fbfd'],
+  // la cubierta central de la nave: goma gris, corcho en el comedor, nogal en la mesa y
+  // la guía mostaza al pie de los mamparos
+  goma: ['#3d3f40', '#4b4d4e', '#5a5d5d', '#6a6d6c', '#7b7e7c', '#8d908d'],
+  corcho: ['#4c382a', '#5f4735', '#735741', '#87684e', '#9a7a5d', '#ad8d6e'],
+  nogal: ['#221811', '#2e2119', '#3b2b21', '#4a372a', '#5a4434', '#6b523f'],
+  mostaza: ['#6b5215', '#85661b', '#a07d23', '#b99530', '#cdac50', '#dfc47a']
 };
 export const papel = (nombre, t = 0) => tono(nombre, t, MAPA);
 

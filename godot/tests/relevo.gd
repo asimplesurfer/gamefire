@@ -13,7 +13,7 @@ extends SceneTree
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cap3.v1.json"]
 
 var main: Node
 var fallas := 0
@@ -176,7 +176,7 @@ func _correr() -> void:
 	main.elegir_campania("cimbel", false)
 	await cuadros(5)
 	ok(main.cap == 0 and main.chapter.id == "nave1", "Cimbel arranca en el capítulo 1 si no se jugó nada")
-	ok(hud._fila_caps.visible and hud._btn_cap[0].visible and hud._btn_cap[1].visible and not hud._btn_cap[2].visible, "el título ofrece sus dos capítulos")
+	ok(hud._fila_caps.visible and hud._btn_cap[0].visible and hud._btn_cap[1].visible and hud._btn_cap[2].visible and not hud._btn_cap[3].visible, "el título ofrece sus tres capítulos")
 	ok(hud._btn_cap[1].text == "2 · Deshielo", "cada ficha dice cuál es: %s" % hud._btn_cap[1].text)
 	ok(not hud._titulo_nota.visible, "en el capítulo 1 no hay nada que heredar")
 	main._pedido("cap_1")
@@ -428,7 +428,7 @@ func _correr() -> void:
 	ok(not hud.telon_open(), "y el telón se va cuando sale la pantalla del final")
 	ok(hud.end_open() and hud._fin_titulo.text == "Sala asegurada" and hud._fin_antetitulo.text == "CIMBEL · DESHIELO", "la pantalla del final")
 	ok(hud._fin_txt.text.contains("no todas las cápsulas llegaron a abrirse. Despertó Robles. Dante murió en la suya") and hud._fin_eleccion.text.contains("Murió en su cápsula: Dante."), "cuenta quién despertó y quién no: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
-	ok(not hud.onward_offered() and hud._fin_eleccion.text.contains("capítulo 3"), "y que la campaña sigue en un capítulo que todavía no está")
+	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 3" and not hud._fin_eleccion.text.contains("todavía no está hecho"), "y ofrece seguir al capítulo 3: %s" % hud._fin_sigue.text)
 	ok(dijo("Nico: Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.") and dijo("Quiroga: La orden fue mía."), "en la escena final Nico pide cuentas por su hermano")
 	ok(hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "y el final anota lo que le costó al capitán: %s" % hud._fin_eleccion.text)
 	var l2 = main.legado_de(2)

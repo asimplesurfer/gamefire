@@ -5,8 +5,8 @@ y las mismas animaciones que la versión web. La interfaz es propia de esta vers
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
-nave, con sus dos primeros niveles: la sala de popa y la sala de relevo
-([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
+nave, con sus tres primeros niveles: la sala de popa, la sala de relevo y la cubierta
+central ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
 `user://cimbel.avance.v1.json` y sigue en el otro.
@@ -342,6 +342,37 @@ médica cambia el orden), la adrenalina sobre la cápsula y el ruido que viene d
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash
+godot --headless --path godot --script res://tests/descanso.gd -- 30
+```
+
+Comprueba las reglas de la cubierta central, el capítulo 3 (3926 cosas: quién se sienta a
+la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
+de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
+pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
+dejan, la llegada al pasillo de servicio, lo que ve la consola, callar o avisar, la
+tarjeta anulada, las terminales, la retirada, el juicio (dejarlo pasar, encerrarlo,
+lanzarlo al espacio, y el capitán sin prestigio), lo que deja cada sala perdida, los
+turnos del descanso, lo que pasa al capítulo siguiente y que los diálogos estén en español
+neutro) y juega 30 partidas por caso con un bot: sin que nadie salga del comedor, yendo a
+uno, dos o tres depósitos, con salas perdidas y con quien lleva la tarjeta yendo por los
+cuatro registros. Con `-- 0` solo comprueba las reglas; `ver` muestra una partida turno
+por turno, y `avisa` hace que Greta avise al capitán (si no, calla).
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
+```
+
+Juega la cubierta central por la interfaz y comprueba 129 cosas: los tres capítulos en el
+título, la mesa de retrato a retrato, el marcador, la consola (tocándola y desde el menú
+del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
+en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
+sigue la tarjeta, registrar una terminal, la retirada, la escena final, la pantalla del
+final y lo que queda para la campaña, el juicio (al espacio y al calabozo), el capitán
+sin prestigio con Nico en la consola y un mamparo trabado, el enjambre contra una
+compuerta cerrada, y guardar y continuar. Borra al empezar y al terminar lo que Cimbel
+deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
+
+```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida
 ```
 
@@ -356,14 +387,19 @@ el registro que revienta, el relevo, las cápsulas que se abren, el final y la s
 (con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
 `tests/captura_apoyo.gd` saca las de las decisiones del deshielo y el apoyo de Clara: los
 dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
+`tests/captura_mesa.gd` saca las del capítulo 3: la mesa, la cubierta con su marcador, la
+consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
+Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
+de la cubierta vacía.
 
 ```bash
-godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd
+xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd
 ```
 
 Con el ratón, lleva cada pieza por casillas a las que puede ir, la pasa por casillas a las
 que no y vuelve: comprueba que la pieza en la mano siga siempre al cursor y que, al
-soltarla, quede en la casilla sobre la que flotaba.
+soltarla, quede en la casilla sobre la que flotaba (52 cosas, en los tres capítulos de
+Cimbel). Necesita una ventana de verdad: con `--headless` el ratón no le llega al juego.
 
 ## Notas
 

@@ -1,0 +1,297 @@
+{
+	"ancho": 21,
+	"alto": 17,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "sellada",
+			"x": 10,
+			"y": 0,
+			"rect": [
+				816,
+				69,
+				48,
+				8
+			],
+			"archivo": "nave3_sellada_10_0_0.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 10,
+			"y": 10,
+			"rect": [
+				816,
+				803,
+				48,
+				8
+			],
+			"archivo": "nave3_sellada_10_10_1.webp"
+		},
+		{
+			"cuando": "conducto",
+			"x": 3,
+			"y": 5,
+			"rect": [
+				309,
+				416,
+				8,
+				48
+			],
+			"archivo": "nave3_conducto_3_5_2.webp"
+		},
+		{
+			"cuando": "conducto",
+			"x": 17,
+			"y": 5,
+			"rect": [
+				1363,
+				416,
+				8,
+				48
+			],
+			"archivo": "nave3_conducto_17_5_3.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 20,
+			"y": 15,
+			"rect": [
+				1603,
+				1216,
+				8,
+				48
+			],
+			"archivo": "nave3_sellada_20_15_4.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 10,
+			"y": 3,
+			"rect": [
+				799,
+				239,
+				102,
+				98
+			],
+			"archivo": "nave3_abierta_10_3_5.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 10,
+			"y": 7,
+			"rect": [
+				799,
+				559,
+				125,
+				118
+			],
+			"archivo": "nave3_abierta_10_7_6.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 6,
+			"y": 5,
+			"rect": [
+				479,
+				399,
+				104,
+				100
+			],
+			"archivo": "nave3_abierta_6_5_7.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 14,
+			"y": 5,
+			"rect": [
+				1119,
+				399,
+				124,
+				117
+			],
+			"archivo": "nave3_abierta_14_5_8.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 3,
+			"y": 2,
+			"rect": [
+				239,
+				159,
+				102,
+				81
+			],
+			"archivo": "nave3_abierta_3_2_9.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 17,
+			"y": 2,
+			"rect": [
+				1359,
+				159,
+				102,
+				81
+			],
+			"archivo": "nave3_abierta_17_2_10.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 3,
+			"y": 8,
+			"rect": [
+				239,
+				639,
+				111,
+				106
+			],
+			"archivo": "nave3_abierta_3_8_11.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 17,
+			"y": 8,
+			"rect": [
+				1359,
+				639,
+				124,
+				117
+			],
+			"archivo": "nave3_abierta_17_8_12.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 4,
+			"y": 3,
+			"rect": [
+				319,
+				239,
+				161,
+				98
+			],
+			"archivo": "nave3_abierta_4_3_13.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 4,
+			"y": 3,
+			"rect": [
+				319,
+				239,
+				161,
+				98
+			],
+			"archivo": "nave3_trabada_4_3_14.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 4,
+			"y": 7,
+			"rect": [
+				319,
+				559,
+				205,
+				118
+			],
+			"archivo": "nave3_abierta_4_7_15.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 15,
+			"y": 3,
+			"rect": [
+				1199,
+				239,
+				161,
+				98
+			],
+			"archivo": "nave3_abierta_15_3_16.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 15,
+			"y": 7,
+			"rect": [
+				1199,
+				559,
+				161,
+				98
+			],
+			"archivo": "nave3_abierta_15_7_17.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 15,
+			"y": 7,
+			"rect": [
+				1199,
+				559,
+				161,
+				98
+			],
+			"archivo": "nave3_trabada_15_7_18.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 2,
+			"y": 14,
+			"rect": [
+				159,
+				1119,
+				107,
+				103
+			],
+			"archivo": "nave3_abierta_2_14_19.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 7,
+			"y": 14,
+			"rect": [
+				559,
+				1119,
+				107,
+				103
+			],
+			"archivo": "nave3_abierta_7_14_20.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 12,
+			"y": 14,
+			"rect": [
+				959,
+				1119,
+				102,
+				98
+			],
+			"archivo": "nave3_abierta_12_14_21.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 17,
+			"y": 14,
+			"rect": [
+				1359,
+				1119,
+				107,
+				103
+			],
+			"archivo": "nave3_abierta_17_14_22.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 10,
+			"y": 15,
+			"rect": [
+				799,
+				1199,
+				102,
+				81
+			],
+			"archivo": "nave3_abierta_10_15_23.webp"
+		}
+	]
+}

@@ -36,7 +36,7 @@ export const TERRAIN = {
   u: { name: 'Escalera de la sala', group: 'Nave', nave: true, walk: true, h: 0.5, hint: 'Une el foso con la pasarela. No es un anclaje: la racha arrastra a quien esté encima.' },
   f: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'El pasillo por donde entra la tripulación. Acá no llega la racha.' },
   X: { name: 'Umbral', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'La puerta de la sala, abierta.' },
-  F: { name: 'Retirada', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0.5, hint: 'Por acá se retira la tripulación. Si se van todos, la sala se da por perdida.' },
+  F: { name: 'Retirada', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0.5, hint: 'Por aquí se retira la tripulación. Si se van todos, la sala se da por perdida.' },
   H: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Casco y mamparos de la nave. No se pisa y tapa los disparos.' },
   B: { name: 'Abertura', group: 'Nave', nave: true, opaque: true, wall: true, h: 0, hint: 'Un tajo en el casco. Mientras siga abierto entra enjambre; la ingeniera lo sella desde al lado.' },
   b: { name: 'Abertura sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Una abertura ya soldada.' },
@@ -50,7 +50,7 @@ export const TERRAIN = {
   Q: { name: 'Cuna ocupada', group: 'Nave', nave: true, wall: true, h: 0.5, hint: 'Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa.' },
   K: { name: 'Cuna vacía', group: 'Nave', nave: true, wall: true, h: 0.42, hint: 'La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos.' },
   W: { name: 'Mamparo del dormitorio', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Los mamparos del dormitorio, forrados de aislante. No se pisa y tapa los disparos.' },
-  R: { name: 'Compuerta de salida', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0, hint: 'Por acá se retira la tripulación. Si se van todos, la sala se da por perdida.' },
+  R: { name: 'Compuerta de salida', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0, hint: 'Por aquí se retira la tripulación. Si se van todos, la sala se da por perdida.' },
   V: { name: 'Conducto', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'La rejilla de un conducto de aire. Mientras siga abierta sale enjambre por ella; la ingeniera la suelda desde al lado.' },
   v: { name: 'Conducto soldado', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Un conducto ya soldado.' },
   G: { name: 'Registro del piso', group: 'Nave', nave: true, h: 0, hint: 'La tapa de un registro que da a la cubierta de abajo. No se pisa. Algo grande puede reventarla; soldada, aguanta.' },
@@ -61,7 +61,21 @@ export const TERRAIN = {
   // Suministros: quien se pare encima puede recoger una dosis de adrenalina (ver «la
   // adrenalina» en godot/src/core/game.gd). Sirve una sola vez: después queda vacía (z).
   S: { name: 'Suministros', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un armario de suministros. Quien se pare encima puede recoger una dosis de adrenalina. Sirve una sola vez.' },
-  z: { name: 'Suministros vacíos', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un armario de suministros que ya se vació.' }
+  z: { name: 'Suministros vacíos', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un armario de suministros que ya se vació.' },
+
+  // La nave: la cubierta central, donde la tripulación descansa (capítulo 3). El comedor
+  // en el medio, los depósitos en las esquinas y, entre unos y otros, mamparos con
+  // compuertas que se abren y se cierran (ver «el descanso» en godot/src/core/game.gd).
+  // El pasillo de servicio usa los papeles del dormitorio (i, W, R, V).
+  x: { name: 'Cubierta central', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Los pasillos y los depósitos de la cubierta central.' },
+  h: { name: 'Comedor', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso del comedor. Las cajas que queden en el comedor cuando termine el descanso son las que cuentan.' },
+  l: { name: 'Asiento', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un asiento de la mesa del comedor. Dos que estén sentados pueden conversar; también cuenta como comedor.' },
+  A: { name: 'Mesa', group: 'Nave', nave: true, wall: true, h: 0.36, hint: 'La mesa larga del comedor. No se pisa, pero deja pasar los disparos.' },
+  I: { name: 'Compuerta', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'Una compuerta cerrada: no la pasa nadie, ni la tripulación ni el enjambre. Se abre desde la consola o a mano, desde al lado.' },
+  J: { name: 'Compuerta abierta', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una compuerta abierta. Se cierra desde la consola o a mano, si no hay nadie en el umbral.' },
+  Y: { name: 'Compuerta trabada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una compuerta dañada, trabada a medio abrir: ya no cierra.' },
+  U: { name: 'Consola de compuertas', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'Desde la casilla de al lado, quien sepa usarla abre y cierra las compuertas de la cubierta.' },
+  N: { name: 'Terminal', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'Una terminal del pasillo de servicio. Se registra desde la casilla de al lado.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

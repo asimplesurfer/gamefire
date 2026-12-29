@@ -38,7 +38,8 @@ export const CLASSES = {
     lvl: 2, grow: { hp: 40, str: 25, skl: 40, spd: 45, def: 20 },
     skills: [['curaPropia', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],
     note: 'Cura 10 PV a quien tenga al lado (también a una cápsula), o dispara a 1 o 2 casillas: una cosa por turno.' },
-  ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true,
+  // consola: cuántas órdenes por turno da desde una consola de compuertas (ver «el descanso»).
+  ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true, consola: 2,
     lvl: 2, grow: { hp: 45, str: 40, skl: 35, spd: 25, def: 35 },
     skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca.' },
@@ -47,7 +48,7 @@ export const CLASSES = {
     skills: [['tiroLimpio', 'perforante'], ['linea3', 'plantado'], ['blindaje', 'punteria']],
     note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
   // Nico arranca en nivel 1, flojo de fuerza, y crece cerca del doble que el resto.
-  grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada',
+  grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada', consola: 1,
     lvl: 1, grow: { hp: 100, str: 95, skl: 90, spd: 95, def: 80 },
     skills: [['escurridizo', 'pasoLigero'], ['golpeYFuga', 'dobleFilo'], ['ensanado', 'zancada']],
     note: 'Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada.' },
@@ -56,7 +57,7 @@ export const CLASSES = {
   // espada y los crecimientos de grumete, y lo que le quede por elegir sale del oficio nuevo.
   // primero: la primera vez que sube de nivel con el soplete no elige entre dos: aprende esa
   // habilidad (Oficio: deja de tardar el doble). No le gasta ninguna de sus tres elecciones.
-  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true,
+  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true, consola: 1,
     lvl: 1, grow: { hp: 40, str: 25, skl: 35, spd: 35, def: 25 },
     primero: 'oficio',
     skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],

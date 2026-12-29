@@ -10,6 +10,10 @@
 	"script": {
 		"intro": [
 			{
+				"fx": "telon",
+				"lugar": "Pasillo de popa"
+			},
+			{
 				"text": "Pasillo de popa, minutos después."
 			},
 			{
@@ -231,6 +235,27 @@
 				"text": "Ahí duermen cinco personas."
 			},
 			{
+				"who": "quiroga",
+				"si": [
+					"adrenalina"
+				],
+				"text": "Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona, para uno mismo o para quien esté al lado. No hay más."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"adrenalina",
+					"sin:quiroga"
+				],
+				"text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona, para uno mismo o para quien esté al lado. No hay más."
+			},
+			{
 				"who": [
 					"quiroga",
 					"ibarra",
@@ -242,7 +267,8 @@
 				"text": "Entonces ya se habló bastante. En marcha."
 			},
 			{
-				"text": "Sala de relevo, a oscuras. La tripulación sube a la tarima de deshielo."
+				"fx": "mapa",
+				"text": "Sala de relevo. Las luces están encendidas y las cunas, frías. La tripulación sube a la tarima de deshielo."
 			},
 			{
 				"who": "quiroga",
@@ -280,7 +306,7 @@
 					"ibarra"
 				],
 				"at": "capsula1",
-				"text": "Iniciado. Ocho minutos de deshielo. En esta sala no hay otra luz ni otro calor: van a venir como a una lámpara."
+				"text": "Iniciado. Ocho minutos de deshielo."
 			},
 			{
 				"who": "ibarra",
@@ -299,7 +325,34 @@
 			{
 				"who": "noemi",
 				"at": "capsula2",
-				"text": "Si una cápsula se rompe a mitad del ciclo, no hay nada que yo pueda hacer."
+				"text": "Puedo sostener una cápsula dañada. Pero si se rompe, el ciclo se corta y quien duerme adentro no despierta hoy."
+			},
+			{
+				"fx": "apagon",
+				"sound": "apagon",
+				"text": "Se apagan las luces de la sala. En los mamparos, algo roe los cables."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"noemi",
+					"maidana",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Cortaron la línea de la sala. Solo queda la luz de la tarima: van a venir a ella como a una lámpara."
+			},
+			{
+				"who": [
+					"maidana",
+					"ibarra",
+					"noemi",
+					"nico",
+					"greta",
+					"quiroga"
+				],
+				"text": "Y lejos de la tarima no se ve a qué se le apunta."
 			},
 			{
 				"who": "quiroga",
@@ -307,7 +360,7 @@
 					"!desprestigio",
 					"con:ibarra"
 				],
-				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: Ibarra, proa. Yo tomo popa. Nadie se aleja de la luz sin avisar."
+				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: Ibarra, proa. Yo tomo popa. Nadie se aleja de la luz sin avisar."
 			},
 			{
 				"who": "ibarra",
@@ -323,7 +376,7 @@
 					"desprestigio",
 					"con:quiroga"
 				],
-				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: yo tomo proa. Capitán, popa es suya."
+				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: yo tomo proa. Capitán, popa es suya."
 			},
 			{
 				"who": "quiroga",
@@ -338,7 +391,7 @@
 				"si": [
 					"sin:ibarra"
 				],
-				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos."
+				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos."
 			},
 			{
 				"who": [
@@ -351,7 +404,7 @@
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Entonces no se rompe ninguna. Vienen por las dos puntas: un grupo a popa y otro a proa."
+				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa."
 			}
 		],
 		"registro": [
@@ -365,7 +418,7 @@
 					"quiroga"
 				],
 				"at": "registro",
-				"text": "El registro del piso está vibrando. Algo grande empuja desde abajo."
+				"text": "El registro del piso, al fondo de proa, está vibrando. Algo grande empuja desde abajo."
 			},
 			{
 				"who": [
@@ -383,20 +436,30 @@
 			},
 			{
 				"who": "greta",
-				"text": "No mucho. Puedo soldarlo, pero son dos pasadas."
+				"text": "Cuatro minutos, no más. Puedo soldarlo, pero son dos pasadas y queda lejos de la luz."
 			},
 			{
 				"who": "nico",
 				"si": [
 					"sin:greta",
-					"relevo"
+					"relevo",
+					"!oficio"
 				],
-				"text": "A mí me lleva el doble: no llego a soldarlo antes de que reviente. Mejor esperarlo lejos de ahí."
+				"text": "A mí me lleva el doble: no llego a soldarlo antes de que reviente. Mejor esperarlo cerca de la luz."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"sin:greta",
+					"relevo",
+					"oficio"
+				],
+				"text": "Puedo soldarlo: son dos pasadas, y queda lejos de la luz."
 			}
 		],
 		"despertar": [
 			{
-				"text": "Termina el ciclo. Se encienden las luces de la sala."
+				"text": "Termina el ciclo. La tarima suelta su reserva y la sala vuelve a tener luz."
 			},
 			{
 				"who": "robles",
@@ -454,7 +517,51 @@
 				"text": "Nadie le contesta."
 			}
 		],
+		"capsulas": [
+			{
+				"who": [
+					"noemi",
+					"greta",
+					"nico",
+					"maidana",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Las dos cápsulas están rotas. El ciclo se cortó: aquí ya no despierta nadie."
+			},
+			{
+				"who": "quiroga",
+				"text": "Fuera todos. Sellen la puerta por fuera."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Fuera todos. Hay que sellar la puerta por fuera."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana"
+				],
+				"si": [
+					"con:quiroga"
+				],
+				"text": "Es otra sala que cedemos, capitán. Y esta vez con gente adentro."
+			}
+		],
 		"final": [
+			{
+				"fx": "telon",
+				"lugar": "Sala de relevo"
+			},
 			{
 				"who": [
 					"greta",
@@ -463,7 +570,6 @@
 					"maidana",
 					"robles"
 				],
-				"at": "registro",
 				"text": "Las cápsulas ya están frías. ¿Por qué siguen rascando el piso?"
 			},
 			{
@@ -525,21 +631,25 @@
 		"nico"
 	],
 	"rows": [
-		"WWWVWWVWWVWWW",
-		"WiiiiiiiiiiiW",
-		"WiKiKiQiKiKiW",
-		"WiKiKiQiKiKiW",
-		"WiiiiiiiiiiiW",
-		"WiiiiiiiiiiiW",
-		"RiiTTTTTTTiiW",
-		"RiiTPTMTPTiiW",
-		"RiiTTTTTTTiiW",
-		"WiiiiiiiiiiiW",
-		"WiiiiiGiiiiiW",
-		"WiKiQiiiQiKiW",
-		"WiKiQiiiQiKiW",
-		"WiiiiiiiiiiiW",
-		"WWWVWWWWWVWWW"
+		"WWWVWWWWVWWWWVWWW",
+		"WiiiiiiiiiiiiiiiW",
+		"ViiiiiiiiiiiiiiiV",
+		"WiiKiKiiQiiKiKiiW",
+		"WiiKiKiiQiiKiKiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiiiTTTTTTTiiiiW",
+		"WiiiiTPTMTPTiiiiW",
+		"WiiiiTTTTTTTiiiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiiiiiiiiiiiiiiW",
+		"WiiKiQiiiiiQiKiiW",
+		"WiiKiQiiiiiQiKiiW",
+		"ViiiiiiiiiiiiiiiV",
+		"WiiiiiiiGiiiiiiiW",
+		"WWWVWWWWWWWWWVWWW"
 	],
 	"breaches": [
 		{
@@ -550,10 +660,10 @@
 				"roedor"
 			],
 			"first": 1,
-			"every": 1
+			"every": 2
 		},
 		{
-			"x": 9,
+			"x": 13,
 			"y": 0,
 			"need": 1,
 			"cls": [
@@ -563,59 +673,108 @@
 			"every": 2
 		},
 		{
-			"x": 3,
-			"y": 14,
-			"need": 1,
-			"cls": [
-				"roedor"
-			],
-			"first": 2,
-			"every": 2
-		},
-		{
-			"x": 9,
-			"y": 14,
-			"need": 1,
-			"cls": [
-				"roedor"
-			],
-			"first": 1,
-			"every": 2
-		},
-		{
-			"x": 6,
-			"y": 10,
-			"need": 2,
-			"cls": [
-				"perforador"
-			],
-			"burst": 4,
-			"leash": 3,
-			"floor": true
-		},
-		{
-			"x": 6,
+			"x": 8,
 			"y": 0,
 			"need": 2,
 			"cls": [
 				"cortador"
 			],
 			"first": 1,
+			"every": 3
+		},
+		{
+			"x": 0,
+			"y": 2,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 2,
+			"every": 3
+		},
+		{
+			"x": 16,
+			"y": 2,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 3,
+			"every": 3
+		},
+		{
+			"x": 3,
+			"y": 18,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 1,
 			"every": 2
+		},
+		{
+			"x": 13,
+			"y": 18,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 2,
+			"every": 2
+		},
+		{
+			"x": 0,
+			"y": 16,
+			"need": 1,
+			"cls": [
+				"roedor",
+				"cortador"
+			],
+			"first": 3,
+			"every": 3
+		},
+		{
+			"x": 16,
+			"y": 16,
+			"need": 1,
+			"cls": [
+				"roedor"
+			],
+			"first": 2,
+			"every": 3
+		},
+		{
+			"x": 8,
+			"y": 17,
+			"need": 2,
+			"cls": [
+				"perforador"
+			],
+			"burst": 5,
+			"warn": 2,
+			"floor": true
 		}
 	],
 	"spawn": {
-		"max": 12
+		"max": 14
 	},
 	"dark": true,
+	"gloom": {
+		"free": 2,
+		"per": 6,
+		"max": 30
+	},
+	"adrenaline": {
+		"sin": "noemi"
+	},
 	"thaw": {
 		"turns": 8
 	},
 	"pods": [
 		{
 			"id": "capsula1",
-			"x": 4,
-			"y": 7,
+			"x": 6,
+			"y": 9,
 			"name": "Cápsula de Robles",
 			"wakes": {
 				"id": "robles",
@@ -626,8 +785,8 @@
 		},
 		{
 			"id": "capsula2",
-			"x": 8,
-			"y": 7,
+			"x": 10,
+			"y": 9,
 			"name": "Cápsula de Dante",
 			"wakes": {
 				"id": "dante",
@@ -645,7 +804,7 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 9,
+			"x": 13,
 			"y": 1,
 			"ai": "roe"
 		},
@@ -653,14 +812,14 @@
 			"cls": "roedor",
 			"team": "enemy",
 			"x": 3,
-			"y": 13,
+			"y": 17,
 			"ai": "roe"
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 5,
-			"y": 13,
+			"y": 16,
 			"ai": "hunt"
 		}
 	],
@@ -670,8 +829,8 @@
 			"cls": "capitan",
 			"team": "player",
 			"name": "Quiroga",
-			"x": 5,
-			"y": 6,
+			"x": 7,
+			"y": 8,
 			"look": "quiroga",
 			"dir": [
 				0,
@@ -683,8 +842,8 @@
 			"cls": "segundo",
 			"team": "player",
 			"name": "Ibarra",
-			"x": 5,
-			"y": 8,
+			"x": 7,
+			"y": 10,
 			"look": "ibarra",
 			"dir": [
 				0,
@@ -696,8 +855,8 @@
 			"cls": "artillero",
 			"team": "player",
 			"name": "Maidana",
-			"x": 6,
-			"y": 6,
+			"x": 8,
+			"y": 8,
 			"look": "maidana",
 			"dir": [
 				0,
@@ -709,8 +868,8 @@
 			"cls": "grumete",
 			"team": "player",
 			"name": "Nico",
-			"x": 7,
-			"y": 6,
+			"x": 9,
+			"y": 8,
 			"look": "nico",
 			"dir": [
 				0,
@@ -722,8 +881,8 @@
 			"cls": "medica",
 			"team": "player",
 			"name": "Noemí",
-			"x": 6,
-			"y": 8,
+			"x": 8,
+			"y": 10,
 			"look": "noemi",
 			"dir": [
 				0,
@@ -735,8 +894,8 @@
 			"cls": "ingeniera",
 			"team": "player",
 			"name": "Greta",
-			"x": 7,
-			"y": 8,
+			"x": 9,
+			"y": 10,
 			"look": "greta",
 			"dir": [
 				0,
@@ -746,15 +905,15 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 5,
+			"x": 6,
 			"y": 1,
 			"ai": "hunt"
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 7,
-			"y": 13,
+			"x": 10,
+			"y": 17,
 			"ai": "hunt"
 		}
 	]

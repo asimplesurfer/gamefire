@@ -443,6 +443,20 @@ def deshielo(rng):
     return y
 
 
+def apagon(rng):
+    """Se corta la luz de la sala: el golpe seco del disyuntor, los balastos que se apagan
+    (un zumbido que cae) y un chisporroteo corto en los cables."""
+    y = tambor(0.16, 210, 60, 0.035)
+    y = poner(y, ruido(rng, 0.03, 1800, 7000) * caida(0.03, 0.008), 0.0, 0.5)
+    tt = t(1.1)
+    f = 118 * np.exp(-tt / 0.55) + 28
+    zumbido = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.45 * np.sin(2 * np.pi * np.cumsum(2 * f) / SR) + 0.2 * np.sin(2 * np.pi * np.cumsum(3 * f) / SR)
+    y = poner(y, cola(zumbido * np.exp(-tt / 0.42)), 0.03, 0.7)
+    for i, cuando in enumerate([0.22, 0.31, 0.47]):
+        y = poner(y, ruido(rng, 0.025, 3000, 9500) * caida(0.025, 0.006), cuando, 0.3 - 0.07 * i)
+    return y
+
+
 def revienta(rng):
     """La tapa del registro que salta: un golpe sordo de chapa gruesa y los pedazos que caen."""
     y = tambor(0.5, 95, 38, 0.13)
@@ -485,7 +499,7 @@ SONIDOS = {
     'turno': (turno, -10), 'turno_vecinos': (turno_vecinos, -14), 'turno_guardia': (turno_guardia, -9),
     'victoria': (victoria, -9), 'derrota': (derrota, -10),
     'exp': (experiencia, -17), 'nivel': (nivel, -10),
-    'deshielo': (deshielo, -9), 'revienta': (revienta, -5),
+    'deshielo': (deshielo, -9), 'revienta': (revienta, -5), 'apagon': (apagon, -7),
 }
 
 

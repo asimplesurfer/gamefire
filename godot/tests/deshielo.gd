@@ -7,12 +7,14 @@ extends SceneTree
 # al roedor que tiene una cápsula a tiro, suelda los conductos de su ala con quien suelde y
 # no planea más de un turno.
 #
-#   godot --headless --path godot --script res://tests/deshielo.gd -- [partidas] [ver] [entera] [perdida] [sinGreta]
+#   godot --headless --path godot --script res://tests/deshielo.gd -- [partidas] [ver] [entera] [perdida] [sinGreta] [sinNoemi] [suelda] [soloRegistro]
 #
 # «ver» imprime la primera partida turno por turno; «entera» la juega con la tripulación
 # entera (es lo que hace si no se pide ningún caso); «perdida», como si la sala de popa se
-# hubiera perdido; «sinGreta», sin la ingeniera (Nico de relevo). Con 0 partidas solo
-# comprueba las reglas.
+# hubiera perdido; «sinGreta», sin la ingeniera (Nico de relevo); «sinNoemi», sin la médica
+# (con adrenalina). Quien suelda se queda en la luz, peleando, salvo con «suelda» (sale a
+# soldar: el registro primero) o «soloRegistro» (sale, pero solo hasta el registro).
+# Con 0 partidas solo comprueba las reglas.
 
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
@@ -82,89 +84,129 @@ static func pasar(s: Dictionary) -> Array:
 
 # ---------- las reglas ----------
 
+# Lo que tiene que salir por cada boca en los turnos 1 a `hasta`, según el mapa: "turno:boca" -> clase.
+static func _lo_que_toca(hasta: int) -> Dictionary:
+	var out := {}
+	var bocas: Array = Data.chapter(CAPITULO).breaches
+	for i in bocas.size():
+		var b: Dictionary = bocas[i]
+		if b.get("floor", false):
+			if int(b.burst) <= hasta: out["%d:%d" % [int(b.burst), i]] = b.cls[0]
+			continue
+		var n := 0
+		var t := int(b.get("first", 1))
+		while t <= hasta:
+			out["%d:%d" % [t, i]] = b.cls[n % b.cls.size()]
+			n += 1
+			t += int(b.get("every", 2))
+	return out
+
+
 func reglas() -> void:
 	var s := nueva()
-	ok(s.w == 13 and s.h == 15, "el mapa mide 13 x 15")
-	ok(s.get("dark", false), "la sala está a oscuras")
-	ok(s.get("kind") == "deshielo" and s.breaches.size() == 6, "seis conductos, con el registro del piso")
+	ok(s.w == 17 and s.h == 19, "el mapa mide 17 x 19")
+	ok(s.get("dark", false) and s.has("gloom"), "la sala está a oscuras, y lejos de la luz se apunta peor")
+	ok(s.get("kind") == "deshielo" and s.breaches.size() == 10, "diez bocas: nueve conductos y el registro del piso")
+	ok(s.breaches.filter(func(b): return b.x == 0 or b.x == 16).size() == 4, "cuatro de los conductos están en los costados")
 	ok(enjambre(s).size() == 2, "dos cortadores al empezar")
 	ok(Game.pending_units(s, "player").size() == 6, "seis tripulantes")
 	ok(Game.thaw_in(s) == 8, "el deshielo dura ocho turnos")
 	ok(not s.has("gust") and Game.gust_in(s) == -1, "acá no hay racha")
+	var salidas := 0
+	for y in range(s.h):
+		for x in range(s.w):
+			if Game.is_exit(s, x, y): salidas += 1
+	ok(salidas == 0, "de esta sala no hay retirada: no tiene salida")
 	for b in s.breaches:
 		ok(s.tiles[b.y][b.x] == ("G" if b.floor else "V"), "conducto %d sobre su casilla" % b.id)
 		ok(Game._free_near(s, b) != null, "conducto %d con sitio por donde salir" % b.id)
+	var registro: Dictionary = s.breaches[9]
+	ok(registro.floor and registro.x == 8 and registro.y == 17 and registro.burst == 5 and registro.warn == 2, "el registro está al fondo de proa: revienta en el turno 5 y se avisa desde el 2")
 	var caps: Array = Game.pods(s)
 	ok(caps.size() == 2, "dos cápsulas en deshielo")
 	var c1: Dictionary = Game.unit_by_id(s, "capsula1")
 	var c2: Dictionary = Game.unit_by_id(s, "capsula2")
-	ok(c1.x == 4 and c1.y == 7 and c2.x == 8 and c2.y == 7, "las dos en la tarima, una a cada lado de la consola")
+	ok(c1.x == 6 and c1.y == 9 and c2.x == 10 and c2.y == 9, "las dos en la tarima, una a cada lado de la consola")
 	ok(c1.hp == 12 and c1.has("cosa") and c1.team == "ally" and c1.mov == 0, "cada una es una cosa con 12 de vida")
-	ok(s.tiles[7][4] == "P" and s.tiles[7][8] == "P" and s.tiles[7][6] == "M", "paradas en su muelle")
+	ok(s.tiles[9][6] == "P" and s.tiles[9][10] == "P" and s.tiles[9][8] == "M", "paradas en su muelle")
 	var mirando := 0
 	for u in s.units:
 		if u.team == "player":
-			ok(s.tiles[u.y][u.x] == "T" and absi(u.y - 7) == 1, "%s arranca en la tarima" % u.id)
-			if u.dir == [0, -1 if u.y == 6 else 1]: mirando += 1
+			ok(s.tiles[u.y][u.x] == "T" and absi(u.y - 9) == 1, "%s arranca en la tarima" % u.id)
+			if u.dir == [0, -1 if u.y == 8 else 1]: mirando += 1
 	ok(mirando == 6, "tres miran a popa y tres a proa")
 	ok(Game.unit_by_id(s, "robles") == null and Game.unit_by_id(s, "dante") == null, "Robles y Dante todavía duermen")
 	var libres := 0
 	for d in Game.DIRS:
-		if Game.can_step(s, 4, 7, 4 + d[0], 7 + d[1]): libres += 1
-		if Game.can_step(s, 8, 7, 8 + d[0], 7 + d[1]): libres += 1
+		if Game.can_step(s, 6, 9, 6 + d[0], 9 + d[1]): libres += 1
+		if Game.can_step(s, 10, 9, 10 + d[0], 9 + d[1]): libres += 1
 	ok(libres == 8, "cada cápsula tiene los cuatro costados libres")
+	var cap: Dictionary = Data.chapter(CAPITULO)
 	for b in s.breaches:
-		ok(Game.entry_in(s, b) == [0, 1, 1, 0, 3, 0][b.id], "conducto %d: lo primero sale cuando toca" % b.id)
+		var cuando: int = int(cap.breaches[b.id].burst) if b.floor else int(cap.breaches[b.id].get("first", 1))
+		ok(Game.entry_in(s, b) == cuando - 1, "conducto %d: lo primero sale cuando toca" % b.id)
 
 	# nadie pasa por la casilla de una cápsula
-	var q := poner(s, "quiroga", 3, 7)
+	var q := poner(s, "quiroga", 5, 9)
 	var reach := Game.reachable(s, q)
-	ok(not reach.has(Game.key(4, 7)), "por la casilla de una cápsula no se pasa")
-	ok(reach.has(Game.key(4, 8)) and reach[Game.key(5, 7)].cost == 4, "hay que rodearla")
+	ok(not reach.has(Game.key(6, 9)), "por la casilla de una cápsula no se pasa")
+	ok(reach.has(Game.key(6, 10)) and reach[Game.key(7, 9)].cost == 4, "hay que rodearla")
 	var e0: Dictionary = enjambre(s)[0]
-	e0.x = 3
-	e0.y = 8
-	poner(s, "quiroga", 5, 6)
-	ok(not Game.reachable(s, e0).has(Game.key(4, 7)), "el enjambre tampoco")
+	e0.x = 5
+	e0.y = 10
+	poner(s, "quiroga", 7, 8)
+	ok(not Game.reachable(s, e0).has(Game.key(6, 9)), "el enjambre tampoco")
 	# las cunas cortan el paso pero no los disparos; los mamparos, las dos cosas
-	ok(not Game.walkable(s, 2, 2) and not Game.walkable(s, 6, 3) and not Data.OPAQUE.has("K") and not Data.OPAQUE.has("Q"), "por una cuna no se pasa, pero se dispara por encima")
+	ok(s.tiles[3][3] == "K" and s.tiles[3][8] == "Q" and not Game.walkable(s, 3, 3) and not Game.walkable(s, 8, 3) and not Data.OPAQUE.has("K") and not Data.OPAQUE.has("Q"), "por una cuna no se pasa, pero se dispara por encima")
 	ok(Data.OPAQUE.has("W") and Data.OPAQUE.has("M"), "los mamparos y la consola tapan los disparos")
-	ok(Game.is_exit(s, 0, 6) and Game.is_exit(s, 0, 7) and Game.is_exit(s, 0, 8), "la compuerta de salida está a babor")
+	var ocupadas := 0
+	var vacias := 0
+	for fila in s.tiles:
+		for ch in fila:
+			if ch == "Q": ocupadas += 1
+			if ch == "K": vacias += 1
+	ok(ocupadas == 6 and vacias == 12, "tres cunas con alguien durmiendo y seis vacías (cada una ocupa dos casillas)")
 
 	# el roedor va derecho a la cápsula y la muerde
 	s = nueva()
 	sin_enjambre(s)
 	var r := bicho(s, "roedor", 3, 1)             # recién salido del conducto de popa
 	var plan := AI.plan_enemy(s, r)
-	ok(plan.action != null and plan.action.type == "attack" and plan.action.target == "capsula1", "el roedor llega del conducto a la cápsula en un turno")
-	var r2 := bicho(s, "roedor", 9, 13)           # y lo mismo desde la otra punta
+	ok(plan.action == null and absi(plan.x - 6) + absi(plan.y - 9) < absi(3 - 6) + absi(1 - 9), "el roedor sale del conducto derecho hacia la cápsula: la sala es grande y no llega en un turno")
+	_aplicar(s, r, plan)
+	r.acted = false
+	plan = AI.plan_enemy(s, r)
+	ok(plan.action != null and plan.action.type == "attack" and plan.action.target == "capsula1", "al segundo turno ya la muerde")
+	var r2 := bicho(s, "roedor", 13, 17)          # y lo mismo desde la otra punta
+	_aplicar(s, r2, AI.plan_enemy(s, r2))
+	r2.acted = false
 	var plan2 := AI.plan_enemy(s, r2)
 	ok(plan2.action != null and plan2.action.target == "capsula2", "y desde proa, a la otra")
 	r2.alive = false
-	var f := Game.forecast(s, r, c1 if false else Game.unit_by_id(s, "capsula1"), plan.x, plan.y)
+	var f := Game.forecast(s, r, Game.unit_by_id(s, "capsula1"), plan.x, plan.y)
 	ok(f.out.dmg == 3 and f.out.hit == 100 and f.out.times == 1 and f.back == null, "cada mordida saca 3: no falla, no repite y la cápsula no contesta")
 	var ev := _aplicar(s, r, plan)
 	ok(Game.unit_by_id(s, "capsula1").hp == 9 and ev.any(func(e): return e.t == "strike" and e.to == "capsula1"), "la cápsula queda en 9")
 	# aunque tenga tripulación al lado
 	s = nueva()
 	sin_enjambre(s)
-	r = bicho(s, "roedor", 3, 4)
-	poner(s, "nico", 3, 5)
-	poner(s, "quiroga", 4, 4)
+	r = bicho(s, "roedor", 5, 6)
+	poner(s, "nico", 5, 7)
+	poner(s, "quiroga", 6, 6)
 	plan = AI.plan_enemy(s, r)
 	ok(plan.action != null and str(plan.action.target).begins_with("capsula"), "el roedor no se entretiene con la tripulación")
 	ok(AI.build_threat(s).is_empty(), "y no cuenta como amenaza para la gente")
 	# si le tapan los cuatro costados de la única que queda, se queda cerca
 	Game.unit_by_id(s, "capsula2").alive = false
-	poner(s, "quiroga", 3, 7)
-	poner(s, "nico", 5, 7)
-	poner(s, "noemi", 4, 8)
-	poner(s, "maidana", 4, 6)
+	poner(s, "quiroga", 5, 9)
+	poner(s, "nico", 7, 9)
+	poner(s, "noemi", 6, 10)
+	poner(s, "maidana", 6, 8)
 	plan = AI.plan_enemy(s, r)
 	ok(plan.action == null, "con los cuatro costados cubiertos no llega a morder")
 	# sin cápsulas, pelea como cualquiera
 	for c in Game.pods(s): c.alive = false
-	poner(s, "noemi", 3, 5)
+	poner(s, "noemi", 5, 7)
 	plan = AI.plan_enemy(s, r)
 	ok(plan.action != null and plan.action.type == "attack" and Game.unit_by_id(s, plan.action.target).team == "player", "sin cápsulas, muerde a quien tenga cerca")
 	ok(not AI.build_threat(s).is_empty(), "y entonces sí es una amenaza")
@@ -172,30 +214,60 @@ func reglas() -> void:
 	# el cortador no toca las cápsulas
 	s = nueva()
 	sin_enjambre(s)
-	var cor := bicho(s, "cortador", 3, 7)          # pegado a la cápsula de Robles
+	var cor := bicho(s, "cortador", 5, 9)          # pegado a la cápsula de Robles
 	plan = AI.plan_enemy(s, cor)
 	ok(plan.action != null and plan.action.type == "attack" and not Game.unit_by_id(s, plan.action.target).has("cosa"), "el cortador deja la cápsula y va por la tripulación")
 
-	# la tripulación no la cura, y la lanza de Maidana la golpea si queda en la línea
+	# la médica repara una cápsula igual que cura a un compañero; los demás, no
 	s = nueva()
 	sin_enjambre(s)
 	Game.unit_by_id(s, "capsula1").hp = 6
-	var noemi := poner(s, "noemi", 4, 8)
-	ok(Game.commands_at(s, noemi).heal.is_empty(), "una cápsula no se cura")
-	var mai := poner(s, "maidana", 4, 9)
-	poner(s, "noemi", 6, 9)
-	var presa := bicho(s, "cortador", 4, 6)
-	Game.unit_by_id(s, "capsula1").hp = 12
-	f = Game.forecast(s, mai, presa, 4, 9)
-	ok(f.out == null and not Game.targets_from(s, mai, 4, 9).has(presa), "a tres casillas la lanza no llega")
-	mai = poner(s, "maidana", 4, 8)
-	f = Game.forecast(s, mai, presa, 4, 8)
+	var noemi := poner(s, "noemi", 6, 10)
+	var cura: Array = Game.commands_at(s, noemi).heal
+	ok(cura.size() == 1 and cura[0].id == "capsula1", "parada al lado de la cápsula dañada, a Noemí le sale curarla")
+	ok(Game.commands_at(s, poner(s, "greta", 5, 9)).heal.is_empty(), "a quien no cura, no")
+	ev = Game.act_heal(s, noemi, Game.unit_by_id(s, "capsula1"))
+	ok(Game.unit_by_id(s, "capsula1").hp == 12 and ev.any(func(e): return e.t == "heal" and e.to == "capsula1" and e.amount == 6), "y la deja entera")
+	ok(Game.commands_at(s, poner(s, "ibarra", 7, 9)).adre.is_empty() and not s.flags.get("adrenalina", false), "con la médica a bordo todavía no hay adrenalina")
+	# la lanza de Maidana la golpea si queda en la línea
+	var mai := poner(s, "maidana", 6, 11)
+	poner(s, "noemi", 8, 11)
+	poner(s, "greta", 9, 10)
+	poner(s, "ibarra", 7, 10)
+	var presa := bicho(s, "cortador", 6, 8)
+	f = Game.forecast(s, mai, presa, 6, 11)
+	ok(f.out == null and not Game.targets_from(s, mai, 6, 11).has(presa), "a tres casillas la lanza no llega")
+	mai = poner(s, "maidana", 6, 10)
+	f = Game.forecast(s, mai, presa, 6, 10)
 	ok(f.get("also", []).size() == 1 and f.also[0].u.id == "capsula1" and f.also[0].st.dmg == 12, "la lanza que atraviesa golpea de lleno la cápsula que tiene delante")
 	ok(f.out != null and f.out.dmg == 7, "y al de atrás le llega la mitad")
 	ev = Game.act_attack(s, mai, presa)
 	ok(not Game.unit_by_id(s, "capsula1").alive and ev.any(func(e): return e.t == "die" and e.id == "capsula1"), "y la rompe")
 	ok(s.result == null, "con una cápsula entera la sala sigue en juego")
 	ok(not ev.any(func(e): return e.t == "xp" and e.id == "maidana" and e.n > 20), "romper una cápsula no da experiencia")
+
+	# la penumbra: lejos de la luz de la tarima, la tripulación apunta peor
+	s = nueva()
+	sin_enjambre(s)
+	ok(Game.gloom_at(s, 8, 8) == 0 and Game.gloom_at(s, 8, 6) == 0 and Game.gloom_at(s, 3, 9) == 0, "en la tarima y hasta dos casillas de ella no hay penumbra")
+	ok(Game.gloom_at(s, 8, 5) == 6 and Game.gloom_at(s, 2, 9) == 6 and Game.gloom_at(s, 8, 4) == 12, "desde la tercera, 6 de acierto menos por casilla")
+	ok(Game.gloom_at(s, 8, 1) == 30 and Game.gloom_at(s, 1, 1) == 30 and Game.gloom_at(s, 15, 17) == 30, "hasta 30 en las puntas de la sala")
+	var nico := poner(s, "nico", 8, 2)
+	nico.skl = 0
+	var lejos := bicho(s, "cortador", 8, 1)
+	var a_oscuras: Dictionary = Game.forecast(s, nico, lejos)
+	s.flags["thawed"] = true
+	var con_luz: Dictionary = Game.forecast(s, nico, lejos)
+	s.flags.erase("thawed")
+	ok(con_luz.out.hit < 100 and con_luz.out.hit - a_oscuras.out.hit == Game.gloom_at(s, 8, 2) and Game.gloom_at(s, 8, 2) == 24, "a oscuras Nico acierta %d; con luz, %d" % [a_oscuras.out.hit, con_luz.out.hit])
+	ok(a_oscuras.back.hit == con_luz.back.hit, "al enjambre la oscuridad no le afecta")
+	ok(a_oscuras.out.dmg == con_luz.out.dmg, "y el golpe es el mismo: lo que baja es el acierto")
+	lejos.alive = false
+	var cerca := bicho(s, "cortador", 8, 7)
+	nico = poner(s, "nico", 8, 8)
+	a_oscuras = Game.forecast(s, nico, cerca)
+	s.flags["thawed"] = true
+	ok(Game.forecast(s, nico, cerca).out.hit == a_oscuras.out.hit and Game.gloom_at(s, 8, 1) == 0, "desde la tarima se acierta igual, y con la sala prendida no hay penumbra en ningún lado")
 
 	# soldar un conducto
 	s = nueva()
@@ -205,28 +277,32 @@ func reglas() -> void:
 	ok(cmd.seal.size() == 1 and cmd.seal[0].id == 0, "Greta suelda el conducto que tiene al lado")
 	ev = Game.act_seal(s, greta, cmd.seal[0])
 	ok(s.tiles[0][3] == "v" and not s.breaches[0].open and Game.entry_in(s, s.breaches[0]) == -1, "soldado, por ahí no sale nada más")
-	ok(Game.sealed_count(s) == 1 and Game.open_breaches(s).size() == 5, "queda anotado: uno soldado, cinco abiertos")
+	ok(Game.sealed_count(s) == 1 and Game.open_breaches(s).size() == 9, "queda anotado: uno soldado, nueve abiertos")
 	ok(ev.any(func(e): return e.t == "seal" and e.closed) and ev.any(func(e): return e.t == "xp" and e.id == "greta"), "y deja experiencia")
+	# los de los costados también
+	Game.start_phase(s, "player")
+	greta = poner(s, "greta", 1, 2)
+	cmd = Game.commands_at(s, greta)
+	ok(cmd.seal.size() == 1 and cmd.seal[0].id == 3, "los conductos de los costados se sueldan igual")
 	# el del medio de popa, el de los cortadores, lleva dos pasadas
+	greta = poner(s, "greta", 8, 1)
+	Game.act_seal(s, greta, s.breaches[2])
+	ok(s.breaches[2].open and s.tiles[0][8] == "V" and Game.entry_in(s, s.breaches[2]) == 0, "el conducto de los cortadores, con una pasada, sigue abierto")
 	Game.start_phase(s, "player")
-	greta = poner(s, "greta", 6, 1)
-	Game.act_seal(s, greta, s.breaches[5])
-	ok(s.breaches[5].open and s.tiles[0][6] == "V" and Game.entry_in(s, s.breaches[5]) == 0, "el conducto de los cortadores, con una pasada, sigue abierto")
-	Game.start_phase(s, "player")
-	Game.act_seal(s, greta, s.breaches[5])
-	ok(not s.breaches[5].open and s.tiles[0][6] == "v", "con dos queda soldado")
+	Game.act_seal(s, greta, s.breaches[2])
+	ok(not s.breaches[2].open and s.tiles[0][8] == "v", "con dos queda soldado")
 	# el registro del piso lleva dos pasadas, y soldado aguanta
 	Game.start_phase(s, "player")
-	greta = poner(s, "greta", 6, 9)
+	greta = poner(s, "greta", 8, 16)
 	cmd = Game.commands_at(s, greta)
 	ok(cmd.seal.size() == 1 and cmd.seal[0].floor, "el registro del piso también se suelda")
-	Game.act_seal(s, greta, s.breaches[4])
-	ok(s.breaches[4].open and s.tiles[10][6] == "G", "con una pasada todavía no")
+	Game.act_seal(s, greta, s.breaches[9])
+	ok(s.breaches[9].open and s.tiles[17][8] == "G", "con una pasada todavía no")
 	Game.start_phase(s, "player")
-	Game.act_seal(s, greta, s.breaches[4])
-	ok(not s.breaches[4].open and s.tiles[10][6] == "Z", "con dos queda soldado")
-	for i in range(5): pasar(s)
-	ok(s.tiles[10][6] == "Z" and not enjambre(s).any(func(e): return e.cls == "perforador"), "y el perforador no sale")
+	Game.act_seal(s, greta, s.breaches[9])
+	ok(not s.breaches[9].open and s.tiles[17][8] == "Z", "con dos queda soldado")
+	for i in range(6): pasar(s)
+	ok(s.tiles[17][8] == "Z" and not enjambre(s).any(func(e): return e.cls == "perforador"), "y el perforador no sale")
 
 	# lo que sale por los conductos, turno por turno
 	s = nueva()
@@ -237,29 +313,22 @@ func reglas() -> void:
 		for e in pasar(s):
 			if e.t == "spawn": salio["%d:%d" % [t, e.breach]] = Game.unit_by_id(s, e.id).cls
 		for e in enjambre(s): e.alive = false   # para que no se llene la sala
-	var espera := {"4:4": "perforador"}
-	for t in range(1, 8):
-		espera["%d:0" % t] = "roedor"           # popa es la punta brava: por un conducto, un roedor por turno
-		if t % 2 == 1:
-			espera["%d:3" % t] = "roedor"       # en proa los dos conductos se alternan: uno por turno entre los dos
-			espera["%d:5" % t] = "cortador"     # y por el del medio de popa, un cortador cada dos turnos
-		else:
-			espera["%d:1" % t] = "roedor"       # el otro de popa, los turnos pares
-			espera["%d:2" % t] = "roedor"
-	ok(salio == espera, "por cada conducto sale lo que toca, cuando toca: %s" % [salio])
-	ok(s.tiles[10][6] == "O" and not s.breaches[4].open and Game.commands_at(s, poner(s, "greta", 6, 9)).seal.is_empty(), "el registro reventó: ya no hay qué soldar")
-	# el perforador se queda cuidando la mitad de proa
+	var espera := _lo_que_toca(7)
+	ok(salio == espera, "por cada conducto sale lo que toca, cuando toca: %s (se esperaba %s)" % [salio, espera])
+	ok(salio.get("5:9") == "perforador", "el perforador sube por el registro al final del turno 5")
+	ok(s.tiles[17][8] == "O" and not s.breaches[9].open and Game.commands_at(s, poner(s, "greta", 8, 16)).seal.is_empty(), "el registro reventó: ya no hay qué soldar")
+	# el perforador sale a cazar
 	s = nueva()
 	sin_enjambre(s)
-	for t in range(1, 5):
+	for t in range(1, 6):
 		pasar(s)
 		for e in enjambre(s):
 			if e.cls != "perforador": e.alive = false
 	var perf: Array = enjambre(s)
-	ok(perf.size() == 1 and perf[0].ai == "lair" and perf[0].leash == 3 and perf[0].home == [6, 10], "el perforador sale a cuidar la mitad de proa")
-	poner(s, "quiroga", 2, 4)
+	ok(perf.size() == 1 and perf[0].ai == "hunt" and perf[0].leash == null, "el perforador no se queda cuidando el registro: sale a cazar")
+	var antes: int = absi(perf[0].x - 8) + absi(perf[0].y - 10)
 	var pp := AI.plan_enemy(s, perf[0])
-	ok(absi(pp.x - 6) + absi(pp.y - 10) <= 3, "y no se aleja del registro")
+	ok(absi(pp.x - 8) + absi(pp.y - 10) < antes, "y va hacia la tarima")
 	s = nueva()
 	sin_enjambre(s)
 	for t in range(1, 8):
@@ -271,9 +340,10 @@ func reglas() -> void:
 	sin_enjambre(s)
 	ev = pasar(s)
 	var nuevos: Array = enjambre(s)
-	ok(nuevos.size() == 3 and nuevos.filter(func(e): return e.cls == "roedor" and e.ai == "roe").size() == 2, "los roedores salen con su manía, uno por cada punta")
-	ok(nuevos.filter(func(e): return e.cls == "cortador" and e.ai == "hunt" and e.x == 6 and e.y == 1).size() == 1, "y por el medio de popa, un cortador que sale a cazar")
-	ok(ev.any(func(e): return e.t == "spawn" and e.breach == 0 and e.x == 3 and e.y == 1) and ev.any(func(e): return e.t == "spawn" and e.breach == 3 and e.x == 9 and e.y == 13), "salen por la boca del conducto")
+	var del_uno: Array = _lo_que_toca(1).values()
+	ok(nuevos.size() == del_uno.size() and nuevos.filter(func(e): return e.cls == "roedor" and e.ai == "roe").size() == del_uno.count("roedor"), "los roedores salen con su manía")
+	ok(nuevos.filter(func(e): return e.cls == "cortador" and e.ai == "hunt" and e.x == 8 and e.y == 1).size() == 1, "y por el medio de popa, un cortador que sale a cazar")
+	ok(ev.any(func(e): return e.t == "spawn" and e.breach == 0 and e.x == 3 and e.y == 1) and ev.any(func(e): return e.t == "spawn" and e.breach == 5 and e.x == 3 and e.y == 17), "salen por la boca del conducto")
 	# el tope de enjambre
 	s = nueva()
 	s.spawn.max = 2
@@ -287,14 +357,14 @@ func reglas() -> void:
 	for t in range(1, 8):
 		pasar(s)
 		sin_enjambre(s)
-	var otro := bicho(s, "cortador", 9, 2)
+	var otro := bicho(s, "cortador", 12, 3)
 	ok(s.turn == 8 and not s.flags.get("thawed", false), "en el turno 8 todavía duermen")
 	ev = pasar(s)
 	var robles = Game.unit_by_id(s, "robles")
 	var dante = Game.unit_by_id(s, "dante")
 	ok(ev.filter(func(e): return e.t == "wake").size() == 2 and ev.any(func(e): return e.t == "thawed"), "al terminar el turno 8 despiertan los dos")
-	ok(robles != null and robles.team == "player" and robles.x == 4 and robles.y == 7 and not robles.acted, "Robles sale de su cápsula, listo para pelear")
-	ok(dante != null and dante.cls == "infante" and dante.x == 8 and dante.hp == dante.maxhp, "y Dante de la suya, entero aunque la hubieran mordido")
+	ok(robles != null and robles.team == "player" and robles.x == 6 and robles.y == 9 and not robles.acted, "Robles sale de su cápsula, listo para pelear")
+	ok(dante != null and dante.cls == "infante" and dante.x == 10 and dante.hp == dante.maxhp, "y Dante de la suya, entero aunque la hubieran mordido")
 	ok(robles.has("xp") and robles.lvl == 4 and dante.lvl == 3 and Game.weapon_of(robles).min == 2, "la tropa llega con su nivel y sus armas")
 	ok(Game.pods(s).is_empty() and Game.thaw_in(s) == 0 and s.turn == 9, "ya no quedan cápsulas en el tablero")
 	ok(s.breaches.all(func(b): return Game.entry_in(s, b) == -1), "y no entra más enjambre")
@@ -304,9 +374,9 @@ func reglas() -> void:
 	ok(enjambre(s).size() == sal, "en el turno 9 no sale nada")
 	ok(Game.pending_units(s, "player").size() == 8, "ocho para mover")
 	otro.hp = 1
-	poner(s, "nico", 9, 3)
+	poner(s, "nico", 12, 4)
 	Game.start_phase(s, "player")
-	var nico: Dictionary = Game.unit_by_id(s, "nico")
+	nico = Game.unit_by_id(s, "nico")
 	nico.skl = 60
 	ev = Game.act_attack(s, nico, otro)
 	ok(s.result == "victory" and s.reason == "deshielo", "con la sala limpia se gana")
@@ -323,9 +393,10 @@ func reglas() -> void:
 	sin_enjambre(s)
 	c1 = Game.unit_by_id(s, "capsula1")
 	c1.hp = 3
-	r = bicho(s, "roedor", 3, 4)
+	r = bicho(s, "roedor", 5, 6)
 	ev = _aplicar(s, r, AI.plan_enemy(s, r))
 	ok(not c1.alive and s.result == null, "una cápsula rota: la sala sigue")
+	ok(not ev.any(func(e): return e.t == "flee"), "y nadie sale corriendo todavía")
 	r.alive = false
 	for b in s.breaches: b.open = false
 	for t in range(1, 9): ev = pasar(s)
@@ -337,35 +408,61 @@ func reglas() -> void:
 	Game.unit_by_id(s, "capsula1").alive = false
 	c2 = Game.unit_by_id(s, "capsula2")
 	c2.hp = 3
-	r = bicho(s, "roedor", 9, 4)
+	r = bicho(s, "roedor", 11, 6)
 	ev = _aplicar(s, r, AI.plan_enemy(s, r))
-	ok(s.result == "retreat" and s.reason == "capsulas", "sin cápsulas la sala se da por perdida")
+	ok(s.result == "retreat" and s.reason == "capsulas", "sin cápsulas la sala se da por perdida: no es el fin de la campaña")
+	var huyen: Array = ev.filter(func(e): return e.t == "flee")
+	ok(huyen.size() == 1 and huyen[0].ids.size() == 6, "y los seis que siguen en pie salen corriendo, sin que nadie lo ordene")
+	ok(s.units.filter(func(u): return u.team == "player" and u.alive and u.escaped).size() == 6, "quedan fuera de la sala, vivos")
+	ok(ev.find(huyen[0]) < ev.find(ev.filter(func(e): return e.t == "result")[0]), "primero huyen, después se cierra la sala")
 	leg = Game.legado(s)
-	ok(leg.prestigio == -1 and leg.salas == ["nave2"] and not leg.perdida, "cuesta prestigio, y no es la sala de popa")
-	ok(leg.caidos.size() == 2 and leg.tripulacion.size() == 6, "Robles y Dante no despiertan; los seis siguen")
+	ok(leg.prestigio == -1 and leg.salas == ["nave2"] and not leg.perdida, "cuesta prestigio, y queda anotado que la sala de relevo se cedió")
+	ok(leg.caidos.size() == 2 and leg.caidos.all(func(c): return c.get("dormido", false)) and leg.tripulacion.size() == 6, "Robles y Dante quedan anotados como dormidos (se los puede ir a buscar); los seis siguen")
 
-	# retirada y derrota
+	# no hay retirada, y sin nadie en pie es derrota
 	s = nueva()
-	for u in Game.pending_units(s, "player"):       # de a uno, por la compuerta de babor
-		u.x = 0
-		u.y = 7
-		Game.act_escape(s, u)
-	ok(s.result == "retreat" and s.reason == "retirada", "si se van todos, la sala se pierde")
-	leg = Game.legado(s)
-	ok(leg.caidos.size() == 2 and leg.caidos.all(func(c): return c.get("dormido", false)), "y los dos que dormían quedan adentro")
-	s = nueva()
+	var alguno := false
+	for u in Game.pending_units(s, "player"):
+		for n in Game.reachable(s, u).values():
+			if Game.commands_at(s, u, n.x, n.y).escape: alguno = true
+	ok(not alguno, "nadie tiene por dónde retirarse")
 	for u in s.units:
 		if u.team == "player" and u.id != "nico": u.alive = false
 	Game._kill(s, Game.unit_by_id(s, "nico"), [], "combat")
 	ok(s.result == "defeat", "sin nadie en pie: derrota")
 
-	# el relevo: si cae Greta, Nico toma el soplete y le lleva el doble
+	# el relevo: si cae Greta, Nico toma el soplete y le lleva el doble, hasta que aprende el oficio
 	s = nueva()
 	ev = []
 	Game._kill(s, Game.unit_by_id(s, "greta"), ev, "combat")
 	nico = Game.unit_by_id(s, "nico")
-	ok(nico.cls == "relevo" and ev.any(func(e): return e.t == "relief") and s.breaches[5].need == 4 and s.breaches[4].need == 4, "si cae Greta, Nico la releva: el doble de pasadas")
-	ok(s.breaches[2].need == 2, "también en los conductos de una pasada")
+	ok(nico.cls == "relevo" and ev.any(func(e): return e.t == "relief") and s.breaches[2].need == 4 and s.breaches[9].need == 4, "si cae Greta, Nico la releva: el doble de pasadas")
+	ok(s.breaches[0].need == 2, "también en los conductos de una pasada")
+	ev = []
+	Game.gain_xp(s, nico, 100, ev)
+	ok(Game.skill_options(nico) == ["oficio"], "al subir de nivel, lo único que puede elegir es el oficio")
+	Game.pick_skill(s, nico, "oficio")
+	ok(s.breaches[2].need == 2 and s.breaches[9].need == 2 and s.breaches[0].need == 1, "y con el oficio suelda al ritmo de Greta")
+
+	# la adrenalina: se autoriza si la médica ya no está
+	var popa: Dictionary = Data.chapter("chapter_nave1")
+	var s1: Dictionary = Game.create_game(popa, 3)
+	Game._kill(s1, Game.unit_by_id(s1, "noemi"), [], "combat")
+	s1.result = "victory"
+	s = nueva(1, Game.legado(s1))
+	sin_enjambre(s)
+	ok(s.flags.get("adrenalina", false) and Game.unit_by_id(s, "noemi") == null, "sin Noemí, en la sala de relevo el capitán autoriza la adrenalina")
+	ok(s.units.filter(func(u): return u.team == "player" and u.get("adre", 0) == 1).size() == 5 and not Game.unit_by_id(s, "capsula1").has("adre"), "una dosis por tripulante; las cápsulas no llevan")
+	var ib: Dictionary = Game.unit_by_id(s, "ibarra")
+	ib.hp = 4
+	var gr: Dictionary = Game.unit_by_id(s, "greta")
+	ok(Game.commands_at(s, ib).adre.size() == 1 and is_same(Game.commands_at(s, ib).adre[0], ib), "Ibarra, herido, puede aplicarse la suya")
+	Game.unit_by_id(s, "capsula1").hp = 5
+	poner(s, "greta", 6, 10)
+	ok(not Game.commands_at(s, gr).adre.any(func(o): return o.has("cosa")), "a una cápsula no se le aplica")
+	for b in s.breaches: b.open = false
+	for t in range(1, 9): pasar(s)
+	ok(Game.unit_by_id(s, "robles").get("adre", 0) == 1 and Game.unit_by_id(s, "dante").get("adre", 0) == 1, "quien despierta también trae su dosis")
 
 	herencia()
 	voces()
@@ -397,6 +494,12 @@ func herencia() -> void:
 	s1.result = "victory"
 	s = nueva(1, Game.legado(s1))
 	ok(not Game.skill_options(Game.unit_by_id(s, "nico")).is_empty(), "lo que quedó por elegir se elige en el capítulo siguiente")
+	# la médica que venía con la cura a distancia de antes llega con la cura propia
+	s1 = Game.create_game(popa, 3)
+	Game.unit_by_id(s1, "noemi").skills = ["curaLejos"]
+	s1.result = "victory"
+	s = nueva(1, Game.legado(s1))
+	ok(Game.unit_by_id(s, "noemi").skills == ["curaPropia"], "una habilidad que ya no existe pasa a la que la reemplaza")
 
 	# sala perdida, con bajas
 	s1 = Game.create_game(popa, 3)
@@ -423,8 +526,17 @@ func herencia() -> void:
 	s = nueva(1, Game.legado(s1))
 	var nico: Dictionary = Game.unit_by_id(s, "nico")
 	ok(nico.cls == "relevo" and nico.weapon == "soplete" and s.flags.get("relief", false), "y sigue de relevo en la sala siguiente")
-	ok(s.breaches[5].need == 4 and s.breaches[2].need == 2 and s.breaches[4].need == 4, "soldando al doble de pasadas")
+	ok(s.breaches[2].need == 4 and s.breaches[0].need == 2 and s.breaches[9].need == 4, "soldando al doble de pasadas")
 	ok(not Game.commands_at(s, poner(s, "nico", 3, 1)).seal.is_empty(), "y suelda los conductos")
+	# y si en popa ya había aprendido el oficio, acá suelda como Greta
+	s1 = Game.create_game(popa, 3)
+	Game._kill(s1, Game.unit_by_id(s1, "greta"), [], "combat")
+	var n1: Dictionary = Game.unit_by_id(s1, "nico")
+	Game.gain_xp(s1, n1, 100, [])
+	Game.pick_skill(s1, n1, "oficio")
+	s1.result = "victory"
+	s = nueva(1, Game.legado(s1))
+	ok(s.flags.get("oficio", false) and not Game.lento(s) and s.breaches[2].need == 2 and s.breaches[0].need == 1, "con el oficio aprendido en popa, en la sala de relevo ya no tarda el doble")
 
 
 # Los diálogos: en español neutro y con voces que existen.
@@ -438,7 +550,9 @@ func voces() -> void:
 	for nombre in cap.script:
 		for l in cap.script[nombre]:
 			lineas += 1
-			var texto: String = l.text
+			var texto: String = l.get("text", "")
+			ok(texto != "" or l.has("fx"), "una línea sin texto es un efecto (%s)" % nombre)
+			ok(not l.has("fx") or ["telon", "mapa", "apagon"].has(l.fx), "efecto conocido: %s" % l.get("fx", ""))
 			var palabras: Array = signos.sub(texto.to_lower(), " ", true).split(" ", false)
 			for p in prohibidas:
 				ok(not palabras.has(p), "«%s» no es español neutro: %s" % [p, texto])
@@ -446,8 +560,23 @@ func voces() -> void:
 				ok(ids.has(w), "habla alguien que existe: %s" % w)
 			for c in l.get("si", []):
 				var k: String = str(c).trim_prefix("!")
-				ok(["perdida", "bajas", "una_baja", "varias_bajas", "desprestigio", "relevo"].has(k) or ((k.begins_with("con:") or k.begins_with("sin:")) and ids.has(k.substr(4))), "condición conocida: %s" % c)
-	ok(lineas >= 40 and cap.script.has("intro") and cap.script.has("registro") and cap.script.has("despertar") and cap.script.has("final"), "están las cuatro escenas")
+				ok(["perdida", "bajas", "una_baja", "varias_bajas", "desprestigio", "relevo", "oficio", "adrenalina"].has(k) or ((k.begins_with("con:") or k.begins_with("sin:")) and ids.has(k.substr(4))), "condición conocida: %s" % c)
+	ok(lineas >= 40 and cap.script.has("intro") and cap.script.has("registro") and cap.script.has("despertar") and cap.script.has("final") and cap.script.has("capsulas"), "están las cinco escenas")
+	ok(cap.script.intro[0].get("fx") == "telon" and cap.script.final[0].get("fx") == "telon", "la charla del pasillo y la del final son de retrato a retrato, sin el mapa")
+	var orden: Array = cap.script.intro.map(func(l): return l.get("fx", ""))
+	ok(orden.find("telon") < orden.find("mapa") and orden.find("mapa") < orden.find("apagon"), "el mapa aparece al llegar, con luz, y recién después se corta")
+	var iniciado := -1
+	for n in cap.script.intro.size():
+		if str(cap.script.intro[n].get("text", "")).begins_with("Iniciado"): iniciado = n
+	ok(iniciado > orden.find("mapa") and iniciado < orden.find("apagon"), "el deshielo arranca con la sala prendida")
+	# lo que dice cada uno al caer, y quién es
+	for id in ids:
+		var e: Dictionary = Data.ELENCO.get(id, {})
+		ok(str(e.get("cae", "")) != "" and str(e.get("lore", "")) != "" and str(e.get("cargo", "")) != "", "%s tiene cargo, historia y última línea" % id)
+		for campo in ["cae", "lore", "cargo"]:
+			var palabras: Array = signos.sub(str(e.get(campo, "")).to_lower(), " ", true).split(" ", false)
+			for p in prohibidas:
+				ok(not palabras.has(p), "«%s» no es español neutro (%s de %s)" % [p, campo, id])
 
 
 # ---------- el jugador automático ----------
@@ -531,14 +660,17 @@ static func _puesto(s: Dictionary, u: Dictionary) -> Array:
 	return mios if not mios.is_empty() else todos
 
 
-# solo_registro: quien suelda no sale de la luz; suelda el registro, que le queda al lado, y nada más.
+# nadie_suelda: quien suelda no sale de la luz: pelea como los demás. Es lo que hace el bot
+# si no se le dice otra cosa, porque ir solo hasta una boca, a oscuras, sale caro. Con
+# «suelda» va (el registro primero); con «soloRegistro», al registro del fondo y a nada más.
 static var solo_registro := false
+static var nadie_suelda := true
 
 
 static func _sellar(s: Dictionary, u: Dictionary, threat: Array, solo: Array = []) -> bool:
 	var punta: int = PUNTA.get(u.id, 1)
-	var orden := [4, 3, 2, 5, 0, 1] if punta == 1 else [4, 5, 0, 1, 3, 2]
-	if solo_registro: orden = [4]
+	var orden := [9, 5, 6, 7, 8, 2, 0, 1, 3, 4] if punta == 1 else [9, 2, 0, 1, 3, 4, 5, 6, 7, 8]
+	if solo_registro: orden = [9]
 	if not solo.is_empty(): orden = solo
 	for id in orden:
 		var b: Dictionary = s.breaches[id]
@@ -575,14 +707,19 @@ static func turno(s: Dictionary) -> void:
 			var hecho := false
 			for n in _paradas(s, u):
 				for o in Game.commands_at(s, u, n.x, n.y).heal:
-					if o.hp * 2 <= o.maxhp and not hecho:
+					var hace_falta: bool = (o.maxhp - o.hp >= 6) if o.has("cosa") else (o.hp * 2 <= o.maxhp)     # también repara las cápsulas
+					if hace_falta and not hecho:
 						Game.move_unit(s, u, n.x, n.y)
 						Game.act_heal(s, u, o)
 						hecho = true
 			if hecho: continue
+		# malherido y con su dosis: se la aplica
+		if int(u.get("adre", 0)) > 0 and u.hp * 3 <= u.maxhp and not urgente and Game.commands_at(s, u).adre.has(u):
+			Game.act_adrenaline(s, u, u)
+			continue
 		# quien releva a la ingeniera tarda el doble: no sale de la luz a soldar, pelea
-		if Game.class_of(u).get("seals", false) and Game.thaw_in(s) > 1 and not s.flags.get("relief", false):
-			if _sellar(s, u, threat, [4]): continue                       # el registro primero: revienta en el turno 4
+		if Game.class_of(u).get("seals", false) and Game.thaw_in(s) > 1 and not s.flags.get("relief", false) and not nadie_suelda:
+			if _sellar(s, u, threat, [9]): continue                       # el registro primero: revienta en el turno 5
 			if not urgente and _sellar(s, u, threat): continue
 		if a != null and a.sc > 0.5:
 			Game.move_unit(s, u, a.n.x, a.n.y)
@@ -699,9 +836,13 @@ func _init() -> void:
 		else: casos.append(a)
 	reglas()
 	print("reglas de la sala de relevo: %d comprobaciones, %d fallas" % [pruebas, fallas])
-	if casos.has("soloRegistro"):                 # quien suelda no sale de la tarima más que para el registro
+	if casos.has("soloRegistro"):                 # quien suelda sale de la luz, pero solo hasta el registro
 		solo_registro = true
+		nadie_suelda = false
 		casos.erase("soloRegistro")
+	if casos.has("suelda"):                       # quien suelda sale de la luz: el registro primero, después los conductos
+		nadie_suelda = false
+		casos.erase("suelda")
 	if n > 0:
 		var popa: Dictionary = Data.chapter("chapter_nave1")
 		if casos.is_empty() or casos.has("entera"):
@@ -715,4 +856,9 @@ func _init() -> void:
 			Game._kill(s2, Game.unit_by_id(s2, "greta"), [], "combat")
 			s2.result = "victory"
 			medir(n, ver, Game.legado(s2), "sin Greta (Nico de relevo)")
+		if casos.has("sinNoemi"):
+			var s3: Dictionary = Game.create_game(popa, 1)
+			Game._kill(s3, Game.unit_by_id(s3, "noemi"), [], "combat")
+			s3.result = "victory"
+			medir(n, ver, Game.legado(s3), "sin Noemí (con adrenalina)")
 	quit(1 if fallas > 0 else 0)

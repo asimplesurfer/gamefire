@@ -140,6 +140,13 @@ for (const nombre of CAPITULOS) {
       so.tiles[b.y][b.x] = 'O';
       lista.push(...parches(pintar(so), { cuando: 'reventado', x: b.x, y: b.y }));
     }
+    // Cada armario de suministros, ya vacío.
+    for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) {
+      if (s0.tiles[y][x] !== 'S') continue;
+      const sv = nuevo();
+      sv.tiles[y][x] = 'z';
+      lista.push(...parches(pintar(sv), { cuando: 'vacio', x, y }));
+    }
     // Una puerta de varias casillas se abre entera (ver doorTiles en game.js): un parche
     // por puerta, anotado en su primera casilla.
     const vista = new Set();
@@ -192,6 +199,12 @@ for (const nombre of CAPITULOS) {
     return { cuando: p.cuando, ...(conSitio ? { x: p.x, y: p.y } : {}), rect: p.rect, archivo };
   });
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
+  // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
+  const vigentes = new Set(parches.map((p) => p.archivo));
+  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta)_.*\\.webp(\\.import)?$`);
+  for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
+    if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
+  }
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
 }
 

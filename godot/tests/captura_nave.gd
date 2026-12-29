@@ -63,6 +63,28 @@ func _correr() -> void:
 	await foto("02-turno-1")
 	hud.toast("")
 
+	# la sala desde los cuatro ángulos: los mamparos que quedan adelante van cortados
+	for giro in range(1, 4):
+		tab.rotate_step(1)
+		await cuadros(80)
+		await foto("02b-giro-%d" % giro)
+	tab.rotate_step(1)
+	await cuadros(80)
+	# la cámara baja, sobre el pasillo de entrada, y de cerca: no tiene que volcarse
+	tab.set_zoom(tab.cam.zoom * 1.6)
+	await tab.focus(7, 13, true)
+	await cuadros(40)
+	await foto("02c-pasillo-de-cerca")
+	await tab.focus(7, 11, true)
+	await cuadros(40)
+	await foto("02d-pasillo-de-cerca")
+	await tab.focus(7, 2, true)
+	await cuadros(40)
+	await foto("02e-escaleras-de-arriba")
+	tab.set_zoom(tab.cam.zoom / 1.6)
+	await tab.focus(7, 7, true)
+	await cuadros(30)
+
 	# la ficha de Maidana: el icono de la lanza doble junto a la vida
 	var maidana: Dictionary = Game.unit_by_id(main.s, "maidana")
 	main.click_tile(maidana.x, maidana.y)
@@ -78,14 +100,16 @@ func _correr() -> void:
 	main.end_turn()
 	await hasta_turno(3)
 	# el diálogo del aviso
-	for i in 900:
-		if hud.talking():
+	for i in 3000:
+		if hud._dlg.visible:
 			break
+		if hud.banner_waiting() and i % 4 == 0:
+			hud.avanzar()
 		await process_frame
 	await cuadros(50)
 	await foto("04-aviso-dialogo")
 	for i in 2000:
-		if not hud.talking():
+		if not hud._dlg.visible:
 			break
 		if i % 6 == 0:
 			hud.avanzar()
@@ -93,6 +117,10 @@ func _correr() -> void:
 	# los anclajes se encienden
 	await cuadros(55)
 	await foto("05-anclajes")
+	tab.set_zoom(tab.cam.zoom * 1.5)
+	await cuadros(25)
+	await foto("05b-anclajes-de-cerca")
+	tab.set_zoom(tab.cam.zoom / 1.5)
 	await hasta("idle")
 	await cuadros(40)
 	await foto("06-turno-de-racha")
@@ -116,17 +144,28 @@ func _correr() -> void:
 
 	# fin del turno: después del enjambre sopla la racha
 	main.end_turn()
-	for i in 6000:
-		if hud._cartel.visible and hud._cartel_txt.text == "La racha":
+	for i in 9000:
+		if hud._cartel.visible and hud._cartel_txt.text == "La racha" and hud.banner_waiting():
 			break
+		if hud.talking() and i % 4 == 0:
+			hud.avanzar()
 		await process_frame
-	for i in 600:                                           # hasta que empieza a soplar
+	await foto("09-cartel-de-la-racha")
+	for i in 3000:                                          # hasta que empieza a soplar
 		if tab._racha_k() > 0.0:
 			break
+		if hud.talking() and i % 4 == 0:
+			hud.avanzar()
 		await process_frame
-	for n in 5:
-		await cuadros(20)
+	for n in 9:
+		await cuadros(9)
 		await foto("09-racha-%d" % (n + 1))
+	for i in 3000:                                          # quien salió por la abertura dice su última línea
+		if hud._dlg.visible or main.mode == "idle":
+			break
+		await process_frame
+	await cuadros(40)
+	await foto("09z-ultima-linea")
 	await hasta("idle")
 	await cuadros(30)
 	await foto("10-despues")
@@ -135,8 +174,12 @@ func _correr() -> void:
 
 
 func hasta_turno(n: int) -> void:
-	for i in 8000:
+	for i in 12000:
 		if main.s.turn >= n:
 			return
+		if main.hud.talking() and i % 4 == 0 and n != 3:   # (en el turno 3 el aviso se deja para la foto)
+			main.hud.avanzar()
+		elif main.hud.banner_waiting() and i % 4 == 0:
+			main.hud.avanzar()
 		await process_frame
 	print("no llegó al turno ", n)

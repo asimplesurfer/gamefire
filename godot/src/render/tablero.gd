@@ -28,7 +28,6 @@ signal glide_done
 
 const FOV := 30.0
 const PITCH := 0.8726646259971648          # 50°: cuánto mira hacia abajo la cámara
-const PITCH_ALTO := 1.1170107212763709     # 64°: más de arriba, cuando las piezas se amontonan
 const TARGET_Y := 0.3
 # El fondo es liso y apagado, para que no compita con el tablero.
 const SKY_TOP := Color(0.2, 0.235, 0.285)
@@ -46,7 +45,6 @@ var s: Dictionary = {}
 var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
 var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
-var camara_atenta := true
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
 var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null}
@@ -396,6 +394,18 @@ func prender_luces() -> void:
 	_pen_meta = 1.0
 
 
+# Prende o apaga las luces de la sala. ya: sin el fundido.
+func luces(prendidas: bool, ya: bool = false) -> void:
+	_pen_meta = 1.0 if prendidas else 0.0
+	if ya:
+		_pen_nivel = _pen_meta
+		_pen_firma = 0                                      # que se vuelva a pintar en el próximo cuadro
+
+
+# Los bandos que no se muestran (el enjambre, antes de que se corte la luz).
+var ocultos := {}
+
+
 # Las luces fijas: [x, z, radio, color].
 func _luces_fijas() -> Array:
 	var out := []
@@ -620,6 +630,7 @@ func repaint() -> void:
 		if p.cuando == "palanca": va = s.leverPulled
 		elif p.cuando == "sellada": va = s.tiles[int(p.y)][int(p.x)] in ["b", "v", "Z"]
 		elif p.cuando == "reventado": va = s.tiles[int(p.y)][int(p.x)] == "O"
+		elif p.cuando == "vacio": va = s.tiles[int(p.y)][int(p.x)] == "z"
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
 		if va:
 			var pi: Image = p.img
@@ -635,7 +646,7 @@ func repaint() -> void:
 
 func remesh() -> void:
 	var rows: int = s.h - view_fallen
-	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows))
+	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows), frente() if s.has("kind") else -1)
 	H = t.H
 	var malla := ArrayMesh.new()
 	if t.tops.v.size():
@@ -686,7 +697,7 @@ func sync_views() -> void:
 		var v := {
 			"x": float(u.x), "y": float(u.y), "hy": stand(u.x, u.y), "hp": u.hp, "alpha": 1.0 if Game.on_map(u) else 0.0,
 			"ox": 0.0, "oz": 0.0, "lift": 0.0, "flash": 0.0, "fall": null, "face": null, "yaw": null, "held": null,
-			"vx": 0.0, "vy": 0.0, "lx": 0.0, "lz": 0.0, "lvx": 0.0, "lvz": 0.0, "gen": 0
+			"vx": 0.0, "vy": 0.0, "lx": 0.0, "lz": 0.0, "lvx": 0.0, "lvz": 0.0, "gen": 0, "xp": null
 		}
 		_armar_ficha(u, v)
 		views[u.id] = v
@@ -834,21 +845,55 @@ func zoom_goal() -> float:
 
 # Lleva el zoom a z con un deslizamiento corto. No cuenta como zoom elegido por el
 # jugador: eso es set_zoom, que además corta el deslizamiento.
-func zoom_to(z: float) -> void:
-	_zoom_meta = clampf(z, _min_zoom, _max_zoom)
+func zoom_to(z: float, tope: float = 0.0) -> void:
+	_zoom_meta = clampf(z, _min_zoom, maxf(_max_zoom, tope))
 	if reduced:
 		_step_zoom(1.0)
 
 
 # Se acerca a una casilla: desliza la cámara hasta dejarla `bajo` unidades de pantalla por
 # debajo del centro (lugar para un cartel encima) y, a la vez, lleva el zoom a z.
-func lean_to(x: int, y: int, z: float, bajo: float = 0.0) -> void:
-	z = clampf(z, _min_zoom, _max_zoom)
+# Con `izquierda`, además la deja esas unidades de pantalla a la izquierda del centro (lugar
+# para un panel a la derecha); libre: sin respetar los bordes del mapa, que a ese zoom no
+# dejarían llegar a una pieza de la orilla.
+func lean_to(x: int, y: int, z: float, bajo: float = 0.0, izquierda: float = 0.0, libre: bool = false) -> void:
+	var tope := _max_zoom * (1.5 if libre else 1.0)     # para verle la cara a una pieza se puede pasar del tope
+	z = clampf(z, _min_zoom, tope)
 	var b := _bounds_at(z)
 	var f: float = bajo / (z * _sin_p)
+	var l: float = izquierda / z
 	stop_glide()
-	cam.tx = clampf(x + 0.5 + sin(cam.yaw_to) * f, b.min_x, b.max_x)
-	cam.tz = clampf(y + 0.5 - cos(cam.yaw_to) * f, b.min_z, b.max_z)
+	var tx: float = x + 0.5 + sin(cam.yaw_to) * f + cos(cam.yaw_to) * l
+	var tz: float = y + 0.5 - cos(cam.yaw_to) * f + sin(cam.yaw_to) * l
+	cam.tx = tx if libre else clampf(tx, b.min_x, b.max_x)
+	cam.tz = tz if libre else clampf(tz, b.min_z, b.max_z)
+	_libre = libre
+	zoom_to(z, tope)
+
+
+var _libre := false                         # la cámara puede salirse de los bordes (ficha de detalle)
+
+
+# La cámara vuelve a respetar los bordes del mapa.
+func soltar_camara() -> void:
+	if not _libre:
+		return
+	_libre = false
+	var b := _bounds_at(zoom_goal())
+	var x: float = cam.tx if cam.tx != null else cam.x
+	var y: float = cam.tz if cam.tx != null else cam.z
+	cam.tx = clampf(x, b.min_x, b.max_x)
+	cam.tz = clampf(y, b.min_z, b.max_z)
+
+
+# Encuadra dos casillas a la vez (un combate): se centra entre las dos y se acerca.
+func lean_between(x0: int, y0: int, x1: int, y1: int, z: float) -> void:
+	z = clampf(z, _min_zoom, _max_zoom)
+	var b := _bounds_at(z)
+	stop_glide()
+	_libre = false
+	cam.tx = clampf((x0 + x1) / 2.0 + 0.5, b.min_x, b.max_x)
+	cam.tz = clampf((y0 + y1) / 2.0 + 0.5, b.min_z, b.max_z)
 	zoom_to(z)
 
 
@@ -871,6 +916,8 @@ func _step_zoom(f: float) -> void:
 	if absf(z - cam.zoom) < 0.05:
 		cam.zoom = z
 		_zoom_meta = null
+	if _libre:
+		return
 	var b := _bounds_at(z)
 	var x: float = cam.tx if cam.tx != null else cam.x
 	var y: float = cam.tz if cam.tx != null else cam.z
@@ -884,6 +931,13 @@ func _step_zoom(f: float) -> void:
 # gira la cámara un cuarto de vuelta
 func rotate_step(dir: int) -> void:
 	cam.yaw_to += dir * PI / 2
+	if not s.is_empty() and s.has("kind"):             # en la nave, el mamparo que queda adelante se baja (ver Relieve)
+		remesh()
+
+
+# De qué lado del mapa queda la cámara: 0 al sur (como arranca), 1 al oeste, 2 al norte, 3 al este.
+func frente() -> int:
+	return posmod(roundi(cam.yaw_to / (PI / 2)), 4)
 
 
 # Para el teclado: a qué dirección del mapa corresponde "arriba" y "derecha" en pantalla.
@@ -915,6 +969,8 @@ func bounds() -> Dictionary:
 
 
 func clamp_cam() -> void:
+	if _libre:
+		return
 	var b := bounds()
 	cam.x = clampf(cam.x, b.min_x, b.max_x)
 	cam.z = clampf(cam.z, b.min_z, b.max_z)
@@ -928,6 +984,7 @@ func stop_glide() -> void:
 
 # arrastre de la pantalla, en unidades de pantalla
 func drag_by(dx: float, dy: float) -> void:
+	_libre = false
 	stop_glide()
 	var c: float = cos(cam.yaw)
 	var sn: float = sin(cam.yaw)
@@ -940,6 +997,7 @@ func drag_by(dx: float, dy: float) -> void:
 
 # Mueve la cámara hasta centrar una casilla. Si ya se ve con margen, no hace nada.
 func focus(x: int, y: int, force: bool = false) -> void:
+	_libre = false
 	if not force:
 		var p := project(x + 0.5, surf(x, y), y + 0.5)
 		var mx := minf(_css.x * 0.2, cam.zoom * 2)
@@ -1043,8 +1101,8 @@ func tile_at_css(cx: float, cy: float) -> Array:
 	var best_w := INF
 	for u in s.units:
 		var v = views.get(u.id)
-		if not Game.on_map(u) or v == null or v.alpha <= 0:
-			continue
+		if not Game.on_map(u) or v == null or v.alpha <= 0 or v.held != null or ocultos.has(u.team):
+			continue                                        # la que va en la mano no está en su casilla: no cuenta
 		var q := project(v.x + 0.5, v.hy, v.y + 0.5)
 		var ppu := _focal / q.z
 		var f := frame(u)
@@ -1243,6 +1301,42 @@ func anim_heal(id: String, amount: int, hp: int) -> void:
 	number(v, "+%d" % amount, Color("a8f0bf"))
 	sparks(v, Color("a8f0bf"), 9)
 	await pause(380)
+
+
+# La experiencia que gana una pieza: una barra igual a la de vida, encima de ella, que se
+# llena ahí mismo. Si pasa de 100 se enciende, se vacía y sigue con lo que sobra.
+func anim_xp(id: String, desde: int, gana: int) -> void:
+	var v = views.get(id)
+	if v == null or v.alpha <= 0 or gana <= 0:
+		return
+	var x := {"v": float(desde), "alfa": 0.0, "oro": 0.0, "texto": "+%d" % gana}
+	v.xp = x
+	var aparece := func(t: float) -> void:
+		x.alfa = t
+	await tween(120, aparece)
+	_son("exp")
+	var de := float(desde)
+	var total := float(desde + gana)
+	while true:
+		var hasta := minf(100.0, total)
+		var sube := func(t: float) -> void:
+			x.v = lerpf(de, hasta, _smooth(t))
+		await tween(maxf(200.0, (hasta - de) * 8.0), sube)
+		if total < 100.0:
+			break
+		var brilla := func(t: float) -> void:               # llegó a 100: sube de nivel
+			x.oro = sin(PI * minf(1.0, t * 1.1))
+		await tween(300, brilla)
+		x.oro = 0.0
+		total -= 100.0
+		de = 0.0
+		x.v = 0.0
+	await pause(430)
+	var se_va := func(t: float) -> void:
+		x.alfa = 1.0 - t
+	await tween(160, se_va)
+	if is_same(v.get("xp"), x):
+		v.xp = null
 
 
 func anim_open(x: int, y: int) -> void:
@@ -1535,46 +1629,19 @@ func _process(delta: float) -> void:
 	_ambient()
 
 
-# ---------- la cámara atenta ----------
+# ---------- el cabeceo ----------
 
-# Cuántas piezas a la vista tienen otra pegada por delante (hacia la cámara), que es la
-# que les tapa la peana y la casilla. Las de la diagonal tapan menos y cuentan menos.
-func _amontonadas() -> float:
-	var k := posmod(roundi(cam.yaw_to / (PI / 2)), 4)
-	var d: Array = [[0, 1], [-1, 0], [0, -1], [1, 0]][k]
-	var e := _extent()
-	var hay := {}
-	for u in s.units:
-		if Game.on_map(u):
-			hay[Vector2i(u.x, u.y)] = true
-	var n := 0.0
-	for u in s.units:
-		if not Game.on_map(u) or absf(u.x + 0.5 - cam.x) > e.x * 0.85 or absf(u.y + 0.5 - cam.z) > e.y * 0.85:
-			continue
-		if hay.has(Vector2i(u.x + d[0], u.y + d[1])):
-			n += 1.0
-		else:
-			for lado in [-1, 1]:
-				if hay.has(Vector2i(u.x + d[0] + lado * d[1], u.y + d[1] + lado * d[0])):
-					n += 0.4
-	return n
-
-
-# A qué ángulo quiere estar la cámara: el de siempre, o más de arriba si en lo que se ve
-# hay piezas tapándose unas a otras. Así cada una queda dentro de su casilla y se lee
-# dónde está parada sin girar la cámara.
+# A qué ángulo está la cámara: siempre el mismo. Antes se levantaba sola cuando las piezas
+# se amontonaban, y en la partida eso se sentía como un salto de la vista.
 func _cabeceo_meta() -> float:
-	if not camara_atenta or s.is_empty():
-		return PITCH
-	var desde := 1.0 if cam.pitch > (PITCH + PITCH_ALTO) / 2 else 1.6    # una vez arriba, no baja por una sola pieza
-	return lerpf(PITCH, PITCH_ALTO, smoothstep(desde, desde + 3.0, _amontonadas()))
+	return PITCH
 
 
 # Cuánto tapa cada pieza la casilla del cursor (y a quien esté parado ahí): 1 si está
 # más cerca de la cámara y su silueta cae encima. Esas piezas se dibujan casi
 # transparentes, para ver qué hay detrás sin girar la cámara.
 func _velar(lista: Array, f: float) -> void:
-	var cur = hl.cursor if camara_atenta else null
+	var cur = hl.cursor
 	var c0 := Vector3.ZERO
 	var c1 := Vector3.ZERO
 	var margen: float = cam.zoom * 0.22
@@ -1612,7 +1679,7 @@ func _visible_units() -> Array:
 			continue
 		var alpha: float = v.alpha
 		var caida := 0.0
-		var se_ve := alpha > 0
+		var se_ve := alpha > 0 and not ocultos.has(u.team)
 		if se_ve and v.fall != null:
 			var t: float = (now - v.fall.t0) / v.fall.dur
 			if t >= 1:
@@ -1854,7 +1921,7 @@ func _poner_resaltes() -> void:
 		for t in hl.targets:
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
 	if hl.cursor != null:
-		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.02, Color(0.95, 0.82, 0.48, 1))
+		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
 	_poner(_capa_resaltes, b)
 
 
@@ -1874,13 +1941,14 @@ func _rellenar(b, lista, c: Color, borde: Color) -> void:
 		_rect(b, x, y, 0.91, 0.09, 0.96, 0.91, 0.019, borde)
 
 
-# cuatro esquineros de papel alrededor de una casilla
+# Cuatro esquineros finos alrededor de una casilla: el cursor y los blancos. Una línea
+# clara con un filo oscuro apenas más ancho, para que se lea sobre cualquier piso.
 func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
 	if x < 0 or y < 0 or x >= s.w or y >= s.h - view_fallen:
 		return
-	var l := 0.3
-	var w := 0.08
-	var dark := Color(0.07, 0.09, 0.16, 0.9)
+	var l := 0.25
+	var w := 0.032
+	var dark := Color(0.05, 0.07, 0.13, 0.7)
 	var a := inset
 	var z := 1 - inset
 	for e in [[a, a, 1, 1], [z, a, -1, 1], [a, z, 1, -1], [z, z, -1, -1]]:
@@ -1888,7 +1956,7 @@ func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
 		var cy: float = e[1]
 		var sx: float = e[2]
 		var sy: float = e[3]
-		for capa in [[dark, 0.02, 0.03], [c, 0.0, 0.034]]:
+		for capa in [[dark, 0.011, 0.03], [c, 0.0, 0.034]]:
 			var g: float = capa[1]
 			var xa := minf(cx - sx * g, cx + sx * (l + g))
 			var xb := maxf(cx - sx * g, cx + sx * (l + g))
@@ -1940,7 +2008,8 @@ func _dibujar_carteles() -> void:
 		var r := maxf(0, float(v.hp) / u.maxhp)
 		var aca := [int(u.x), int(u.y)]
 		# una cápsula en deshielo lleva la suya siempre: es lo que hay que cuidar
-		var con_barra: bool = v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
+		var xp = v.get("xp")                                 # está sumando experiencia: su barra va encima de la de vida
+		var con_barra: bool = xp != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
 		var icono: String = Arma.de(Game.weapon_of(u))
 		if u.id != con_ficha and icono != "":
 			var ir := clampf(0.15 * ppu, 6.5, 11.0)             # medio lado de la chapita
@@ -1957,6 +2026,20 @@ func _dibujar_carteles() -> void:
 			if r > 0:
 				g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
 			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)]), TEAM_CSS[u.team])
+		if xp != null and u.id != con_ficha:                   # del mismo tamaño que la de vida, y se llena ahí mismo
+			var ey := by - bh - 4.5
+			var af: float = xp.alfa
+			g.draw_rect(Rect2(bx - 1.5, ey - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88 * af))
+			g.draw_rect(Rect2(bx, ey, bw, bh), Color(0.16, 0.19, 0.27, af))
+			var lleno: float = clampf(xp.v / 100.0, 0.0, 1.0)
+			if lleno > 0:
+				g.draw_rect(Rect2(bx, ey, maxf(1.5, bw * lleno), bh), Color("7ea6f0").lerp(Color("ffe9a8"), xp.oro) * Color(1, 1, 1, af))
+			if xp.oro > 0:
+				g.draw_rect(Rect2(bx - 2.5, ey - 2.5, bw + 5, bh + 5), Color(1.0, 0.93, 0.7, 0.8 * xp.oro * af), false, 1.5)
+			var letra := int(clampf(0.2 * ppu, 10, 13))
+			var rot := Vector2(bx + bw + 5, ey + bh / 2 + letra * 0.36)
+			g.draw_string_outline(_fuente, rot, xp.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, letra, 4, Color(0.063, 0.075, 0.133, 0.9 * af))
+			g.draw_string(_fuente, rot, xp.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.78, 0.86, 1.0, af))
 		if u.stun > 0 and Game.on_map(u):                      # aturdido: estrellitas de papel
 			for i in 3:
 				var a := now / 260.0 + (i * TAU) / 3
@@ -2215,22 +2298,28 @@ func _poner_nave() -> void:
 		var fuerza := maxf(base, k)
 		if fuerza <= 0.01:
 			continue
-		_rect(b, x, y, 0.1, 0.1, 0.9, 0.9, 0.018, Color(0.36, 0.9, 1.0, 0.3 * fuerza + 0.25 * k))
-		var filo := Color(0.8, 0.98, 1.0, 0.75 * fuerza + 0.25 * k)
-		_rect(b, x, y, 0.1, 0.1, 0.9, 0.15, 0.021, filo)
-		_rect(b, x, y, 0.1, 0.85, 0.9, 0.9, 0.021, filo)
-		_rect(b, x, y, 0.1, 0.15, 0.15, 0.85, 0.021, filo)
-		_rect(b, x, y, 0.85, 0.15, 0.9, 0.85, 0.021, filo)
-		# el haz: dos láminas de luz cruzadas que suben desde el anclaje y se pierden arriba
-		var alto := 0.9 * base + 3.4 * k
-		var abajo := Color(0.5, 0.95, 1.0, 0.34 * base + 0.6 * k)
-		var arriba := Color(0.5, 0.95, 1.0, 0.0)
+		# la placa del anclaje se enciende: un resplandor parejo y un filo fino
+		_rect(b, x, y, 0.12, 0.12, 0.88, 0.88, 0.018, Color(0.36, 0.9, 1.0, 0.22 * fuerza + 0.2 * k))
+		var filo := Color(0.82, 0.98, 1.0, 0.7 * fuerza + 0.25 * k)
+		_rect(b, x, y, 0.12, 0.12, 0.88, 0.145, 0.021, filo)
+		_rect(b, x, y, 0.12, 0.855, 0.88, 0.88, 0.021, filo)
+		_rect(b, x, y, 0.12, 0.145, 0.145, 0.855, 0.021, filo)
+		_rect(b, x, y, 0.855, 0.145, 0.88, 0.855, 0.021, filo)
+		# El haz: una sola columna de luz, siempre de frente a la cámara, con el centro vivo y
+		# los bordes que se pierden; hacia arriba se apaga. (Antes eran dos láminas cruzadas, y
+		# de costado se leían como una cruz.)
+		var alto := 0.7 * base + 2.6 * k
 		var cx := x + 0.5
 		var cz := y + 0.5
-		for giro in [0.0, PI / 2]:
-			var ex: float = (cy * cos(giro) - sy * sin(giro)) * 0.3
-			var ez: float = (sy * cos(giro) + cy * sin(giro)) * 0.3
-			b.quad([Vector3(cx - ex, piso + alto, cz - ez), Vector3(cx + ex, piso + alto, cz + ez), Vector3(cx + ex, piso, cz + ez), Vector3(cx - ex, piso, cz - ez)], uv, [arriba, arriba, abajo, abajo])
+		var nada := Color(0.5, 0.95, 1.0, 0.0)
+		for capa in [[0.34, 0.2 * base + 0.3 * k, 1.0], [0.11, 0.3 * base + 0.55 * k, 0.8]]:   # el halo ancho y el núcleo
+			var medio: float = capa[0]
+			var vivo := Color(0.62, 0.97, 1.0, capa[1])
+			var tope: float = alto * capa[2]
+			for lado in [-1.0, 1.0]:
+				var ex: float = cy * medio * lado
+				var ez: float = sy * medio * lado
+				b.quad([Vector3(cx, piso + tope, cz), Vector3(cx + ex, piso + tope, cz + ez), Vector3(cx + ex, piso, cz + ez), Vector3(cx, piso, cz)], uv, [nada, nada, nada, vivo])
 	_poner(_capa_nave, b)
 	_nave_puesta = true
 
@@ -2403,12 +2492,30 @@ func anim_gust(lista: Array) -> void:
 			continue
 		de_estos[ev.id] = true
 		var b = _abertura_de(ev.breach)
+		var de := Vector2(ev.from[0], ev.from[1])
 		var hasta := Vector2(ev.to[0], ev.to[1])
-		if ev.out and b != null:
-			var boca := _boca(b)
-			hasta = Vector2(b.x - boca.dx * 2.6, b.y - boca.dy * 2.6)      # más allá del casco
 		var h0: float = v.hy
-		movidos.append({"v": v, "de": Vector2(ev.from[0], ev.from[1]), "a": hasta, "h0": h0, "h1": h0 if ev.out else stand(ev.to[0], ev.to[1]), "out": ev.out, "to": ev.to})
+		var ruta := [de, hasta]
+		var altos := [h0, h0 if ev.out else stand(ev.to[0], ev.to[1])]
+		if ev.out and b != null:
+			# No atraviesa el casco: primero va hasta la casilla de enfrente de la abertura, pasa
+			# por el tajo y recién ahí sale despedida, más allá del casco.
+			var boca := _boca(b)
+			var frente := Vector2(b.x + boca.dx, b.y + boca.dy)
+			hasta = Vector2(b.x - boca.dx * 3.2, b.y - boca.dy * 3.2)
+			ruta = [de]
+			altos = [h0]
+			if de.distance_to(frente) > 0.05:
+				ruta.append(frente)
+				altos.append(boca.piso)
+			ruta.append(Vector2(b.x, b.y))
+			altos.append(boca.piso + 0.12)
+			ruta.append(hasta)
+			altos.append(boca.piso + 0.7)
+		var largos := [0.0]
+		for n in range(1, ruta.size()):
+			largos.append(largos[n - 1] + ruta[n - 1].distance_to(ruta[n]))
+		movidos.append({"v": v, "ruta": ruta, "altos": altos, "largos": largos, "out": ev.out, "to": ev.to})
 	# los que aguantan: se inclinan hacia la abertura que tira de ellos
 	var firmes := []
 	if not abiertas.is_empty():
@@ -2431,18 +2538,24 @@ func anim_gust(lista: Array) -> void:
 	var paso := func(t: float) -> void:
 		aguantar.call(t)
 		for m in movidos:
-			var k: float = t * t if m.out else _smooth(t)
-			var p: Vector2 = m.de.lerp(m.a, k)
-			var dir: Vector2 = (m.a - m.de).normalized()
-			var vuelco: float = 0.5 * sin(PI * minf(1.0, t * 1.2))         # se vuelca hacia donde la lleva el aire
+			var total: float = m.largos[-1]
+			var k: float = (t * t * (1.6 - 0.6 * t) if m.out else _smooth(t)) * total   # cuánto lleva recorrido
+			var n := 1
+			while n < m.ruta.size() - 1 and k > m.largos[n]:
+				n += 1
+			var tramo: float = m.largos[n] - m.largos[n - 1]
+			var e: float = clampf((k - m.largos[n - 1]) / tramo, 0.0, 1.0) if tramo > 0.001 else 1.0
+			var p: Vector2 = m.ruta[n - 1].lerp(m.ruta[n], e)
+			var dir: Vector2 = (m.ruta[n] - m.ruta[n - 1]).normalized()
+			var vuelco: float = (0.55 if m.out else 0.5 * sin(PI * minf(1.0, t * 1.2))) * minf(1.0, t * 5.0)   # se vuelca hacia donde la lleva el aire
 			m.v.x = p.x
 			m.v.y = p.y
 			m.v.lx = dir.x * vuelco
 			m.v.lz = dir.y * vuelco
-			m.v.hy = m.h0 + (m.h1 - m.h0) * k + (0.5 * k if m.out else 0.0)
-			if m.out:
-				m.v.alpha = clampf(1.0 - (t - 0.55) / 0.45, 0.0, 1.0)
-	await tween(900, paso)
+			m.v.hy = lerpf(m.altos[n - 1], m.altos[n], e)
+			if m.out and n == m.ruta.size() - 1:             # ya pasó por el tajo: se pierde afuera
+				m.v.alpha = clampf(1.0 - (e - 0.25) / 0.6, 0.0, 1.0)
+	await tween(1250 if movidos.any(func(m): return m.out) else 900, paso)
 	for m in movidos:
 		if m.out:
 			m.v.alpha = 0.0
@@ -2451,6 +2564,6 @@ func anim_gust(lista: Array) -> void:
 		else:
 			m.v.x = float(m.to[0])
 			m.v.y = float(m.to[1])
-			m.v.hy = m.h1
+			m.v.hy = m.altos[-1]
 	await tween(770, aguantar)                                # afloja; las piezas vuelven solas a la vertical
 	await pause(260)

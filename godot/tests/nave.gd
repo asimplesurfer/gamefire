@@ -58,11 +58,29 @@ func hasta(modo: String, tope: int = 9000) -> void:
 	print("no llegó al modo ", modo, " (quedó en ", main.mode, ")")
 
 
+# Muestra unos eventos como los muestra el juego, pasando lo que espere a que el jugador siga.
+func jugar(eventos: Array) -> void:
+	var hecho := [false]
+	var correr := func():
+		await main.play(eventos)
+		hecho[0] = true
+	correr.call()
+	for i in 9000:
+		if hecho[0]:
+			return
+		if main.hud.talking() and i % 4 == 0:
+			main.hud.avanzar()
+		await process_frame
+	print("los eventos no terminaron de mostrarse")
+
+
 # espera a que pase algo (o se rinde)
 func hasta_que(que: Callable, tope: int = 4000) -> bool:
 	for i in tope:
 		if que.call():
 			return true
+		if main.hud.banner_waiting() and i % 4 == 0:   # los carteles del medio esperan a que se los pase
+			main.hud.avanzar()
 		await process_frame
 	return false
 
@@ -243,17 +261,23 @@ func _correr() -> void:
 	# --- la racha ---
 	main.end_turn()
 	var soplo := false
+	var ultimas := []
 	for i in 9000:
 		if tab._racha_k() > 0.0:
 			soplo = true
 		if main.mode == "idle" and s.turn == 4 and not hud.talking():
 			break
+		if hud.talking() and i % 4 == 0:               # los carteles del medio esperan a que se los pase, y quien cae dice algo
+			if hud._dlg.visible:
+				ultimas.append(hud._dlg_nombre.text + ": " + hud._dlg_txt.text)
+			hud.avanzar()
 		await process_frame
 	ok(soplo, "la racha tiene su animación")
+	ok(ultimas.any(func(l): return l.begins_with("Maidana: ")), "quien se va por la abertura dice su última línea: %s" % [ultimas.slice(0, 1)])
 	ok(s.turn == 4 and not tab.aviso_racha, "turno 4: el aviso se apaga")
 	ok(nico.alive and absi(nico.x - 7) + absi(nico.y - 8) == 4, "a Nico, sin anclaje, lo arrastró cuatro casillas (quedó en %d,%d)" % [nico.x, nico.y])
 	ok(not maidana.alive, "a Maidana el arrastre lo dejó al alcance de la abertura: lo sacó en esa misma racha")
-	ok(hud._cartel_sub.text.contains("Racha en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s)" % hud._cartel_sub.text)
+	ok(hud._cartel_sub.text.contains("Racha en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s · %s · modo %s · ibarra %s)" % [hud._cartel_txt.text, hud._cartel_sub.text, main.mode, [Game.unit_by_id(s, "ibarra").x, Game.unit_by_id(s, "ibarra").y, Game.unit_by_id(s, "ibarra").alive]])
 	ok(Game.unit_by_id(s, "quiroga").x == 7 and Game.unit_by_id(s, "quiroga").y == 12, "al capitán, anclado, no")
 
 	# --- la retirada ---
@@ -302,6 +326,8 @@ func _correr() -> void:
 	for i in 3000:
 		if hud.end_open():
 			break
+		if hud.banner_waiting() and i % 4 == 0:
+			hud.avanzar()
 		await process_frame
 	ok(s.result == "retreat" and hud.end_open(), "la retirada termina la partida")
 	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_eleccion.text.contains("prestigio"), "la pantalla final dice que la sala se perdió y lo que cuesta")
@@ -316,7 +342,7 @@ func _correr() -> void:
 	var caida := []
 	Game._kill(s, Game.unit_by_id(s, "greta"), caida, "combat")
 	main.set_mode("busy")
-	await main.play(caida)
+	await jugar(caida)                    # quien cae dice su última línea, y el cartel del relevo espera
 	main.set_mode("idle")
 	nico = Game.unit_by_id(s, "nico")
 	ok(nico.cls == "relevo" and Arma.de(Game.weapon_of(nico)) == "soplete", "si cae Greta, Nico pasa a ingeniero de relevo, con el soplete")
@@ -330,12 +356,12 @@ func _correr() -> void:
 				u.alive = false
 		main.end_turn()
 		for i in 9000:
-			if hud.talking():
+			if hud._dlg.visible:
 				voces[hud._dlg_nombre.text] = true
 				if not lineas.has(hud._dlg_txt.text):
 					lineas.append(hud._dlg_txt.text)
-				if i % 4 == 0:
-					hud.avanzar()
+			if hud.talking() and i % 4 == 0:
+				hud.avanzar()
 			if main.mode == "idle" and s.turn == turno and not hud.talking():
 				break
 			await process_frame
@@ -367,10 +393,12 @@ func _correr() -> void:
 	main.click_tile(6, 8)
 	await hasta("forecast")
 	main._atacar()
-	ok(await hasta_que(func(): return hud._exp.visible), "al derribar al perforador aparece la barra de experiencia")
-	ok(hud._exp_nombre.text == "Nico" and hud._exp_gana.text == "+100 exp" and hud._exp_nivel.text == "Nv 1", "con lo que ganó: %s" % hud._exp_gana.text)
+	ok(await hasta_que(func(): return tab.views["nico"].xp != null), "al derribar al perforador, la barra de experiencia se llena sobre la pieza, encima de su vida")
+	ok(tab.views["nico"].xp.texto == "+100" and not hud._exp.visible, "con lo que ganó (%s), y sin panel aparte" % tab.views["nico"].xp.texto)
+	ok(main._zoom_pelea != null and tab.zoom_goal() > float(main._zoom_pelea), "durante el combate la cámara se acerca un poco")
 	ok(await hasta_que(func(): return hud.leveling()), "y después, la subida de nivel")
-	ok(not hud._exp.visible and hud._sube_titulo.text == "Sube a nivel 2" and hud._sube_nombre.text == "Nico", "«Sube a nivel 2»")
+	ok(main._zoom_pelea != null, "que mantiene el acercamiento hasta que se cierra")
+	ok(hud._sube_titulo.text == "Sube a nivel 2" and hud._sube_nombre.text == "Nico", "«Sube a nivel 2»")
 	var suben := 0
 	for c in hud._sube_numeros.get_children():
 		if c.text.begins_with("+"):
@@ -389,7 +417,7 @@ func _correr() -> void:
 	main._tecla(_tecla(KEY_ENTER))
 	await hasta("idle")
 	ok(nico.skills == ["pasoLigero"] and nico.lvl == 2 and nico.pend == 0, "Enter se queda con la marcada")
-	ok(hud._aviso_txt.text.contains("Nico aprende"), "y un aviso lo cuenta (%s)" % hud._aviso_txt.text)
+	ok(not hud.toast_open() and main._zoom_pelea == null, "sin cartel arriba, y la cámara ya volvió a su lugar")
 	ok(main.sonido.cuenta.get("exp", 0) >= 1 and main.sonido.cuenta.get("nivel", 0) >= 1, "con sus sonidos")
 	main.click_tile(5, 8)                                   # ya actuó: solo se mira
 	await cuadros(20)
@@ -422,7 +450,7 @@ func _correr() -> void:
 	main._atacar()
 	await hasta("move")
 	ok(main.sel != null and is_same(main.sel, nico) and nico.get("resto") == nico.mov - pasos and not nico.acted, "golpe y fuga: queda elegido, con los %d pasos que le sobraban" % (nico.mov - pasos))
-	ok(hud._aviso_txt.text.contains("todavía puede moverse"), "y un aviso lo dice (%s)" % hud._aviso_txt.text)
+	ok(tab._fx.any(func(f): return f.type == "num" and f.text == "sigue") and not hud.toast_open(), "y lo dice un rótulo sobre la pieza, no un cartel arriba")
 	ok(tab.hl.attack == null or tab.hl.attack.is_empty(), "ya no se marca a quién atacar")
 	main.click_tile(5, 8)
 	await hasta("menu")
@@ -444,7 +472,7 @@ func _correr() -> void:
 	main._atacar()
 	await hasta("menu")
 	ok(not uno.alive and is_same(main.sel, ibarra) and ids_del_menu().has("attack") and not ibarra.acted, "remate: derriba a uno y se abre el menú para atacar otra vez")
-	ok(hud._aviso_txt.text.contains("remata") and not tab.is_held("ibarra"), "con su aviso, y la pieza apoyada en su casilla")
+	ok(tab._fx.any(func(f): return f.type == "num" and f.text == "remata") and not hud.toast_open() and not tab.is_held("ibarra"), "con su rótulo, y la pieza apoyada en su casilla")
 	main.pick_menu("attack")
 	await hasta("forecast")
 	main._atacar()

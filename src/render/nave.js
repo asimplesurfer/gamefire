@@ -49,6 +49,26 @@ function anclaje(g, px, py, x, y, nombre, t) {
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.4; g.stroke();
 }
 
+// Suministros: el panel del piso con una tapa embutida y la cruz del botiquín. Lleno, la
+// cruz y el testigo van encendidos; vacío, la tapa queda corrida y adentro no hay nada.
+function suministros(g, px, py, x, y, vacio) {
+  panel(g, px, py, x, y, 'bruma', -0.9);
+  redondo(g, px + 7, py + 7, T - 14, T - 14, 3.4);
+  g.fillStyle = papel('grafito', vacio ? 0.2 : 1.1); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.6; g.stroke();
+  if (vacio) {
+    plano(g, px, py, papel('bruma', 0.2), caja(7.6, 7.6, 17, T - 7.6));                 // la tapa, corrida a un lado
+    plano(g, px, py, 'rgba(24,36,54,.35)', caja(17, 7.6, 17.8, T - 7.6));
+    plano(g, px, py, 'rgba(8,12,20,.5)', caja(18.6, 9.4, T - 9.4, T - 9.4));            // el hueco
+    return;
+  }
+  plano(g, px, py, papel('menta', 0.9), caja(17.6, 12.4, 22.4, T - 12.4));
+  plano(g, px, py, papel('menta', 0.9), caja(12.4, 17.6, T - 12.4, 22.4));
+  plano(g, px, py, papel('menta', 2), caja(18.6, 13.2, 19.6, T - 13.2));
+  plano(g, px, py, papel('menta', 2), caja(13.2, 18.4, T - 13.2, 19.3));
+  g.fillStyle = papel('menta', 1.6); g.beginPath(); g.arc(px + T - 10.6, py + 10.6, 1.2, 0, 7); g.fill();
+}
+
 // Piso del pasillo: liso, con un punteado antideslizante y una guía de luz al costado.
 function pasillo(g, px, py, x, y, nombre, t) {
   panel(g, px, py, x, y, nombre, t);
@@ -439,9 +459,54 @@ function tarima(g, px, py, x, y, s, conMuelle = false) {
   if (baja(1, 0)) burlete(caja(T - 2.9, 0, T - 1.4, T), caja(T - 5.6, 0, T, T));
 }
 
+// Quien duerme en una cuna, visto desde arriba y boca arriba. Es de la familia de las
+// piezas: cabezón, con el casco grande y redondo sobre un cuerpo chico, tapado hasta el
+// cuello. El visor va bajado: un vidrio negro con una raya de luz, sin cara a la vista.
+// cx: el medio; y0: donde empieza el casco; y1: hasta dónde llega la manta.
+function durmiente(g, cx, y0, y1) {
+  const yb = y0 + 16.6;                                                // donde empieza el cuerpo, bajo el casco
+  if (y1 - yb > 9) {
+    redondo(g, cx - 6.4, yb - 1, 12.8, 8, 3.2);                        // los hombros del traje
+    g.fillStyle = '#8fa9b6'; g.fill();
+    redondo(g, cx - 7.6, yb + 3.4, 15.2, y1 - yb - 3.4, [3, 3, 6.5, 6.5]);   // la manta
+    const manta = g.createLinearGradient(cx - 7.6, 0, cx + 7.6, 0);
+    manta.addColorStop(0, '#16303f'); manta.addColorStop(0.42, '#234656'); manta.addColorStop(1, '#122a38');
+    g.fillStyle = manta; g.fill();
+    g.strokeStyle = 'rgba(5,22,34,.5)'; g.lineWidth = 0.7; g.stroke();
+    for (let c = yb + 12.5; c < y1 - 3; c += 5.2) {                    // el acolchado
+      g.fillStyle = 'rgba(5,22,34,.5)'; g.fillRect(cx - 6.6, c, 13.2, 1);
+      g.fillStyle = 'rgba(214,240,248,.1)'; g.fillRect(cx - 6.6, c + 1, 13.2, 0.5);
+    }
+    redondo(g, cx - 8.2, yb + 3, 16.4, 3.6, 1.7);                      // el embozo
+    g.fillStyle = '#a9c3cf'; g.fill();
+    g.fillStyle = 'rgba(5,22,34,.3)'; g.fillRect(cx - 7.2, yb + 6.6, 14.4, 0.7);
+  }
+  g.fillStyle = '#0a2230';                                             // el aro del cuello
+  g.beginPath(); g.ellipse(cx, yb + 0.9, 5.6, 2.3, 0, 0, 7); g.fill();
+  redondo(g, cx - 9.6, y0, 19.2, 18, 8.3);                             // el casco
+  const casco = g.createRadialGradient(cx - 3.2, y0 + 5, 1.5, cx, y0 + 9, 11.5);
+  casco.addColorStop(0, '#e6eef2'); casco.addColorStop(0.55, '#bccfd8'); casco.addColorStop(1, '#7495a7');
+  g.fillStyle = casco; g.fill();
+  g.strokeStyle = 'rgba(5,22,34,.55)'; g.lineWidth = 0.7; g.stroke();
+  g.fillStyle = 'rgba(5,22,34,.38)'; g.fillRect(cx - 0.9, y0 + 0.8, 1.8, 3.4);   // la costura del casco, arriba
+  redondo(g, cx - 7.4, y0 + 4.9, 14.8, 9.6, 4);                        // el marco del visor
+  g.fillStyle = '#22323d'; g.fill();
+  redondo(g, cx - 6.5, y0 + 5.7, 13, 8, 3.3);                          // el vidrio, negro
+  const vidrio = g.createLinearGradient(0, y0 + 5.7, 0, y0 + 13.7);
+  vidrio.addColorStop(0, '#0c1822'); vidrio.addColorStop(1, '#040a10');
+  g.fillStyle = vidrio; g.fill();
+  g.save();                                                            // la raya de luz que lo cruza
+  redondo(g, cx - 6.5, y0 + 5.7, 13, 8, 3.3); g.clip();
+  g.fillStyle = 'rgba(150,196,214,.34)';
+  g.beginPath(); g.moveTo(cx - 4.6, y0 + 5.7); g.lineTo(cx - 2.4, y0 + 5.7); g.lineTo(cx - 5.2, y0 + 13.7); g.lineTo(cx - 7.4, y0 + 13.7); g.fill();
+  g.fillStyle = 'rgba(150,196,214,.2)';
+  g.beginPath(); g.moveTo(cx - 1.2, y0 + 5.7); g.lineTo(cx - 0.4, y0 + 5.7); g.lineTo(cx - 3.2, y0 + 13.7); g.lineTo(cx - 4, y0 + 13.7); g.fill();
+  g.restore();
+}
+
 // Una cuna: ocupa dos casillas, una arriba de la otra, y se pinta entera recortada a la
 // que toca. Vacía (K): el molde acolchado a la vista y el testigo apagado. Ocupada (Q): la
-// tapa cerrada, con la ventanilla empañada sobre la cara de quien duerme y la luz fría.
+// tapa cerrada, con una ventana larga y empañada sobre quien duerme, y la luz fría.
 function cuna(g, px, py, x, y, s, ocupada) {
   const ch = ocupada ? 'Q' : 'K';
   let arriba = 0;
@@ -449,9 +514,9 @@ function cuna(g, px, py, x, y, s, ocupada) {
   const cabeza = arriba % 2 === 0 && letra(s, x, y + 1) === ch;       // la cabecera es la casilla de arriba del par
   const suelta = !cabeza && arriba % 2 === 0;                          // una cuna de una sola casilla
   const oy = cabeza || suelta ? py : py - T, largo = suelta ? T : 2 * T;
-  cara(g, px, py, 'pizarra', -0.6, caja(0, 0, T, T), { dif: 0.2, filo: 0 });
   g.save();
-  g.beginPath(); g.rect(px, py, T, T); g.clip();
+  g.beginPath(); g.rect(px, py, T, T); g.clip();                       // el fondo también: su borde no pisa la otra mitad
+  cara(g, px, py, 'pizarra', -0.6, caja(0, 0, T, T), { dif: 0.2, filo: 0 });
   redondo(g, px + 2.5, oy + 2.5, T - 5, largo - 5, 7);                 // el casco de la cuna
   g.fillStyle = papel('grafito', 1.5); g.fill();
   g.strokeStyle = 'rgba(200,222,240,.2)'; g.lineWidth = 0.8; g.stroke();
@@ -460,24 +525,28 @@ function cuna(g, px, py, x, y, s, ocupada) {
     const tapa = g.createLinearGradient(px + 5, 0, px + T - 5, 0);
     tapa.addColorStop(0, papel('bruma', -1.6)); tapa.addColorStop(0.4, papel('bruma', 0.2)); tapa.addColorStop(1, papel('bruma', -2));
     g.fillStyle = tapa; g.fill();
-    for (let c = oy + largo * 0.56; c < oy + largo - 9; c += 6) {      // las costillas de la tapa
+    const alto = suelta ? largo - 19.5 : largo - 29;                   // de la ventana
+    const k = suelta ? 0.9 : 1.12;                                     // en una cuna corta, quien duerme va más chico
+    const ventana = () => redondo(g, px + 7, oy + 7.5, T - 14, alto, [10, 10, 6, 6]);
+    for (let c = oy + 7.5 + alto + 4.2; c < oy + largo - 9; c += 5) {  // las costillas de la tapa, a los pies
       g.fillStyle = 'rgba(8,12,20,.34)'; g.fillRect(px + 6.5, c, T - 13, 1.2);
       g.fillStyle = 'rgba(214,236,246,.22)'; g.fillRect(px + 6.5, c + 1.2, T - 13, 0.6);
     }
-    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5);               // la ventanilla
-    const vidrio = g.createLinearGradient(0, oy + 9, 0, oy + 9 + largo * 0.36);
-    vidrio.addColorStop(0, '#2f7f99'); vidrio.addColorStop(1, '#16475c');
+    ventana();
+    const vidrio = g.createLinearGradient(0, oy + 7.5, 0, oy + 7.5 + alto);
+    vidrio.addColorStop(0, '#1b566c'); vidrio.addColorStop(1, '#0b2a39');
     g.fillStyle = vidrio; g.fill();
     g.save();
-    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5); g.clip();
-    g.fillStyle = 'rgba(6,16,26,.6)';                                  // quien duerme: la cabeza y los hombros
-    g.beginPath(); g.arc(px + T / 2, oy + 19, 5.2, 0, 7); g.fill();
-    g.beginPath(); g.ellipse(px + T / 2, oy + 9 + largo * 0.36 + 2, 10.5, 9, 0, 0, 7); g.fill();
-    const helada = g.createLinearGradient(px + 9, oy + 9, px + T - 9, oy + 9 + largo * 0.36);
-    helada.addColorStop(0, 'rgba(226,244,250,.5)'); helada.addColorStop(0.5, 'rgba(226,244,250,.06)'); helada.addColorStop(1, 'rgba(226,244,250,.3)');
+    ventana(); g.clip();
+    g.save();
+    g.translate(px + T / 2, oy + 9.8); g.scale(k, k);
+    durmiente(g, 0, 0, (alto - 5.2) / k);
+    g.restore();
+    const helada = g.createLinearGradient(px + 7, oy + 7.5, px + T - 7, oy + 7.5 + alto);
+    helada.addColorStop(0, 'rgba(226,244,250,.34)'); helada.addColorStop(0.45, 'rgba(226,244,250,.03)'); helada.addColorStop(1, 'rgba(226,244,250,.26)');
     g.fillStyle = helada; g.fillRect(px, oy, T, largo);
     g.restore();
-    redondo(g, px + 9, oy + 9, T - 18, largo * 0.36, 5);
+    ventana();
     g.strokeStyle = 'rgba(96,210,232,.34)'; g.lineWidth = 3; g.stroke();
     g.strokeStyle = papel('cian', 1); g.lineWidth = 0.9; g.stroke();
     g.fillStyle = papel('cian', 0.8); g.fillRect(px + 14, oy + largo - 8.2, T - 28, 1.6);   // el testigo: duerme
@@ -533,6 +602,7 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   if (ch === 'n' || ch === 'm' || ch === 'k') panel(g, px, py, x, y, ...nivel);
   else if (ch === 'j' || ch === 'q' || ch === 'y') anclaje(g, px, py, x, y, ...nivel);
   else if (ch === 'f') pasillo(g, px, py, x, y, ...nivel);
+  else if (ch === 'S' || ch === 'z') suministros(g, px, py, x, y, ch === 'z');
   else if (ch === 'X') umbral(g, px, py, x, y, ...nivel);
   else if (ch === 'F') retirada(g, px, py, x, y, ...nivel);
   else if (ch === 'u') escalera(g, px, py, x, y, s, H);

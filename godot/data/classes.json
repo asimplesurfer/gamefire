@@ -189,7 +189,7 @@
 			},
 			"skills": [
 				[
-					"curaLejos",
+					"curaPropia",
 					"curaFuerte"
 				],
 				[
@@ -201,7 +201,7 @@
 					"reflejos"
 				]
 			],
-			"note": "Cura 10 PV a quien tenga al lado, o dispara a 1 o 2 casillas: una cosa por turno."
+			"note": "Cura 10 PV a quien tenga al lado (también a una cápsula), o dispara a 1 o 2 casillas: una cosa por turno."
 		},
 		"ingeniera": {
 			"name": "Ingeniera",
@@ -273,7 +273,7 @@
 		"grumete": {
 			"name": "Grumete",
 			"hp": 15,
-			"str": 4,
+			"str": 2,
 			"skl": 6,
 			"spd": 9,
 			"def": 2,
@@ -306,7 +306,7 @@
 		"relevo": {
 			"name": "Ingeniero de relevo",
 			"hp": 15,
-			"str": 4,
+			"str": 2,
 			"skl": 6,
 			"spd": 9,
 			"def": 2,
@@ -321,6 +321,7 @@
 				"spd": 35,
 				"def": 25
 			},
+			"primero": "oficio",
 			"skills": [
 				[
 					"plasma",
@@ -335,7 +336,7 @@
 					"vigor"
 				]
 			],
-			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas."
+			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas hasta que aprende el oficio."
 		},
 		"cortador": {
 			"name": "Cortador",
@@ -650,9 +651,9 @@
 			"name": "Puntería",
 			"text": "+15 de golpe."
 		},
-		"curaLejos": {
-			"name": "Cura a distancia",
-			"text": "Cura a 2 casillas."
+		"curaPropia": {
+			"name": "Cura propia",
+			"text": "Puede curarse a sí misma."
 		},
 		"curaFuerte": {
 			"name": "Cura fuerte",
@@ -693,6 +694,10 @@
 		"fogonazo": {
 			"name": "Fogonazo",
 			"text": "Al golpear aturde al enemigo: pierde su próximo turno."
+		},
+		"oficio": {
+			"name": "Oficio",
+			"text": "Ya no tarda el doble: suelda y sella al ritmo de una ingeniera."
 		},
 		"tiroLimpio": {
 			"name": "Tiro limpio",

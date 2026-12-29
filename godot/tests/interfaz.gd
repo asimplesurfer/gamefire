@@ -15,7 +15,7 @@ extends SceneTree
 
 const Game = preload("res://src/core/game.gd")
 
-const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "theme", "help", "restart"]
+const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "theme", "help", "restart", "title"]
 
 var main: Node
 var fallas := 0
@@ -319,7 +319,7 @@ func _correr() -> void:
 	ok(is_equal_approx(tab.cam.zoom, zoom0 * 1.18), "la cámara se le acerca un poco")
 	ok(hud._retrato.texture != null and hud._retrato.texture.resource_path.ends_with("retratos/lena.webp"), "la ficha de Lena muestra el retrato de origami")
 	ok(hud._nombre.text == "Lena" and hud._pv.text == "16/16", "con su nombre y sus PV")
-	ok(not hud._arma.is_visible_in_tree() and not hud._detalle.is_visible_in_tree(), "sin renglón de arma, porque no lleva, y con los números plegados")
+	ok(not hud._arma_icono.is_visible_in_tree() and not hud._detalle.is_visible_in_tree(), "sin símbolo de arma, porque no lleva, y con los números plegados")
 	var letras := letras_de_la_ficha()
 	ok(letras == "Lena | 16/16", "y nada más: ni clase, ni bando, ni notas (%s)" % letras)
 	var ancla: Array = tab.css_of_unit("lena")
@@ -372,7 +372,7 @@ func _correr() -> void:
 	ok(is_equal_approx(tab.cam.zoom, zoom0 * 1.18), "la cámara también se le acerca")
 	ok(encima_de(guardia) and en_pantalla_entera(hud._ficha.get_global_rect()), "la ficha queda encima del guardia, centrada en él")
 	ok(hud._nombre.get_theme_color("font_color") == hud.TEAM_COLOR.enemy, "el nombre va con el color de su bando")
-	ok(hud._arma.is_visible_in_tree() and hud._arma_nombre.text in ["Lanza", "Arco", "Arco largo"] and hud._arma_datos.text.contains("alc."), "y dice qué arma lleva, con su poder y su alcance")
+	ok(hud._arma_icono.is_visible_in_tree() and hud._arma_icono.icono in ["lanza", "arco", "arcoLargo"] and not letras_de_la_ficha().contains("alc."), "y muestra qué arma lleva con su símbolo, sin nombre ni alcance (%s)" % hud._arma_icono.icono)
 
 	# la ficha sigue a la unidad cuando la cámara se mueve
 	tab.drag_by(70, 30)
@@ -402,7 +402,7 @@ func _correr() -> void:
 	await clic(en_pantalla(libre[0], libre[1]))
 	await cuadros(3)
 	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
-	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus nueve entradas")
+	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus diez entradas, la última para volver al título")
 	var cabecera := " ".join(hud._menu_cab.get_children().map(func(l): return l.text))
 	ok(cabecera.contains("Turno 1") and cabecera.contains("Suelo: quedan 32 filas") and cabecera.contains("Vecinos 0/6"), "y una cabecera con el turno, el suelo y los vecinos")
 	ok(entrada("end").nota == "faltan 4" and entrada("danger").nota == "No" and entrada("speed").texto == "Velocidad ×1", "las entradas muestran cuántas piezas faltan, la zona de peligro y la velocidad")
@@ -501,7 +501,7 @@ func _correr() -> void:
 	await toque(en_pantalla(cayo.x, cayo.y))
 	await cuadros(60)
 	ok(main.mode == "move" and is_same(main.sel, cayo) and encima_de(cayo), "un toque en Cayo lo elige, con su ficha encima y centrada")
-	ok(hud._arma.is_visible_in_tree() and hud._arma_nombre.text == "Sable" and hud._arma_datos.text == " · 5 · alc. 1", "con su arma: Sable · 5 · alc. 1")
+	ok(hud._arma_icono.is_visible_in_tree() and hud._arma_icono.icono == "sable" and not letras_de_la_ficha().contains("Sable"), "con el símbolo de su arma (%s), sin el nombre" % hud._arma_icono.icono)
 	ok(hud._ficha.self_modulate.a < 1.0, "mientras puede moverse, el fondo de la ficha deja ver las casillas de atrás")
 	var sobre := Vector2(-1, -1)
 	var marco: Rect2 = hud._ficha.get_global_rect().grow(-6)
@@ -655,8 +655,10 @@ func _correr() -> void:
 	await cuadros(3)
 	ok(main.mode == "busy" and not hud.menu_open(), "Fin del turno cierra el turno aunque queden piezas")
 	for i in 20000:
-		if main.mode == "idle" and main.s.turn == 2:
+		if main.mode == "idle" and main.s.turn == 2 and not hud.banner_waiting():
 			break
+		if hud.banner_waiting() and i % 4 == 0:        # los carteles del medio esperan a que se los pase
+			hud.avanzar()
 		await process_frame
 	ok(main.mode == "idle" and main.s.turn == 2 and main.s.fallen == main.s.fallPerTurn, "vuelve el turno del jugador con el fondo ya caído")
 	ok(tab.view_fallen == main.s.fallen, "el tablero quitó las filas caídas")
@@ -697,8 +699,10 @@ func _correr() -> void:
 	ok(Game.pending_units(main.s, "player").is_empty() or main.s.turn == 3, "al mover la última no queda ninguna")
 	ok(main.mode == "busy" or main.s.turn == 3, "y el turno termina solo, sin tocar nada")
 	for i in 20000:
-		if main.mode == "idle" and main.s.turn == 3:
+		if main.mode == "idle" and main.s.turn == 3 and not hud.banner_waiting():
 			break
+		if hud.banner_waiting() and i % 4 == 0:        # los carteles del medio esperan a que se los pase
+			hud.avanzar()
 		await process_frame
 	ok(main.mode == "idle" and main.s.turn == 3 and main.s.fallen == 2 * main.s.fallPerTurn, "llega el turno 3")
 

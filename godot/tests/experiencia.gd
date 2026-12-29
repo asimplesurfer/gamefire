@@ -483,10 +483,18 @@ func habilidades_de_cura() -> void:
 	var nico := poner(s, "nico", 7, 8)
 	nico.hp = 1
 	ok(Game.commands_at(s, noemi).heal.is_empty(), "a dos casillas no cura")
-	con(s, "noemi", "curaLejos")
-	ok(Game.commands_at(s, noemi).heal.size() == 1, "cura a distancia: a dos casillas sí")
-	poner(s, "nico", 8, 8)
-	ok(Game.commands_at(s, noemi).heal.is_empty(), "a tres, no")
+	noemi.hp = 5
+	ok(Game.commands_at(s, noemi).heal.is_empty(), "herida, sin la habilidad no se cura a sí misma")
+	con(s, "noemi", "curaPropia")
+	var propia: Array = Game.commands_at(s, noemi).heal
+	ok(propia.size() == 1 and is_same(propia[0], noemi), "cura propia: puede curarse a sí misma")
+	var antes: int = noemi.hp
+	var evp: Array = Game.act_heal(s, noemi, noemi)
+	ok(noemi.hp == mini(noemi.maxhp, antes + 10) and noemi.acted and de(evp, "heal").size() == 1, "y se cura lo mismo que a cualquiera")
+	noemi.acted = false
+	noemi.hp = noemi.maxhp
+	ok(Game.commands_at(s, noemi).heal.is_empty(), "sana, no hay a quién curar")
+	ok(Data.CLASSES.medica.skills[0] == ["curaPropia", "curaFuerte"], "es lo primero que puede aprender la médica")
 	poner(s, "nico", 6, 8)
 	noemi.skills = ["curaFuerte"]
 	ok(Game.heal_of(noemi) == 15, "cura fuerte: 15 en lugar de 10")
@@ -580,11 +588,75 @@ func lo_demas() -> void:
 	Game.gain_xp(s, nico, 100, ev)
 	Game.pick_skill(s, nico, "escurridizo")
 	Game.gain_xp(s, nico, 130, ev)
+	var segunda: String = Game.skill_options(nico)[0]
+	Game.pick_skill(s, nico, segunda)
 	var greta: Dictionary = Game.unit_by_id(s, "greta")
 	ev = []
 	Game._kill(s, greta, ev, "combat")
-	ok(nico.cls == "relevo" and nico.lvl == 3 and nico.skills == ["escurridizo"], "Nico toma el soplete con su nivel y lo que ya aprendió")
-	ok(Game.skill_options(nico) == ["blindaje", "puesta"], "y su próxima elección es de ingeniería")
+	ok(nico.cls == "relevo" and nico.lvl == 3 and nico.skills == ["escurridizo", segunda], "Nico toma el soplete con su nivel y lo que ya aprendió")
+	ok(nico.str == Game.unit_by_id(sala(), "nico").str + 2, "Nico arranca con 2 de fuerza base (lo que lleva de más son sus dos subidas)")
+	ok(Game.lento(s), "el relevo suelda al doble de pasadas")
+	ok(Game.skill_options(nico).is_empty(), "sin subir de nivel no elige nada")
+	var fondo: Dictionary = s.breaches.filter(func(b): return int(b.need) > 2)[0]
+	var doble: int = fondo.need
+	ev = []
+	Game.gain_xp(s, nico, 100, ev)
+	ok(de(ev, "level").size() == 1 and de(ev, "level")[0].pick, "al subir de nivel, el relevo elige")
+	ok(Game.skill_options(nico) == ["oficio"], "y lo único que puede elegir es el oficio")
+	ok(Game.pick_skill(s, nico, "blindaje").is_empty(), "otra cosa no")
+	var elegidas: int = nico.picks
+	Game.pick_skill(s, nico, "oficio")
+	ok(Game._sabe(nico, "oficio") and s.flags.get("oficio", false) and not Game.lento(s), "con el oficio ya no tarda el doble")
+	ok(int(fondo.need) == doble / 2, "y lo que falta soldar vuelve a las pasadas de una ingeniera (%d → %d)" % [doble, fondo.need])
+	ok(nico.picks == elegidas, "el oficio no gasta ninguna de las tres elecciones de la clase")
+	ok(Game.skill_options(nico).is_empty(), "ya elegido, no vuelve a ofrecerse")
+	Game.gain_xp(s, nico, 100, ev)
+	ok(Game.skill_options(nico) == Data.CLASSES.relevo.skills[nico.picks] and Game.skill_options(nico).size() == 2, "y la elección siguiente ya es de ingeniería")
+
+	# la adrenalina: una dosis por tripulante, para sí o para quien tenga al lado
+	s = sala()
+	ok(not s.flags.get("adrenalina", false) and not Game.unit_by_id(s, "nico").has("adre"), "en la sala de popa nadie lleva adrenalina")
+	var con_adre: Dictionary = Data.chapter(CAPITULO).duplicate(true)
+	con_adre["adrenaline"] = true
+	s = Game.create_game(con_adre, 1)
+	for u in s.units:
+		if u.team == "enemy": u.alive = false
+	nico = poner(s, "nico", 5, 8)
+	var maidana := poner(s, "maidana", 6, 8)
+	ok(s.flags.get("adrenalina", false) and nico.adre == 1 and maidana.adre == 1, "autorizada, cada tripulante lleva una dosis")
+	ok(Game.commands_at(s, nico).adre.is_empty(), "con todos sanos no hay a quién aplicarla")
+	maidana.hp = 3
+	nico.hp = 4
+	var a: Array = Game.commands_at(s, nico).adre
+	ok(a.size() == 2 and a.any(func(o): return is_same(o, nico)) and a.any(func(o): return is_same(o, maidana)), "herido él y el de al lado: puede aplicársela a cualquiera de los dos")
+	ok(Game.adrenaline_of(maidana) == 10, "devuelve 10 de vida")
+	ev = Game.act_adrenaline(s, nico, maidana)
+	ok(maidana.hp == 13 and nico.adre == 0 and nico.acted and de(ev, "xp").is_empty(), "se la aplica al compañero: +10, gasta la dosis y el turno, sin experiencia")
+	nico.acted = false
+	ok(Game.commands_at(s, nico).adre.is_empty(), "sin dosis, no hay más")
+	ok(Game.commands_at(s, maidana).adre.size() == 2, "la de Maidana sigue disponible")
+	var sin_doc: Dictionary = Data.chapter(CAPITULO).duplicate(true)
+	sin_doc["adrenaline"] = {"sin": "noemi"}
+	ok(not Game.create_game(sin_doc, 1).flags.get("adrenalina", false), "con la médica a bordo, todavía no se autoriza")
+	sin_doc.units = sin_doc.units.filter(func(u): return u.get("id", "") != "noemi")
+	ok(Game.create_game(sin_doc, 1).flags.get("adrenalina", false), "sin la médica, sí")
+
+	# la casilla de suministros: una dosis más, una sola vez
+	s = Game.create_game(con_adre, 1)
+	for u in s.units:
+		if u.team == "enemy": u.alive = false
+	nico = poner(s, "nico", 5, 8)
+	ok(not Game.commands_at(s, nico).supply, "sobre el piso común no hay nada que recoger")
+	s.tiles[8][5] = "S"
+	ok(Game.commands_at(s, nico).supply, "sobre los suministros, sí")
+	ev = Game.act_supply(s, nico)
+	ok(nico.adre == 2 and s.tiles[8][5] == "z" and de(ev, "supply").size() == 1 and nico.acted, "recoge una dosis más y la casilla queda vacía")
+	nico.acted = false
+	ok(not Game.commands_at(s, nico).supply and Game.act_supply(s, nico).is_empty(), "no sirve dos veces")
+	ok(Data.is_walkable("S") and Data.is_walkable("z"), "por los suministros se pasa, vacíos o no")
+	for mapa in ["chapter1", "chapter_nave1", "chapter_nave2"]:
+		ok(not Data.chapter(mapa).rows.any(func(f): return "S" in f), "en %s todavía no hay suministros" % mapa)
+	ok(not Data.GRIP.has("u"), "la escalera de la sala ya no es un anclaje")
 
 	# una partida guardada de antes
 	s = sala()

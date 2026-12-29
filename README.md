@@ -10,8 +10,8 @@ en una nave espacial y ya tiene jugables sus dos primeros niveles, **La sala de 
 **Deshielo** (solo en Godot): se elige en la pantalla de título, y lo que pasa en un nivel
 (quién cayó, si la sala se perdió) sigue en el otro. Los dos se juegan distinto: en popa
 se entra por una punta a sellar aberturas; en Deshielo se arranca en el centro de un
-dormitorio a oscuras y se aguanta en dos frentes. Está descrita en
-[docs/cimbel.md](docs/cimbel.md).
+dormitorio al que le cortan la luz y se aguanta, sin retirada, hasta que despierta la
+tropa. Está descrita en [docs/cimbel.md](docs/cimbel.md).
 
 ## Jugar online
 

@@ -33,7 +33,7 @@ export const TERRAIN = {
   q: { name: 'Anclaje de la repisa', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'Punto de anclaje del piso medio: las botas agarran.' },
   k: { name: 'Pasarela', group: 'Nave', nave: true, walk: true, h: 1, hint: 'Piso alto. Panel liso: la racha arrastra a quien esté encima.' },
   y: { name: 'Anclaje de la pasarela', group: 'Nave', nave: true, walk: true, grip: true, h: 1, hint: 'Punto de anclaje del piso alto: las botas agarran.' },
-  u: { name: 'Escalera de la sala', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'Une el foso con la pasarela. La baranda sirve de anclaje.' },
+  u: { name: 'Escalera de la sala', group: 'Nave', nave: true, walk: true, h: 0.5, hint: 'Une el foso con la pasarela. No es un anclaje: la racha arrastra a quien esté encima.' },
   f: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'El pasillo por donde entra la tripulación. Acá no llega la racha.' },
   X: { name: 'Umbral', group: 'Nave', nave: true, walk: true, grip: true, h: 0.5, hint: 'La puerta de la sala, abierta.' },
   F: { name: 'Retirada', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0.5, hint: 'Por acá se retira la tripulación. Si se van todos, la sala se da por perdida.' },
@@ -57,7 +57,11 @@ export const TERRAIN = {
   O: { name: 'Registro reventado', group: 'Nave', nave: true, h: -0.5, hint: 'Un boquete en el piso, donde estaba la tapa del registro. No se pisa.' },
   Z: { name: 'Registro soldado', group: 'Nave', nave: true, h: 0, hint: 'La tapa del registro, soldada al piso. No se pisa.' },
   C: { name: 'Cápsula blindada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.14, hint: 'Una cápsula de sueño cerrada y fría, con el blindaje puesto. No se pisa, tapa los disparos y al enjambre no le interesa.' },
-  P: { name: 'Muelle de cápsula', group: 'Nave', nave: true, walk: true, grip: true, h: 0.4, hint: 'El muelle de la tarima donde se para una cápsula para despertarla.' }
+  P: { name: 'Muelle de cápsula', group: 'Nave', nave: true, walk: true, grip: true, h: 0.4, hint: 'El muelle de la tarima donde se para una cápsula para despertarla.' },
+  // Suministros: quien se pare encima puede recoger una dosis de adrenalina (ver «la
+  // adrenalina» en godot/src/core/game.gd). Sirve una sola vez: después queda vacía (z).
+  S: { name: 'Suministros', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un armario de suministros. Quien se pare encima puede recoger una dosis de adrenalina. Sirve una sola vez.' },
+  z: { name: 'Suministros vacíos', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Un armario de suministros que ya se vació.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

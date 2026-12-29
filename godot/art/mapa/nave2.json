@@ -1,6 +1,6 @@
 {
-	"ancho": 13,
-	"alto": 15,
+	"ancho": 17,
+	"alto": 19,
 	"casilla": 40,
 	"q": 2,
 	"props": [],
@@ -19,75 +19,123 @@
 		},
 		{
 			"cuando": "sellada",
-			"x": 9,
+			"x": 13,
 			"y": 0,
 			"rect": [
-				736,
+				1056,
 				69,
 				48,
 				8
 			],
-			"archivo": "nave2_sellada_9_0_1.webp"
+			"archivo": "nave2_sellada_13_0_1.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 8,
+			"y": 0,
+			"rect": [
+				656,
+				69,
+				48,
+				8
+			],
+			"archivo": "nave2_sellada_8_0_2.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 0,
+			"y": 2,
+			"rect": [
+				69,
+				176,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_0_2_3.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 16,
+			"y": 2,
+			"rect": [
+				1283,
+				176,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_16_2_4.webp"
 		},
 		{
 			"cuando": "sellada",
 			"x": 3,
-			"y": 14,
+			"y": 18,
 			"rect": [
 				256,
-				1123,
+				1443,
 				48,
 				8
 			],
-			"archivo": "nave2_sellada_3_14_2.webp"
+			"archivo": "nave2_sellada_3_18_5.webp"
 		},
 		{
 			"cuando": "sellada",
-			"x": 9,
-			"y": 14,
+			"x": 13,
+			"y": 18,
 			"rect": [
-				736,
-				1123,
+				1056,
+				1443,
 				48,
 				8
 			],
-			"archivo": "nave2_sellada_9_14_3.webp"
+			"archivo": "nave2_sellada_13_18_6.webp"
 		},
 		{
 			"cuando": "sellada",
-			"x": 6,
-			"y": 10,
+			"x": 0,
+			"y": 16,
 			"rect": [
-				488,
-				808,
+				69,
+				1296,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_0_16_7.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 16,
+			"y": 16,
+			"rect": [
+				1283,
+				1296,
+				8,
+				48
+			],
+			"archivo": "nave2_sellada_16_16_8.webp"
+		},
+		{
+			"cuando": "sellada",
+			"x": 8,
+			"y": 17,
+			"rect": [
+				648,
+				1368,
 				64,
 				64
 			],
-			"archivo": "nave2_sellada_6_10_4.webp"
+			"archivo": "nave2_sellada_8_17_9.webp"
 		},
 		{
 			"cuando": "reventado",
-			"x": 6,
-			"y": 10,
+			"x": 8,
+			"y": 17,
 			"rect": [
-				479,
-				799,
+				639,
+				1359,
 				81,
 				81
 			],
-			"archivo": "nave2_reventado_6_10_5.webp"
-		},
-		{
-			"cuando": "sellada",
-			"x": 6,
-			"y": 0,
-			"rect": [
-				496,
-				69,
-				48,
-				8
-			],
-			"archivo": "nave2_sellada_6_0_6.webp"
+			"archivo": "nave2_reventado_8_17_10.webp"
 		}
 	]
 }

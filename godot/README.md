@@ -20,17 +20,31 @@ de más de un capítulo, el título deja elegir también el capítulo, y lo que 
 Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece al tocar.
 
 - **Tocar una pieza** hace que la cámara se le acerque un poco y le abre encima una mini
-  ficha: retrato, nombre, PV y el arma, si lleva. Las piezas no llevan el arma tallada: la
-  dice un icono, junto a la vida, en la ficha y sobre cada pieza en el tablero. Tocar la ficha (o la tecla I) despliega
-  sus cinco números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
+  ficha: retrato, nombre y nivel en el mismo renglón, PV y el símbolo del arma, si lleva
+  (sin su nombre ni su alcance: el alcance se ve en el mapa). Las piezas no llevan el arma
+  tallada: la dice un icono, junto a la vida, en la ficha y sobre cada pieza en el tablero.
+  Tocar la ficha (o la tecla I) despliega sus cinco números. Dejar el cursor quieto un
+  segundo sobre una pieza también le abre la ficha, sin tocarla.
+- **La vista de detalle** (el botón de la mini ficha, o la tecla F): la cámara se acerca a
+  la cara de la pieza, que gira a mirar, y al lado (abajo, en una pantalla angosta) salen
+  su retrato, su cargo, unas líneas de su historia, su arma y sus números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
   casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
   Tirar de la palanca, Escapar, Esperar, Cancelar). Si es de la Guardia, se marca hasta
-  dónde llega. Pasar el cursor por encima no abre nada. Al soltarla, la cámara vuelve al
-  zoom que tenía; si mientras tanto el jugador lo cambió, queda el suyo.
+  dónde llega. Al soltarla, la cámara vuelve al zoom que tenía; si mientras tanto el
+  jugador lo cambió, queda el suyo.
+- **Curar** (y la adrenalina) no se hace de una ni con un solo objetivo: primero se abre
+  el mismo panel que antes de un combate, con cuánta vida se recupera, y ahí se confirma.
+- **En un combate** la cámara se acerca un poco a los dos que pelean. La experiencia que
+  se gana es una barra azul sobre la de vida de la pieza, del mismo tamaño; el zoom vuelve
+  cuando termina (si hubo subida de nivel, cuando se cierra).
+- **Los carteles del centro** (el turno, de quién es la fase, «Sin ingenieros») se quedan
+  hasta que el jugador sigue con espacio, Enter o un toque. Arriba ya no salen avisos de
+  quién cayó: quien cae dice su última línea.
 - **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
   vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
-  Velocidad, Sonido, el modo de los menús (claro u oscuro), Cómo se juega y Reiniciar. Si
-  había una ficha abierta, ese toque solo la cierra.
+  Velocidad, Sonido, el modo de los menús (claro u oscuro), Cómo se juega, Reiniciar y
+  Volver al título (pregunta antes; la partida queda guardada). Si había una ficha abierta,
+  ese toque solo la cierra.
 - **Los menús** no son una lista en un panel: cada entrada es una ficha hexagonal con su
   símbolo y su nombre debajo, unidas por un riel, sueltas sobre el tablero. La elegida se
   ve más grande y con un aro. Van debajo de la pieza (o donde entren sin tapar su ficha).
@@ -291,25 +305,29 @@ elección pendiente, y las habilidades que dejan seguir después de atacar).
 godot --headless --path godot --script res://tests/deshielo.gd -- 30 entera perdida sinGreta
 ```
 
-Comprueba las reglas de la sala de relevo (1310 cosas: el plano de la sala, las cápsulas,
-el roedor, los conductos y lo que sale por cada uno, soldarlos, el registro del piso, el deshielo, los
-finales, lo que pasa de un capítulo al otro y que los diálogos estén en español neutro) y
-juega 30 partidas por caso con un bot: con la tripulación entera, con la sala de popa
-perdida y sin Greta. Con `-- 0` solo comprueba las reglas, y con `soloRegistro` la
-ingeniera cierra el registro del piso y no sale a soldar conductos (para medir cuánto
-rinde salir).
+Comprueba las reglas de la sala de relevo (2129 cosas: el plano de la sala, las cápsulas
+y la médica que las sostiene, el roedor, los conductos y lo que sale por cada uno,
+soldarlos, el registro del piso, la penumbra que resta puntería, el deshielo, la sala que
+se pierde sin retirada, la adrenalina, los suministros, lo que pasa de un capítulo al otro
+y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
+la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
+con adrenalina). Con `-- 0` solo comprueba las reglas. El bot no sale de la luz a soldar:
+con `suelda` manda a quien suelde hasta los conductos, y con `soloRegistro`, solo al
+registro del piso (para medir cuánto cuesta salir).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 81 cosas: los capítulos en el título,
-el diálogo de entrada, el marcador, la sala a oscuras y lo que la alumbra, la ficha de una
-cápsula, soldar un conducto desde el menú (su boca deja de alumbrar), el aviso y el reventón
-del registro, una cápsula que se rompe (su luz se apaga), las que se abren (se prenden las
-luces), el
-final, y el paso desde el capítulo 1 con una baja y la sala perdida (el botón de seguir,
-lo que se hereda, los diálogos que cambian y la partida guardada). Como `nave.gd`, borra
+Juega la sala de relevo por la interfaz y comprueba 122 cosas: los capítulos en el título,
+la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
+el apagón, el marcador, la sala a oscuras y lo que la alumbra, el mamparo de adelante
+cortado en los cuatro giros de cámara, la ficha de una cápsula, soldar un conducto desde
+el menú, la nota de la penumbra en el pronóstico, curar una cápsula con confirmación, la
+vista de detalle, los carteles que esperan, el aviso y el reventón del registro, una
+cápsula que se rompe, las que se abren, el final en retratos, el paso desde el capítulo 1
+con una baja y la sala perdida, las dos cápsulas rotas (la tripulación huye y la sala se
+pierde) y la vuelta al título desde el menú del mapa. Como `nave.gd`, borra
 al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos a la vez.
 
 ```bash
@@ -317,12 +335,22 @@ godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/cap
 ```
 
 Juega el arranque del nivel por la interfaz y guarda capturas: el título con las campañas,
-el primer turno, la ficha con el icono del arma, el aviso de la primera racha (el diálogo y
-los anclajes con su haz de luz) y la racha. `tests/vista_nave.gd` saca vistas de la sala
+el primer turno, la sala desde los cuatro ángulos, la ficha con el icono del arma, el aviso
+de la primera racha (el diálogo y los anclajes con su haz de luz), la racha que saca a
+alguien por la abertura y su última línea. `tests/vista_nave.gd` saca vistas de la sala
 vacía, para mirar el mapa. `tests/captura_relevo.gd` hace lo mismo con la sala de relevo:
-el título con los capítulos, el primer turno, la tarima y las dos puntas de la sala, la
-ficha de una cápsula, un conducto soldado, el registro que revienta, una cápsula rota, las
-cápsulas que se abren y el final.
+la charla del pasillo, la llegada con luz, el apagón, los giros de cámara, las fichas, la
+vista de detalle, curar con confirmación, el zoom de combate con la barra de experiencia,
+el registro que revienta, el relevo, las cápsulas que se abren, el final y la sala perdida
+(con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
+
+```bash
+godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd
+```
+
+Con el ratón, lleva cada pieza por casillas a las que puede ir, la pasa por casillas a las
+que no y vuelve: comprueba que la pieza en la mano siga siempre al cursor y que, al
+soltarla, quede en la casilla sobre la que flotaba.
 
 ## Notas
 

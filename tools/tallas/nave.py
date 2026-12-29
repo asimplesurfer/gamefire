@@ -56,7 +56,9 @@ LIMPIAS = {
     'filo': L('#d8479a', rugoso=0.3),
     'ambar': L('#ffb648', rugoso=0.25),
     # las cápsulas
-    'siesta': L('#d9792a', rugoso=0.3),            # el que duerme, a contraluz tras el vidrio encendido
+    'siesta': L('#d9792a', rugoso=0.3),            # el acento de quien duerme: la marca del casco
+    'visera': L('#121821', rugoso=0.12),           # su visor, bajado: vidrio negro
+    'reflejo': L('#52697a', rugoso=0.18),          # la raya de luz que le cruza el visor
 }
 CARA = F.CARA
 
@@ -668,26 +670,61 @@ def muelle(t, aro):
     t.tramo([vuelta(y, m) for y, m in ((2.2, 0.18), (2.4, 0.3), (2.95, 0.3), (3.12, 0.18), (3.12, -0.4))], 'grafito', bisel=0.05)
 
 
+# Quien duerme adentro, en medio relieve contra el fondo de la ventana. Es de la familia de
+# la tripulación: cabezón, con el casco grande (la misma forma que CASCO, achatada) sobre
+# un torso chico. El casco llena el nicho de pared a pared.
+DORMIDO = Forma(c=(0, 7.18, 0.95), rx=1.18, ry=1.12, rz=0.64, n=2.3, mandibula=0.05)
+TUN_DORMIDO = [(3.9, 0.9, 0.5), (5.03, 0.95, 0.52), (5.58, 0.74, 0.45), (5.98, 0.42, 0.36)]
+Z_DORMIDO = 1.0                       # a qué profundidad va el eje del torso y del cuello
+
+
+def durmiente(t):
+    """El tripulante dormido de una cápsula en deshielo: el torso blanco con sus hombreras
+    y su pechera, el aro del cuello y el casco con el visor bajado. No se le ve la cara:
+    un vidrio negro, con una raya de luz que lo cruza, y la marca arriba."""
+    with t.con(mover=(0, 0, Z_DORMIDO)):
+        t.tramo([F.anillo(y, rx, rz) for y, rx, rz in TUN_DORMIDO], 'traje', bisel=0.03)
+        t.torno([(0.4, 5.88), (0.68, 5.91), (0.74, 6.07), (0.68, 6.23), (0.4, 6.26)], 14, 'grafito', ez=0.72, bisel=0.02)
+    for espejo in (False, True):          # las hombreras, con su vivo
+        with t.con(espejo=espejo):
+            with t.con(mover=(0.66, 5.26, Z_DORMIDO + 0.06), girar=(0, 0, -40)):
+                r = 0.36
+                t.torno([(r, 0), (r * 1.04, 0.07), (r * 0.9, 0.2), (r * 0.55, 0.29), (0, 0.32)], 10, 'traje', ez=1.12, bisel=0.02)
+                t.torno([(r * 1.02, -0.01), (r * 1.13, 0.01), (r * 1.13, 0.09), (r * 1.02, 0.11)], 10, 'grafito', ez=1.12, bisel=0.015)
+    pecho = lambda x, y: Z_DORMIDO + F.sobre_torso(TUN_DORMIDO)(x, y)
+    t.calco(pecho, rrect(-0.44, 4.6, 0.44, 5.12, 0.09), 'gris', alto=0.04, bisel=0.015)
+    t.calco(pecho, rrect(-0.13, 4.75, 0.13, 4.97, 0.04, 2), 'ambar', alto=0.08, anillos=2, bisel=0.01)
+    DORMIDO.tallar(t, 'traje', nu=44, nv=28)
+    y = DORMIDO.c[1]
+    # el marco del visor y el vidrio, uno sobre otro
+    for (w, y0, y1, r), mat, alto in (((0.98, -0.56, 0.6, 0.44), 'grafito', 0.03), ((0.87, -0.45, 0.49, 0.35), 'visera', 0.06)):
+        t.calco(DORMIDO.z, afinar(rrect(-w, y + y0, w, y + y1, r), 0.16), mat, alto=alto, anillos=4, bisel=0.01)
+    # el reflejo: dos rayas en diagonal, una ancha y una fina, arriba y a un lado
+    vidrio = lambda px, py: DORMIDO.z(px, py) + 0.06
+    for x0, ancho in ((-0.66, 0.2), (-0.36, 0.07)):
+        t.calco(vidrio, afinar([(x0 + 0.16, y + 0.36), (x0 + 0.16 + ancho, y + 0.36), (x0 + ancho, y - 0.02), (x0, y - 0.02)], 0.1), 'reflejo', alto=0.012, bisel=0.004)
+    franja(t, DORMIDO, -0.13, 0.13, 46, 112, 'siesta', k=1.015, grosor=0.06, paso=8.0, bisel=0.01)
+
+
 def capsula(t, caliente=True):
     """Una cápsula de sueño criogénico, parada y reclinada sobre su muelle. caliente: en
-    deshielo, con la ventana encendida y las luces en ámbar; si no, dormida y blindada: la
-    ventana tapada por persianas y un solo testigo de luz fría."""
+    deshielo, con la ventana encendida, las luces en ámbar y quien duerme a la vista; si
+    no, dormida y blindada: la ventana tapada por persianas y un solo testigo de luz fría."""
     muelle(t, 'ambar' if caliente else 'grafito')
     ap, y0, y1 = OJO_POD
+    # con alguien a la vista, la ventana es un nicho hondo: la carcasa más gruesa y el fondo más adentro
+    hondo, pared = (0.74, 0.5) if caliente else (0.9, 0.24)
     with t.con(mover=PIE_POD, girar=(RECLINA, 0, 0)):
-        cascara(t, POD, 'traje', ventana=OJO_POD)
+        carcasa = cascara(t, POD, 'traje', ventana=OJO_POD, grosor=pared)
+        if caliente:                      # las paredes del nicho, del color de la luz de adentro
+            carcasa.data.materials.append(t.mat('ambar'))
+            carcasa.modifiers['grosor'].material_offset_rim = 1
         cascara(t, POD, 'grafito', ventana=OJO_POD, marco=True, k=1.03, grosor=0.2, bisel=0.04)
         # el fondo de la ventana: la luz de adentro, o el respaldo del blindaje
-        t.malla([POD.contorno(y0 - 0.6 + (y1 - y0 + 1.2) * j / 10, 0.9, 14, -ap - 10, ap + 10) for j in range(11)], 'ambar' if caliente else 'grafito',
+        t.malla([POD.contorno(y0 - 0.6 + (y1 - y0 + 1.2) * j / 10, hondo, 14, -ap - 10, ap + 10) for j in range(11)], 'ambar' if caliente else 'grafito',
                 cerrada=False, grosor=0.1, ref=POD.c, liso=True)
         if caliente:
-            fondo = lambda x, y: 0.9 * POD.z(x / 0.9, y)
-            # el que duerme adentro, a contraluz: la cabeza y los hombros
-            t.calco(fondo, [(math.sin(i / 14 * TAU) * 0.6, 7.22 - math.cos(i / 14 * TAU) * 0.66) for i in range(14)], 'siesta', alto=0.03, bisel=0.01)
-            t.calco(fondo, afinar([(-0.98, 3.9), (0.98, 3.9), (0.98, 5.55), (0.82, 5.95), (0.5, 6.18), (-0.5, 6.18), (-0.82, 5.95), (-0.98, 5.55)]), 'siesta', alto=0.03, bisel=0.01)
-            # el reflejo del vidrio, arriba y a un lado
-            for dx, w in ((0.0, 0.2), (0.32, 0.09)):
-                t.calco(fondo, [(0.42 + dx, 7.95), (0.42 + dx + w, 7.95), (0.74 + dx + w, 8.7), (0.74 + dx, 8.7)], 'brillo', alto=0.07, anillos=2, bisel=0.01)
+            durmiente(t)
         else:
             # las persianas del blindaje: cada tabla monta sobre la de abajo
             n = round((y1 - y0) / 0.6)
@@ -724,12 +761,13 @@ NAVE = {
     'capsulaFria': (lambda t: capsula(t, caliente=False), {}),
 }
 # Los que no tienen cara: el retrato toma el cuerpo entero. Para cada uno, hacia dónde
-# mira la cámara, desde qué distancia, y qué pinturas merecen más textura.
+# mira la cámara, desde qué distancia, y qué pinturas merecen más textura. La cápsula en
+# deshielo es la excepción: su retrato se acerca a la ventana, a quien duerme adentro.
 ENTEROS = {
     'cortador': dict(centro=(0, 6.1, 0.7), dist=34, densas=('ambar', 'filo')),
     'perforador': dict(centro=(0, 8.2, 0.4), dist=44, densas=('ambar', 'filo')),
     'roedor': dict(centro=(0, 4.3, 0.3), dist=24, densas=('ambar', 'filo')),
-    'capsula': dict(centro=(0, 5.9, -0.3), dist=38, densas=('ambar', 'siesta', 'brillo')),
+    'capsula': dict(centro=(0.1, 7.3, 0.3), dist=24, giro=-16, densas=('siesta', 'visera', 'reflejo')),
     'capsulaFria': dict(centro=(0, 5.9, -0.3), dist=38, densas=('luz',)),
 }
 
@@ -751,6 +789,6 @@ if __name__ == '__main__':
             cuadro = dict(ENTEROS[look])
             densas = cuadro.pop('densas')
             F.principal(look, lambda: construir(look), densas=densas, hornear=dict(tam=512, muestras=48),
-                        retrato=dict(cuadro, giro=-24, cabeceo=14))
+                        retrato=dict(dict(giro=-24, cabeceo=14), **cuadro))
         else:
             F.principal(look, lambda: construir(look), hornear=dict(tam=512, muestras=48))

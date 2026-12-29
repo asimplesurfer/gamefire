@@ -9,7 +9,8 @@ const DE := {
 	"attack": "espada", "heal": "cruz", "open": "puerta", "lever": "palanca", "seal": "chapa",
 	"escape": "salida", "wait": "reloj", "cancel": "volver",
 	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
-	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar"}
+	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
+	"adre": "jeringa", "supply": "caja", "title": "casa"}
 
 
 # Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
@@ -21,6 +22,20 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"cruz":
 			Arma._linea(ci, c, r, [[0, -0.72], [0, 0.72]], color, w * 1.25)
 			Arma._linea(ci, c, r, [[-0.72, 0], [0.72, 0]], color, w * 1.25)
+		"jeringa":                                          # en diagonal: émbolo arriba, aguja abajo
+			Arma._linea(ci, c, r, [[0.34, -0.74], [0.74, -0.34]], color, w)
+			Arma._linea(ci, c, r, [[0.54, -0.54], [0.3, -0.3]], color, w)
+			Arma._linea(ci, c, r, [[0.06, -0.54], [0.54, -0.06], [-0.06, 0.54], [-0.54, 0.06], [0.06, -0.54]], color, w)
+			Arma._linea(ci, c, r, [[-0.3, 0.3], [-0.84, 0.84]], color, w)
+		"caja":                                             # una caja de suministros, con su cruz
+			Arma._linea(ci, c, r, [[-0.82, -0.5], [0.82, -0.5], [0.82, 0.74], [-0.82, 0.74], [-0.82, -0.5]], color, w)
+			Arma._linea(ci, c, r, [[-0.36, -0.5], [-0.36, -0.82], [0.36, -0.82], [0.36, -0.5]], color, w)
+			Arma._linea(ci, c, r, [[0, -0.2], [0, 0.44]], color, w)
+			Arma._linea(ci, c, r, [[-0.32, 0.12], [0.32, 0.12]], color, w)
+		"casa":                                             # la pantalla de título
+			Arma._linea(ci, c, r, [[-0.9, -0.02], [0, -0.84], [0.9, -0.02]], color, w)
+			Arma._linea(ci, c, r, [[-0.62, -0.2], [-0.62, 0.8], [0.62, 0.8], [0.62, -0.2]], color, w)
+			Arma._linea(ci, c, r, [[-0.18, 0.8], [-0.18, 0.26], [0.18, 0.26], [0.18, 0.8]], color, w)
 		"puerta":
 			Arma._linea(ci, c, r, [[-0.56, 0.86], [-0.56, -0.86], [0.56, -0.86], [0.56, 0.86]], color, w)
 			Arma._linea(ci, c, r, [[-0.9, 0.86], [0.9, 0.86]], color, w)

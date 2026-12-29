@@ -16,6 +16,7 @@ const DIR := "res://data/"
 static var CLASSES: Dictionary = {}
 static var WEAPONS: Dictionary = {}
 static var SKILLS: Dictionary = {}          # las habilidades que se eligen al subir de nivel
+static var ELENCO: Dictionary = {}          # por id de personaje: cargo, lore y lo que dice al caer
 
 # Las casillas del mapa: una letra por casilla, como en terrain.js. La altura (h) queda
 # siempre como float.
@@ -43,6 +44,8 @@ static func _static_init() -> void:
 	CLASSES = c.classes
 	WEAPONS = c.weapons
 	SKILLS = c.get("skills", {})
+	var e = _read("elenco")
+	ELENCO = e if e is Dictionary else {}
 	var t: Dictionary = ints(_read("terrain"))
 	MAX_STEP = float(t.maxStep)
 	TERRAIN = t.terrain

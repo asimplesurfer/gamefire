@@ -65,10 +65,8 @@ var _retrato: TextureRect
 var _nombre: Label
 var _pv_barra: ProgressBar
 var _pv: Label
-var _arma: HBoxContainer
 var _arma_icono: Control                    # el símbolo del arma, al lado de la vida
-var _arma_nombre: Label
-var _arma_datos: Label
+var _ficha_ver: Button                      # abre la ficha de detalle
 var _detalle: VBoxContainer                 # lo que se despliega: los números y el estado
 var _stats: Array = []                      # las etiquetas de Fue, Hab, Vel, Def y Mov
 var _marcas: Label
@@ -112,6 +110,9 @@ var _al_elegir: Callable
 var _pron: PanelContainer
 var _pron_caras: Array = []                 # por lado: { retrato, nombre, pv, golpe, acierto }
 var _pron_nota: Label
+var _pron_contra: Label                     # «contra», o «cura a»
+var _pron_filas := {}                       # por dato: sus tres celdas (un lado, el rótulo, el otro)
+var _pron_ok: Button
 var _al_ok: Callable
 var _al_volver: Callable
 
@@ -121,6 +122,20 @@ var _aviso_resta := 0.0
 var _cartel: PanelContainer
 var _cartel_txt: Label
 var _cartel_sub: Label
+var _cartel_pie: Label                      # «Espacio o un toque para seguir»
+var espera_cartel := true                   # los carteles del medio se quedan hasta que el jugador siga
+var _cartel_espera := false
+
+var _telon: Control                         # el telón: se habla de retrato a retrato, sin el mapa a la vista
+var _telon_caras: Array = []                # los dos retratos grandes, izquierda y derecha
+var _telon_quien: Array = ["", ""]          # quién ocupa cada lado
+var _telon_lugar: Label
+
+var _det: Control                           # la ficha de detalle de un personaje
+var _det_panel: PanelContainer
+var _det_margen: MarginContainer
+var _det_caja: VBoxContainer
+var _det_rollo: ScrollContainer
 
 var _dlg: PanelContainer
 var _dlg_retrato: TextureRect
@@ -181,6 +196,8 @@ func _ready() -> void:
 	_armar_avisos()
 	_armar_menu()
 	_armar_pronostico()
+	_armar_detalle()
+	_armar_telon()
 	_armar_dialogo()
 	_armar_experiencia()
 	_armar_titulo()
@@ -387,10 +404,25 @@ func _armar_ficha() -> void:
 	var cab := _fila(7)
 	d.add_child(cab)
 	_nombre = _texto("", 18)
+	_nombre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cab.add_child(_nombre)
 	_nivel = _texto("", 12, TENUE)
-	_nivel.size_flags_vertical = Control.SIZE_SHRINK_END
+	_nivel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cab.add_child(_nivel)
+	var aire := Control.new()
+	aire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(aire)
+	_ficha_ver = Button.new()
+	_ficha_ver.text = "Ficha"
+	_ficha_ver.focus_mode = Control.FOCUS_NONE
+	_ficha_ver.add_theme_font_size_override("font_size", 11)
+	_ficha_ver.add_theme_color_override("font_color", Color("c9cfda"))
+	for estado in ["normal", "hover", "pressed"]:
+		_ficha_ver.add_theme_stylebox_override(estado, _caja(Color(1, 1, 1, 0.16 if estado != "normal" else 0.07), FILO, 9, 0))
+	_ficha_ver.custom_minimum_size = Vector2(44, 20)
+	_ficha_ver.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ficha_ver.pressed.connect(func(): pedido.emit("detail"))
+	cab.add_child(_ficha_ver)
 	var pv := _fila(8)
 	d.add_child(pv)
 	_pv_barra = ProgressBar.new()
@@ -411,12 +443,6 @@ func _armar_ficha() -> void:
 	_xp_fila.add_child(_xp_barra)
 	_xp_txt = _texto("", 11, TENUE)
 	_xp_fila.add_child(_xp_txt)
-	_arma = _fila(0)
-	d.add_child(_arma)
-	_arma_nombre = _texto("", 13)
-	_arma.add_child(_arma_nombre)
-	_arma_datos = _texto("", 12, TENUE)
-	_arma.add_child(_arma_datos)
 	# plegado: los cinco números y, si lo hay, el estado que no se ve en el tablero
 	_detalle = _columna(5)
 	_detalle.visible = false
@@ -442,6 +468,7 @@ func _armar_ficha() -> void:
 	_habs = _columna(3)
 	_detalle.add_child(_habs)
 	_sin_raton(v)
+	_ficha_ver.mouse_filter = Control.MOUSE_FILTER_STOP     # el botón sí atiende su toque
 
 
 # Una barra fina, sin número encima.
@@ -544,7 +571,6 @@ func _filas_del_deshielo(s: Dictionary) -> Array:
 			if u.team == "enemy" and Game.on_map(u):
 				bichos += 1
 		filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
-	filas.append({"icono": "salida", "texto": "o retirarse por la compuerta", "color": Color("b9c1ce")})
 	if not listo:
 		var abiertos := 0
 		var revienta := -1
@@ -648,22 +674,25 @@ func _armar_pronostico() -> void:
 		_pron_caras[lado].nombre = nombre
 		g.add_child(cab)
 		if lado == 0:
-			var contra := _texto("contra", 12, TENUE)
-			contra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			contra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			g.add_child(contra)
+			_pron_contra = _texto("contra", 12, TENUE)
+			_pron_contra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_pron_contra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			g.add_child(_pron_contra)
 	for dato in [["pv", "PV"], ["golpe", "Daño"], ["acierto", "Acierto"]]:
+		_pron_filas[dato[0]] = []
 		for lado in 2:
 			var valor := _texto("", 16)
 			valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_pron_caras[lado][dato[0]] = valor
 			g.add_child(valor)
+			_pron_filas[dato[0]].append(valor)
 			if lado == 0:
 				var rotulo := _texto(dato[1], 12, TENUE)
 				rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				rotulo.custom_minimum_size.x = 64
 				rotulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				g.add_child(rotulo)
+				_pron_filas[dato[0]].append(rotulo)
 	_pron_nota = _texto("", 13, AMBAR, true)
 	_pron_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_pron_nota)
@@ -673,9 +702,9 @@ func _armar_pronostico() -> void:
 	var volver := _boton("Volver")
 	volver.pressed.connect(func(): if _al_volver.is_valid(): _al_volver.call())
 	b.add_child(volver)
-	var ok := _boton("Atacar", "", true)
-	ok.pressed.connect(confirmar_pronostico)
-	b.add_child(ok)
+	_pron_ok = _boton("Atacar", "", true)
+	_pron_ok.pressed.connect(confirmar_pronostico)
+	b.add_child(_pron_ok)
 
 
 func _armar_avisos() -> void:
@@ -701,6 +730,13 @@ func _armar_avisos() -> void:
 	_cartel_sub = _texto("", 14, TINTA, true)
 	_cartel_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_cartel_sub)
+	_cartel_pie = _texto("Espacio o un toque para seguir", 11, TENUE)
+	_cartel_pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var pie := MarginContainer.new()
+	pie.add_theme_constant_override("margin_top", 8)
+	pie.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pie.add_child(_cartel_pie)
+	v.add_child(pie)
 
 
 func _armar_dialogo() -> void:
@@ -975,7 +1011,7 @@ const TITULOS := {
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
 		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
-		["CAPÍTULO 2", "CIMBEL", "Deshielo", "La sala de relevo, donde duerme el resto de la tripulación, está a oscuras, y el enjambre ya viene por los conductos de las dos puntas. El capitán manda despertar a la tropa: hay que plantarse en la tarima del centro, cuidar las dos cápsulas los ocho turnos del deshielo y después limpiar la sala."]]
+		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a la tropa. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las dos cápsulas los ocho turnos del deshielo y después limpiar la sala. De esta sala no hay retirada."]]
 }
 
 
@@ -1046,6 +1082,8 @@ func _acomodar() -> void:
 	_marcador.chica = chica
 	_acomodar_ayuda()
 	_acomodar_aviso()
+	_acomodar_telon()
+	_acomodar_detalle()
 
 
 # El texto de la ayuda va en un rollo, y un rollo no sabe cuánto mide lo que lleva: acá se
@@ -1125,13 +1163,10 @@ func show_unit(s: Dictionary, u) -> void:
 	_pv_barra.value = r * 100
 	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
 	_pv.text = "%d/%d" % [u.hp, u.maxhp]
-	_arma.visible = w != null                           # sin arma, sin renglón
-	_arma_icono.icono = Arma.de(w)
+	_arma_icono.icono = Arma.de(w)                      # el arma, solo su símbolo: el alcance se ve en el mapa
 	_arma_icono.color = color.lerp(Color.WHITE, 0.55)
 	_arma_icono.fondo = Color(color, 0.2)
-	if w != null:
-		_arma_nombre.text = w.name
-		_arma_datos.text = " · %d · alc. %s" % [w.mt, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]]
+	_ficha_ver.visible = not u.has("cosa")
 	var numeros := [u.str, u.skl, u.spd, u.def - (2 if u.noShield else 0), u.mov]
 	for i in 5:
 		_stats[i].text = str(numeros[i])
@@ -1428,6 +1463,11 @@ func place_menu(cx: float, cy: float, tile: float) -> void:
 # ---------- pronóstico ----------
 
 func show_forecast(a: Dictionary, d: Dictionary, f: Dictionary, note: String, on_ok: Callable, on_back: Callable) -> void:
+	_pron_contra.text = "contra"
+	_pron_ok.text = "Atacar"
+	_pron_filas.golpe[1].text = "Daño"
+	for c in _pron_filas.acierto:
+		c.visible = true
 	_lado(0, a, f.out, f.back)
 	_lado(1, d, f.back, f.out)
 	_pron_nota.text = note
@@ -1442,7 +1482,7 @@ func show_forecast(a: Dictionary, d: Dictionary, f: Dictionary, note: String, on
 func _lado(lado: int, u: Dictionary, st, otro) -> void:
 	var c: Dictionary = _pron_caras[lado]
 	c.retrato.texture = retrato(u.look)
-	c.nombre.text = u.name
+	c.nombre.text = "Cápsula" if u.has("cosa") else u.name      # de quién es lo dice la nota: el nombre entero no entra
 	c.nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
 	c.arma.icono = Arma.de(Game.weapon_of(u))
 	c.arma.color = TEAM_COLOR[u.team].lerp(Color.WHITE, 0.55)
@@ -1459,6 +1499,35 @@ func _lado(lado: int, u: Dictionary, st, otro) -> void:
 		for l in [c.golpe, c.acierto]:
 			l.text = "—"
 			l.add_theme_color_override("font_color", TENUE)
+
+
+# Lo mismo que el pronóstico de un combate, para una cura (o una dosis de adrenalina): a
+# quién, cuánta vida le devuelve y cómo queda. Hay que confirmarla aunque haya un solo
+# compañero a mano.
+func show_cure(a: Dictionary, d: Dictionary, amount: int, como: String, note: String, on_ok: Callable, on_back: Callable) -> void:
+	var propia := is_same(a, d)
+	var dosis := como == "adre"
+	_pron_contra.text = ("se aplica" if dosis else "se cura") if propia else ("aplica a" if dosis else "cura a")
+	_pron_ok.text = "Aplicar" if dosis else "Curar"
+	_pron_filas.golpe[1].text = "Adrenalina" if dosis else "Cura"
+	for c in _pron_filas.acierto:
+		c.visible = false
+	_lado(0, a, null, null)
+	_lado(1, d, null, null)
+	var ca: Dictionary = _pron_caras[0]
+	var cd: Dictionary = _pron_caras[1]
+	ca.golpe.text = ""
+	ca.pv.text = "" if propia else str(a.hp)
+	cd.pv.text = "%d → %d" % [d.hp, d.hp + amount]
+	cd.pv.add_theme_color_override("font_color", VERDE)
+	cd.golpe.text = "+%d" % amount
+	cd.golpe.add_theme_color_override("font_color", VERDE)
+	_pron_nota.text = note
+	_pron_nota.visible = note != ""
+	_al_ok = on_ok
+	_al_volver = on_back
+	if not _pron.visible:
+		_aparecer(_pron)
 
 
 func hide_forecast() -> void:
@@ -1520,8 +1589,9 @@ func _process(delta: float) -> void:
 		_ficha_capa.queue_redraw()                      # la punta entra junto con la ficha
 
 
-# Cartel de fase: una banda que cruza la pantalla un momento y se va. Se puede esperar
-# con await.
+# Cartel de fase: una banda que cruza la pantalla. Se queda hasta que el jugador siga
+# (Espacio, Enter o un toque): antes se iba sola y no se llegaba a leer. Con espera_cartel
+# apagado se va sola, como antes. Se puede esperar con await.
 func banner(text: String, team: String, sub: String = "") -> void:
 	var color: Color = BANNER_COLOR.get(team, ORO)
 	_son("turno_guardia" if team == "enemy" else ("turno_vecinos" if team == "ally" else "turno"))
@@ -1529,6 +1599,7 @@ func banner(text: String, team: String, sub: String = "") -> void:
 	_cartel_txt.add_theme_color_override("font_color", color)
 	_cartel_sub.text = sub
 	_cartel_sub.visible = sub != ""
+	_cartel_pie.visible = espera_cartel
 	var banda := StyleBoxFlat.new()
 	banda.bg_color = Color(0.03, 0.04, 0.06, 0.84)
 	banda.border_color = Color(color, 0.7)
@@ -1544,10 +1615,29 @@ func banner(text: String, team: String, sub: String = "") -> void:
 	_cartel.modulate.a = 0.0
 	var t := create_tween()
 	t.tween_property(_cartel, "modulate:a", 1.0, ms * 0.00018)
-	t.tween_interval(ms * 0.00064)
+	if not espera_cartel:
+		t.tween_interval(ms * 0.00064)
+	await t.finished
+	if espera_cartel:
+		_cartel_espera = true
+		_avanza = false
+		var t0 := Time.get_ticks_msec()
+		while true:
+			await get_tree().process_frame
+			if _avanza and Time.get_ticks_msec() - t0 >= 180:   # un toque que venía de antes no lo cierra
+				break
+			_avanza = false
+		_avanza = false
+		_cartel_espera = false
+	t = create_tween()
 	t.tween_property(_cartel, "modulate:a", 0.0, ms * 0.00018)
 	await t.finished
 	_cartel.visible = false
+
+
+# Hay un cartel del medio esperando a que el jugador siga.
+func banner_waiting() -> bool:
+	return _cartel_espera
 
 
 # ---------- diálogos ----------
@@ -1564,29 +1654,40 @@ func saltar() -> void:
 	_salta = true
 
 
-# Muestra las líneas una por una. focus(line, u) mueve la cámara antes de cada una.
+# Muestra las líneas una por una. focus(line, u) mueve la cámara antes de cada una (y hace
+# lo que pida su fx: ver src/data/nave2.js). Una línea sin texto es solo eso. Con el telón
+# bajo, quien habla sale en grande, de un lado o del otro.
 func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 	_salta = false
-	_dlg_saltar.visible = lines.size() >= 2
-	_aparecer(_dlg)
+	_dlg_saltar.visible = lines.filter(func(l): return str(l.get("text", "")) != "").size() >= 2
+	var abierto := false
 	for line in lines:
 		if _salta:
 			break
 		var u = Game.unit_by_id(s, line.who) if line.has("who") else null
+		var texto: String = str(line.get("text", ""))
+		if texto == "":
+			if focus.is_valid():
+				await focus.call(line, u)
+			continue
+		if not abierto:
+			abierto = true
+			_aparecer(_dlg)
 		_dlg_nombre.text = u.name if u != null else ""
 		_dlg_nombre.visible = u != null
 		if u != null:
 			_dlg_nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
-		_dlg_retrato.texture = retrato(u.look) if u != null else null
-		_dlg_retrato.visible = u != null
-		_dlg_txt.text = line.text
+		_dlg_txt.text = texto
 		_dlg_txt.visible_characters = 0
 		if focus.is_valid():
 			await focus.call(line, u)
+		_dlg_retrato.texture = retrato(u.look) if u != null else null
+		_dlg_retrato.visible = u != null and not _telon.visible
+		_cara_del_telon(u)
 		if _salta:
 			break
 		_avanza = false
-		var total: int = line.text.length()
+		var total: int = texto.length()
 		var t0 := Time.get_ticks_msec()
 		while not reduced and not _avanza and not _salta and _dlg_txt.visible_characters < total:
 			_dlg_txt.visible_characters = mini(total, int((Time.get_ticks_msec() - t0) / 22.0) * 2)
@@ -1599,8 +1700,325 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 	_dlg.visible = false
 
 
+# ---------- la ficha de detalle ----------
+
+# Un personaje de cerca: su retrato, quién es, su arma, sus números, lo que aprendió y un
+# poco de su historia. Va a la derecha (abajo, en una pantalla angosta); del otro lado, el
+# juego acerca la cámara a su pieza.
+func _armar_detalle() -> void:
+	_det = Control.new()
+	_det.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_det.mouse_filter = Control.MOUSE_FILTER_STOP
+	_det.visible = false
+	_det.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			close_detail())
+	_raiz.add_child(_det)
+	_det_margen = MarginContainer.new()
+	_det_margen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_det_margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_det.add_child(_det_margen)
+	_det_panel = PanelContainer.new()
+	_det_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_det_panel.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.95), FILO, 5, 16))
+	_det_margen.add_child(_det_panel)
+	_det_rollo = ScrollContainer.new()
+	_det_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_det_panel.add_child(_det_rollo)
+	_det_caja = _columna(10)
+	_det_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_det_rollo.add_child(_det_caja)
+
+
+# Cuánto ocupa la ficha de detalle: [ancho, alto, está abajo].
+func detail_size() -> Array:
+	var tam := _raiz.size
+	if tam.x < 700:
+		return [tam.x - 2 * MARGEN, minf(tam.y * 0.56, 470.0), true]
+	return [minf(400.0, tam.x * 0.4), tam.y - 2 * MARGEN, false]
+
+
+func _acomodar_detalle() -> void:
+	if _det == null:
+		return
+	var m := detail_size()
+	var tam := _raiz.size
+	_det_panel.size_flags_horizontal = Control.SIZE_FILL if m[2] else Control.SIZE_SHRINK_END
+	_det_panel.size_flags_vertical = Control.SIZE_SHRINK_END if m[2] else Control.SIZE_FILL
+	_det_panel.custom_minimum_size = Vector2(m[0], m[1])
+	for lado in ["left", "right", "top", "bottom"]:
+		_det_margen.add_theme_constant_override("margin_" + lado, MARGEN)
+	_det_rollo.custom_minimum_size = Vector2(m[0] - 34, m[1] - 34)
+	if tam.x <= 0:
+		return
+
+
+func _renglon(rotulo: String, valor: String, color: Color = TINTA) -> HBoxContainer:
+	var f := _fila(8)
+	var r := _texto(rotulo, 13, TENUE)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.add_child(r)
+	f.add_child(_texto(valor, 15, color))
+	return f
+
+
+func show_detail(s: Dictionary, u: Dictionary) -> void:
+	for viejo in _det_caja.get_children():
+		_det_caja.remove_child(viejo)
+		viejo.queue_free()
+	var m := detail_size()
+	var ancho: float = m[0] - 40
+	var color: Color = TEAM_COLOR[u.team]
+	var cls: Dictionary = Game.class_of(u)
+	var de: Dictionary = Data.ELENCO.get(str(u.id), {})
+	var w = Game.weapon_of(u)
+	# arriba: el retrato y quién es
+	var cab := _fila(14)
+	_det_caja.add_child(cab)
+	var marco := PanelContainer.new()
+	marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 4, 3))
+	marco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	cab.add_child(marco)
+	var lado: float = 112.0 if m[2] else 148.0
+	var cara := _retratera(lado, lado * 1.12)
+	cara.texture = retrato(u.look)
+	marco.add_child(cara)
+	var quien := _columna(5)
+	quien.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(quien)
+	var nombre := _texto(u.name, 24, color)
+	quien.add_child(nombre)
+	quien.add_child(_texto(str(de.get("cargo", cls.name)), 13, Color("c9cfda"), true))
+	if u.has("lvl"):
+		quien.add_child(_texto("Nivel %d" % int(u.lvl), 14))
+	var pv := _fila(8)
+	quien.add_child(pv)
+	var r: float = float(u.hp) / u.maxhp
+	var barra := _barra(80, 8, VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO))
+	barra.value = r * 100
+	pv.add_child(barra)
+	pv.add_child(_texto("%d/%d" % [u.hp, u.maxhp], 14))
+	if u.has("xp"):
+		var xp := _fila(8)
+		quien.add_child(xp)
+		var bx := _barra(80, 8, Color("7ea6f0"))
+		bx.value = u.xp
+		xp.add_child(bx)
+		xp.add_child(_texto("exp %d" % int(u.xp), 12, TENUE))
+	# su historia
+	var lore := str(de.get("lore", cls.get("note", "")))
+	if lore != "":
+		var l := _texto(lore, 14, Color("d5d9e2"), true)
+		l.custom_minimum_size.x = ancho
+		_det_caja.add_child(l)
+	_det_caja.add_child(_raya())
+	# el arma
+	if w != null:
+		var arma := _fila(10)
+		_det_caja.add_child(arma)
+		var ic := IconoArma.new(30)
+		ic.icono = Arma.de(w)
+		ic.color = color.lerp(Color.WHITE, 0.55)
+		ic.fondo = Color(color, 0.2)
+		arma.add_child(ic)
+		var da := _columna(1)
+		da.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		arma.add_child(da)
+		da.add_child(_texto(w.name, 16))
+		da.add_child(_texto("Poder %d · Golpe %d · Alcance %s" % [w.mt, w.hit, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]], 12, TENUE))
+	if cls.get("heal", 0) > 0:
+		_det_caja.add_child(_renglon("Cura", "+%d por turno, a quien tenga al lado" % Game.heal_of(u), VERDE))
+	if u.has("adre"):
+		var n := int(u.adre)
+		_det_caja.add_child(_renglon("Adrenalina", ("%d dosis" % n) if n > 0 else "ya la usó", VERDE if n > 0 else TENUE))
+	# los números
+	var grilla := GridContainer.new()
+	grilla.columns = 5
+	grilla.add_theme_constant_override("h_separation", 6)
+	_det_caja.add_child(grilla)
+	var numeros := [["Fuerza", u.str], ["Habilidad", u.skl], ["Velocidad", u.spd], ["Defensa", u.def - (2 if u.noShield else 0)], ["Movimiento", u.mov]]
+	for par in numeros:
+		var celda := _columna(0)
+		celda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var rot := _texto(str(par[0]).substr(0, 3) if m[2] or ancho < 330 else str(par[0]), 11, TENUE)
+		rot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		celda.add_child(rot)
+		var val := _texto(str(par[1]), 20)
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		celda.add_child(val)
+		grilla.add_child(celda)
+	var marcas := []
+	if u.stun > 0:
+		marcas.append("Aturdido" if _nave() else "En el suelo (%d)" % u.stun)
+	if u.noShield:
+		marcas.append("Sin escudo")
+	if not marcas.is_empty():
+		_det_caja.add_child(_texto(" · ".join(marcas), 13, AMBAR))
+	# lo que aprendió
+	var habs: Array = u.get("skills", [])
+	if not habs.is_empty():
+		_det_caja.add_child(_raya())
+		for id in habs:
+			var h: Dictionary = Data.SKILLS.get(id, {})
+			var l := _texto("%s · %s" % [h.get("name", id), h.get("text", "")], 13, Color("c9cfda"), true)
+			l.custom_minimum_size.x = ancho
+			_det_caja.add_child(l)
+	elif lore == "" and str(cls.get("note", "")) != "":
+		var l := _texto(str(cls.note), 13, Color("c9cfda"), true)
+		l.custom_minimum_size.x = ancho
+		_det_caja.add_child(l)
+	var pie := _fila(8)
+	pie.alignment = BoxContainer.ALIGNMENT_END
+	_det_caja.add_child(pie)
+	var cerrar := _boton("Cerrar", "", true)
+	cerrar.pressed.connect(close_detail)
+	pie.add_child(cerrar)
+	_acomodar_detalle()
+	_det_rollo.scroll_vertical = 0
+	_son("pagina")
+	_aparecer(_det)
+
+
+func _raya() -> ColorRect:
+	var raya := ColorRect.new()
+	raya.color = FILO
+	raya.custom_minimum_size = Vector2(0, 1)
+	return raya
+
+
+func detail_open() -> bool:
+	return _det.visible
+
+
+func close_detail() -> void:
+	if not _det.visible:
+		return
+	_son("pagina")
+	_det.visible = false
+	pedido.emit("detail_closed")
+
+
+# ---------- el telón ----------
+
+# Un fondo que tapa el mapa mientras se habla de retrato a retrato: antes de llegar a una
+# sala, o cuando la escena no pasa en el tablero. Los dos últimos que hablaron quedan en
+# grande, uno de cada lado; el que habla, encendido.
+func _armar_telon() -> void:
+	_telon = Control.new()
+	_telon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_telon.mouse_filter = Control.MOUSE_FILTER_STOP
+	_telon.visible = false
+	_telon.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			avanzar())
+	_raiz.add_child(_telon)
+	var fondo := TextureRect.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(0.075, 0.095, 0.14))
+	g.set_color(1, Color(0.02, 0.026, 0.045))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.42)
+	gt.fill_to = Vector2(1.05, 1.0)
+	gt.width = 64
+	gt.height = 64
+	fondo.texture = gt
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_SCALE
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_telon.add_child(fondo)
+	_telon_lugar = _texto("", 13, TENUE)
+	_telon_lugar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_telon_lugar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_telon_lugar.offset_top = 18
+	_telon.add_child(_telon_lugar)
+	for lado in 2:
+		var cara := TextureRect.new()
+		cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cara.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cara.flip_h = lado == 1                              # se miran
+		cara.visible = false
+		_telon.add_child(cara)
+		_telon_caras.append(cara)
+
+
+# Baja o levanta el telón. lugar: un renglón chico arriba (dónde transcurre la charla).
+func telon(ver: bool, lugar: String = "", ya: bool = false) -> void:
+	if ver == _telon.visible:
+		if ver:
+			_telon_lugar.text = lugar
+		return
+	if ver:
+		_telon_lugar.text = lugar
+		_telon_quien = ["", ""]
+		for c in _telon_caras:
+			c.visible = false
+		_acomodar_telon()
+		_telon.modulate.a = 1.0
+		_telon.visible = true
+		return
+	if ya or reduced:
+		_telon.visible = false
+		return
+	var t := create_tween()
+	t.tween_property(_telon, "modulate:a", 0.0, 0.45)
+	await t.finished
+	_telon.visible = false
+	_telon.modulate.a = 1.0
+
+
+func telon_open() -> bool:
+	return _telon.visible
+
+
+func _acomodar_telon() -> void:
+	var tam := _raiz.size
+	var chico := tam.x < 700
+	var lado: float = clampf(tam.y * (0.36 if chico else 0.5), 150.0, 430.0)
+	lado = minf(lado, tam.x * 0.47)
+	var abajo: float = tam.y - (232.0 if chico else 206.0)       # por encima del cuadro de diálogo
+	var centro := tam.x / 2
+	var corre: float = minf(tam.x * 0.25, 300.0)
+	for i in 2:
+		var c: TextureRect = _telon_caras[i]
+		c.size = Vector2(lado, lado)
+		c.position = Vector2(centro + (-corre if i == 0 else corre) - lado / 2, abajo - lado)
+
+
+# Con el telón bajo: pone a quien habla en su lado (el que ya tenía, o el que deja libre el
+# otro), encendido, y apaga al de enfrente. Sin nadie (una acotación), los dos apagados.
+func _cara_del_telon(u) -> void:
+	if not _telon.visible:
+		return
+	var lado := -1
+	if u != null:
+		lado = _telon_quien.find(u.id)
+		if lado < 0:
+			lado = 0 if _telon_quien[0] == "" else (1 if _telon_quien[1] == "" else (1 - _telon_quien.find(_telon_ultimo)))
+			_telon_quien[lado] = u.id
+			var c: TextureRect = _telon_caras[lado]
+			c.texture = retrato(u.look)
+			c.visible = true
+			if not reduced:
+				c.modulate = Color(1, 1, 1, 0)
+		_telon_ultimo = u.id
+	for i in 2:
+		var c: TextureRect = _telon_caras[i]
+		var meta := Color(1, 1, 1, 1) if i == lado else Color(0.42, 0.45, 0.52, 1)
+		if reduced:
+			c.modulate = meta
+		elif c.visible:
+			create_tween().tween_property(c, "modulate", meta, 0.18)
+
+
+var _telon_ultimo := ""
+
+
 func talking() -> bool:
-	return _dlg.visible or _sube.visible
+	return _dlg.visible or _sube.visible or _cartel_espera
 
 
 # ---------- experiencia ----------
@@ -1771,16 +2189,18 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 1:
 		_ayuda_txt.text = "\n".join([
-			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. Si se rompen las dos, o la tripulación se retira por la compuerta de babor (las flechas verdes), la sala se da por perdida y el capitán pierde prestigio.",
+			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del octavo se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. De esta sala no hay retirada: si se rompen las dos cápsulas, quien siga en pie sale corriendo, la sala se da por perdida y el capitán pierde prestigio. La campaña sigue igual.",
 			"",
-			"• La sala está a oscuras. La tripulación arranca en la tarima del centro, alrededor de las dos cápsulas tibias, y el enjambre llega por las dos puntas: hay que aguantar de los dos lados a la vez.",
-			"• Las dos cápsulas tibias tienen vida y nadie las cura. Si una se rompe, quien dormía adentro no despierta, y su luz se apaga.",
-			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos: salen del conducto y al turno siguiente ya llegan a morder. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
+			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las dos cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
+			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
+			"• Las dos cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero. Si una se rompe, el ciclo se corta: quien dormía adentro no despierta hoy, y su luz se apaga.",
+			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
-			"• El registro del piso revienta al final del turno 4: por ahí sube un perforador, que se queda cuidando la mitad de proa. Soldado antes (dos pasadas), aguanta.",
+			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las tres donde todavía duerme alguien, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
-			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades.",
+			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo o a quien esté al lado.",
+			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
@@ -1795,10 +2215,10 @@ func show_help() -> void:
 		var renglones := [
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
 			"",
-			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de pasadas. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
+			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de pasadas hasta que sube de nivel y aprende el oficio. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
 			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
 			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
-			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza se abre su ficha; al tocar una casilla vacía, el menú del mapa.",
+			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza (o al dejarle el cursor encima un segundo) se abre su ficha, y el botón Ficha (o la tecla F) la muestra en detalle; al tocar una casilla vacía, el menú del mapa.",
 			"• Pelear, curar y sellar dan experiencia. Cuanto más nivel le lleva el enemigo a quien lo derriba, más deja: los veteranos aprenden poco del enjambre menudo. Al llegar a 100 se sube de nivel: suben los números y, las tres primeras veces, se elige una de dos habilidades, que quedan en la ficha.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -1886,7 +2306,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_vecinos.add_theme_color_override("font_color", VERDE if listo and bichos == 0 else TINTA)
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		_meta_suelo.visible = true
-		_meta_suelo.text = "O retirarse por la compuerta de babor: la sala se pierde%s." % ("" if listo else " y quien duerme no despierta")
+		_meta_suelo.text = "Ya no entra más enjambre: queda limpiar la sala." if listo else "De esta sala no hay retirada. Si se rompen las dos cápsulas, la sala se da por perdida y quien siga en pie sale corriendo."
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
 		return
 	if s.has("kind"):
@@ -1964,7 +2384,7 @@ func close_goal() -> void:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible
+	return _ayuda.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _det.visible
 
 
 # sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.
@@ -2099,11 +2519,9 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		if dormidos.is_empty():
 			_fin_txt.text = "Las cápsulas se abrieron a tiempo y en la sala de relevo no queda nada vivo que no sea de la tripulación. %s." % ("%s ya está en pie" % despiertos[0] if despiertos.size() == 1 else "%s ya están en pie" % _enumerar(despiertos))
 		else:
-			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s no despertó." % [_enumerar(despiertos), _enumerar(dormidos)]
-	elif retirada and s.reason == "capsulas":
-		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo. Ya no queda a quién despertar: la tripulación cierra la compuerta y da la sala por perdida."
+			_fin_txt.text = "La sala de relevo quedó limpia, pero solo se abrió una cápsula: %s. %s no despertó hoy: sigue en frío, en su cápsula rota." % [_enumerar(despiertos), _enumerar(dormidos)]
 	elif retirada:
-		_fin_txt.text = "La tripulación cierra la compuerta del pasillo y da la sala de relevo por perdida. Lo que salió de los conductos se queda con ella."
+		_fin_txt.text = "Las cápsulas se rompieron antes de que terminara el deshielo. Ya no queda a quién despertar: quien sigue en pie sale corriendo, sella la puerta por fuera y da la sala por perdida. La campaña sigue."
 	else:
 		_fin_txt.text = "Nadie salió de la sala de relevo."
 	for c in _fin_stats.get_children():
@@ -2120,8 +2538,9 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		notas.append("La tropa ya está despierta, y despertar es política: ahora son más los que van a opinar sobre la orden del capitán.")
 	elif retirada:
 		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la tropa y la sala se perdió.")
+		notas.append("%s adentro, en frío, con la sala infestada: para recuperar a quien falta habrá que volver a tomarla." % ("%s sigue" % dormidos[0] if dormidos.size() == 1 else "%s siguen" % _enumerar(dormidos)))
 	else:
-		notas.append("Conviene retirarse a tiempo: una sala perdida cuesta prestigio, no la tripulación entera.")
+		notas.append("Las cápsulas no se defienden solas, pero tampoco valen la tripulación entera: quien queda malherido puede apartarse de la pelea.")
 	if (win or retirada) and not sigue:
 		notas.append("La campaña sigue en el capítulo 3, que todavía no está hecho.")
 	_fin_eleccion.text = " ".join(notas)

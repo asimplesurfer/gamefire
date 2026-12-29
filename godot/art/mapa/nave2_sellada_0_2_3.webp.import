@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b36ujy4vn1v8b"
-path="res://.godot/imported/nave2_sellada_8_0_6.webp-fa2b3937ca3019dc5cd902079c4869ac.ctex"
+uid="uid://d1go3yrotmji"
+path="res://.godot/imported/nave2_sellada_0_2_3.webp-d76bc939de20822090963a73e26ecc3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/mapa/nave2_sellada_8_0_6.webp"
-dest_files=["res://.godot/imported/nave2_sellada_8_0_6.webp-fa2b3937ca3019dc5cd902079c4869ac.ctex"]
+source_file="res://art/mapa/nave2_sellada_0_2_3.webp"
+dest_files=["res://.godot/imported/nave2_sellada_0_2_3.webp-d76bc939de20822090963a73e26ecc3b.ctex"]
 
 [params]
 

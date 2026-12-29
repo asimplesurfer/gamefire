@@ -151,6 +151,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 			"salas": legado.get("salas", []).duplicate()}
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
+	_autorizar_adrenalina(s, chapter)
 	start_phase(s, "player")
 	return s
 
@@ -161,7 +162,9 @@ static func _heredar(u: Dictionary, e) -> void:
 	if not (e is Dictionary): return
 	for k in ["cls", "weapon", "lvl", "xp", "picks", "pend", "maxhp", "str", "skl", "spd", "def", "mov"]:
 		if e.has(k): u[k] = e[k]
-	if e.has("skills"): u["skills"] = e.skills.duplicate()
+	if e.has("skills"):
+		u["skills"] = e.skills.duplicate()
+		_sin_viejas(u.skills)
 	u.hp = u.maxhp
 
 
@@ -600,6 +603,7 @@ static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, a
 		if not sd.is_empty():
 			if sd.has("guardia") and lado_d.has("alguien"): def += 2
 			if sd.has("escurridizo"): hit -= 15
+	if s.has("gloom") and a.team != "enemy": hit -= gloom_at(s, ax, ay)     # lejos de la luz se apunta peor
 	dmg = maxi(0, dmg - def - menos)
 	hit = maxi(0, mini(100, hit))
 	var times := 2 if a.spd - d.spd >= ventaja else 1
@@ -690,7 +694,7 @@ static func expected_damage(st) -> float:
 static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dictionary:
 	if x == null: x = u.x
 	if y == null: y = u.y
-	var c := {"attack": [], "heal": [], "open": [], "lever": false, "escape": false, "seal": []}
+	var c := {"attack": [], "heal": [], "open": [], "lever": false, "escape": false, "seal": [], "adre": [], "supply": false}
 	var cls := class_of(u)
 	# quien ya actuó y sigue con lo que le quedaba de movimiento (resto) solo se mueve; quien
 	# remata (fijo) solo ataca otra vez
@@ -698,6 +702,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	var libre: bool = not resto and not u.get("fijo", false)
 	var sella: bool = libre and cls.get("seals", false) and s.has("breaches")
 	var cura: bool = libre and cls.get("heal", 0) > 0
+	var dosis: bool = libre and int(u.get("adre", 0)) > 0 and s.flags.get("adrenalina", false)
 	if not resto: c.attack = targets_from(s, u, x, y)
 	for j in range(4):
 		var tx: int = x + DIR_X[j]
@@ -705,15 +710,18 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 		var t := tile_at(s, tx, ty)
 		if libre and cls.get("opens", false) and t == "D": c.open.append([tx, ty])
 		if libre and cls.get("lever", false) and t == "L" and not s.leverPulled: c.lever = true
-		if cura:
+		if cura or dosis:
 			var o = unit_at(s, tx, ty)
-			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and not o.has("cosa"): c.heal.append(o)
+			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp:
+				if cura: c.heal.append(o)                         # también a una cápsula
+				if dosis and not o.has("cosa"): c.adre.append(o)  # la adrenalina es para gente
 		if sella:
 			var b = breach_at(s, tx, ty)
 			if b != null and b.open: c.seal.append(b)
-	if cura and _sabe(u, "curaLejos"):            # también a dos casillas
-		for o in s.units:
-			if on_map(o) and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and not o.has("cosa") and absi(o.x - x) + absi(o.y - y) == 2: c.heal.append(o)
+	if u.hp < u.maxhp:
+		if cura and _sabe(u, "curaPropia"): c.heal.append(u)    # se cura a sí misma
+		if dosis: c.adre.append(u)
+	c.supply = libre and u.team == "player" and not u.has("cosa") and tile_at(s, x, y) == "S" and s.flags.get("adrenalina", false)
 	c.escape = is_exit(s, x, y)
 	return c
 
@@ -819,13 +827,59 @@ static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 
 static func act_heal(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
 	var amount: int = mini(heal_of(u), target.maxhp - target.hp)
-	face(u, target.x, target.y)
+	if not is_same(u, target): face(u, target.x, target.y)
 	target.hp += amount
 	u.acted = true
 	var ev := [{"t": "heal", "from": u.id, "to": target.id, "amount": amount, "hp": target.hp}]
 	gain_xp(s, u, XP_CURA, ev)
 	if _sabe(u, "curaYPaso"): _con_resto(s, u, ev)
 	return ev
+
+
+# ---------- la adrenalina ----------
+#
+# Cuando el capítulo la autoriza (chapter.adrenaline: true, o { sin: id } para autorizarla
+# solo si ese tripulante ya no está: la médica), cada tripulante lleva una dosis (u.adre)
+# para todo el mapa. Se la puede aplicar a sí mismo o a un compañero de al lado: devuelve
+# ADRENALINA puntos de vida y gasta el turno. Sobre la casilla de suministros (S) se recoge
+# una dosis más; la casilla sirve una sola vez y queda vacía (z).
+
+const ADRENALINA := 10
+
+
+static func _autorizar_adrenalina(s: Dictionary, chapter: Dictionary) -> void:
+	var a = chapter.get("adrenaline")
+	if a == null: return
+	if a is Dictionary:
+		if a.has("sin") and s.units.any(func(u): return u.id == a.sin and u.team == "player"): return
+	elif not a: return
+	s.flags["adrenalina"] = true
+	for u in s.units:
+		if u.team == "player" and not u.has("cosa"): u["adre"] = 1
+
+
+# Cuánto le devolvería a target una dosis.
+static func adrenaline_of(target: Dictionary) -> int:
+	return mini(ADRENALINA, target.maxhp - target.hp)
+
+
+# u le aplica su dosis a target (uno de commands_at().adre; puede ser u misma).
+static func act_adrenaline(_s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
+	var amount := adrenaline_of(target)
+	if not is_same(u, target): face(u, target.x, target.y)
+	target.hp += amount
+	u.adre = int(u.get("adre", 0)) - 1
+	u.acted = true
+	return [{"t": "heal", "from": u.id, "to": target.id, "amount": amount, "hp": target.hp, "adre": true}]
+
+
+# u recoge la dosis de la casilla de suministros donde está parada.
+static func act_supply(s: Dictionary, u: Dictionary) -> Array:
+	if tile_at(s, u.x, u.y) != "S": return []
+	s.tiles[u.y][u.x] = "z"
+	u["adre"] = int(u.get("adre", 0)) + 1
+	u.acted = true
+	return [{"t": "supply", "id": u.id, "x": u.x, "y": u.y, "adre": u.adre}]
 
 
 # Las casillas de una puerta: la que se toca y las cerradas pegadas a ella, que son hojas
@@ -1097,6 +1151,8 @@ static func gain_xp(s: Dictionary, u: Dictionary, n: int, ev: Array) -> void:
 		u.lvl += 1
 		var sube := _crecer(s, u)
 		var elige: bool = int(u.picks) + int(u.pend) < class_of(u).get("skills", []).size()
+		# lo primero que aprende su clase (el oficio del relevo) va antes que cualquier elección
+		if int(u.pend) == 0 and _falta_lo_primero(u): elige = true
 		if elige: u.pend += 1
 		ev.append({"t": "level", "id": u.id, "lvl": u.lvl, "up": sube, "pick": elige,
 			"now": {"hp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def}})
@@ -1153,9 +1209,18 @@ static func _crecer(s: Dictionary, u: Dictionary) -> Dictionary:
 	return sube
 
 
-# Las dos habilidades entre las que u tiene que elegir ahora; vacío si no le toca.
+# La clase de u trae una habilidad que se aprende antes que ninguna otra (primero) y u
+# todavía no la tiene.
+static func _falta_lo_primero(u: Dictionary) -> bool:
+	var p = class_of(u).get("primero")
+	return p != null and u.has("xp") and not u.skills.has(p)
+
+
+# Las habilidades entre las que u tiene que elegir ahora; vacío si no le toca. Son dos,
+# salvo lo primero que aprende su clase (el oficio del relevo), que va solo.
 static func skill_options(u: Dictionary) -> Array:
 	if int(u.get("pend", 0)) <= 0: return []
+	if _falta_lo_primero(u): return [class_of(u).primero]
 	var bifurcaciones: Array = class_of(u).get("skills", [])
 	var i := int(u.picks)
 	return bifurcaciones[i] if i < bifurcaciones.size() else []
@@ -1163,11 +1228,13 @@ static func skill_options(u: Dictionary) -> Array:
 
 # u se queda con la habilidad id (una de skill_options). Las que son un número más (vida,
 # defensa, movimiento, velocidad) se suman acá; lo que hacen las demás está donde se usa.
-static func pick_skill(_s: Dictionary, u: Dictionary, id: String) -> Array:
+static func pick_skill(s: Dictionary, u: Dictionary, id: String) -> Array:
 	if not skill_options(u).has(id): return []
+	var primero: bool = _falta_lo_primero(u)
 	u.skills.append(id)
-	u.picks += 1
+	if not primero: u.picks += 1                  # lo primero no gasta ninguna de sus elecciones
 	u.pend -= 1
+	if id == "oficio": _tomar_oficio(s)
 	match id:
 		"vigor":
 			u.maxhp += 3
@@ -1183,6 +1250,7 @@ static func al_dia(s: Dictionary) -> void:
 	for u in s.units:
 		var c = Data.CLASSES.get(u.cls)
 		if c == null: continue
+		if u.has("skills"): _sin_viejas(u.skills)
 		if c.has("lvl") and not u.has("lvl"): u["lvl"] = int(c.lvl)
 		if c.has("grow") and u.team == "player" and not u.has("xp"):
 			u["xp"] = 0
@@ -1191,6 +1259,14 @@ static func al_dia(s: Dictionary) -> void:
 			u["pend"] = 0
 			u["sx"] = u.x
 			u["sy"] = u.y
+
+
+# Habilidades que cambiaron de nombre: lo guardado antes se lleva lo que hay ahora.
+const HABILIDADES_VIEJAS := {"curaLejos": "curaPropia"}
+
+static func _sin_viejas(skills: Array) -> void:
+	for i in range(skills.size()):
+		if HABILIDADES_VIEJAS.has(skills[i]): skills[i] = HABILIDADES_VIEJAS[skills[i]]
 
 
 # Fogonazo: y queda aturdida y pierde su próximo turno (si la aturden en su propia fase,
@@ -1305,7 +1381,7 @@ static func _widen(s: Dictionary, ev: Array) -> void:
 	for a in w.add:
 		if tile_at(s, int(a.x), int(a.y)) == "B": continue
 		s.tiles[int(a.y)][int(a.x)] = "B"
-		var need := int(a.get("need", 1)) * (2 if s.flags.get("relief", false) else 1)
+		var need := int(a.get("need", 1)) * (2 if lento(s) else 1)
 		var b := {"id": s.breaches.size(), "x": int(a.x), "y": int(a.y), "need": need, "done": 0, "open": true}
 		s.breaches.append(b)
 		boquete.append(b)
@@ -1528,12 +1604,33 @@ static func _relevar(s: Dictionary, ev: Array) -> Variant:
 	s.flags["relief"] = true
 	r.cls = s.relief.cls
 	r.weapon = Data.CLASSES[r.cls].weapon
-	for b in s.breaches:
-		if b.open:
-			b.need = int(b.need) * 2
-			b.done = int(b.done) * 2
+	if _sabe(r, "oficio"): s.flags["oficio"] = true
+	if lento(s):
+		for b in s.breaches:
+			if b.open:
+				b.need = int(b.need) * 2
+				b.done = int(b.done) * 2
 	ev.append({"t": "relief", "id": r.id, "cls": r.cls})
 	return r
+
+
+# Quien suelda es el relevo y todavía no aprendió el oficio: todo le lleva el doble.
+static func lento(s: Dictionary) -> bool:
+	return s.flags.get("relief", false) and not s.flags.get("oficio", false)
+
+
+# El relevo aprende el oficio: lo que falte de cada abertura deja de contar doble.
+static func _tomar_oficio(s: Dictionary) -> void:
+	if not s.flags.get("relief", false) or s.flags.get("oficio", false):
+		s.flags["oficio"] = true
+		return
+	s.flags["oficio"] = true
+	for b in s.get("breaches", []):
+		if not b.open: continue
+		@warning_ignore("integer_division")
+		b.need = maxi(1, (int(b.need) + 1) / 2)
+		@warning_ignore("integer_division")
+		b.done = mini(int(b.need) - 1, (int(b.done) + 1) / 2)
 
 
 static func _check_brecha(s: Dictionary, ev: Array) -> void:
@@ -1584,30 +1681,56 @@ static func _check_brecha(s: Dictionary, ev: Array) -> void:
 #
 # Un capítulo con kind "deshielo" (la sala de relevo). Hay cápsulas de sueño en deshielo:
 # cada una es una cosa con vida (clase capsula, u.cosa), del lado de la tripulación, que no
-# se mueve ni se cura y por cuya casilla no pasa nadie. El deshielo dura s.thaw.turns
+# se mueve y por cuya casilla no pasa nadie; quien cura (la médica) la repara igual que a un
+# compañero. El deshielo dura s.thaw.turns
 # turnos. Mientras dura, por los conductos (s.breaches, que acá no son tajos del casco) sale
 # enjambre: cada conducto abierto suelta lo que dice su cls, uno cada every turnos desde el
 # turno first, al final del turno. Los roedores (ai "roe") no pelean: van derecho a la
 # cápsula más cercana y la muerden; el resto caza a la tripulación y a las cápsulas no las
 # toca. Quien tenga seals suelda un conducto desde la casilla de al lado y por ahí no sale
 # nada más; el registro del piso (floor) no suelta nada hasta que lo revienta un perforador
-# al final del turno burst, salvo que ya esté soldado. Al terminar el último turno del
+# al final del turno burst, salvo que ya esté soldado (warn: desde qué turno se avisa). La
+# sala está a oscuras (dark) y, lejos de la tarima, la tripulación apunta peor (gloom: ver
+# gloom_at). Al terminar el último turno del
 # deshielo las cápsulas que sigan enteras se abren (ver _despertar): quien dormía adentro
 # pasa a ser de la tripulación, y ya no entra más enjambre. Se gana con el deshielo
-# terminado y la sala limpia. Si se rompen todas las cápsulas, o la tripulación se retira,
-# la sala se da por perdida (result "retreat") y quien no llegó a despertar no despierta.
+# terminado y la sala limpia. De esta sala no hay retirada (el mapa no tiene salida): si se
+# rompen todas las cápsulas, quien siga en pie sale corriendo (evento "flee"), la sala se da
+# por perdida (result "retreat", reason "capsulas"), el capitán pierde prestigio y la
+# campaña sigue. Quien no llegó a despertar queda anotado como dormido en el legado (ver
+# legado): sigue en frío en la sala infestada, y un capítulo posterior podrá ir a buscarlo.
 
 static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	s["kind"] = "deshielo"
 	s["alturas"] = true
-	if chapter.get("dark", false): s["dark"] = true   # la sala está a oscuras: solo cambia cómo se ve
+	if chapter.get("dark", false): s["dark"] = true   # la sala está a oscuras
+	if chapter.has("gloom"):                          # y lejos de la tarima se apunta peor (ver gloom_at)
+		var g: Dictionary = Data.ints(chapter.gloom.duplicate(true))
+		var x0 := 9999
+		var y0 := 9999
+		var x1 := -1
+		var y1 := -1
+		for y in range(s.h):
+			for x in range(s.w):
+				if s.tiles[y][x] in ["T", "P"]:
+					x0 = mini(x0, x)
+					y0 = mini(y0, y)
+					x1 = maxi(x1, x)
+					y1 = maxi(y1, y)
+		if x1 >= 0:
+			g["x0"] = x0
+			g["y0"] = y0
+			g["x1"] = x1
+			g["y1"] = y1
+			s["gloom"] = g
 	var lista := []
 	for i in range(chapter.breaches.size()):
 		var b: Dictionary = chapter.breaches[i]
 		var piso: bool = b.get("floor", false)
 		lista.append({"id": i, "x": int(b.x), "y": int(b.y), "need": int(b.get("need", 1)), "done": 0, "open": true,
 			"shut": "Z" if piso else "v", "cls": b.get("cls", ["cortador"]).duplicate(), "first": int(b.get("first", 1)),
-			"every": int(b.get("every", 2)), "floor": piso, "burst": int(b.get("burst", 0)), "leash": int(b.get("leash", 0)), "out": 0})
+			"every": int(b.get("every", 2)), "floor": piso, "burst": int(b.get("burst", 0)), "leash": int(b.get("leash", 0)), "out": 0,
+			"warn": int(b.get("warn", maxi(1, int(b.get("burst", 0)) - 1)))})
 	s["breaches"] = lista
 	s["spawn"] = Data.ints(chapter.get("spawn", {"max": 12}).duplicate(true))
 	s["thaw"] = Data.ints(chapter.get("thaw", {"turns": 8}).duplicate(true))
@@ -1630,14 +1753,30 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	# quien suelde, el relevo toma el soplete ahora.
 	var entera := false
 	var relevo := false
+	var con_oficio := false
 	for u in s.units:
 		if u.team != "player": continue
-		if s.has("relief") and u.cls == s.relief.cls: relevo = true
+		if s.has("relief") and u.cls == s.relief.cls:
+			relevo = true
+			if _sabe(u, "oficio"): con_oficio = true
 		elif class_of(u).get("seals", false): entera = true
 	if relevo and not entera:
 		s.flags["relief"] = true
-		for b in lista: b.need = int(b.need) * 2
+		if con_oficio: s.flags["oficio"] = true
+		else:
+			for b in lista: b.need = int(b.need) * 2
 	elif not entera: _relevar(s, [])
+
+
+# La penumbra: cuánta puntería pierde un tripulante que ataca parado en (x, y) mientras la
+# sala sigue a oscuras. La luz es la de la tarima de deshielo (s.gloom: su rectángulo): a
+# free casillas o menos no se pierde nada; de ahí, per puntos por casilla, hasta max.
+static func gloom_at(s: Dictionary, x: int, y: int) -> int:
+	if not s.has("gloom") or s.flags.get("thawed", false): return 0
+	var g: Dictionary = s.gloom
+	var dx: int = maxi(0, maxi(int(g.x0) - x, x - int(g.x1)))
+	var dy: int = maxi(0, maxi(int(g.y0) - y, y - int(g.y1)))
+	return mini(int(g.get("max", 30)), maxi(0, maxi(dx, dy) - int(g.get("free", 2))) * int(g.get("per", 6)))
 
 
 # Las cápsulas que siguen enteras y sin abrir.
@@ -1730,6 +1869,7 @@ static func _despertar(s: Dictionary, ev: Array) -> void:
 		pod.escaped = true                        # sale del tablero sin caer
 		var w: Dictionary = pod.wakes
 		var u := _make_unit({"cls": w.cls, "team": "player", "id": w.id, "name": w.name, "look": w.get("look", w.cls), "x": pod.x, "y": pod.y}, 0)
+		if s.flags.get("adrenalina", false): u["adre"] = 1
 		s.units.append(u)
 		ev.append({"t": "wake", "pod": pod.id, "id": u.id, "x": u.x, "y": u.y})
 	ev.append({"t": "thawed"})
@@ -1785,6 +1925,12 @@ static func _check_deshielo(s: Dictionary, ev: Array) -> void:
 	elif not listo and capsulas == 0:
 		result = "retreat"                    # no queda a quién despertar: la sala se da por perdida
 		reason = "capsulas"
+		var huyen := []                       # y quien sigue en pie sale corriendo
+		for u in s.units:
+			if u.team == "player" and not u.has("cosa") and on_map(u):
+				u.escaped = true
+				huyen.append(u.id)
+		ev.append({"t": "flee", "ids": huyen})
 	elif listo and bichos == 0:
 		result = "victory"
 		reason = "deshielo"

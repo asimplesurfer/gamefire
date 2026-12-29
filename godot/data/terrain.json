@@ -175,9 +175,8 @@
 			"group": "Nave",
 			"nave": true,
 			"walk": true,
-			"grip": true,
 			"h": 0.5,
-			"hint": "Une el foso con la pasarela. La baranda sirve de anclaje."
+			"hint": "Une el foso con la pasarela. No es un anclaje: la racha arrastra a quien esté encima."
 		},
 		"f": {
 			"name": "Pasillo",
@@ -351,6 +350,22 @@
 			"grip": true,
 			"h": 0.4,
 			"hint": "El muelle de la tarima donde se para una cápsula para despertarla."
+		},
+		"S": {
+			"name": "Suministros",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Un armario de suministros. Quien se pare encima puede recoger una dosis de adrenalina. Sirve una sola vez."
+		},
+		"z": {
+			"name": "Suministros vacíos",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Un armario de suministros que ya se vació."
 		}
 	}
 }

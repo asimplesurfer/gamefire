@@ -36,8 +36,8 @@ export const CLASSES = {
     note: 'Segundo al mando. Lanza láser: buena contra las garras del enjambre.' },
   medica: { name: 'Médica', hp: 17, str: 3, skl: 7, spd: 7, def: 2, mov: 5, weapon: 'pistolaLaser', heal: 10,
     lvl: 2, grow: { hp: 40, str: 25, skl: 40, spd: 45, def: 20 },
-    skills: [['curaLejos', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],
-    note: 'Cura 10 PV a quien tenga al lado, o dispara a 1 o 2 casillas: una cosa por turno.' },
+    skills: [['curaPropia', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],
+    note: 'Cura 10 PV a quien tenga al lado (también a una cápsula), o dispara a 1 o 2 casillas: una cosa por turno.' },
   ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true,
     lvl: 2, grow: { hp: 45, str: 40, skl: 35, spd: 25, def: 35 },
     skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
@@ -46,18 +46,21 @@ export const CLASSES = {
     lvl: 3, grow: { hp: 55, str: 45, skl: 30, spd: 15, def: 35 },
     skills: [['tiroLimpio', 'perforante'], ['linea3', 'plantado'], ['blindaje', 'punteria']],
     note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
-  // Nico arranca en nivel 1 y crece cerca del doble que el resto.
-  grumete: { name: 'Grumete', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada',
+  // Nico arranca en nivel 1, flojo de fuerza, y crece cerca del doble que el resto.
+  grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'espada',
     lvl: 1, grow: { hp: 100, str: 95, skl: 90, spd: 95, def: 80 },
     skills: [['escurridizo', 'pasoLigero'], ['golpeYFuga', 'dobleFilo'], ['ensanado', 'zancada']],
     note: 'Todavía verde: pega poco y aguanta poco, pero es quien más rápido aprende. El único con espada.' },
   // El relevo de la ingeniera: si Greta cae, Nico deja la espada y toma su soplete (ver
   // relief en nave1.map.js). Conserva sus números, su nivel y lo que ya aprendió; pierde la
   // espada y los crecimientos de grumete, y lo que le quede por elegir sale del oficio nuevo.
-  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 4, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true,
+  // primero: la primera vez que sube de nivel con el soplete no elige entre dos: aprende esa
+  // habilidad (Oficio: deja de tardar el doble). No le gasta ninguna de sus tres elecciones.
+  relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 9, def: 2, mov: 6, weapon: 'soplete', seals: true,
     lvl: 1, grow: { hp: 40, str: 25, skl: 35, spd: 35, def: 25 },
+    primero: 'oficio',
     skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
-    note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas.' },
+    note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas hasta que aprende el oficio.' },
   // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja.
   cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1,
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
@@ -79,8 +82,9 @@ export const CLASSES = {
     note: 'Coraza pesada y maza de asalto: el que más aguanta. Lento.' },
 
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
-  // mueve, no pelea, no se cura y nadie pasa por su casilla; lo que la golpea no falla ni
-  // pega dos veces. Está del lado de la tripulación: el enjambre la puede romper.
+  // mueve, no pelea y nadie pasa por su casilla; lo que la golpea no falla ni pega dos
+  // veces. Está del lado de la tripulación: el enjambre la puede romper, y la médica la
+  // repara igual que cura a un compañero.
   capsula: { name: 'Cápsula en deshielo', hp: 12, str: 0, skl: 0, spd: 0, def: 3, mov: 0, weapon: null, cosa: true,
     note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, no despierta.' }
 };
@@ -104,7 +108,7 @@ export const SKILLS = {
   remate: { name: 'Remate', text: 'Si derriba a un enemigo, puede atacar otra vez sin moverse (una vez por turno).' },
   punteria: { name: 'Puntería', text: '+15 de golpe.' },
   // médica
-  curaLejos: { name: 'Cura a distancia', text: 'Cura a 2 casillas.' },
+  curaPropia: { name: 'Cura propia', text: 'Puede curarse a sí misma.' },
   curaFuerte: { name: 'Cura fuerte', text: 'Cura un 50% más.' },
   curaYPaso: { name: 'Cura y sigue', text: 'Después de curar se mueve lo que le quedaba.' },
   cuidado: { name: 'Cuidados', text: 'Los aliados de al lado recuperan 2 de vida al empezar el turno.' },
@@ -116,6 +120,8 @@ export const SKILLS = {
   blindaje: { name: 'Blindaje', text: '+2 de defensa.' },
   puesta: { name: 'Puesta a punto', text: 'Los aliados de al lado hacen +1 de daño.' },
   fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },
+  // ingeniero de relevo
+  oficio: { name: 'Oficio', text: 'Ya no tarda el doble: suelda y sella al ritmo de una ingeniera.' },
   // artillero
   tiroLimpio: { name: 'Tiro limpio', text: 'La lanza no hiere a los compañeros que queden en la línea.' },
   perforante: { name: 'Perforante', text: '+2 de daño a los que la lanza alcanza después del primero.' },

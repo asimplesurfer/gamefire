@@ -717,8 +717,8 @@ static func _por_casilla(s: Dictionary, lista: Array) -> Dictionary:
 
 # Todo lo que queda en pie. uvw son los recortes de muros.json; prop_list, lo que va con
 # volumen sobre los techos. Devuelve { H, tops: Buf, walls: Buf }.
-static func build_terrain(s: Dictionary, rows: int, uvw: Dictionary, prop_list: Array) -> Dictionary:
-	var H := Relieve.new(s, rows)
+static func build_terrain(s: Dictionary, rows: int, uvw: Dictionary, prop_list: Array, frente: int = -1) -> Dictionary:
+	var H := Relieve.new(s, rows, frente)
 	var tops := Buf.new()
 	var walls := Buf.new()
 	var props := _por_casilla(s, prop_list)

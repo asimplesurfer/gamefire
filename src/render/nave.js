@@ -7,6 +7,7 @@
 // (o el piso punteado del pasillo), sí.
 
 import { T, cara, plano, papel, hash, stairDir } from './tiles.js';
+import { pintarHuerta } from './huerta.js';
 
 const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 
@@ -833,8 +834,8 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'l') asiento(g, px, py, x, y);
   else if (ch === 'A') mesa(g, px, py, x, y, s);
   else if (ch === 'I' || ch === 'J' || ch === 'Y') compuertaCentral(g, px, py, x, y, s, ch);
-  else if (ch === 'U' || ch === 'N') puesto(g, px, py, x, y, ch === 'N');
-  else return false;
+  else if (ch === 'U' || ch === 'N' || ch === '?') puesto(g, px, py, x, y, ch !== 'U');
+  else if (!pintarHuerta(g, px, py, x, y, ch, s)) return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;
 }

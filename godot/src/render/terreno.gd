@@ -221,6 +221,8 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 	if ch == "H":                                           # la nave: mamparos blancos por dentro, grafito por fuera
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
 			return "nave_exterior_luz" if h < 0.16 else "nave_exterior"
+		if Game.tile_at(s, x + dx, y + dy) == ch:            # el escalón entre dos mamparos (uno cortado y el otro no): del color del techo
+			return "nave_exterior"
 		var izq: String = Game.tile_at(s, x - dy, y + dx)    # la casilla de la izquierda de esta cara, vista de frente
 		var der: String = Game.tile_at(s, x + dy, y - dx)
 		if izq == "B" or izq == "b":
@@ -236,8 +238,12 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		return "central_mesa"
 	if ch == "U":
 		return "central_consola"
-	if ch == "N":
+	if ch == "N" or ch == "?":
 		return "central_terminal"
+	if "1234".contains(ch):                                 # la sala de agricultura
+		return "huerta_cantero"
+	if ch == "5":
+		return "huerta_arbol"
 	var dorm: bool = s.get("dark", false)                   # el dormitorio tiene su juego de papeles
 	if not dorm and (ch == "V" or ch == "v"):               # y también el pasillo de servicio, que es igual de frío
 		for d in DIRS:
@@ -246,6 +252,8 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 	if ch == "W":                                           # sus mamparos: aislante de pizarra
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
 			return "nave_exterior_luz" if h < 0.16 else "nave_exterior"
+		if Game.tile_at(s, x + dx, y + dy) == ch:
+			return "nave_exterior"
 		if not bajo or not near:
 			return "dorm_mamparo"
 		return "dorm_mamparo_monitor" if h < 0.2 else ("dorm_mamparo_taquilla" if h < 0.42 else "dorm_mamparo")
@@ -569,14 +577,28 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 			var z := float(y + 1) if al_sur else float(y)   # la cara que da al pasillo, oscura, con su zócalo
 			_box(walls, x0, 0, z - (0.0 if al_sur else 0.002), x, h, z + (0.002 if al_sur else 0.0), _tint(GRAFITO, 1.25), uvw, "S" if al_sur else "N")
 
-	if ch == "U" or ch == "N":                              # un puesto: la pantalla, parada contra el mamparo
+	if ch == "9":                                           # el arco de la antesala: un poste con su luz contra cada mamparo
+		for lado in [-1, 1]:
+			if Game.tile_at(s, x + lado, y) == "9":
+				continue
+			var px := x + 0.02 if lado < 0 else x + 0.8
+			for z in [y + 0.02, y + 0.8]:
+				_box(walls, px, 0, z, px + 0.18, 1.02, z + 0.18, _tint(BRUMA, 0.8), uvw, "SWEN")
+				_box(walls, px - 0.02, 1.02, z - 0.02, px + 0.2, 1.1, z + 0.2, GRAFITO, uvw)
+				var lx := px + 0.18 if lado < 0 else px - 0.012
+				_box(walls, lx, 0.14, z + 0.05, lx + 0.012, 0.94, z + 0.13, Color("9df2c8"), uvw)
+
+	if ch == "U" or ch == "N" or ch == "?":                 # un puesto: la pantalla, parada contra el mamparo
 		var atras := [0, -1]
 		for d in DIRS:                                       # el mamparo que tiene enfrente a quien la usa
 			if Data.WALLS.has(Game.tile_at(s, x + d[0], y + d[1])) and Game.walkable(s, x - d[0], y - d[1]):
 				atras = d
 				break
 		var luz := Color("7fdcec")
-		if ch == "U":
+		if ch == "?":                                        # el de Vera: contra el mamparo de babor, en verde
+			atras = [-1, 0]
+			luz = Color("a5e88a")
+		elif ch == "U":
 			luz = Color("f2b45c")
 		else:
 			for term in s.get("terminals", []):                # ya registrada: la pantalla queda apagada

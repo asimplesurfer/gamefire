@@ -14,7 +14,8 @@ const NOMBRES := [
 	"puerta", "palanca", "agua", "arrastre", "derrumbe",
 	"turno", "turno_vecinos", "turno_guardia", "victoria", "derrota",
 	"racha", "soldar", "sellada", "enjambre", "anclaje", "alarma", "laser", "exp", "nivel", "deshielo", "revienta", "apagon",
-	"burbuja", "burbuja_rota", "senuelo"]
+	"burbuja", "burbuja_rota", "senuelo",
+	"cosecha", "muerde", "infesta", "fuego", "temblor", "coloso", "arbol"]
 const VOCES := 12
 const AJUSTES := "user://lastre.ajustes.json"
 const SEPARACION := 45                  # ms: el mismo sonido no se repite antes (varias piezas a la vez dan un solo golpe)

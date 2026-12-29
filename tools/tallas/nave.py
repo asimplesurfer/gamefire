@@ -544,6 +544,47 @@ def astronauta(t, quien):
             lanza_abordaje(t)
 
 
+def agronoma(t):
+    """Vera, la agrónoma. No pelea y no se pone el casco: vive entre las plantas. El mismo
+    traje, con un delantal de trabajo y un brote en el bolsillo; el pelo, recogido arriba en
+    un rodete, con una vincha de su color."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje')
+    hombreras(t, vivo=None)
+    # el cuello del traje, abierto y sin el aro del casco
+    t.torno([(0.9, 5.5), (1.62, 5.6), (1.66, 5.86), (1.2, 6.3), (0.86, 6.34), (0.6, 6.1)], 14, 'gris', ez=0.95, bisel=0.06)
+    t.torno([(0.66, 5.9), (0.6, 6.6), (0.56, 7.4)], 14, 'oreja', liso=True)
+    # el delantal: el peto, su bolsillo y los dos tirantes
+    z = F.sobre_torso()
+    t.calco(z, rrect(-1.32, 3.96, 1.32, 5.12, 0.18), 'acento', alto=0.12, bisel=0.03)
+    t.calco(z, rrect(-0.78, 4.06, 0.78, 4.66, 0.12), 'delantal', alto=0.22, bisel=0.03)
+    t.calco(z, rrect(-0.78, 4.58, 0.78, 4.7, 0.03, 2), 'acento', alto=0.28, anillos=2, bisel=0.02)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(z, [(0.86, 5.02), (1.2, 5.02), (1.16, 5.62), (0.86, 5.62)], 'acento', alto=0.14, anillos=2, bisel=0.02)
+    # el brote que asoma del bolsillo
+    F.vara(t, (0.34, 4.6, 2.3), (0.42, 5.3, 2.42), 0.05, 'hoja', n=5, bisel=0.01)
+    for a, b in (((0.42, 5.24, 2.42), (0.92, 5.62, 2.6)), ((0.42, 5.2, 2.42), (0.02, 5.68, 2.62))):
+        F.pua(t, a, b, 0.17, 'hoja', n=4, bisel=0.02)
+    with F.con_cabeza(t):
+        cab = Cabeza()
+        cara(t, cab, ojo=((0.6, 1.44), (7.86, 8.62)))
+        F.orejas(t)
+        # el pelo tirante hacia atrás, y la vincha que lo sujeta
+        F.casquete(t, cab, [(7.3, 1.05, -0.05), (8.3, 1.1, -0.06), (9.3, 1.12, -0.06), (10.3, 1.13, -0.04), (10.9, 1.14, 0)], 'pelo', n=22, a0=62, a1=298, grosor=0.26, bisel=0.06)
+        F.casquete(t, cab, [(9.86, 1.05, 0), (10.35, 1.1, 0), (10.8, 1.17, -0.02), (11.1, 1.42, -0.06), (11.19, 1.6, -0.2)], 'pelo', n=20, tapa=11.62, bisel=0.06)
+        F.banda(t, cab, 9.92, 10.4, 'acento', k=1.12, grosor=0.18, pasos=2, bisel=0.04)
+        # las canas: dos mechas que salen de la frente
+        for x0, x1 in ((-1.15, -0.72), (0.5, 0.78)):
+            pts = [[(x0 + (x1 - x0) * i, 10.42 + j * 0.24, cab.z(x0 + (x1 - x0) * i, 10.42 + j * 0.24) * (1.14 + j * 0.035) + 0.14) for i in (0, 1)] for j in range(4)]
+            t.malla(pts, 'cana', cerrada=False, grosor=0.1, ref=cab.c, bisel=0.02)
+        # el rodete, arriba y atrás
+        with t.con(mover=(0, 11.38, -0.75), girar=(-20, 0, 0)):
+            t.torno([(0.95, -0.2), (1.02, 0.0), (0.95, 0.2)], 12, 'acento', bisel=0.04)
+            t.torno([(0.7, 0.05), (1.22, 0.5), (1.3, 0.95), (0.98, 1.45), (0.42, 1.68), (0, 1.7)], 9, 'pelo', bisel=0.09)
+            t.torno([(1.0, 0.78), (1.4, 0.9), (1.38, 1.1), (1.0, 1.2)], 9, 'cana', fase=12, bisel=0.05)
+
+
 def tripulante(piel, acento, iris, ceja='#3b2f36', pelo='#3a2c26'):
     return dict(piel=L(piel, rugoso=0.55), acento=L(acento, rugoso=0.36), ceja=L(ceja), pelo=L(pelo, rugoso=0.5),
                 iris=L(iris[0], rugoso=0.35), irisOsc=L(iris[1], rugoso=0.35), irisClaro=L(iris[2], rugoso=0.35))
@@ -833,6 +874,8 @@ NAVE = {
     'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
     'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'clara': (lambda t: astronauta(t, 'clara'), tripulante('#d6a37a', '#a274e6', ('#7a5fc4', '#3e2f6c', '#bcaae8'), ceja='#2a2230', pelo='#2e2636')),
+    'vera': (agronoma, dict(tripulante('#8f5f40', '#6fa84a', ('#7a8a3c', '#434d1e', '#b7c67a'), ceja='#2f2729', pelo='#453b3f'),
+                            oreja=L('#7a4e34', rugoso=0.55), cana=L('#9c97a0', rugoso=0.5), delantal=L('#5b8c3d', rugoso=0.5), hoja=L('#8fce5a', rugoso=0.45))),
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
     'roedor': (roedor, {}),

@@ -169,7 +169,7 @@ func reglas() -> void:
 		for ch in fila:
 			if ch == "Q": ocupadas += 1
 			if ch == "K": vacias += 1
-	ok(ocupadas == 6 and vacias == 12, "tres cunas con alguien durmiendo y seis vacías (cada una ocupa dos casillas)")
+	ok(ocupadas == 4 and vacias == 14, "dos cunas con alguien durmiendo y siete vacías (cada una ocupa dos casillas)")
 
 	# el roedor va derecho a la cápsula y la muerde
 	s = nueva()
@@ -407,7 +407,7 @@ func reglas() -> void:
 	ok(Game.unit_by_id(s, "robles") == null and Game.unit_by_id(s, "dante") != null, "de la rota no sale nadie")
 	var leg: Dictionary = Game.legado(s)
 	ok(leg.caidos.any(func(c): return c.id == "robles" and c.get("capsula", false) and not c.get("dormido", false)) and leg.tripulacion.has("dante"), "Robles murió en su cápsula: es una baja definitiva, y eso pasa al capítulo siguiente")
-	ok(leg.caidos.size() == 1 and s.sleepers.size() == 3, "con la sala asegurada, los tres de las cunas frías no faltan: %s" % [leg.caidos])
+	ok(leg.caidos.size() == 1 and s.sleepers.size() == 2, "con la sala asegurada, los dos de las cunas frías no faltan: %s" % [leg.caidos])
 	ok(leg.lealtad.is_empty(), "por Robles no cambia la lealtad de nadie: %s" % [leg.lealtad])
 	s = nueva()
 	sin_enjambre(s)
@@ -426,7 +426,7 @@ func reglas() -> void:
 	var muertos: Array = leg.caidos.filter(func(c): return not c.get("dormido", false)).map(func(c): return c.id)
 	var frios: Array = leg.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id)
 	ok(muertos == ["robles", "dante"] and leg.tripulacion.size() == 6, "Robles y Dante murieron en sus cápsulas: no se los recupera; los seis siguen: %s" % [muertos])
-	ok(frios == ["clara", "vera", "duarte"], "y los tres de las cunas frías quedan dormidos en la sala perdida: a ellos sí se los puede ir a buscar: %s" % [frios])
+	ok(frios == ["clara", "duarte"], "y los dos de las cunas frías quedan dormidos en la sala perdida: a ellos sí se los puede ir a buscar: %s" % [frios])
 	ok(leg.lealtad == {"nico": -1}, "Dante murió en su cápsula: Nico deja de ser leal al capitán: %s" % [leg.lealtad])
 	var s3: Dictionary = nueva(7, leg)
 	ok(Game.pods(s3).is_empty(), "de vuelta en esa sala, las cápsulas de Robles y Dante ya no están")
@@ -601,13 +601,13 @@ func decisiones() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
 	var s := nueva(3)
 	ok(Game.pods(s).size() == 2 and Game.unit_by_id(s, "capsula3") == null and s.decisiones.is_empty(), "sin decidir nada vale el protocolo: dos cápsulas")
-	ok(s.sleepers.map(func(d): return d.id) == ["clara", "vera", "duarte"] and s.tiles[3][8] == "Q" and s.tiles[4][8] == "Q" and s.tiles[8][8] == "T", "Clara duerme en su cuna, y el tercer muelle es tarima")
+	ok(s.sleepers.map(func(d): return d.id) == ["clara", "duarte"] and s.tiles[3][8] == "Q" and s.tiles[4][8] == "Q" and s.tiles[8][8] == "T", "Clara duerme en su cuna, y el tercer muelle es tarima")
 	# tres: saltarse el protocolo
 	Game.decidir(s, cap, "capsulas", 3)
 	var c3 = Game.unit_by_id(s, "capsula3")
 	ok(Game.pods(s).size() == 3 and c3 != null and c3.x == 8 and c3.y == 8 and c3.wakes.id == "clara" and c3.wakes.cls == "operadora", "con tres, la cápsula de Clara va al tercer muelle")
 	ok(s.tiles[8][8] == "P" and s.tiles[3][8] == "K" and s.tiles[4][8] == "K", "el muelle es un muelle, y su cuna queda vacía")
-	ok(s.sleepers.map(func(d): return d.id) == ["vera", "duarte"], "Clara ya no cuenta entre los dormidos")
+	ok(s.sleepers.map(func(d): return d.id) == ["duarte"], "Clara ya no cuenta entre los dormidos")
 	var ma: Dictionary = Game.unit_by_id(s, "maidana")
 	ok(ma.x == 8 and ma.y == 7 and is_same(Game.unit_at(s, 8, 8), c3), "Maidana, que estaba parado ahí, se corre un paso hacia popa")
 	ok(s.decisiones.capsulas == 3, "queda anotado lo que se decidió")
@@ -632,10 +632,10 @@ func decisiones() -> void:
 	s = nueva(3)
 	Game.decidir(s, cap, "capsulas", 3)
 	Game.decidir(s, cap, "capsulas", 2)
-	ok(Game.pods(s).size() == 2 and Game.unit_by_id(s, "capsula3") == null and s.tiles[3][8] == "Q" and s.sleepers.any(func(d): return d.id == "clara") and s.sleepers.size() == 3, "se puede volver al protocolo: Clara vuelve a su cuna")
+	ok(Game.pods(s).size() == 2 and Game.unit_by_id(s, "capsula3") == null and s.tiles[3][8] == "Q" and s.sleepers.any(func(d): return d.id == "clara") and s.sleepers.size() == 2, "se puede volver al protocolo: Clara vuelve a su cuna")
 	Game.decidir(s, cap, "capsulas", 1)
 	ok(Game.pods(s).size() == 1 and Game.pods(s)[0].id == "capsula1" and Game.unit_by_id(s, "capsula2") == null, "con una sola queda la de Robles")
-	ok(s.tiles[3][11] == "Q" and s.tiles[4][11] == "Q" and s.sleepers.any(func(d): return d.id == "dante") and s.sleepers.size() == 4, "Dante sigue en su cuna fría, con los demás")
+	ok(s.tiles[3][11] == "Q" and s.tiles[4][11] == "Q" and s.sleepers.any(func(d): return d.id == "dante") and s.sleepers.size() == 3, "Dante sigue en su cuna fría, con los demás")
 	sin_enjambre(s)
 	var ev := []
 	Game._kill(s, Game.unit_by_id(s, "capsula1"), ev, "combat")
@@ -644,7 +644,7 @@ func decisiones() -> void:
 	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["robles"], "Robles murió en la suya")
 	var frios: Array = leg.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id)
 	frios.sort()
-	ok(frios == ["clara", "dante", "duarte", "vera"] and int(leg.lealtad.get("nico", 0)) == 0, "Dante quedó adentro, dormido y vivo: se lo puede ir a buscar, y Nico no tiene nada que reprochar")
+	ok(frios == ["clara", "dante", "duarte"] and int(leg.lealtad.get("nico", 0)) == 0, "Dante quedó adentro, dormido y vivo: se lo puede ir a buscar, y Nico no tiene nada que reprochar")
 	s = nueva(3)
 	Game.decidir(s, cap, "capsulas", 1)
 	sin_enjambre(s)
@@ -660,7 +660,7 @@ func decisiones() -> void:
 	en_tarima.sort()
 	ok(en_tarima == ["clara", "dante"] and Game.unit_by_id(s, "capsula1") == null, "sin médica el protocolo despierta a Clara y a Dante")
 	ok(s.tiles[3][5] == "Q" and s.tiles[4][5] == "Q" and s.tiles[3][8] == "K" and s.tiles[3][11] == "K", "Robles sigue en su cuna, y las de Clara y Dante quedan vacías")
-	ok(s.sleepers.map(func(d): return d.id) == ["vera", "duarte", "robles"], "y cuenta entre los dormidos")
+	ok(s.sleepers.map(func(d): return d.id) == ["duarte", "robles"], "y cuenta entre los dormidos")
 	ok(nueva(3).tiles[3][5] == "K" and not nueva(3).sleepers.any(func(d): return d.id == "robles"), "con médica, la cuna de Robles está vacía")
 	una_por_casilla = {}
 	for u in s.units:
@@ -668,9 +668,9 @@ func decisiones() -> void:
 	ok(una_por_casilla.values().all(func(n): return n == 1), "nadie queda encimado con la cápsula del tercer muelle")
 	Game.decidir(s, cap, "capsulas", 1)
 	ok(Game.pods(s).size() == 1 and Game.pods(s)[0].wakes.id == "clara", "sin médica, con una sola despierta Clara")
-	ok(s.tiles[3][11] == "Q" and s.sleepers.map(func(d): return d.id) == ["vera", "duarte", "robles", "dante"], "Dante y Robles siguen en sus cunas")
+	ok(s.tiles[3][11] == "Q" and s.sleepers.map(func(d): return d.id) == ["duarte", "robles", "dante"], "Dante y Robles siguen en sus cunas")
 	Game.decidir(s, cap, "capsulas", 3)
-	ok(Game.pods(s).size() == 3 and s.sleepers.map(func(d): return d.id) == ["vera", "duarte"] and s.tiles[3][5] == "K", "con tres despiertan los tres")
+	ok(Game.pods(s).size() == 3 and s.sleepers.map(func(d): return d.id) == ["duarte"] and s.tiles[3][5] == "K", "con tres despiertan los tres")
 	Game.decidir(s, cap, "capsulas", 2)
 	sin_enjambre(s)
 	for b in s.breaches: b.open = false

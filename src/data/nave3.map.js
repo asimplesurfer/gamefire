@@ -1,4 +1,4 @@
-// Mapa del capítulo 3 de la campaña de la nave: la cubierta central, durante el turno
+// Mapa del capítulo 5 de la campaña de la nave: la cubierta central, durante el turno
 // franco. Casillas, compuertas, cajas, terminales y unidades. La leyenda de las casillas
 // está en src/data/terrain.js (grupo «Nave»).
 //
@@ -118,7 +118,7 @@ export default {
   ],
   kinds: {
     raciones: { name: 'Raciones', una: 'una caja de raciones', varias: 'cajas de raciones', lugar: 'Despensa',
-      text: 'Con dos cajas, la tripulación empieza el capítulo que sigue con la vida entera. Por cada caja que falte, todos empiezan con 3 de vida menos.' },
+      text: 'Cada caja va a la despensa. Es lo que se reparte antes de cada capítulo: una ración entera gasta dos, y media ración, una. Sin nada que repartir, todos empiezan con 4 de vida menos.' },
     botiquin: { name: 'Botiquín', una: 'una caja de botiquín', varias: 'cajas de botiquín', lugar: 'Enfermería',
       text: 'Por cada caja, cada tripulante lleva una dosis de adrenalina en el capítulo que sigue, haya o no médica a bordo.' },
     celulas: { name: 'Células', una: 'una caja de células', varias: 'cajas de células', lugar: 'Pañol de armas',
@@ -126,8 +126,9 @@ export default {
     chapas: { name: 'Chapas', una: 'una caja de chapas', varias: 'cajas de chapas', lugar: 'Taller',
       text: 'Cada caja es un parche: en el capítulo que sigue, una abertura que pida varias pasadas de soplete se cierra en una sola.' }
   },
-  // Cuántas cajas de raciones hacen falta, y cuánta vida cuesta cada una que falte.
-  hunger: { need: 2, hp: 3 },
+  // La despensa (ver «la despensa» en godot/src/core/game.gd): cuántas cajas de comida hay
+  // si se juega este capítulo sin haber jugado los anteriores.
+  pantry: { cajas: 4 },
 
   // Los conductos. Mientras dura el descanso, de cada uno abierto sale un bicho cada every
   // turnos, al final del turno, desde el turno first; cls dice cuáles, en rueda. Quien

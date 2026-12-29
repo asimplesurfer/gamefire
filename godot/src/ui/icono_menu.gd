@@ -12,7 +12,7 @@ const DE := {
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
 	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar",
-	"charla": "charla", "registrar": "terminal"}
+	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama"}
 
 
 # Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
@@ -46,6 +46,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[-0.36, -0.5], [-0.36, -0.82], [0.36, -0.82], [0.36, -0.5]], color, w)
 			Arma._linea(ci, c, r, [[0, -0.2], [0, 0.44]], color, w)
 			Arma._linea(ci, c, r, [[-0.32, 0.12], [0.32, 0.12]], color, w)
+		"hoja":                                             # una hoja con su nervio: lo que se cosecha
+			Arma._linea(ci, c, r, [[-0.62, 0.62], [-0.7, 0.0], [-0.36, -0.5], [0.2, -0.78], [0.8, -0.8], [0.78, -0.2], [0.5, 0.36], [0.0, 0.7], [-0.62, 0.62]], color, w)
+			Arma._linea(ci, c, r, [[-0.88, 0.88], [0.3, -0.3]], color, w)
+		"llama":                                            # el fuego del soplete
+			Arma._linea(ci, c, r, [[0.02, -0.92], [0.4, -0.36], [0.64, 0.1], [0.56, 0.56], [0.2, 0.86], [-0.2, 0.86], [-0.56, 0.56], [-0.62, 0.08], [-0.34, -0.3], [-0.2, -0.02], [0.02, -0.92]], color, w)
+			Arma._linea(ci, c, r, [[0.02, 0.2], [0.24, 0.5], [0.0, 0.72], [-0.22, 0.5], [0.02, 0.2]], color, w * 0.8)
 		"consola":                                          # la consola de compuertas: una pantalla con el plano
 			Arma._linea(ci, c, r, [[-0.86, -0.78], [0.86, -0.78], [0.86, 0.36], [-0.86, 0.36], [-0.86, -0.78]], color, w)
 			Arma._linea(ci, c, r, [[-0.4, 0.82], [0.4, 0.82]], color, w)

@@ -64,7 +64,11 @@ const MAPA = {
   goma: ['#3d3f40', '#4b4d4e', '#5a5d5d', '#6a6d6c', '#7b7e7c', '#8d908d'],
   corcho: ['#4c382a', '#5f4735', '#735741', '#87684e', '#9a7a5d', '#ad8d6e'],
   nogal: ['#221811', '#2e2119', '#3b2b21', '#4a372a', '#5a4434', '#6b523f'],
-  mostaza: ['#6b5215', '#85661b', '#a07d23', '#b99530', '#cdac50', '#dfc47a']
+  mostaza: ['#6b5215', '#85661b', '#a07d23', '#b99530', '#cdac50', '#dfc47a'],
+  // la sala de agricultura: losas claras y tibias, tierra y pasto
+  losa: ['#77806a', '#8c957d', '#a1a990', '#b6bca3', '#c9ceb8', '#dcdfcd'],
+  tierra: ['#2a1e18', '#38291f', '#483528', '#5a4332', '#6d533f', '#81654e'],
+  pasto: ['#2f4a24', '#3c5d2c', '#4b7236', '#5d8942', '#74a152', '#8fb96a']
 };
 export const papel = (nombre, t = 0) => tono(nombre, t, MAPA);
 

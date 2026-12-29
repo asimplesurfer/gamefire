@@ -1,0 +1,87 @@
+{
+	"maiz": {
+		"alto": 0.87467,
+		"vertices": 1805,
+		"triangulos": 1350
+	},
+	"trigo": {
+		"alto": 0.74859,
+		"vertices": 2462,
+		"triangulos": 1514
+	},
+	"frijoles": {
+		"alto": 0.66159,
+		"vertices": 2150,
+		"triangulos": 1500
+	},
+	"tomates": {
+		"alto": 0.6,
+		"vertices": 1996,
+		"triangulos": 1560
+	},
+	"papas": {
+		"alto": 0.19333,
+		"vertices": 1620,
+		"triangulos": 1278
+	},
+	"espinaca": {
+		"alto": 0.155,
+		"vertices": 1316,
+		"triangulos": 990
+	},
+	"calabazas": {
+		"alto": 0.30694,
+		"vertices": 1335,
+		"triangulos": 992
+	},
+	"zanahorias": {
+		"alto": 0.23973,
+		"vertices": 1991,
+		"triangulos": 1600
+	},
+	"rastrojo": {
+		"alto": 0.09159,
+		"vertices": 449,
+		"triangulos": 242
+	},
+	"nido": {
+		"alto": 0.31,
+		"vertices": 722,
+		"triangulos": 515
+	},
+	"torre": {
+		"alto": 1.045,
+		"vertices": 3228,
+		"triangulos": 3242
+	},
+	"arbol": {
+		"alto": 3.53595,
+		"vertices": 2343,
+		"triangulos": 2594
+	},
+	"tronco": {
+		"alto": 1.46352,
+		"vertices": 2171,
+		"triangulos": 2486
+	},
+	"copa1": {
+		"alto": 0.71238,
+		"vertices": 2158,
+		"triangulos": 1510
+	},
+	"copa2": {
+		"alto": 0.75835,
+		"vertices": 1872,
+		"triangulos": 1408
+	},
+	"mayor": {
+		"alto": 1.87222,
+		"vertices": 4319,
+		"triangulos": 4784
+	},
+	"anilloMayor": {
+		"alto": 1.8594,
+		"vertices": 1497,
+		"triangulos": 1665
+	}
+}

@@ -97,9 +97,11 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 	var alturas: bool = s.has("alturas")
 	var list := []
 	var hay_capsulas: bool = s.has("thaw") and not Game.pods(s).is_empty()
+	var hay_canteros: bool = Game.beds_in(s, "sano") > 0
 	for e in s.units:
 		if not Game.on_map(e) or e.team != "enemy": continue
 		if hay_capsulas and e.ai == "roe": continue     # mientras haya cápsulas, el roedor no ataca a la gente
+		if hay_canteros and e.ai == "plaga": continue   # ni mientras haya un cantero sano que morder
 		var arma = Game.weapon_of(e)
 		if arma == null: continue
 		var stops: Array = _enemy_stops(s, e, occ).stops
@@ -158,6 +160,7 @@ static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	var cebo := _plan_senuelo(s, e)
 	if not cebo.is_empty(): return cebo
 	if e.ai == "roe": return _plan_roedor(s, e)
+	if e.ai == "plaga": return _plan_plaga(s, e)
 	if e.ai == "hunt" or e.ai == "lair": return _plan_swarm(s, e)
 	var occ := Game.occupancy(s)
 	if e.ai == "wall" and _wall_buddies(s, e) == 0: e.ai = "zone"
@@ -251,12 +254,15 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 	if e.ai == "lair":
 		metas.append(e.home)
 	else:
+		var a_salvo := []                           # quien está en la antesala interesa menos: ahí no se entra
 		for u in s.units:
 			if not Game.on_map(u) or u.team == "enemy" or u.has("cosa"): continue
+			var lista: Array = a_salvo if Game.safe(s, u.x, u.y) else metas
 			for j in range(4):
 				var x: int = u.x + Game.DIR_X[j]
 				var y: int = u.y + Game.DIR_Y[j]
-				if Game.can_step(s, u.x, u.y, x, y): metas.append([x, y])
+				if Game.can_step(s, u.x, u.y, x, y): lista.append([x, y])
+		if metas.is_empty(): metas = a_salvo
 	return _acercarse(s, e, reach, stops, metas)
 
 
@@ -322,6 +328,30 @@ static func _plan_roedor(s: Dictionary, e: Dictionary) -> Dictionary:
 			var y: int = c.y + Game.DIR_Y[j]
 			if Game.can_step(s, c.x, c.y, x, y): metas.append([x, y])
 	return _acercarse(s, e, reach, stops, metas)
+
+
+# plaga: el roedor de la sala de agricultura. No busca pelea: va al cantero sano más
+# cercano y se queda adentro hasta que se infesta. Prefiere los que no tienen a nadie
+# parado (ahí no prende). Sin canteros sanos, se porta como el resto del enjambre.
+static func _plan_plaga(s: Dictionary, e: Dictionary) -> Dictionary:
+	var libres := []
+	var cuidados := []
+	for b in s.get("canteros", []):
+		if b.estado != "sano": continue
+		(libres if Game.in_bed(s, b, false).is_empty() else cuidados).append(b)
+	var sanos: Array = cuidados if libres.is_empty() else libres
+	if sanos.is_empty(): return _plan_swarm(s, e)
+	var occ := Game.occupancy(s)
+	var es := _enemy_stops(s, e, occ)
+	if es.reach == null or es.stops.is_empty(): return _stay(e)
+	for b in sanos:                                 # ya está adentro: sigue mordiendo
+		if e.x >= b.x0 and e.x <= b.x1 and e.y >= b.y0 and e.y <= b.y1: return _stay(e)
+	var metas := []
+	for b in sanos:
+		for y in range(b.y0, b.y1 + 1):
+			for x in range(b.x0, b.x1 + 1):
+				if Game.can_stop(occ, e, x, y): metas.append([x, y])
+	return _acercarse(s, e, es.reach, es.stops, metas)
 
 
 # ---------- los vecinos ----------

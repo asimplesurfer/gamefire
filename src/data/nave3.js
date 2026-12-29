@@ -1,4 +1,4 @@
-// Campaña de la nave, capítulo 3: Puertas adentro. El mapa (casillas, compuertas, cajas,
+// Campaña de la nave, capítulo 5: Puertas adentro. El mapa (casillas, compuertas, cajas,
 // terminales y unidades) está en nave3.map.js. La tripulación habla en español neutro.
 //
 // kind: 'descanso' elige las reglas del capítulo (ver «el descanso» en
@@ -17,13 +17,14 @@
 //                          retirado (salió por la compuerta), cayo (murió en el pasillo)
 //         pruebas:n        cuántas terminales registró (pruebas_min:n, al menos n)
 //         cajas:n          cuántas cajas hay en el comedor (trajo:tipo, al menos una de esas)
-//         hambre           faltan raciones para el capítulo que sigue
+//         despensa_min:n   quedan al menos n cajas de comida en la despensa
+//         sirvio:cual      cómo se repartió la comida (entera, media o ayuno)
 //         abiertas         quedó alguna compuerta de la cubierta sin cerrar
 //         prestigio_alto   el capitán conserva el prestigio que hace falta para castigar
 //   fx    pasillo          la cámara va al pasillo de servicio, a quien lleva la tarjeta
 //         esclusa          se oye la esclusa
 //   at    'consola'        la cámara va a la consola de compuertas
-//   En el texto: {cajas} ("Ocho cajas"), {abiertas} ("tres compuertas"), {npruebas}
+//   En el texto: {despensa} ("Cuatro cajas de comida"), {cajas} ("Ocho cajas"), {abiertas} ("tres compuertas"), {npruebas}
 //   ("dos registros"), {intruso} (su nombre), {sillas} ("Hay una silla vacía"), además de
 //   {caidos}.
 //
@@ -41,19 +42,21 @@ const CONSOLA = ['greta', 'nico'];
 
 export const nave3 = {
   id: 'nave3',
-  number: 3,
+  number: 5,
   campaign: 'Cimbel',
   title: 'Puertas adentro',
   place: 'Cubierta central',
   kind: 'descanso',
   fallPerTurn: 0,
   npcNeeded: 0,
+  // quien habla sin estar en el tablero: la agrónoma, que reparte la comida (ver cosecha.js)
+  voices: { vera: { name: 'Vera', look: 'vera' } },
   script: {
     // Antes del nivel: la mesa. Cuánta tensión hay depende de las bajas y de las salas
     // perdidas. Quien robó la tarjeta se levanta y se va antes de que empiece el turno.
     intro: [
       { fx: 'telon', lugar: 'Comedor' },
-      { text: 'Comedor de la cubierta central. La primera comida caliente desde el abordaje.' },
+      { text: 'Comedor de la cubierta central. La primera comida caliente en muchos días.' },
 
       // sin bajas: la mesa completa
       { who: 'maidana', si: ['!bajas'], text: 'Sopa de sobre. Y la mesa completa. He salido de abordajes peores con mucho menos.' },
@@ -81,11 +84,24 @@ export const nave3 = {
       { who: ['noemi', 'clara', 'dante', 'nico'], si: ['sala:nave2'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
       { who: 'quiroga', si: ['sala:nave2'], text: 'Cuando haya con qué. Hoy no.' },
 
+      // la despensa: se decide cuánto se sirve
+      { who: 'vera', si: ['despensa_min:1'], text: '{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana.' },
+      { who: 'vera', si: ['!despensa_min:1'], text: 'La despensa está vacía. Hay agua caliente, y no mucho más.' },
+      { elige: 'racion', titulo: '¿Cuánta comida se reparte?', nota: 'Quedan en la despensa: {despensa}. No se produce más.', si: ['despensa_min:1'],
+        opciones: [
+          { v: 'entera', name: 'Ración entera', si: ['despensa_min:2'], text: 'Gasta dos cajas. Todos juegan este capítulo con 3 más de vida.' },
+          { v: 'media', name: 'Media ración', text: 'Gasta una caja. Todos empiezan con su vida de siempre.', marca: true },
+          { v: 'ayuno', name: 'Nada', text: 'No gasta. Todos empiezan con 4 menos de vida.' }
+        ] },
+      { who: 'vera', si: ['sirvio:entera'], text: 'Platos llenos, entonces. Coman despacio.' },
+      { who: 'vera', si: ['sirvio:media'], text: 'Media ración. Alcanza para estar de pie.' },
+      { who: 'vera', si: ['sirvio:ayuno'], text: 'Hoy no se come. No lo hagamos costumbre.' },
+
       // el turno franco
       { who: 'quiroga', si: ['!sala:nave1', '!sala:nave2'], text: 'Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
       { who: 'quiroga', si: ['flag:corto'], text: 'Turno franco, y más corto de lo que quisiera: con una cubierta que no cierra no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
-      { who: 'noemi', text: 'Raciones, primero. Con hambre no se pelea igual.' },
+      { who: 'noemi', text: 'Raciones, primero. En esta nave ya no crece nada: lo que no se junte hoy, no está.' },
 
       // la consola
       { who: 'greta', text: 'El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos. Y la consola no me dice qué hay detrás: eso se sabe al abrir.' },
@@ -194,8 +210,8 @@ export const nave3 = {
       { text: 'Cambio de guardia. Termina el turno franco.' },
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['!cajas:0'], text: '{cajas} en el comedor.' },
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['cajas:0'], text: 'No trajimos nada. Comimos, y nada más.' },
-      { who: 'noemi', si: ['hambre'], text: 'Faltan raciones. La próxima vez que haya que pelear, se va a pelear con hambre.' },
-      { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['hambre', 'sin:noemi'], text: 'Faltan raciones. Se va a pelear con hambre.' },
+      { who: 'vera', si: ['trajo:raciones'], text: 'Las raciones, a la despensa. Con esto tenemos {despensa}.' },
+      { who: 'vera', si: ['!trajo:raciones'], text: 'Nadie trajo raciones. En la despensa hay {despensa}.' },
       { who: 'noemi', cara: 'alegre', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
       { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', '!sala:nave2'], text: 'Todos los mamparos cerrados. Esta cubierta queda limpia.' },

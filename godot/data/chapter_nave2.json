@@ -233,7 +233,7 @@
 					"greta",
 					"maidana"
 				],
-				"text": "Ahí duermen cinco personas."
+				"text": "Ahí duermen cuatro personas."
 			},
 			{
 				"who": "quiroga",
@@ -663,7 +663,7 @@
 					"con:quiroga",
 					"!varias_bajas"
 				],
-				"text": "¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos."
+				"text": "¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos."
 			},
 			{
 				"who": "quiroga",
@@ -1166,8 +1166,8 @@
 		"WiiiiiiiiiiiiiiiW",
 		"WiiiiiiiiiiiiiiiW",
 		"WiiiiiiiiiiiiiiiW",
-		"WiiKiQiiiiiQiKiiW",
-		"WiiKiQiiiiiQiKiiW",
+		"WiiKiKiiiiiQiKiiW",
+		"WiiKiKiiiiiQiKiiW",
 		"ViiiiiiiiiiiiiiiV",
 		"WiiiiiiiGiiiiiiiW",
 		"WWWVWWWWWWWWWVWWW"
@@ -1390,10 +1390,6 @@
 		{
 			"id": "clara",
 			"name": "Clara"
-		},
-		{
-			"id": "vera",
-			"name": "Vera"
 		},
 		{
 			"id": "duarte",

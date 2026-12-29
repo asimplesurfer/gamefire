@@ -102,7 +102,7 @@ export const nave2 = {
       { text: 'Suena la alarma de los conductos.', sound: 'alarma' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['!perdida'], text: 'Movimiento en los conductos. Los que se nos escaparon no se quedaron en popa: van hacia la sala de relevo.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['perdida'], text: 'Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo.' },
-      { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen cinco personas.' },
+      { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen cuatro personas.' },
       // sin médica a bordo, quien manda autoriza la adrenalina
       { who: 'quiroga', si: ['adrenalina'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
       { who: RESTO, si: ['adrenalina', 'sin:quiroga'], text: 'Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
@@ -167,7 +167,7 @@ export const nave2 = {
       { who: 'quiroga', si: ['sin:greta'], text: 'Inicien el relevo. {capsulas}.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. {capsulas}.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. {minutos} minutos de deshielo.' },
-      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cinco personas ahí adentro, y nos faltan manos.' },
+      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos.' },
       { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', 'trae:robles'], text: 'El protocolo despierta de a dos. Primero, quienes saben pelear.' },
       { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', '!trae:robles'], text: 'El protocolo despierta de a dos. Esta vez, quien cubre y quien pelea.' },
       { who: 'noemi', at: 'capsula1', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },

@@ -512,7 +512,112 @@ def senuelo(rng):
     return y
 
 
+# ---------- la sala de agricultura ----------
+
+def _hojas(rng, dur, n, lo=1400, hi=8500):
+    """Muchos roces cortos de hoja, repartidos en dur."""
+    y = np.zeros(int(dur * SR))
+    for _ in range(n):
+        d = rng.uniform(0.03, 0.09)
+        a = rng.uniform(lo, hi * 0.6)
+        y = poner(y, ruido(rng, d, a, min(hi, a * 2.6)) * loma(d, 0.3), rng.uniform(0, dur - d), rng.uniform(0.2, 0.7))
+    return y
+
+
+def cosecha(rng):
+    """Se arranca el cultivo: tallos que se quiebran, hojas, y la caja que se llena."""
+    y = _hojas(rng, 0.62, 26)
+    for cuando in (0.03, 0.16, 0.3):
+        y = poner(y, madera(rng, rng.uniform(520, 900), 0.018, 0.7), cuando, 0.4)
+    for cuando, f in ((0.4, 190), (0.49, 230), (0.6, 170)):
+        y = poner(y, tambor(0.16, f, f * 0.6, 0.04), cuando, 0.5)
+    return y
+
+
+def muerde(rng):
+    """Un bicho que mastica: crujidos cortos y húmedos."""
+    y = np.zeros(1)
+    cuando = 0.0
+    for _ in range(6):
+        cuando += rng.uniform(0.05, 0.09)
+        y = poner(y, ruido(rng, 0.035, 700, 4200, -1) * caida(0.035, 0.01), cuando, rng.uniform(0.5, 1.0))
+        y = poner(y, modos(0.05, [(rng.uniform(260, 420), 1.0, 0.012)]), cuando, 0.4)
+    return poner(y, _hojas(rng, 0.5, 8), 0.02, 0.4)
+
+
+def infesta(rng):
+    """La plaga toma un cantero: algo húmedo que se extiende, con patas adentro."""
+    dur = 1.05
+    y = ruido(rng, dur, 120, 1300, -2) * loma(dur, 0.4, 1.2) * _borboteo(rng, dur, 9, 26, 0.6)
+    cuando = 0.1
+    for _ in range(18):
+        cuando += rng.uniform(0.02, 0.055)
+        y = poner(y, tic(rng, rng.uniform(1300, 3600), 0.6), cuando, rng.uniform(0.12, 0.3))
+    tt = t(0.7)
+    quejido = np.sin(2 * np.pi * np.cumsum(210 - 90 * tt / 0.7 + 14 * np.sin(2 * np.pi * 27 * tt)) / SR) * loma(0.7, 0.35)
+    return poner(y, quejido, 0.2, 0.22)
+
+
+def fuego(rng):
+    """El soplete prende el cantero: el soplido, la llama que sube y el chisporroteo."""
+    dur = 1.7
+    tt = t(dur)
+    env = (1 - np.exp(-tt / 0.12)) * np.where(tt < 0.8, 1.0, np.exp(-(tt - 0.8) / 0.32))
+    y = ruido(rng, dur, 90, 1500, -3) * env * _borboteo(rng, dur, 6, 19, 0.45)
+    y = poner(y, soplo(rng, 0.5, (400, 2600), (900, 6500), 0.3, 1.0), 0, 0.5)
+    for _ in range(34):
+        y = poner(y, ruido(rng, 0.012, 1800, 9500) * caida(0.012, 0.003), rng.uniform(0.12, 1.45), rng.uniform(0.15, 0.6))
+    return y
+
+
+def temblor(rng):
+    """Algo empuja del otro lado del casco: el piso que tiembla y la chapa que cruje."""
+    dur = 1.9
+    tt = t(dur)
+    env = loma(dur, 0.35, 1.1)
+    y = ruido(rng, dur, 26, 120) * env * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * tt))
+    y = poner(y, ruido(rng, dur, 140, 900, -4) * env * _borboteo(rng, dur, 8, 24, 0.6), 0, 0.25)
+    for cuando in (0.35, 0.82, 1.2):
+        y = poner(y, chapa(rng, [(rng.uniform(90, 140), 1.0, 0.25), (rng.uniform(260, 380), 0.5, 0.16), (rng.uniform(700, 980), 0.2, 0.1)], 0.3), cuando, 0.35)
+    return poner(y, _hojas(rng, 1.3, 26, 1800, 9000), 0.3, 0.25)
+
+
+def coloso(rng):
+    """El perforador mayor: un bramido grave con las placas que se arrastran."""
+    dur = 2.6
+    tt = t(dur)
+    f = 62 + 20 * loma(dur, 0.3) + 3 * np.sin(2 * np.pi * 6.5 * tt) - 12 * tt / dur
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    voz = np.sin(fase) + 0.7 * np.sin(2.01 * fase) + 0.5 * np.sin(3.02 * fase) + 0.3 * np.sin(5.05 * fase)
+    env = loma(dur, 0.3, 0.9)
+    y = voz * env * (0.75 + 0.25 * np.sin(2 * np.pi * 23 * tt))
+    y = poner(y, ruido(rng, dur, 180, 1600, -3) * env * _borboteo(rng, dur, 14, 34, 0.6), 0, 0.55)
+    cuando = 0.2
+    while cuando < 2.1:                                                   # las placas contra el piso
+        y = poner(y, chapa(rng, [(rng.uniform(150, 230), 1.0, 0.06), (rng.uniform(420, 640), 0.6, 0.05), (rng.uniform(1100, 1700), 0.3, 0.03)], 0.4), cuando, rng.uniform(0.2, 0.45))
+        cuando += rng.uniform(0.07, 0.16)
+    return y
+
+
+def arbol(rng):
+    """El árbol que cede: las fibras que saltan, el crujido largo y la copa que cae."""
+    y = np.zeros(1)
+    cuando = 0.0
+    paso = 0.13
+    while cuando < 1.0:                                                   # la madera se queja cada vez más seguido
+        y = poner(y, madera(rng, rng.uniform(140, 420), rng.uniform(0.02, 0.05), 1.0), cuando, 0.35 + 0.4 * cuando)
+        y = poner(y, ruido(rng, 0.03, 900, 7000) * caida(0.03, 0.007), cuando, 0.3)
+        cuando += paso * rng.uniform(0.7, 1.2)
+        paso = max(0.03, paso * 0.86)
+    y = poner(y, _hojas(rng, 1.0, 60, 1200, 9000), 0.55, 0.6)
+    y = poner(y, tambor(0.7, 85, 32, 0.2), 1.12, 1.3)
+    y = poner(y, ruido(rng, 0.8, 60, 700, -2) * caida(0.8, 0.2), 1.12, 0.8)
+    return poner(y, _hojas(rng, 0.9, 40), 1.15, 0.55)
+
+
 SONIDOS = {
+    'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),
+    'temblor': (temblor, -6), 'coloso': (coloso, -5), 'arbol': (arbol, -5),
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),
     'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'laser': (laser, -13),
     'toma': (toma, -13), 'apoya': (apoya, -6), 'desliza': (desliza, -22),

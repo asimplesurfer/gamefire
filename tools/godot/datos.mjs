@@ -11,6 +11,7 @@ import { ELENCO } from '../../src/data/elenco.js';
 import { chapter1 } from '../../src/data/chapter1.js';
 import { nave1 } from '../../src/data/nave1.js';
 import { nave2 } from '../../src/data/nave2.js';
+import { cosecha } from '../../src/data/cosecha.js';
 import { nave3 } from '../../src/data/nave3.js';
 
 const salida = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../godot/data');
@@ -26,4 +27,5 @@ escribir('elenco.json', ELENCO);
 escribir('chapter1.json', chapter1);
 escribir('chapter_nave1.json', nave1);
 escribir('chapter_nave2.json', nave2);
+escribir('chapter_cosecha.json', cosecha);
 escribir('chapter_nave3.json', nave3);

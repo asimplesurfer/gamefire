@@ -16,6 +16,7 @@ const Data = preload("res://src/data/data.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Arma = preload("res://src/ui/arma.gd")
+const Huerta = preload("res://src/render/huerta.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
@@ -104,6 +105,7 @@ var _adornos: Array = []                    # { nodo, mat }
 var _nodo_cajas: Node3D                     # las cajas de suministros del descanso
 var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
+var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
@@ -173,6 +175,8 @@ func _ready() -> void:
 	add_child(_nodo_adornos)
 	_nodo_cajas = Node3D.new()
 	add_child(_nodo_cajas)
+	huerta = Huerta.new(self)
+	add_child(huerta)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -703,6 +707,7 @@ func set_state(state: Dictionary) -> void:
 		_pen_meta = 1.0 if s.get("dark", false) and s.flags.get("thawed", false) else 0.0
 		_pen_nivel = _pen_meta
 	_soltar_cajas()
+	huerta.poner_estado(s)                                 # antes que el piso: dice cómo se ve cada cantero
 	rebuild()
 	sync_views()
 	mirar(true)
@@ -806,6 +811,7 @@ func repaint() -> void:
 		elif p.cuando == "abierta": va = s.tiles[int(p.y)][int(p.x)] == "J"
 		elif p.cuando == "trabada": va = s.tiles[int(p.y)][int(p.x)] == "Y"
 		elif p.cuando == "conducto": va = s.tiles[int(p.y)][int(p.x)] == "V"
+		elif p.cuando in ["cantero", "coloso", "arrasada"]: va = huerta.se_pinta(p)
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
 		if va:
 			var pi: Image = p.img
@@ -848,7 +854,7 @@ func remesh() -> void:
 # comedor. Cada una es un bulto chico: en el piso queda en un rincón de su casilla, para
 # que se vea aunque haya alguien parado ahí; cargada, va sobre la cabeza de quien la lleva.
 
-const CAJA_BANDA := {"raciones": Color("b99530"), "botiquin": Color("dfe5ea"), "celulas": Color("3fc6dd"), "chapas": Color("8d908d")}
+const CAJA_BANDA := {"raciones": Color("b99530"), "botiquin": Color("dfe5ea"), "celulas": Color("3fc6dd"), "chapas": Color("8d908d"), "comida": Color("6fa84a")}
 
 
 func _malla_caja(tipo: String) -> ArrayMesh:
@@ -867,6 +873,12 @@ func _malla_caja(tipo: String) -> ArrayMesh:
 		Terreno._box(b, -0.228, 0.1, -0.188, 0.228, 0.2, 0.188, banda, _uvw, "SWEN")
 		Terreno._box(b, -0.236, 0.3, -0.196, 0.236, 0.345, 0.196, Color("566070"), _uvw)
 		Terreno._box(b, -0.06, 0.345, -0.03, 0.06, 0.372, 0.03, Color("222832"), _uvw)
+		if tipo == "comida":                               # lo cosechado, que asoma por arriba
+			for i in 7:
+				var a := i * 0.898
+				var c := Vector2(cos(a), sin(a)) * (0.13 if i else 0.0)
+				var tono: Color = [Color("8fb96a"), Color("5d8942"), Color("e0a03a"), Color("74a152"), Color("d8653a"), Color("8fb96a"), Color("5d8942")][i]
+				Terreno._shard(b, c.x, 0.33, c.y, 0.07, 0.12 + 0.03 * (i % 3), a, 4, tono, _uvw)
 		if tipo == "botiquin":                             # la cruz, sobre la tapa
 			Terreno._box(b, -0.03, 0.345, -0.11, 0.03, 0.352, 0.11, Color("27a877"), _uvw, "T")
 			Terreno._box(b, -0.11, 0.345, -0.03, 0.11, 0.352, 0.03, Color("27a877"), _uvw, "T")
@@ -884,11 +896,14 @@ func _soltar_cajas() -> void:
 
 
 # Cada cuadro: cada caja donde dice el estado, o sobre quien la lleva.
+var cajas_de_mas: Array = []                # cajas que las reglas ya sacaron y todavía se tienen que ver
+
 func _poner_cajas() -> void:
-	var lista: Array = s.get("cajas", [])
+	var lista: Array = s.get("cajas", []) + cajas_de_mas
 	if lista.is_empty() and _cajas.is_empty():
 		return
 	var vivas := {}
+	var pilas := {}                                        # en la cosecha se apilan: cuántas hay ya en cada casilla
 	for k in lista:
 		vivas[k.id] = true
 		var nodo: MeshInstance3D = _cajas.get(k.id)
@@ -908,8 +923,15 @@ func _poner_cajas() -> void:
 		else:
 			var n := int(str(k.id).hash() & 0xffff)
 			var rincon := Vector2(0.24 if n % 2 == 0 else -0.24, 0.22 if (n >> 1) % 2 == 0 else -0.22)
+			var piso := 0.0
+			if huerta.visible:
+				var va: int = pilas.get(Game.key(k.x, k.y), 0)
+				pilas[Game.key(k.x, k.y)] = va + 1
+				rincon = Vector2([0.24, -0.24][va % 2], 0.22 if va % 4 < 2 else -0.22)
+				@warning_ignore("integer_division")
+				piso = 0.35 * (va / 4)
 			nodo.visible = _vista == null or _ver.is_empty() or _ver[(int(k.y) * PEN_Q + 1) * _pen_w + int(k.x) * PEN_Q + 1] > 0.02
-			nodo.transform = Transform3D(Basis(Vector3.UP, (float(n % 7) - 3.0) * 0.07), Vector3(k.x + 0.5 + rincon.x, stand(k.x, k.y) + 0.005, k.y + 0.5 + rincon.y))
+			nodo.transform = Transform3D(Basis(Vector3.UP, (float(n % 7) - 3.0) * 0.07), Vector3(k.x + 0.5 + rincon.x, stand(k.x, k.y) + 0.005 + piso, k.y + 0.5 + rincon.y))
 	for id in _cajas.keys():
 		if not vivas.has(id):
 			_cajas[id].queue_free()
@@ -1138,15 +1160,15 @@ func anim_lure_end(id: String) -> void:
 
 
 # El rebote de una burbuja: lo que le devuelve a quien la golpeó.
-func anim_rebote(id: String, dmg: int, hp: int) -> void:
+func anim_rebote(id: String, dmg: int, hp: int, color: Color = Color("c9b8ff")) -> void:
 	var v = views.get(id)
 	if v == null:
 		return
 	_son("golpe")
 	v.flash = _ahora() + 130
 	v.hp = hp
-	number(v, "-%d" % dmg, Color("c9b8ff"))
-	sparks(v, Color("c9b8ff"))
+	number(v, "-%d" % dmg, color)
+	sparks(v, color)
 	await pause(240)
 
 
@@ -1679,9 +1701,9 @@ func sparks(v: Dictionary, color: Color, n: int = 7) -> void:
 		_fx.append({"type": "dot", "x": v.x + 0.5, "y": v.hy + 0.9, "z": v.y + 0.5, "vx": cos(a) * sp, "vy": 0.001 + randf() * 0.002, "vz": sin(a) * sp, "color": color, "t0": _ahora(), "dur": 420.0, "size": 0.07, "spin": randf() * 3})
 
 
-func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25) -> void:
+func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25, color: Color = Color("f4efe4")) -> void:
 	for i in n:
-		_fx.append({"type": "puff", "x": x + (randf() - 0.5) * spread, "y": y, "z": z + (randf() - 0.5) * spread, "vx": (randf() - 0.5) * 0.0002, "vy": 0.0005 + randf() * 0.0005, "vz": 0.0, "color": Color("f4efe4"), "t0": _ahora() + i * 40, "dur": 1400 + randf() * 600, "size": 0.09 + randf() * 0.08, "spin": randf() * 3})
+		_fx.append({"type": "puff", "x": x + (randf() - 0.5) * spread, "y": y, "z": z + (randf() - 0.5) * spread, "vx": (randf() - 0.5) * 0.0002, "vy": 0.0005 + randf() * 0.0005, "vz": 0.0, "color": color, "t0": _ahora() + i * 40, "dur": 1400 + randf() * 600, "size": 0.09 + randf() * 0.08, "spin": randf() * 3})
 
 
 func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
@@ -1721,6 +1743,33 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	a.ox = 0.0
 	a.oz = 0.0
 	await pause(120)
+
+
+# Algo enorme lo atropella: sale despedida por el aire y cae en la casilla que le dieron.
+# ev: { id, dmg, hp, from, x, y }.
+func anim_trample(ev: Dictionary) -> void:
+	var v = views.get(ev.id)
+	if v == null:
+		return
+	_son("golpe_fuerte")
+	v.flash = _ahora() + 200
+	v.hp = int(ev.hp)
+	if int(ev.dmg) > 0:
+		number(v, "-%d" % int(ev.dmg), Color("ff9d8a"))
+	sparks(v, Color("ffd9a0"), 9)
+	var x0: float = ev.from[0]
+	var y0: float = ev.from[1]
+	var h0: float = stand(int(x0), int(y0))
+	var h1: float = stand(ev.x, ev.y)
+	var paso := func(t: float) -> void:
+		v.x = lerpf(x0, float(ev.x), t)
+		v.y = lerpf(y0, float(ev.y), t)
+		v.hy = lerpf(h0, h1, t) + 0.9 * sin(PI * t)
+	await tween(420, paso)
+	v.x = float(ev.x)
+	v.y = float(ev.y)
+	v.hy = h1
+	puff(v.x + 0.5, h1 + 0.1, v.y + 0.5, 4, 0.5)
 
 
 func anim_die(id: String) -> void:
@@ -2072,6 +2121,7 @@ func _process(delta: float) -> void:
 	_visibles = _visible_units()
 	_velar(_visibles, f)
 	_poner_unidades(f)
+	huerta.poner(delta, _luz_de_la_camara())
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2171,10 +2221,14 @@ static func pose(p: Vector3, yaw: float, tilt: float, k: float, lx: float = 0.0,
 
 
 # Coloca la ficha y el cuerpo de cada unidad a la vista.
-func _poner_unidades(f: float) -> void:
+func _luz_de_la_camara() -> Vector3:            # de dónde viene: siempre de arriba y a la izquierda
 	var cy: float = cos(cam.yaw)
 	var sy: float = sin(cam.yaw)
-	var luz := Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
+	return Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
+
+
+func _poner_unidades(f: float) -> void:
+	var luz := _luz_de_la_camara()
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
@@ -2455,6 +2509,7 @@ func _dibujar_carteles() -> void:
 		g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)]), PackedColorArray([lleno, lleno, claro, claro]))
 		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
 	_nombrar_cuartos(g)
+	huerta.dibujar(g)
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
@@ -2834,6 +2889,15 @@ func anim_spawn(lista: Array) -> void:
 	for ev in lista:
 		var u = Game.unit_by_id(s, ev.id)
 		var b = _abertura_de(ev.breach)
+		if u != null and (ev.has("bed") or ev.has("hoyo")):              # nace de un cantero, o sube por el hoyo
+			var de: Vector3 = huerta.origen(ev)
+			var nace := add_view(u)
+			nace.x = de.x
+			nace.y = de.z
+			nace.hy = de.y
+			nace.alpha = 0.0
+			entran.append({"v": nace, "bx": de.x, "by": de.z, "h0": de.y, "x": float(ev.x), "y": float(ev.y), "h1": stand(ev.x, ev.y)})
+			continue
 		if u == null or b == null:
 			continue
 		var v := add_view(u)

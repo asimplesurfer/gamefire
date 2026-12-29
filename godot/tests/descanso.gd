@@ -1,5 +1,5 @@
 extends SceneTree
-# La cubierta central (campaña de la nave, capítulo 3: Puertas adentro). Comprueba las
+# La cubierta central (campaña de la nave, capítulo 5: Puertas adentro). Comprueba las
 # reglas propias del descanso: quién se sienta a la mesa, las compuertas y la consola, las
 # cajas, las conversaciones, la tarjeta del capitán y el pasillo de servicio, el juicio, lo
 # que dejan las salas perdidas y lo que pasa al capítulo siguiente. Después lo juega con un
@@ -108,6 +108,19 @@ static func legado_con(caidos: Array, pierde_popa: bool = false, pierde_relevo: 
 	return Game.legado(s2)
 
 
+# Ese mismo legado, después de pasar por la sala de agricultura: cajas de comida en la
+# despensa y la rama del árbol plantada para rama.
+static func por_la_cosecha(l, cajas: int = 3, rama: String = "aire") -> Dictionary:
+	var cap: Dictionary = Data.chapter("chapter_cosecha")
+	var s: Dictionary = Game.create_game(cap, 3, l)
+	sin_enjambre(s)
+	Game.decidir(s, cap, "rama", rama)
+	s.result = "victory"
+	var out: Dictionary = Game.legado(s)
+	out.despensa = cajas
+	return out
+
+
 func ids(lista: Array) -> Array:
 	return lista.map(func(u): return u.id)
 
@@ -124,7 +137,7 @@ func tripulacion(s: Dictionary) -> Array:
 
 func mesa() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
-	ok(cap.kind == "descanso" and int(cap.number) == 3, "el capítulo 3 es un descanso")
+	ok(cap.kind == "descanso" and int(cap.number) == 5, "el capítulo 5 es un descanso")
 	var s := nueva()
 	ok(s.kind == "descanso" and s.result == null and s.phase == "player", "arranca en el turno del jugador")
 	ok(int(s.rest.turns) == 12 and Game.rest_left(s) == 12, "con las dos salas en pie el descanso dura 12 turnos")
@@ -424,7 +437,7 @@ func cajas() -> void:
 	var lvl0: int = n.lvl
 	ev = Game.act_drop(s, n)
 	ok(ev[0].mesa and (n.xp > xp0 or n.lvl > lvl0), "entregarla en el comedor da experiencia")
-	ok(Game.supplies(s) == {"raciones": 1} and Game.hunger_of(s) == 3, "una caja de raciones: falta una, 3 de vida menos")
+	ok(Game.supplies(s) == {"raciones": 1}, "una caja de raciones")
 	# no se farmea
 	n.acted = false
 	Game.act_carry(s, n, Game.crate_at(s, 9, 4))
@@ -443,7 +456,7 @@ func cajas() -> void:
 	ok(not Game.commands_at(s, q).soltar, "no se suelta una caja encima de otra")
 	poner(s, "quiroga", 9, 8)
 	Game.act_drop(s, q)
-	ok(Game.supplies(s).raciones == 2 and Game.hunger_of(s) == 0, "con las dos de raciones no hay hambre")
+	ok(Game.supplies(s).raciones == 2, "y con esta, dos")
 	# quien cae suelta la caja
 	var s2 := nueva()
 	var d: Dictionary = poner(s2, "dante", 25, 10)
@@ -817,14 +830,15 @@ func herencia() -> void:
 	Game.act_escape(s, Game.intruder(s))          # se asoma y vuelve: nadie lo vio
 	hasta_el_turno(s, 99)
 	var l: Dictionary = Game.legado(s)
-	ok(l.de == "nave3" and l.suministros == {"hambre": 0, "raciones": 2, "botiquin": 1, "celulas": 1, "chapas": 2}, "el legado lleva los suministros: %s" % [l.suministros])
+	ok(l.de == "nave3" and l.suministros == {"raciones": 2, "botiquin": 1, "celulas": 1, "chapas": 2}, "el legado lleva los suministros: %s" % [l.suministros])
+	ok(int(l.despensa) == int(s.despensa) + 2, "y las raciones pasan a la despensa: %d" % int(l.despensa))
 	ok(int(l.puertas_abiertas) == 6, "y cuántas compuertas quedaron abiertas: las dos que se abrieron y los cuatro cortes")
 	ok(l.pruebas.is_empty() and not l.descubierto, "sin pruebas ni descubierto")
 	ok(l.tripulacion.has("robles") and l.tripulacion.has("ibarra"), "y la tripulación de siempre")
 	# en el capítulo que sigue (lo probamos sobre la sala de relevo)
 	var sig: Dictionary = Game.create_game(Data.chapter("chapter_nave2"), 1, l)
 	var q: Dictionary = Game.unit_by_id(sig, "quiroga")
-	ok(q.hp == q.maxhp and not sig.flags.has("hambre"), "con raciones, la vida entera")
+	ok(q.hp == q.maxhp, "todos arrancan con la vida entera")
 	ok(sig.flags.get("adrenalina", false) and int(q.adre) == 1, "con una caja de botiquín, una dosis cada uno aunque haya médica")
 	ok(int(sig.flags.get("celulas", 0)) == 1 and int(sig.flags.get("chapas", 0)) == 2, "células y chapas quedan a mano")
 	var base: Dictionary = Game.create_game(Data.chapter("chapter_nave2"), 1, legado_con([]))
@@ -845,15 +859,15 @@ func herencia() -> void:
 	b2.need = 1
 	Game.act_seal(popa, gp, b2)
 	ok(int(popa.flags.chapas) == 1, "y en una de una sola pasada no se gasta")
-	# el hambre
+	# sin traer nada, la despensa queda como estaba
 	var s2 := nueva()
 	sin_enjambre(s2)
 	hasta_el_turno(s2, 99)
 	var lh: Dictionary = Game.legado(s2)
-	ok(int(lh.suministros.hambre) == 6 and int(lh.suministros.raciones) == 0, "sin raciones: 6 de vida menos para todos")
+	ok(int(lh.suministros.raciones) == 0 and int(lh.despensa) == int(s2.despensa), "sin raciones, la despensa no crece")
 	var hamb: Dictionary = Game.create_game(Data.chapter("chapter_nave2"), 1, lh)
 	var qh: Dictionary = Game.unit_by_id(hamb, "quiroga")
-	ok(qh.hp == qh.maxhp - 6 and int(hamb.flags.hambre) == 6, "el capitán empieza con 6 menos")
+	ok(qh.hp == qh.maxhp, "y nadie arranca con menos vida por eso: lo que se come se decide en la mesa")
 	ok(not hamb.flags.get("adrenalina", false), "y sin botiquín no hay adrenalina con médica a bordo")
 	ok(not Game.legado(hamb).has("suministros"), "los suministros se gastan en ese capítulo: no pasan al de después")
 
@@ -887,10 +901,11 @@ func voces() -> void:
 	for nombre in cap.script:
 		for l in cap.script[nombre]:
 			if l.has("elige"): eligen.append(l)
-	ok(eligen.size() == 2 and eligen[0].elige == "tarjeta" and eligen[1].elige == "juicio", "dos decisiones: la tarjeta y el juicio")
-	ok(eligen[0].opciones.map(func(o): return o.v) == ["calla", "avisa"], "la tarjeta: callar o avisar")
-	ok(eligen[1].opciones.map(func(o): return o.v) == ["nada", "preso", "espacio"], "el juicio: dejarlo pasar, encerrarlo o lanzarlo al espacio")
-	for o in eligen[1].opciones: ok(cap.trial.has(o.v), "el mapa dice cuánto cuesta " + str(o.v))
+	ok(eligen.size() == 3 and eligen[0].elige == "racion" and eligen[1].elige == "tarjeta" and eligen[2].elige == "juicio", "tres decisiones: la comida, la tarjeta y el juicio")
+	ok(eligen[0].opciones.map(func(o): return o.v) == Game.RACIONES.keys(), "la comida: entera, media o nada")
+	ok(eligen[1].opciones.map(func(o): return o.v) == ["calla", "avisa"], "la tarjeta: callar o avisar")
+	ok(eligen[2].opciones.map(func(o): return o.v) == ["nada", "preso", "espacio"], "el juicio: dejarlo pasar, encerrarlo o lanzarlo al espacio")
+	for o in eligen[2].opciones: ok(cap.trial.has(o.v), "el mapa dice cuánto cuesta " + str(o.v))
 	# el título de la campaña no se explica
 	for t in textos:
 		if t.contains("CIMBEL"): continue

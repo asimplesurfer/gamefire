@@ -16,7 +16,7 @@ var cuenta := 0
 
 # Lo que deja guardado Cimbel. Si quedara de una corrida anterior, la campaña arrancaría en
 # el capítulo 2 (el título va al capítulo más avanzado al que se llegó).
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cap3.v1.json"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.cap3.v1.json"]
 
 
 func limpiar() -> void:

@@ -32,8 +32,8 @@ export default {
     'WiiiiiiiiiiiiiiiW',
     'WiiiiiiiiiiiiiiiW',
     'WiiiiiiiiiiiiiiiW',
-    'WiiKiQiiiiiQiKiiW',
-    'WiiKiQiiiiiQiKiiW',
+    'WiiKiKiiiiiQiKiiW',
+    'WiiKiKiiiiiQiKiiW',
     'ViiiiiiiiiiiiiiiV',
     'WiiiiiiiGiiiiiiiW',
     'WWWVWWWWWWWWWVWWW'
@@ -108,7 +108,6 @@ export default {
   // cuna, entran.)
   sleepers: [
     { id: 'clara', name: 'Clara' },
-    { id: 'vera', name: 'Vera' },
     { id: 'duarte', name: 'Duarte' }
   ],
   // Si cae quien suelda y no queda otro, el relevo toma el soplete (como en la sala de popa).

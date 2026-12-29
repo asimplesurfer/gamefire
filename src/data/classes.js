@@ -70,7 +70,7 @@ export const CLASSES = {
   // Chico y veloz: cae de un golpe. No pelea: va derecho a lo que esté caliente (ver "roe"
   // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
   roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1,
-    note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a las cápsulas calientes y las roe.' },
+    note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos.' },
 
   // La tropa, que despierta en la sala de relevo.
   teniente: { name: 'Teniente de infantería', hp: 24, str: 7, skl: 9, spd: 6, def: 5, mov: 5, weapon: 'fusil',

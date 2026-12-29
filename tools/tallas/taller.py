@@ -549,7 +549,8 @@ class Taller:
         return ruta_png
 
     def exportar(self, ruta_js, textura_png, retrato_png, origen, escala=0.1, calidad=90):
-        """Escribe el módulo que carga el juego: la malla empaquetada, la textura y el retrato."""
+        """Escribe el módulo que carga el juego: la malla empaquetada, la textura y el retrato
+        (sin él, si retrato_png es None: lo que no es un personaje no lo necesita)."""
         from PIL import Image
 
         me = self.pieza.data
@@ -585,6 +586,7 @@ class Taller:
             f.write('// malla: posiciones (int16 dentro de la caja, en casillas), uv (uint16), normales (int8 x 4) e índices (uint16).\n')
             f.write(f'export const malla = {{ vertices: {len(verts)}, indices: {len(idx)}, caja: [{[round(x, 5) for x in lo]}, {[round(x, 5) for x in hi]}], datos: \'{base64.b64encode(datos).decode()}\' }};\n')
             f.write(f"export const textura = '{webp(textura_png)}';\n")
-            f.write(f"export const retrato = '{webp(retrato_png)}';\n")
+            if retrato_png:
+                f.write(f"export const retrato = '{webp(retrato_png)}';\n")
         return len(verts), len(idx) // 3
 

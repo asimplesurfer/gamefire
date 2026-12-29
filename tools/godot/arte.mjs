@@ -8,7 +8,8 @@
 //   mapa/<capítulo>_*.webp         parches: cómo queda el papel con la palanca volcada,
 //                                  con cada puerta o compuerta abierta (o trabada), con
 //                                  cada abertura o conducto sellado (o abierto, si empieza
-//                                  soldado) y con el registro del piso reventado
+//                                  soldado), con el registro del piso reventado, con cada
+//                                  cantero en cada estado y con lo que rompe el perforador
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
@@ -17,6 +18,7 @@
 //                                  esos salen de tools/arte/retrato.py; los de la nave son la
 //                                  foto de su pieza, hasta que tienen lámina)
 //   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
+//   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //
 //   node tools/godot/arte.mjs      (necesita Playwright; los datos van con datos.mjs)
 
@@ -28,11 +30,12 @@ import { createRequire } from 'node:module';
 import { desempacar } from '../../src/render/pieza.js';
 import { TALLAS } from '../../src/art/tallas.js';
 import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
+import { TALLAS_HUERTA } from '../../src/art/tallas_huerta.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'nave3'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'nave3'];
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -185,6 +188,39 @@ for (const nombre of CAPITULOS) {
       }
     }
 
+    // La sala de agricultura: cada cantero según cómo esté (la letra de sus casillas), el
+    // casco cuando lo rompe el perforador y lo que queda después de que cruza.
+    const rect = r => { const out = []; for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) out.push([x, y]); return out; };
+    for (const b of capitulo.beds || []) {
+      for (const estado of ['2', '3', '4']) {
+        if (s0.tiles[b.y0][b.x0] === estado) continue;
+        const sc = nuevo();
+        for (const [x, y] of rect([b.x0, b.y0, b.x1, b.y1])) if (sc.tiles[y][x] === s0.tiles[b.y0][b.x0]) sc.tiles[y][x] = estado;
+        lista.push(...parches(pintar(sc), { cuando: 'cantero', x: b.x0, y: b.y0, letra: estado }));
+      }
+    }
+    if (capitulo.colossus) {
+      const c = capitulo.colossus, sr = nuevo(), sa = nuevo();
+      for (const [x, y] of rect(c.boca)) sr.tiles[y][x] = sa.tiles[y][x] = 'B';
+      for (const [x, y] of rect(c.cuerpo)) { sr.tiles[y][x] = '!'; sa.tiles[y][x] = '*'; }
+      for (const [x, y] of rect(c.carril)) sa.tiles[y][x] = '*';
+      for (const [x, y] of rect(c.tronco)) sa.tiles[y][x] = '6';
+      for (const r of sa.tiles) for (let x = 0; x < r.length; x++) if (r[x] === '5') r[x] = '7';
+      // Estos no van por lo que cambió sino por casillas justas: pasan por el medio de un
+      // cantero, que puede estar de cualquier manera.
+      const [xa, , xb] = c.carril, ya = c.carril[3] + 1;
+      const recortar = (otro, etiqueta, rects) => {
+        for (const r of rects) {
+          const w = (r[2] - r[0] + 1) * lado, h = (r[3] - r[1] + 1) * lado, k = document.createElement('canvas');
+          k.width = w; k.height = h;
+          k.getContext('2d').drawImage(otro.c, r[0] * lado, r[1] * lado, w, h, 0, 0, w, h);
+          lista.push({ ...etiqueta, rect: [r[0] * lado, r[1] * lado, w, h], url: k.toDataURL('image/webp', calidad) });
+        }
+      };
+      recortar(pintar(sr), { cuando: 'coloso', x: c.cuerpo[0], y: c.cuerpo[1] }, [[xa - 1, 0, xb + 1, 1], [xa, 2, xb, c.cuerpo[3]]]);
+      recortar(pintar(sa), { cuando: 'arrasada', x: c.carril[0], y: c.carril[1] }, [[xa - 1, 0, xb + 1, 1], [xa, 2, xb, ya - 1], [xa, ya, xb + 1, ya + 2], c.tronco]);
+    }
+
     // Cuando se cae el fondo, la última fila en pie cambia (los techos muestran su canto):
     // se guarda cada fila pintada como última, para poner en su lugar en ese momento.
     const borde = document.createElement('canvas');
@@ -215,12 +251,12 @@ for (const nombre of CAPITULOS) {
     const conSitio = p.cuando !== 'palanca';
     const archivo = `${m.id}_${p.cuando}${conSitio ? `_${p.x}_${p.y}` : ''}_${i}.webp`;
     imagen(`mapa/${archivo}`, p.url);
-    return { cuando: p.cuando, ...(conSitio ? { x: p.x, y: p.y } : {}), rect: p.rect, archivo };
+    return { cuando: p.cuando, ...(conSitio ? { x: p.x, y: p.y } : {}), ...(p.letra ? { letra: p.letra } : {}), rect: p.rect, archivo };
   });
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
   // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
   const vigentes = new Set(parches.map((p) => p.archivo));
-  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto)_.*\\.webp(\\.import)?$`);
+  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada)_.*\\.webp(\\.import)?$`);
   for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
     if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
   }
@@ -325,6 +361,18 @@ for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
 }
 json('piezas/piezas.json', piezas);
 console.log('piezas', JSON.stringify(piezas));
+
+// Lo que crece en la sala de agricultura: piezas sin retrato, que el tablero carga solo
+// cuando el capítulo las usa (por eso van en su propia lista).
+const huerta = {};
+for (const [look, mod] of Object.entries(TALLAS_HUERTA)) {
+  const { vert, idx, alto } = desempacar(mod.malla);
+  guardar(`huerta/${look}.glb`, glb(look, vert, idx));
+  imagen(`huerta/${look}.webp`, mod.textura);
+  huerta[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+}
+json('huerta/huerta.json', huerta);
+console.log('huerta', JSON.stringify(huerta));
 
 await navegador.close();
 servidor.close();

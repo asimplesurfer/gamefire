@@ -610,6 +610,18 @@ function costadoPuesto(g, ox, oy, color) {
   luzDeSuenio(g, ox, oy, 0.1, color, 6, 34);
 }
 
+/* ---------- la sala de agricultura ---------- */
+
+// El costado de lo que va sobre tierra (un cantero, el pie del árbol): bordillo claro, con
+// el canto en luz y la mancha de humedad y musgo al ras del piso.
+function costadoCantero(g, ox, oy, alto) {
+  cara(g, ox, oy, 'perla', -1.1, FULL, { dif: 0.5, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.4)', -PAD, ly(alto), T + PAD, ly(alto) + 0.7);
+  plano(g, ox, oy, 'rgba(70,100,48,.45)', -PAD, HP - 1.6, T + PAD, HP);
+  if (alto < 0.2) return;
+  for (let i = 0; i < 9; i++) plano(g, ox, oy, 'rgba(84,120,56,.55)', i * 4.6, HP - 2 - ((i * 7) % 5), i * 4.6 + 3, HP);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -655,7 +667,9 @@ PAPELES_MURO.push(
   ['central_compuerta', hojaCompuerta],
   ['central_mesa', costadoMesa],
   ['central_consola', (g, x, y) => costadoPuesto(g, x, y, 'ambar')],
-  ['central_terminal', (g, x, y) => costadoPuesto(g, x, y, 'cian')]
+  ['central_terminal', (g, x, y) => costadoPuesto(g, x, y, 'cian')],
+  ['huerta_cantero', (g, x, y) => costadoCantero(g, x, y, 0.1)],
+  ['huerta_arbol', (g, x, y) => costadoCantero(g, x, y, 0.34)]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

@@ -75,7 +75,27 @@ export const TERRAIN = {
   J: { name: 'Compuerta abierta', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una compuerta abierta. Se cierra desde la consola o a mano, si no hay nadie en el umbral.' },
   Y: { name: 'Compuerta trabada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una compuerta dañada, trabada a medio abrir: ya no cierra.' },
   U: { name: 'Consola de compuertas', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'Desde la casilla de al lado, quien sepa usarla abre y cierra las compuertas de la cubierta.' },
-  N: { name: 'Terminal', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'Una terminal del pasillo de servicio. Se registra desde la casilla de al lado.' }
+  N: { name: 'Terminal', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'Una terminal del pasillo de servicio. Se registra desde la casilla de al lado.' },
+
+  // La nave: la sala de agricultura (La última cosecha). Cultivos alrededor de un árbol
+  // enorme, a plena luz. Con las letras agotadas, estas casillas van con números y signos.
+  // Los canteros cambian de casilla según cómo estén (ver «la cosecha» en
+  // godot/src/core/game.gd); el tronco, el hoyo y el piso roto son lo que deja el perforador.
+  0: { name: 'Sendero', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Los senderos de la sala de agricultura.' },
+  1: { name: 'Cantero sano', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cultivo sano. Se puede cosechar parándose encima. Con alguien de la tripulación adentro, la plaga no prende.' },
+  2: { name: 'Cantero infestado', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cantero tomado por la plaga: de aquí nace enjambre. Se quema desde al lado, con el soplete.' },
+  3: { name: 'Cantero cosechado', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Tierra removida: ya se cosechó. La plaga no prende donde no hay nada plantado.' },
+  4: { name: 'Cantero perdido', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cantero quemado o arrasado. Ya no da nada, ni comida ni enjambre.' },
+  5: { name: 'El árbol', group: 'Nave', nave: true, opaque: true, h: 0.34, hint: 'El árbol de la sala: la mitad del aire de la nave sale de sus hojas. No se pisa y tapa los disparos.' },
+  6: { name: 'Tronco caído', group: 'Nave', nave: true, h: 0, hint: 'El árbol, caído. No se pisa, pero deja pasar los disparos.' },
+  7: { name: 'Hoyo', group: 'Nave', nave: true, h: -1.1, hint: 'El túnel que dejó el perforador. Baja hacia la bodega. Por aquí sube enjambre.' },
+  8: { name: 'Antesala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'La antesala de la sala de agricultura. El enjambre no pasa el arco: las cajas que queden aquí están a salvo.' },
+  9: { name: 'Arco de descontaminación', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El arco que limpia a quien entra y a quien sale. El enjambre no lo cruza. Cuenta como antesala.' },
+  '+': { name: 'Torre de cultivo', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Una torre de bandejas con brotes. No se pisa y tapa los disparos.' },
+  '*': { name: 'Piso roto', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí pasó el perforador. Se pisa igual que un sendero.' },
+  '!': { name: 'Perforador mayor', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Ocupa todo el ancho de la grieta. Nada de lo que lleva la tripulación le hace daño.' },
+  '?': { name: 'Puesto de agronomía', group: 'Nave', nave: true, wall: true, h: 0.62, hint: 'El tablero desde donde Vera vigila cada cantero.' },
+  '&': { name: 'Vera', group: 'Nave', nave: true, h: 0, hint: 'Vera, la agrónoma. No pelea: vigila los canteros desde la antesala.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

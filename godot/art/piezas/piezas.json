@@ -104,6 +104,11 @@
 		"vertices": 10222,
 		"triangulos": 13212
 	},
+	"vera": {
+		"alto": 1.25566,
+		"vertices": 8270,
+		"triangulos": 10571
+	},
 	"cortador": {
 		"alto": 0.84718,
 		"vertices": 4231,

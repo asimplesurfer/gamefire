@@ -161,7 +161,9 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
 	elif chapter.get("kind", "") == "descanso": _crear_descanso(s, chapter, legado)
+	elif chapter.get("kind", "") == "cosecha": _crear_cosecha(s, chapter)
 	_autorizar_adrenalina(s, chapter)
+	_abrir_despensa(s, chapter, legado)
 	if legado != null and legado.get("suministros") is Dictionary: _repartir_suministros(s, legado.suministros)
 	start_phase(s, "player")
 	return s
@@ -384,6 +386,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			if x < 0 or y < 0 or x >= w or y >= hh: continue
 			var ch: String = tiles[y][x]
 			if not walk.has(ch) or absf(alt.get(ch, 0.0) - h0) > max_step: continue
+			if enemigo and SALVO.has(ch): continue            # el arco de la sala de agricultura
 			var kk := (y << 6) | x
 			var o = occ.get(kk)
 			if o != null and not is_same(o, u) and (o.has("cosa") or (not pasa and (o.team == "enemy") != enemigo)): continue
@@ -753,6 +756,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	c.supply = libre and u.team == "player" and not u.has("cosa") and tile_at(s, x, y) == "S" and s.flags.get("adrenalina", false)
 	c.escape = is_exit(s, x, y)
 	if s.get("kind") == "descanso": _comandos_del_descanso(s, u, x, y, c, libre)
+	elif s.get("kind") == "cosecha": _comandos_de_la_cosecha(s, u, x, y, c, libre)
 	return c
 
 
@@ -774,14 +778,8 @@ static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int,
 	c.puerta = hand_doors(s, u, x, y)
 	if console_of(u) > 0 and at_console(s, x, y) and str(s.console.op) in ["", str(u.id)]:
 		c.consola = maxi(0, console_of(u) - int(s.console.used))
-	if u.has("carga"):
-		c.soltar = crate_at(s, x, y) == null
-		for j in range(4):
-			var o = unit_at(s, x + DIR_X[j], y + DIR_Y[j])
-			if o != null and not is_same(o, u) and o.team == "player" and not o.has("cosa") and not o.has("carga"): c.pasar.append(o)
-	else:
-		c.cargar = crate_at(s, x, y)
-		c.charla = talks_of(s, u, x, y)
+	_comandos_de_caja(s, u, x, y, c)
+	if not u.has("carga"): c.charla = talks_of(s, u, x, y)
 	c.registrar = terminals_at(s, u, x, y)
 
 
@@ -1137,6 +1135,9 @@ static func _check_result(s: Dictionary, ev: Array) -> void:
 	if s.get("kind") == "descanso":
 		_check_descanso(s, ev)
 		return
+	if s.get("kind") == "cosecha":
+		_check_cosecha(s, ev)
+		return
 	if s.has("breaches"):
 		_check_brecha(s, ev)
 		return
@@ -1184,6 +1185,7 @@ static func start_phase(s: Dictionary, team: String, ev = null) -> void:
 		if u.team != team or not on_map(u) or not u.has("xp"): continue
 		var lado := _al_lado(s, u, u.x, u.y)
 		if lado.has("avance"): u["paso"] = 1      # orden de avance: un paso más este turno
+		if team == "player" and int(s.turn) <= int(s.flags.get("aire", 0)): u["paso"] = int(u.get("paso", 0)) + 1    # (ver «la despensa»)
 		if lado.has("cuidado") and u.hp < u.maxhp:
 			var n: int = mini(2, u.maxhp - u.hp)
 			u.hp += n
@@ -1208,6 +1210,7 @@ static func end_phase(s: Dictionary) -> Array:
 	# el orden de las fases: player, ally, enemy
 	if s.get("kind") == "deshielo": return _fin_de_fase_deshielo(s, ev)
 	if s.get("kind") == "descanso": return _fin_de_fase_descanso(s, ev)
+	if s.get("kind") == "cosecha": return _fin_de_fase_cosecha(s, ev)
 	if s.has("breaches"):
 		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
 		# entra más enjambre por las aberturas que sigan abiertas
@@ -1925,23 +1928,7 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 		if d.has("id") and d.has("dir"): miran[d.id] = [int(d.dir[0]), int(d.dir[1])]
 	for u in s.units:
 		if u.team == "player": u.dir = miran.get(u.id, [0, -1])
-	# Quien ya venía de relevo sigue soldando a su ritmo: el doble de pasadas. Y si no queda
-	# quien suelde, el relevo toma el soplete ahora.
-	var entera := false
-	var relevo := false
-	var con_oficio := false
-	for u in s.units:
-		if u.team != "player": continue
-		if s.has("relief") and u.cls == s.relief.cls:
-			relevo = true
-			if _sabe(u, "oficio"): con_oficio = true
-		elif class_of(u).get("seals", false): entera = true
-	if relevo and not entera:
-		s.flags["relief"] = true
-		if con_oficio: s.flags["oficio"] = true
-		else:
-			for b in lista: b.need = int(b.need) * 2
-	elif not entera: _relevar(s, [])
+	_revisar_soplete(s)
 
 
 # ---------- las decisiones ----------
@@ -1967,6 +1954,7 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 		else: _revocar(s)
 		_sumar_lealtad(s, s.get("card", {}).get(str(valor), {}).get("lealtad", {}))
 	elif clave == "juicio": _juzgar(s, str(valor))
+	elif clave == "racion": _repartir_racion(s, str(valor))
 	elif clave == "deshielo" and s.has("thaw"):
 		var corto = s.thaw.get("corto")
 		if str(valor) == "corto" and corto is Dictionary:
@@ -2305,7 +2293,6 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 	if chapter.has("servicio"): s["servicio"] = int(chapter.servicio)
 	s["trial"] = Data.ints(chapter.get("trial", {}).duplicate(true))
 	s["card"] = Data.ints(chapter.get("card", {}).duplicate(true))
-	s["hunger"] = Data.ints(chapter.get("hunger", {"need": 0, "hp": 0}).duplicate(true))
 	s["decisiones"] = {}
 	s["lealtad"] = {}
 	s["prestigio"] = 0
@@ -2399,22 +2386,7 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 			o.y = py
 			o.home = [px, py]
 			face(o, s.console.x, s.console.y)
-	# quien ya venía de relevo sigue soldando a su ritmo, y sin nadie que suelde lo toma ahora
-	var entera := false
-	var relevo := false
-	var con_oficio := false
-	for u in s.units:
-		if u.team != "player": continue
-		if s.has("relief") and u.cls == s.relief.cls:
-			relevo = true
-			if _sabe(u, "oficio"): con_oficio = true
-		elif class_of(u).get("seals", false): entera = true
-	if relevo and not entera:
-		s.flags["relief"] = true
-		if con_oficio: s.flags["oficio"] = true
-		else:
-			for b in lista: b.need = int(b.need) * 2
-	elif not entera: _relevar(s, [])
+	_revisar_soplete(s)
 
 
 static func _copia(v):
@@ -2627,7 +2599,7 @@ static func crate_of(s: Dictionary, u: Dictionary) -> Variant:
 
 static func in_mess(s: Dictionary, x: int, y: int) -> bool:
 	var t := tile_at(s, x, y)
-	return t == "h" or t == "l"
+	return t == "h" or t == "l" or SALVO.has(t)
 
 
 # Las cajas que están en el comedor, por tipo: sueltas en su piso o en brazos de alguien
@@ -2650,12 +2622,6 @@ static func supplies_total(s: Dictionary) -> int:
 	var n := 0
 	for v in supplies(s).values(): n += int(v)
 	return n
-
-
-# Cuánta vida le va a costar a cada uno el hambre, con lo que hay ahora en el comedor.
-static func hunger_of(s: Dictionary) -> int:
-	if not s.has("hunger"): return 0
-	return maxi(0, int(s.hunger.get("need", 0)) - int(supplies(s).get("raciones", 0))) * int(s.hunger.get("hp", 0))
 
 
 static func act_carry(s: Dictionary, u: Dictionary, k: Dictionary) -> Array:
@@ -2968,11 +2934,12 @@ static func open_doors(s: Dictionary) -> int:
 # Lo que el descanso suma al legado (ver legado()).
 static func _legar_descanso(s: Dictionary, out: Dictionary) -> void:
 	var sum := supplies(s)
-	var suministros := {"hambre": hunger_of(s)}
+	var suministros := {}
 	for k in s.get("cajas", []):
 		if not suministros.has(k.tipo): suministros[k.tipo] = 0
 	for k in sum: suministros[k] = int(sum[k])
 	out["suministros"] = suministros
+	if s.has("despensa"): out["despensa"] = int(s.despensa) + int(sum.get("raciones", 0))    # las raciones van a la despensa
 	out["puertas_abiertas"] = open_doors(s)
 	var it = intruder(s)
 	var perdio: bool = it == null or not it.alive or it.get("ejecutado", false)   # con él se pierde lo que averiguó
@@ -2997,20 +2964,591 @@ static func _legar_descanso(s: Dictionary, out: Dictionary) -> void:
 			if c.id == it.id: c["ejecutado"] = true
 
 
-# Lo que el capítulo anterior juntó para este (legado.suministros): con hambre, todos
-# empiezan con menos vida; con botiquín, cada uno lleva dosis de adrenalina; con células,
-# las armas de la tripulación pegan más; con chapas, hay parches para el casco.
+# Lo que el capítulo anterior juntó para este (legado.suministros): con botiquín, cada uno
+# lleva dosis de adrenalina; con células, las armas de la tripulación pegan más; con
+# chapas, hay parches para el casco. (Las raciones van a la despensa: ver más abajo.)
 static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
-	var hambre: int = int(sum.get("hambre", 0))
 	var dosis: int = int(sum.get("botiquin", 0))
 	for u in s.units:
 		if u.team != "player" or u.has("cosa"): continue
-		if hambre > 0: u.hp = maxi(1, int(u.hp) - hambre)
 		if dosis > 0: u["adre"] = int(u.get("adre", 0)) + dosis
-	if hambre > 0: s.flags["hambre"] = hambre
 	if dosis > 0: s.flags["adrenalina"] = true
 	if int(sum.get("celulas", 0)) > 0: s.flags["celulas"] = int(sum.celulas)
 	if int(sum.get("chapas", 0)) > 0: s.flags["chapas"] = int(sum.chapas)
+
+
+# ---------- la nave: la cosecha ----------
+#
+# Un capítulo con kind "cosecha" (la sala de agricultura). Hay canteros (s.canteros)
+# alrededor de un árbol y una plaga que los va tomando. Tiene dos partes:
+#
+#   mientras haya qué cosechar
+#     Un cantero está sano, infestado, cosechado, quemado o arrasado (estado; lo dice
+#     también la letra de sus casillas). Si al final de un turno hay un bicho dentro de uno
+#     sano y nadie de la tripulación, queda marcado (mordido); si al final del siguiente
+#     sigue igual, se infesta. Un infestado suelta un bicho cada s.plaga.every turnos. Los
+#     roedores (ai "plaga") van derecho a los canteros sanos; el resto caza.
+#     Con cada uno se puede: defenderlo (con alguien parado adentro la plaga no prende),
+#     cosecharlo (act_harvest: rinde una caja, o dos desde el turno madura) o, si ya está
+#     infestado, quemarlo (act_burn, quien tenga seals, desde al lado o desde adentro).
+#     Las cajas son las del descanso (cargar, pasar, soltar): cargada, una persona no pelea
+#     y anda una casilla menos. Cuentan las que terminen en la antesala, que el enjambre no
+#     pisa (safe).
+#   el perforador mayor (s.coloso)
+#     No es una unidad: no se lo puede atacar. Desde el turno avisa tiembla el piso y se ve
+#     por dónde va a pasar (colossus_tiles). Al empezar el turno sale rompe el casco; al
+#     terminarlo cruza la sala, voltea el árbol, arrasa todos los canteros y baja por el
+#     piso (flags.arrasada). A la tripulación que esté en el camino la lastima y la tira a
+#     un costado, pero no la mata; al enjambre, sí. Desde ahí sube enjambre por el hoyo y
+#     quedan coloso.turnos turnos para volver a la antesala: cuando se terminan, o cuando
+#     ya no queda nadie adentro, la compuerta se cierra. Quien quede del otro lado muere.
+#
+# Termina siempre con result "victory" y reason "cosecha", salvo que no quede nadie. Lo que
+# cuenta es la comida que se salvó: pasa al legado como despensa, y es toda la que habrá en
+# lo que queda de la campaña (ver «la despensa»).
+
+const SALVO := {"8": true, "9": true}             # la antesala y su arco: el enjambre no los pisa
+
+
+static func _crear_cosecha(s: Dictionary, chapter: Dictionary) -> void:
+	s["kind"] = "cosecha"
+	s["alturas"] = true
+	s["breaches"] = []                            # acá no hay nada que soldar
+	s["spawn"] = Data.ints(chapter.get("spawn", {"max": 12}).duplicate(true))
+	s["plaga"] = Data.ints(chapter.get("plague", {"every": 2, "fuego": 8}).duplicate(true))
+	s["coloso"] = Data.ints(chapter.colossus.duplicate(true))
+	s["born"] = 0
+	s["brotes"] = 0                               # cuántos subieron por el hoyo
+	s["decisiones"] = {}
+	s["cajas"] = []
+	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	var lista := []
+	for b in chapter.beds:
+		var mal: bool = b.get("infestado", false)
+		lista.append({"id": str(b.id), "name": str(b.name), "articulo": str(b.articulo), "varios": b.get("varios", false),
+			"cultivo": str(b.get("cultivo", b.id)), "x0": int(b.x0), "y0": int(b.y0), "x1": int(b.x1), "y1": int(b.y1),
+			"madura": int(b.get("madura", 1)), "estado": "infestado" if mal else "sano", "mordido": false,
+			"sale": int(b.get("sale", 1)), "cls": b.get("cls", ["cortador"]).duplicate(), "out": 0, "need": 1, "done": 0})
+	s["canteros"] = lista
+	for u in s.units:
+		if u.team == "player": u.dir = [0, -1]
+	_con_poca_gente(s, chapter.get("few", {}))
+	_revisar_soplete(s)
+
+
+# Con few.crew o menos de los nuestros, la sala tiene menos plaga (ver cosecha.map.js).
+static func _con_poca_gente(s: Dictionary, few: Dictionary) -> void:
+	if few.is_empty() or s.units.filter(func(u): return u.team == "player").size() > int(few.crew): return
+	s.flags["pocos"] = true
+	s.spawn["max"] = int(few.max)
+	s.plaga["every"] = int(few.every)
+	s.coloso["brotes"] = int(few.brotes)
+	var sin: Array = few.get("sin", []).map(func(p): return Vector2i(int(p[0]), int(p[1])))
+	s.units = s.units.filter(func(u): return u.team == "player" or not sin.has(Vector2i(u.x, u.y)))
+
+
+# Quien ya venía de relevo sigue soldando a su ritmo (el doble de pasadas), y si no queda
+# nadie que suelde, el relevo toma el soplete ahora.
+static func _revisar_soplete(s: Dictionary) -> void:
+	var entera := false
+	var relevo := false
+	var con_oficio := false
+	for u in s.units:
+		if u.team != "player": continue
+		if s.has("relief") and u.cls == s.relief.cls:
+			relevo = true
+			if _sabe(u, "oficio"): con_oficio = true
+		elif class_of(u).get("seals", false): entera = true
+	if relevo and not entera:
+		s.flags["relief"] = true
+		if con_oficio: s.flags["oficio"] = true
+		else:
+			for b in s.breaches: b.need = int(b.need) * 2
+	elif not entera: _relevar(s, [])
+
+
+# ¿la casilla es de la antesala? Lo que queda ahí está a salvo.
+static func safe(s: Dictionary, x: int, y: int) -> bool:
+	return SALVO.has(tile_at(s, x, y))
+
+
+# --- los canteros ---
+
+static func bed_by_id(s: Dictionary, id: String) -> Variant:
+	for b in s.get("canteros", []):
+		if b.id == id: return b
+	return null
+
+
+static func bed_at(s: Dictionary, x: int, y: int) -> Variant:
+	for b in s.get("canteros", []):
+		if x >= b.x0 and x <= b.x1 and y >= b.y0 and y <= b.y1: return b
+	return null
+
+
+# Quiénes hay parados en el cantero b: los del enjambre, o los demás.
+static func in_bed(s: Dictionary, b: Dictionary, bichos: bool) -> Array:
+	var out := []
+	for u in s.units:
+		if not on_map(u) or (u.team == "enemy") != bichos: continue
+		if u.x >= b.x0 and u.x <= b.x1 and u.y >= b.y0 and u.y <= b.y1: out.append(u)
+	return out
+
+
+# Cuántas cajas da el cantero b si se cosecha ahora.
+static func yield_of(s: Dictionary, b: Dictionary) -> int:
+	return 2 if int(s.turn) >= int(b.madura) else 1
+
+
+# Cuántos canteros hay en cada estado.
+static func beds_in(s: Dictionary, estado: String) -> int:
+	var n := 0
+	for b in s.get("canteros", []):
+		if b.estado == estado: n += 1
+	return n
+
+
+const LETRA_DE := {"sano": "1", "infestado": "2", "cosechado": "3", "quemado": "4", "arrasado": "4"}
+
+static func _poner_estado(s: Dictionary, b: Dictionary, estado: String) -> void:
+	b.estado = estado
+	b.mordido = false
+	for y in range(b.y0, b.y1 + 1):
+		for x in range(b.x0, b.x1 + 1):
+			if s.tiles[y][x] in ["1", "2", "3", "4"]: s.tiles[y][x] = LETRA_DE[estado]
+
+
+# Turnos que faltan para que el cantero infestado b suelte algo: 0 si es al final de este.
+# -1 si no suelta nada más.
+static func sprout_in(s: Dictionary, b: Dictionary) -> int:
+	if b.estado != "infestado" or s.flags.get("arrasada", false): return -1
+	return maxi(0, int(b.sale) - int(s.turn))
+
+
+# Los canteros infestados que u puede quemar parada en (x, y): el que pisa o los de al
+# lado, si no hay nadie de la tripulación adentro (ella no cuenta: el fuego lo maneja ella).
+static func burnable(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	for b in s.get("canteros", []):
+		if b.estado != "infestado": continue
+		var cerca: bool = x >= b.x0 - 1 and x <= b.x1 + 1 and y >= b.y0 - 1 and y <= b.y1 + 1
+		if cerca and (x < b.x0 or x > b.x1) and (y < b.y0 or y > b.y1): cerca = false     # en diagonal no llega
+		if not cerca: continue
+		if in_bed(s, b, false).any(func(o): return not is_same(o, u)): continue
+		out.append(b)
+	return out
+
+
+# Lo propio de la cosecha: cosechar (el cantero que pisa), quemar (los que tiene a mano) y
+# las cajas, como en el descanso.
+static func _comandos_de_la_cosecha(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
+	c["cosechar"] = null
+	c["quemar"] = []
+	c["cargar"] = null
+	c["pasar"] = []
+	c["soltar"] = false
+	if u.team != "player": return
+	if u.has("carga"): c.attack = []              # con una caja en brazos no se pelea
+	if not libre: return
+	_comandos_de_caja(s, u, x, y, c)
+	if not u.has("carga"):
+		var b = bed_at(s, x, y)
+		if b != null and b.estado == "sano": c.cosechar = b
+	if class_of(u).get("seals", false): c.quemar = burnable(s, u, x, y)
+
+
+# Con una caja: soltarla o pasársela a alguien de al lado. Sin ninguna, cargar la que hay ahí.
+static func _comandos_de_caja(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary) -> void:
+	if not u.has("carga"):
+		c.cargar = crate_at(s, x, y)
+		return
+	c.soltar = crate_at(s, x, y) == null or s.get("kind") == "cosecha"      # en la antesala se apilan
+	for j in range(4):
+		var o = unit_at(s, x + DIR_X[j], y + DIR_Y[j])
+		if o != null and not is_same(o, u) and o.team == "player" and not o.has("cosa") and not o.has("carga"): c.pasar.append(o)
+
+
+# u cosecha el cantero sano b, donde está parada: se lleva una caja en brazos y, si daba
+# dos, la otra queda a sus pies.
+static func act_harvest(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
+	var n := yield_of(s, b)
+	_poner_estado(s, b, "cosechado")
+	var ids := []
+	for i in range(n):
+		var k := {"id": "%s%d" % [b.id, i + 1], "tipo": "comida", "de": b.id, "x": u.x, "y": u.y, "por": ""}
+		s.cajas.append(k)
+		ids.append(k.id)
+	s.cajas[s.cajas.size() - n].por = u.id
+	u["carga"] = ids[0]
+	u.acted = true
+	var ev := [{"t": "harvest", "id": u.id, "bed": b.id, "x": u.x, "y": u.y, "cajas": ids}]
+	gain_xp(s, u, XP_OBJETIVO, ev)
+	return ev
+
+
+# u le prende fuego al cantero infestado b. A quien aprendió el oficio le lleva una pasada;
+# al relevo, dos. El fuego lastima a los bichos que haya adentro.
+static func act_burn(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
+	b.done = int(b.done) + 1
+	face(u, clampi(u.x, b.x0, b.x1), clampi(u.y, b.y0, b.y1))
+	u.acted = true
+	var need: int = 2 if lento(s) else 1
+	var listo: bool = int(b.done) >= need
+	var ev := [{"t": "burn", "id": u.id, "bed": b.id, "done": b.done, "need": need, "ready": listo}]
+	var n := XP_OBJETIVO
+	if listo:
+		_poner_estado(s, b, "quemado")
+		for e in in_bed(s, b, true):
+			var dmg: int = mini(int(e.hp), int(s.plaga.fuego))
+			e.hp -= dmg
+			ev.append({"t": "scorch", "id": e.id, "dmg": dmg, "hp": e.hp})
+			if e.hp <= 0:
+				n += xp_kill(u, e)
+				_kill(s, e, ev, "fire")
+	_check_result(s, ev)
+	gain_xp(s, u, n, ev)
+	return ev
+
+
+# Cuánta comida está a salvo: las cajas que hay en la antesala, en el piso o en brazos de
+# alguien parado ahí.
+static func food_of(s: Dictionary) -> int:
+	return int(supplies(s).get("comida", 0))
+
+
+# Las cajas que están en la sala, fuera de la antesala: las que todavía se pueden perder.
+static func food_out(s: Dictionary) -> int:
+	return s.get("cajas", []).size() - food_of(s)
+
+
+# Avanza la plaga, al final del turno del enjambre: marca los canteros sanos que tengan un
+# bicho adentro e infesta los que ya estaban marcados.
+static func _avanza_la_plaga(s: Dictionary, ev: Array) -> void:
+	for b in s.canteros:
+		if b.estado != "sano": continue
+		if in_bed(s, b, true).is_empty() or not in_bed(s, b, false).is_empty():
+			b.mordido = false
+		elif b.mordido:
+			_poner_estado(s, b, "infestado")
+			b.sale = int(s.turn) + int(s.plaga.every)
+			ev.append({"t": "infest", "bed": b.id})
+		else:
+			b.mordido = true
+			ev.append({"t": "bite", "bed": b.id})
+
+
+# Lo que nace de los canteros infestados.
+static func _brotar(s: Dictionary, ev: Array) -> void:
+	var vivos := _enjambre_en_pie(s)
+	for b in s.canteros:
+		if sprout_in(s, b) != 0: continue
+		b.sale = int(s.turn) + int(s.plaga.every)
+		if vivos >= int(s.spawn.max): continue
+		@warning_ignore("integer_division")
+		var p = _libre_cerca(s, (int(b.x0) + int(b.x1)) / 2, int(b.y1), b)
+		if p == null: continue
+		_nace(s, str(b.cls[int(b.out) % b.cls.size()]), p, ev, {"bed": b.id})
+		b.out = int(b.out) + 1
+		vivos += 1
+
+
+static func _enjambre_en_pie(s: Dictionary) -> int:
+	var n := 0
+	for u in s.units:
+		if u.team == "enemy" and on_map(u): n += 1
+	return n
+
+
+static func _nace(s: Dictionary, cls: String, p: Array, ev: Array, mas: Dictionary) -> void:
+	s.born += 1
+	var u := _make_unit({"cls": cls, "team": "enemy", "x": p[0], "y": p[1], "ai": "plaga" if cls == "roedor" else "hunt"}, 0)
+	u.id = "%s_n%d" % [cls, s.born]
+	u.dir = [0, 1]
+	s.units.append(u)
+	var e := {"t": "spawn", "id": u.id, "x": p[0], "y": p[1], "breach": -1}
+	e.merge(mas)
+	ev.append(e)
+
+
+# La casilla libre más cercana a (x, y) donde se pueda estar parado, fuera de la antesala
+# y de las casillas de salvo (claves). Con dentro, solo las de ese cantero. null si no hay.
+static func _libre_cerca(s: Dictionary, x: int, y: int, dentro = null, salvo: Dictionary = {}) -> Variant:
+	var mejor = null
+	var md := 9999
+	var occ := occupancy(s)
+	var y0: int = dentro.y0 if dentro != null else 0
+	var y1: int = dentro.y1 if dentro != null else int(s.h) - 1
+	var x0: int = dentro.x0 if dentro != null else 0
+	var x1: int = dentro.x1 if dentro != null else int(s.w) - 1
+	for ty in range(y0, y1 + 1):
+		for tx in range(x0, x1 + 1):
+			var k := key(tx, ty)
+			if not walkable(s, tx, ty) or safe(s, tx, ty) or occ.has(k) or salvo.has(k): continue
+			var d: int = absi(tx - x) + absi(ty - y)
+			if d < md or (d == md and mejor != null and ty > mejor[1]):       # a igual distancia, hacia la salida
+				md = d
+				mejor = [tx, ty]
+	return mejor
+
+
+# --- el perforador mayor ---
+
+# Las casillas de un rectángulo [x0, y0, x1, y1].
+static func _casillas(r: Array) -> Array:
+	var out := []
+	for y in range(int(r[1]), int(r[3]) + 1):
+		for x in range(int(r[0]), int(r[2]) + 1): out.append([x, y])
+	return out
+
+
+# Por dónde va a pasar el perforador, mientras se avisa: { clave: true }. Antes de salir,
+# todo el camino, con el árbol y donde va a caer. Vacío si no hay nada que avisar.
+static func colossus_tiles(s: Dictionary) -> Dictionary:
+	var out := {}
+	if not s.has("coloso") or s.flags.get("arrasada", false) or int(s.turn) < int(s.coloso.avisa): return out
+	for r in ["cuerpo", "carril", "tronco", "copa"]:
+		for t in _casillas(s.coloso[r]):
+			if walkable(s, t[0], t[1]): out[key(t[0], t[1])] = true
+	return out
+
+
+# Turnos que faltan para que rompa el casco: 0 si ya entró. -1 si ya pasó.
+static func colossus_in(s: Dictionary) -> int:
+	if not s.has("coloso") or s.flags.get("arrasada", false): return -1
+	return maxi(0, int(s.coloso.sale) - int(s.turn))
+
+
+# Turnos que quedan, contando este, para volver a la antesala. 0 si todavía no hay apuro.
+static func closing_in(s: Dictionary) -> int:
+	if not s.has("coloso") or not s.flags.get("arrasada", false): return 0
+	return maxi(1, int(s.coloso.cierra) - int(s.turn) + 1)
+
+
+# Quién de la tripulación sigue en la sala, fuera de la antesala.
+static func still_inside(s: Dictionary) -> Array:
+	var out := []
+	for u in s.units:
+		if u.team == "player" and on_map(u) and not safe(s, u.x, u.y): out.append(u)
+	return out
+
+
+# Se lleva por delante lo que haya en esas casillas: el enjambre muere, la tripulación se
+# lastima (sin morir) y sale despedida a un costado, y las cajas del piso se pierden.
+static func _arrollar(s: Dictionary, casillas: Array, ev: Array) -> void:
+	var toca := {}
+	for t in casillas: toca[key(t[0], t[1])] = true
+	var paso := toca.duplicate()                  # sale despedida fuera de todo el camino, no a lo que sigue
+	for r in ["cuerpo", "carril", "tronco", "copa"]:
+		for t in _casillas(s.coloso[r]): paso[key(t[0], t[1])] = true
+	for u in s.units.duplicate():
+		if not on_map(u) or not toca.has(key(u.x, u.y)): continue
+		if u.team == "enemy":
+			_kill(s, u, ev, "colossus")
+			continue
+		var dmg: int = mini(int(s.coloso.golpe), int(u.hp) - 1)
+		u.hp -= dmg
+		var p = _libre_cerca(s, u.x, u.y, null, paso)
+		var de := [u.x, u.y]
+		if p != null:
+			u.x = p[0]
+			u.y = p[1]
+		ev.append({"t": "trample", "id": u.id, "dmg": dmg, "hp": u.hp, "from": de, "x": u.x, "y": u.y})
+	for k in s.cajas.duplicate():
+		if k.por == "" and toca.has(key(k.x, k.y)):
+			s.cajas.erase(k)
+			ev.append({"t": "crate_lost", "caja": k.id, "x": k.x, "y": k.y})
+
+
+# Rompe el casco y se queda a la entrada, ocupando el paso.
+static func _sale_el_coloso(s: Dictionary, ev: Array) -> void:
+	var c: Dictionary = s.coloso
+	c["dentro"] = true
+	ev.append({"t": "colossus", "que": "sale", "tiles": _casillas(c.cuerpo)})
+	for t in _casillas(c.boca): s.tiles[t[1]][t[0]] = "B"
+	var cuerpo := _casillas(c.cuerpo)
+	_arrollar(s, cuerpo, ev)
+	for t in cuerpo: s.tiles[t[1]][t[0]] = "!"
+
+
+# Cruza hasta el árbol, lo voltea y baja por el piso. Se acabó la cosecha.
+static func _cruza_el_coloso(s: Dictionary, ev: Array) -> void:
+	var c: Dictionary = s.coloso
+	c.dentro = false
+	c["cierra"] = int(s.turn) + int(c.turnos)
+	s.flags["arrasada"] = true
+	ev.append({"t": "colossus", "que": "cruza"})
+	var arbol := []
+	for y in range(s.h):
+		for x in range(s.w):
+			if s.tiles[y][x] == "5": arbol.append([x, y])
+	var paso: Array = _casillas(c.carril) + _casillas(c.tronco) + _casillas(c.copa)
+	_arrollar(s, paso, ev)
+	var perdidos := []
+	for b in s.canteros:
+		if b.estado == "sano" or b.estado == "infestado":
+			if b.estado == "sano": perdidos.append(b.id)
+			_poner_estado(s, b, "arrasado")
+	for t in _casillas(c.copa):
+		if s.tiles[t[1]][t[0]] == "3": s.tiles[t[1]][t[0]] = "4"
+	for t in _casillas(c.cuerpo) + _casillas(c.carril): s.tiles[t[1]][t[0]] = "*"
+	for t in _casillas(c.tronco): s.tiles[t[1]][t[0]] = "6"
+	for t in arbol: s.tiles[t[1]][t[0]] = "7"
+	c["hoyo"] = arbol
+	ev.append({"t": "razed", "beds": perdidos})
+
+
+# Lo que sube por el hoyo que dejó.
+static func _suben_por_el_hoyo(s: Dictionary, ev: Array) -> void:
+	var c: Dictionary = s.coloso
+	var vivos := _enjambre_en_pie(s)
+	var borde := []
+	for t in c.hoyo:
+		for j in range(4):
+			var x: int = t[0] + DIR_X[j]
+			var y: int = t[1] + DIR_Y[j]
+			if walkable(s, x, y): borde.append([x, y])
+	if borde.is_empty(): return
+	for i in range(int(c.brotes)):
+		if vivos >= int(s.spawn.max): return
+		var cls: String = c.cls[int(s.brotes) % c.cls.size()]
+		var desde: Array = borde[(int(s.brotes) * 5) % borde.size()]
+		var p = _libre_cerca(s, desde[0], desde[1])
+		if p == null: return
+		s.brotes += 1
+		_nace(s, cls, p, ev, {"hoyo": true})
+		vivos += 1
+
+
+# --- el turno ---
+
+# Sin nada más que cosechar ni que salvar, no hay por qué esperar: el piso empieza a
+# temblar antes de tiempo.
+static func _adelantar(s: Dictionary) -> void:
+	var c: Dictionary = s.coloso
+	if int(s.turn) >= int(c.avisa) or beds_in(s, "sano") > 0 or food_out(s) > 0: return
+	c.sale = int(c.sale) - (int(c.avisa) - int(s.turn))
+	c.avisa = int(s.turn)
+
+
+static func _fin_de_fase_cosecha(s: Dictionary, ev: Array) -> Array:
+	var arrasada: bool = s.flags.get("arrasada", false)
+	if s.phase != "enemy":
+		if arrasada and still_inside(s).is_empty():
+			_cerrar_la_sala(s, ev)                 # están todos: no se espera más
+			return ev
+		start_phase(s, "enemy")
+		ev.append({"t": "phase", "team": "enemy"})
+		return ev
+	if arrasada:
+		if int(s.turn) >= int(s.coloso.cierra):
+			_cerrar_la_sala(s, ev)
+			return ev
+		_suben_por_el_hoyo(s, ev)
+	else:
+		_avanza_la_plaga(s, ev)
+		if int(s.turn) >= int(s.coloso.sale): _cruza_el_coloso(s, ev)
+		else: _brotar(s, ev)
+	_check_result(s, ev)
+	if s.result != null: return ev
+	s.turn += 1
+	ev.append({"t": "turn", "n": s.turn})
+	if not s.flags.get("arrasada", false):
+		_adelantar(s)
+		if int(s.turn) == int(s.coloso.sale): _sale_el_coloso(s, ev)
+		elif int(s.turn) >= int(s.coloso.avisa): ev.append({"t": "tremor", "n": int(s.coloso.sale) - int(s.turn)})
+	var arranque := []
+	start_phase(s, "player", arranque)
+	ev.append({"t": "phase", "team": "player"})
+	ev.append_array(arranque)
+	return ev
+
+
+# Se cierra la compuerta de la antesala. Quien haya quedado del otro lado muere.
+static func _cerrar_la_sala(s: Dictionary, ev: Array) -> void:
+	ev.append({"t": "shut"})
+	for u in still_inside(s):
+		u["adentro"] = true
+		_kill(s, u, ev, "room")
+	if s.result != null: return
+	s.result = "victory"
+	s.reason = "cosecha"
+	ev.append({"t": "result", "result": "victory", "reason": "cosecha"})
+
+
+static func _check_cosecha(s: Dictionary, ev: Array) -> void:
+	var en_pie := 0
+	var ingeniera := false
+	for u in s.units:
+		if u.team != "player" or not u.alive: continue
+		en_pie += 1
+		if class_of(u).get("seals", false): ingeniera = true
+	if not ingeniera: _relevar(s, ev)
+	if en_pie > 0: return
+	s.result = "defeat"
+	s.reason = "todos"
+	ev.append({"t": "result", "result": "defeat", "reason": "todos"})
+
+
+# ---------- la despensa ----------
+#
+# Perdida la sala de agricultura, la comida que se salvó es toda la que hay para el resto
+# de la campaña. La lleva Vera, la agrónoma, que no pelea: desde el capítulo que sigue
+#   - reparte antes de cada capítulo (decidir "racion"): la ración entera gasta dos cajas y
+#     todos empiezan con BIEN_COMIDO de vida de más, solo por ese capítulo; la media gasta
+#     una y no cambia nada; el ayuno no gasta, pero todos empiezan con AYUNO de vida menos.
+#   - cuida lo que haya plantado con la rama que salvó del árbol (decidir "rama", al final
+#     de la cosecha; una sola vez): "comida" suma una caja antes de cada capítulo,
+#     "medicina" le da a cada uno una dosis de adrenalina por capítulo, y "aire" les deja
+#     andar una casilla más en los dos primeros turnos.
+# s.despensa es cuántas cajas quedan; pasa de legado en legado.
+
+const RACIONES := {"entera": 2, "media": 1, "ayuno": 0}
+const BIEN_COMIDO := 3
+const AYUNO := 4
+const RAMAS := ["comida", "medicina", "aire"]
+const AIRE_TURNOS := 2
+
+
+# Prepara la despensa de un capítulo que viene después de la cosecha.
+static func _abrir_despensa(s: Dictionary, chapter: Dictionary, legado) -> void:
+	if not chapter.has("pantry"): return
+	var hay: bool = legado != null and legado.has("despensa")
+	var rama := str(legado.get("rama", "")) if legado != null else str(chapter.pantry.get("rama", ""))
+	s["despensa"] = int(legado.despensa) if hay else int(chapter.pantry.get("cajas", 0))
+	s["rama"] = rama
+	if rama == "comida": s.despensa += 1
+	elif rama == "medicina":
+		s.flags["adrenalina"] = true
+		for u in s.units:
+			if u.team == "player" and not u.has("cosa"): u["adre"] = int(u.get("adre", 0)) + 1
+	elif rama == "aire": s.flags["aire"] = AIRE_TURNOS
+
+
+# Las raciones que alcanzan con lo que queda en la despensa.
+static func rations(s: Dictionary) -> Array:
+	var out := []
+	for r in RACIONES:
+		if int(RACIONES[r]) <= int(s.get("despensa", 0)): out.append(r)
+	return out
+
+
+static func _repartir_racion(s: Dictionary, cual: String) -> void:
+	if not s.has("despensa") or s.has("racion") or not rations(s).has(cual): return
+	s["racion"] = cual
+	s.despensa -= int(RACIONES[cual])
+	for u in s.units:
+		if u.team != "player" or u.has("cosa"): continue
+		if cual == "entera":
+			u["comida"] = BIEN_COMIDO             # no es suyo: no pasa al capítulo que sigue (ver legado)
+			u.maxhp += BIEN_COMIDO
+			u.hp += BIEN_COMIDO
+		elif cual == "ayuno": u.hp = maxi(1, int(u.hp) - AYUNO)
+
+
+# Lo que la cosecha suma al legado (ver legado()).
+static func _legar_cosecha(s: Dictionary, out: Dictionary) -> void:
+	out["despensa"] = food_of(s)
+	out["rama"] = str(s.decisiones.get("rama", "comida"))
 
 
 # ---------- de un capítulo al siguiente ----------
@@ -3026,7 +3564,7 @@ static func _duelo(lealtad: Dictionary, id: String) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama"]
 
 # Lo que esta partida, ya terminada, le deja al capítulo que sigue (ver create_game): quién
 # cayó (caidos, que se acumula de capítulo en capítulo), con qué oficio, nivel, números y
@@ -3064,6 +3602,7 @@ static func legado(s: Dictionary) -> Dictionary:
 			trip.erase(u.id)
 			continue
 		var e := {"name": u.name, "cls": u.cls, "weapon": u.weapon, "maxhp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def, "mov": u.mov}
+		e.maxhp -= int(u.get("comida", 0))                # lo que comió de más es de este capítulo, no suyo
 		if u.has("lvl"): e["lvl"] = u.lvl
 		if u.get("debil", false): e["debil"] = true       # despertó de un deshielo corto: no se le pasa
 		if u.has("xp"):
@@ -3083,5 +3622,7 @@ static func legado(s: Dictionary) -> Dictionary:
 		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}
 	for k in LEGADO_QUE_SIGUE:                    # lo que viene de antes y sigue valiendo
 		if antes.has(k): out[k] = _copia(antes[k])
+	if s.has("despensa"): out["despensa"] = int(s.despensa)
 	if s.get("kind") == "descanso": _legar_descanso(s, out)
+	elif s.get("kind") == "cosecha": _legar_cosecha(s, out)
 	return out

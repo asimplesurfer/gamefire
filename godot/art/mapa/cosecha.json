@@ -1,0 +1,367 @@
+{
+	"ancho": 23,
+	"alto": 18,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "cantero",
+			"x": 3,
+			"y": 2,
+			"letra": "3",
+			"rect": [
+				247,
+				167,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_3_2_0.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 3,
+			"y": 2,
+			"letra": "4",
+			"rect": [
+				240,
+				160,
+				320,
+				160
+			],
+			"archivo": "cosecha_cantero_3_2_1.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 2,
+			"letra": "2",
+			"rect": [
+				727,
+				167,
+				386,
+				146
+			],
+			"archivo": "cosecha_cantero_9_2_2.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 2,
+			"letra": "3",
+			"rect": [
+				727,
+				167,
+				386,
+				146
+			],
+			"archivo": "cosecha_cantero_9_2_3.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 2,
+			"letra": "4",
+			"rect": [
+				720,
+				160,
+				400,
+				160
+			],
+			"archivo": "cosecha_cantero_9_2_4.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 16,
+			"y": 2,
+			"letra": "3",
+			"rect": [
+				1287,
+				167,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_16_2_5.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 16,
+			"y": 2,
+			"letra": "4",
+			"rect": [
+				1280,
+				160,
+				320,
+				160
+			],
+			"archivo": "cosecha_cantero_16_2_6.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 2,
+			"y": 6,
+			"letra": "2",
+			"rect": [
+				167,
+				487,
+				306,
+				226
+			],
+			"archivo": "cosecha_cantero_2_6_7.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 2,
+			"y": 6,
+			"letra": "3",
+			"rect": [
+				167,
+				487,
+				306,
+				226
+			],
+			"archivo": "cosecha_cantero_2_6_8.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 2,
+			"y": 6,
+			"letra": "4",
+			"rect": [
+				160,
+				480,
+				320,
+				240
+			],
+			"archivo": "cosecha_cantero_2_6_9.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 17,
+			"y": 6,
+			"letra": "2",
+			"rect": [
+				1367,
+				487,
+				306,
+				226
+			],
+			"archivo": "cosecha_cantero_17_6_10.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 17,
+			"y": 6,
+			"letra": "3",
+			"rect": [
+				1367,
+				487,
+				306,
+				226
+			],
+			"archivo": "cosecha_cantero_17_6_11.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 17,
+			"y": 6,
+			"letra": "4",
+			"rect": [
+				1360,
+				480,
+				320,
+				240
+			],
+			"archivo": "cosecha_cantero_17_6_12.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 3,
+			"y": 11,
+			"letra": "2",
+			"rect": [
+				247,
+				887,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_3_11_13.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 3,
+			"y": 11,
+			"letra": "3",
+			"rect": [
+				247,
+				887,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_3_11_14.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 3,
+			"y": 11,
+			"letra": "4",
+			"rect": [
+				240,
+				880,
+				320,
+				160
+			],
+			"archivo": "cosecha_cantero_3_11_15.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 11,
+			"letra": "2",
+			"rect": [
+				727,
+				887,
+				386,
+				146
+			],
+			"archivo": "cosecha_cantero_9_11_16.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 11,
+			"letra": "3",
+			"rect": [
+				727,
+				887,
+				386,
+				146
+			],
+			"archivo": "cosecha_cantero_9_11_17.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 9,
+			"y": 11,
+			"letra": "4",
+			"rect": [
+				720,
+				880,
+				400,
+				160
+			],
+			"archivo": "cosecha_cantero_9_11_18.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 16,
+			"y": 11,
+			"letra": "2",
+			"rect": [
+				1287,
+				887,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_16_11_19.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 16,
+			"y": 11,
+			"letra": "3",
+			"rect": [
+				1287,
+				887,
+				306,
+				146
+			],
+			"archivo": "cosecha_cantero_16_11_20.webp"
+		},
+		{
+			"cuando": "cantero",
+			"x": 16,
+			"y": 11,
+			"letra": "4",
+			"rect": [
+				1280,
+				880,
+				320,
+				160
+			],
+			"archivo": "cosecha_cantero_16_11_21.webp"
+		},
+		{
+			"cuando": "coloso",
+			"x": 10,
+			"y": 1,
+			"rect": [
+				720,
+				0,
+				400,
+				160
+			],
+			"archivo": "cosecha_coloso_10_1_22.webp"
+		},
+		{
+			"cuando": "coloso",
+			"x": 10,
+			"y": 1,
+			"rect": [
+				800,
+				160,
+				240,
+				160
+			],
+			"archivo": "cosecha_coloso_10_1_23.webp"
+		},
+		{
+			"cuando": "arrasada",
+			"x": 10,
+			"y": 4,
+			"rect": [
+				720,
+				0,
+				400,
+				160
+			],
+			"archivo": "cosecha_arrasada_10_4_24.webp"
+		},
+		{
+			"cuando": "arrasada",
+			"x": 10,
+			"y": 4,
+			"rect": [
+				800,
+				160,
+				240,
+				320
+			],
+			"archivo": "cosecha_arrasada_10_4_25.webp"
+		},
+		{
+			"cuando": "arrasada",
+			"x": 10,
+			"y": 4,
+			"rect": [
+				800,
+				480,
+				320,
+				240
+			],
+			"archivo": "cosecha_arrasada_10_4_26.webp"
+		},
+		{
+			"cuando": "arrasada",
+			"x": 10,
+			"y": 4,
+			"rect": [
+				1040,
+				560,
+				320,
+				80
+			],
+			"archivo": "cosecha_arrasada_10_4_27.webp"
+		}
+	]
+}

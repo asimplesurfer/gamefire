@@ -11,8 +11,6 @@ const Data = preload("res://src/data/data.gd")
 
 const BASE := 1.3                 # espesor de la placa por debajo de la calle
 const PUESTO_H := 1.25
-const CORTE_DEL_FRENTE := 0.3     # hasta dónde se corta un mamparo de la nave que queda entre la cámara y la sala
-const HACIA_LA_CAMARA := [[0, 1], [-1, 0], [0, -1], [1, 0]]   # por lado donde está la cámara: 0 sur, 1 oeste, 2 norte, 3 este
 const PUESTO := "gsDd"
 const COLORES := ["oxido", "teja", "oxido", "arena", "teja", "oxido"]   # una sola familia, tres tonos
 const ALTOS := [1.1, 1.3, 1.5, 1.7]
@@ -35,10 +33,7 @@ static func azar(x: int, y: int, salt: int = 0) -> float:
 # Para las filas que quedan: at(x, y) la altura (-BASE fuera del mapa o en una fila
 # caída), post(x, y) si el edificio es la cáscara blindada de un puesto de guardia y
 # color(x, y) el papel del contenedor cuando no lo es.
-# frente: de qué lado del mapa está la cámara (ver tablero.frente()); -1 si no importa. En
-# la nave, los mamparos que quedan entre la cámara y una casilla pisable van cortados a la
-# altura de un zócalo: así no tapan a las piezas de esa orilla, gire como gire la cámara.
-func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
+func _init(s: Dictionary, filas: int = -1) -> void:
 	_s = s
 	w = s.w
 	rows = s.h - s.fallen if filas < 0 else filas
@@ -61,8 +56,6 @@ func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
 				continue
 			if ch != "#":
 				_h[i] = Data.height_of(ch)
-				if frente >= 0 and _h[i] > 1.0 and Data.WALLS.has(ch) and _tapa(x, y, HACIA_LA_CAMARA[frente]):
-					_h[i] = CORTE_DEL_FRENTE
 				continue
 			for dy in [-1, 0, 1]:
 				for dx in [-1, 0, 1]:
@@ -77,12 +70,13 @@ func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
 			_h[i] = minf(top, 1.1) if Data.is_walkable(_tile(x, y - 1)) else top   # que no tape a quien está detrás
 
 
-# Un mamparo tapa si, yendo desde él hacia el fondo de la pantalla, hay algo que pisar a
-# una o dos casillas: es lo que su altura alcanza a cubrir con la cámara inclinada.
-func _tapa(x: int, y: int, d: Array) -> bool:
-	for n in [1, 2]:
-		var ch := _tile(x - d[0] * n, y - d[1] * n)
-		if Data.is_walkable(ch) or ch == "^":
+# Un mamparo de la nave que da a la sala (al lado tiene algo que no es mamparo): según de dónde se mire puede taparlo,
+# así que se puede bajar (ver mamparos.gd).
+func baja(x: int, y: int) -> bool:
+	if not _inside(x, y) or _h[y * w + x] <= 1.0 or not _s.has("kind") or not Data.WALLS.has(_tile(x, y)):
+		return false
+	for d in [[0, 1], [-1, 0], [0, -1], [1, 0]]:
+		if _inside(x + d[0], y + d[1]) and not Data.WALLS.has(_tile(x + d[0], y + d[1])):
 			return true
 	return false
 

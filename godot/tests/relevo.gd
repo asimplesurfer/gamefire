@@ -228,13 +228,25 @@ func _correr() -> void:
 	var luces: Array = tab._luces_fijas()
 	ok(luces.filter(func(l): return l[3] == tab.PEN_TIBIA).size() == 2 and luces.filter(func(l): return l[3] == tab.PEN_FRIA).size() == 4, "alumbran las dos cápsulas tibias y las dos cunas donde duerme alguien")
 	ok(luces.filter(func(l): return l[3] == tab.PEN_ALARMA).size() == 9 and luces.filter(func(l): return l[3] == tab.PEN_SALIDA).is_empty(), "y la boca de cada conducto abierto; salida no hay")
-	# los mamparos que quedan entre la cámara y la sala van cortados, según hacia dónde se mire
-	ok(tab.frente() == 0 and tab.H.at(8, 18) < 0.5 and tab.H.at(8, 0) > 1.5 and tab.H.at(0, 9) > 1.5 and tab.H.at(16, 9) > 1.5, "de entrada va cortado el mamparo de proa, el que queda adelante")
+	# los mamparos están levantados se mire desde donde se mire, y solo baja el tramo que tapa algo
+	var muros := [[8, 18], [0, 9], [8, 0], [16, 9]]           # el del medio de cada lado: sur, oeste, norte y este
+	var adentro := [[8, 17], [1, 9], [8, 1], [15, 9]]         # y la casilla de la sala que tiene al lado
 	for giro in range(1, 5):
 		tab.rotate_step(1)
 		var f: int = tab.frente()
-		var cortes := [tab.H.at(8, 18) < 0.5, tab.H.at(0, 9) < 0.5, tab.H.at(8, 0) < 0.5, tab.H.at(16, 9) < 0.5]
-		ok(cortes[f] and cortes.count(true) == 1, "al girar la cámara (%d) se corta el mamparo que queda adelante y los otros tres vuelven a su altura: %s" % [f, cortes])
+		tab.hl.cursor = null
+		await cuadros(30)
+		ok(muros.all(func(m): return tab.surf(m[0], m[1]) > 1.5), "al girar la cámara (%d) los cuatro mamparos siguen enteros" % f)
+		tab.hl.cursor = adentro[f]
+		await cuadros(30)
+		var bajos := muros.map(func(m): return tab.surf(m[0], m[1]) < 0.5)
+		ok(bajos[f] and bajos.count(true) == 1, "con el cursor al pie del que queda adelante, ese tramo baja y los demás no: %s" % [bajos])
+		var largo := range(1, 16) if f % 2 == 0 else range(1, 18)
+		var enteros := largo.filter(func(n): return tab.surf(n if f % 2 == 0 else muros[f][0], muros[f][1] if f % 2 == 0 else n) > 1.5)
+		ok(enteros.size() * 2 > largo.size(), "y el resto del mismo mamparo queda entero, salvo donde tapa a un roedor (%d de %d)" % [enteros.size(), largo.size()])
+	tab.hl.cursor = null
+	await cuadros(30)
+	ok(tab.surf(8, 18) > 1.5, "cuando ya no tapa nada, vuelve a subir")
 	ok(tab.frente() == 0, "cuatro giros y la cámara vuelve a donde estaba")
 	await cuadros(40)
 	ok(s.units.filter(func(u): return u.team == "player").all(func(u): return s.tiles[u.y][u.x] == "T"), "la tripulación arranca en la tarima, alrededor de las cápsulas")

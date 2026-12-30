@@ -427,6 +427,22 @@ def alarma(rng):
     return y
 
 
+def sirena(rng):
+    """La alarma de la sala cuando va a soplar la racha: dos tonos graves de bocina, dos veces."""
+    dur = 0.52
+    tt = t(dur)
+    y = np.zeros(1)
+    for i, f in enumerate((466.2, 349.2, 466.2, 349.2)):
+        fase = 2 * np.pi * f * tt + 0.05 * np.sin(2 * np.pi * 26 * tt)
+        tono = np.tanh(1.8 * (np.sin(fase) + 0.5 * np.sin(2 * fase) + 0.3 * np.sin(3 * fase)))
+        forma = np.minimum(1, tt / 0.025) * np.minimum(1, (dur - tt) / 0.09)
+        y = poner(y, filtrar(tono, 160, 2600) * forma, i * 0.5, 0.7)
+    n = len(y)
+    for eco, g in ((0.09, 0.3), (0.19, 0.2), (0.31, 0.12)):          # la chapa de la sala la devuelve
+        y = poner(y, filtrar(y[:n], 200, 1500), eco, g)
+    return y
+
+
 def laser(rng):
     tt = t(0.22)
     y = cola(np.sin(2 * np.pi * np.cumsum(2400 * np.exp(-tt / 0.06) + 500) / SR) * np.exp(-tt / 0.07))
@@ -671,7 +687,7 @@ SONIDOS = {
     'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),
     'temblor': (temblor, -6), 'coloso': (coloso, -5), 'arbol': (arbol, -5),
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),
-    'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'laser': (laser, -13),
+    'anclaje': (anclaje, -13), 'alarma': (alarma, -15), 'sirena': (sirena, -11), 'laser': (laser, -13),
     'toma': (toma, -13), 'apoya': (apoya, -6), 'desliza': (desliza, -22),
     'cursor': (cursor, -20), 'menu': (menu, -15), 'confirmar': (confirmar, -13), 'cancelar': (cancelar, -15),
     'pagina': (pagina, -20),

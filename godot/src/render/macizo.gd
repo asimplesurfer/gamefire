@@ -135,7 +135,7 @@ func _poner_costillas() -> void:
 	_costillas.clear()
 	for y in [0, int(tunel.s.h) - 1]:
 		for x in range(5, int(tunel.s.w), 8):
-			if tunel.s.tiles[y][x] != "=" or t.H == null or t.H.at(x, y) < 1.0:
+			if tunel.s.tiles[y][x] != "=" or t.mamparos.adelante(x, y):
 				continue
 			var b := Terreno.Buf.new()
 			Terreno._costilla(b, x, y, y == 0, t._uvw)

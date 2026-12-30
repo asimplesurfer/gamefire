@@ -75,7 +75,11 @@ export default {
   // hasta la sala.
   //   sinNadie  si no queda nadie que pueda sellar, el casco aguanta más
   hull: { max: 6, sinNadie: 9, need: 1, every: 3, cls: ['mosquito', 'cortador', 'mosquito', 'roedor'] },
-  spawn: { max: 7 },
+  spawn: { max: 8 },
+
+  // Lo que persigue al carro, haya o no grietas abiertas: desde el turno desde, cada every
+  // turnos, n bichos de los de cls (en rueda) aparecen a detras casillas del carro.
+  chase: { desde: 1, every: 1, n: 1, detras: 4, cls: ['mosquito', 'mosquito', 'cortador', 'mosquito', 'roedor'] },
 
   // La espuma de sellado que lleva la operadora: cuántas cargas para todo el capítulo, hasta
   // cuántas casillas de largo hace una pared y cuántos turnos dura.
@@ -132,20 +136,26 @@ export default {
     //   si no, vuelve a la puerta (anda anda casillas) y la golpea
     // Con la mitad de su vida o menos (furia) entran más bichos por la boca del túnel.
     mayor: { x: 21, y: 8, golpe: 14, paso: 8, choque: 14, chicle: 8, carrera: 3, anda: 8 },
-    // Lo que entra por la boca del túnel al final de cada turno, en rueda.
-    boca: { x: 0, y: 8, cls: ['mosquito', 'cortador', 'mosquito', 'cortador'], max: 11 },
+    // Lo que entra por la boca del túnel al final de cada turno, en rueda, mientras no haya
+    // max en pie: uno, cada otro turnos uno más, y con furia otro más.
+    boca: { x: 0, y: 8, otro: 2, cls: ['mosquito', 'cortador', 'mosquito', 'cortador'], max: 13 },
     // Dónde quedan los que venían en el carro, y dónde los que llegan por la compuerta.
     bajan: [[4, 7], [4, 8], [3, 9], [4, 9], [5, 8], [2, 9]],
     llegan: [[4, 14], [3, 14], [5, 14], [3, 15], [4, 15], [2, 14], [5, 15], [2, 15]],
     // Vera, si tiene que tomar el proyector de la operadora, llega por ahí.
     suplente: [4, 15],
+    // Lo que espera en la sala; los de muchos y los cortadores, solo si los nuestros son
+    // más de few.crew.
     units: [
-      { cls: 'mosquito', x: 16, y: 6 }, { cls: 'mosquito', x: 16, y: 10 }, { cls: 'cortador', x: 14, y: 8 }
+      { cls: 'mosquito', x: 16, y: 6 }, { cls: 'mosquito', x: 16, y: 10 }, { cls: 'cortador', x: 14, y: 8 },
+      { cls: 'mosquito', x: 12, y: 2, muchos: true }, { cls: 'mosquito', x: 12, y: 14, muchos: true }, { cls: 'cortador', x: 15, y: 9, muchos: true }
     ]
   },
   // Con crew o menos de los nuestros en total, el perforador tiene menos vida (vida, en %) y
-  // hay menos enjambre.
-  few: { crew: 6, vida: 75, max: 6 },
+  // hay menos enjambre: no más de max a la vez, los que persiguen al carro llegan cada chase
+  // turnos (con solos o menos, no los persigue nadie) y por la boca del túnel no entra uno de
+  // más antes de la furia.
+  few: { crew: 6, vida: 75, max: 6, chase: 3, solos: 4 },
 
   pantry: { cajas: 4 },
   relief: { id: 'nico', cls: 'relevo' },

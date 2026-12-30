@@ -158,7 +158,7 @@ func _correr() -> void:
 	hud.toast("")
 
 	if not movil:
-		# la sala desde los cuatro ángulos: el mamparo de adelante va cortado
+		# la sala desde los cuatro ángulos: con los mamparos enteros
 		for giro in range(1, 4):
 			tab.rotate_step(1)
 			await cuadros(80)

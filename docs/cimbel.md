@@ -271,8 +271,11 @@ el capitán pierde prestigio para el resto de la partida.
   casilla nueva entra un perforador, y el tope de enjambre en la sala sube de nueve a
   dieciséis. El marcador lo avisa cuatro turnos antes. Todavía se puede sellar, pero a esa
   altura suele convenir retirarse: es para que nadie se quede en la sala cazando sin fin.
-- **El aviso.** En el turno en que va a soplar se encienden los anclajes, y nada más: lo
-  peligroso es toda la sala, no unas casillas sueltas. La primera vez, Greta y el capitán
+- **El aviso.** En el turno en que va a soplar suena la sirena y toda la sala queda en luz
+  roja, con un haz que da vueltas como el de una baliza, desde que empieza el turno hasta que
+  el viento termina. En ese rojo se encienden en cian los anclajes, y nada más: lo
+  peligroso es toda la sala, no unas casillas sueltas. La sirena arranca fuerte y después
+  sigue de fondo, más baja y espaciada, mientras se piensa. La primera vez, Greta y el capitán
   lo explican y de cada anclaje sale un haz de luz; si alguno de los dos ya cayó, el aviso
   lo da quien quede, con sus propias líneas. Hasta ese aviso la interfaz no nombra la
   racha; después, el objetivo de arriba a la derecha cuenta cuánto falta. El menú de cada pieza dice qué le
@@ -431,9 +434,11 @@ dormido, rojo de alarma la boca de cada conducto abierto, y cada tripulante llev
 lámpara. Un conducto soldado deja de respirar rojo y una cápsula rota deja un hueco oscuro
 en la tarima.
 
-**La cámara.** La sala se puede mirar desde los cuatro lados (Q y E): el mamparo que queda
-adelante, del lado de la cámara, se dibuja cortado al ras, así nunca tapa a las piezas ni a
-los conductos de esa punta. Vale también para la sala de popa.
+**La cámara.** La sala se puede mirar desde los cuatro lados (Q y E), y los mamparos están
+siempre levantados. Solo baja a un zócalo, un momento, el tramo que tapa algo que hace falta
+ver: a quien esté parado justo detrás, la casilla del cursor, una caja, o las casillas adonde
+puede ir la pieza que se está moviendo. Después vuelve a subir. Vale para todas las salas de
+la nave; el túnel de «La garganta» es un corte y su lado de adelante va siempre bajo.
 
 **Las cápsulas y las cunas** muestran a quien duerme adentro con la misma proporción
 cabezona de las piezas: casco y visor oscuro tras el vidrio escarchado, sin cara.
@@ -815,6 +820,10 @@ sellado y el señuelo. Después se decide **quiénes suben**.
   encima, porque afloja para buscarlo. A su paso deja escombro, bichos y **grietas**. Si
   llega al final antes que el carro, empieza a golpear la puerta de la bodega: cada turno de
   más es un golpe.
+- **Lo que los persigue.** Al final de cada turno aparece por detrás del carro un bicho más
+  (tres de cada cinco son mosquitos; los otros, un cortador y un roedor), haya o no grietas
+  abiertas, hasta ocho a la vez. Sellar bien ya no alcanza para viajar tranquilos, y a quién se
+  sube importa: con gente que aguante casi no hay bajas en el túnel; con Nico y la médica, sí.
 - **Las grietas** se sueldan a 2 casillas del carro, con el soplete de Greta (o de Nico), o
   se tapan con espuma. Mientras siguen abiertas, sueltan un bicho cada tres turnos. **Con
   seis abiertas a la vez la nave se parte** y se pierde la partida (nueve, si ya no queda
@@ -864,9 +873,12 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
   estrella contra ella también se aturde, aunque le duele menos (8). También choca contra el
   carro.
 - **El límite.** Son seis columnas y cada una aguanta **un solo choque**: al caer abre una
-  grieta. Usarlas todas parte la nave si nadie suelda.
+  grieta. Usarlas todas parte la nave si nadie suelda. Si el perforador muere de ese choque
+  la columna cae, pero no se abre ninguna grieta: ya no habría turno para sellarla.
 - **Clara hace una cosa por turno**: burbuja, señuelo o espuma.
-- **Con media vida se enfurece**, y por la boca del túnel entra el doble de enjambre.
+- **El enjambre no se corta.** En la sala esperan cuatro mosquitos y dos cortadores, y por la
+  boca del túnel entra uno por turno, y cada dos turnos uno más, hasta trece a la vez.
+- **Con media vida se enfurece**, y por la boca del túnel entra otro más por turno.
 
 ### Cómo termina
 
@@ -892,27 +904,33 @@ dura dos turnos menos.
 
 ### Dificultad medida
 
-El bot de `godot/tests/tunel.gd`, 20 partidas por caso, con la tripulación en el nivel con
+El bot de `godot/tests/tunel.gd`, 40 partidas por caso, con la tripulación en el nivel con
 que empieza la campaña (en una partida de verdad llega con algunos más):
 
 | Con quiénes | Gana | Sala perdida | Bajas por partida | Golpes que le quedan a la puerta | Turnos |
 |---|---|---|---|---|---|
-| La tripulación entera, con Clara y Dante | 100% | 0 | 0,5 | 5,0 | 18 |
-| Sin Greta (suelda Nico) | 100% | 0 | 0,3 | 5,0 | 16 |
-| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 1,6 | 5,0 | 17 |
-| Sin Noemí | 100% | 0 | 0,7 | 5,0 | 18 |
-| Sin Ibarra ni Maidana (nadie despierta a Robles) | 95% | 5% | 3,6 | 4,0 | 20 |
-| Sin Clara (Vera, con menos alcance) | 95% | 5% | 1,4 | 3,9 | 20 |
-| Sin Greta ni Clara (los dos relevos) | 100% | 0 | 1,9 | 4,8 | 20 |
-| Sin Greta, Noemí ni Quiroga | 100% | 0 | 1,0 | 5,0 | 17 |
-| Cuatro en total | 80% | 20% | 1,9 | 4,0 | 19 |
+| La tripulación entera, con Clara y Dante | 100% | 0 | 1,1 | 5,0 | 17 |
+| Sin Greta (suelda Nico) | 100% | 0 | 2,0 | 4,8 | 18 |
+| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 1,4 | 4,8 | 19 |
+| Sin Noemí | 98% | 3% | 3,0 | 4,7 | 19 |
+| Sin Ibarra ni Maidana (nadie despierta a Robles) | 100% | 0 | 1,1 | 5,0 | 17 |
+| Sin Clara (Vera, con menos alcance) | 90% | 10% | 2,1 | 3,3 | 22 |
+| Sin Greta ni Clara (los dos relevos) | 90% | 10% | 2,8 | 3,7 | 22 |
+| Sin Greta, Noemí ni Quiroga | 100% | 0 | 1,2 | 5,0 | 16 |
+| Cuatro en total | 65% | 28% | 2,2 | 3,3 | 21 |
 
-Llega a la sala en el turno 10. Con **seis o menos** en total el perforador tiene un 25%
-menos de vida y hay menos enjambre. El bot gana casi siempre porque hace lo que hay que hacer
+Llega a la sala en el turno 10. Con la tripulación entera se cruzan unos 47 bichos por
+partida, y las bajas son algo más del doble que antes de sumar los que persiguen al carro (0,5).
+Con **seis o menos** en total el perforador tiene un 25% menos de vida, no hay más de seis
+bichos a la vez, al carro lo persigue uno cada tres turnos y en la sala esperan solo dos
+mosquitos; con cuatro o menos, al carro no lo persigue ninguno. Si no se elige quién sube,
+van quien sella y los dos que más aguantan. El bot gana casi siempre porque hace lo que hay que hacer
 desde el primer turno; lo que se paga es en bajas. Sirve para ver qué pesa: cuando no usaba
 el señuelo para sacarle los mosquitos de encima a la operadora, Vera caía en el turno 3 en
 casi todas las partidas, y sin Greta, si no gastaba la espuma en las grietas, la nave se
-partía en la mitad. Por eso las dos cosas están dichas en la escena de entrada.
+partía en la mitad. Por eso las dos cosas están dichas en la escena de entrada. `con=` prueba
+otros números sin tocar los datos (`con=acoso.n:2,spawn.max:10`) y `suben=` otra gente en el
+carro (`suben=greta,nico,noemi`).
 
 Las reglas están en `godot/src/core/game.gd` (sección «la garganta»), los dos mapas en
 `src/data/tunel.map.js`, el guion en `src/data/tunel.js`, el tablero en

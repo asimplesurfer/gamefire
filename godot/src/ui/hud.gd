@@ -563,7 +563,7 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		var racha: int = Game.gust_in(s)
 		var con_racha: bool = s.flags.get("sawGust", false) and racha >= 0      # de la racha no se habla hasta que la avisan
 		if con_racha:
-			filas.append({"icono": "viento", "aparte": true, "color": AMBAR if racha == 0 else TINTA,
+			filas.append({"icono": "viento", "aparte": true, "color": ROJO if racha == 0 else TINTA,
 				"texto": "Racha al final de este turno" if racha == 0 else "Racha en %s" % _plural(racha, "turno", "turnos")})
 		var cede: int = Game.widen_in(s)
 		if cede >= 1 and cede <= 4:                         # el casco está por ceder: avisa con tiempo
@@ -2794,17 +2794,18 @@ func show_help() -> void:
 			"• Al enjambre chico lo aplasta. Contra un escombro o un perforador se clava: pierde toda la velocidad y quienes van arriba se golpean. Las marcas naranjas avisan que hay un choque.",
 			"• El túnel lo va abriendo el perforador: por delante de él está la nave, entera, y no hay por dónde pasarlo.",
 			"• A su paso raja el casco. Cada grieta abierta suelta un bicho cada tres turnos, y las que queden sin sellar siguen rajando hasta la sala. Quien lleva el soplete las sella desde el carro, a dos casillas o menos. Clara también puede taparlas con espuma, desde más lejos.",
+			"• En cada turno aparece por detrás un bicho más, casi siempre un mosquito, aunque no quede ninguna grieta abierta. Conviene que suba gente que aguante.",
 			"• Con el señuelo sobre alguien del carro, el perforador afloja el paso.",
 			"",
 			"LA ANTESALA",
 			"• Con la coraza cerrada, nada lastima al perforador. Hay que hacer que se estrelle: Clara rocía a alguien con el señuelo y, al terminar el turno, el perforador corre hacia esa persona en línea recta. Si hay una columna en el medio, se estrella, pierde vida y pasa el turno siguiente aturdido, con la garganta a la vista: se lo puede atacar en cualquiera de las tres casillas que ocupa la boca, marcadas en el piso.",
 			"• El camino que va a hacer se ve en ámbar en el piso, y el estallido marca contra qué choca. Necesita tres casillas de carrera; más cerca, el choque no lo aturde. A quien alcance, y a quien se le cruce, lo golpea.",
 			"• Todo el enjambre va también detrás de quien lleva el señuelo.",
-			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar. Una pared de espuma también lo frena, con menos daño, y dura tres turnos. El carro sirve una vez.",
+			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar, salvo que el choque mate al perforador. Una pared de espuma también lo frena, con menos daño, y dura tres turnos. El carro sirve una vez.",
 			"• Sin nadie rociado, vuelve a la puerta de la bodega y la golpea. Los golpes que le quedan están en el cartel de la puerta.",
 			"• Los mosquitos caen de un golpe pero son rápidos y se curan con lo que pican. Contra una burbuja no sacan nada.",
 			"• En cada turno, Clara elige una sola cosa: señuelo, burbuja o espuma.",
-			"• Con media vida, el perforador se enfurece y por la boca del túnel entra el doble. Una pared de espuma en la boca lo frena un rato.",
+			"• Por la boca del túnel entra enjambre en todos los turnos, y con media vida el perforador se enfurece y entra más. Una pared de espuma en la boca lo frena un rato.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, C maneja el carro, Q y E giran la cámara, + y − acercan y alejan."
@@ -2855,7 +2856,7 @@ func show_help() -> void:
 		]
 		if state != null and state.flags.get("sawGust", false):     # de la racha no se habla hasta que la avisan
 			renglones.insert(3,
-				"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. A quien no esté sobre uno lo arrastra cuatro casillas hacia la abertura más cercana, y si con eso queda a dos casillas o menos de ella, lo saca de la nave en esa misma racha. Al enjambre no lo mueve.")
+				"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. En ese turno suena la sirena y toda la sala queda en rojo. A quien no esté sobre uno lo arrastra cuatro casillas hacia la abertura más cercana, y si con eso queda a dos casillas o menos de ella, lo saca de la nave en esa misma racha. Al enjambre no lo mueve.")
 		_ayuda_txt.text = "\n".join(renglones)
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -3059,7 +3060,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 			_meta_lena.text = "· Que la puerta de la bodega aguante (%s)" % _plural(int(s.puerta.hp), "golpe", "golpes")
 			_meta_vecinos.text = "· Sellar las grietas (abiertas: %d de %d)" % [abiertas, Game.hull_max(s)]
 			_meta_pie.text = "Con la coraza cerrada nada lo lastima. Corre en línea recta hacia quien lleve el señuelo: si se estrella contra una columna, abre la coraza."
-			_meta_suelo.text = "Cada columna aguanta un solo choque, y al caer abre una grieta."
+			_meta_suelo.text = "Cada columna aguanta un solo choque, y al caer abre una grieta (si el choque lo mata, no)."
 		_meta_cayo.add_theme_color_override("font_color", TINTA)
 		_meta_lena.add_theme_color_override("font_color", ROJO if s.parte == "sala" and int(s.puerta.hp) <= 3 else TINTA)
 		_meta_vecinos.add_theme_color_override("font_color", ROJO if s.parte == "sala" and abiertas >= Game.hull_max(s) - 1 else TINTA)

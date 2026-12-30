@@ -63,7 +63,7 @@ func _correr() -> void:
 	await foto("02-turno-1")
 	hud.toast("")
 
-	# la sala desde los cuatro ángulos: los mamparos que quedan adelante van cortados
+	# la sala desde los cuatro ángulos: los mamparos que quedan adelante están enteros
 	for giro in range(1, 4):
 		tab.rotate_step(1)
 		await cuadros(80)

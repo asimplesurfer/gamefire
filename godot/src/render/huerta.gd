@@ -78,10 +78,16 @@ var _coloso_quieto := false
 var _grietas: MeshInstance3D = null          # el aviso de por dónde va a pasar
 var _mat_grietas: ShaderMaterial
 var _vera = null
+var _vera_en := [0, 0]
 
 
 func _init(tablero) -> void:
 	t = tablero
+
+
+# Lo que un mamparo no tiene que tapar, además de las piezas: Vera, en la antesala.
+func a_mostrar() -> Array:
+	return [_vera_en] if visible and _vera != null else []
 
 
 # ---------- armar ----------
@@ -153,6 +159,7 @@ func poner_estado(estado: Dictionary) -> void:
 			elif ch == "&":
 				var pieza = t._piezas.get("vera")
 				if pieza != null:
+					_vera_en = [x, y]
 					_vera = _nodo(pieza, t.pose(Vector3(x + 0.5, 0.012, y + 0.5), 0.5, 0.0, t.TALLA))
 					_sueltos.append(_vera)
 	_grietas = MeshInstance3D.new()

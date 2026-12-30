@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled;
 // arriba pueden llevar encima las rasgaduras de las filas que están por caer.
 
 #include "comun.gdshaderinc"
+#include "cortes.gdshaderinc"
 
 uniform sampler2D papel : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grietas : filter_linear_mipmap, repeat_disable;
@@ -11,6 +12,9 @@ uniform float filas = 1.0;            // filas del mapa entero (la textura las t
 uniform float grietas_desde = 1.0e6;  // primera fila rasgada; ninguna si es mayor que el mapa
 
 void vertex() {
+	if (UV2.x < 0.0) {                   // la tapa de un mamparo que bajó
+		VERTEX.y = min(VERTEX.y, corte_en(UV2));
+	}
 	v_niebla = niebla_en((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	v_penumbra = penumbra_en((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }

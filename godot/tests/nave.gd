@@ -119,6 +119,11 @@ func _tecla(codigo: Key) -> InputEventKey:
 
 
 # Todo lo que dice el marcador de arriba a la derecha.
+# ¿sonó alguna vez?
+func sonido_de(nombre: String) -> bool:
+	return int(main.sonido.cuenta.get(nombre, 0)) > 0
+
+
 func marcador() -> String:
 	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + f.get("valor", "")).strip_edges()))
 
@@ -165,7 +170,7 @@ func _correr() -> void:
 	ok(s.has("kind") and s.turn == 1 and main.mode == "idle", "Empezar abre el turno 1 de la sala")
 	ok(hud._cartel_txt.text == "Turno 1" and hud._cartel_sub.text.contains("Aberturas sin sellar: 4"), "el cartel del turno cuenta las aberturas")
 	ok(hud.toast_open() and not hud._aviso_txt.text.contains("Tocá"), "el aviso del primer turno está en neutro")
-	ok(not tab.aviso_racha, "todavía no hay aviso de racha")
+	ok(not tab.aviso_racha and not tab.en_alarma() and tab.alerta == 0.0 and not sonido_de("sirena"), "todavía no hay aviso de racha, ni alarma")
 	ok(hud._marcador.visible and marcador().contains("Sellar las aberturas 0/4") and marcador().contains("Limpiar la sala") and marcador().contains("o retirarse por el pasillo"), "arriba a la derecha está el objetivo: sellar, limpiar o retirarse (%s)" % marcador())
 	ok(not marcador().contains("acha") and not hud._cartel_sub.text.contains("acha"), "de la racha todavía no se dice nada")
 	ok(Rect2(Vector2.ZERO, hud._raiz.size).encloses(hud._marcador.get_global_rect()) and hud._marcador.get_global_rect().end.x > hud._raiz.size.x - 40, "y entra en la pantalla, contra el borde derecho")
@@ -233,6 +238,12 @@ func _correr() -> void:
 	ok(hablo and quien.has("Greta") and quien.has("Quiroga"), "antes de la primera racha hablan Greta y el capitán")
 	ok(s.flags.get("sawGust", false), "y queda anotado que ya se vio")
 	ok(tab.aviso_racha, "los anclajes quedan encendidos")
+	await cuadros(60)
+	ok(tab.en_alarma() and tab.alerta == 1.0 and tab._mat_tops.get_shader_parameter("alerta") == 1.0, "toda la sala queda en rojo")
+	ok(sonido_de("sirena"), "y suena la sirena")
+	var toques: int = main.sonido.cuenta.sirena
+	await cuadros(1200)
+	ok(main.sonido.cuenta.sirena > toques and main.sonido.cuenta.sirena <= toques + 4, "que sigue de fondo, espaciada, mientras se piensa el turno")
 	ok(tab._nave_puesta, "la capa de luces está puesta")
 	ok(not hud.toast_open(), "ya no hay aviso arriba: la racha se ve en el marcador")
 	ok(not hud._cartel_sub.text.contains("acha"), "el cartel de ese turno, que sale antes del aviso, no la nombra")
@@ -275,6 +286,7 @@ func _correr() -> void:
 	ok(soplo, "la racha tiene su animación")
 	ok(ultimas.any(func(l): return l.begins_with("Maidana: ")), "quien se va por la abertura dice su última línea: %s" % [ultimas.slice(0, 1)])
 	ok(s.turn == 4 and not tab.aviso_racha, "turno 4: el aviso se apaga")
+	ok(not tab.en_alarma() and tab.alerta == 0.0 and tab._mat_tops.get_shader_parameter("alerta") == 0.0, "y la luz roja también")
 	ok(nico.alive and absi(nico.x - 7) + absi(nico.y - 8) == 4, "a Nico, sin anclaje, lo arrastró cuatro casillas (quedó en %d,%d)" % [nico.x, nico.y])
 	ok(not maidana.alive, "a Maidana el arrastre lo dejó al alcance de la abertura: lo sacó en esa misma racha")
 	ok(hud._cartel_sub.text.contains("Racha en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s · %s · modo %s · ibarra %s)" % [hud._cartel_txt.text, hud._cartel_sub.text, main.mode, [Game.unit_by_id(s, "ibarra").x, Game.unit_by_id(s, "ibarra").y, Game.unit_by_id(s, "ibarra").alive]])

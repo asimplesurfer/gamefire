@@ -13,6 +13,7 @@ extends Node3D
 
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
+const Mamparos = preload("res://src/render/mamparos.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Arma = preload("res://src/ui/arma.gd")
@@ -20,6 +21,7 @@ const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
+const SH_MAMPARO = preload("res://src/render/shaders/mamparo.gdshader")
 const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
 const SH_SOBRE = preload("res://src/render/shaders/sobre.gdshader")
 const SH_FIGURA = preload("res://src/render/shaders/figura.gdshader")
@@ -112,6 +114,8 @@ var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
 var _mat_walls: ShaderMaterial
+var _mat_mamparos: ShaderMaterial
+var mamparos                                 # cuáles se bajan para no tapar (mamparos.gd)
 var _mat_agua: ShaderMaterial
 var _mat_derrumbe: ShaderMaterial
 var _mat_resaltes: ShaderMaterial
@@ -130,7 +134,8 @@ var _reloj := 0.0
 var _delta := 0.0
 var _salida_lineal := false               # ver shaders/comun.gdshaderinc
 # la nave
-var aviso_racha := false                  # turno de racha: los anclajes quedan encendidos
+var aviso_racha := false                  # turno de racha: los anclajes quedan encendidos y la sala, en rojo
+var alerta := 0.0                         # cuánta luz de alarma hay en la sala, de 0 a 1
 var _capa_nave: MeshInstance3D            # anclajes encendidos y sus haces de luz
 var _mat_nave: ShaderMaterial
 var _nave_puesta := false
@@ -158,6 +163,8 @@ func _ready() -> void:
 	_cargar_arte()
 	_mat_tops = _material(SH_TERRENO, null)
 	_mat_walls = _material(SH_TERRENO, _tex_muros)
+	_mat_mamparos = _material(SH_MAMPARO, _tex_muros)
+	mamparos = Mamparos.new(self)
 	_mat_agua = _material(SH_SOBRE, _tex_muros, 0)
 	_mat_derrumbe = _material(SH_SOBRE, _tex_muros, 1)
 	_mat_resaltes = _material(SH_SOBRE, _tex_muros, 2)
@@ -342,9 +349,12 @@ func _material(shader: Shader, tex: Texture2D, prioridad: int = 0) -> ShaderMate
 		m.set_shader_parameter("penumbra", _pen_tex)
 		m.set_shader_parameter("penumbra_tam", _pen_tam)
 		m.set_shader_parameter("vista", _ver_tex)
+	if alerta > 0.0:
+		_dar_alerta(m)
 	if shader == SH_PIEZA or shader == SH_PIEZA_TENUE:
 		m.set_shader_parameter("penumbra_min", PEN_MIN_PIEZA)
 		m.set_shader_parameter("penumbra_max", PEN_MAX_PIEZA)
+		m.set_shader_parameter("alerta_tope", 0.42)
 	m.render_priority = prioridad
 	_con_niebla.append(weakref(m))
 	return m
@@ -741,6 +751,7 @@ func rebuild() -> void:
 	remesh()
 	_armar_muros_casco()
 	_armar_adornos()
+	mamparos.armar()
 
 
 # Las cápsulas blindadas de la sala de relevo: una pieza sobre cada zócalo (casilla C). No
@@ -850,7 +861,7 @@ func repaint() -> void:
 
 func remesh() -> void:
 	var rows := filas()
-	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows), frente() if s.has("kind") else -1)
+	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows))
 	H = t.H
 	var malla := ArrayMesh.new()
 	if t.tops.v.size():
@@ -859,6 +870,9 @@ func remesh() -> void:
 	if t.walls.v.size():
 		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t.walls.arrays())
 		malla.surface_set_material(malla.get_surface_count() - 1, _mat_walls)
+	if t.mamparos.v.size():
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t.mamparos.arrays())
+		malla.surface_set_material(malla.get_surface_count() - 1, _mat_mamparos)
 	_suelo.mesh = malla
 	_suelo.extra_cull_margin = 1000.0
 
@@ -1029,7 +1043,7 @@ func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
 		return Tunel.ALTO_CARRO
 	if tunel.visible and tunel.macizo != null and s.tiles[y][x] == "^":
 		return tunel.macizo.alto_en(x, y)
-	return H.at(x, y) if y < H.rows else Data.height_of(ch)
+	return minf(H.at(x, y), mamparos.alto(x, y)) if y < H.rows else Data.height_of(ch)
 
 
 func sync_views() -> void:
@@ -1431,8 +1445,8 @@ func _step_zoom(f: float) -> void:
 # gira la cámara un cuarto de vuelta
 func rotate_step(dir: int) -> void:
 	cam.yaw_to += dir * PI / 2
-	if not s.is_empty() and s.has("kind"):             # en la nave, el mamparo que queda adelante se baja (ver Relieve)
-		remesh()
+	if not s.is_empty() and tunel.visible:             # en el túnel, el frente sin abrir se baja si queda adelante
+		tunel.al_girar()
 
 
 # De qué lado del mapa queda la cámara: 0 al sur (como arranca), 1 al oeste, 2 al norte, 3 al este.
@@ -1561,6 +1575,7 @@ func pick(cx: float, cy: float) -> Array:
 	var t0 := maxf(0, (2.4 - o.y) / d.y)
 	var t1 := (-0.02 - o.y) / d.y
 	var rows := filas()
+	var moviendo: bool = hl.move != null or hl.targets != null
 	var px := 0.0
 	var pz := 0.0
 	var t := t0
@@ -1569,8 +1584,12 @@ func pick(cx: float, cy: float) -> Array:
 		pz = o.z + d.z * t
 		var x := floori(px)
 		var y := floori(pz)
-		if x >= 0 and y >= 0 and x < s.w and y < rows and o.y + d.y * t <= surf(x, y, px - x, pz - y):
-			return [x, y]
+		if x >= 0 and y >= 0 and x < s.w and y < rows:
+			var alto := surf(x, y, px - x, pz - y)
+			if moviendo:
+				alto = minf(alto, mamparos.alto_al_tocar(x, y))
+			if o.y + d.y * t <= alto:
+				return [x, y]
 		t += 0.015
 	return [floori(px), floori(pz)]
 
@@ -2153,6 +2172,8 @@ func _process(delta: float) -> void:
 
 	_step_pieces()
 	_visibles = _visible_units()
+	if s.has("kind"):
+		mamparos.poner(delta)
 	_velar(_visibles, f)
 	_poner_unidades(f)
 	huerta.poner(delta, _luz_de_la_camara())
@@ -2163,6 +2184,7 @@ func _process(delta: float) -> void:
 	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))
 	_poner_resaltes()
 	_poner_nave()
+	_poner_alerta(delta)
 	_poner_penumbra(delta)
 	_poner_vista(delta)
 	_carteles.queue_redraw()
@@ -2827,6 +2849,30 @@ func anclajes() -> Array:
 	return out
 
 
+# ¿este turno sopla la racha? Si ya no queda por dónde se vaya el aire, no.
+func en_alarma() -> bool:
+	return aviso_racha and _en_nave and not plain and not Game.open_breaches(s).is_empty()
+
+
+# La luz de alarma: toda la sala en rojo desde que empieza el turno de la racha hasta que
+# termina de soplar (ver alertar, en comun.gdshaderinc).
+func _poner_alerta(delta: float) -> void:
+	var meta := 1.0 if en_alarma() or (_en_nave and _racha_k() > 0.0) else 0.0
+	if alerta == meta:
+		return
+	alerta = meta if reduced else move_toward(alerta, meta, delta / 0.6)
+	for r in _con_niebla:
+		var m = r.get_ref()
+		if m:
+			_dar_alerta(m)
+
+
+func _dar_alerta(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("alerta", alerta)
+	m.set_shader_parameter("alerta_gira", 0.0 if reduced else 1.0)
+	m.set_shader_parameter("alerta_en", Vector2(s.w, s.h) * 0.5)
+
+
 # Lo que se enciende en un turno de racha: cada anclaje, con su haz de luz. Son los únicos
 # lugares seguros; el resto de la sala no se marca.
 func _poner_nave() -> void:
@@ -2854,7 +2900,7 @@ func _poner_nave() -> void:
 			var tt: float = destello - espera
 			if tt > 0:
 				k = minf(1.0, tt / 0.18) * clampf(1.0 - (tt - 1.2) / 1.2, 0.0, 1.0)
-		var base := (0.3 + 0.2 * late) if aviso_racha else 0.0
+		var base := (0.6 + 0.25 * late) if aviso_racha else 0.0       # sobre la sala en rojo tienen que saltar a la vista
 		if soplo > 0.0:                                           # mientras sopla, los anclajes que sujetan a alguien
 			var quien = Game.unit_at(s, x, y)
 			if quien != null and quien.team != "enemy":
@@ -2863,7 +2909,7 @@ func _poner_nave() -> void:
 		if fuerza <= 0.01:
 			continue
 		# la placa del anclaje se enciende: un resplandor parejo y un filo fino
-		_rect(b, x, y, 0.12, 0.12, 0.88, 0.88, 0.018, Color(0.36, 0.9, 1.0, 0.22 * fuerza + 0.2 * k))
+		_rect(b, x, y, 0.12, 0.12, 0.88, 0.88, 0.018, Color(0.3, 0.9, 1.0, 0.22 * fuerza + 0.2 * k + 0.24 * alerta))
 		var filo := Color(0.82, 0.98, 1.0, 0.7 * fuerza + 0.25 * k)
 		_rect(b, x, y, 0.12, 0.12, 0.88, 0.145, 0.021, filo)
 		_rect(b, x, y, 0.12, 0.855, 0.88, 0.88, 0.021, filo)
@@ -2872,7 +2918,7 @@ func _poner_nave() -> void:
 		# El haz: una sola columna de luz, siempre de frente a la cámara, con el centro vivo y
 		# los bordes que se pierden; hacia arriba se apaga. (Antes eran dos láminas cruzadas, y
 		# de costado se leían como una cruz.)
-		var alto := 0.7 * base + 2.6 * k
+		var alto := 0.6 * base + 2.6 * k
 		var cx := x + 0.5
 		var cz := y + 0.5
 		var nada := Color(0.5, 0.95, 1.0, 0.0)

@@ -34,14 +34,33 @@ vec2 penumbra_en(vec3 mundo) {
 	return mundo.xz / max(penumbra_tam, vec2(1.0));
 }
 
+// La luz de alarma: en el turno en que va a soplar la racha, toda la sala queda en rojo y un
+// haz da vueltas, como el de una baliza. alerta es cuánta (0, nada); alerta_en, el centro.
+uniform float alerta = 0.0;
+uniform float alerta_gira = 1.0;          // 0: el haz se queda quieto
+uniform vec2 alerta_en = vec2(0.0);
+uniform float alerta_tope = 0.8;          // cuánto tiñe como mucho: a las piezas menos, así se sigue sabiendo quién es quién
+
+vec3 alertar(vec3 rgb) {
+	if (alerta <= 0.0) {
+		return rgb;
+	}
+	vec2 d = v_penumbra * max(penumbra_tam, vec2(1.0)) - alerta_en;
+	float c = cos(atan(d.y, d.x) - TIME * 2.2 * alerta_gira);
+	float haz = pow(c * c, 5.0) * smoothstep(0.5, 3.0, length(d)) * alerta_gira;
+	float l = dot(rgb, vec3(0.3, 0.59, 0.11));
+	vec3 rojo = mix(rgb, vec3(l), 0.35) * vec3(0.8, 0.27, 0.27) + vec3(0.05, 0.0, 0.004);
+	return mix(rgb, rojo * (0.82 + 0.42 * haz) + vec3(0.07, 0.0, 0.0) * haz, alerta * alerta_tope);
+}
+
 // en fragment(): el color con la luz que le llega
 vec3 alumbrar(vec3 rgb) {
 	if (penumbra_tam.x <= 0.0) {
-		return rgb;
+		return alertar(rgb);
 	}
 	vec3 l = texture(penumbra, v_penumbra).rgb * 2.0;
 	vec3 con_luz = rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
-	return mix(TAPADO + rgb * 0.035, con_luz, texture(vista, v_penumbra).r);
+	return mix(TAPADO + rgb * 0.035, alertar(con_luz), texture(vista, v_penumbra).r);
 }
 
 vec3 a_lineal(vec3 c) {

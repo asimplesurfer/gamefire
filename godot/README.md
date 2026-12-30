@@ -79,7 +79,9 @@ el bando: nogal con aro dorado las tuyas, pino los vecinos y la milicia, ébano 
 acero la Guardia; en el suelo, un anillo del color del bando. Las piezas están quietas
 mientras esperan (solo se mecen en la mano). La barra de vida aparece nada más que sobre
 quien está herido, bajo el cursor o al elegir a quién atacar. A los dos costados del mapa
-hay muros del casco; el que queda entre la cámara y el tablero se baja a un zócalo.
+hay muros del casco; el que queda entre la cámara y el tablero se baja a un zócalo. En la nave
+los mamparos están siempre levantados y baja solo el tramo que tapa a una pieza, al cursor o a
+una casilla adonde se puede mover la pieza elegida (`src/render/mamparos.gd`).
 
 **La cámara atenta.** Mira a 50° y, cuando en pantalla hay piezas paradas una justo delante
 de otra, sube sola hasta 64° para que se vea en qué casilla está cada una; lejos del
@@ -108,6 +110,7 @@ un mapa editado).
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó. La copa del árbol son casi mil ramitas en un MultiMesh: tapa media sala, así que se abre donde haya una pieza, el cursor (con su cantero), casillas marcadas o el camino del perforador. `huerta.gd` anota eso en una textura chica del piso y `copa.gdshader` encoge cada ramita que tape un punto anotado |
 | `src/render/tunel.gd` | La garganta: el carro y su gente, el camino que se elige al manejarlo, el perforador (que serpentea por el túnel, corre, se estrella y se aturde), las grietas, las columnas, la espuma y la puerta de la bodega, con sus animaciones y sus carteles. `src/ui/hud.gd` pone la barra de vida del perforador y la elección de quiénes suben |
+| `src/render/mamparos.gd` | Los mamparos de la nave: siempre levantados, y cuál tramo se baja un momento porque tapa algo |
 | `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
@@ -298,11 +301,11 @@ y que Lastre no junte experiencia.
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
 ```
 
-Juega la sala por la interfaz y comprueba 89 cosas: elegir la campaña en el título, el
+Juega la sala por la interfaz y comprueba 93 cosas: elegir la campaña en el título, el
 marcador del objetivo, el
 icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
 primera racha (hablan Greta y el capitán, o quien quede si alguno cayó; se encienden los
-anclajes; hasta entonces la interfaz no nombra la racha), el relevo de Nico, el menú que dice qué
+anclajes, la sala queda en rojo y suena la sirena; hasta entonces la interfaz no nombra la racha), el relevo de Nico, el menú que dice qué
 le haría la racha a cada pieza, la racha que arrastra, la retirada con sus preguntas, la
 pantalla final y la experiencia (el nivel y la barra en la ficha, la barra que se llena, la
 subida de nivel, elegir habilidad con el ratón o el teclado, una partida guardada con la
@@ -333,10 +336,10 @@ Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 204 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 212 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
-el apagón, el marcador, la sala a oscuras y lo que la alumbra, el mamparo de adelante
-cortado en los cuatro giros de cámara, la ficha de una cápsula, soldar un conducto desde
+el apagón, el marcador, la sala a oscuras y lo que la alumbra, los mamparos enteros
+en los cuatro giros de cámara y el tramo que baja donde está el cursor, la ficha de una cápsula, soldar un conducto desde
 el menú, la nota de la penumbra en el pronóstico, curar una cápsula con confirmación, la
 vista de detalle, los carteles que esperan, el aviso y el reventón del registro, una
 cápsula que se rompe, las que se abren, el final en retratos, el paso desde el capítulo 1
@@ -375,14 +378,15 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (363 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (389 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
 aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, la carnada y
-cómo termina cada carrera, las columnas, las tres casillas de la boca, los mosquitos, la furia, la
+cómo termina cada carrera, las columnas (y que no quede grieta si el choque lo mata), las tres casillas de la boca, lo que persigue al carro, los mosquitos, la furia, la
 puerta de la bodega, quién toma el equipo de la operadora si cae, las tres maneras de
 terminar, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y
 juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `parte=0/4` a
-`parte=3/4` reparten los casos para medirlos a la vez.
+`parte=3/4` reparten los casos para medirlos a la vez, `con=` prueba otros números y `suben=`
+otra gente en el carro.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd

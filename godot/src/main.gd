@@ -403,6 +403,9 @@ func show_title() -> void:
 	hud.show_title(true, load_save() != null)
 
 
+var _sirenas := 0                                # cuántas veces sonó en este turno
+var _sirena_en := 0.0                            # cuándo vuelve a sonar (ms)
+
 func _process(_delta: float) -> void:
 	if s.is_empty():
 		return
@@ -414,6 +417,7 @@ func _process(_delta: float) -> void:
 	_ubicar_ficha()
 	_ubicar_menu()
 	hud.show_pending(_cuantas_faltan())
+	_tocar_sirena()
 
 
 # Cuántas piezas propias faltan mover, mientras se puede elegir una (si no, 0).
@@ -1444,11 +1448,11 @@ func play(events: Array) -> void:
 					if events[j].t == "drag":
 						arrastres.append(events[j])
 					j += 1
-				tablero.aviso_racha = false
 				hud.toast("")
 				await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
 				await hud.banner("La racha", "floor")
 				await tablero.anim_gust(arrastres)
+				tablero.aviso_racha = false                          # se apaga la alarma
 			"drag":
 				pass                                                # ya lo mostró la racha
 			"spawn":
@@ -1644,7 +1648,7 @@ func play(events: Array) -> void:
 				await tablero.focus(int(s.mayor.x), int(s.mayor.y), true)
 				await tablero.tunel.anim_furia()
 				await scene("furia")
-				await hud.banner("Se enfurece", "enemy", "Desde ahora, por la boca del túnel entra el doble")
+				await hud.banner("Se enfurece", "enemy", "Desde ahora, por la boca del túnel entran más")
 			"ram_door":
 				if not ev.lejos:
 					await tablero.focus(22, 8)
@@ -1934,8 +1938,22 @@ func begin_player_phase(first: bool) -> void:
 		hud.toast("Tocá una de tus piezas (aro azul) para moverla, o una casilla vacía para abrir el menú.", 9000.0)
 
 
+# La sirena, en el turno en que va a soplar la racha: arranca fuerte y después sigue de fondo,
+# más baja y más espaciada, hasta que el viento se llevó lo que se iba a llevar.
+func _tocar_sirena() -> void:
+	if not tablero.en_alarma():
+		_sirenas = 0
+		_sirena_en = 0.0
+		return
+	if tablero.now < _sirena_en or mode == "over":
+		return
+	sonido.tocar("sirena", 0.0 if _sirenas < 2 else (-9.0 if _sirenas < 4 else -14.0), 1.0, 0.0)
+	_sirenas += 1
+	_sirena_en = tablero.now + (2600.0 if _sirenas < 2 else 7800.0)
+
+
 # En el turno en que va a soplar la racha quedan encendidos los anclajes, los únicos lugares
-# seguros de la sala. La primera vez, Greta y el capitán lo explican y de cada anclaje sale
+# seguros de la sala, y toda la sala queda en rojo, con la sirena. La primera vez, Greta y el capitán lo explican y de cada anclaje sale
 # un haz de luz.
 func _aviso_de_racha(lead: Dictionary) -> void:
 	var sopla: bool = Game.gust_in(s) == 0
@@ -1944,14 +1962,12 @@ func _aviso_de_racha(lead: Dictionary) -> void:
 		return
 	if not s.flags.get("sawGust", false):
 		set_mode("busy")
-		sonido.tocar("alarma")
 		await scene(_version(["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSolo"]))
 		s.flags["sawGust"] = true                      # desde acá la interfaz cuenta cuánto falta para la racha
 		hud.sync(s)
 		await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
 		await tablero.anim_anclajes(lead.x, lead.y)
 	else:
-		sonido.tocar("alarma", -4.0)
 		tablero.anim_anclajes(lead.x, lead.y)                  # el haz de cada anclaje, sin frenar el turno
 
 

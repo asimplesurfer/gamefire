@@ -1098,7 +1098,20 @@
 		]
 	},
 	"spawn": {
-		"max": 7
+		"max": 8
+	},
+	"chase": {
+		"desde": 1,
+		"every": 1,
+		"n": 1,
+		"detras": 4,
+		"cls": [
+			"mosquito",
+			"mosquito",
+			"cortador",
+			"mosquito",
+			"roedor"
+		]
 	},
 	"foam": {
 		"cargas": 4,
@@ -1245,13 +1258,14 @@
 		"boca": {
 			"x": 0,
 			"y": 8,
+			"otro": 2,
 			"cls": [
 				"mosquito",
 				"cortador",
 				"mosquito",
 				"cortador"
 			],
-			"max": 11
+			"max": 13
 		},
 		"bajan": [
 			[
@@ -1332,13 +1346,33 @@
 				"cls": "cortador",
 				"x": 14,
 				"y": 8
+			},
+			{
+				"cls": "mosquito",
+				"x": 12,
+				"y": 2,
+				"muchos": true
+			},
+			{
+				"cls": "mosquito",
+				"x": 12,
+				"y": 14,
+				"muchos": true
+			},
+			{
+				"cls": "cortador",
+				"x": 15,
+				"y": 9,
+				"muchos": true
 			}
 		]
 	},
 	"few": {
 		"crew": 6,
 		"vida": 75,
-		"max": 6
+		"max": 6,
+		"chase": 3,
+		"solos": 4
 	},
 	"pantry": {
 		"cajas": 4

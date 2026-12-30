@@ -3670,6 +3670,7 @@ static func _crear_tunel(s: Dictionary, chapter: Dictionary) -> void:
 	s["rastro"] = Data.ints(chapter.trail.duplicate(true))
 	s["casco"] = Data.ints(chapter.hull.duplicate(true))
 	s["spawn"] = Data.ints(chapter.spawn.duplicate(true))
+	if chapter.has("chase"): s["acoso"] = Data.ints(chapter.chase.duplicate(true))
 	s["espuma"] = int(chapter.foam.cargas)
 	s["chicle"] = []                              # las paredes de espuma que siguen en pie
 	s["gomas"] = Data.ints(chapter.foam.duplicate(true))
@@ -3687,6 +3688,9 @@ static func _crear_tunel(s: Dictionary, chapter: Dictionary) -> void:
 		s.flags["pocos"] = true
 		s["pocos"] = Data.ints(chapter.few.duplicate(true))
 		s.spawn["max"] = int(chapter.few.max)
+		if nuestros <= int(chapter.few.get("solos", 0)): s.erase("acoso")
+		elif s.has("acoso"): s.acoso["every"] = int(chapter.few.get("chase", s.acoso.every))
+		s.sala.boca["otro"] = 0
 	_quien_rescata(s, chapter)
 	_pasar_aerosol(s, null)
 	_poner_presa(s)
@@ -3763,7 +3767,7 @@ static func riders(s: Dictionary) -> Dictionary:
 
 
 # A quiénes sube el juego si no se elige: primero quien sabe sellar, y después quien más aguanta.
-const SUBEN_PRIMERO := ["greta", "nico", "maidana", "dante", "quiroga", "noemi", "robles", "ibarra"]
+const SUBEN_PRIMERO := ["greta", "maidana", "quiroga", "dante", "robles", "nico", "noemi", "ibarra"]
 
 static func default_riders(s: Dictionary) -> Array:
 	var r := riders(s)
@@ -4068,12 +4072,25 @@ static func _bichos_en_pie(s: Dictionary) -> int:
 	return n
 
 
+# Lo que persigue al carro por el túnel: no depende de las grietas. Aparece por detrás, a la
+# vista, y la tripulación tiene un turno para recibirlo.
+static func _persiguen(s: Dictionary, ev: Array) -> void:
+	if not s.has("acoso") or int(s.turn) < int(s.acoso.desde) or (int(s.turn) - int(s.acoso.desde)) % int(s.acoso.every) != 0: return
+	var x: int = maxi(0, int(s.carro.x) - int(s.acoso.detras))
+	for i in range(int(s.acoso.n)):
+		if _bichos_en_pie(s) >= int(s.spawn.max): return
+		s.acoso["van"] = int(s.acoso.get("van", 0)) + 1
+		var p = _libre_junto_a(s, x, [2, 6, 4][int(s.acoso.van) % 3], 3)
+		if p != null: _nace(s, str(s.acoso.cls[(int(s.acoso.van) - 1) % s.acoso.cls.size()]), p, ev, {"boca": true})
+
+
 # Lo que sueltan las grietas abiertas y, en la sala, la boca del túnel.
 static func _entran_por_las_grietas(s: Dictionary, ev: Array) -> void:
 	var tope: int = int(s.spawn.max)
 	if s.parte == "sala":
 		tope = mini(int(s.sala.boca.max), 99) if not s.flags.get("pocos", false) else int(s.pocos.max)
-		var veces := 2 if s.flags.get("furia", false) else 1
+		var otro: int = int(s.sala.boca.get("otro", 0))
+		var veces := 1 + (1 if otro > 0 and int(s.turn) % otro == 0 else 0) + (1 if s.flags.get("furia", false) else 0)
 		for i in range(veces):
 			if _bichos_en_pie(s) >= tope: return
 			var p = _libre_junto_a(s, int(s.sala.boca.x), int(s.sala.boca.y), 4)
@@ -4247,7 +4264,7 @@ static func _entrar_en_la_sala(s: Dictionary, ev: Array) -> void:
 	s["mayor"] = {"x": int(d.mayor.x), "y": int(d.mayor.y), "dir": [1, 0], "bajo": {}}
 	_poner_mayor(s, int(d.mayor.x), int(d.mayor.y), [1, 0])
 	for e in d.units:
-		if s.flags.get("pocos", false) and e.cls == "cortador": continue
+		if s.flags.get("pocos", false) and (e.cls == "cortador" or e.get("muchos", false)): continue
 		_nace(s, str(e.cls), [int(e.x), int(e.y)], [], {})
 	ev.append({"t": "hall", "bajan": bajan, "grietas": mini(abiertas, d.arrastre.size())})
 	_llegan_los_refuerzos(s, ev)
@@ -4520,13 +4537,14 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 	if p.pega: _se_lleva(s, u, int(d.golpe), ev)
 	for o in _bajo_la_boca(s, m): _se_lleva(s, o, int(d.paso), ev)      # y a quien quede justo debajo de la boca
 	if s.result != null or p.choque.is_empty(): return
+	var dmg: int = int(d.chicle) if str(p.choque[0]) == "espuma" else int(d.choque)
+	var ultimo: bool = p.aturde and int(m.hp) <= dmg      # muere del choque: ya no habría cuándo sellar lo que rajara
 	if str(p.choque[0]) == "columna":
 		for c in s.columnas:
 			if int(c.x) == int(p.choque[1]) and int(c.y) == int(p.choque[2]):
 				c["rota"] = true
-				_abrir_grieta(s, int(c.grieta[0]), int(c.grieta[1]), ev)
+				if not ultimo: _abrir_grieta(s, int(c.grieta[0]), int(c.grieta[1]), ev)
 	if p.aturde:
-		var dmg: int = int(d.chicle) if str(p.choque[0]) == "espuma" else int(d.choque)
 		m.hp = maxi(0, int(m.hp) - dmg)
 		m.coraza = false
 		m.stun = 1
@@ -4536,7 +4554,7 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 	_check_result(s, ev)
 
 
-# Con media vida o menos se enfurece: por la boca del túnel entra el doble.
+# Con media vida o menos se enfurece: por la boca del túnel entra uno más por turno.
 static func _enfurecer(s: Dictionary, m: Dictionary, ev: Array) -> void:
 	if s.flags.get("furia", false) or not m.alive or int(m.hp) * 2 > int(m.maxhp): return
 	s.flags["furia"] = true
@@ -4680,6 +4698,7 @@ static func _fin_de_fase_tunel(s: Dictionary, ev: Array) -> Array:
 		return ev
 	if s.parte == "tunel": _avanza_la_presa(s, ev)
 	if s.result != null: return ev
+	if s.parte == "tunel": _persiguen(s, ev)
 	_entran_por_las_grietas(s, ev)
 	_se_deshace_la_espuma(s, ev)
 	_check_result(s, ev)

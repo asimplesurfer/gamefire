@@ -38,6 +38,7 @@ const CORTE := Color("272d38")          # el casco cortado: las tapas de los mam
 const TIZNE := Color("4d525b")          # chapa tiznada
 const ROTO := Color("1f232b")           # el corte de una chapa rasgada
 const AISLANTE := Color("96591c")       # el aislante del casco, a la vista en una rotura
+const ZOCALO := 0.3               # hasta dónde se baja un mamparo que tapa (ver mamparos.gd)
 const PASILLO_LARGO := 3          # cuánto sigue el pasillo más allá de las flechas de retirada
 
 
@@ -46,6 +47,7 @@ class Buf:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var c := PackedColorArray()
+	var de := PackedVector2Array()          # de qué mamparo es cada vértice (ver marcar); vacío si de ninguno
 
 	# cuatro esquinas en orden (arriba-izq, arriba-der, abajo-der, abajo-izq); col es un color o uno por esquina
 	func quad(p: Array, t: Array, col) -> void:
@@ -66,7 +68,19 @@ class Buf:
 		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_TEX_UV] = uv
 		a[Mesh.ARRAY_COLOR] = c
+		if not de.is_empty():
+			de.resize(v.size())
+			a[Mesh.ARRAY_TEX_UV2] = de
 		return a
+
+	# Los vértices desde el número `desde` son del mamparo (x, y), que se puede bajar. Las
+	# tapas (los triángulos acostados) van con x negativa: esas bajan; las caras se cortan.
+	func marcar(desde: int, x: int, y: int) -> void:
+		de.resize(v.size())
+		for i in range(desde, v.size(), 3):
+			var acostado := absf(v[i].y - v[i + 1].y) < 0.0001 and absf(v[i].y - v[i + 2].y) < 0.0001
+			for j in 3:
+				de[i + j] = Vector2(-(x + 1) if acostado else x + 1, y + 1)
 
 
 static func _lit(n: Vector3) -> float:
@@ -693,6 +707,8 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		var dx: int = side[1]
 		var dy: int = side[2]
 		var nh: float = -BASE if closed else H.at(x + dx, y + dy)
+		if not closed and nh > ZOCALO and H.baja(x + dx, y + dy) and h > 1.0:      # el de al lado puede bajar: lo que se vería de este
+			nh = ZOCALO
 		if nh >= level - 0.001:
 			continue
 		if nh < 0:
@@ -988,16 +1004,25 @@ static func _por_casilla(s: Dictionary, lista: Array) -> Dictionary:
 
 
 # Todo lo que queda en pie. uvw son los recortes de muros.json; prop_list, lo que va con
-# volumen sobre los techos. Devuelve { H, tops: Buf, walls: Buf }.
-static func build_terrain(s: Dictionary, rows: int, uvw: Dictionary, prop_list: Array, frente: int = -1) -> Dictionary:
-	var H := Relieve.new(s, rows, frente)
+# volumen sobre los techos. Devuelve { H, tops: Buf, walls: Buf, mamparos: Buf }; en el último
+# van las paredes de los mamparos que se pueden bajar.
+static func build_terrain(s: Dictionary, rows: int, uvw: Dictionary, prop_list: Array) -> Dictionary:
+	var H := Relieve.new(s, rows)
 	var tops := Buf.new()
 	var walls := Buf.new()
+	var mamparos := Buf.new()
 	var props := _por_casilla(s, prop_list)
 	for y in rows:
 		for x in int(s.w):
-			_cell(tops, walls, s, H, x, y, uvw, props, false)
-	return {"H": H, "tops": tops, "walls": walls}
+			if H.baja(x, y):
+				var t0 := tops.v.size()
+				var m0 := mamparos.v.size()
+				_cell(tops, mamparos, s, H, x, y, uvw, props, false)
+				tops.marcar(t0, x, y)
+				mamparos.marcar(m0, x, y)
+			else:
+				_cell(tops, walls, s, H, x, y, uvw, props, false)
+	return {"H": H, "tops": tops, "walls": walls, "mamparos": mamparos}
 
 
 # Una casilla como pieza suelta, cerrada por los cuatro costados, para verla caer.

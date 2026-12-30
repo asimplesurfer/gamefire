@@ -7,6 +7,7 @@ extends SceneTree
 # sencillo, para medir cuánto cuesta.
 #
 #   godot --headless --path godot --script res://tests/tunel.gd -- [partidas] [ver=texto] [caso=texto] [parte=0/3]
+#     [con=acoso.n:2,spawn.max:10] [suben=greta,noemi]
 #
 # Con 0 partidas solo comprueba las reglas. «ver=entera» dibuja, turno por turno, la primera
 # partida de los casos que llevan esa palabra en el nombre. «parte=0/3», «1/3» y «2/3»
@@ -24,6 +25,8 @@ var pruebas := 0
 var parte := 0
 var partes := 1
 var casos_vistos := 0
+static var cambios := []
+static var suben_al_carro = null                 # quiénes van, en lugar de los de siempre (suben=greta,noemi)
 var caso := ""                                   # solo los casos que lleven esta palabra
 
 
@@ -450,7 +453,12 @@ static func dibujo(s: Dictionary) -> String:
 
 
 static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
-	var s := nueva(semilla, legado)
+	var s := nueva(semilla, legado, suben_al_carro)
+	for c in cambios:                             # números a probar sin tocar los datos (con=acoso.n:1,sala.boca.n:1)
+		var d: Dictionary = s
+		var ruta: PackedStringArray = c[0].split(".")
+		for k in ruta.slice(0, -1): d = d[k]
+		d[ruta[-1]] = c[1]
 	while s.result == null and s.turn <= TOPE:
 		turno(s)
 		if ver:
@@ -462,6 +470,7 @@ static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
 			for e in ev:
 				if e.t in ["charge", "crash", "ram_door", "trample", "crack", "die", "bump", "hall", "reinforce", "boss_up", "fury", "result", "prey"]: print("     ", str(e).substr(0, 220))
 		_aprender(s)
+		if s.parte == "tunel": s["caidos_en_el_carro"] = s.units.filter(func(u): return u.team == "player" and not u.alive).size()
 	return s
 
 
@@ -481,15 +490,19 @@ func medir(n: int, ver: String, legado, rotulo: String) -> void:
 	var turnos := 0
 	var grietas := 0
 	var herida := 0
+	var en_el_carro := 0
+	var bichos := 0
 	var t0 := Time.get_ticks_msec()
 	for i in range(1, n + 1):
 		var s := jugar(i * 7919, legado, ver != "" and rotulo.contains(ver) and i == 1)
 		var como := "%s/%s" % [s.result, s.reason] if s.result != null else "trabada"
 		cuenta[como] = int(cuenta.get(como, 0)) + 1
 		turnos += s.turn
+		bichos += int(s.born) + 3                      # los tres que ya andan sueltos no los cuenta born
 		if s.parte == "sala":
 			salieron += 1
 			llega += int(s.llego)
+			en_el_carro += int(s.get("caidos_en_el_carro", 0))
 			columnas += s.columnas.filter(func(c): return c.get("rota", false)).size()
 			puerta += int(s.puerta.hp)
 		grietas += Game.open_breaches(s).size()
@@ -510,8 +523,8 @@ func medir(n: int, ver: String, legado, rotulo: String) -> void:
 	for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante", "clara", "vera"]:
 		if bajas.has(id): lista.append("%s %d%%" % [id, round(100.0 * bajas[id] / fn)])
 		total += bajas.get(id, 0)
-	print("  llega a la sala %d%% (turno %.1f) · columnas %.1f · puerta %.1f · grietas al final %.1f · sin bajas %d%% · bajas %.2f · vida perdida %.0f · %s" % [
-		round(100.0 * salieron / fn), llega / maxf(1, salieron), columnas / maxf(1, salieron), puerta / maxf(1, salieron), grietas / fn, round(100.0 * sin_bajas / fn), total / fn, herida / fn, " · ".join(lista) if not lista.is_empty() else "ninguna"])
+	print("  llega a la sala %d%% (turno %.1f) · columnas %.1f · puerta %.1f · grietas al final %.1f · sin bajas %d%% · bajas %.2f (%.2f en el carro) · bichos %.0f · vida perdida %.0f · %s" % [
+		round(100.0 * salieron / fn), llega / maxf(1, salieron), columnas / maxf(1, salieron), puerta / maxf(1, salieron), grietas / fn, round(100.0 * sin_bajas / fn), total / fn, en_el_carro / maxf(1, salieron), bichos / fn, herida / fn, " · ".join(lista) if not lista.is_empty() else "ninguna"])
 
 
 # ---------- las reglas ----------
@@ -539,7 +552,7 @@ func revisar_quien_va() -> void:
 	ok(Game.legado(s).tripulacion.has("ibarra") and Game.legado(s).tripulacion.has("greta"), "los de la reserva siguen en el legado")
 	ok(not Game.legado(s).tripulacion.has("robles"), "y Robles no, que sigue dormido")
 	s = Game.create_game(c, 1)
-	ok(Game.default_riders(s) == ["greta", "nico", "maidana"], "si no se elige, suben Greta, Nico y Maidana")
+	ok(Game.default_riders(s) == ["greta", "maidana", "quiroga"], "si no se elige, suben Greta, que sella, y los dos que más aguantan: Maidana y Quiroga")
 
 	# según a quiénes se perdió
 	s = nueva(1, legado_con(["ibarra"]))
@@ -1001,6 +1014,28 @@ func revisar_perforador() -> void:
 	p = Game.charge_plan(s, d)
 	ok(p.choque.size() == 3 and not p.aturde, "sin carrera, rompe la columna y no se aturde")
 
+	# si el choque lo mata, la columna cae pero el casco no se raja: ya no habría cuándo sellarlo
+	for vivo in [true, false]:
+		s = nueva()
+		a_la_sala(s)
+		sin_enjambre(s)
+		m = Game.unit_by_id(s, "mayor")
+		m.hp = 15 if vivo else 14
+		var detras = null
+		for col in s.columnas:                     # detrás de alguna columna hay dónde pararse para que se estrelle
+			for lugar in [[int(col.x) - 1, int(col.y)], [int(col.x) - 2, int(col.y)]]:
+				var prueba: Dictionary = poner(s, "dante", lugar[0], lugar[1])
+				p = Game.charge_plan(s, prueba)
+				if detras == null and not p.choque.is_empty() and str(p.choque[0]) == "columna" and p.aturde: detras = [lugar[0], lugar[1]]
+		ok(detras != null, "hay una columna contra la que se estrella")
+		var rajas: int = Game.open_breaches(s).size()
+		var u: Dictionary = poner(s, "dante", detras[0], detras[1])
+		u["senuelo"] = true
+		ev = Game.end_phase(s)
+		ok(evento(ev, "crash") != null and s.columnas.filter(func(col): return col.get("rota", false)).size() == 1, "se estrella y la columna cae")
+		ok(m.alive == vivo and (s.result == null) == vivo, "con %d de vida, %s" % [15 if vivo else 14, "aguanta el choque" if vivo else "muere del choque"])
+		ok(Game.open_breaches(s).size() == rajas + (1 if vivo else 0) and (evento(ev, "crack") != null) == vivo, "y se abre la grieta" if vivo else "y no se abre ninguna grieta")
+
 	# termina
 	s = nueva()
 	a_la_sala(s)
@@ -1023,6 +1058,47 @@ func revisar_perforador() -> void:
 	var l: Dictionary = Game.legado(s)
 	ok(l.grietas == 2 and l.de == "tunel" and str(l.resultado if l.has("resultado") else "retreat") == "retreat", "y el legado dice cuántas grietas quedaron")
 	ok(Data.chapter("chapter_nave3") != null and Game.create_game(Data.chapter("chapter_nave3"), 1, l) != null, "con el que se puede seguir")
+
+
+# Más enjambre, aunque se sellen todas las grietas: lo que persigue al carro y lo que entra
+# por la boca del túnel.
+func revisar_acoso() -> void:
+	var s := nueva()
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	s.rastro = []
+	s.carro.x = 12
+	var clases := {}
+	for i in range(5):
+		var ev := []
+		Game._persiguen(s, ev)
+		var n = evento(ev, "spawn")
+		ok(n != null and ev.size() == 1 and int(n.x) < 12 and int(n.x) >= 12 - 4 - 3, "cada turno aparece uno detrás del carro, a la vista: %s" % [n])
+		clases[Game.unit_by_id(s, n.id).cls] = true
+		s.turn += 1
+	ok(clases.has("mosquito") and clases.has("cortador") and clases.has("roedor"), "mosquitos, y también cortadores y roedores")
+	for i in range(8): Game._persiguen(s, [])
+	ok(enjambre(s).size() == int(s.spawn.max), "hasta que hay %d a la vez" % s.spawn.max)
+	# en la sala, uno por turno, y cada dos turnos uno más
+	s = nueva()
+	a_la_sala(s)
+	sin_enjambre(s)
+	for b in s.breaches: b.open = false
+	for par in [[20, 2], [21, 1]]:
+		s.turn = par[0]
+		var ev := []
+		Game._entran_por_las_grietas(s, ev)
+		ok(ev.filter(func(e): return e.t == "spawn").size() == par[1], "por la boca del túnel, en el turno %d entran %d" % par)
+	s.flags["furia"] = true
+	var otra := []
+	s.turn = 22
+	Game._entran_por_las_grietas(s, otra)
+	ok(otra.filter(func(e): return e.t == "spawn").size() == 3, "y con furia, uno más")
+	# con poca gente, menos
+	s = nueva(1, legado_con(["greta", "noemi", "maidana"]))
+	ok(s.flags.get("pocos", false) and int(s.acoso.every) == 3, "con seis, los persigue uno cada tres turnos")
+	s = nueva(1, legado_con(["greta", "noemi", "maidana", "ibarra"]))
+	ok(not s.has("acoso") if s.units.filter(func(u): return u.team == "player").size() <= 4 else s.has("acoso"), "con cuatro, ninguno")
 
 
 func revisar_mosquitos() -> void:
@@ -1100,6 +1176,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ver="): ver = a.substr(4)
 		elif a.begins_with("caso="): caso = a.substr(5)
+		elif a.begins_with("suben="): suben_al_carro = Array(a.substr(6).split(","))
+		elif a.begins_with("con="): cambios = Array(a.substr(4).split(",")).map(func(c): return [c.split(":")[0], int(c.split(":")[1])])
 		elif a.begins_with("parte="):
 			parte = int(a.substr(6).split("/")[0])
 			partes = int(a.substr(6).split("/")[1])
@@ -1114,6 +1192,7 @@ func _init() -> void:
 		revisar_espuma()
 		revisar_la_sala()
 		revisar_perforador()
+		revisar_acoso()
 		revisar_mosquitos()
 		revisar_guardar()
 	if n > 0:

@@ -234,6 +234,12 @@ func al_rearmar() -> void:
 		macizo.poner(100.0 if Game.prey_gone(s) else _presa_x)
 
 
+# La cámara giró: cambia qué lado del túnel queda adelante.
+func al_girar() -> void:
+	if macizo != null:
+		macizo.al_girar()
+
+
 # Lo que la unidad "mayor" necesita saber de su pieza (la ficha y la barra van según su alto).
 func pieza_del_mayor() -> Dictionary:
 	return {"mesh": _piezas.mayor.mesh, "tex": _piezas.mayor.tex, "alto": 2.0}

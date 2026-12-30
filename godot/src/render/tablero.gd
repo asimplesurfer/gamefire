@@ -54,6 +54,8 @@ var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 
 var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
 var habla := {}                             # con quién le queda algo por conversar a quien está elegido: id -> si puede ser ahora
 var habla_a_la_vista := true
+var globos := {}                            # dónde quedó cada globo en la pantalla
+var tapa := Rect2()                         # lo que tapa la mini ficha: los globos de quienes están al lado la esquivan
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
@@ -2631,6 +2633,7 @@ func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
 
 func _dibujar_carteles() -> void:
 	var g := _carteles
+	globos = {}
 	var soplo := _racha_k()
 	if soplo > 0.0:                                           # la racha: el aire se enfría y se lleva la luz hacia los bordes
 		g.draw_rect(Rect2(Vector2.ZERO, _css), Color(0.78, 0.92, 1.0, 0.11 * soplo))
@@ -2702,7 +2705,11 @@ func _dibujar_carteles() -> void:
 		if habla.has(str(u.id)) and habla_a_la_vista:                               # quien está elegido tiene algo que conversar con ella
 			var puede: bool = habla[str(u.id)]
 			var hr := clampf(0.27 * ppu, 13.0, 21.0)
-			var hc := Vector2(q.x, by - hr - 9.0 - (2.5 * sin(now / 260.0) if puede else 0.0))
+			var hy := by - hr - 9.0
+			if tapa.grow(hr + 4.0).has_point(Vector2(q.x, hy)):        # quedaría atrás de la mini ficha: baja hasta la pieza o, si toda ella está tapada, sube
+				hy = tapa.end.y + hr + 7.0 if tapa.end.y + hr < q.y else tapa.position.y - hr - 7.0
+			var hc := Vector2(q.x, hy - (2.5 * sin(now / 260.0) if puede else 0.0))
+			globos[str(u.id)] = Rect2(hc - Vector2(hr, hr), Vector2(hr, hr) * 2.0)
 			Arma.chapa(g, hc, hr + 2.0, Color(0.03, 0.05, 0.1, 0.9))
 			Arma.chapa(g, hc, hr, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
 			IconoMenu.dibujar(g, "charla", hc, hr * 0.56, Color(0.02, 0.06, 0.12) if puede else Color(0.86, 0.89, 0.95))

@@ -2402,8 +2402,9 @@ static func _check_deshielo(s: Dictionary, ev: Array) -> void:
 #       Mientras la lleva (u.carga) no ataca ni contesta, y anda una casilla menos. Se la
 #       pasa a un compañero de al lado, que la puede seguir llevando ese mismo turno, o la
 #       suelta. Al terminar el descanso cuentan las que estén en el comedor (ver supplies).
-#   la mesa (s.mesa)  Dos tripulantes sentados (casilla l) que no hayan actuado pueden
-#       tener su conversación, una sola vez: les gasta el turno a los dos y les deja
+#   la mesa (s.mesa)  Dos tripulantes sentados (casilla l) pueden tener su conversación, una
+#       sola vez. Le gasta el turno solo a quien la empieza: al otro le da igual haber
+#       actuado o no, y puede tener varias en el mismo turno. Les deja a los dos
 #       experiencia y, a veces, lealtad (s.lealtad: lo que cambió en este capítulo).
 #   la tarjeta (s.intruder)  Uno de la tripulación no se sienta: está fuera del tablero
 #       (u.fuera) hasta que empieza el turno llega, cuando aparece en el pasillo de servicio
@@ -2844,7 +2845,7 @@ static func talks_of(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 
 # Con quiénes le queda a u una conversación pendiente, estén donde estén: { id, con, falta }.
 # falta dice por qué no puede ser ahora, con u parada en (x, y): "mesa" (los dos tienen que
-# estar sentados a la mesa), "turno" (el otro ya actuó) o nada, si puede.
+# estar sentados a la mesa) o nada, si puede. Que el otro ya haya actuado no importa.
 static func talk_partners(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var out := []
 	if u.team != "player": return out
@@ -2852,10 +2853,8 @@ static func talk_partners(s: Dictionary, u: Dictionary, x: int, y: int) -> Array
 		if m.hecha or not m.entre.has(u.id): continue
 		var o = unit_by_id(s, m.entre[0] if m.entre[1] == u.id else m.entre[1])
 		if o == null or o.team != "player" or not on_map(o): continue
-		var falta := ""
-		if tile_at(s, x, y) != "l" or tile_at(s, o.x, o.y) != "l": falta = "mesa"
-		elif o.acted or o.has("resto"): falta = "turno"
-		out.append({"id": m.id, "con": o, "falta": falta})
+		var sentados: bool = tile_at(s, x, y) == "l" and tile_at(s, o.x, o.y) == "l"
+		out.append({"id": m.id, "con": o, "falta": "" if sentados else "mesa"})
 	return out
 
 
@@ -2883,7 +2882,7 @@ static func _paso(s: Dictionary, cond: String) -> bool:
 	return false
 
 
-# u tiene la conversación id (una de talks_of()) con quien corresponde.
+# u tiene la conversación id (una de talks_of()) con quien corresponde. Solo u gasta el turno.
 static func act_talk(s: Dictionary, u: Dictionary, id: String) -> Array:
 	var ev := []
 	for m in s.get("mesa", []):
@@ -2892,7 +2891,6 @@ static func act_talk(s: Dictionary, u: Dictionary, id: String) -> Array:
 		if o == null: return ev
 		m.hecha = true
 		u.acted = true
-		o.acted = true
 		var e := _efecto(s, m.efecto)
 		ev.append({"t": "talk", "id": m.id, "a": u.id, "b": o.id})
 		_sumar_lealtad(s, e.get("lealtad", {}), ev)

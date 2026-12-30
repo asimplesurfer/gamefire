@@ -326,7 +326,7 @@ func _correr() -> void:
 	await menu_de("quiroga")
 	ok(menu().has("charla") and not menu().has("cargar"), "sentado a la mesa, el capitán puede conversar: %s" % [menu()])
 	var con_quien: Array = Game.commands_at(s, Game.unit_by_id(s, "quiroga")).charla.map(func(c): return str(c.con.id))
-	ok(con_quien.has("clara") and not con_quien.has("maidana") and not con_quien.has("nico"), "con quien siga sentado y no haya hecho nada: %s" % [con_quien])
+	ok(con_quien.has("clara") and not con_quien.has("maidana") and not con_quien.has("nico"), "con quien siga sentado: %s" % [con_quien])
 	ok(tab.habla.get("clara", false) and tab.habla.has("maidana") and not tab.habla.maidana and not tab.habla.has("greta"), "un globo sobre cada persona con quien le queda algo por conversar: encendido si puede ser ahora, apagado si no: %s" % [tab.habla])
 	main.cancel()
 	await cuadros(10)
@@ -361,8 +361,25 @@ func _correr() -> void:
 	await hasta_que(func(): return s.mesa.any(func(c): return c.id == "clara_capitan" and c.hecha))
 	await hasta("idle")
 	ok(not dichos.is_empty() and dichos.any(func(l): return l.begins_with("Clara:")) and dichos.any(func(l): return l.begins_with("Quiroga:")), "la conversación se dice entera: %s" % [dichos.slice(0, 2)])
-	ok(Game.unit_by_id(s, "quiroga").acted and Game.unit_by_id(s, "clara").acted, "y les gasta el turno a los dos")
+	ok(Game.unit_by_id(s, "quiroga").acted and not Game.unit_by_id(s, "clara").acted, "y le gasta el turno solo a quien la empezó")
 	ok(not dichos.any(func(l): return l.contains("{")), "sin datos sin completar")
+	# Clara sigue libre, y le habla a Noemí, que ya abrió una compuerta
+	silla = []
+	for y in range(s.h):
+		for x in range(s.w):
+			if s.tiles[y][x] == "l" and Game.unit_at(s, x, y) == null and silla.is_empty():
+				silla = [x, y]
+	llevar("noemi", silla[0], silla[1])
+	await menu_de("clara")
+	ok(Game.unit_by_id(s, "noemi").acted and tab.habla.get("noemi", false) and not tab.habla.has("quiroga"), "a quien ya actuó también se le puede hablar, y el globo está encendido: %s" % [tab.habla])
+	dichos.clear()
+	main.pick_menu("charla")
+	await cuadros(5)
+	if main.mode == "target":
+		main.click_tile(silla[0], silla[1])
+	await hasta_que(func(): return s.mesa.any(func(c): return c.id == "clara_noemi" and c.hecha))
+	await hasta("idle")
+	ok(s.turn == 1 and Game.unit_by_id(s, "clara").acted and dichos.any(func(l): return l.begins_with("Noemí:")), "Clara tiene su segunda conversación del turno: %s" % [dichos.slice(0, 1)])
 
 	# --- turno 2: dejar la caja en el comedor, pasarla de mano en mano ---
 	await al_turno(2)

@@ -465,6 +465,7 @@ func _plano() -> Array:
 func _ubicar_ficha() -> void:
 	var u = hud.shown
 	tablero.con_ficha = ""
+	tablero.tapa = Rect2()
 	if u == null:
 		return
 	var ancla: Array = tablero.css_of_unit(u.id) if Game.on_map(u) else []
@@ -472,6 +473,7 @@ func _ubicar_ficha() -> void:
 	hud.place_unit(ancla, tapada, mode == "move")
 	if not tapada and not ancla.is_empty():
 		tablero.con_ficha = u.id                        # la ficha ya dice la vida: sin barra debajo
+		tablero.tapa = hud.unit_rect()
 
 
 # Un toque sobre la mini ficha es para el mapa cuando la pieza elegida puede ir, o hacer
@@ -2622,7 +2624,7 @@ func open_menu() -> void:
 		if not c.charla.is_empty():
 			items.append({"id": "charla", "label": "Conversar"})
 		elif not c.hablaria.is_empty():                     # hay con quién, pero ahora no se puede: se ve en gris, y dice por qué
-			items.append({"id": "charla", "label": "Conversar", "gris": true, "nota": "ambos en la mesa" if c.hablaria.any(func(h): return h.falta == "mesa") else "ya actuó"})
+			items.append({"id": "charla", "label": "Conversar", "gris": true, "nota": "ambos en la mesa"})
 		if not c.registrar.is_empty():
 			items.push_front({"id": "registrar", "label": "Registrar la terminal", "corto": "Registrar"})      # primero: a eso vino
 	if c.get("antena", false):
@@ -2689,9 +2691,7 @@ func open_menu() -> void:
 
 # Qué falta para que u converse con quienes tiene algo pendiente (Game.talk_partners).
 func _por_que_no_habla(u: Dictionary, con: Array) -> String:
-	var lejos: Array = con.filter(func(h): return h.falta == "mesa").map(func(h): return str(h.con.name))
-	if lejos.is_empty():
-		return "%s ya actuó en este turno: la conversación queda para el próximo." % _lista(con.map(func(h): return str(h.con.name)))
+	var lejos: Array = con.map(func(h): return str(h.con.name))
 	if u.has("carga"):
 		return "Para conversar con %s, ambos tienen que estar en la mesa, y con las manos libres." % _lista(lejos, "o")
 	return "Para conversar con %s, ambos tienen que estar en la mesa." % _lista(lejos, "o")

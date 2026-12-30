@@ -31,7 +31,7 @@
 //   {caidos}.
 //
 // charlas: las conversaciones de la mesa. Cada una es de dos (entre), que tienen que estar
-// sentados y sin haber actuado; ocurre una sola vez y les gasta el turno a los dos. efecto:
+// sentados; ocurre una sola vez y le gasta el turno solo a quien la empieza. efecto:
 // lo que deja (xp para cada uno; lealtad: cuánto le cambia a cada uno hacia el capitán). Con
 // una lista, vale el primer efecto cuya condición (si) se cumpla.
 

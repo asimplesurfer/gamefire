@@ -450,7 +450,7 @@ guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 5 (4383 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4389 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -470,7 +470,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 151 cosas: los seis capítulos en el
+Juega la cubierta central por la interfaz y comprueba 153 cosas: los seis capítulos en el
 título, la mesa de retrato a retrato, la comida que se reparte, los dos objetivos, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que

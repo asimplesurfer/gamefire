@@ -1703,6 +1703,11 @@ func unit_size() -> Vector2:
 	return _ficha.get_combined_minimum_size() + Vector2(0, PUNTA + 1)
 
 
+# Lo que ocupa ahora en la pantalla; vacío si no se ve.
+func unit_rect() -> Rect2:
+	return _ficha_lugar if shown != null and _ficha.visible else Rect2()
+
+
 # Despliega o pliega los cinco números de la mini ficha.
 func toggle_stats() -> void:
 	if shown == null:
@@ -2722,7 +2727,7 @@ func show_help() -> void:
 			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. La consola marca todas, las cerradas en ámbar y las abiertas en verde, pero no dice qué hay detrás. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
 			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
-			"• Dos que están sentados a la mesa pueden conversar. Al elegir a alguien, un globo marca con quiénes tiene algo pendiente: encendido si puede ser ahora, apagado si falta que alguno vuelva a la mesa. Gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
+			"• Dos que están sentados a la mesa pueden conversar. Al elegir a alguien, un globo marca con quiénes tiene algo pendiente: encendido si puede ser ahora, apagado si falta que alguno vuelva a la mesa. Gasta el turno solo de quien la empieza: se puede conversar con alguien que ya actuó, y una misma persona puede tener varias en un turno. Da experiencia a los dos y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
 			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
 			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
 			"• Hay dos objetivos a la vez. La tripulación: juntar en el comedor todos los suministros que pueda y terminar con las compuertas de la cubierta cerradas, porque cada una que quede abierta le deja paso al enjambre en lo que sigue. Quien se llevó la tarjeta: registrar las terminales, o no, y retirarse antes de que termine el turno franco. Las compuertas de su pasillo no cuentan.",

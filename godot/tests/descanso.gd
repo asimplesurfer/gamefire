@@ -497,13 +497,21 @@ func charlas() -> void:
 	var xq: int = q.xp
 	var xn: int = n.xp
 	var ev: Array = Game.act_talk(s, q, "capitan_nico")
-	ok(q.acted and n.acted, "la conversación les gasta el turno a los dos")
+	ok(q.acted and not n.acted, "la conversación le gasta el turno solo a quien la empieza")
 	ok(ev[0].t == "talk" and ev[0].a == "quiroga" and ev[0].b == "nico", "anota la conversación")
 	ok(q.xp + 100 * (int(q.lvl) - 4) > xq and (n.xp > xn or int(n.lvl) > 1), "los dos ganan experiencia")
 	ok(int(s.lealtad.get("nico", 0)) == 1, "Nico gana lealtad al capitán")
 	ok(ev.any(func(x): return x.t == "loyal" and x.id == "nico" and x.n == 1), "y queda anotado")
 	ok(not Game.talks_of(s, q, q.x, q.y).any(func(x): return x.id == "capitan_nico"), "no se repite")
-	# hace falta estar sentado y sin actuar
+	# el otro sigue libre, y a quien ya actuó se le puede hablar
+	ok(ids(Game.talks_of(s, n, n.x, n.y).map(func(x): return x.con)).has("dante"), "Nico todavía puede empezar otra")
+	ev = Game.act_talk(s, n, "dante_nico")
+	ok(n.acted and not Game.unit_by_id(s, "dante").acted, "y esa se la gasta a él")
+	var no: Dictionary = Game.unit_by_id(s, "noemi")
+	ok(ids(Game.talks_of(s, no, no.x, no.y).map(func(x): return x.con)).has("nico") and ids(Game.talks_of(s, no, no.x, no.y).map(func(x): return x.con)).has("quiroga"), "a Nico y al capitán, que ya actuaron, se les puede hablar")
+	Game.act_talk(s, no, "noemi_nico")
+	ok(no.acted and n.acted and s.mesa.filter(func(c): return c.hecha).size() == 3, "y ya van tres en un turno, y a Nico, que ya había hablado, le hablaron igual")
+	# hace falta estar sentado
 	var sin_robles := nueva(1, legado_con([]))
 	ok(not Game.talks_of(sin_robles, Game.unit_by_id(sin_robles, "maidana"), 10, 7).any(func(x): return x.con.id == "robles"), "Robles no está: no hay conversación con él")
 	s = nueva(1, legado_con([], false, false, ["clara", "dante", "robles"]))
@@ -512,7 +520,7 @@ func charlas() -> void:
 	ok(Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "Maidana y Robles pueden conversar")
 	ok(Game.talks_of(s, m, 9, 8).is_empty(), "de pie en el comedor no")
 	r.acted = true
-	ok(not Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "si Robles ya actuó, tampoco")
+	ok(Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "aunque Robles ya haya actuado")
 	r.acted = false
 	poner(s, "robles", 9, 4)
 	ok(not Game.talks_of(s, m, m.x, m.y).any(func(x): return x.con.id == "robles"), "si Robles se levantó, tampoco")

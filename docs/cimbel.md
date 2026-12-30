@@ -1130,11 +1130,14 @@ cerrando bien los cortes, y al cuarto solo arriesgando a alguien.
 
 ### La mesa
 
-Dos que estén sentados y no hayan hecho nada ese turno pueden **conversar**. Cada
-conversación es de dos personas en particular (el capitán y Nico, Maidana y Robles, los
-hermanos, Noemí y Clara…), ocurre una sola vez, les gasta el turno a los dos y deja
-experiencia y, algunas, **lealtad al capitán** que sube o baja. Quedarse en la mesa
-también es jugar.
+Dos que estén sentados pueden **conversar**. Cada conversación es de dos personas en
+particular (el capitán y Nico, Maidana y Robles, los hermanos, Noemí y Clara…), ocurre una
+sola vez y les deja a los dos experiencia y, algunas, **lealtad al capitán** que sube o baja.
+Quedarse en la mesa también es jugar.
+
+**Le gasta el turno solo a quien la empieza.** El otro queda como estaba: si no había hecho
+nada, todavía puede levantarse, empezar otra o que alguien más le hable; y si ya había
+actuado, se le puede hablar igual.
 
 Al elegir a alguien, aparece un globo sobre cada persona con quien le queda algo por
 conversar, esté donde esté: celeste si puede ser ahora, gris si no. Si no puede ser,

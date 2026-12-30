@@ -1278,7 +1278,7 @@ function charla(datos, capId, e, ch) {
   }
   return {
     tipo: 'escena', id: `charla_${ch.id}`, version: ch.id, titulo: ch.titulo, momento: 'asedio', opcional: true,
-    cuando: `Opcional: si ${lista(ch.entre.map(id => datos.elenco[id].nombre))} se sientan a conversar. Les gasta el turno a los dos y ocurre una sola vez.`,
+    cuando: `Opcional: si ${lista(ch.entre.map(id => datos.elenco[id].nombre))} se sientan a conversar. Le gasta el turno solo a quien la empieza y ocurre una sola vez.`,
     ocurre: !porque, porque, lineas: decir(datos, ch.lineas, c, c.decididas), deja: porque ? '' : dejaLaCharla(datos, ch, c)
   };
 }

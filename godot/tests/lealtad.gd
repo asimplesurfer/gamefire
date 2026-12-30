@@ -143,7 +143,7 @@ func del_descanso() -> void:
 	todos = Game.talk_partners(s, q, q.x, q.y)
 	ok(todos.any(func(h): return h.con.id == "nico" and h.falta == "mesa") and not Game.talks_of(s, q, q.x, q.y).any(func(h): return h.con.id == "nico"), "si Nico se levantó, sigue siendo alguien con quien hablar, pero hace falta que vuelva a la mesa")
 	Game.unit_by_id(s, "noemi").acted = true
-	ok(Game.talk_partners(s, q, q.x, q.y).any(func(h): return h.con.id == "noemi" and h.falta == "turno"), "y si Noemí ya actuó, falta el turno")
+	ok(Game.talk_partners(s, q, q.x, q.y).any(func(h): return h.con.id == "noemi" and h.falta == ""), "y si Noemí ya actuó, se puede igual")
 	ok(Game.commands_at(s, q, 9, 9).charla.is_empty() and Game.commands_at(s, q, 9, 9).hablaria.size() == todos.size(), "lejos de la mesa: ninguna conversación, y todas pendientes")
 
 

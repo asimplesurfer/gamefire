@@ -24,6 +24,7 @@ var nota := ""                              # un dato chico bajo el rótulo
 var nota_color := Color(1, 1, 1, 0.72)
 var estado := ""                            # "si" o "no": una opción que se prende y se apaga; lleva una luz
 var apagada := false                        # la salida (Cancelar): más tenue
+var gris := false                           # una acción que ahora no se puede hacer: se ve en gris, y la nota dice por qué
 var claro := false:                         # modo claro (ver tema.gd)
 	set(v):
 		claro = v
@@ -77,17 +78,17 @@ func _draw() -> void:
 	var k := 0.93 if modo == DRAW_PRESSED or modo == DRAW_HOVER_PRESSED else 1.0      # apretada, se hunde un poco
 	if elegida:
 		# en oscuro, clara con el símbolo oscuro; en claro, azul con el símbolo blanco
-		var lleno: Color = Tema.C_AZUL if claro else TINTA
+		var lleno: Color = Color("6b7280") if gris else (Tema.C_AZUL if claro else TINTA)
 		draw_polyline(hexagono(c, (RADIO + ARO) * k, true), AZUL, 2.0, true)
 		draw_colored_polygon(hexagono(c, RADIO * k), lleno)
 		draw_polyline(hexagono(c, RADIO * k, true), lleno, 1.0, true)
-		IconoMenu.dibujar(self, icono, c, 10.0 * k, Color.WHITE if claro else NOCHE)
+		IconoMenu.dibujar(self, icono, c, 10.0 * k, Color.WHITE if claro and not gris else NOCHE)
 	else:
 		if claro:                                           # la blanca flota: su sombra, apenas corrida
 			draw_colored_polygon(hexagono(c + Vector2(0, 2.5), (RADIO - 0.5) * k), Color(0.02, 0.03, 0.06, 0.2))
 		draw_colored_polygon(hexagono(c, (RADIO - 2) * k), Tema.ficha(claro))
 		draw_polyline(hexagono(c, (RADIO - 2) * k, true), Tema.filo(claro, 0.32), 1.2, true)
-		IconoMenu.dibujar(self, icono, c, 9.0 * k, Tema.de(TENUE if apagada else TINTA, claro))
+		IconoMenu.dibujar(self, icono, c, 9.0 * k, Color(Tema.de(TENUE, claro), 0.5) if gris else Tema.de(TENUE if apagada else TINTA, claro))
 	if estado != "":
 		# la luz: verde si está prendida, apagada si no
 		var p := c + Vector2(RADIO * 0.82, -RADIO * 0.62)

@@ -155,7 +155,9 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	if legado != null:
 		s["legado"] = {"perdida": legado.get("perdida", false), "prestigio": int(legado.get("prestigio", 0)),
 			"caidos": legado.get("caidos", []).duplicate(true), "tripulacion": legado.get("tripulacion", {}).duplicate(true),
-			"salas": legado.get("salas", []).duplicate(), "lealtad": legado.get("lealtad", {}).duplicate()}
+			"salas": legado.get("salas", []).duplicate(), "lealtad": legado.get("lealtad", {}).duplicate(), "de": legado.get("de", "")}
+		if legado.has("leal"): s.legado["leal"] = legado.leal
+		else: _rehacer_lealtad(s.legado)
 		for k in LEGADO_QUE_SIGUE:
 			if legado.has(k): s.legado[k] = _copia(legado[k])
 	if chapter.has("stand"): s["stand"] = Data.ints(chapter.stand.duplicate(true))
@@ -786,8 +788,8 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	var apoyo: int = apoyo_of(u) if libre else 0
 	if apoyo > 0:                                 # la operadora: a quién le llega con el proyector
 		for o in s.units:
-			if not on_map(o) or is_same(o, u) or not friendly(o, u): continue
-			if absi(o.x - x) + absi(o.y - y) > apoyo: continue
+			if not on_map(o) or not friendly(o, u): continue
+			if not is_same(o, u) and absi(o.x - x) + absi(o.y - y) > apoyo: continue
 			if int(o.get("burbuja", 0)) <= 0: c.burb.append(o)            # también a una cápsula
 			if not o.has("cosa") and not o.get("senuelo", false): c.cebo.append(o)
 	c.supply = libre and u.team == "player" and not u.has("cosa") and tile_at(s, x, y) == "S" and s.flags.get("adrenalina", false)
@@ -800,8 +802,8 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 
 # Lo propio del descanso (ver «el descanso»): puerta (compuertas que mueve a mano), consola
 # (órdenes que puede dar desde ahí), cargar (la caja que hay en la casilla), pasar (a
-# quiénes les puede pasar la suya), soltar, charla (conversaciones de la mesa) y registrar
-# (terminales).
+# quiénes les puede pasar la suya), soltar, charla (conversaciones de la mesa), hablaria (con
+# quiénes tiene algo pendiente de conversar, aunque ahora no se pueda) y registrar (terminales).
 static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
 	c["puerta"] = []
 	c["consola"] = 0
@@ -810,6 +812,7 @@ static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int,
 	c["tomar"] = []
 	c["soltar"] = false
 	c["charla"] = []
+	c["hablaria"] = []
 	c["registrar"] = []
 	if u.team != "player" or u.has("cosa"): return
 	if u.has("carga"): c.attack = []              # con una caja en brazos no se pelea
@@ -819,6 +822,7 @@ static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int,
 		c.consola = maxi(0, console_of(u) - int(s.console.used))
 	_comandos_de_caja(s, u, x, y, c)
 	if not u.has("carga"): c.charla = talks_of(s, u, x, y)
+	c.hablaria = talk_partners(s, u, x, y)
 	c.registrar = terminals_at(s, u, x, y)
 
 
@@ -950,8 +954,8 @@ static func act_heal(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
 #
 # La operadora no cura ni pega fuerte: cubre. Su clase lleva apoyo (hasta cuántas casillas
 # llega su proyector, contadas en pasos, sin que importen muros ni desniveles) y con eso
-# puede, en lugar de atacar, una de dos cosas sobre un compañero (commands_at().burb y
-# .cebo; nunca sobre sí misma):
+# puede, en lugar de atacar, una de dos cosas sobre un compañero o sobre sí misma
+# (commands_at().burb y .cebo):
 #   La burbuja láser (act_bubble; también sobre una cápsula): el próximo ataque que reciba
 #   no le hace nada, pegue las veces que pegue ese ataque, y la burbuja se gasta. Vale
 #   para cualquier golpe: el de un enemigo, la respuesta a un ataque propio y hasta el
@@ -1356,7 +1360,9 @@ static func _premiar(s: Dictionary, u: Dictionary, hechos: Array, ev: Array) -> 
 		var o: Dictionary = h[0]
 		if friendly(o, u): continue
 		peleo = true
-		if h[2]: n += xp_kill(u, o)
+		if h[2]:
+			n += xp_kill(u, o)
+			if u.id == CAPITAN or _lleva_lealtad(str(u.id)): u["mato"] = int(u.get("mato", 0)) + 1       # quién peleó más en este capítulo (ver «la lealtad al capitán»)
 		elif h[1]: n += xp_hit(u, o)
 	if peleo: gain_xp(s, u, maxi(1, n), ev)
 
@@ -2697,7 +2703,15 @@ static func act_order(s: Dictionary, d: Dictionary, quien = null) -> Array:
 		face(op, s.console.x, s.console.y)
 	s.console.used = int(s.console.used) + 1
 	_mover_compuerta(s, d, op.id, ev, true)
+	if d.open and helps_intruder(s, d): _sumar_lealtad(s, {str(op.id): LEAL_ABRIR}, ev)
 	return ev
+
+
+# ¿Abrir la compuerta d es ayudar a quien anda por el pasillo de servicio con la tarjeta del
+# capitán? Cerrarla no: puede ser para encerrarlo.
+static func helps_intruder(s: Dictionary, d: Dictionary) -> bool:
+	var it = intruder(s)
+	return d.sector == "servicio" and it != null and on_map(it) and captain_alive(s)
 
 
 # --- las cajas ---
@@ -2808,14 +2822,23 @@ static func _soltar(_s: Dictionary, u: Dictionary, k: Dictionary) -> void:
 
 # Las conversaciones que u puede tener ahora sentada en (x, y): cada una es { id, con }.
 static func talks_of(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	return talk_partners(s, u, x, y).filter(func(c): return c.falta == "").map(func(c): return {"id": c.id, "con": c.con})
+
+
+# Con quiénes le queda a u una conversación pendiente, estén donde estén: { id, con, falta }.
+# falta dice por qué no puede ser ahora, con u parada en (x, y): "mesa" (los dos tienen que
+# estar sentados a la mesa), "turno" (el otro ya actuó) o nada, si puede.
+static func talk_partners(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var out := []
-	if tile_at(s, x, y) != "l" or u.team != "player": return out
+	if u.team != "player": return out
 	for m in s.get("mesa", []):
 		if m.hecha or not m.entre.has(u.id): continue
 		var o = unit_by_id(s, m.entre[0] if m.entre[1] == u.id else m.entre[1])
-		if o == null or o.team != "player" or not on_map(o) or o.acted or o.has("resto"): continue
-		if tile_at(s, o.x, o.y) != "l": continue
-		out.append({"id": m.id, "con": o})
+		if o == null or o.team != "player" or not on_map(o): continue
+		var falta := ""
+		if tile_at(s, x, y) != "l" or tile_at(s, o.x, o.y) != "l": falta = "mesa"
+		elif o.acted or o.has("resto"): falta = "turno"
+		out.append({"id": m.id, "con": o, "falta": falta})
 	return out
 
 
@@ -2863,12 +2886,13 @@ static func act_talk(s: Dictionary, u: Dictionary, id: String) -> Array:
 
 
 # Le cambia la lealtad hacia el capitán a cada tripulante vivo, según cambios (por id;
-# resto: a todos los demás). El capitán no cuenta, ni salvo.
+# resto: a todos los demás). El capitán no cuenta, ni salvo. (Ver «la lealtad al capitán».)
 static func _sumar_lealtad(s: Dictionary, cambios: Dictionary, ev = null, salvo = null) -> void:
 	if cambios.is_empty(): return
+	if not s.has("lealtad"): s["lealtad"] = {}
 	var resto: int = int(cambios.get("resto", 0))
 	for u in s.units:
-		if u.team != "player" or not u.alive or u.has("cosa") or u.id == s.get("captain", ""): continue
+		if u.team != "player" or not u.alive or u.has("cosa") or u.id == CAPITAN: continue
 		if salvo != null and is_same(u, salvo): continue
 		var n: int = int(cambios.get(u.id, resto))
 		if n == 0: continue
@@ -2957,6 +2981,7 @@ static func act_search(s: Dictionary, u: Dictionary, t: Dictionary) -> Array:
 	face(u, t.x, t.y)
 	u.acted = true
 	var ev := [{"t": "proof", "id": t.id, "by": u.id, "n": s.pruebas.size()}]
+	if captain_alive(s): _sumar_lealtad(s, {str(u.id): LEAL_PRUEBA}, ev)      # lo que acaba de leer lo firmó el capitán
 	gain_xp(s, u, XP_OBJETIVO, ev)
 	return ev
 
@@ -3092,8 +3117,6 @@ static func _legar_descanso(s: Dictionary, out: Dictionary) -> void:
 	if pending_trial(s) and not s.get("decisiones", {}).has("juicio"):
 		prestigio += int(s.get("trial", {}).get("nada", {}).get("prestigio", 0))    # lo vieron todos, y no pudo hacer nada
 	out.prestigio = int(out.prestigio) + prestigio
-	for id in s.get("lealtad", {}):
-		out.lealtad[id] = int(out.lealtad.get(id, 0)) + int(s.lealtad[id])
 	if it != null and it.get("preso", false):
 		var presos: Array = out.get("presos", []).duplicate(true)
 		presos.append({"id": it.id, "name": it.name, "datos": out.tripulacion.get(it.id, {})})
@@ -5037,6 +5060,7 @@ static func _repartir_racion(s: Dictionary, cual: String) -> void:
 	if not s.has("despensa") or s.has("racion") or not rations(s).has(cual): return
 	s["racion"] = cual
 	s.despensa -= int(RACIONES[cual])
+	if cual == "ayuno" and _capitan_vivo(s): _sumar_lealtad(s, {"resto": LEAL_AYUNO})
 	for u in s.units:
 		if u.team == "player" and not u.has("cosa"): _servir(u, cual)
 
@@ -5057,11 +5081,125 @@ static func _legar_cosecha(s: Dictionary, out: Dictionary) -> void:
 
 # ---------- de un capítulo al siguiente ----------
 
-# Murió id: a quien le toca de cerca (duelo, en src/data/elenco.js) le cambia la lealtad.
+# --- la lealtad al capitán ---
+#
+# Cuánto confía cada tripulante en el capitán, de −LEAL_TOPE a LEAL_TOPE (0, en el medio): la
+# muestra la ficha de detalle. Cada uno empieza la campaña en su lugar (lealtad.base, en
+# src/data/elenco.js; quien no la tiene no lleva la cuenta) y la va cambiando lo que pasa.
+# legado.lealtad guarda cuánto se movió cada uno desde su base, y s.lealtad, lo que se movió
+# en este capítulo por algo que alguien hizo (una conversación, una compuerta, el juicio).
+# Lo demás sale de cómo va la partida (ver loyalties):
+#   una sala perdida      LEAL_SALA a todos
+#   una muerte            quien la llora (duelo) no queda por encima de lo que dice queda; y
+#                         lealtad.baja a quien lleve la cuenta de los muertos (la médica)
+#   una sala defendida sin muertos    lealtad.limpio (uno, si no dice) a todos
+#   el capitán al frente  si al terminar nadie derribó más que él (y fueron LEAL_FRENTE o más),
+#                         lealtad.frente a los que pelean a su lado
+
+const CAPITAN := "quiroga"
+const LEAL_TOPE := 5
+const LEAL_SALA := -1
+const LEAL_PRUEBA := -1                           # quien lleva la tarjeta, por cada terminal que registra
+const LEAL_ABRIR := -1                            # quien está en la consola, por cada compuerta que le abre a quien lleva la tarjeta
+const LEAL_AYUNO := -1                            # un capítulo sin comer
+const LEAL_FRENTE := 4
+
+
+static func _capitan_vivo(s: Dictionary) -> bool:
+	var c = unit_by_id(s, CAPITAN)
+	return c != null and c.alive
+
+
+static func _lleva_lealtad(id: String) -> bool:
+	return Data.ELENCO.get(id, {}).get("lealtad") is Dictionary
+
+
+# La lealtad de id con lo que se movió (lealtad, desde su base); null si no lleva la cuenta.
+static func loyalty_by(id: String, lealtad: Dictionary) -> Variant:
+	if not _lleva_lealtad(id): return null
+	return clampi(int(Data.ELENCO[id].lealtad.get("base", 0)) + int(lealtad.get(id, 0)), -LEAL_TOPE, LEAL_TOPE)
+
+
+# La lealtad de u ahora mismo; null si no es de la tripulación o si no hay capitán a quien tenérsela.
+static func loyalty(s: Dictionary, u: Dictionary) -> Variant:
+	if u.team != "player" or u.has("cosa") or not _capitan_vivo(s): return null
+	return loyalty_by(str(u.id), loyalties(s))
+
+
+# Lo que se movió cada uno desde su base, contando lo que va de este capítulo.
+static func loyalties(s: Dictionary) -> Dictionary:
+	var antes: Dictionary = s.get("legado", {})
+	var out: Dictionary = antes.get("lealtad", {}).duplicate()
+	for id in s.get("lealtad", {}): out[id] = int(out.get(id, 0)) + int(s.lealtad[id])
+	var ya := {}
+	for c in antes.get("caidos", []): ya[str(c.id)] = true
+	var murieron := []
+	var aca := []
+	for u in s.units:
+		if u.team == "enemy": continue
+		if u.has("cosa"):
+			if not u.alive and u.has("wakes") and not ya.has(str(u.wakes.id)): murieron.append(str(u.wakes.id))
+		elif u.team != "player": continue
+		elif not u.alive or u.get("ejecutado", false):
+			if not ya.has(str(u.id)): murieron.append(str(u.id))
+		else: aca.append(str(u.id))
+	for id in murieron: _duelo(out, id)
+	for id in aca:
+		if not _lleva_lealtad(id): continue
+		var de: Dictionary = Data.ELENCO[id].lealtad
+		var n: int = int(de.get("baja", 0)) * murieron.size()
+		if s.result == "retreat": n += LEAL_SALA
+		elif s.result == "victory" and s.get("kind", "") != "descanso":
+			if murieron.is_empty(): n += int(de.get("limpio", 1))
+			if _capitan_al_frente(s): n += int(de.get("frente", 0))
+		if n != 0: out[id] = int(out.get(id, 0)) + n
+	_acotar_lealtad(out)
+	return out
+
+
+# Nadie se pasa de los extremos: lo que sobra no se guarda para después.
+static func _acotar_lealtad(lealtad: Dictionary) -> void:
+	for id in lealtad.keys():
+		var v = loyalty_by(id, lealtad)
+		if v == null: continue
+		lealtad[id] = int(v) - int(Data.ELENCO[id].lealtad.get("base", 0))
+		if lealtad[id] == 0: lealtad.erase(id)
+
+
+static func _capitan_al_frente(s: Dictionary) -> bool:
+	if not _capitan_vivo(s): return false
+	var n: int = int(unit_by_id(s, CAPITAN).get("mato", 0))
+	return n >= LEAL_FRENTE and s.units.all(func(u): return u.team != "player" or int(u.get("mato", 0)) <= n)
+
+
+# Murió id: a quien le toca de cerca (duelo, en src/data/elenco.js) la confianza en el capitán
+# se le va al piso, tenga la que tenga.
 static func _duelo(lealtad: Dictionary, id: String) -> void:
 	var d = Data.ELENCO.get(id, {}).get("duelo")
-	if d is Dictionary and d.has("lealtad"):
-		lealtad[str(d.who)] = int(lealtad.get(str(d.who), 0)) + int(d.lealtad)
+	if not (d is Dictionary and d.has("queda")): return
+	var v = loyalty_by(str(d.who), lealtad)
+	if v != null and int(v) > int(d.queda):
+		lealtad[str(d.who)] = int(d.queda) - int(Data.ELENCO[str(d.who)].lealtad.get("base", 0))
+
+
+# Una partida guardada antes de que la lealtad se llevara así solo había anotado los duelos y
+# lo del descanso: se rehace con lo que el legado sí cuenta (muertos, salas y capítulos).
+static func _rehacer_lealtad(legado: Dictionary) -> void:
+	if legado.has("leal"): return
+	legado["leal"] = 1
+	var lealtad: Dictionary = legado.get("lealtad", {}).duplicate()
+	var muertos: Array = legado.get("caidos", []).filter(func(c): return not c.get("dormido", false))
+	var salas: int = legado.get("salas", []).size()
+	var limpias: int = maxi(0, ["nave1", "nave2", "cosecha", "tunel", "nave3"].find(str(legado.get("de", ""))) + 1 - salas - muertos.size())
+	if str(legado.get("de", "")) == "nave3": limpias = maxi(0, limpias - 1)
+	for id in legado.get("tripulacion", {}):
+		if not _lleva_lealtad(str(id)): continue
+		var de: Dictionary = Data.ELENCO[str(id)].lealtad
+		var n: int = LEAL_SALA * salas + int(de.get("limpio", 1)) * limpias + int(de.get("baja", 0)) * muertos.size()
+		lealtad[id] = int(lealtad.get(id, 0)) + n
+	for c in muertos: _duelo(lealtad, str(c.id))
+	_acotar_lealtad(lealtad)
+	legado["lealtad"] = lealtad
 
 
 # Lo que pasa de un legado al siguiente sin que el capítulo del medio lo toque: quién está
@@ -5091,14 +5229,13 @@ static func _ficha(u: Dictionary) -> Dictionary:
 # se da por perdida. Quien dormía en una cápsula que se rompió murió: es un caído más. Si
 # la sala de relevo se pierde, los de las cunas frías quedan adentro: van a caidos con
 # dormido: true (no están, pero se los puede ir a buscar), igual que quien quedó en una
-# cápsula entera que no llegó a abrirse. lealtad lleva, por tripulante, lo que la campaña
-# le fue cambiando a su lealtad hacia el capitán (0 si nada la tocó): la baja la muerte de
-# alguien cercano (duelo, en src/data/elenco.js), esté o no en la sala cuando ocurre.
+# cápsula entera que no llegó a abrirse. lealtad lleva, por tripulante, cuánto se movió su
+# lealtad hacia el capitán desde donde empezó (ver «la lealtad al capitán»).
 static func legado(s: Dictionary) -> Dictionary:
 	var antes: Dictionary = s.get("legado", {})
 	var caidos: Array = antes.get("caidos", []).duplicate(true)
 	var trip: Dictionary = antes.get("tripulacion", {}).duplicate(true)
-	var lealtad: Dictionary = antes.get("lealtad", {}).duplicate()
+	var lealtad: Dictionary = loyalties(s)
 	var ya := {}
 	for c in caidos: ya[c.id] = true
 	var listo: bool = s.flags.get("thawed", false)
@@ -5107,27 +5244,25 @@ static func legado(s: Dictionary) -> Dictionary:
 		if u.has("cosa"):
 			if not (listo and u.alive and u.escaped) and u.has("wakes") and not ya.has(u.wakes.id):
 				if u.alive: caidos.append({"id": u.wakes.id, "name": u.wakes.name, "dormido": true})
-				else:
-					caidos.append({"id": u.wakes.id, "name": u.wakes.name, "capsula": true})   # murió sin despertar
-					_duelo(lealtad, str(u.wakes.id))
+				else: caidos.append({"id": u.wakes.id, "name": u.wakes.name, "capsula": true})   # murió sin despertar
 				ya[u.wakes.id] = true
 			continue
 		if u.team != "player": continue
 		if not u.alive or u.get("ejecutado", false):
-			if not ya.has(u.id):
-				caidos.append({"id": u.id, "name": u.name})
-				_duelo(lealtad, str(u.id))
+			if not ya.has(u.id): caidos.append({"id": u.id, "name": u.name})
 			trip.erase(u.id)
 			continue
 		trip[u.id] = _ficha(u)
 	if hace_falta_suplir(s): trip[str(s.stand.id)] = _ficha(_suplente(s))    # toma el puesto entre un capítulo y el otro
+	for c in caidos:                              # quien murió ya no cuenta
+		if not c.get("dormido", false): lealtad.erase(str(c.id))
 	var retirada: bool = s.result == "retreat"
 	var salas: Array = antes.get("salas", []).duplicate()
 	if retirada:
 		salas.append(s.chapter)
 		for d in s.get("sleepers", []):               # la sala se perdió con ellos adentro
 			if not ya.has(d.id): caidos.append({"id": d.id, "name": d.name, "dormido": true})
-	var out := {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas, "lealtad": lealtad,
+	var out := {"v": 1, "de": s.chapter, "caidos": caidos, "tripulacion": trip, "salas": salas, "lealtad": lealtad, "leal": 1,
 		"perdida": antes.get("perdida", false) or (retirada and s.get("kind") == "brecha"),
 		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}
 	for k in LEGADO_QUE_SIGUE:                    # lo que viene de antes y sigue valiendo

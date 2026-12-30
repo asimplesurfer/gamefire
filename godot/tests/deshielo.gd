@@ -409,7 +409,7 @@ func reglas() -> void:
 	var leg: Dictionary = Game.legado(s)
 	ok(leg.caidos.any(func(c): return c.id == "clara" and c.get("capsula", false) and not c.get("dormido", false)) and leg.tripulacion.has("dante"), "Clara murió en su cápsula: es una baja definitiva, y eso pasa al capítulo siguiente")
 	ok(leg.caidos.size() == 1 and s.sleepers.size() == 2, "con la sala asegurada, los dos de las cunas frías no faltan: %s" % [leg.caidos])
-	ok(leg.lealtad.is_empty(), "por Clara no cambia la lealtad de nadie: %s" % [leg.lealtad])
+	ok(leg.lealtad == {"noemi": -1}, "por Clara nadie se quiebra: solo la médica lleva la cuenta de los muertos: %s" % [leg.lealtad])
 	s = nueva()
 	sin_enjambre(s)
 	Game.unit_by_id(s, "capsula1").alive = false
@@ -428,10 +428,10 @@ func reglas() -> void:
 	var frios: Array = leg.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id)
 	ok(muertos == ["clara", "dante"] and leg.tripulacion.size() == 6, "Clara y Dante murieron en sus cápsulas: no se los recupera; los seis siguen: %s" % [muertos])
 	ok(frios == ["robles", "duarte"], "y los dos de las cunas frías quedan dormidos en la sala perdida: a ellos sí se los puede ir a buscar: %s" % [frios])
-	ok(leg.lealtad == {"nico": -1}, "Dante murió en su cápsula: Nico deja de ser leal al capitán: %s" % [leg.lealtad])
+	ok(Game.loyalty_by("nico", leg.lealtad) == -4 and Game.loyalty_by("maidana", leg.lealtad) == 2 and Game.loyalty_by("noemi", leg.lealtad) == -2, "Dante murió en su cápsula: Nico ya no confía en el capitán; por la sala perdida, uno menos a todos; y la médica cuenta a los dos muertos: %s" % [leg.lealtad])
 	var s3: Dictionary = nueva(7, leg)
 	ok(Game.pods(s3).is_empty(), "de vuelta en esa sala, las cápsulas de Clara y Dante ya no están")
-	ok(s3.legado.lealtad == {"nico": -1} and Game.legado(s3).lealtad == {"nico": -1}, "y la lealtad pasa de capítulo en capítulo sin volver a contarse")
+	ok(s3.legado.lealtad == leg.lealtad and Game.legado(s3).lealtad == leg.lealtad, "y la lealtad pasa de capítulo en capítulo sin volver a contarse")
 
 	# la lealtad de los hermanos: depende de que el otro siga vivo
 	s = nueva()
@@ -439,26 +439,26 @@ func reglas() -> void:
 	for b in s.breaches: b.open = false
 	for t in range(1, 9): pasar(s)
 	leg = Game.legado(s)
-	ok(s.result == "victory" and leg.lealtad.is_empty() and leg.tripulacion.has("dante") and leg.tripulacion.has("nico"), "con los dos hermanos vivos, la lealtad de ninguno cambia: %s" % [leg.lealtad])
+	ok(s.result == "victory" and Game.loyalty_by("nico", leg.lealtad) == 3 and Game.loyalty_by("dante", leg.lealtad) == 2 and leg.tripulacion.has("dante") and leg.tripulacion.has("nico"), "con los dos hermanos vivos y la sala limpia, los dos confían un poco más: %s" % [leg.lealtad])
 	s = nueva()
 	sin_enjambre(s)
 	for b in s.breaches: b.open = false
 	Game.unit_by_id(s, "nico").alive = false
 	for t in range(1, 9): pasar(s)
 	leg = Game.legado(s)
-	ok(leg.lealtad == {"dante": -1} and leg.tripulacion.has("dante"), "si Nico cae, es Dante el que deja de ser leal al capitán: %s" % [leg.lealtad])
+	ok(Game.loyalty_by("dante", leg.lealtad) == -3 and leg.tripulacion.has("dante"), "si Nico cae, es Dante el que deja de ser leal al capitán: %s" % [leg.lealtad])
 	s = nueva()
 	sin_enjambre(s)
 	for b in s.breaches: b.open = false
 	for t in range(1, 9): pasar(s)
 	Game.unit_by_id(s, "dante").alive = false
 	leg = Game.legado(s)
-	ok(leg.lealtad == {"nico": -1} and leg.caidos.any(func(c): return c.id == "dante" and not c.get("capsula", false)), "si Dante cae ya despierto, lo mismo que si muere en su cápsula: %s" % [leg.lealtad])
+	ok(Game.loyalty_by("nico", leg.lealtad) == -3 and leg.caidos.any(func(c): return c.id == "dante" and not c.get("capsula", false)), "si Dante cae ya despierto, lo mismo que si muere en su cápsula: %s" % [leg.lealtad])
 	var sala1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	Game.unit_by_id(sala1, "nico").alive = false
 	sala1.result = "victory"
 	leg = Game.legado(sala1)
-	ok(leg.lealtad == {"dante": -1}, "y si Nico cae en la sala de popa, Dante ya despierta sin lealtad al capitán: %s" % [leg.lealtad])
+	ok(Game.loyalty_by("dante", leg.lealtad) == -3 and Game.create_game(Data.chapter("chapter_nave2"), 3, leg).legado.lealtad.dante == -4, "y si Nico cae en la sala de popa, Dante ya despierta sin lealtad al capitán: %s" % [leg.lealtad])
 
 	# no hay retirada, y sin nadie en pie es derrota
 	s = nueva()
@@ -628,7 +628,7 @@ func decisiones() -> void:
 	ok(s.result == "victory", "sin enjambre, la sala queda asegurada")
 	var leg: Dictionary = Game.legado(s)
 	ok(leg.tripulacion.has("robles") and leg.tripulacion.robles.cls == "teniente" and not leg.tripulacion.robles.has("debil"), "y sigue en la tripulación")
-	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["clara", "dante"] and int(leg.lealtad.get("nico", 0)) == -1, "los otros dos murieron en la suya (y Nico no lo perdona)")
+	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["clara", "dante"] and Game.loyalty_by("nico", leg.lealtad) == -3, "los otros dos murieron en la suya (y Nico no lo perdona)")
 	# vuelta al protocolo, y a una sola
 	s = nueva(3)
 	Game.decidir(s, cap, "capsulas", 3)
@@ -645,7 +645,7 @@ func decisiones() -> void:
 	ok(leg.caidos.filter(func(c): return c.get("capsula", false)).map(func(c): return c.id) == ["clara"], "Clara murió en la suya")
 	var frios: Array = leg.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id)
 	frios.sort()
-	ok(frios == ["dante", "duarte", "robles"] and int(leg.lealtad.get("nico", 0)) == 0, "Dante quedó adentro, dormido y vivo: se lo puede ir a buscar, y Nico no tiene nada que reprochar")
+	ok(frios == ["dante", "duarte", "robles"] and int(leg.lealtad.get("nico", 0)) == -1, "Dante quedó adentro, dormido y vivo: se lo puede ir a buscar, y Nico solo le reprocha la sala perdida")
 	s = nueva(3)
 	Game.decidir(s, cap, "capsulas", 1)
 	sin_enjambre(s)
@@ -758,8 +758,8 @@ func apoyo() -> void:
 	var c: Dictionary = Game.commands_at(s, cl)
 	ok(Game.apoyo_of(cl) == 5 and int(Game.class_of(cl).get("heal", 0)) == 0 and c.heal.is_empty(), "Clara es de apoyo: su proyector llega a cinco casillas, y no cura")
 	ok(Game.weapon_of(cl).icon == "pistola" and cl.has("xp") and Game.class_of(cl).skills.size() == 3, "lleva una pistola y aprende como los demás")
-	ok(c.burb.size() == 8 and c.burb.any(func(o): return o.has("cosa")) and not c.burb.any(func(o): return is_same(o, cl)), "la burbuja: a cualquier compañero a su alcance, también a una cápsula; a sí misma no")
-	ok(c.cebo.size() == 6 and not c.cebo.any(func(o): return o.has("cosa") or is_same(o, cl)), "el señuelo: a un compañero, no a una cápsula ni a sí misma")
+	ok(c.burb.size() == 9 and c.burb.any(func(o): return o.has("cosa")) and c.burb.any(func(o): return is_same(o, cl)), "la burbuja: a cualquier compañero a su alcance, también a una cápsula, y a sí misma")
+	ok(c.cebo.size() == 7 and not c.cebo.any(func(o): return o.has("cosa")) and c.cebo.any(func(o): return is_same(o, cl)), "el señuelo: a un compañero o a sí misma, no a una cápsula")
 	var qu: Dictionary = poner(s, "quiroga", 2, 11)
 	ok(not Game.commands_at(s, cl).burb.any(func(o): return is_same(o, qu)), "a seis casillas no llega")
 	cl.skills.append("largoAlcance")

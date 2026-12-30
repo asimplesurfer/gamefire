@@ -456,7 +456,7 @@ func _correr() -> void:
 	ok(dijo("Nico: Mi hermano se embarcó para no dejarme solo. Y murió en esta sala, por una orden.") and dijo("Quiroga: La orden fue mía."), "en la escena final Nico pide cuentas por su hermano")
 	ok(hud._fin_eleccion.text.contains("Nico no le perdona al capitán la muerte de su hermano"), "y el final anota lo que le costó al capitán: %s" % hud._fin_eleccion.text)
 	var l2 = main.legado_de(2)
-	ok(l2 != null and l2.lealtad == {"nico": -1}, "la lealtad de Nico queda quebrada para el resto de la campaña: %s" % [l2.lealtad if l2 != null else null])
+	ok(l2 != null and Game.loyalty_by("nico", l2.lealtad) < 0, "la lealtad de Nico queda quebrada para el resto de la campaña: %s" % [l2.lealtad if l2 != null else null])
 	ok(l2 != null and l2.caidos.any(func(c): return c.id == "dante" and not c.get("dormido", false)) and l2.caidos.size() == 1 and l2.tripulacion.has("clara") and not l2.tripulacion.has("robles"), "lo que queda para después: Clara sigue, Dante es una baja definitiva y los de las cunas frías no faltan")
 
 	# --- desde el capítulo 1: una baja y la sala perdida ---
@@ -567,7 +567,7 @@ func _correr() -> void:
 	ok(dichos.find("Nico: Aquí, Dante. Estoy aquí… Estoy aquí.") == dichos.find("Dante: Mi hermano… ¿dónde está mi hermano?") + 1, "justo después de su última línea")
 	ok(dijo("Nico: Usted ordenó despertarlo, capitán. No lo voy a olvidar."), "y se lo reprocha al capitán")
 	await hasta("idle")
-	ok(Game.legado(s).lealtad == {"nico": -1}, "Nico deja de ser leal al capitán: %s" % [Game.legado(s).lealtad])
+	ok(Game.loyalty(s, Game.unit_by_id(s, "nico")) == -3, "Nico deja de ser leal al capitán: %s" % [Game.legado(s).lealtad])
 	# sin Nico en la sala, nadie dice nada
 	Game.unit_by_id(s, "nico").alive = false
 	tab.sync_views()
@@ -608,7 +608,7 @@ func _correr() -> void:
 	ok(s.result == "victory" and dijo("Dante: Mi hermano entró a pelear con una espada y una orden. Quiero saber quién dio la orden.") and dijo("Quiroga: Yo."), "en la escena final Dante pide cuentas: %s" % [dichos])
 	ok(hud._fin_eleccion.text.contains("Dante no le perdona al capitán la muerte de su hermano"), "y el final lo anota: %s" % hud._fin_eleccion.text)
 	var l4 = main.legado_de(2)
-	ok(l4 != null and l4.lealtad == {"dante": -1} and l4.tripulacion.has("dante") and not l4.tripulacion.has("nico"), "queda para el resto de la campaña: %s" % [l4.lealtad if l4 != null else null])
+	ok(l4 != null and Game.loyalty_by("dante", l4.lealtad) == -3 and l4.tripulacion.has("dante") and not l4.tripulacion.has("nico"), "queda para el resto de la campaña: %s" % [l4.lealtad if l4 != null else null])
 
 	await _decisiones()
 	await _sin_greta()

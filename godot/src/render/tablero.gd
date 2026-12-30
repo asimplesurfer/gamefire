@@ -17,6 +17,7 @@ const Mamparos = preload("res://src/render/mamparos.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Arma = preload("res://src/ui/arma.gd")
+const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 
@@ -50,10 +51,12 @@ const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": 
 var s: Dictionary = {}
 var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
 var bars_always := false                  # barras de vida sobre todas las piezas, no solo las que hacen falta
+var habla := {}                             # con quién le queda algo por conversar a quien está elegido: id -> si puede ser ahora
+var habla_a_la_vista := true
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
-var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "puertas": null}
+var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "tinte": null, "puertas": null}
 var speed := 1.0
 var reduced := false
 var plain := false                          # sin carteles (pantalla de título)
@@ -2480,7 +2483,7 @@ func _claves(lista) -> Array:
 # Los resaltados solo se rearman cuando cambian (o cuando titilan los blancos).
 func _poner_resaltes() -> void:
 	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
-	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1]]
+	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1], str(hl.get("tinte"))]
 	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas"]:
 		var val = hl[k]
 		firma.append(val)
@@ -2538,6 +2541,9 @@ func _poner_resaltes() -> void:
 		_lay(b, fin[0], fin[1], [[0.5, 0.3], [0.7, 0.5], [0.5, 0.7], [0.3, 0.5]], 0.027, c)
 	if hl.targets != null:
 		for t in hl.targets:
+			if hl.get("tinte") != null:                         # un compañero: la casilla entera, de su color
+				_casilla_llena(b, t[0], t[1], hl.tinte, fase)
+				continue
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
 	if hl.cursor != null:
 		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
@@ -2558,6 +2564,18 @@ func _rellenar(b, lista, c: Color, borde: Color) -> void:
 		_rect(b, x, y, 0.04, 0.91, 0.96, 0.96, 0.019, borde)
 		_rect(b, x, y, 0.04, 0.09, 0.09, 0.91, 0.019, borde)
 		_rect(b, x, y, 0.91, 0.09, 0.96, 0.91, 0.019, borde)
+
+
+# La casilla entera, pintada y con un marco grueso que late: a quién le llega lo que se está
+# por hacer (ver TINTES en main.gd).
+func _casilla_llena(b, x: int, y: int, c: Color, fase: int) -> void:
+	if x < 0 or y < 0 or x >= s.w or y >= filas():
+		return
+	_rect(b, x, y, 0.0, 0.0, 1.0, 1.0, 0.018, Color(c, [0.62, 0.74, 0.86][fase]))
+	var w := 0.1
+	var borde := Color(c.lerp(Color.WHITE, 0.3), 1.0)
+	for r in [[0.0, 0.0, 1.0, w], [0.0, 1.0 - w, 1.0, 1.0], [0.0, w, w, 1.0 - w], [1.0 - w, w, 1.0, 1.0 - w]]:
+		_rect(b, x, y, r[0], r[1], r[2], r[3], 0.022, borde)
 
 
 # Cuatro esquineros finos alrededor de una casilla: el cursor y los blancos. Una línea
@@ -2661,6 +2679,13 @@ func _dibujar_carteles() -> void:
 			var rot := Vector2(bx + bw + 5, ey + bh / 2 + letra * 0.36)
 			g.draw_string_outline(_fuente, rot, xp.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, letra, 4, Color(0.063, 0.075, 0.133, 0.9 * af))
 			g.draw_string(_fuente, rot, xp.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.78, 0.86, 1.0, af))
+		if habla.has(str(u.id)) and habla_a_la_vista:                               # quien está elegido tiene algo que conversar con ella
+			var puede: bool = habla[str(u.id)]
+			var hr := clampf(0.27 * ppu, 13.0, 21.0)
+			var hc := Vector2(q.x, by - hr - 9.0 - (2.5 * sin(now / 260.0) if puede else 0.0))
+			Arma.chapa(g, hc, hr + 2.0, Color(0.03, 0.05, 0.1, 0.9))
+			Arma.chapa(g, hc, hr, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
+			IconoMenu.dibujar(g, "charla", hc, hr * 0.56, Color(0.02, 0.06, 0.12) if puede else Color(0.86, 0.89, 0.95))
 		if u.stun > 0 and Game.on_map(u):                      # aturdido: estrellitas de papel
 			for i in 3:
 				var a := now / 260.0 + (i * TAU) / 3

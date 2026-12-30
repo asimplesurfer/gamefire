@@ -227,6 +227,33 @@ func _barra(valor: float, color: Color, alto: float) -> ProgressBar:
 	return b
 
 
+# Cuánto confía en el capitán: el medidor va del rojo al verde, con el medio marcado. El
+# capitán no lo lleva, ni nadie si el capitán ya no está.
+func _lealtad(s: Dictionary, u: Dictionary) -> void:
+	var v = Game.loyalty(s, u)
+	if v == null:
+		return
+	_aire()
+	var f: HBoxContainer = hud._fila(10)
+	datos.add_child(f)
+	var rot: Label = hud._texto("Lealtad al capitán", 13, TENUE)
+	rot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.add_child(rot)
+	f.add_child(hud._texto(palabra_de_lealtad(v), 14, Medidor.tono(float(v) / Game.LEAL_TOPE).lerp(Color.WHITE, 0.25)))
+	var m := Medidor.new()
+	m.valor = float(v) / Game.LEAL_TOPE
+	m.custom_minimum_size.y = 20
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	datos.add_child(m)
+
+
+static func palabra_de_lealtad(v: int) -> String:
+	if v <= -4: return "En contra"
+	if v < 0: return "Desconfía"
+	if v == 0: return "Sin decidir"
+	return "Confía" if v < 4 else "Leal"
+
+
 # A la derecha: lo que sirve para jugar.
 func _datos(s: Dictionary, u: Dictionary) -> void:
 	var cls: Dictionary = Game.class_of(u)
@@ -271,6 +298,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		marcas.append("Sin escudo")
 	if not marcas.is_empty():
 		datos.add_child(hud._texto(" · ".join(marcas), 13, AMBAR))
+	_lealtad(s, u)
 	# los números
 	_aire()
 	for par in [["Fuerza", u.str, "fuerza"], ["Habilidad", u.skl, "habilidad"], ["Velocidad", u.spd, "velocidad"],
@@ -470,6 +498,35 @@ class Raya extends Control:
 		var y := size.y * 0.35
 		draw_rect(Rect2(0, y - 0.5, size.x, 1), Color(color, 0.35))
 		draw_rect(Rect2(size.x * 0.7 if al_reves else 0.0, y - 2, size.x * 0.3, 4), color)
+
+
+# Un medidor de dos lados: rojo a la izquierda, verde a la derecha, y una aguja.
+class Medidor extends Control:
+	var valor := 0.0                        # de -1 a 1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	static func tono(v: float) -> Color:
+		var medio := Color("d9c98a")
+		return medio.lerp(Color("45c98a"), minf(1.0, v * 1.25)) if v > 0.0 else medio.lerp(Color("e5533f"), minf(1.0, -v * 1.25))
+
+	func _draw() -> void:
+		var alto := 9.0
+		var y := (size.y - alto) / 2
+		draw_rect(Rect2(-1, y - 1, size.x + 2, alto + 2), Color(0.02, 0.03, 0.05, 0.75))
+		var n := 40
+		for i in n:
+			var x0 := roundf(size.x * i / n)
+			var x1 := roundf(size.x * (i + 1) / n)
+			var v := (i + 0.5) / n * 2.0 - 1.0
+			# encendido, el tramo del medio a la aguja; lo demás, apagado
+			var va := (v >= 0.0 and v <= valor) or (v <= 0.0 and v >= valor)
+			draw_rect(Rect2(x0, y, x1 - x0, alto), Color(tono(v), 1.0 if va else 0.5))
+		draw_rect(Rect2(size.x / 2 - 1, y - 3, 2, alto + 6), Color(1, 1, 1, 0.55))
+		var c := Vector2(clampf(size.x * (valor + 1.0) / 2, 5.0, size.x - 5.0), size.y / 2)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 0), c + Vector2(0, 10), c + Vector2(-7, 0)]), Color(0.02, 0.03, 0.05, 0.95))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7.5), c + Vector2(5, 0), c + Vector2(0, 7.5), c + Vector2(-5, 0)]), Color.WHITE)
 
 
 # El símbolo de un número de la ficha.

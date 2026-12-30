@@ -23,7 +23,7 @@ export const DATOS = {
    "cae": "Que Dante sepa… que no me escondí.",
    "duelo": {
     "who": "dante",
-    "lealtad": -1,
+    "queda": -3,
     "cae": "Lo sé, Nico. Lo sé.",
     "reproche": {
      "a": "quiroga",
@@ -53,7 +53,7 @@ export const DATOS = {
    "cae": "Mi hermano… ¿dónde está mi hermano?",
    "duelo": {
     "who": "nico",
-    "lealtad": -1,
+    "queda": -3,
     "cae": "Aquí, Dante. Estoy aquí… Estoy aquí.",
     "capsula": "Dante… No. Ni siquiera llegó a abrir los ojos.",
     "reproche": {
@@ -2128,7 +2128,7 @@ export const DATOS = {
        {
         "v": "ayuno",
         "name": "Nada",
-        "text": "No gasta. Todos empiezan con 4 menos de vida."
+        "text": "No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán."
        }
       ]
      },
@@ -3244,7 +3244,7 @@ export const DATOS = {
        {
         "v": "ayuno",
         "name": "Nada",
-        "text": "No gasta. Todos empiezan con 4 menos de vida."
+        "text": "No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán."
        }
       ]
      },
@@ -3506,7 +3506,7 @@ export const DATOS = {
        {
         "v": "calla",
         "name": "Callar",
-        "text": "Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde lealtad al capitán.",
+        "text": "Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde un punto de lealtad al capitán, y otro por cada compuerta que le abra.",
         "marca": true
        },
        {

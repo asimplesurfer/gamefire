@@ -71,7 +71,7 @@ export const tunel = {
         opciones: [
           { v: 'entera', name: 'Ración entera', si: ['despensa_min:2'], text: 'Gasta dos cajas. Todos juegan este capítulo con 3 más de vida.' },
           { v: 'media', name: 'Media ración', text: 'Gasta una caja. Todos empiezan con su vida de siempre.', marca: true },
-          { v: 'ayuno', name: 'Nada', text: 'No gasta. Todos empiezan con 4 menos de vida.' }
+          { v: 'ayuno', name: 'Nada', text: 'No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán.' }
         ] },
 
       // lo que lleva la operadora, o quien se hizo cargo

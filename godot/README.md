@@ -526,6 +526,14 @@ completa» y «De un solo choque»: cada paso hecho, pendiente o perdido, el pan
 del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
 
 ```bash
+godot --headless --path godot --script res://tests/lealtad.gd
+```
+
+Comprueba la lealtad al capitán (35 cosas): dónde empieza cada uno, qué la mueve, los topes, lo
+que pasa de un capítulo al otro, las partidas guardadas de antes y cómo queda la tripulación
+con un capitán que hizo todo bien y con uno que perdió salas y gente.
+
+```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd
 ```
 

@@ -73,11 +73,39 @@ de la mini ficha): la cámara se acerca a la cara de la pieza, que gira a mirar,
 aparecen su retrato, su cargo, su historia, su arma y sus números. Lo último que dice se
 oye cuando cae, sea en combate o porque la racha lo sacó de la nave.
 
-### Los hermanos, y la lealtad al capitán
+### La lealtad al capitán
 
 Solo los dos jefes tienen bando fijo; la lealtad del resto se va decidiendo por lo que
-pasa en la campaña. La primera regla es la de Nico y Dante: **la lealtad de cada uno al
-capitán depende de que el otro siga vivo.**
+pasa en la campaña. La ficha de detalle de cada uno (tecla F) tiene un **medidor de lealtad
+al capitán**, rojo de un lado y verde del otro, de −5 a 5. El capitán no lo lleva, y si muere
+se va el de todos. El medidor habla solo del capitán: de Ibarra no dice nada.
+
+No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, Dante y Vera en
+1; Greta, Clara e Ibarra en el medio. De ahí se mueve con lo que pasa, y se ve en el momento:
+
+| Qué pasa | Lealtad |
+| --- | --- |
+| Se pierde una sala | −1 a todos |
+| Se defiende una sala sin que muera nadie | +1 a todos, menos a Ibarra |
+| El capitán derriba a cuatro o más y nadie derribó a más que él | +1 a Maidana, Nico, Robles y Dante |
+| Muere alguien | −1 a Noemí por cada uno |
+| Muere Nico o Dante | la del hermano se va a −3, tenga la que tenga |
+| Un capítulo sin comer | −1 a todos |
+| Greta calla lo de la tarjeta | −1 a Greta |
+| Greta le abre una compuerta a quien lleva la tarjeta | −1 a Greta por cada una (cerrarla no cuenta) |
+| Alguien lee un registro del pasillo de servicio | −1 a quien lo leyó |
+| Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
+
+Con eso, un capitán que no perdió salas ni gente llega al capítulo 6 con casi todos de su
+lado aunque Ibarra haya leído los cuatro registros. La pantalla del final de cada capítulo
+dice quiénes confían más y quiénes menos. Dónde empieza cada uno y cuánto le pesa cada cosa
+está en `src/data/elenco.js` (`lealtad`); las reglas, en `game.gd` («la lealtad al capitán»).
+La campaña guarda cuánto se movió cada uno desde donde empezó (`lealtad` en el legado); a una
+partida guardada de antes del medidor se le rehace la cuenta con las salas y los muertos.
+
+### Los hermanos
+
+**La lealtad de Nico y la de Dante dependen de que el otro siga vivo.**
 
 - Si **Dante muere** (despierto, o en su cápsula sin llegar a despertar) y Nico está en la
   sala, Nico reacciona y se lo reprocha al capitán. Desde ahí el capitán no cuenta con Nico.
@@ -86,10 +114,9 @@ capitán depende de que el otro siga vivo.**
   popa, por ejemplo), Dante se entera al despertar y pide cuentas en la escena final.
 - Sin el capitán en la sala no hay reproche, pero la lealtad se pierde igual.
 
-La campaña lo guarda de capítulo en capítulo (`lealtad`, un número por tripulante: 0 si
-nada la tocó, −1 por la muerte del hermano), para que el capítulo del motín lo lea. La
-pantalla del final lo anota la primera vez que ocurre. Quién reacciona por quién, qué
-dice y cuánto pesa está en `src/data/elenco.js` (`duelo`), así que se puede sumar a otros.
+La pantalla del final lo anota la primera vez que ocurre. Quién reacciona por quién, qué
+dice y adónde cae su lealtad está en `src/data/elenco.js` (`duelo`), así que se puede sumar a
+otros.
 
 ## Experiencia
 
@@ -229,7 +256,7 @@ las reglas, pero todavía no se puso en ningún mapa.
 
 Clara, la operadora de radio, es de **apoyo**: casi no pega (fuerza 3) y **no cura**. (Si
 muere, su proyector lo toma Vera: ver «Los relevos».) En su
-turno puede hacer una de dos cosas, a **5 casillas o menos**, nunca sobre sí misma, y antes
+turno puede hacer una de dos cosas, a **5 casillas o menos** o sobre sí misma, y antes
 de hacerla el juego muestra el mismo panel de confirmación que antes de un combate:
 
 - **Burbuja láser.** Mete a un compañero, o a una cápsula, en una burbuja: **el próximo
@@ -241,6 +268,10 @@ de hacerla el juego muestra el mismo panel de confirmación que antes de un comb
   carga de la bodega. Hasta el turno siguiente, **todo enemigo que lo tenga a su alcance lo
   ataca a él y a nadie más**: también los roedores, que dejan en paz a las cápsulas. Clara no
   sabe por qué el enjambre lo sigue; si llegó a usarlo, al final del nivel lo pregunta.
+
+Al elegir una de las dos, la casilla de cada compañero al que le llega se pinta entera: violeta
+para la burbuja, naranja para el señuelo. (Lo mismo, en verde, para curar y para la
+adrenalina, y en celeste para conversar y para pasarse una caja.)
 
 Cada uso le da 8 de experiencia. Sus habilidades (ver «Experiencia») alargan el alcance,
 hacen que la burbuja aguante dos ataques o lastime a quien la golpea, o la dejan moverse
@@ -539,8 +570,7 @@ sus números ya rebajados), quién sigue dormido porque no se lo despertó, qui�
 cápsula (cuenta como un caído más), si la sala se perdió (y el prestigio que eso cuesta, y los tres de las
 cunas frías que quedaron adentro) y quién cayó. Si Nico cayó, Dante pregunta quién dio la
 orden. Si es Dante el que cae, despierto o en su cápsula, Nico reacciona, y al revés; de
-eso depende la lealtad de cada uno al capitán (ver «Los hermanos, y la lealtad al
-capitán»).
+eso depende la lealtad de cada uno al capitán (ver «Los hermanos»).
 
 ### Diálogos
 
@@ -1095,6 +1125,10 @@ hermanos, Noemí y Clara…), ocurre una sola vez, les gasta el turno a los dos 
 experiencia y, algunas, **lealtad al capitán** que sube o baja. Quedarse en la mesa
 también es jugar.
 
+Al elegir a alguien, aparece un globo sobre cada persona con quien le queda algo por
+conversar, esté donde esté: celeste si puede ser ahora, gris si no. Si no puede ser,
+«Conversar» sigue en el menú, en gris, y dice qué falta: que ambos estén en la mesa.
+
 ### El enjambre
 
 Es lo que le da sentido a las compuertas. Arranca un bicho suelto en cada uno de los seis
@@ -1152,7 +1186,8 @@ Lo ve quien esté sentado a la consola:
 - **Greta decide** (es una decisión del jugador):
   - **Callar.** No dice nada y sigue la tarjeta desde su pantalla: a partir de ahí la
     consola también abre y cierra las compuertas del pasillo de servicio, o sea que puede
-    ayudarlo, o encerrarlo. El capitán no se entera. Greta pierde lealtad al capitán.
+    ayudarlo, o encerrarlo. El capitán no se entera. Greta pierde lealtad al capitán, y otro
+    punto por cada compuerta que le abra.
   - **Avisar.** El capitán manda anular la tarjeta: quien la lleva ya no abre nada más
     (le queda la terminal del cuarto que ya había abierto) y tiene que volver. Greta gana
     lealtad al capitán, y el capitán sabe quién fue.

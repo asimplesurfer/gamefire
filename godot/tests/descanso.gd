@@ -590,7 +590,8 @@ func tarjeta() -> void:
 	ok(not Game.pending_trial(s), "no hay juicio")
 	var l: Dictionary = Game.legado(s)
 	ok(l.pruebas == ["radio"] and not l.descubierto and l.tarjeta == "calla" and l.intruso == "ibarra", "el legado lleva la prueba y lo decidido")
-	ok(int(l.lealtad.get("greta", 0)) == -1, "y la lealtad de Greta")
+	ok(int(l.lealtad.get("greta", 0)) == -2, "y la lealtad de Greta: una por callar y otra por la compuerta que le abrió")
+	ok(int(l.lealtad.get("ibarra", 0)) == -1, "Ibarra leyó un registro: uno menos")
 	ok(int(l.prestigio) == 0, "el prestigio del capitán no cambia")
 
 	# avisar: la tarjeta queda anulada
@@ -716,12 +717,14 @@ func juicio() -> void:
 		if c.id == "ibarra": caido = c
 	ok(caido != null and caido.get("ejecutado", false) and not l.tripulacion.has("ibarra"), "Ibarra es un caído, ejecutado")
 	ok(l.pruebas.is_empty(), "y lo que averiguó se va con él")
-	ok(int(l.lealtad.get("noemi", 0)) == -2 and int(l.lealtad.get("nico", 0)) == -2 and int(l.lealtad.get("dante", 0)) == -2, "casi todos le pierden dos de lealtad")
+	ok(int(l.lealtad.get("nico", 0)) == -2 and int(l.lealtad.get("dante", 0)) == -2, "casi todos le pierden dos de lealtad")
+	ok(int(l.lealtad.get("noemi", 0)) == -3, "y la médica, tres: es un muerto más")
 	ok(int(l.lealtad.get("greta", 0)) == -1, "Greta, que había ganado una por avisar, queda en menos uno")
 	ok(int(l.lealtad.get("clara", 0)) == -2 and int(l.lealtad.get("maidana", 0)) == 0, "Clara también, y Maidana ninguno")
 	s = base.call(legado_con([], false, false, ["clara", "dante", "robles"]))
+	var antes_robles: int = Game.loyalty(s, Game.unit_by_id(s, "robles"))
 	Game.decidir(s, cap, "juicio", "espacio")
-	ok(int(Game.legado(s).lealtad.get("robles", 0)) == -1, "a Robles, que conoce el reglamento, le cuesta uno")
+	ok(Game.loyalty_by("robles", Game.legado(s).lealtad) == antes_robles - 1, "a Robles, que conoce el reglamento, le cuesta uno")
 	ok(not l.lealtad.has("quiroga") and not l.lealtad.has("ibarra"), "ni el capitán ni el ejecutado cuentan")
 	ok(int(l.prestigio) == 0, "el prestigio no baja: nadie vuelve a robarle")
 	# si el ejecutado es Dante, Nico además lo llora
@@ -730,7 +733,7 @@ func juicio() -> void:
 	ok(Game.intruder(s).id == "dante", "sin Ibarra, el de la tarjeta es Dante")
 	Game.decidir(s, cap, "juicio", "espacio")
 	l = Game.legado(s)
-	ok(int(l.lealtad.get("nico", 0)) == -3, "ejecutar a Dante le cuesta a Nico el juicio y el duelo: %s" % [l.lealtad.get("nico", 0)])
+	ok(Game.loyalty_by("nico", l.lealtad) == -3, "ejecutar a Dante le quita a Nico toda la confianza: %s" % [l.lealtad.get("nico", 0)])
 	# sin prestigio no puede castigar, y encima pierde más
 	var lp := legado_con([], true)
 	s = base.call(lp)

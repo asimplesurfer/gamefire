@@ -303,7 +303,7 @@
 					{
 						"v": "ayuno",
 						"name": "Nada",
-						"text": "No gasta. Todos empiezan con 4 menos de vida."
+						"text": "No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán."
 					}
 				]
 			},

@@ -1737,7 +1737,8 @@ func show_menu(items: Array, on_pick: Callable, cabecera: Array = [], elegido: i
 		var b: Button = FichaHex.new()
 		b.icono = it.get("icono", IconoMenu.DE.get(id, ""))
 		b.rotulo = it.get("corto", it.label)
-		b.apagada = id == "cancel"
+		b.apagada = id == "cancel" or it.get("gris", false)
+		b.gris = it.get("gris", false)
 		b.paso = paso
 		b.con_nota = con_nota
 		b.fuente = _fuente
@@ -1940,7 +1941,7 @@ func show_cure(a: Dictionary, d: Dictionary, amount: int, como: String, note: St
 # No cambia la vida de nadie: lo que hace lo dice la nota.
 func show_apoyo(a: Dictionary, d: Dictionary, como: String, note: String, on_ok: Callable, on_back: Callable) -> void:
 	var burbuja := como == "burb"
-	_pron_contra.text = "cubre a" if burbuja else "rocía a"
+	_pron_contra.text = ("se cubre" if burbuja else "se rocía") if is_same(a, d) else ("cubre a" if burbuja else "rocía a")
 	_pron_ok.text = "Cubrir" if burbuja else "Rociar"
 	_pron_filas.golpe[1].text = "Burbuja" if burbuja else "Señuelo"
 	for c in _pron_filas.acierto:
@@ -2521,7 +2522,7 @@ func show_help() -> void:
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",
 			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (lleva dos turnos), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
-			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). Las dos cosas duran hasta el turno siguiente.",
+			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). También puede usarlos en sí misma. Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
@@ -2602,7 +2603,7 @@ func show_help() -> void:
 			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. La consola marca todas, las cerradas en ámbar y las abiertas en verde, pero no dice qué hay detrás. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
 			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
-			"• Dos que están sentados a la mesa, uno al lado del otro, pueden conversar: gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
+			"• Dos que están sentados a la mesa pueden conversar. Al elegir a alguien, un globo marca con quiénes tiene algo pendiente: encendido si puede ser ahora, apagado si falta que alguno vuelva a la mesa. Gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
 			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
 			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
 			"• Hay dos objetivos a la vez. La tripulación: juntar en el comedor todos los suministros que pueda y terminar con las compuertas de la cubierta cerradas, porque cada una que quede abierta le deja paso al enjambre en lo que sigue. Quien se llevó la tarjeta: registrar las terminales, o no, y retirarse antes de que termine el turno franco. Las compuertas de su pasillo no cuentan.",
@@ -3635,22 +3636,46 @@ func _fin_del_descanso(s: Dictionary, sigue: bool) -> void:
 	_ver_marcador()
 
 
-# Lo que esta partida le cambió a la lealtad de alguien que sigue en la tripulación (duelo,
-# en src/data/elenco.js). Se cuenta en el primer final en que esa persona ya es de la
-# tripulación: Dante, por ejemplo, se entera al despertar de lo que pasó en la sala de popa.
+# Lo que esta partida le cambió a la lealtad de los que siguen en la tripulación: quién no
+# perdona una muerte (duelo, en src/data/elenco.js) y para qué lado se movió cada uno. Lo
+# primero se cuenta en el primer final en que esa persona ya es de la tripulación: Dante, por
+# ejemplo, se entera al despertar de lo que pasó en la sala de popa.
 func _notas_de_lealtad(s: Dictionary) -> Array:
 	var notas := []
 	var antes: Dictionary = s.get("legado", {})
 	var leg: Dictionary = Game.legado(s)
+	var ya := {}
+	for c in antes.get("caidos", []):
+		if not c.get("dormido", false):
+			ya[str(c.id)] = true
 	for c in leg.caidos:
 		if c.get("dormido", false):
 			continue
 		var d = Data.ELENCO.get(str(c.id), {}).get("duelo")
 		if not (d is Dictionary) or not d.has("nota") or not leg.tripulacion.has(d.who):
 			continue
-		var nueva: bool = int(leg.lealtad.get(d.who, 0)) < int(antes.get("lealtad", {}).get(d.who, 0))
-		if nueva or not antes.get("tripulacion", {}).has(d.who):
+		if not ya.has(str(c.id)) or not antes.get("tripulacion", {}).has(d.who):
 			notas.append(str(d.nota))
+	if not leg.tripulacion.has(Game.CAPITAN):
+		return notas
+	var suben := []
+	var bajan := []
+	var igual := 0
+	for id in leg.tripulacion:
+		var hoy = Game.loyalty_by(str(id), leg.lealtad)
+		if hoy == null:
+			continue
+		var era: int = int(Game.loyalty_by(str(id), antes.get("lealtad", {})))
+		if int(hoy) > era:
+			suben.append(str(leg.tripulacion[id].name))
+		elif int(hoy) < era:
+			bajan.append(str(leg.tripulacion[id].name))
+		else:
+			igual += 1
+	if not suben.is_empty():
+		notas.append("Confían más en el capitán: %s." % ("todos" if bajan.is_empty() and igual == 0 else _enumerar(suben)))
+	if not bajan.is_empty():
+		notas.append("Confían menos en el capitán: %s." % ("todos" if suben.is_empty() and igual == 0 else _enumerar(bajan)))
 	return notas
 
 

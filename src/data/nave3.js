@@ -96,7 +96,7 @@ export const nave3 = {
         opciones: [
           { v: 'entera', name: 'Ración entera', si: ['despensa_min:2'], text: 'Gasta dos cajas. Todos juegan este capítulo con 3 más de vida.' },
           { v: 'media', name: 'Media ración', text: 'Gasta una caja. Todos empiezan con su vida de siempre.', marca: true },
-          { v: 'ayuno', name: 'Nada', text: 'No gasta. Todos empiezan con 4 menos de vida.' }
+          { v: 'ayuno', name: 'Nada', text: 'No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán.' }
         ] },
       { who: 'vera', si: ['sirvio:entera'], text: 'Platos llenos, entonces. Coman despacio.' },
       { who: 'vera', si: ['sirvio:media'], text: 'Media ración. Alcanza para estar de pie.' },
@@ -149,7 +149,7 @@ export const nave3 = {
       { elige: 'tarjeta', titulo: 'La tarjeta del capitán se usó donde el capitán no está',
         nota: 'Lo que Greta haga ahora cambia de qué lado queda.',
         opciones: [
-          { v: 'calla', name: 'Callar', text: 'Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde lealtad al capitán.', marca: true },
+          { v: 'calla', name: 'Callar', text: 'Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde un punto de lealtad al capitán, y otro por cada compuerta que le abra.', marca: true },
           { v: 'avisa', name: 'Avisar al capitán', text: 'El capitán anula la tarjeta: quien la lleva ya no abre nada más y tiene que volver. Greta gana lealtad al capitán, y al terminar el descanso el capitán decide qué hace con quien le robó.' }
         ] },
       { who: 'greta', si: ['dec:tarjeta=calla'], at: 'consola', text: '…Un error del registro. Lo dejo correr.' },

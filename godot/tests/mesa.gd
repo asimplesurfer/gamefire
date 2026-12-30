@@ -327,9 +327,35 @@ func _correr() -> void:
 	ok(menu().has("charla") and not menu().has("cargar"), "sentado a la mesa, el capitán puede conversar: %s" % [menu()])
 	var con_quien: Array = Game.commands_at(s, Game.unit_by_id(s, "quiroga")).charla.map(func(c): return str(c.con.id))
 	ok(con_quien.has("clara") and not con_quien.has("maidana") and not con_quien.has("nico"), "con quien siga sentado y no haya hecho nada: %s" % [con_quien])
+	ok(tab.habla.get("clara", false) and tab.habla.has("maidana") and not tab.habla.maidana and not tab.habla.has("greta"), "un globo sobre cada persona con quien le queda algo por conversar: encendido si puede ser ahora, apagado si no: %s" % [tab.habla])
+	main.cancel()
+	await cuadros(10)
+	main.cancel()
+	await cuadros(10)
+	ok(tab.habla.is_empty(), "sin nadie elegido no hay globos")
+	llevar("robles" if Game.unit_by_id(s, "robles") != null else "clara", 9, 8)
+	var parada: Dictionary = Game.unit_at(s, 9, 8)
+	await menu_de(str(parada.id))
+	var gris = hud._menu_items.filter(func(i): return i.id == "charla")
+	ok(gris.size() == 1 and gris[0].boton.gris and gris[0].nota == "ambos en la mesa", "de pie, conversar está en el menú, en gris, y dice qué falta: %s" % [menu()])
+	main.pick_menu("charla")
+	await cuadros(10)
+	ok(main.mode == "menu" and hud.menu_open() and hud._aviso_txt.text.contains("ambos tienen que estar en la mesa"), "elegirlo solo lo explica: %s" % hud._aviso_txt.text)
+	main.cancel()
+	await cuadros(10)
+	main.cancel()
+	await cuadros(10)
+	var silla: Array = []
+	for y in range(s.h):
+		for x in range(s.w):
+			if s.tiles[y][x] == "l" and Game.unit_at(s, x, y) == null and silla.is_empty():
+				silla = [x, y]
+	llevar(str(parada.id), silla[0], silla[1])
+	await menu_de("quiroga")
 	dichos.clear()
 	main.pick_menu("charla")
 	if main.mode == "target":
+		ok(tab.hl.tinte != null and tab.hl.targets.size() >= 1, "al elegir con quién, la casilla de cada uno se pinta entera")
 		var clara: Dictionary = Game.unit_by_id(s, "clara")
 		main.click_tile(clara.x, clara.y)
 	await hasta_que(func(): return s.mesa.any(func(c): return c.id == "clara_capitan" and c.hecha))
@@ -455,7 +481,7 @@ func _correr() -> void:
 	ok(not hud.onward_offered() and notas.contains("capítulo 6, que todavía no está hecho"), "y que la campaña sigue en un capítulo que todavía no está")
 	var l3 = main.legado_de(5)
 	ok(l3 != null and l3.suministros == {"raciones": 1, "botiquin": 1, "celulas": 0, "chapas": 0} and int(l3.despensa) == 4, "lo que queda para el capítulo que sigue: %s" % [l3.suministros if l3 != null else null])
-	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and int(l3.lealtad.get("greta", 0)) == -1, "las compuertas, la prueba y lo que calló Greta")
+	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and int(l3.lealtad.get("greta", 0)) == -2 and int(l3.lealtad.get("ibarra", 0)) == -1, "las compuertas, la prueba, lo que calló Greta y la compuerta que le abrió, y lo que le costó a Ibarra leer un registro: %s" % [l3.lealtad if l3 != null else null])
 	ok(l3 != null and l3.tripulacion.has("ibarra") and int(l3.prestigio) == 0, "Ibarra sigue en la tripulación y el capitán conserva su prestigio")
 
 	# --- Greta avisa: el capitán anula la tarjeta y, al final, lo lanza al espacio ---
@@ -495,7 +521,7 @@ func _correr() -> void:
 	ok(hud.end_open() and notas.contains("El capitán mandó lanzar a Ibarra al espacio") and not notas.contains("Cayeron: Ibarra"), "el final lo anota: %s" % notas)
 	l3 = main.legado_de(5)
 	ok(l3 != null and not l3.tripulacion.has("ibarra") and l3.caidos.any(func(c): return c.id == "ibarra") and l3.juicio == "espacio" and l3.pruebas.is_empty(), "es una baja más, y lo que sabía se fue con él")
-	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -2 and int(l3.lealtad.get("clara", 0)) <= -2 and int(l3.lealtad.get("maidana", 0)) == 0 and int(l3.lealtad.get("greta", 0)) == -1, "con un gran costo: casi toda la tripulación le pierde lealtad al capitán: %s" % [l3.lealtad if l3 != null else null])
+	ok(l3 != null and int(l3.lealtad.get("noemi", 0)) == -3 and int(l3.lealtad.get("clara", 0)) <= -2 and int(l3.lealtad.get("maidana", 0)) == 0 and int(l3.lealtad.get("greta", 0)) == -1, "con un gran costo: casi toda la tripulación le pierde lealtad al capitán: %s" % [l3.lealtad if l3 != null else null])
 
 	# --- encerrarlo: queda prisionero ---
 	respuestas[JUICIO] = 1

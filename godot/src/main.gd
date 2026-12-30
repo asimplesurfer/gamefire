@@ -324,10 +324,10 @@ func _nota_del_legado() -> String:
 
 
 # "Greta", "Greta y Nico", "Greta, Nico y Maidana".
-static func _lista(nombres: Array) -> String:
+static func _lista(nombres: Array, une: String = "y") -> String:
 	if nombres.size() <= 1:
 		return "" if nombres.is_empty() else str(nombres[0])
-	return "%s y %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), nombres[nombres.size() - 1]]
+	return "%s %s %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), une, nombres[nombres.size() - 1]]
 
 
 # La interfaz se mide en unidades propias, no en píxeles: acá se decide cuántos píxeles
@@ -425,6 +425,7 @@ func _process(_delta: float) -> void:
 func set_mode(m: String) -> void:
 	mode = m
 	tablero.hl.puertas = _plano() if m == "consola" else null
+	tablero.habla_a_la_vista = m in ["move", "menu"] or (m == "target" and kind == "charla")
 
 
 # Quien está en esa casilla, si se lo ve: lo que hay detrás de una compuerta cerrada no
@@ -655,6 +656,13 @@ func valid(d) -> bool:
 	return filas.is_empty() or (int(d.get("h", 0)) == filas.size() and int(d.get("w", 0)) == str(filas[0]).length())
 
 
+# Una partida a medio jugar de cuando la lealtad se llevaba de otra manera.
+func _al_dia(d: Dictionary) -> Dictionary:
+	if d.has("legado") and not d.legado.has("leal"):
+		Game._rehacer_lealtad(d.legado)
+	return d
+
+
 func checkpoint() -> void:
 	saved = JSON.stringify(s)
 	var f := FileAccess.open(_cap().save, FileAccess.WRITE)
@@ -676,7 +684,7 @@ func load_save():
 	if not (d is Dictionary):
 		return null
 	d = Data.ints(d)
-	return d if valid(d) else null
+	return _al_dia(d) if valid(d) else null
 
 
 # ---------- partida ----------
@@ -2176,7 +2184,7 @@ func refresh() -> void:
 
 
 func _limpiar_resaltes() -> void:
-	for k in ["move", "attack", "heal", "path", "targets"]:
+	for k in ["move", "attack", "heal", "path", "targets", "tinte"]:
 		tablero.hl[k] = null
 
 
@@ -2191,6 +2199,7 @@ func clear_selection() -> void:
 	kind = null
 	targets = []
 	target = null
+	tablero.habla = {}
 	_limpiar_resaltes()
 	hud.hide_menu()
 	hud.hide_forecast()
@@ -2274,6 +2283,7 @@ func select(u: Dictionary) -> void:
 				bocas.append([b.x, b.y])
 		tablero.hl.targets = bocas if not bocas.is_empty() else null
 	set_mode("move")
+	_marcar_charlas(u)
 	_llevada = false
 	_acercar(u)
 	_mostrar_ficha(u)
@@ -2415,6 +2425,8 @@ func open_menu() -> void:
 			items.append(_item_tomar(c.tomar))
 		if not c.charla.is_empty():
 			items.append({"id": "charla", "label": "Conversar"})
+		elif not c.hablaria.is_empty():                     # hay con quién, pero ahora no se puede: se ve en gris, y dice por qué
+			items.append({"id": "charla", "label": "Conversar", "gris": true, "nota": "ambos en la mesa" if c.hablaria.any(func(h): return h.falta == "mesa") else "ya actuó"})
 		if not c.registrar.is_empty():
 			items.push_front({"id": "registrar", "label": "Registrar la terminal", "corto": "Registrar"})      # primero: a eso vino
 	if c.escape:
@@ -2460,9 +2472,30 @@ func open_menu() -> void:
 	if not _entra_la_ficha(sel):
 		_acercar(sel)
 	_mostrar_ficha(sel)
+	_marcar_charlas(sel)
 	sonido.tocar("menu")
 	hud.show_menu(items, pick_menu, cabecera)
 	_ubicar_menu()
+
+
+# Qué falta para que u converse con quienes tiene algo pendiente (Game.talk_partners).
+func _por_que_no_habla(u: Dictionary, con: Array) -> String:
+	var lejos: Array = con.filter(func(h): return h.falta == "mesa").map(func(h): return str(h.con.name))
+	if lejos.is_empty():
+		return "%s ya actuó en este turno: la conversación queda para el próximo." % _lista(con.map(func(h): return str(h.con.name)))
+	if u.has("carga"):
+		return "Para conversar con %s, ambos tienen que estar en la mesa, y con las manos libres." % _lista(lejos, "o")
+	return "Para conversar con %s, ambos tienen que estar en la mesa." % _lista(lejos, "o")
+
+
+# Sobre cada persona con quien le queda algo por conversar a quien está elegido, esté donde
+# esté, el tablero muestra un globo: encendido si puede ser ahora, apagado si no.
+func _marcar_charlas(u) -> void:
+	tablero.habla = {}
+	if u == null or not _descanso() or u.team != "player" or u.acted:
+		return
+	for h in Game.talk_partners(s, u, u.x, u.y):
+		tablero.habla[str(h.con.id)] = h.falta == "" and not u.has("carga")
 
 
 # Tomar la caja que lleva alguien de al lado: dice qué es, o de quién, si es uno solo.
@@ -2478,6 +2511,10 @@ func pick_menu(id: String) -> void:
 		return
 	var u: Dictionary = sel
 	var c: Dictionary = Game.commands_at(s, u)
+	if id == "charla" and c.charla.is_empty():              # en gris: dice qué falta y sigue en el menú
+		sonido.tocar("cancelar")
+		hud.toast(_por_que_no_habla(u, c.hablaria), 5000.0)
+		return
 	if id != "cancel":
 		sonido.tocar("confirmar")
 	match id:
@@ -2554,6 +2591,7 @@ func pick_menu(id: String) -> void:
 	kind = id
 	targets = lista
 	tablero.hl.targets = lista.map(func(t): return [t.x, t.y])
+	tablero.hl.tinte = TINTES.get(id)
 	hud.hide_menu()
 	if _nave():
 		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "burb": "¿A quién cubrir con la burbuja?", "cebo": "¿A quién rociar con el señuelo?", "adre": "¿A quién aplicarle la adrenalina?", "open": "¿Qué puerta abrir?", "seal": "¿Qué abertura sellar?" if _popa() else ("¿Qué grieta sellar?" if _tunel() else "¿Qué conducto soldar?"),
@@ -2561,6 +2599,12 @@ func pick_menu(id: String) -> void:
 	else:
 		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "burb": "Elegí a quién cubrir con la burbuja.", "cebo": "Elegí a quién rociar con el señuelo.", "adre": "Elegí a quién aplicarle la adrenalina.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
+
+
+# Lo que se le hace a un compañero pinta su casilla entera, cada cosa de su color: se tiene
+# que ver de un vistazo a quiénes les llega.
+const TINTES := {"burb": Color("7d4dff"), "cebo": Color("ff7a1a"), "heal": Color("1fc873"), "adre": Color("1fc873"), "charla": Color("22a6f2"),
+	"pasar": Color("22a6f2"), "tomar": Color("22a6f2")}
 
 
 func run_target(k: String, t: Dictionary) -> void:
@@ -2610,6 +2654,7 @@ func show_cure(t: Dictionary, k: String) -> void:
 	hud.hide_menu()
 	hud.toast("")
 	tablero.hl.targets = [[t.x, t.y]]
+	tablero.hl.tinte = TINTES.get(k)
 	set_mode("forecast")
 	sonido.tocar("menu")
 	if k == "burb":
@@ -2622,7 +2667,7 @@ func show_cure(t: Dictionary, k: String) -> void:
 		hud.show_apoyo(u, t, "cebo", _aviso_del_senuelo(t), _confirmar, back_to_menu)
 		return
 	if k == "cebo":
-		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo enemigo con %s a su alcance ataca a %s y a nadie más" % [t.name, t.name], _confirmar, back_to_menu)
+		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo enemigo con %s a su alcance ataca a %s y a nadie más%s" % [t.name, t.name, ". Se rocía a sí misma" if is_same(t, u) else ""], _confirmar, back_to_menu)
 		return
 	var n: int = Game.adrenaline_of(t) if k == "adre" else mini(Game.heal_of(u), int(t.maxhp) - int(t.hp))
 	var nota := ""
@@ -2867,7 +2912,10 @@ func abrir_consola(quien = null, desde_menu: bool = false) -> void:
 		for hoja in d.tiles:
 			casillas.append([int(hoja[0]), int(hoja[1])])
 	tablero.hl.targets = casillas
-	hud.toast("Consola de compuertas, %s: %s. En ámbar, las cerradas; en verde, las abiertas. Se toca una para cambiarla." % [op.name, "queda 1 orden" if quedan == 1 else "quedan %d órdenes" % quedan])
+	var ayuda := ""
+	if lista.any(func(d): return not d.open and Game.helps_intruder(s, d)):
+		ayuda = " Cada compuerta que le abra a %s en el pasillo de servicio le quita un punto de lealtad al capitán." % Game.intruder(s).name
+	hud.toast("Consola de compuertas, %s: %s. En ámbar, las cerradas; en verde, las abiertas. Se toca una para cambiarla.%s" % [op.name, "queda 1 orden" if quedan == 1 else "quedan %d órdenes" % quedan, ayuda])
 	if not desde_menu:
 		sonido.tocar("menu")
 	set_mode("consola")

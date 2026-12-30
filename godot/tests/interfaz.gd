@@ -602,6 +602,7 @@ func _correr() -> void:
 	ok(is_equal_approx(tab.cam.zoom, zoom * 1.18), "con la ficha abierta la cámara está acercada")
 	await rueda(false)
 	var elegido: float = tab.cam.zoom
+	if is_finite(main._cursor_desde): main._cursor_desde = 0.0      # el cursor lleva rato ahí: al cerrarla no se vuelve a abrir sola
 	ok(elegido < zoom * 1.18, "la rueda aleja con la ficha abierta")
 	await tecla(KEY_ESCAPE)
 	await cuadros(60)

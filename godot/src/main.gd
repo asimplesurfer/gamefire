@@ -533,7 +533,10 @@ func _ficha_por_cursor() -> void:
 			_por_cursor = null
 			hud.show_unit(s, null)                          # el cursor se fue de la pieza
 		return
-	if hud.shown != null or Time.get_ticks_msec() - _cursor_desde < ESPERA_DE_FICHA:
+	if hud.shown != null:
+		_cursor_desde = INF                                # si la cierran, no se vuelve a abrir hasta que el cursor cambie de casilla
+		return
+	if Time.get_ticks_msec() - _cursor_desde < ESPERA_DE_FICHA:
 		return
 	var u = _quien_se_ve(c[0], c[1])
 	if u == null or not Game.on_map(u):

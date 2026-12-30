@@ -1,0 +1,22 @@
+{
+	"casco": {
+		"alto": 1.85567,
+		"vertices": 94946,
+		"triangulos": 93262
+	},
+	"grietaCasco": {
+		"alto": 0.07683,
+		"vertices": 699,
+		"triangulos": 536
+	},
+	"grietaSoldada": {
+		"alto": 0.06,
+		"vertices": 1346,
+		"triangulos": 1050
+	},
+	"boquete": {
+		"alto": 0.29075,
+		"vertices": 2649,
+		"triangulos": 2196
+	}
+}

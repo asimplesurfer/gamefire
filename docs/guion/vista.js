@@ -3,7 +3,7 @@
 // salen de datos.js, que se genera del guion del juego (tools/guion/datos.mjs).
 
 import { DATOS } from './datos.js';
-import { ESTADOS, AJUSTES, capitulo, estadoInicial, guion, exclusivas, lista } from './motor.js';
+import { ESTADOS, AJUSTES, capitulo, estadoInicial, guion, exclusivas, lista, cambioDicho } from './motor.js';
 
 // El color de cada tripulante: el acento de su traje, aclarado para leerse sobre oscuro.
 const COLOR = {
@@ -11,7 +11,7 @@ const COLOR = {
   nico: '#f4cf52', robles: '#a3bb55', dante: '#739fe6', clara: '#b48cf0', vera: '#7fc26b'
 };
 const CLAVE = 'cimbel.guion.v1';
-const RUTAS = { 'capitulo-1': 'nave1', 'capitulo-2': 'nave2', 'capitulo-3': 'cosecha', 'capitulo-4': 'tunel', 'capitulo-5': 'nave3' };
+const RUTAS = { 'capitulo-1': 'nave1', 'capitulo-2': 'nave2', 'capitulo-3': 'cosecha', 'capitulo-4': 'tunel', 'capitulo-5': 'nave3', 'capitulo-6': 'casco' };
 
 // Cómo se nombra cada estado debajo del retrato.
 const CUANDO = {
@@ -33,6 +33,11 @@ const CUANDO = {
     seis: { antes: 'cayó antes', asedio: 'cae en el descanso' },
     tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en el descanso' },
     relevos: { vivo: 'en la radio', asedio: 'cae en el descanso' }
+  },
+  casco: {
+    seis: { antes: 'cayó antes', vacio: 'quedó a la deriva', asedio: 'cae al salir', final: 'cae al volver' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'quedó a la deriva', asedio: 'cae al salir', final: 'cae al volver' },
+    relevos: { vivo: 'con la espuma', asedio: 'cae al salir', final: 'cae al volver' }
   }
 };
 const MOMENTO_DE_CAIDA = {
@@ -40,9 +45,11 @@ const MOMENTO_DE_CAIDA = {
   nave2: { asedio: 'al empezar el asedio', final: 'después del deshielo' },
   cosecha: { asedio: 'antes de que tiemble el piso', final: 'del otro lado de la compuerta' },
   tunel: { asedio: 'en el túnel', final: 'en la sala grande' },
-  nave3: { asedio: 'durante el descanso' }
+  nave3: { asedio: 'durante el descanso' },
+  casco: { asedio: 'antes de cerrar la primera grieta', final: 'al volver a la esclusa' }
 };
-const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol' };
+const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol',
+  cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón' };
 
 let estado = null;
 
@@ -74,7 +81,7 @@ function retrato(id) {
 
 // Lo guardado en otra visita, sobre una partida nueva: solo lo que todavía vale.
 function cargar(guardado) {
-  const e = { cap: 'tunel', verTodo: false, partida: estadoInicial(DATOS) };
+  const e = { cap: 'casco', verTodo: false, partida: estadoInicial(DATOS) };
   if (!guardado || typeof guardado !== 'object') return e;
   if (guardado.cap in e.partida) e.cap = guardado.cap;
   e.verTodo = !!guardado.verTodo;
@@ -217,6 +224,46 @@ function ajustesDelTunel(cap, e, hch) {
   ];
 }
 
+// Los ajustes del capítulo 6: con qué se llega, lo que contesta el capitán y cómo se vuelve.
+function ajustesDelCasco(cap, e, hch) {
+  const quien = hch.contra.asedio ? nombre(hch.contra.asedio) : '';
+  const callado = !hch.discuten;
+  const pista = clave => {
+    const c = cambioDicho(DATOS, cap, hch.cambios[clave]);
+    return callado ? '' : clave in hch.dichos ? c || 'No le cambia la lealtad a nadie.' : clave === 'antena' && !hch.atados ? 'Ya no van en el mismo cable: no se pregunta.' : 'Esa grieta queda abierta: no se habla.';
+  };
+  const contesta = (rotulo, clave, opciones) => segmento(rotulo, clave, opciones, hch.dichos[clave] ?? null, v => { e[clave] = v; }, callado || !(clave in hch.dichos) || hch.dichos[clave] === 'libre', pista(clave));
+  const manda = hch.afuera.includes('quiroga');
+  return [
+    h('section', { class: 'bloque' },
+      h('h2', {}, 'Lo que viene de antes'),
+      ajustesDeLaComida(e, hch),
+      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
+      segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }),
+      segmento('Registros que leyó quien se llevó la tarjeta', 'pruebas', [0, 1, 2, 3, 4].map(n => [n, String(n)]), e.pruebas, v => { e.pruebas = v; }, false,
+        'En orden: la radio, las cartas, el manifiesto y la orden de zarpe. Con el registro en la mano, negarlo cuesta más.'),
+      segmento('El capitán, sobre la tarjeta', 'trato', [['nada', 'No lo sabe'], ['sabe', 'Lo sabe'], ['preso', 'Encerró a Ibarra']], e.trato, v => { e.trato = v; }, !hch.aBordo.includes('ibarra'),
+        hch.preso ? 'Sale del calabozo para esto, atado con el capitán.' : ''),
+      segmento('Cómo llega la tripulación con el capitán', 'previa', [['alta', 'Confía'], ['media', 'Lo justo'], ['baja', 'Desconfía']], e.previa, v => { e.previa = v; }, !hch.aBordo.includes('quiroga'),
+        hch.cuerpos.length ? 'Ver los cuerpos les quita un punto de lealtad a todos.' : 'Es lo que dejaron los capítulos anteriores: salas, muertos y charlas.')),
+    h('section', { class: 'bloque' },
+      h('h2', {}, 'Lo que contesta el capitán'),
+      h('p', { class: 'pista' }, callado ? (manda ? 'No queda nadie que le discuta.' : 'Sin capitán no hay discusión: manda Ibarra, si está.')
+        : `Le discute ${quien}. También se puede tocar en el guion, donde se pregunta.`),
+      contesta('Por la radio apagada', 'radio', [['confiesa', 'La apagó él'], ['calla', 'Silencio'], ['niega', 'Se rompió']]),
+      contesta('Por la carga', 'carga', [['confiesa', 'Lo cuenta'], ['calla', 'Es asunto suyo'], ['niega', 'Suministros']]),
+      contesta('Por el planeta', 'planeta', [['mision', 'La misión'], ['seguir', 'Es una orden'], ['despues', 'Adentro']]),
+      contesta('Por la antena', 'antena', [['juntos', 'Van los dos'], ['suelta', 'Suelta el cable'], ['no', 'No']])),
+    h('section', { class: 'bloque' },
+      h('h2', {}, 'Cómo se vuelve'),
+      segmento('Grietas que se cierran', 'cerradas', [0, 1, 2, 3].map(n => [n, String(n)]), e.cerradas, v => { e.cerradas = v; }, false,
+        hch.grietas ? 'La bodega se pierde y el capitán pierde prestigio. La campaña sigue.' : ''),
+      segmento('Quién revisa la antena', 'revisa', [['nadie', 'Nadie'], ['contra', callado ? 'Alguien' : quien], ['capitan', 'El capitán']], hch.revisa ? (hch.revisa === 'quiroga' ? 'capitan' : 'contra') : 'nadie', v => { e.revisa = v; }, !hch.dichos.antena || hch.dichos.antena === 'no',
+        !hch.dichos.antena ? 'Se habla de ella al cerrar la tercera.' : hch.dichos.antena === 'suelta' ? `Sin cable, solo va ${quien}.` : ''),
+      segmento('Entran', 'hora', [['temprano', 'Con tiempo'], ['cerca', 'Justo'], ['ultimo', 'En el último turno']], e.hora, v => { e.hora = v; }))
+  ];
+}
+
 // Los ajustes del capítulo 5: la despensa, las salas, la tarjeta y lo que se trae al comedor.
 function ajustesDelDescanso(cap, e, hch) {
   const quien = hch.intruso ? nombre(hch.intruso) : '';
@@ -269,7 +316,8 @@ function pintarPanel(cap, e, g) {
   const sala = cap.id === 'cosecha';
   const mesa = cap.id === 'nave3';
   const tunel = cap.id === 'tunel';
-  const tres = sala || mesa || tunel;
+  const casco = cap.id === 'casco';
+  const tres = sala || mesa || tunel || casco;
   const elenco = h('section', { class: 'bloque elenco' },
     h('h2', {}, 'Tripulación'),
     h('p', { class: 'pista' }, dos || tres
@@ -280,13 +328,14 @@ function pintarPanel(cap, e, g) {
       dos && h('h2', {}, 'En las cápsulas'),
       tres && h('h2', {}, 'Despertaron en la sala de relevo'),
       (dos || tres) && h('div', { class: 'riel' }, g.hechos.orden.map(id => ficha(cap, e, g, id, 'tropa'))),
-      (mesa || tunel) && g.hechos.suplente && h('h2', {}, `En el puesto de ${nombre(g.hechos.suplente.de)}`),
-      (mesa || tunel) && g.hechos.suplente && h('div', { class: 'riel' }, ficha(cap, e, g, g.hechos.suplente.quien, 'relevos'))));
+      (mesa || tunel || casco) && g.hechos.suplente && h('h2', {}, `En el puesto de ${nombre(g.hechos.suplente.de)}`),
+      (mesa || tunel || casco) && g.hechos.suplente && h('div', { class: 'riel' }, ficha(cap, e, g, g.hechos.suplente.quien, 'relevos'))));
 
   const bloques = [elenco];
   if (sala) bloques.push(...ajustesDeLaCosecha(cap, e, g.hechos));
   if (tunel) bloques.push(...ajustesDelTunel(cap, e, g.hechos));
   if (mesa) bloques.push(...ajustesDelDescanso(cap, e, g.hechos));
+  if (casco) bloques.push(...ajustesDelCasco(cap, e, g.hechos));
   if (dos) {
     const hch = g.hechos;
     const claraDespierta = hch.enTarima.includes('clara') && e.tropa.clara !== 'rota';
@@ -338,7 +387,7 @@ function linea(l, verTodo) {
       h('div', { class: 'quien' }, nombre(l.quien),
         l.estrella && h('span', { class: 'etq oro' }, 'exclusiva'),
         etiquetas.map(t => h('span', { class: 'etq' }, t)), no),
-      l.fx && h('span', { class: 'fx' }, EFECTOS[l.fx]),
+      l.fx && h('span', { class: 'fx' }, l.fx === 'mapa' && estado.cap === 'casco' ? 'La vista vuelve al casco' : EFECTOS[l.fx]),
       h('p', {}, l.texto)));
 }
 
@@ -348,6 +397,9 @@ function decision(l) {
     h('div', { class: 'rotulo' }, l.dicha ? 'Decisión del jugador' : `Decisión que no se pregunta: ${l.motivo}`),
     h('h4', {}, l.titulo),
     l.nota && h('p', { class: 'nota' }, l.nota),
+    l.parejas && h('ul', { class: 'parejas' }, l.parejas.map((p, k) => h('li', {}, p.length > 1 ? lista(p.map(nombre)) : `${nombre(p[0])}, sin cable`,
+      k === 0 && p[0] === 'quiroga' && p.length > 1 && h('em', {}, 'siempre juntos')))),
+    l.parejas && l.dicha && h('p', { class: 'nota' }, 'Son las que propone el juego. Cambiarlas no cambia lo que se dice.'),
     h('div', { class: 'opciones' }, l.opciones.map(o => h('button', {
       class: 'opcion', type: 'button', 'data-k': `opcion-${l.clave}-${o.v}`, 'aria-pressed': String(l.varios ? l.elegida.includes(o.v) : l.dicha && o.v === l.elegida), disabled: !l.dicha,
       onclick: () => cambiar(() => { if (l.varios) subir(e, guion(DATOS, estado.cap, e).hechos, o.v); else e[l.clave] = o.v; })
@@ -429,6 +481,20 @@ function resumen(cap, e, g) {
       }
     } else filas.push(['La tarjeta', 'nadie se la lleva']);
     filas.push(['En el comedor', `${hch.cajas === 1 ? 'una caja' : `${hch.cajas} cajas`} · en la despensa, ${hch.quedan} · ${hch.puertas ? (hch.puertas === 1 ? 'una compuerta sin cerrar' : `${hch.puertas} compuertas sin cerrar`) : 'la cubierta cerrada'}`]);
+  } else if (cap.id === 'casco') {
+    const hch = g.hechos;
+    filas.push(['Salen', `${lista(hch.aBordo.map(nombre)) || 'nadie: la partida se pierde'} (${hch.aBordo.length})`]);
+    if (hch.cuerpos.length) filas.push(['A la deriva', lista(hch.cuerpos.map(nombre))]);
+    if (hch.cayeron.length) filas.push(['Caen afuera', lista(hch.cayeron.map(nombre))]);
+    filas.push(['La espuma', hch.suplente && hch.suplente.desde !== 'final' ? `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}` : hch.aBordo.includes('clara') ? 'Clara' : !hch.sella ? 'cada uno lleva su mochila' : 'otro carga con la mochila']);
+    filas.push(['La discusión', hch.contra.antes ? `${nombre(hch.contra.antes)}, en el mismo cable que el capitán${hch.contra.asedio !== hch.contra.antes ? (hch.contra.asedio ? ` · cuando cae, toma la palabra ${nombre(hch.contra.asedio)}` : '') : ''}` : hch.aBordo.includes('quiroga') ? 'no queda quien le discuta' : 'no hay: falta el capitán']);
+    filas.push(['Cómo termina', !hch.quedan.length ? 'no vuelve nadie: la partida se pierde'
+      : hch.grietas ? `vuelven con ${hch.grietas === 1 ? 'una grieta abierta' : `${hch.grietas} grietas abiertas`}: la bodega se pierde`
+        : `las tres cerradas${hch.revisa ? ` · ${nombre(hch.revisa)} revisa la antena` : ''}`]);
+    if (hch.quedan.includes('quiroga')) {
+      const de = l => lista(l.map(nombre)) || 'nadie';
+      filas.push(['De qué lado queda cada uno', `con el capitán, ${de(hch.lados.capitan)} · en contra, ${de(hch.lados.contra)}${hch.lados.dudan.length ? ` · dudan, ${de(hch.lados.dudan)}` : ''}`]);
+    }
   } else {
     const hch = g.hechos;
     const llegan = cap.tripulacion.filter(id => e.seis[id] !== 'antes');
@@ -470,7 +536,8 @@ function pintarGuion(cap, e, g) {
     + (cap.id === 'nave2' ? ' Quien cae «en el asedio» cae apenas empieza: está en la charla de entrada y falta en todo lo que sigue. Quien cae «al final» llega a ver abrirse las cápsulas y falta en la última escena.' : '')
     + (cap.id === 'cosecha' ? ' Quien «cae en la sala» cae antes de que tiemble el piso y falta en todo lo que sigue. Quien «queda adentro» no llega a la antesala: muere cuando se cierra la compuerta y falta en la última escena. Vera habla siempre: no pelea, y por eso no puede faltar.' : '')
     + (cap.id === 'tunel' ? ' Quien «cae en el túnel» cae antes de la mitad de la persecución y falta en todo lo que sigue; solo puede pasarle a quien va en el carro. Quien «cae en la sala» está en las escenas de la pelea y falta en la última. Nadie que duerma aparece si no lo despertó alguien.' : '')
-    + (cap.id === 'nave3' ? ' Quien cae «en el descanso» está en la mesa de entrada y falta en todo lo que sigue; si es quien se llevó la tarjeta, cae en el pasillo de servicio. Las conversaciones de la mesa son optativas: cada una ocurre si el jugador sienta a los dos a conversar.' : '')));
+    + (cap.id === 'nave3' ? ' Quien cae «en el descanso» está en la mesa de entrada y falta en todo lo que sigue; si es quien se llevó la tarjeta, cae en el pasillo de servicio. Las conversaciones de la mesa son optativas: cada una ocurre si el jugador sienta a los dos a conversar.' : '')
+    + (cap.id === 'casco' ? ' Quien «quedó a la deriva» murió en un capítulo anterior y salió al vacío: se lo llevó la racha o lo mandó lanzar el capitán, y es a quien ven afuera. Quien «cae al salir» falta desde la primera grieta; quien «cae al volver», solo en la última escena. De qué lado queda cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.' : '')));
   document.getElementById('guion').replaceChildren(...partes);
 }
 

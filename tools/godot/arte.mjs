@@ -21,6 +21,7 @@
 //   piezas/<look>.glb y .webp      las piezas 3D talladas en Blender (tools/tallas)
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
+//   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
 //
 //   node tools/godot/arte.mjs                    (necesita Playwright; los datos van con datos.mjs)
 //   node tools/godot/arte.mjs tunel tunel_sala   solo los muros y esos mapas
@@ -35,6 +36,7 @@ import { TALLAS } from '../../src/art/tallas.js';
 import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 import { TALLAS_HUERTA } from '../../src/art/tallas_huerta.js';
 import { TALLAS_GARGANTA } from '../../src/art/tallas_garganta.js';
+import { TALLAS_CASCO } from '../../src/art/tallas_casco.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
@@ -360,7 +362,7 @@ function glb(nombre, vert, idx) {
       { bufferView: 0, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi },
       { bufferView: 1, componentType: 5126, count: n, type: 'VEC3' },
       { bufferView: 2, componentType: 5126, count: n, type: 'VEC2' },
-      { bufferView: 3, componentType: 5123, count: idx.length, type: 'SCALAR' }
+      { bufferView: 3, componentType: idx instanceof Uint32Array ? 5125 : 5123, count: idx.length, type: 'SCALAR' }
     ]
   };
   let texto = Buffer.from(JSON.stringify(doc));
@@ -407,6 +409,17 @@ for (const [look, mod] of Object.entries(TALLAS_GARGANTA)) {
 }
 json('garganta/garganta.json', garganta);
 console.log('garganta', JSON.stringify(garganta));
+
+// Y la nave por fuera.
+const casco = {};
+for (const [look, mod] of Object.entries(TALLAS_CASCO)) {
+  const { vert, idx, alto } = desempacar(mod.malla);
+  guardar(`casco/${look}.glb`, glb(look, vert, idx));
+  imagen(`casco/${look}.webp`, mod.textura);
+  casco[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+}
+json('casco/casco.json', casco);
+console.log('casco', JSON.stringify(casco));
 
 await navegador.close();
 servidor.close();

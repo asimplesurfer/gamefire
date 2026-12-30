@@ -682,7 +682,27 @@ def radio(rng):
     return y
 
 
+def empuje(rng):
+    """Afuera no hay aire: un golpe que se oye por dentro del traje, sordo, y las botas que se sueltan."""
+    y = tambor(0.5, 96, 40, 0.13)
+    y = poner(y, ruido(rng, 0.34, 60, 420, -2) * caida(0.34, 0.09), 0.0, 0.8)
+    for i in range(2):
+        y = poner(y, chapa(rng, [(212, 1.0, 0.07), (530, 0.35, 0.04)], 0.15), 0.05 + 0.06 * i, 0.4)
+    return y
+
+
+def tiron(rng):
+    """El cable que llega a su largo: el tirón seco, y el acero trenzado que queda vibrando."""
+    y = tambor(0.3, 140, 62, 0.05) * 0.9
+    tt = t(0.75)
+    f = 188 * (1 + 0.05 * np.exp(-tt / 0.05))
+    cuerda = sum(a * np.sin(2 * np.pi * np.cumsum(f * k) / SR) * np.exp(-tt / ta) for k, a, ta in ((1, 1.0, 0.2), (2.01, 0.55, 0.14), (3.04, 0.3, 0.09), (5.1, 0.16, 0.05)))
+    y = poner(y, cola(cuerda), 0.012, 0.6)
+    return poner(y, ruido(rng, 0.12, 1500, 5200) * caida(0.12, 0.02), 0.0, 0.25)
+
+
 SONIDOS = {
+    'empuje': (empuje, -7), 'tiron': (tiron, -9),
     'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4), 'radio': (radio, -15),
     'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),
     'temblor': (temblor, -6), 'coloso': (coloso, -5), 'arbol': (arbol, -5),

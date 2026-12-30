@@ -5,8 +5,8 @@ y las mismas animaciones que la versión web. La interfaz es propia de esta vers
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
-nave, con sus cinco primeros niveles: la sala de popa, la de relevo, la de agricultura, la
-garganta (un túnel y una sala grande) y la cubierta central ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
+nave, con sus seis primeros niveles: la sala de popa, la de relevo, la de agricultura, la
+garganta (un túnel y una sala grande), la cubierta central y el casco, por afuera ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
 `user://cimbel.avance.v1.json` y sigue en el otro.
@@ -139,6 +139,7 @@ un mapa editado).
 | `src/render/tunel.gd` | La garganta: el carro y su gente, el camino que se elige al manejarlo, el perforador (que serpentea por el túnel, corre, se estrella y se aturde), las grietas, las columnas, la espuma y la puerta de la bodega, con sus animaciones y sus carteles. `src/ui/hud.gd` pone la barra de vida del perforador y la elección de quiénes suben |
 | `src/render/mamparos.gd` | Los mamparos de la nave: siempre levantados, y cuál tramo se baja un momento porque tapa algo |
 | `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
+| `src/render/casco.gd` | El casco por afuera: la isla de chapa con sus huecos y grietas, la sombra del sol, los cables entre las parejas, quien flota, la espuma y, lejos, lo que se descubre al salir (los cuerpos, el enjambre entero y el planeta), con las miradas de la cámara a cada cosa. El enjambre son dos capas: los de adelante, un MultiMesh que el shader mueve como bandada, y atrás una masa de puntos y bruma |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
@@ -146,6 +147,7 @@ un mapa editado).
 | `src/ui/detalle.gd` | La ficha de detalle de un personaje, con la sombra desenfocada de `src/render/shaders/velo.gdshader` a cada lado |
 | `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
+| `src/ui/cable.gd` | El cable dibujado entre las dos fichas de cada pareja, al elegir quién va atado con quién |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
 | `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
@@ -188,6 +190,10 @@ a la izquierda, sobre papel crema) y lo deja con fondo transparente en
 ```bash
 python3 tools/tallas/nave.py quiroga --grande
 ```
+
+La isla de chapa del capítulo 6 y sus grietas salen de `tools/tallas/casco.py`, con la luz del sol
+ya horneada: la forma la lee de `src/data/casco.map.js`, así que hay que repetirla si cambia el
+mapa (unos diez minutos; con `--textura <png>` aprovecha una horneada).
 
 Quien no tiene lámina sale en la ficha de detalle con el busto de su pieza, a 960 píxeles:
 esto lo hornea en `godot/art/retratos/grande/quiroga.webp` (lo mismo con `elenco.py`). Hay
@@ -464,7 +470,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 146 cosas: los cinco capítulos en el
+Juega la cubierta central por la interfaz y comprueba 151 cosas: los seis capítulos en el
 título, la mesa de retrato a retrato, la comida que se reparte, los dos objetivos, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
@@ -473,6 +479,31 @@ final y lo que queda para la campaña, el juicio (al espacio y al calabozo), el 
 sin prestigio con Nico en la consola y un mamparo trabado, el enjambre contra una
 compuerta cerrada, y guardar y continuar. Borra al empezar y al terminar lo que Cimbel
 deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
+
+```bash
+godot --headless --path godot --script res://tests/casco.gd -- medir 14
+```
+
+Comprueba las reglas del casco, el capítulo 6 (3769 cosas: el mapa, las parejas y el largo del
+cable, el empujón de cada golpe, salir despedido con cable y sin él, recogerlo, cortarle el
+cable, la zanja y afirmarse, soldar y sellar con espuma, las paredes de espuma, las oleadas y su
+nivel, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
+capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
+cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega
+14 partidas por caso con un bot. Sin `medir` solo comprueba las reglas; `ver="con todos"` muestra
+una partida, `parte=0/2` reparte los casos y `legado=/ruta.json` juega con esa campaña.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
+```
+
+Juega ese capítulo por la interfaz y comprueba 55 cosas: el título, la comida, elegir las
+parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), mover con el cable,
+el pronóstico con el empujón, quien sale despedido y vuelve, soldar, las tres respuestas del
+capitán y a quién le cambian la confianza, la antena, el aviso de Vera, los dos finales, guardar
+y continuar y lo que queda para la campaña. Con `-- entera` juega seis partidas enteras con el
+bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0` a
+`-- entera/5`, una sola). `tests/legado_casco.json` es la campaña con que arranca.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
@@ -512,13 +543,15 @@ borde del hoyo, quiénes suben, el túnel, manejar, la espuma, la radio (`a`; co
 la carnada, el choque, la garganta a la vista y el final (`b`). `tests/captura_mesa.gd` saca las del capítulo 5: la mesa, la cubierta con su marcador, la
 consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
-de la cubierta vacía.
+de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
+las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
+solo esas).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (255 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (257 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha

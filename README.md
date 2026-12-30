@@ -6,8 +6,8 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugables sus primeros cinco niveles, **La sala de popa**,
-**Deshielo**, **La última cosecha**, **La garganta** y **Puertas adentro**, solo en Godot: se
+en una nave espacial y ya tiene jugables sus primeros seis niveles, **La sala de popa**,
+**Deshielo**, **La última cosecha**, **La garganta**, **Puertas adentro** y **El mismo cable**, solo en Godot: se
 elige en la pantalla de título, y lo que pasa en un nivel (quién cayó, si la sala se perdió,
 cuánta comida se salvó) sigue en el otro. Cada uno se juega distinto: en popa se entra por
 una punta a sellar aberturas; en Deshielo se arranca en el centro de un dormitorio al que le
@@ -18,7 +18,8 @@ carro que se maneja, y se lo enfrenta en una sala grande, usando a alguien de ca
 que se estrelle contra las columnas; Puertas adentro es un turno franco en el comedor, con
 los mamparos cerrados: se abren compuertas desde una consola para ir a buscar suministros, se
 conversa en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarjeta del
-capitán.
+capitán; en El mismo cable se pelea afuera, sobre el casco, de a dos y atados, porque cualquier
+golpe puede mandar a alguien al vacío.
 Está descrita en [docs/cimbel.md](docs/cimbel.md), y el guion de cada nivel se puede leer
 según quién esté vivo en <https://asimplesurfer.github.io/gamefire/guion/>.
 

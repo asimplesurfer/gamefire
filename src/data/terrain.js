@@ -114,7 +114,20 @@ export const TERRAIN = {
   ':': { name: 'Boca del túnel', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí entró el perforador, y por aquí sigue entrando enjambre.' },
   '}': { name: 'Compuerta de servicio', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'Por aquí llegan los que no iban en el carro.' },
   '@': { name: 'El carro', group: 'Nave', nave: true, wall: true, h: 0, hint: 'El carro de carga, donde quedó. No se pisa, pero deja pasar los disparos. El perforador también puede estrellarse contra él, una vez.' },
-  '$': { name: 'Pared de espuma', group: 'Nave', nave: true, h: 0, hint: 'Espuma de sellado, dura y pegajosa. Nadie la pasa mientras dure, y al perforador lo frena como una columna.' }
+  '$': { name: 'Pared de espuma', group: 'Nave', nave: true, h: 0, hint: 'Espuma de sellado, dura y pegajosa. Nadie la pasa mientras dure, y al perforador lo frena como una columna.' },
+
+  // La nave: afuera, sobre el casco (capítulo 6; ver «el casco» en godot/src/core/game.gd).
+  // vacio: quien es empujado ahí sale despedido. grip, en la zanja: ningún golpe empuja a
+  // quien esté adentro.
+  '/': { name: 'Vacío', group: 'Nave', nave: true, vacio: true, h: -9, hint: 'Nada, hasta donde se ve. Un golpe junto al borde manda ahí a cualquiera, y solo el cable trae de vuelta.' },
+  _: { name: 'Casco', group: 'Nave', nave: true, walk: true, h: 0, hint: 'La chapa de la nave, por fuera. Las botas magnéticas sujetan, pero no contra un golpe.' },
+  '-': { name: 'Zanja', group: 'Nave', nave: true, walk: true, grip: true, h: -0.34, hint: 'El surco que dejó el perforador mayor. A quien está adentro, ningún golpe lo empuja.' },
+  '(': { name: 'Grieta del casco', group: 'Nave', nave: true, h: 0, hint: 'Una de las tres grietas de la bodega. Se suelda desde la casilla de al lado, con el soplete o con espuma.' },
+  ')': { name: 'Grieta soldada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una grieta que ya se soldó.' },
+  á: { name: 'Esclusa', group: 'Nave', nave: true, walk: true, exit: true, h: 0, hint: 'La única entrada. Quien entra ya no vuelve a salir. El enjambre no la pisa.' },
+  é: { name: 'Superestructura', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Toberas, depósitos y respiraderos. No se pisa, tapa los disparos y frena a quien sale empujado.' },
+  í: { name: 'Hueco en el casco', group: 'Nave', nave: true, vacio: true, h: -9, hint: 'Aquí el casco ya no está. Quien es empujado adentro sale despedido.' },
+  ó: { name: 'Antena de popa', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'La antena de popa. Apunta hacia atrás.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

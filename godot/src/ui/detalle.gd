@@ -332,6 +332,8 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		_renglon("Cura", "+%d por turno, a quien tenga al lado" % Game.heal_of(u), VERDE)
 	if Game.apoyo_of(u) > 0:
 		_renglon("Apoyo", "burbuja láser o señuelo, a %d casillas o menos" % Game.apoyo_of(u), LILA)
+	if s.has("espuma") and Game.foam_of(s, u) > 0:
+		_renglon("Espuma de sellado", "a %d casillas o menos" % Game.foam_of(s, u), LILA)
 	if u.has("adre"):
 		var n := int(u.adre)
 		_renglon("Adrenalina", ("%d dosis" % n) if n > 0 else "ya la usó", VERDE if n > 0 else TENUE)

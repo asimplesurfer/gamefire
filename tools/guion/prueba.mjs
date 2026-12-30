@@ -42,8 +42,9 @@ for (const cap of DATOS.capitulos) {
         ok(texto !== '', `condición conocida: ${cond}`);
       }
       // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
-      // va por refuerzos, y '@rocia', quien lleva el señuelo
-      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
+      // va por refuerzos, y '@rocia', quien lleva el señuelo; '@contra', quien le discute al
+      // capitán, y '@antena', quien la revisa
+      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : ['@contra', '@antena'].includes(id) ? !!cap.casco : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
     }
   }
 }
@@ -515,6 +516,93 @@ for (const cap of DATOS.capitulos) {
     } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.message}`); break; }
   }
   ok(armadas > 1500, `se arman ${armadas} partidas del capítulo 5 sin que nada reviente`);
+}
+
+// --- el capítulo 6: los mismos casos que revisan godot/tests/casco.gd y exterior.gd ---
+{
+  const nuevo = () => estadoInicial(DATOS).casco;
+  const de = e => guion(DATOS, 'casco', e);
+  let e = nuevo();
+  let g = de(e);
+  let h6 = g.hechos;
+  ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["dante","greta"],["maidana","noemi"],["robles","clara"],["nico"]]', 'el capitán va atado con Ibarra; los demás, de a dos, y sobra uno');
+  let intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Greta: Tres grietas en el casco de la bodega.') && dijo(intro, 'Quiroga: Ibarra, conmigo. El mismo cable.') && dijo(intro, 'Ibarra: Como en los viejos tiempos, capitán.'), 'salen atados');
+  ok(!dijo(intro, 'Hay alguien ahí') && !dijo(intro, 'A lo lejos, despacio') && dijo(intro, 'Detrás de la nave, hasta donde alcanza la vista, viene el enjambre.') && dijo(intro, 'hay un planeta'), 'sin nadie a la deriva no se ven cuerpos; el enjambre y el planeta, sí');
+  ok(dijo(dichos(g, 'charla1'), 'Ibarra: Capitán. Ya que estamos en el mismo cable y con el canal abierto') && dijo(dichos(g, 'charla1'), 'Quiroga: La apagué yo.') && dijo(dichos(g, 'charla1'), 'Noemí y Clara confían más en el capitán. Greta, menos.'), 'si confiesa, se cuenta a quién le gana la confianza');
+  ok(h6.cambios.planeta.maidana === undefined && h6.lealtad.maidana === 5, 'y nadie pasa del tope: Maidana ya no puede confiar más');
+  ok(dijo(dichos(g, 'charla3'), 'Quiroga: No les puedo contar todo. Les cuento esto: nuestra misión tiene un fin.') && dijo(dichos(g, 'antena'), 'Ibarra: Está encendida. Y no apunta a ninguna colonia.') && dijo(dichos(g, 'antena'), 'Ibarra: Ya nos encontraron, capitán.'), 'la misión tiene un fin, y la antena apunta hacia atrás');
+  ok(hechos(DATOS, 'casco', { ...e, previa: 'baja' }).cambios.planeta.maidana === 2, 'si llega con menos confianza, la misión se la devuelve');
+  let fin = dichos(g, 'final');
+  ok(dijo(fin, 'Tres grietas cerradas y nadie quedó afuera.') && dijo(fin, 'Ibarra y el capitán son los últimos') && dijo(fin, 'Los que salen del compartimiento salen con el capitán. Ibarra se queda mirando la puerta, casi a solas.') && dichos(g, 'retirada') === null, 'con todo bien hecho, la mayoría está con el capitán');
+
+  // miente, y tienen el registro
+  Object.assign(e, { radio: 'niega', carga: 'niega', planeta: 'seguir', antena: 'suelta', previa: 'media' });
+  g = de(e);
+  ok(dijo(dichos(g, 'charla1'), 'El parte lo leí. Dice «apagado desde el puente».') && g.bloques.find(b => b.id === 'charla1').lineas.find(l => l.clave === 'radio').nota.endsWith('Ibarra tiene el registro que lo desmiente.'), 'negarlo con el registro a la vista');
+  ok(!dijo(dichos(g, 'final'), 'Con ese capitán salgo otra vez mañana') && g.hechos.cambios.radio.clara === -2 && dijo(dichos(g, 'charla3'), 'Ibarra abre el mosquetón.') && dijo(dichos(g, 'final'), 'El mosquetón del capitán cuelga vacío.') && dijo(dichos(g, 'final'), 'Detrás de él, casi nadie se mueve. Esperan a Ibarra.'), 'y con la tripulación desconfiando, esperan a Ibarra');
+
+  // Nico se lo llevó la racha
+  e = nuevo();
+  e.seis.nico = 'vacio';
+  g = de(e);
+  intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Dante: Es Nico.') && dijo(intro, 'Dante: Nos viene siguiendo.') && dijo(intro, 'Todos pierden un punto de lealtad al capitán.') && estrella(g, 'intro', 'Es Nico.'), 'si a Nico se lo llevó la racha, lo ve su hermano');
+  ok(g.hechos.lados.contra.includes('dante'), 'y Dante no le perdona nada al capitán');
+  e.seis.greta = 'vacio'; e.seis.nico = 'antes'; e.trato = 'sabe';
+  intro = dichos(de(e), 'intro');
+  ok(dijo(intro, 'Noemí: Greta. Los anoté como perdidos.') && dijo(intro, 'Quiroga: Ibarra, conmigo. Quiero saber siempre dónde está.'), 'si es otro, lo nombra Noemí');
+  e.trato = 'preso';
+  intro = dichos(de(e), 'intro');
+  ok(dijo(intro, 'Quiroga: Traigan a Ibarra. Hacen falta manos.') && dijo(intro, 'Ibarra: Del calabozo al vacío.') && !dijo(intro, 'Siempre la bodega'), 'si está preso, sale atado');
+
+  // Ibarra fue al espacio: discute otra
+  e = nuevo();
+  e.seis.ibarra = 'vacio'; e.pruebas = 0;
+  g = de(e);
+  ok(g.hechos.contra.antes === 'clara' && dijo(dichos(g, 'intro'), 'Clara: Ese era el lugar de Ibarra, capitán.') && dijo(dichos(g, 'intro'), 'Clara: Ibarra. Usted lo mandó ahí, capitán.') && dijo(dichos(g, 'charla1'), 'Clara: Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta'), 'sin Ibarra discute Clara');
+  // Ibarra cae al salir: otra toma la palabra, sin cable
+  e = nuevo();
+  e.seis.ibarra = 'asedio'; e.pruebas = 0;
+  g = de(e);
+  ok(g.hechos.contra.asedio === 'clara' && !g.hechos.atados && dijo(dichos(g, 'charla1'), 'Clara: Capitán, con el canal abierto:') && dijo(dichos(g, 'charla3'), 'Quiroga: Si hay tiempo, vaya.') && g.hechos.dichos.antena === 'libre' && dijo(dichos(g, 'final'), 'Cayó Ibarra. Por tres grietas.'), 'si Ibarra cae, Clara toma la palabra, pero no el cable');
+
+  // sin capitán no hay discusión
+  e = nuevo();
+  e.seis.quiroga = 'antes';
+  g = de(e);
+  ok(g.hechos.contra.antes === '' && dijo(dichos(g, 'charla1'), 'Ibarra: La radio de largo alcance la apagó el capitán.') && !g.bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.clave === 'radio' && l.dicha)) && dijo(dichos(g, 'final'), 'Ibarra: Descansen. Mañana cambio el rumbo'), 'sin capitán manda Ibarra, y no se pregunta nada');
+
+  // quedan grietas abiertas
+  e = nuevo();
+  e.cerradas = 1; e.seis.maidana = 'final';
+  g = de(e);
+  ok(dichos(g, 'charla2') === null && dichos(g, 'charla3') === null && dichos(g, 'antena') === null && dichos(g, 'final') === null && dijo(dichos(g, 'retirada'), 'quedan dos grietas sin cerrar') && dijo(dichos(g, 'retirada'), 'Cayó Maidana. Y las grietas siguen ahí.'), 'si se vuelve antes, la bodega se pierde');
+
+  // Clara murió antes: la espuma la lleva Vera, que sale con los demás
+  e = nuevo();
+  e.tropa.clara = 'muerta';
+  g = de(e);
+  ok(g.hechos.suplente.desde === 'antes' && g.hechos.aBordo.includes('vera') && dijo(dichos(g, 'intro'), 'Vera: La espuma la llevo yo.') && !dijo(dichos(g, 'cerca'), 'Vera:'), 'sin Clara, sale Vera con la espuma');
+
+  let armadas = 0;
+  const A = AJUSTES.casco, E = ESTADOS.casco, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);
+  for (let m = 0; m < 5 ** 6 * 216; m += 1361) {
+    const x = nuevo();
+    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 5 ** k) % 5]; });
+    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (5 ** 6 * 6 ** k)) % 6]; });
+    x.relevos.vera = E.relevos[m % 3];
+    Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5 + Math.floor(m / 7)) % A[k].length]; });
+    try {
+      const gx = de(x);
+      exclusivas(gx);
+      if (gx.bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && ((l.texto || '') + (l.nota || '') + (l.opciones || []).map(o => o.text).join('')).match(/[{}]|undefined/)))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
+      const duerme = tropa.filter(id => x.tropa[id] === 'dormida');
+      if (gx.bloques.some(b => b.ocurre && b.lineas?.some(l => l.dicha && duerme.includes(l.quien)))) { ok(false, `habla alguien que duerme con ${JSON.stringify(x)}`); break; }
+      armadas++;
+    } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.stack}`); break; }
+  }
+  ok(armadas > 2000, `se arman ${armadas} partidas del capítulo 6 sin que nada reviente`);
 }
 
 console.log(`\nvisor del guion: ${cuenta} comprobaciones, ${fallas} fallas`);

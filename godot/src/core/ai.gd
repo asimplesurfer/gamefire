@@ -250,6 +250,7 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 			var sc: float = Game.expected_damage(f.out)
 			if f.out.dmg * f.out.times >= t.hp: sc += float(30 * f.out.hit) / 100.0
 			if Game.class_of(t).get("seals", false): sc += 2.5
+			if s.has("empujon"): sc += _lo_que_empuja(s, e, t, f, p)
 			sc -= Game.expected_damage(f.back) * 0.3
 			sc -= p.cost * 0.05
 			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
@@ -272,6 +273,19 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 				if Game.can_step(s, u.x, u.y, x, y): lista.append([x, y])
 		if metas.is_empty(): metas = a_salvo
 	return _acercarse(s, e, reach, stops, metas)
+
+
+# Afuera, en el casco, un golpe empuja: vale más si manda a t al vacío (sobre todo si nadie
+# lo sujeta) o si lastima a quien está sujetando a otro, y menos si la respuesta de t lo
+# manda al vacío a él.
+static func _lo_que_empuja(s: Dictionary, e: Dictionary, t: Dictionary, f: Dictionary, p: Dictionary) -> float:
+	var sc := 0.0
+	if int(f.out.get("burbuja", 0)) == 0:
+		var va := Game.push_plan(s, e, t, p.x, p.y, t.x, t.y)
+		if va.que == "fuera": sc += (4.0 if va.flota else 12.0) * f.out.hit / 100.0
+		if Game.holding(s, t) != null: sc += 3.0
+	if f.back != null and f.back.dmg > 0 and Game.push_plan(s, t, e, t.x, t.y, p.x, p.y).que == "fuera": sc -= 2.5 * f.back.hit / 100.0
+	return sc
 
 
 # Va a la parada que lo deje más cerca de alguna de las metas (a igual distancia, la que

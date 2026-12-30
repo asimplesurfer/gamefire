@@ -354,6 +354,13 @@
 			"mov": 5,
 			"weapon": "garras",
 			"lvl": 1,
+			"crece": {
+				"hp": 180,
+				"str": 70,
+				"skl": 65,
+				"spd": 50,
+				"def": 45
+			},
 			"note": "Enjambre común. Entra por las aberturas del casco mientras sigan abiertas."
 		},
 		"perforador": {
@@ -366,6 +373,13 @@
 			"mov": 3,
 			"weapon": "mandibula",
 			"lvl": 4,
+			"crece": {
+				"hp": 350,
+				"str": 90,
+				"skl": 70,
+				"spd": 35,
+				"def": 60
+			},
 			"note": "El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas."
 		},
 		"roedor": {
@@ -378,6 +392,13 @@
 			"mov": 6,
 			"weapon": "dientes",
 			"lvl": 1,
+			"crece": {
+				"hp": 140,
+				"str": 70,
+				"skl": 60,
+				"spd": 40,
+				"def": 25
+			},
 			"note": "Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos."
 		},
 		"mosquito": {
@@ -390,6 +411,13 @@
 			"mov": 8,
 			"weapon": "aguijon",
 			"lvl": 1,
+			"crece": {
+				"hp": 150,
+				"str": 65,
+				"skl": 65,
+				"spd": 45,
+				"def": 25
+			},
 			"vuela": true,
 			"note": "Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada."
 		},
@@ -515,6 +543,7 @@
 			"mov": 5,
 			"weapon": "pistolaLaser",
 			"apoyo": 3,
+			"espuma": 1,
 			"lvl": 1,
 			"grow": {
 				"hp": 55,
@@ -538,7 +567,7 @@
 					"vigor"
 				]
 			],
-			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio."
+			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos."
 		},
 		"capsula": {
 			"name": "Cápsula en deshielo",

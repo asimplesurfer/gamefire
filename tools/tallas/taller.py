@@ -439,7 +439,7 @@ class Taller:
         cam.location = loc
         cam.rotation_euler = (tgt - loc).to_track_quat('-Z', 'Y').to_euler()
         cam.data.angle = math.radians(fov)
-        cam.data.clip_end = 500
+        cam.data.clip_end = max(500, dist * 2)
         self.piso.hide_render = True
         sc.render.film_transparent = True
         sc.render.resolution_x, sc.render.resolution_y = tam
@@ -614,14 +614,13 @@ class Taller:
                     i = mapa[k] = len(verts)
                     verts.append((co.x * escala, co.z * escala, -co.y * escala, min(1, max(0, u)), min(1, max(0, 1 - v)), n.x, n.z, -n.y))
                 idx.append(i)
-        if len(verts) > 65535:
-            raise SystemExit(f'La pieza tiene {len(verts)} vértices: no entra en índices de 16 bits.')
+        grande = len(verts) > 65535                      # no entra en índices de 16 bits
         lo = [min(v[k] for v in verts) for k in range(3)]
         hi = [max(v[k] for v in verts) for k in range(3)]
         pos = [round((v[k] - lo[k]) / (hi[k] - lo[k]) * 65535) - 32768 for v in verts for k in range(3)]
         uvs = [round(v[k] * 65535) for v in verts for k in (3, 4)]
         nors = [c for v in verts for c in (round(v[5] * 127), round(v[6] * 127), round(v[7] * 127), 0)]
-        datos = struct.pack(f'<{len(pos)}h', *pos) + struct.pack(f'<{len(uvs)}H', *uvs) + struct.pack(f'<{len(nors)}b', *nors) + struct.pack(f'<{len(idx)}H', *idx)
+        datos = struct.pack(f'<{len(pos)}h', *pos) + struct.pack(f'<{len(uvs)}H', *uvs) + struct.pack(f'<{len(nors)}b', *nors) + (b'\0' * (-len(verts) * 14 % 4) + struct.pack(f'<{len(idx)}I', *idx) if grande else struct.pack(f'<{len(idx)}H', *idx))
 
         def webp(ruta, **o):
             buf = io.BytesIO()
@@ -631,7 +630,7 @@ class Taller:
         with open(ruta_js, 'w') as f:
             f.write(f'// Generado por {origen}: no editar a mano.\n')
             f.write('// malla: posiciones (int16 dentro de la caja, en casillas), uv (uint16), normales (int8 x 4) e índices (uint16).\n')
-            f.write(f'export const malla = {{ vertices: {len(verts)}, indices: {len(idx)}, caja: [{[round(x, 5) for x in lo]}, {[round(x, 5) for x in hi]}], datos: \'{base64.b64encode(datos).decode()}\' }};\n')
+            f.write(f'export const malla = {{ vertices: {len(verts)}, indices: {len(idx)}, {'largos: true, ' if grande else ''}caja: [{[round(x, 5) for x in lo]}, {[round(x, 5) for x in hi]}], datos: \'{base64.b64encode(datos).decode()}\' }};\n')
             f.write(f"export const textura = '{webp(textura_png)}';\n")
             if retrato_png:
                 f.write(f"export const retrato = '{webp(retrato_png)}';\n")

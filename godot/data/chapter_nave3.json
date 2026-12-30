@@ -565,7 +565,7 @@
 					{
 						"v": "calla",
 						"name": "Callar",
-						"text": "Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde lealtad al capitán.",
+						"text": "Greta no dice nada y sigue esa tarjeta desde la consola: desde ahora puede abrirle y cerrarle compuertas a quien la lleva. El capitán no se entera. Greta pierde un punto de lealtad al capitán, y otro por cada compuerta que le abra.",
 						"marca": true
 					},
 					{

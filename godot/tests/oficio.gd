@@ -76,6 +76,9 @@ func reglas() -> void:
 	q.y = 8
 	ok(not Game.commands_at(s, vera, vera.x, vera.y).burb.has(q), "y a cuatro no")
 	q.y = 7
+	var aparte := {"aerosol": {"alcance": 3}}
+	ok(Game.spray_of(aparte, vera) == 3 and Game.foam_of(aparte, vera) == 4, "la espuma la tira una casilla más lejos: a cuatro")
+	ok(Game.foam_of(aparte, {"cls": "operadora", "skills": []}) == 5 and Game.foam_of(aparte, {"cls": "medica", "skills": [], "aerosol": true}) == 3 and Game.foam_of(aparte, q) == 0, "la de Clara y la de quien carga con su mochila quedan como estaban")
 	var ev: Array = Game.act_bubble(s, vera, q)
 	ok(int(q.get("burbuja", 0)) == 1 and ev.any(func(e): return e.t == "bubble"), "pone la misma burbuja que Clara")
 	vera.acted = false
@@ -409,6 +412,7 @@ func _correr() -> void:
 	# --- una campaña que sí termina: el logro se consigue ---
 	var campania: Dictionary = main.campania.duplicate(true)
 	campania["termina"] = true
+	campania.capitulos = campania.capitulos.slice(0, 5)          # acá termina en el quinto
 	hud.hide_end()
 	main.elegir_campania("cimbel", false)
 	main.campania = campania

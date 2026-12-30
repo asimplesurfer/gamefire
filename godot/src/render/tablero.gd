@@ -20,6 +20,7 @@ const Arma = preload("res://src/ui/arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
+const Casco = preload("res://src/render/casco.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_MAMPARO = preload("res://src/render/shaders/mamparo.gdshader")
@@ -113,6 +114,7 @@ var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
+var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
 var _mat_tops: ShaderMaterial
@@ -191,6 +193,8 @@ func _ready() -> void:
 	add_child(huerta)
 	tunel = Tunel.new(self)
 	add_child(tunel)
+	casco = Casco.new(self)
+	add_child(casco)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -701,12 +705,19 @@ func set_state(state: Dictionary) -> void:
 	var mapa := str(s.chapter) + ("_sala" if s.get("parte", "") == "sala" else "")      # la garganta tiene dos tableros
 	if _capitulo != mapa:
 		_capitulo = mapa
-		var base := "res://art/mapa/%s" % _capitulo
-		_info = leer_json(base + ".json")
-		_props = _info.props
-		_img_mapa = imagen(base + ".webp")
-		_img_borde = imagen(base + "_borde.webp")
-		_tex_grietas = textura3d(base + "_grietas.webp")
+		if Casco.es_de(s):                                    # no lleva el plano pintado: la nave es una sola malla
+			_info = {"casilla": 1, "q": 1, "parches": []}
+			_props = []
+			_img_mapa = Image.create(int(s.w), int(s.h), false, Image.FORMAT_RGBA8)
+			_img_borde = _img_mapa
+			_tex_grietas = ImageTexture.create_from_image(_img_mapa)
+		else:
+			var base := "res://art/mapa/%s" % _capitulo
+			_info = leer_json(base + ".json")
+			_props = _info.props
+			_img_mapa = imagen(base + ".webp")
+			_img_borde = imagen(base + "_borde.webp")
+			_tex_grietas = textura3d(base + "_grietas.webp")
 		_tex_mapa = null
 		for p in _info.parches:
 			p.img = imagen("res://art/mapa/%s" % p.archivo)
@@ -721,6 +732,9 @@ func set_state(state: Dictionary) -> void:
 	_soltar_cajas()
 	huerta.poner_estado(s)                                 # antes que el piso: dice cómo se ve cada cantero
 	tunel.poner_estado(s)
+	casco.poner_estado(s)
+	_estrellas.visible = _en_nave and not casco.visible     # afuera, las estrellas giran con la cámara
+	_suelo.visible = not casco.visible
 	rebuild()
 	sync_views()
 	mirar(true)
@@ -865,6 +879,7 @@ func remesh() -> void:
 	_poner(_capa_derrumbe, b)
 	_hl_sucio = true
 	tunel.al_rearmar()
+	casco.sincronizar()
 
 
 # ---------- las cajas de suministros ----------
@@ -1006,6 +1021,8 @@ func stand(x: int, y: int) -> float:
 	if y < 0 or y >= s.h or x < 0 or x >= s.w:
 		return 0.0
 	var ch: String = s.tiles[y][x]
+	if casco.visible and casco.alto_en(x, y) != INF:         # flota en el vacío, al final de su cable
+		return casco.alto_en(x, y)
 	return Data.height_of(ch) + (0.25 if ch == "t" or ch == "u" else 0.0) + (tunel.alto_en(x, y) if tunel.visible else 0.0)
 
 
@@ -1549,6 +1566,7 @@ func _update_camera(sx: float, sz: float) -> void:
 	_camara.near = maxf(0.5, _dist * 0.3)
 	_camara.far = _dist * 3 + 70
 	_camara.look_at_from_position(_eye, target, Vector3.UP)
+	casco.camara()
 	var niebla := Vector3(_dist + 3, 1.0 / 30.0, 0.5)
 	if not niebla.is_equal_approx(_niebla):
 		_niebla = niebla
@@ -2212,6 +2230,8 @@ func _process(delta: float) -> void:
 	_poner_unidades(f)
 	huerta.poner(delta, _luz_de_la_camara())
 	tunel.poner(delta, _luz_de_la_camara())
+	casco.poner(delta)
+	casco.poner_piezas(_visibles)
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2324,7 +2344,7 @@ func _luz_de_la_camara() -> Vector3:            # de dónde viene: siempre de ar
 
 
 func _poner_unidades(f: float) -> void:
-	var luz := _luz_de_la_camara()
+	var luz: Vector3 = casco.luz() if casco.visible else _luz_de_la_camara()
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
@@ -2776,7 +2796,7 @@ func _dibujar_carteles() -> void:
 				g.draw_polyline(pts, Color(0.9, 0.98, 1.0, alfa * 0.35), maxf(2.0, 0.09 * ppu_de(c3)), true)
 				g.draw_polyline(pts, Color(0.9, 0.98, 1.0, alfa), maxf(1.0, 0.03 * ppu_de(c3)), true)
 		else:
-			var wy: float = f.y + f.vy * el - (0.000004 * el * el if f.type == "dot" else 0.0)
+			var wy: float = f.y + f.vy * el - (0.000004 * el * el if f.type == "dot" and not f.has("g") else 0.0)
 			var q := project(f.x + f.vx * el, wy, f.z + f.vz * el)
 			if q.z <= 0:
 				continue
@@ -2822,6 +2842,8 @@ func _ambient() -> void:
 
 # Hacia dónde queda la sala desde una abertura, y la altura del piso de ese lado.
 func _boca(b: Dictionary) -> Dictionary:
+	if casco.visible:                                       # las grietas del casco están en el piso
+		return {"dx": 0, "dy": 0, "piso": -0.4}
 	for d in [[0, 1], [1, 0], [-1, 0], [0, -1]]:
 		var x: int = b.x + d[0]
 		var y: int = b.y + d[1]

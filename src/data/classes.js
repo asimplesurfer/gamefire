@@ -63,19 +63,21 @@ export const CLASSES = {
     primero: 'oficio',
     skills: [['llama', 'pulso'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de turnos hasta que aprende el oficio.' },
-  // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja.
-  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1,
+  // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja. crece: cuánto
+  // sube cada número (en %) por cada nivel que lleve de más donde el mapa lo pida (level_up,
+  // en game.gd): del capítulo 6 en adelante.
+  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1, crece: { hp: 180, str: 70, skl: 65, spd: 50, def: 45 },
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
-  perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula', lvl: 4,
+  perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula', lvl: 4, crece: { hp: 350, str: 90, skl: 70, spd: 35, def: 60 },
     note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' },
   // Chico y veloz: cae de un golpe. No pelea: va derecho a lo que esté caliente (ver "roe"
   // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
-  roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1,
+  roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1, crece: { hp: 140, str: 70, skl: 60, spd: 40, def: 25 },
     note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos.' },
   // Vuela: ni los nuestros ni los desniveles le cierran el paso. Lo que muerde se lo lleva:
   // recupera de vida lo que hace de daño (drena, en su arma). Contra una burbuja no hace daño
   // y, entonces, no recupera nada.
-  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, vuela: true,
+  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, crece: { hp: 150, str: 65, skl: 65, spd: 45, def: 25 }, vuela: true,
     note: 'Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada.' },
   // La cabeza del perforador mayor (ver «la garganta» en godot/src/core/game.gd): lo único de
   // él a lo que se le puede pegar, y solo mientras está aturdido.
@@ -102,11 +104,11 @@ export const CLASSES = {
   // El relevo de la operadora: si Clara muere, Vera, que no peleaba, se hace cargo de su
   // proyector (ver stand en cosecha.map.js y «los relevos» en game.gd). Llega a menos
   // casillas hasta que aprende el oficio (oficioRadio), igual que Nico con el soplete.
-  radista: { name: 'Operadora de relevo', hp: 18, str: 2, skl: 5, spd: 5, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 3,
+  radista: { name: 'Operadora de relevo', hp: 18, str: 2, skl: 5, spd: 5, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 3, espuma: 1,      // espuma: cuántas casillas más lejos llega la de sellado
     lvl: 1, grow: { hp: 55, str: 25, skl: 50, spd: 40, def: 30 },
     primero: 'oficioRadio',
     skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
-    note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio.' },
+    note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos.' },
 
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
   // mueve, no pelea y nadie pasa por su casilla; lo que la golpea no falla ni pega dos

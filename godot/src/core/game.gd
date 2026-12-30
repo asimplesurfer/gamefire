@@ -105,7 +105,8 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	var caidos := {}
 	if legado != null:
 		for c in legado.get("caidos", []): caidos[c.id] = true
-		for c in legado.get("presos", []): caidos[c.id] = true      # encerrado: tampoco está
+		if not chapter.get("prisoners", false):
+			for c in legado.get("presos", []): caidos[c.id] = true      # encerrado: tampoco está
 	for i in range(defs.size()):
 		var def: Dictionary = defs[i]
 		if def.team == "player" and caidos.has(def.get("id")): continue
@@ -114,7 +115,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 		if def.get("despierto", false):
 			if legado == null:
 				if not def.get("protocolo", false): continue
-			elif not legado.get("tripulacion", {}).has(def.get("id")): continue
+			elif not legado.get("tripulacion", {}).has(def.get("id")) and not (chapter.get("prisoners", false) and legado.get("presos", []).any(func(p): return p.id == def.get("id"))): continue
 		var u := _make_unit(def, i)
 		if legado != null and def.team == "player": _heredar(u, legado.get("tripulacion", {}).get(u.id))
 		units.append(u)
@@ -166,6 +167,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	elif chapter.get("kind", "") == "descanso": _crear_descanso(s, chapter, legado)
 	elif chapter.get("kind", "") == "cosecha": _crear_cosecha(s, chapter)
 	elif chapter.get("kind", "") == "tunel": _crear_tunel(s, chapter)
+	elif chapter.get("kind", "") == "casco": _crear_casco(s, chapter)
 	_autorizar_adrenalina(s, chapter)
 	_abrir_despensa(s, chapter, legado)
 	if legado != null and legado.get("suministros") is Dictionary: _repartir_suministros(s, legado.suministros)
@@ -574,7 +576,7 @@ static func targets_from(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var alturas: bool = s.has("alturas")
 	for t in s.units:
 		# en el mapa, del otro bando y a tiro (lo mismo que can_hit)
-		if not t.alive or t.escaped or (t.team == "enemy") == enemigo or t.get("coraza", false): continue
+		if not t.alive or t.escaped or (t.team == "enemy") == enemigo or t.get("coraza", false) or t.get("flota", false): continue
 		if t.has("coraza"):                   # el perforador mayor: cualquiera de las casillas de su boca
 			if not mouth_reached(s, w, x, y).is_empty(): out.append(t)
 			continue
@@ -776,7 +778,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 		if libre and cls.get("lever", false) and t == "L" and not s.leverPulled: c.lever = true
 		if cura or dosis:
 			var o = unit_at(s, tx, ty)
-			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp:
+			if o != null and not is_same(o, u) and friendly(o, u) and o.hp < o.maxhp and not o.get("flota", false):
 				if cura: c.heal.append(o)                         # también a una cápsula
 				if dosis: c.adre.append(o)                        # y la adrenalina, lo mismo
 		if sella:
@@ -788,7 +790,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	var apoyo: int = apoyo_of(u) if libre else 0
 	if apoyo > 0:                                 # la operadora: a quién le llega con el proyector
 		for o in s.units:
-			if not on_map(o) or not friendly(o, u): continue
+			if not on_map(o) or not friendly(o, u) or o.get("flota", false): continue
 			if not is_same(o, u) and absi(o.x - x) + absi(o.y - y) > apoyo: continue
 			if int(o.get("burbuja", 0)) <= 0: c.burb.append(o)            # también a una cápsula
 			if not o.has("cosa") and not o.get("senuelo", false): c.cebo.append(o)
@@ -797,6 +799,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	if s.get("kind") == "descanso": _comandos_del_descanso(s, u, x, y, c, libre)
 	elif s.get("kind") == "cosecha": _comandos_de_la_cosecha(s, u, x, y, c, libre)
 	elif s.get("kind") == "tunel": _comandos_del_tunel(s, u, x, y, c, libre)
+	elif s.get("kind") == "casco": _comandos_del_casco(s, u, x, y, c, libre)
 	return c
 
 
@@ -850,8 +853,9 @@ static func move_unit(_s: Dictionary, u: Dictionary, x: int, y: int, path = null
 	u.y = y
 
 
-static func act_wait(_s: Dictionary, u: Dictionary) -> Array:
+static func act_wait(s: Dictionary, u: Dictionary) -> Array:
 	u.acted = true
+	if s.get("kind") == "casco" and u.team == "player" and not u.has("resto"): u["firme"] = true       # quien no hace otra cosa se afirma al casco
 	return []
 
 
@@ -894,7 +898,8 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		elif hit and _sabe(x, "fogonazo"): _aturdir(s, y, ev)
 	_gastar_burbujas(s, capas, ev)
 	a.acted = true
-	if a.alive and d.alive and toco.has(a.id) and _sabe(a, "empuje"): _empujar(s, a, d, ev)
+	if s.has("empujon"): _sacudir(s, a, [d] if toco.has(a.id) else [], d if toco.has(d.id) else null, bajo, ev)
+	elif a.alive and d.alive and toco.has(a.id) and _sabe(a, "empuje"): _empujar(s, a, d, ev)
 	if f.out != null: _premiar(s, a, [[d, toco.has(a.id), bajo.has(a.id)]], ev)
 	if f.back != null: _premiar(s, d, [[a, toco.has(d.id), bajo.has(d.id)]], ev)
 	_seguir(s, a, bajo.has(a.id), ev)
@@ -933,6 +938,9 @@ static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		if a.hp == 0: _kill(s, a, ev, "combat")
 	_gastar_burbujas(s, capas, ev)
 	a.acted = true
+	if s.has("empujon"):
+		_sacudir(s, a, hechos.filter(func(h): return h[1]).map(func(h): return h[0]), d if vuelta[1] else null, {}, ev)
+		for h in hechos: h[2] = not h[0].alive
 	_premiar(s, a, hechos, ev)
 	if back != null: _premiar(s, d, [vuelta], ev)
 	_seguir(s, a, hechos.any(func(h): return h[2] and not friendly(h[0], a)), ev)
@@ -1167,8 +1175,10 @@ static func act_lever(s: Dictionary, u: Dictionary) -> Array:
 static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> void:
 	u.alive = false
 	u.hp = 0
+	if cause in ["void", "space"]: u["vacio"] = true        # quedó a la deriva, afuera
 	if u.team == "ally": s.lostNpc += 1
 	ev.append({"t": "die", "id": u.id, "cause": cause})
+	if s.has("cuerdas"): _trepa_quien_flotaba(s, u, ev)
 	if u.has("carga"):                            # la caja que llevaba queda donde cayó
 		var k = crate_of(s, u)
 		if k != null:
@@ -1190,6 +1200,9 @@ static func _check_result(s: Dictionary, ev: Array) -> void:
 		return
 	if s.get("kind") == "tunel":
 		_check_tunel(s, ev)
+		return
+	if s.get("kind") == "casco":
+		_check_casco(s, ev)
 		return
 	if s.has("breaches"):
 		_check_brecha(s, ev)
@@ -1227,7 +1240,8 @@ static func start_phase(s: Dictionary, team: String, ev = null) -> void:
 	var hay := false                              # alguien que junta experiencia: puede haber habilidades
 	for u in s.units:
 		if u.team == team and on_map(u):
-			u.acted = u.stun > 0
+			u.acted = u.stun > 0 or u.get("flota", false)
+			u.erase("firme")
 			if u.has("xp"):
 				hay = true
 				u["sx"] = u.x                         # dónde empezó el turno (plantado, y lo que le queda de movimiento)
@@ -1265,6 +1279,7 @@ static func end_phase(s: Dictionary) -> Array:
 	if s.get("kind") == "descanso": return _fin_de_fase_descanso(s, ev)
 	if s.get("kind") == "cosecha": return _fin_de_fase_cosecha(s, ev)
 	if s.get("kind") == "tunel": return _fin_de_fase_tunel(s, ev)
+	if s.get("kind") == "casco": return _fin_de_fase_casco(s, ev)
 	if s.has("breaches"):
 		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
 		# entra más enjambre por las aberturas que sigan abiertas
@@ -1536,7 +1551,7 @@ static func _empujar(s: Dictionary, a: Dictionary, d: Dictionary, ev: Array) -> 
 # Después de atacar: quien remata y derribó a alguien ataca otra vez sin moverse (una vez
 # por turno); quien golpea y se va, sigue con lo que le quedaba de movimiento.
 static func _seguir(s: Dictionary, a: Dictionary, derribo: bool, ev: Array) -> void:
-	if not a.alive or not a.has("xp") or s.result != null: return
+	if not a.alive or not a.has("xp") or s.result != null or a.get("flota", false): return
 	if derribo and a.skills.has("remate") and not a.get("remato", false):
 		a["remato"] = true
 		a["fijo"] = true
@@ -1823,7 +1838,7 @@ static func _spawn(s: Dictionary, ev: Array) -> void:
 # La ingeniera suelda la abertura b (una de commands_at().seal).
 static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 	if int(s.flags.get("chapas", 0)) > 0 and int(b.need) - int(b.done) > 1:
-		b.done = int(b.need) - 1                  # una chapa de parche: lo que falte, en una pasada
+		b.done = int(b.done) + 1 if s.has("cuerdas") else int(b.need) - 1       # una chapa de parche: lo que falte, de una vez (en las grietas grandes del casco, una soldadura menos)
 		s.flags.chapas = int(s.flags.chapas) - 1
 	b.done += 1
 	face(u, b.x, b.y)
@@ -2083,6 +2098,8 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 	elif clave == "juicio": _juzgar(s, str(valor))
 	elif clave == "racion": _repartir_racion(s, str(valor))
 	elif clave == "carro": _subir_al_carro(s, valor)
+	elif clave == "parejas": set_pairs(s, parse_pairs(str(valor)))
+	elif s.has("respuestas") and s.respuestas.has(clave): _responder(s, clave, str(valor))
 	elif clave == "deshielo" and s.has("thaw"):
 		var corto = s.thaw.get("corto")
 		if str(valor) == "corto" and corto is Dictionary:
@@ -3175,7 +3192,7 @@ static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
 # La antesala es lo único que está a salvo. El arco (9) es el umbral donde baja la compuerta:
 # el enjambre no lo cruza, pero ahí no se deja comida, y quien quede en él no se salva.
 const SALVO := {"8": true}
-const VEDADO := {"8": true, "9": true}            # lo que el enjambre no pisa
+const VEDADO := {"8": true, "9": true, "á": true}            # lo que el enjambre no pisa
 
 
 static func _crear_cosecha(s: Dictionary, chapter: Dictionary) -> void:
@@ -3793,7 +3810,7 @@ static func _hay_operadora(s: Dictionary) -> bool:
 
 # Sin operadora ni relevo que la reemplace, otro carga con el aerosol.
 static func _pasar_aerosol(s: Dictionary, ev) -> void:
-	if _hay_operadora(s) or (hace_falta_suplir(s) and (s.parte == "tunel" and ev != null)): return
+	if _hay_operadora(s) or (hace_falta_suplir(s) and (str(s.get("parte", "")) == "tunel" and ev != null)): return
 	var mejor = null
 	for id in s.aerosol.quien:
 		var u = unit_by_id(s, id)
@@ -4195,12 +4212,18 @@ static func _comandos_del_tunel(s: Dictionary, u: Dictionary, x: int, y: int, c:
 		for b in s.breaches:
 			var d: int = absi(int(b.x) - x) + absi(int(b.y) - y)
 			if b.open and d > 1 and d <= int(s.carro.alcance): c.seal.append(b)
+	_comandos_de_espuma(s, u, x, y, c)
+
+
+# El señuelo de quien lleva el aerosol sin ser operadora, y la espuma.
+static func _comandos_de_espuma(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary) -> void:
 	var lejos := spray_of(s, u)
 	if lejos <= 0: return
 	if u.get("aerosol", false) and apoyo_of(u) == 0:
 		for o in s.units:
-			if on_map(o) and friendly(o, u) and not o.has("cosa") and not is_same(o, u) and not o.get("senuelo", false) and absi(o.x - x) + absi(o.y - y) <= lejos: c.cebo.append(o)
+			if on_map(o) and friendly(o, u) and not o.has("cosa") and not is_same(o, u) and not o.get("senuelo", false) and not o.get("flota", false) and absi(o.x - x) + absi(o.y - y) <= lejos: c.cebo.append(o)
 	if int(s.espuma) <= 0: return
+	lejos = foam_of(s, u)
 	var tiles := {}
 	var cab := cart_tiles(s)
 	for ty in range(maxi(0, y - lejos), mini(int(s.h) - 1, y + lejos) + 1):
@@ -4215,6 +4238,13 @@ static func _comandos_del_tunel(s: Dictionary, u: Dictionary, x: int, y: int, c:
 static func spray_of(s: Dictionary, u: Dictionary) -> int:
 	var n := apoyo_of(u)
 	return n if n > 0 else (int(s.aerosol.alcance) if u.get("aerosol", false) else 0)
+
+
+# Hasta dónde llega u con la espuma de sellado: lo que el aerosol, y Vera una casilla más
+# (espuma, en su clase).
+static func foam_of(s: Dictionary, u: Dictionary) -> int:
+	var n := spray_of(s, u)
+	return n + int(class_of(u).get("espuma", 0)) if n > 0 else 0
 
 
 static func _para_espuma(s: Dictionary, x: int, y: int, cab: Dictionary) -> bool:
@@ -4246,12 +4276,15 @@ static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	face(u, x, y)
 	s.espuma = int(s.espuma) - 1
 	if b != null and b.open:
-		b.done = int(b.need)
-		b.open = false
-		b["sealed"] = true
-		s.tiles[y][x] = b.get("shut", ">")
+		@warning_ignore("integer_division")
+		b.done = mini(int(b.need), int(b.done) + int(b.need) / int(b.get("cargas", 1)))      # cargas: cuántas de espuma lleva cerrarla
+		if int(b.done) >= int(b.need):
+			b.open = false
+			b["sealed"] = true
+			s.tiles[y][x] = b.get("shut", ">")
 		ev.append({"t": "foam", "id": u.id, "tiles": [[x, y]], "breach": b.id, "left": s.espuma})
-		ev.append({"t": "seal", "id": b.id, "x": x, "y": y, "by": u.id, "done": b.done, "need": b.need, "closed": true, "espuma": true})
+		ev.append({"t": "seal", "id": b.id, "x": x, "y": y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open, "espuma": true})
+		if s.has("cuerdas"): _check_result(s, ev)
 	else:
 		var tiles := foam_tiles(s, u, x, y)
 		var bajo := tiles.map(func(t): return s.tiles[t[1]][t[0]])
@@ -5013,6 +5046,572 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 	if fell(s): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
 
 
+# ---------- la nave: el casco ----------
+#
+# Un capítulo con kind "casco" (El mismo cable). Se pelea afuera, sobre la nave: una isla de
+# chapa con el vacío alrededor. Lo suyo:
+#   el empujón  (s.empujon) afuera no hay peso: todo golpe que lastima corre una casilla a
+#               quien lo recibe, sea de quien sea (push_plan dice adónde). Quien va a parar a
+#               una casilla vacio de terrain.js sale despedido: el enjambre se pierde, y de la
+#               tripulación, quien no va atado con nadie. No empuja a los de salvo, a quien
+#               esté en la zanja (grip), a quien no hizo nada en su turno (firme) ni a quien
+#               está sujetando a otro.
+#   el cable    (s.cable, s.cuerdas) la tripulación sale de a dos, atada. Nadie termina un
+#               movimiento a más de cable.largo pasos de quien va con él (cable_ok), y si un
+#               golpe lo alejaría más que eso, el cable aguanta y no se mueve. Quien sale
+#               despedido con el cable puesto queda flotando (flota): no actúa ni lo pueden
+#               golpear hasta que el otro lo trae (act_haul). Mientras flota, cada ataque que
+#               lastima a quien lo sujeta daña el cable: al llegar a cable.aguanta se corta, y
+#               quien flotaba se pierde. Si quien muere es quien lo sujetaba, trepa hasta ahí.
+#   las grietas (s.breaches) son tres y llevan varias soldaduras cada una. Suelda la
+#               ingeniera (o su relevo) desde al lado, una vez por turno, o la espuma de la
+#               operadora: cada carga cuenta como una soldadura.
+#   el grueso   (s.marea) al terminar el turno marea.llega el enjambre cubre el casco: quien
+#               siga afuera muere.
+# Se gana cuando las tres están cerradas y no queda nadie afuera. Si entran todos con alguna
+# abierta, el casco se da por perdido (result "retreat").
+#
+# La discusión: el capitán va atado con quien le discute (s.contra), y lo que contesta por la
+# radio abierta (decidir con una clave de s.respuestas) le cambia la lealtad a cada uno.
+
+const VACIO := {"/": true, "í": true}
+
+
+static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
+	s["kind"] = "casco"
+	s["alturas"] = true
+	s["parte"] = "casco"
+	s["born"] = 0
+	s["decisiones"] = {}
+	s["cable"] = Data.ints(chapter.cable.duplicate(true))
+	s["cuerdas"] = []                             # quién va atado con quién: { a, b, hp }
+	s["empujon"] = Data.ints(chapter.push.duplicate(true))
+	s["marea"] = Data.ints(chapter.tide.duplicate(true))
+	s["olas"] = Data.ints(chapter.waves.duplicate(true))
+	s["antena"] = Data.ints(chapter.antena.duplicate(true))
+	s["respuestas"] = Data.ints(chapter.answers.duplicate(true))
+	s["espuma"] = int(chapter.foam.cargas)
+	s["chicle"] = []
+	s["gomas"] = Data.ints(chapter.foam.duplicate(true))
+	s["aerosol"] = Data.ints(chapter.spray.duplicate(true))
+	s["breaches"] = []
+	for b in chapter.breaches:
+		s.breaches.append({"id": s.breaches.size(), "x": int(b.x), "y": int(b.y), "need": int(b.need), "cargas": int(b.need), "done": 0, "open": true, "shut": ")"})
+	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
+	var l: Dictionary = s.get("legado", {})
+	if not s.has("legado"): _hacer_veteranos(s, chapter.get("veterans", {}))
+	for p in l.get("presos", []):                 # sale con los demás, atado y vigilado
+		for u in s.units:
+			if u.id != str(p.id): continue
+			_heredar(u, p.get("datos", {}))
+			u["preso"] = true
+	_suplir(s, [])
+	var nuestros: Array = s.units.filter(func(u): return u.team == "player")
+	if nuestros.size() <= int(chapter.few.crew):
+		s.flags["pocos"] = true
+		s.olas["max"] = int(chapter.few.max)
+		s.olas["mas"] = 0
+		if nuestros.size() <= int(chapter.few.solos):
+			s.olas["cada"] = 2
+			s.olas["max"] = 3
+		s.units = s.units.filter(func(u): return not u.get("muchos", false))
+	for u in s.units:
+		if u.team == "enemy": level_up(u, int(s.olas.nivel))
+		u.dir = [0, 1] if u.team == "enemy" else [0, -1]
+	s["nidos"] = []
+	for n in chapter.nests:
+		if not n.get("siempre", false) and not l.get("salas", []).has(n.sala): continue
+		for t in n.get("tiles", []): s.tiles[int(t[1])][int(t[0])] = "í"
+		s.nidos.append({"sala": n.sala, "boca": Data.ints(n.boca.duplicate()), "every": int(n.every)})
+	_revisar_soplete(s)
+	if not s.units.any(func(u): return u.team == "player" and class_of(u).get("seals", false)):      # nadie suelda: salen todos con su mochila de espuma
+		s.espuma = int(s.gomas.solas)
+		for u in s.units:
+			if u.team == "player" and apoyo_of(u) == 0: u["aerosol"] = true
+	_pasar_aerosol(s, null)
+	# lo que se va a discutir afuera, y con quién
+	var it = unit_by_id(s, str(l.get("intruso", "")))
+	s["pruebas"] = l.get("pruebas", []).duplicate() if it != null else []
+	s["contra"] = ""
+	var cap = unit_by_id(s, str(s.cable.fijo))
+	if cap != null:
+		for id in ["ibarra", str(l.get("intruso", ""))] + s.cable.contra:
+			var u = unit_by_id(s, id)
+			if u != null and u.team == "player" and u.id != cap.id:
+				s.contra = u.id
+				break
+	# los que quedaron a la deriva: se los llevó la racha, o los mandó lanzar el capitán
+	s["cuerpos"] = l.get("caidos", []).filter(func(c): return c.get("vacio", false) or c.get("ejecutado", false)).map(func(c): return {"id": c.id, "name": c.name})
+	if not s.cuerpos.is_empty() and cap != null: _sumar_lealtad(s, {"resto": int(chapter.bodies.lealtad)})
+	set_pairs(s, default_pairs(s))
+
+
+# Sin partida anterior, la tripulación llega con los niveles que ya tendría a esta altura.
+static func _hacer_veteranos(s: Dictionary, niveles: Dictionary) -> void:
+	for u in s.units:
+		if u.team != "player" or not u.has("xp"): continue
+		while int(u.lvl) < int(niveles.get(u.id, 1)):
+			u.lvl += 1
+			_crecer(s, u)
+			if int(u.picks) + int(u.pend) < class_of(u).get("skills", []).size(): u.pend += 1
+			while not skill_options(u).is_empty(): pick_skill(s, u, skill_options(u)[0])
+		u.hp = u.maxhp
+
+
+# Sube a u, del enjambre, hasta el nivel n: sus números crecen lo que diga su clase (crece).
+static func level_up(u: Dictionary, n: int) -> void:
+	var de: int = int(u.get("lvl", 1))
+	var g: Dictionary = class_of(u).get("crece", {})
+	if n <= de or g.is_empty(): return
+	for k in g:
+		@warning_ignore("integer_division")
+		var mas: int = int(g[k]) * (n - de) / 100
+		if k == "hp":
+			u.maxhp += mas
+			u.hp = u.maxhp
+		else: u[k] += mas
+	u.lvl = n
+
+
+# --- las parejas ---
+
+# El cable que ata a u, o null si va suelto (o si quien iba con él ya no está afuera).
+static func rope_of(s: Dictionary, u: Dictionary) -> Variant:
+	for c in s.get("cuerdas", []):
+		if c.a == u.id or c.b == u.id: return c
+	return null
+
+
+# Con quién va atado u, si los dos siguen afuera. null si va suelto.
+static func partner_of(s: Dictionary, u: Dictionary) -> Variant:
+	var c = rope_of(s, u)
+	if c == null: return null
+	var o = unit_by_id(s, c.b if c.a == u.id else c.a)
+	return o if o != null and on_map(o) and on_map(u) else null
+
+
+# A quién está sujetando u: su pareja, si salió despedida. null si a nadie.
+static func holding(s: Dictionary, u: Dictionary) -> Variant:
+	var o = partner_of(s, u)
+	return o if o != null and o.get("flota", false) else null
+
+
+# ¿el cable deja que u termine en (x, y)?
+static func cable_ok(s: Dictionary, u: Dictionary, x: int, y: int) -> bool:
+	if not s.has("cuerdas"): return true
+	var o = partner_of(s, u)
+	return o == null or absi(o.x - x) + absi(o.y - y) <= int(s.cable.largo)
+
+
+# Quiénes van siempre juntos ([] si no está el capitán, o si no hay con quién).
+static func fixed_pair(s: Dictionary) -> Array:
+	return [str(s.cable.fijo), str(s.contra)] if str(s.get("contra", "")) != "" else []
+
+
+# Las parejas que propone el juego: la fija y, del resto, uno que aguanta con uno que no.
+static func default_pairs(s: Dictionary) -> Array:
+	var fija := fixed_pair(s)
+	var out: Array = [fija] if not fija.is_empty() else []
+	var fuertes := []
+	var otros := []
+	for id in ["dante", "maidana", "robles", "nico", "ibarra", "noemi", "greta", "clara", "vera"]:
+		var u = unit_by_id(s, id)
+		if u == null or not u.alive or u.team != "player" or fija.has(id): continue
+		if id in ["dante", "maidana", "robles", "ibarra"]: fuertes.append(id)
+		else: otros.append(id)
+	if unit_by_id(s, "nico") != null and otros.has("nico") and otros.size() > fuertes.size() + 1:      # si faltan fuertes, Nico cuida a alguien
+		otros.erase("nico")
+		fuertes.append("nico")
+	otros.sort_custom(func(a, b): return ["greta", "noemi", "clara", "vera", "nico"].find(a) < ["greta", "noemi", "clara", "vera", "nico"].find(b))
+	while not fuertes.is_empty() and not otros.is_empty(): out.append([fuertes.pop_front(), otros.pop_front()])
+	var quedan := fuertes + otros
+	while quedan.size() > 1: out.append([quedan.pop_front(), quedan.pop_front()])
+	if quedan.size() == 1: out.append([quedan[0]])        # uno solo: va sin cable
+	return out
+
+
+# Ata las parejas (listas de uno o dos ids). La fija no se toca, y nadie va en dos cables.
+static func set_pairs(s: Dictionary, parejas: Array) -> void:
+	s.cuerdas = []
+	var fija := fixed_pair(s)
+	var ya := {}
+	for p in ([fija] if not fija.is_empty() else []) + parejas:
+		if p.size() < 2: continue
+		var a = unit_by_id(s, str(p[0]))
+		var b = unit_by_id(s, str(p[1]))
+		if a == null or b == null or a.team != "player" or b.team != "player" or is_same(a, b) or ya.has(a.id) or ya.has(b.id): continue
+		ya[a.id] = true
+		ya[b.id] = true
+		s.cuerdas.append({"a": a.id, "b": b.id, "hp": int(s.cable.aguanta)})
+	_juntar_parejas(s)
+
+
+# "a+b,c+d,e" -> [[a, b], [c, d], [e]] y al revés: así viaja en una decisión.
+static func parse_pairs(texto: String) -> Array:
+	var out := []
+	for p in texto.split(",", false): out.append(Array(p.split("+", false)))
+	return out
+
+
+static func write_pairs(parejas: Array) -> String:
+	return ",".join(parejas.map(func(p): return "+".join(p)))
+
+
+# Antes de salir: si alguno quedó a más de un cable de su pareja, se acerca.
+static func _juntar_parejas(s: Dictionary) -> void:
+	for c in s.cuerdas:
+		var b: Dictionary = unit_by_id(s, c.b)
+		if cable_ok(s, b, b.x, b.y): continue
+		var a: Dictionary = unit_by_id(s, c.a)
+		var p = _libre_junto_a(s, a.x, a.y, int(s.cable.largo))
+		if p == null: continue
+		b.x = p[0]
+		b.y = p[1]
+		b.home = [b.x, b.y]
+		if b.has("sx"):
+			b.sx = b.x
+			b.sy = b.y
+
+
+# --- el empujón ---
+
+# Adónde va a parar d si un golpe de a, dado desde (ax, ay), lo lastima estando en (dx, dy).
+# que: "queda" (por: "zanja", "firme", "peso", "sujeta", "cable" o "choca"), "corre", o
+# "fuera" (sale despedido; flota: true si el cable lo retiene). x, y: la casilla.
+static func push_plan(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: int, dx: int, dy: int) -> Dictionary:
+	var out := {"que": "queda", "por": "", "x": dx, "y": dy, "flota": false}
+	if not s.has("empujon"): return out
+	var vx := dx - ax
+	var vy := dy - ay
+	if absi(vx) >= absi(vy): vy = 0
+	else: vx = 0
+	vx = _sign(vx)
+	vy = _sign(vy)
+	if vx == 0 and vy == 0: return out
+	if s.empujon.salvo.has(d.cls): out.por = "peso"
+	elif has_grip(s, dx, dy): out.por = "zanja"
+	elif d.get("firme", false): out.por = "firme"
+	elif holding(s, d) != null: out.por = "sujeta"
+	if out.por != "": return out
+	var o = partner_of(s, d)
+	var pasos: int = int(s.empujon.get("fuerte", {}).get(str(a.get("cls", "")), s.empujon.n)) + (1 if _sabe(a, "empuje") else 0)
+	for i in range(pasos):
+		var x: int = int(out.x) + vx
+		var y: int = int(out.y) + vy
+		if o != null and absi(o.x - x) + absi(o.y - y) > int(s.cable.largo):
+			out.por = "cable"
+			break
+		var otro = unit_at(s, x, y)
+		if otro != null and not is_same(otro, d) and not is_same(otro, a):
+			out.por = "choca"
+			break
+		if not in_map(s, x, y) or VACIO.has(tile_at(s, x, y)):
+			out.que = "fuera"
+			out.x = x
+			out.y = y
+			out.flota = o != null and not o.get("flota", false)
+			break
+		if not can_step(s, out.x, out.y, x, y):
+			out.por = "choca"
+			break
+		out.que = "corre"
+		out.x = x
+		out.y = y
+	return out
+
+
+# Después de un ataque de a: corre a los que lastimó (del más lejano al más cercano) y, si la
+# respuesta de contesta lo lastimó a él, también a a. bajo: a quién derribó cada uno.
+static func _sacudir(s: Dictionary, a: Dictionary, lastimados: Array, contesta, bajo: Dictionary, ev: Array) -> void:
+	var planes := []
+	for d in lastimados:
+		if d.alive: planes.append([d, push_plan(s, a, d, a.x, a.y, d.x, d.y), a])
+	planes.reverse()
+	if contesta != null and a.alive: planes.append([a, push_plan(s, contesta, a, contesta.x, contesta.y, a.x, a.y), contesta])
+	for d in lastimados + ([a] if contesta != null else []): _tironear(s, d, contesta if is_same(d, a) else a, ev)
+	for p in planes:
+		var u: Dictionary = p[0]
+		var plan: Dictionary = p[1]
+		if s.result != null or not u.alive or plan.que == "queda" or u.get("flota", false): continue
+		var o = unit_at(s, plan.x, plan.y)
+		if o != null and not is_same(o, u): continue                # se le cruzó otro mientras tanto
+		var de := [u.x, u.y]
+		u.x = plan.x
+		u.y = plan.y
+		if plan.que == "corre":
+			ev.append({"t": "shove", "id": u.id, "x": u.x, "y": u.y, "from": de})
+			continue
+		ev.append({"t": "fling", "id": u.id, "x": u.x, "y": u.y, "from": de, "cable": plan.flota})
+		if plan.flota: u["flota"] = true
+		else:
+			bajo[p[2].id] = true
+			_kill(s, u, ev, "space")
+
+
+# Un ataque del enjambre lastimó a u: si está sujetando a alguien, el cable lo siente.
+static func _tironear(s: Dictionary, u: Dictionary, quien: Dictionary, ev: Array) -> void:
+	if quien.team != "enemy" or not u.alive: return
+	var f = holding(s, u)
+	if f == null: return
+	var c: Dictionary = rope_of(s, u)
+	c.hp = int(c.hp) - 1
+	ev.append({"t": "cable", "id": u.id, "to": f.id, "left": int(c.hp)})
+	if int(c.hp) > 0: return
+	s.cuerdas.erase(c)
+	_kill(s, f, ev, "space")
+
+
+# Murió u: quien flotaba al otro lado de su cable trepa hasta donde cayó.
+static func _trepa_quien_flotaba(s: Dictionary, u: Dictionary, ev: Array) -> void:
+	var c = rope_of(s, u)
+	if c == null: return
+	var f = unit_by_id(s, c.b if c.a == u.id else c.a)
+	s.cuerdas.erase(c)
+	if f == null or not on_map(f) or not f.get("flota", false): return
+	var p: Variant = [u.x, u.y] if walkable(s, u.x, u.y) and unit_at(s, u.x, u.y) == null else _libre_junto_a(s, u.x, u.y, 6)
+	if p == null: return
+	f.erase("flota")
+	f.x = p[0]
+	f.y = p[1]
+	ev.append({"t": "haul", "id": f.id, "by": "", "x": f.x, "y": f.y})
+
+
+# u trae de vuelta a quien flota al otro lado de su cable: cae en la casilla libre más
+# cercana, y los dos gastaron el turno.
+static func act_haul(s: Dictionary, u: Dictionary) -> Array:
+	var ev := []
+	var f = holding(s, u)
+	if f == null: return ev
+	var p = _libre_junto_a(s, u.x, u.y, 6)
+	if p == null: return ev
+	face(u, f.x, f.y)
+	f.erase("flota")
+	f.x = p[0]
+	f.y = p[1]
+	f.acted = true
+	u.acted = true
+	var c: Dictionary = rope_of(s, u)
+	c.hp = int(s.cable.aguanta)
+	ev.append({"t": "haul", "id": f.id, "by": u.id, "x": f.x, "y": f.y})
+	gain_xp(s, u, XP_APOYO, ev)
+	return ev
+
+
+# --- lo que se puede hacer ---
+
+# Lo propio del casco en commands_at: traer a quien flota (c.recoger: quién, o null), la
+# espuma y el aerosol, como en la garganta, y revisar la antena (c.antena).
+static func _comandos_del_casco(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
+	c["espuma"] = null
+	c["recoger"] = null
+	c["antena"] = false
+	if u.team != "player": return
+	if u.get("flota", false):
+		for k in ["attack", "heal", "seal", "adre", "burb", "cebo"]: c[k] = []
+		c.escape = false
+		return
+	var f = holding(s, u)
+	if f != null: c.escape = false                # no se entra dejando a alguien colgado
+	if not libre: return
+	c.recoger = f
+	c.antena = antenna_open(s, u) and absi(int(s.antena.x) - x) + absi(int(s.antena.y) - y) == 1
+	_comandos_de_espuma(s, u, x, y, c)
+
+
+# ¿puede u ir a revisar la antena de popa? Depende de lo que se haya decidido (respuestas.antena).
+static func antenna_open(s: Dictionary, u: Dictionary) -> bool:
+	if not s.has("antena") or s.flags.get("antena", false) or not s.flags.get("ir_antena", false): return false
+	if str(s.contra) == "" or not _capitan_vivo(s): return true
+	var contra = unit_by_id(s, str(s.contra))
+	if contra == null or not contra.alive: return true
+	if str(s.decisiones.get("antena", "")) == "suelta": return u.id == s.contra
+	return u.id == s.contra or u.id == CAPITAN
+
+
+static func act_antenna(s: Dictionary, u: Dictionary) -> Array:
+	face(u, int(s.antena.x), int(s.antena.y))
+	u.acted = true
+	s.flags["antena"] = true
+	s.antena["por"] = u.id
+	var ev := [{"t": "antenna", "id": u.id}]
+	gain_xp(s, u, XP_OBJETIVO, ev)
+	return ev
+
+
+# --- la discusión ---
+
+# Lo que contesta el capitán (o lo que se decide sobre la antena): a quién le cambia la
+# lealtad, y cuánto. s.cambio: por tripulante, lo que se movió de verdad (lo muestra la pantalla).
+static func _responder(s: Dictionary, clave: String, valor: String) -> void:
+	var r: Dictionary = s.respuestas[clave].get(valor, {})
+	var antes := {}
+	for u in s.units:
+		if u.team == "player" and u.alive: antes[u.id] = loyalty(s, u)
+	if _capitan_vivo(s):
+		_sumar_lealtad(s, r.get("lealtad", {}))
+		if caught(s, clave): _sumar_lealtad(s, r.get("pillado", {}))
+	s["cambio"] = {}
+	for u in s.units:
+		if u.team != "player" or not u.alive or antes.get(u.id) == null: continue
+		var n: int = int(loyalty(s, u)) - int(antes[u.id])
+		if n != 0: s.cambio[u.id] = n
+	s["cambio_de"] = clave
+	if clave == "antena":
+		if valor != "no": s.flags["ir_antena"] = true
+		if valor == "suelta":                     # suelta el cable: los dos quedan sin atar
+			s.cuerdas = s.cuerdas.filter(func(c): return c.a != s.contra and c.b != s.contra)
+
+
+# Si cayó quien le discutía al capitán, otro toma la palabra (ya sin cable de por medio).
+static func _revisar_quien_discute(s: Dictionary) -> void:
+	var u = unit_by_id(s, str(s.contra))
+	if str(s.contra) == "" or (u != null and u.alive): return
+	s.contra = ""
+	for id in s.cable.contra:
+		var o = unit_by_id(s, id)
+		if o != null and on_map(o) and o.id != CAPITAN:
+			s.contra = o.id
+			return
+
+
+# ¿un golpe puede sacar de la nave a quien esté en (x, y)? (Hay vacío al lado, y no es zanja.)
+static func al_borde(s: Dictionary, x: int, y: int) -> bool:
+	if not s.has("empujon") or has_grip(s, x, y): return false
+	for j in range(4):
+		var nx: int = x + DIR_X[j]
+		var ny: int = y + DIR_Y[j]
+		if (not in_map(s, nx, ny) or VACIO.has(tile_at(s, nx, ny))) and walkable(s, x - DIR_X[j], y - DIR_Y[j]): return true
+	return false
+
+
+# ¿el capitán y quien le discute siguen atados?
+static func tied(s: Dictionary) -> bool:
+	var cap = unit_by_id(s, CAPITAN)
+	var o = partner_of(s, cap) if cap != null else null
+	return o != null and o.id == str(s.contra)
+
+
+# ¿quien le discute al capitán leyó el registro que lo desmiente en esto?
+static func caught(s: Dictionary, clave: String) -> bool:
+	return s.respuestas.get(clave, {}).get("prueba", []).any(func(p): return s.get("pruebas", []).has(p))
+
+
+# De qué lado está cada uno, por su lealtad: { capitan, contra, dudan }, listas de ids. Sin
+# contar a los dos que discuten.
+static func sides(s: Dictionary) -> Dictionary:
+	var out := {"capitan": [], "contra": [], "dudan": []}
+	for u in s.units:
+		if u.team != "player" or not u.alive or u.id == str(s.get("contra", "")): continue
+		var n = loyalty(s, u)
+		if n == null: continue
+		(out.capitan if int(n) > 0 else (out.contra if int(n) < 0 else out.dudan)).append(u.id)
+	return out
+
+
+# --- el turno ---
+
+# Cuántos turnos faltan para que el grueso del enjambre cubra el casco (0: al final de este).
+static func tide_in(s: Dictionary) -> int:
+	return int(s.marea.llega) - int(s.turn)
+
+
+static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
+	if s.phase != "enemy":
+		start_phase(s, "enemy")
+		ev.append({"t": "phase", "team": "enemy"})
+		return ev
+	if tide_in(s) <= 0:
+		_cubren_el_casco(s, ev)
+		return ev
+	_suben_al_casco(s, ev)
+	_se_deshace_la_espuma(s, ev)
+	_check_result(s, ev)
+	if s.result != null: return ev
+	_empieza_otro_turno(s, ev)
+	return ev
+
+
+# Los que suben por los bordes y los que salen de las salas perdidas.
+static func _suben_al_casco(s: Dictionary, ev: Array) -> void:
+	var t: int = int(s.turn)
+	@warning_ignore("integer_division")
+	var nivel: int = int(s.olas.nivel) + t / maxi(1, int(s.olas.sube))
+	var final: int = int(s.olas.get("final", 0)) if s.flags.get("soldadas", false) and not s.flags.get("pocos", false) else 0
+	var tope: int = int(s.olas.max) + final
+	if t >= int(s.olas.desde) and (t - int(s.olas.desde)) % int(s.olas.get("cada", 1)) == 0:
+		var mas: int = int(s.olas.mas)
+		@warning_ignore("integer_division")
+		var n: int = int(s.olas.n) + ((t - int(s.olas.desde)) / mas if mas > 0 else 0) + final
+		for i in range(n):
+			if _bichos_en_pie(s) >= tope: return
+			var van: int = int(s.olas.get("van", 0))
+			s.olas["van"] = van + 1
+			var b: Array = s.olas.bordes[(van * 3 + int(s.seed)) % s.olas.bordes.size()]
+			var p = _libre_junto_a(s, int(b[0]), int(b[1]), 3)
+			if p != null:
+				_nace(s, str(s.olas.cls[van % s.olas.cls.size()]), p, ev, {"borde": true})
+				level_up(s.units[-1], nivel)
+	for n in s.nidos:
+		if t % int(n.every) != 0 or _bichos_en_pie(s) >= tope: continue
+		var p = _libre_junto_a(s, int(n.boca[0]), int(n.boca[1]), 3)
+		if p == null: continue
+		_nace(s, "cortador" if t % (int(n.every) * 2) == 0 else "roedor", p, ev, {"nido": n.sala})
+		level_up(s.units[-1], nivel)
+
+
+static func _cubren_el_casco(s: Dictionary, ev: Array) -> void:
+	s.flags["marea"] = true
+	ev.append({"t": "tide"})
+	for u in s.units:
+		if u.team == "player" and on_map(u): _kill(s, u, ev, "tide")
+	_check_result(s, ev)
+
+
+static func _check_casco(s: Dictionary, ev: Array) -> void:
+	var afuera := 0
+	var adentro := 0
+	var ingeniera := false
+	for u in s.units:
+		if u.team != "player" or not u.alive: continue
+		if u.escaped: adentro += 1
+		else: afuera += 1
+		if class_of(u).get("seals", false): ingeniera = true
+	var abiertas: int = open_breaches(s).size()
+	_revisar_quien_discute(s)
+	if afuera > 0:
+		if abiertas > 0 and not ingeniera: _relevar(s, ev)
+		if not s.flags.get("marea", false):
+			_suplir(s, ev)
+			_pasar_aerosol(s, ev)
+		if abiertas == 0 and not s.flags.get("soldadas", false):
+			s.flags["soldadas"] = true
+			if not _capitan_vivo(s): s.flags["ir_antena"] = true
+			ev.append({"t": "welded"})
+		return
+	s.result = "defeat" if adentro == 0 else ("victory" if abiertas == 0 else "retreat")
+	s.reason = "todos" if adentro == 0 else ("soldado" if abiertas == 0 else "grietas")
+	ev.append({"t": "result", "result": s.result, "reason": s.reason})
+
+
+# Lo que el casco suma al legado: lo que dijo el capitán, si se revisó la antena, de qué lado
+# quedó cada uno, y quien salió preso vuelve a su encierro.
+static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
+	out["dichos"] = s.decisiones.duplicate()
+	for k in ["parejas", "racion"]: out.dichos.erase(k)
+	out["antena"] = s.flags.get("antena", false)
+	out["bandos"] = sides(s)
+	out["grietas_casco"] = open_breaches(s).size()
+	if out.has("presos"):
+		var siguen := []
+		for p in out.presos:
+			if not out.tripulacion.has(p.id): continue              # murió afuera
+			p["datos"] = out.tripulacion[p.id]
+			out.tripulacion.erase(p.id)
+			siguen.append(p)
+		if siguen.is_empty(): out.erase("presos")
+		else: out["presos"] = siguen
+
+
 # ---------- la despensa ----------
 #
 # Perdida la sala de agricultura, la comida que se salvó es toda la que hay para el resto
@@ -5206,7 +5805,7 @@ static func _rehacer_lealtad(legado: Dictionary) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos"]
 
 # Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
 static func _ficha(u: Dictionary) -> Dictionary:
@@ -5249,7 +5848,9 @@ static func legado(s: Dictionary) -> Dictionary:
 			continue
 		if u.team != "player": continue
 		if not u.alive or u.get("ejecutado", false):
-			if not ya.has(u.id): caidos.append({"id": u.id, "name": u.name})
+			if not ya.has(u.id):
+				caidos.append({"id": u.id, "name": u.name})
+				if u.get("vacio", false): caidos[-1]["vacio"] = true       # su cuerpo sigue afuera (ver «el casco»)
 			trip.erase(u.id)
 			continue
 		trip[u.id] = _ficha(u)
@@ -5271,4 +5872,5 @@ static func legado(s: Dictionary) -> Dictionary:
 	if s.get("kind") == "descanso": _legar_descanso(s, out)
 	elif s.get("kind") == "cosecha": _legar_cosecha(s, out)
 	elif s.get("kind") == "tunel": _legar_tunel(s, out)
+	elif s.get("kind") == "casco": _legar_casco(s, out)
 	return out

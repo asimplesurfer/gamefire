@@ -8,7 +8,8 @@ export const PASO = 8;                    // números por vértice: posición (3
 export function desempacar(m) {
   const n = m.vertices, bin = Uint8Array.from(atob(m.datos), c => c.charCodeAt(0)).buffer;
   const pos = new Int16Array(bin, 0, n * 3), uv = new Uint16Array(bin, n * 6, n * 2), nor = new Int8Array(bin, n * 10, n * 4);
-  const idx = new Uint16Array(bin.slice(n * 14, n * 14 + m.indices * 2));
+  const desde = m.largos ? n * 14 + (n * 14 % 4 ? 4 - n * 14 % 4 : 0) : n * 14;      // largos: índices de 32 bits, para lo que pasa de 65535 vértices
+  const idx = m.largos ? new Uint32Array(bin.slice(desde, desde + m.indices * 4)) : new Uint16Array(bin.slice(desde, desde + m.indices * 2));
   const [lo, hi] = m.caja, vert = new Float32Array(n * PASO);
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) {

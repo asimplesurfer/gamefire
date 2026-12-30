@@ -144,6 +144,8 @@ span.cuando { border-color: transparent; }
 .decision .rotulo { font: 600 11.5px/1 var(--titulos); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
 .decision h4 { font: 600 18px/1.25 var(--titulos); margin-top: 6px; }
 .decision .nota { font-size: 13.5px; color: var(--tenue); max-width: 70ch; margin-top: 3px; }
+.decision .parejas { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14.5px; }
+.decision .parejas em { margin-left: 8px; font-size: 12.5px; font-style: normal; color: var(--tenue); }
 .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
 .opcion { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--trazo); border-radius: 6px; background: var(--relieve); }
 .opcion strong { font: 600 15px/1.2 var(--titulos); }

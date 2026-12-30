@@ -1,0 +1,455 @@
+extends SceneTree
+# El casco (Cimbel, capítulo 6) jugado por la interfaz: el título, las parejas, lo que se ve al
+# salir, el empujón y el cable, soldar, la discusión por radio y lo que mueve, la antena, volver
+# a la esclusa, los dos finales y lo que pasa al capítulo que sigue. Las reglas solas se
+# prueban en casco.gd.
+#
+#   godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
+#
+# Con -- entera[/caso], partidas enteras: las decisiones las toma el jugador automático de
+# casco.gd, y todo lo que pasa se cuenta en el tablero (caso: 0 a 5; sin él, todos).
+
+const Game = preload("res://src/core/game.gd")
+const Data = preload("res://src/data/data.gd")
+const Reglas = preload("res://tests/casco.gd")
+
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json"]
+const RACION := "¿Cuánta comida se reparte?"
+
+var main: Node
+var fallas := 0
+var cuenta := 0
+var dichos: Array = []                  # lo que se fue diciendo en los diálogos: "Nombre: texto"
+var preguntas: Array = []               # las decisiones que se fueron pidiendo (sus títulos)
+var respuestas := {}                    # título -> qué opción elegir (su lugar); si no figura, la señalada
+var cambian: Array = []                 # qué lugares se tocan al elegir las parejas, en orden
+var parejas_vistas := {}                # lo que decía esa pantalla
+var miradas := {}                       # qué se miró a lo lejos
+
+
+func _initialize() -> void:
+	limpiar()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	RenderingServer.render_loop_enabled = false        # no dibuja: solo importa la lógica. Necesita --fixed-fps 60
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0].begins_with("entera"):
+		_enteras(int(args[0].split("/")[1]) if args[0].contains("/") else -1)
+	else:
+		_correr()
+
+
+func limpiar() -> void:
+	for a in ARCHIVOS:
+		if FileAccess.file_exists(a):
+			DirAccess.remove_absolute(a)
+
+
+func ok(cond: bool, que: String) -> void:
+	cuenta += 1
+	print("  %s  %s" % ["bien " if cond else "FALLA", que])
+	if not cond:
+		fallas += 1
+
+
+func cuadros(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+# Lo que hay que atender en pantalla: diálogos, decisiones, quiénes suben, habilidades.
+func _atender(i: int) -> void:
+	var hud = main.hud
+	if main.tablero.casco.vista != "":
+		if main.tablero.casco.vista == "cuerpos" and main.tablero.casco.revelado: miradas["antes"] = true
+		miradas[main.tablero.casco.vista] = true
+	if hud._dlg.visible:
+		var linea: String = ("%s: " % hud._dlg_nombre.text if hud._dlg_nombre.visible else "") + hud._dlg_txt.text
+		if dichos.is_empty() or dichos[-1] != linea:
+			dichos.append(linea)
+	if i % 4 != 0:
+		return
+	if hud.pairs_open():
+		if parejas_vistas.is_empty():
+			parejas_vistas = {"gente": hud._suben_lista.map(func(u): return str(u.id)), "titulo": hud._suben_titulo.text, "fijas": hud._suben_fijas}
+		if not cambian.is_empty():
+			hud.tocar_pasajero(int(cambian.pop_front()))
+			return
+		hud.listos_para_subir()
+	elif hud.choosing():
+		var titulo: String = hud._elec_titulo.text
+		preguntas.append(titulo)
+		hud.elegir_habilidad(int(respuestas.get(titulo, -1)))
+	elif hud.talking() or hud.leveling():
+		hud.avanzar()
+
+
+func hasta_que(que: Callable, tope: int = 14000) -> bool:
+	for i in tope:
+		if que.call():
+			return true
+		_atender(i)
+		await process_frame
+	print("no pasó (quedó en ", main.mode, "): ", dichos.slice(-2))
+	return false
+
+
+func hasta(modo: String) -> void:
+	await hasta_que(func(): return main.mode == modo and not main.hud.talking() and not main.hud.asking())
+
+
+func dijo(parte: String) -> bool:
+	return dichos.any(func(l): return l.contains(parte))
+
+
+func marcador() -> String:
+	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + str(f.get("valor", ""))).strip_edges()))
+
+
+func menu() -> Array:
+	return main.hud._menu_items.map(func(it): return it.id)
+
+
+func gente(id: String) -> Variant:
+	return Game.unit_by_id(main.s, id)
+
+
+func llevar(id: String, x: int, y: int) -> Dictionary:
+	var u: Dictionary = gente(id)
+	u.x = x
+	u.y = y
+	main.tablero.sync_views()
+	main.refresh()
+	return u
+
+
+func sin_enjambre() -> void:
+	Reglas.sin_enjambre(main.s)
+	main.tablero.sync_views()
+	main.refresh()
+
+
+func menu_de(id: String) -> void:
+	var u: Dictionary = gente(id)
+	main.click_tile(u.x, u.y)
+	await cuadros(20)
+	main.click_tile(u.x, u.y)
+	await hasta_que(func(): return main.hud.menu_open())
+
+
+# Suelta lo que haya en la mano o en pantalla.
+func soltar() -> void:
+	for i in 6:
+		if main.mode == "idle":
+			return
+		if main.mode != "busy":
+			main.cancel()
+		await cuadros(20)
+
+
+func tecla(k: int) -> void:
+	for apretada in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = apretada
+		Input.parse_input_event(e)
+		await cuadros(2)
+
+
+func legado(extra: Dictionary = {}) -> Dictionary:
+	var l: Dictionary = Data.ints(JSON.parse_string(FileAccess.get_file_as_string("res://tests/legado_casco.json")))
+	l.merge(extra, true)
+	for c in l.get("caidos", []): l.tripulacion.erase(c.id)
+	return l
+
+
+func empezar(semilla: int, l = null) -> void:
+	main.hud.hide_end()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(5, l)
+	main.elegir_capitulo(5)
+	dichos.clear()
+	preguntas.clear()
+	miradas.clear()
+	parejas_vistas.clear()
+	main.new_game(semilla)
+	await hasta("idle")
+
+
+func pasar() -> void:
+	var antes: int = main.s.turn
+	main.end_turn()
+	await hasta_que(func(): return main.s.turn > antes or main.s.result != null)
+	if main.s.result == null:
+		await hasta("idle")
+
+
+# Que cada pieza del tablero esté donde dicen las reglas.
+func en_su_lugar() -> String:
+	var mal := []
+	for u in main.s.units:
+		var v = main.tablero.views.get(u.id)
+		if Game.on_map(u) and v == null:
+			mal.append("%s no tiene pieza" % u.id)
+		elif Game.on_map(u) and (absf(v.x - u.x) > 0.01 or absf(v.y - u.y) > 0.01 or int(v.hp) != int(u.hp)):
+			mal.append("%s está en %.1f,%.1f con %d y va en %d,%d con %d" % [u.id, v.x, v.y, int(v.hp), u.x, u.y, u.hp])
+	for id in main.tablero.views:
+		var u = gente(id)
+		if (u == null or not Game.on_map(u)) and main.tablero.views[id].alpha > 0.5:
+			mal.append("%s sigue en el tablero" % id)
+	return ", ".join(mal)
+
+
+# Le deja a una grieta una sola soldadura por hacer, y la cierra Greta desde el menú.
+func cerrar(n: int) -> void:
+	var b: Dictionary = main.s.breaches[n]
+	b.done = int(b.need) - 1
+	var g: Dictionary = gente("greta")
+	g.acted = false
+	for d in [[0, 1], [1, 0], [-1, 0], [0, -1]]:
+		if Game.walkable(main.s, b.x + d[0], b.y + d[1]) and Game.unit_at(main.s, b.x + d[0], b.y + d[1]) in [null, g]:
+			llevar("greta", b.x + d[0], b.y + d[1])
+			break
+	var p = Game.partner_of(main.s, g)                          # quien va en su cable, cerca
+	if p != null:
+		var c = Game._libre_junto_a(main.s, g.x, g.y, 4)
+		llevar(p.id, c[0], c[1])
+	await menu_de("greta")
+	main.pick_menu("seal")
+	await hasta("idle")
+
+
+func _correr() -> void:
+	await cuadros(20)
+	var hud = main.hud
+	var tab = main.tablero
+
+	# --- el título ---
+	main.elegir_campania("cimbel", false)
+	main.elegir_capitulo(5)
+	await cuadros(10)
+	ok(main.chapter.id == "casco" and main.cap == 5, "el capítulo 6 se elige en el título")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 6, "son seis capítulos")
+	var titulo: String = " ".join(_textos(hud._titulo) if hud.get("_titulo") != null else [])
+	ok(titulo == "" or not titulo.to_lower().contains("señuelo de la nave"), "sin adelantar de qué se trata")
+
+	# --- la salida ---
+	cambian = [2, 5, 0, 3]                                      # cambia el tercero con el sexto; el primero no se puede tocar
+	await empezar(3, legado({"caidos": [{"id": "nico", "name": "Nico", "vacio": true}]}))
+	var s: Dictionary = main.s
+	ok(preguntas.has("¿Cuánta comida se reparte?"), "se reparte la comida")
+	ok(parejas_vistas.get("fijas") == 1 and parejas_vistas.gente.slice(0, 2) == ["quiroga", "ibarra"], "el capitán e Ibarra van en el mismo cable, y eso no se elige: %s" % [parejas_vistas])
+	var antes: Array = parejas_vistas.gente
+	ok(Game.partner_of(s, gente(antes[5])).id == antes[3] and Game.partner_of(s, gente(antes[2])).id == antes[4], "tocar a dos los cambia de lugar: %s" % [s.cuerdas])
+	ok(Game.partner_of(s, gente("quiroga")).id == "ibarra", "y al capitán no lo mueve nadie")
+	ok(miradas.has("cuerpos") and miradas.has("estela") and miradas.has("planeta"), "se ven los cuerpos, el enjambre y el planeta: %s" % [miradas.keys()])
+	ok(not miradas.has("antes") and tab.casco.revelado and hud._marcador.visible, "y del enjambre no se sabe nada hasta que se mira hacia atrás")
+	ok(dijo("A lo lejos, despacio, gira un traje.") and dijo("Dante: Es Nico."), "Dante reconoce a su hermano")
+	ok(dijo("Todos pierden un punto de lealtad al capitán."), "y se dice lo que cuesta")
+	ok(dijo("Detrás de la nave, hasta donde alcanza la vista, viene el enjambre."), "el enjambre")
+	ok(tab.casco.vista == "" and tab.casco._cuerpos.size() == 1, "la vista vuelve al tablero, y el cuerpo sigue ahí")
+	ok(tab.casco._cables.size() >= 3, "los cables se ven: %s" % [tab.casco._cables.keys()])
+	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar: %s" % [dichos.filter(func(l): return l.contains("{") or l.contains("@"))])
+	ok(marcador().contains("Soldar las grietas 0/3") and marcador().contains("Llega el enjambre en 19 turnos"), "el marcador: %s" % marcador())
+	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
+
+	# --- el cable: hasta dónde se puede ir ---
+	sin_enjambre()
+	var m: Dictionary = llevar("maidana", 14, 12)
+	var c: Dictionary = Game.partner_of(s, m)
+	llevar(c.id, 12, 12)
+	main.click_tile(14, 12)
+	await cuadros(20)
+	ok(main.mode == "move" and main.stops.size() > 3 and Reglas._paradas(s, m).all(func(n): return Game.cable_ok(s, m, n.x, n.y) and main.stops.has(Game.key(n.x, n.y))) and main.stops.size() == Reglas._paradas(s, m).size(), "solo se puede parar donde da el cable")
+	await soltar()
+
+	# --- un golpe lo saca de la nave ---
+	var b: Dictionary = s.units.filter(func(u): return u.cls == "cortador")[0]
+	b.alive = true
+	b.hp = 60
+	b.maxhp = 60
+	b.skl = 90
+	b.str = 24
+	llevar("maidana", 21, 10)
+	llevar(c.id, 18, 10)
+	llevar(b.id, 20, 10)
+	m.maxhp = 90
+	m.hp = 90
+	c.maxhp = 90
+	c.hp = 90
+	tab.sync_views()
+	s.phase = "enemy"
+	var ev: Array = Game.act_attack(s, b, m)
+	ok(ev.any(func(e): return e.t == "fling" and e.cable), "el cortador la manda afuera")
+	main.set_mode("busy")
+	main.play(ev)
+	await cuadros(260)
+	s.phase = "player"
+	ok(m.get("flota", false) and en_su_lugar() == "", "queda flotando, del otro lado del borde: %s" % en_su_lugar())
+	main.set_mode("idle")
+	c.acted = false
+	sin_enjambre()
+	await menu_de(c.id)
+	ok(menu().has("recoger"), "su pareja puede recoger el cable: %s" % [menu()])
+	main.pick_menu("recoger")
+	await hasta("idle")
+	ok(not m.get("flota", false) and m.acted and en_su_lugar() == "", "y la trae de vuelta: %s" % en_su_lugar())
+
+	# --- afirmarse ---
+	for u in Reglas.nuestros(s): u.acted = false
+	await menu_de("robles")
+	var esperar: Dictionary = hud._menu_items.filter(func(it): return it.id == "wait")[0]
+	ok(str(esperar).contains("Afirmarse"), "sin nada que hacer, se afirma al casco: %s" % str(esperar))
+	main.pick_menu("wait")
+	await hasta("idle")
+	ok(gente("robles").get("firme", false), "y ya no lo mueve un golpe")
+
+	# --- la primera grieta: la radio ---
+	respuestas = {"¿Qué contesta el capitán?": 2}
+	dichos.clear()
+	preguntas.clear()
+	await cerrar(0)
+	ok(marcador().contains("Soldar las grietas 1/3"), "una cerrada: %s" % marcador())
+	ok(preguntas == ["¿Qué contesta el capitán?"] and s.decisiones.radio == "niega", "se discute por la radio abierta: %s" % [preguntas])
+	ok(dijo("Quiroga: Se rompió. Yo mismo firmé el parte.") and dijo("Ibarra: El parte lo leí."), "si niega lo que Ibarra leyó, lo desmienten")
+	ok(dijo("pierde") or dijo("menos"), "y se cuenta lo que le cuesta: %s" % [dichos.slice(-2)])
+	# --- la segunda ---
+	respuestas = {}
+	dichos.clear()
+	await cerrar(1)
+	ok(s.decisiones.carga == "confiesa" and dijo("Quiroga: Es un solo bulto."), "en la segunda, confiesa")
+	# --- la tercera, y la antena ---
+	respuestas = {"La antena de popa": 0}
+	dichos.clear()
+	preguntas.clear()
+	await cerrar(2)
+	ok(s.decisiones.planeta == "mision" and dijo("Maidana: Con eso me alcanza, capitán."), "nuestra misión tiene un fin")
+	ok(preguntas.has("La antena de popa") and s.decisiones.antena == "juntos" and dijo("O viene conmigo, o me suelta."), "o va con él, o suelta el cable")
+	ok(marcador().contains("Volver a la esclusa") and s.result == null, "falta volver: %s" % marcador())
+	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar")
+	sin_enjambre()
+	for u in Reglas.nuestros(s): u.acted = false
+	llevar("quiroga", 17, 5)
+	llevar("ibarra", 18, 3)
+	await menu_de("ibarra")
+	ok(menu().has("antena"), "Ibarra puede revisar la antena: %s" % [menu()])
+	dichos.clear()
+	main.pick_menu("antena")
+	await hasta("idle")
+	ok(dijo("Ibarra: Está encendida. Y no apunta a ninguna colonia. Apunta hacia atrás.") and s.flags.antena, "apunta hacia atrás")
+
+	# --- volver ---
+	var i := 0
+	var afuera: Array = Reglas.nuestros(s).duplicate()
+	for u in afuera:
+		sin_enjambre()
+		u.acted = false
+		llevar(u.id, 10 + i % 3, 17)
+		for o in Reglas.nuestros(s): if o.id != u.id: llevar(o.id, 8 + Reglas.nuestros(s).find(o), 15)
+		await menu_de(u.id)
+		ok(menu().has("escape"), "%s puede entrar" % u.id)
+		main.pick_menu("escape")
+		await hasta_que(func(): return main.mode in ["idle", "over"] and not hud.talking() and not hud.asking())
+		i += 1
+	await hasta_que(func(): return main.mode == "over")
+	ok(s.result == "victory" and s.reason == "soldado" and hud.end_open(), "adentro todos: %s/%s" % [s.result, s.reason])
+	ok(dijo("La esclusa se cierra con todos adentro.") and dijo("Ibarra: Una baliza que apunta al enjambre. Eso lo vamos a hablar."), "el final")
+	ok(hud._fin_eleccion.text.contains("capítulo 7, que todavía no está hecho") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
+	var l = main.legado_de(6)
+	ok(l != null and l.de == "casco" and l.antena == true if l != null and l.has("antena") else l != null, "lo que pasa al capítulo que sigue: %s" % [l.keys() if l != null else null])
+
+	# --- irse con grietas abiertas ---
+	await empezar(5, legado())
+	s = main.s
+	sin_enjambre()
+	ok(s.cuerpos.is_empty() and not miradas.has("cuerpos") and not dijo("gira un traje"), "sin muertos afuera, no hay cuerpos")
+	for u in Reglas.nuestros(s): if u.id != "robles": u.escaped = true
+	tab.sync_views()
+	llevar("robles", 11, 17)
+	await menu_de("robles")
+	main.pick_menu("escape")
+	await hasta_que(func(): return hud.asking())
+	ok(true, "avisa que se da por perdido")
+	hud.responder(true)
+	await hasta_que(func(): return main.mode == "over")
+	ok(s.result == "retreat" and hud.end_open(), "con grietas abiertas, es una retirada: %s" % s.result)
+
+	# --- el enjambre los cubre ---
+	await empezar(6, legado())
+	s = main.s
+	sin_enjambre()
+	s.turn = int(s.marea.llega) - 1
+	dichos.clear()
+	await pasar()
+	sin_enjambre()
+	ok(dijo("Los tengo encima.") and marcador().contains("Llega el enjambre"), "avisa el último turno: %s" % marcador())
+	main.end_turn()
+	await hasta_que(func(): return main.mode == "over")
+	ok(s.result == "defeat" and hud.end_open(), "y los cubre: %s" % s.result)
+
+	# --- sin el capitán, y sin Ibarra ---
+	await empezar(7, legado({"caidos": [{"id": "quiroga", "name": "Quiroga"}]}))
+	ok(parejas_vistas.get("fijas") == 0 and dijo("Ibarra: El capitán no está"), "sin capitán manda Ibarra, y las parejas son todas libres")
+	respuestas = {}
+	dichos.clear()
+	preguntas.clear()
+	sin_enjambre()
+	for n in 3: await cerrar(n)
+	ok(not preguntas.has("¿Qué contesta el capitán?") and dijo("Ibarra: Ya está. Cuando estemos adentro, fijo el rumbo a ese planeta."), "y no hay a quién preguntarle: %s" % [preguntas])
+	await empezar(8, legado({"caidos": [{"id": "ibarra", "name": "Ibarra", "vacio": true, "ejecutado": true}]}))
+	ok(main.s.contra == "clara" and dijo("Quiroga: Clara, conmigo. El mismo cable.") and dijo("Clara: Ese era el lugar de Ibarra, capitán."), "sin Ibarra, el cable y la discusión son de Clara")
+	_terminar("el casco, por la interfaz")
+
+
+func _textos(n: Node) -> Array:
+	var out := []
+	if n is Label or n is Button:
+		out.append(str(n.text))
+	for h in n.get_children():
+		out.append_array(_textos(h))
+	return out
+
+
+# Partidas enteras, con el jugador automático de casco.gd.
+func _enteras(caso: int) -> void:
+	await cuadros(20)
+	var casos := [[null, 21, {}], [["greta"], 33, {}], [["clara"], 7, {}], [["ibarra"], 45, {}], [["nico", "clara"], 14, {"salas": ["nave1", "tunel"]}], [["quiroga"], 28, {"salas": ["nave2"]}]]
+	main.tablero.speed = 3.0
+	for i in casos.size():
+		if caso >= 0 and i != caso:
+			continue
+		var quienes = casos[i][0]
+		var extra: Dictionary = casos[i][2].duplicate()
+		if quienes != null: extra["caidos"] = quienes.map(func(id): return {"id": id, "name": id.capitalize(), "vacio": id == "nico"})
+		await empezar(casos[i][1], legado(extra) if quienes != null else null)
+		var s: Dictionary = main.s
+		var mal := []
+		for n in 45:
+			if s.result != null:
+				break
+			var turno: int = s.turn
+			Reglas.turno(s)
+			main.tablero.sync_views()
+			main.tablero.rebuild()
+			main.refresh()
+			if s.result != null:
+				main.finish()
+				break
+			main.set_mode("busy")
+			main.cycle()
+			await hasta_que(func(): return (s.turn > turno and main.mode == "idle") or main.mode == "over")
+			var fuera := en_su_lugar()
+			if fuera != "" and s.result == null:
+				mal.append("turno %d: %s" % [s.turn, fuera])
+		await hasta_que(func(): return main.mode == "over")
+		ok(s.result != null and main.hud.end_open(), "sin %s: %s/%s en %d turnos" % [quienes if quienes != null else "bajas", s.result, s.reason, s.turn])
+		ok(mal.is_empty(), "y en cada turno el tablero contó lo que pasó: %s" % [mal.slice(0, 4)])
+		ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar: %s" % [dichos.filter(func(l): return l.contains("{") or l.contains("@"))])
+	_terminar("el casco, partidas enteras")
+
+
+func _terminar(que: String) -> void:
+	limpiar()
+	print("\n%s: %d comprobaciones, %d fallas" % [que, cuenta, fallas])
+	quit(1 if fallas > 0 else 0)

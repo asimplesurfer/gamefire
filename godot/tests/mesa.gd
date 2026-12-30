@@ -478,7 +478,7 @@ func _correr() -> void:
 	var notas: String = hud._fin_eleccion.text
 	ok(notas.contains("Despensa: 4 cajas de comida.") and notas.contains("Botiquín: una dosis de adrenalina para cada uno."), "para qué sirve lo que se trajo: %s" % notas)
 	ok(notas.contains("Quedaron 8 compuertas abiertas") and notas.contains("Ibarra volvió a la mesa con un registro leído, y el capitán no sabe nada."), "lo que quedó abierto y lo que leyó Ibarra")
-	ok(not hud.onward_offered() and notas.contains("capítulo 6, que todavía no está hecho"), "y que la campaña sigue en un capítulo que todavía no está")
+	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 6" and not notas.contains("todavía no está hecho"), "y ofrece seguir al capítulo 6: %s" % hud._fin_sigue.text)
 	var l3 = main.legado_de(5)
 	ok(l3 != null and l3.suministros == {"raciones": 1, "botiquin": 1, "celulas": 0, "chapas": 0} and int(l3.despensa) == 4, "lo que queda para el capítulo que sigue: %s" % [l3.suministros if l3 != null else null])
 	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and int(l3.lealtad.get("greta", 0)) == -2 and int(l3.lealtad.get("ibarra", 0)) == -1, "las compuertas, la prueba, lo que calló Greta y la compuerta que le abrió, y lo que le costó a Ibarra leer un registro: %s" % [l3.lealtad if l3 != null else null])

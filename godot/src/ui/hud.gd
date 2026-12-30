@@ -9,6 +9,7 @@ extends CanvasLayer
 # Los botones no hacen nada por sí mismos: avisan con la señal pedido(nombre) y es
 # main.gd quien decide.
 
+const Cable = preload("res://src/ui/cable.gd")
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
@@ -109,6 +110,7 @@ var _menu_velo: StyleBoxFlat
 var claro := false                      # los menús y el marcador en modo claro (ver tema.gd y set_claro)
 var _aviso_margen: MarginContainer
 var _menu_items: Array = []
+var sin_objetivo := false                   # mientras se cuenta algo que el marcador adelantaría
 var _menu_i := 0
 var _al_elegir: Callable
 
@@ -139,7 +141,12 @@ var _suben_ok: Button
 var _suben_lista: Array = []                # las unidades que se pueden elegir
 var _suben_van: Array = []                  # los ids elegidos, en orden
 var _suben_cuantos := 0
+var _suben_notas := {}
+var _suben_ancho := 300.0
 var _suben_listo := false
+var _suben_parejas := false                 # la misma pantalla, para elegir quién va atado con quién
+var _suben_fijas := 0                       # cuántas de las primeras parejas no se tocan
+var _suben_mano := -1                       # el que se tocó primero, a la espera de con quién cambia
 
 var _aviso: PanelContainer
 var _aviso_txt: Label
@@ -556,6 +563,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		return _filas_de_la_cosecha(s)
 	if s.get("kind") == "tunel":
 		return _filas_del_tunel(s)
+	if s.get("kind") == "casco":
+		return _filas_del_casco(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -734,10 +743,31 @@ func _filas_del_tunel(s: Dictionary) -> Array:
 	return filas
 
 
+# El casco: las tres grietas, volver todos, y cuánto falta para que llegue el resto del
+# enjambre. La antena, solo si se decidió ir.
+func _filas_del_casco(s: Dictionary) -> Array:
+	var filas := []
+	var total: int = s.breaches.size()
+	var cerradas: int = total - Game.open_breaches(s).size()
+	filas.append({"marca": "hecho" if cerradas == total else "pend", "texto": "Soldar las grietas", "valor": "%d/%d" % [cerradas, total], "valor_color": VERDE if cerradas == total else TINTA})
+	if s.flags.get("ir_antena", false):
+		var ya: bool = s.flags.get("antena", false)
+		filas.append({"marca": "hecho" if ya else "pend", "texto": "Revisar la antena de popa", "valor": "" if ya else "optativo", "valor_color": TENUE})
+	var afuera := 0
+	for u in s.units:
+		if u.team == "player" and Game.on_map(u):
+			afuera += 1
+	var toca: bool = cerradas == total
+	filas.append({"marca": "pend", "texto": "Volver a la esclusa", "valor": ("falta 1" if afuera == 1 else "faltan %d" % afuera) if toca else "", "valor_color": AMBAR})
+	var llega: int = Game.tide_in(s)
+	filas.append({"icono": "reloj", "aparte": true, "texto": "Llega el enjambre", "valor": "este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"), "valor_color": ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA)})
+	return filas
+
+
 # El marcador se ve mientras hay una partida en el tablero.
 func _ver_marcador() -> void:
 	var antes := _marcador.visible
-	_marcador.visible = state != null and not _titulo.visible and not _fin.visible and not _det.visible
+	_marcador.visible = state != null and not _titulo.visible and not _fin.visible and not _det.visible and not sin_objetivo
 	if _marcador.visible:
 		_marcador.filas = _filas_del_marcador(state)
 	var aparte := _filas_de_quien_salio(state) if _marcador.visible else []
@@ -985,6 +1015,36 @@ func _armar_suben() -> void:
 # lista: las unidades entre las que se elige. notas: id -> lo que conviene saber de cada una.
 # Devuelve los ids elegidos: tantos como cuantos.
 func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}) -> Array:
+	_suben_parejas = false
+	await _elegir_gente(titulo, nota, lista, cuantos, van, notas)
+	return _suben_van.duplicate()
+
+
+# Quién va atado con quién. parejas: listas de uno o dos ids; las primeras fijas no se tocan.
+# gente: id -> unidad. Cada renglón es una pareja, con su cable; se toca a dos y cambian de
+# lugar. Devuelve las parejas como quedaron.
+func choose_pairs(titulo: String, nota: String, parejas: Array, gente: Dictionary, fijas: int, notas: Dictionary = {}) -> Array:
+	var lista := []
+	for p in parejas:
+		for id in p:
+			lista.append(gente[id])
+	_suben_parejas = true
+	_suben_fijas = fijas
+	_suben_mano = -1
+	await _elegir_gente(titulo, nota, lista, lista.size(), lista.map(func(u): return str(u.id)), notas)
+	_suben_parejas = false
+	var out := []
+	for i in range(0, _suben_lista.size(), 2):
+		out.append(_suben_lista.slice(i, i + 2).map(func(u): return str(u.id)))
+	return out
+
+
+func pairs_open() -> bool:
+	return _suben.visible and _suben_parejas
+
+
+func _elegir_gente(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary) -> void:
+	_suben_notas = notas
 	_suben_titulo.text = titulo
 	_suben_nota.text = nota
 	_suben_lista = lista
@@ -992,8 +1052,23 @@ func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van
 	_suben_van = van.duplicate()
 	_suben_listo = false
 	var libre := minf(620.0, _raiz.size.x - 2 * MARGEN - 40)
-	_suben_grilla.columns = 2 if libre >= 460 else 1
-	var ancho := (libre - 8.0 * (_suben_grilla.columns - 1)) / _suben_grilla.columns
+	_suben_grilla.columns = 2 if libre >= 460 or _suben_parejas else 1
+	var hueco := 34 if _suben_parejas else 8                 # entre los dos de una pareja se ve el cable
+	_suben_grilla.add_theme_constant_override("h_separation", hueco)
+	_suben_ancho = (libre - hueco * (_suben_grilla.columns - 1.0)) / _suben_grilla.columns
+	_llenar_grilla()
+	_foco = null
+	_son("menu")
+	_aparecer(_suben)
+	while not _suben_listo:
+		await get_tree().process_frame
+	_suben.visible = false
+
+
+func _llenar_grilla() -> void:
+	var lista := _suben_lista
+	var notas := _suben_notas
+	var ancho := _suben_ancho
 	for viejo in _suben_grilla.get_children():
 		_suben_grilla.remove_child(viejo)
 		viejo.queue_free()
@@ -1035,15 +1110,14 @@ func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van
 		vida.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		f.add_child(vida)
 		_sin_raton(f)
+		if _suben_parejas and i % 2 == 0 and i + 1 < lista.size():      # el cable, hasta el de al lado
+			var cable := Cable.new()
+			cable.fijo = i < _suben_fijas * 2
+			cable.position = Vector2(ancho, 0)
+			cable.size = Vector2(34, 64)
+			b.add_child(cable)
 		_suben_grilla.add_child(b)
 	_marcar_pasajeros()
-	_foco = null
-	_son("menu")
-	_aparecer(_suben)
-	while not _suben_listo:
-		await get_tree().process_frame
-	_suben.visible = false
-	return _suben_van.duplicate()
 
 
 func riders_open() -> bool:
@@ -1053,6 +1127,9 @@ func riders_open() -> bool:
 # Sube o baja a uno. Con el carro lleno, el que se toca reemplaza al que subió primero.
 func tocar_pasajero(i: int) -> void:
 	if not _suben.visible or i < 0 or i >= _suben_lista.size():
+		return
+	if _suben_parejas:
+		_cambiar_pareja(i)
 		return
 	var id := str(_suben_lista[i].id)
 	if _suben_van.has(id):
@@ -1066,6 +1143,27 @@ func tocar_pasajero(i: int) -> void:
 	_marcar_pasajeros()
 
 
+# Se toca a uno y después a otro, y cambian de lugar. Los de una pareja fija no se mueven.
+func _cambiar_pareja(i: int) -> void:
+	if i < _suben_fijas * 2:
+		_son("cancelar")
+		return
+	if _suben_mano < 0 or _suben_mano == i:
+		_suben_mano = -1 if _suben_mano == i else i
+		_son("cursor")
+		_marcar_pasajeros()
+		return
+	var u: Dictionary = _suben_lista[i]
+	_suben_lista[i] = _suben_lista[_suben_mano]
+	_suben_lista[_suben_mano] = u
+	_suben_mano = -1
+	_son("apoya", -4.0)
+	var habia := _suben_grilla.get_children().find(_foco) if _foco != null else -1
+	_llenar_grilla()
+	if habia >= 0:
+		_foco = _suben_grilla.get_child(habia)
+
+
 func listos_para_subir() -> void:
 	if _suben.visible and _suben_van.size() == _suben_cuantos:
 		_son("confirmar")
@@ -1075,11 +1173,12 @@ func listos_para_subir() -> void:
 func _marcar_pasajeros() -> void:
 	for i in _suben_grilla.get_child_count():
 		var b: Button = _suben_grilla.get_child(i)
-		var va: bool = _suben_van.has(str(_suben_lista[i].id))
+		var va: bool = _suben_mano == i if _suben_parejas else _suben_van.has(str(_suben_lista[i].id))
+		b.modulate.a = 0.72 if _suben_parejas and i < _suben_fijas * 2 else 1.0
 		var caja := _caja(Color(ORO, 0.17) if va else Color(1, 1, 1, 0.05), Color(ORO, 0.9) if va else FILO, 5, 0)
 		for estado in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(estado, caja)
-	_suben_ok.text = "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
+	_suben_ok.text = "Salir al casco" if _suben_parejas else "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
 	_suben_ok.disabled = _suben_van.size() != _suben_cuantos
 
 
@@ -1405,7 +1504,8 @@ const TITULOS := {
 		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a dos. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
-		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
+		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
+		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco. Afuera no hay peso, y cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."]]
 }
 
 
@@ -2511,6 +2611,25 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
+	if campania == "cimbel" and capitulo == 5:
+		_ayuda_txt.text = "\n".join([
+			"Afuera no hay peso ni paredes. Hay que soldar las tres grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
+			"",
+			"• El empujón: todo golpe que lastima corre una casilla a quien lo recibe, del enjambre o de la tripulación. El de un cortador corre dos. Si del otro lado hay vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. No mueve a quien está en la zanja, a quien no hizo nada en su turno (queda afirmado al casco), a quien está sujetando a otro ni a los perforadores.",
+			"• El cable: se sale de a dos, atados. Nadie puede terminar a más de 5 casillas de su pareja. Quien sale despedido queda flotando, y su pareja lo trae de vuelta con «Recoger el cable»: los dos gastan el turno. Mientras tanto, si el enjambre lastima dos veces a quien lo sujeta, el cable se corta. Quien va sin cable y sale despedido, se pierde.",
+			"• Las grietas llevan cuatro soldaduras cada una. Suelda la ingeniera desde al lado, una por turno, y cada carga de espuma cuenta como otra. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
+			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
+			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			_ayuda_teclado(), _ayuda_mando()
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	if campania == "cimbel" and capitulo == 1:
 		_ayuda_txt.text = "\n".join([
 			"La sala queda asegurada cuando termina el deshielo y no queda enjambre adentro. El deshielo dura ocho turnos: al final del último se abren las cápsulas que sigan enteras, y quien dormía adentro sale a pelear. De esta sala no hay retirada: si se rompen todas las cápsulas de la tarima, quien siga en pie sale corriendo, la sala se da por perdida y el capitán pierde prestigio. La campaña sigue igual.",
@@ -2901,6 +3020,23 @@ func show_goal(s: Dictionary) -> void:
 func _llenar_objetivo(s: Dictionary) -> void:
 	_meta_aparte.visible = false
 	_meta_pie.visible = true
+	if s.get("kind") == "casco":
+		var total: int = s.breaches.size()
+		var cerradas: int = total - Game.open_breaches(s).size()
+		var llega: int = Game.tide_in(s)
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_suelo.visible = true
+		_meta_cayo.text = "%s Soldar las grietas del casco (%d de %d)" % ["✔" if cerradas == total else "·", cerradas, total]
+		_meta_cayo.add_theme_color_override("font_color", VERDE if cerradas == total else TINTA)
+		_meta_lena.text = "· Volver todos a la esclusa"
+		_meta_lena.add_theme_color_override("font_color", TINTA)
+		_meta_vecinos.text = "· El enjambre cubre el casco %s" % ("al final de este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"))
+		_meta_vecinos.add_theme_color_override("font_color", ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA))
+		_meta_pie.text = "Un golpe que lastima empuja una casilla, el de un cortador dos, y hay vacío alrededor. En la zanja, o afirmado al casco, nada mueve a nadie. A quien sale despedido lo trae su pareja, si el enjambre no corta antes el cable."
+		_meta_suelo.text = "Quien siga afuera cuando llegue el enjambre, muere."
+		_meta_suelo.add_theme_color_override("font_color", ROJO if llega <= 2 else TENUE)
+		return
 	if s.get("kind") == "tunel":
 		var abiertas: int = Game.open_breaches(s).size()
 		_meta_cayo.visible = true
@@ -3281,6 +3417,9 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 	if s.get("kind") == "tunel":
 		_fin_del_tunel(s, sigue)
 		return
+	if s.get("kind") == "casco":
+		_fin_del_casco(s, sigue)
+		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
 		if sigue:
@@ -3627,13 +3766,77 @@ func _fin_del_descanso(s: Dictionary, sigue: bool) -> void:
 				notas.append("%s volvió a la mesa sin haber leído nada." % quien)
 		notas.append_array(_notas_de_lealtad(s))
 		if not sigue:
-			notas.append("La campaña sigue en el capítulo 6, que todavía no está hecho.")
+			notas.append("La campaña sigue en el capítulo que viene.")
 	else:
 		notas.append("Con los mamparos del comedor cerrados, al enjambre le cuesta llegar a la mesa: conviene no abrir más compuertas de las que se puedan vigilar.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
+
+
+# El final del casco: las grietas, quién no volvió, la antena, y de qué lado quedó cada uno.
+func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	var retirada: bool = s.result == "retreat"
+	_fin_antetitulo.text = "CIMBEL · EL MISMO CABLE"
+	_fin_titulo.text = "Casco cerrado" if win else ("Casco perdido" if retirada else "Sin sobrevivientes")
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
+	var caidos := []
+	var al_vacio := []
+	for u in s.units:
+		if u.team == "player" and not u.alive:
+			(al_vacio if u.get("vacio", false) else caidos).append(str(u.name))
+	var total: int = s.breaches.size()
+	var cerradas: int = total - Game.open_breaches(s).size()
+	if win:
+		_fin_txt.text = "Las tres grietas quedaron cerradas por afuera, y la esclusa se cerró a tiempo. Lo que viene detrás de la nave ya no cabe en ninguna cuenta."
+	elif retirada:
+		_fin_txt.text = "La esclusa se cerró con %s sin soldar. El casco de la bodega se da por perdido." % ("una grieta" if total - cerradas == 1 else "%d grietas" % (total - cerradas))
+	else:
+		_fin_txt.text = "Nadie volvió a la esclusa. El enjambre cubre la nave de punta a punta."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Grietas", "%d/%d" % [cerradas, total]], ["Antena", "revisada" if s.flags.get("antena", false) else "sin revisar"], ["Bajas", caidos.size() + al_vacio.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if not al_vacio.is_empty():
+		notas.append("%s: %s." % ["Quedó a la deriva" if al_vacio.size() == 1 else "Quedaron a la deriva", ", ".join(al_vacio)])
+	if win or retirada:
+		if retirada:
+			notas.append("El capitán pierde prestigio.")
+		notas.append_array(_notas_de_lealtad(s))
+		notas.append_array(_notas_de_los_bandos(s))
+		if not sigue:
+			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
+	else:
+		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Para volver hay que contar los pasos desde la más lejana.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# De qué lado quedó cada uno, sin contar a los dos que discuten.
+func _notas_de_los_bandos(s: Dictionary) -> Array:
+	var contra = Game.unit_by_id(s, str(s.get("contra", "")))
+	if contra == null or not contra.alive or not Game._capitan_vivo(s):
+		return []
+	var lados: Dictionary = Game.sides(s)
+	var nombres := func(ids: Array) -> Array: return ids.map(func(id): return str(Game.unit_by_id(s, id).name))
+	var notas := []
+	if lados.contra.is_empty() and not lados.capitan.is_empty():
+		notas.append("Nadie se pondría hoy del lado de %s." % str(contra.name))
+	elif not lados.contra.is_empty():
+		notas.append("Del lado de %s: %s." % [str(contra.name), _enumerar(nombres.call(lados.contra))])
+	if not lados.capitan.is_empty():
+		notas.append("Del lado del capitán: %s." % _enumerar(nombres.call(lados.capitan)))
+	if not lados.dudan.is_empty():
+		notas.append("Sin decidirse: %s." % _enumerar(nombres.call(lados.dudan)))
+	return notas
 
 
 # Lo que esta partida le cambió a la lealtad de los que siguen en la tripulación: quién no
@@ -3683,7 +3886,8 @@ func _notas_de_lealtad(s: Dictionary) -> Array:
 static func _enumerar(nombres: Array) -> String:
 	if nombres.size() <= 1:
 		return "" if nombres.is_empty() else str(nombres[0])
-	return "%s y %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), nombres[nombres.size() - 1]]
+	var ultimo := str(nombres[-1])
+	return "%s %s %s" % [", ".join(nombres.slice(0, nombres.size() - 1)), "e" if ultimo.to_lower().begins_with("i") else "y", ultimo]
 
 
 # El botón para seguir al capítulo que viene está a la vista.

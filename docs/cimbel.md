@@ -95,6 +95,8 @@ No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, D
 | Greta le abre una compuerta a quien lleva la tarjeta | −1 a Greta por cada una (cerrarla no cuenta) |
 | Alguien lee un registro del pasillo de servicio | −1 a quien lo leyó |
 | Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
+| Ver los cuerpos de los que se llevó el vacío (nivel 6) | −1 a todos |
+| Lo que el capitán contesta por la radio abierta (nivel 6) | depende de la respuesta y de cada uno |
 
 Con eso, un capitán que no perdió salas ni gente llega al capítulo 6 con casi todos de su
 lado aunque Ibarra haya leído los cuatro registros. La pantalla del final de cada capítulo
@@ -192,7 +194,7 @@ lo termina aprendiendo.
 | Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
 |---|---|---|---|---|
 | Greta | Nico, en el momento | El soplete (deja la espada) | Suelda y sella en el doble de turnos | Al ritmo de Greta |
-| Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
+| Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 (con la espuma, a 4) | Llega a 5, como Clara (con la espuma, a 6) |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
 una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
@@ -1228,7 +1230,8 @@ La despensa y las demás cajas, cuántas compuertas quedaron abiertas,
 cuántos registros se leyeron y quién los leyó, si el capitán lo descubrió, qué decidió
 Greta, qué hizo el capitán, quién está preso, y la lealtad de cada uno. Las reglas ya
 aplican los suministros al capítulo que venga después (adrenalina, daño y parches).
-Lo demás queda guardado para el capítulo 6, que todavía no está hecho.
+Lo demás lo usa el capítulo 6: los registros son lo que Ibarra tiene en la mano para discutir,
+y quien esté preso sale del calabozo para trabajar.
 
 ### Qué tan difícil es
 
@@ -1268,6 +1271,138 @@ números son una referencia.
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el descanso»), el mapa en
 `src/data/nave3.map.js`, el guion en `src/data/nave3.js`, y se prueban con
 `godot/tests/descanso.gd` (reglas y bot) y `godot/tests/mesa.gd` (por la interfaz).
+
+## Nivel 6: El mismo cable
+
+La bodega tiene tres grietas que desde adentro no hay cómo cerrar. Hay que soldarlas por
+afuera, sobre el casco, y volver. Es la antesala del motín: el capitán y quien le discute van
+atados con el mismo cable, y toda la tripulación los oye por la radio.
+
+**Cómo empieza.** En la esclusa se reparte la comida y se decide quién va atado con quién.
+Después se abre la puerta, y hay tres golpes seguidos: los cuerpos de los que se llevó el
+vacío (si los hay), que siguen a la nave; detrás, el enjambre entero, que no se termina; y a
+babor, un planeta con nubes.
+
+```
+/ / / / / / / / / / / / / / / / / / / / / / / /     /    el vacío
+/ / / / é _ _ _ _ / / / / _ _ _ _ é / / / / / /     _    el casco
+/ / / é é é _ _ _ _ _ é _ _ _ _ _ é é é / / / /     -    la zanja: sujeta
+/ / / _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ó / / / /     (    grieta
+/ / _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ / / /     á    la esclusa
+/ / _ _ _ é _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ / / /     é    lo que sobresale del casco
+/ / _ _ _ _ _ _ _ _ _ _ ( _ _ _ _ é _ _ _ _ / /     í    hueco de la sala de agricultura
+/ / _ _ _ _ _ _ _ - - - - - - - - - - _ _ _ / /     ó    la antena de popa
+/ _ _ _ _ - - - - - - - - - _ - - - _ _ _ _ / /
+/ _ _ _ - - _ _ _ _ _ _ _ _ _ _ _ _ _ ( _ _ / /
+/ _ _ - - _ _ é _ _ _ _ _ _ _ _ _ _ _ _ _ _ / /
+/ _ _ í í í _ _ _ _ _ _ _ _ _ _ _ _ é _ _ _ / /
+/ _ í í í í í _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ / /
+/ _ í í í í í _ _ _ ( _ _ _ _ _ _ _ _ _ _ / / /
+/ / _ í í í _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ / / /
+/ / _ _ _ _ _ _ _ _ _ é _ _ _ _ _ _ _ _ / / / /
+/ / / _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ / / / / /
+/ / / / _ _ _ _ _ _ á á á _ _ _ _ _ / / / / / /
+/ / / / / / _ _ _ _ é é é _ _ _ / / / / / / / /
+/ / / / / / / / / / / / / / / / / / / / / / / /
+```
+
+No hay ni una pared: es una isla de chapa en medio del vacío. En el casco se ven las marcas de
+los niveles anteriores: el hueco de la sala de agricultura, con las plantas congeladas, y la
+zanja que dejó el perforador mayor. Las salas que se perdieron son otro hueco, infestado, y de
+cada uno sale un bicho cada cuatro turnos; del hueco de agricultura, uno cada seis.
+
+### El empujón y el cable
+
+- **Afuera no hay peso.** Todo golpe que lastima corre una casilla a quien lo recibe, sea de
+  quien sea; los cortadores, dos. El perforador no se mueve con nada.
+- **Quien va a parar al vacío sale despedido.** Un bicho se pierde, y es la manera más rápida
+  de sacárselo de encima. Uno de la tripulación queda flotando de la punta de su cable.
+- **El cable lo trae de vuelta**: su pareja gasta el turno en recogerlo («Recoger»). Mientras
+  tanto, dos golpes a quien lo sujeta cortan el cable.
+- **De a dos.** Nadie termina el turno a más de cinco casillas de su pareja. El capitán y quien
+  le discute van siempre juntos; los demás se eligen. Si son impares, uno va sin cable.
+- **En la zanja no empujan a nadie**, y a quien termine el turno sin hacer nada («Afirmarse»),
+  tampoco.
+- La casilla desde la que un golpe puede sacar a alguien de la nave se ve al elegir adónde
+  mover, y el pronóstico del combate dice adónde va a parar cada uno.
+
+### Las grietas y la vuelta
+
+- **Cuatro soldaduras cada una**, una por turno, desde la casilla de al lado. Una carga de la
+  **espuma de Clara** cuenta por una; son cinco cargas, y también sirven para levantar una
+  pared que evite que alguien salga despedido. Vera, si está en su puesto, la tira una casilla
+  más lejos.
+- **Sin nadie que sepa soldar**, cada uno sale con su mochila de espuma.
+- **El enjambre llega en el turno 20**: cubre el casco, la esclusa se cierra y quien quede
+  afuera se queda afuera. La cuenta está a la vista desde el principio.
+- **Al cerrar la tercera** empiezan a subir por todos los bordes: se vuelve con ellos encima.
+- **La antena de popa** está encendida y nadie la encendió. Ir a mirarla es optativo.
+
+### El enjambre
+
+Los que ya andan por el casco llegan en **nivel 6**, y desde el turno 7 uno más cada siete. Lo
+que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador pasa de 14
+a 23 de vida y de 5 a 8 de fuerza. Detrás, en el fondo, está el resto: miles, y se los ve venir
+durante todo el capítulo.
+
+### La discusión
+
+Al cerrar cada grieta, quien va atado con el capitán le pregunta algo por el canal abierto y
+el jugador elige qué contesta. Es Ibarra; si no está, quien se haya llevado la tarjeta, o Clara,
+Noemí, Dante, Greta, Nico, Robles o Maidana, en ese orden. Lo que pregunta depende de los
+registros que haya leído.
+
+| Se habla de | Respuesta | Confían más | Confían menos |
+| --- | --- | --- | --- |
+| La radio apagada | La apagué yo | Maidana, Noemí, Clara, Robles | Greta |
+| | Silencio en el canal | | Noemí, Greta, Clara, Nico |
+| | Se rompió | | Maidana, Noemí; con el registro, también Clara (dos), Robles y Dante |
+| Qué hay en la bodega | Lo que se puede decir | Maidana, Noemí, Dante | Greta |
+| | Es asunto mío | | Noemí, Greta, Dante |
+| | Suministros | | Maidana, Noemí; con el registro, también Greta, Dante y Robles |
+| El planeta | Esto tiene un fin | Maidana (dos), Robles, Nico, Dante | Greta |
+| | Es una orden | Maidana, Robles | Noemí, Greta, Clara, Dante |
+| | Se habla adentro | Noemí, Greta, Clara | Maidana, Robles |
+| La antena | Van los dos | Noemí, Clara, Ibarra | |
+| | Suelta el cable | | Nico, Noemí |
+| | No | | Ibarra, Clara, Noemí |
+
+- La nave **no se desvía** en ningún caso: se elige cómo decirlo.
+- **Lo que hizo el capitán antes pesa más** que una respuesta. Sin salas perdidas ni muertos,
+  la mayoría llega con la confianza alta y sigue de su lado aunque Ibarra tenga los cuatro
+  registros. La última escena dice de qué lado quedó la tripulación.
+- **Si Ibarra está preso**, sale para esto, atado con el capitán. **Si cae**, otro toma la
+  palabra. **Si falta el capitán**, manda Ibarra y no hay discusión: contesta él, y Maidana y
+  Robles le discuten.
+
+### Cómo termina
+
+- **Las tres cerradas y la esclusa también:** se gana, con los que hayan entrado.
+- **Se vuelve con alguna abierta:** la bodega se da por perdida, el capitán pierde prestigio y
+  la campaña sigue.
+- **Nadie llega a la esclusa:** se pierde.
+
+Al capítulo 7, que todavía no está hecho, pasan lo que contestó el capitán, si alguien vio la
+antena, las grietas que quedaron y de qué lado está cada uno.
+
+### Dificultad medida
+
+Un jugador automático sencillo (`godot/tests/casco.gd -- medir 14`), 14 partidas por caso, con lo que
+deja cada campaña:
+
+| Con qué se llega | Gana | Vuelve con grietas abiertas | Pierde |
+| --- | --- | --- | --- |
+| Sin partida anterior (los nueve, en los niveles que ya tendrían) | 93 % | 7 % | 0 % |
+| Campañas buenas (dos casos) | 100 % | 0 % | 0 % |
+| Campañas a medias, con bajas o salas perdidas (cinco casos) | 43 a 64 % | hasta 57 % | hasta 43 % |
+| Un solo sobreviviente, todo perdido | 7 % | | |
+
+El bot no usa la espuma para hacer paredes ni busca tirar bichos al vacío. Los números son una
+referencia.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), el mapa en
+`src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con
+`godot/tests/casco.gd` (reglas y bot) y `godot/tests/exterior.gd` (por la interfaz).
 
 ## Para más adelante
 
@@ -1327,6 +1462,11 @@ deduce sola quién se lleva la tarjeta, quién está en la consola y si Vera tom
 Clara (y ahí también se elige si cae). Las conversaciones de
 la mesa aparecen como escenas optativas, con lo que deja cada una.
 
+En el capítulo 6 se elige con qué se llega (comida, salas perdidas, registros leídos, cómo está
+la tripulación con el capitán), quién quedó a la deriva, qué contesta el capitán cada vez y cómo
+se vuelve. Debajo de cada respuesta dice a quién le cambió la confianza, y arriba, de qué lado
+quedó cada uno.
+
 - **★** marca las líneas exclusivas de un personaje: las dice él y, si faltara, nadie las
   diría en su lugar (lo que nota Greta, los comentarios de Ibarra). Se calcula sacando al
   personaje de la sala: si junto a su línea aparece otra dicha por otro, es un reemplazo y
@@ -1336,10 +1476,10 @@ la mesa aparecen como escenas optativas, con lo que deja cada una.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js` y `elenco.js`, y hay que correrlo
+partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js` y `elenco.js`, y hay que correrlo
 cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
-casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd` y `mesa.gd` diga lo mismo que el
+casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd` y `casco.gd` diga lo mismo que el
 juego. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

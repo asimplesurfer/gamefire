@@ -845,7 +845,7 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Cuatro minutos, no más. Puedo soldarlo, pero son dos pasadas y queda lejos de la luz."
+      "text": "Cuatro minutos, no más. Puedo soldarlo, pero lleva dos cordones y queda lejos de la luz."
      }
     ],
     "ruido": [
@@ -4783,7 +4783,7 @@ export const DATOS = {
     },
     "chapas": {
      "nombre": "Chapas",
-     "texto": "Cada caja es un parche: en el capítulo que sigue, una abertura que pida varias pasadas de soplete se cierra en una sola.",
+     "texto": "Cada caja es un parche: en el capítulo que sigue, una abertura que lleve varios turnos de soplete se cierra en uno solo.",
      "hay": 2
     }
    },

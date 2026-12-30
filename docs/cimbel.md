@@ -104,7 +104,7 @@ sus números y, las tres primeras veces, elige una de dos habilidades de su clas
 | Golpearlo sin derribarlo | la décima parte de eso (1 como mínimo) |
 | Curar | 12 |
 | Apoyar: poner una burbuja o un señuelo | 8 |
-| Lo que pide el mapa (una pasada de sellado) | 15 |
+| Lo que pide el mapa (un turno de sellado) | 15 |
 
 El cortador es nivel 1 y el perforador, nivel 4. Nico (nivel 1) derriba un perforador y
 se lleva 100: sube de nivel de una. El capitán (nivel 4) hace lo mismo y se lleva 40. Con
@@ -130,6 +130,10 @@ que ya aprendió, pero crece como un ingeniero flojo y lo que le quede por elegi
 habilidades de ingeniería. Antes de eso, en su primera subida como relevo, no elige: aprende
 **Oficio**, y deja de tardar el doble (suelda y sella al ritmo de Greta). Oficio no gasta
 ninguna de sus tres elecciones.
+
+Ibarra es la excepción: entra al capítulo 1 con **Anticipo** ya aprendido (`sabe`, en
+`src/data/classes.js`). Cuenta como su primera elección, así que al subir de nivel sigue por
+Empuje o Zancada.
 
 **Habilidades.** Todas son pasivas y sirven en cualquier mapa: ninguna depende de la racha,
 los anclajes ni las aberturas.
@@ -160,7 +164,7 @@ lo termina aprendiendo.
 
 | Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
 |---|---|---|---|---|
-| Greta | Nico, en el momento | El soplete (deja la espada) | Suelda, sella y quema en el doble de pasadas | Al ritmo de Greta |
+| Greta | Nico, en el momento | El soplete (deja la espada) | Suelda, sella y quema en el doble de turnos | Al ritmo de Greta |
 | Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
@@ -249,9 +253,9 @@ el capitán pierde prestigio para el resto de la partida.
 
 - **Aberturas.** Mientras una siga abierta, cada dos turnos entra por ella un cortador
   (hasta nueve bichos en la sala). Greta las sella desde la casilla de al lado; la del
-  fondo lleva dos pasadas.
+  fondo lleva dos turnos.
 - **Si Greta cae**, Nico deja la espada y toma su soplete: pasa a ingeniero de relevo.
-  Sella igual, pero le lleva el doble de pasadas (dos las aberturas chicas, cuatro la del
+  Sella igual, pero le lleva el doble de turnos (dos las aberturas chicas, cuatro la del
   fondo), hasta que sube un nivel y aprende Oficio. Se pierde así la única espada del grupo,
   que además es quien más iba a crecer. Si cae también Nico, ya no queda quien selle: hay
   que retirarse.
@@ -265,7 +269,7 @@ el capitán pierde prestigio para el resto de la partida.
   anclajes. A quien la racha saca de la nave se lo ve ir primero hasta la abertura y recién
   ahí salir despedido; después se oye lo último que dijo.
 - **El casco cede.** Si la abertura del fondo sigue abierta al empezar el turno 20, se
-  ensancha: pasa a ser un solo boquete de tres casillas (las dos nuevas llevan una pasada
+  ensancha: pasa a ser un solo boquete de tres casillas (las dos nuevas llevan un turno
   cada una). Ese boquete tira más fuerte y desde más lejos (arrastra seis casillas y saca
   de la nave a quien quede a tres o menos, contra cuatro y dos de las demás), por cada
   casilla nueva entra un perforador, y el tope de enjambre en la sala sube de nueve a
@@ -395,7 +399,7 @@ tripulación sí es el final.
 - **Los conductos.** Mientras dure el deshielo, de cada uno que siga abierto sale enjambre
   al final del turno (hasta catorce bichos en la sala):
 
-  | Entrada | Qué sale | Cada cuánto | Pasadas para soldarla |
+  | Entrada | Qué sale | Cada cuánto | Turnos para soldarla |
   |---|---|---|---|
   | Mamparo de popa, a babor | Un roedor | Cada dos turnos, desde el 1 | 1 |
   | Mamparo de popa, a estribor | Un roedor | Cada dos turnos, desde el 2 | 1 |
@@ -411,10 +415,11 @@ tripulación sí es el final.
   Greta los suelda desde la casilla de al lado, pero las bocas están en las puntas de la
   sala: soldar es **salir de la luz**. No es obligatorio: es una salida que cuesta.
 - **El registro del piso** está al fondo de proa, bien abajo. Al final del **turno 5** lo
-  revienta un perforador, que sale a cazar. Soldado antes (dos pasadas), aguanta. Que algo
+  revienta un perforador, que sale a cazar. Soldado antes (dos turnos), aguanta. Que algo
   empuja desde abajo **lo nota Greta y nadie más** (ver «Lo que solo percibe cierto
-  personaje»): con ella en la sala, al empezar el **turno 2** avisa, y desde ahí el marcador
-  cuenta cuánto falta. Con el ciclo cortado el deshielo termina antes de que reviente.
+  personaje»): con ella en la sala, al empezar el **turno 2** avisa, y desde ahí la
+  pantalla Objetivo del menú dice cuánto falta. El marcador de arriba no: ahí va solo lo que
+  hay que cumplir (los turnos del deshielo y las cápsulas). Con el ciclo cortado el deshielo termina antes de que reviente.
 - **La penumbra resta puntería.** Mientras dura el deshielo, cuanto más lejos de la tarima
   está parado un tripulante, peor apunta: hasta dos casillas de la tarima no pierde nada;
   desde ahí, 6 puntos de acierto por casilla, hasta 30. Al enjambre no le afecta. El
@@ -424,7 +429,7 @@ tripulación sí es el final.
   dispara por encima. La consola del centro sí tapa los disparos.
 - **La lanza de abordaje** también atraviesa cápsulas: Maidana tiene que mirar qué hay
   detrás del bicho al que le pega.
-- **Si Greta cae**, igual que en popa, Nico deja la espada y suelda al doble de pasadas
+- **Si Greta cae**, igual que en popa, Nico deja la espada y suelda en el doble de turnos
   hasta que aprende Oficio.
 - **Sin Noemí**, quien manda autoriza la adrenalina (ver más arriba).
 
@@ -489,8 +494,8 @@ Hay cosas que nota una sola persona, y si esa persona no está, nadie las nota:
 
 - **Lo que empuja bajo el registro del piso** lo percibe Greta, que conoce cómo suena una
   chapa que está por ceder. Sin ella en la sala, al empezar el turno 2 alguien dice
-  «¿Oyeron eso? Un golpe sordo. Vino de abajo», y nada más: nadie sabe qué es, el marcador
-  no cuenta cuánto falta y nadie propone soldarlo. El registro revienta igual.
+  «¿Oyeron eso? Un golpe sordo. Vino de abajo», y nada más: nadie sabe qué es, la
+  pantalla Objetivo no cuenta cuánto falta y nadie propone soldarlo. El registro revienta igual.
 - **Que el enjambre siga rascando el piso** con las cápsulas ya frías, al final del nivel,
   también es de Greta. Sin ella nadie pregunta qué hay debajo de la sala, y el capitán no
   tiene que nombrar la bodega.
@@ -680,7 +685,7 @@ Con cada cantero hay que elegir, y la gente no alcanza para todos:
   turno). Maduro da **dos cajas**, verde da una, y queda vacío. El trigo ya está maduro; los
   tomates maduran en el turno 3, las papas en el 4, las zanahorias en el 5, la espinaca en el
   6 y las calabazas en el 7. Cada cantero lleva un cartel con su nombre y lo que rinde.
-- **Quemarlo**, si ya está infestado. Greta lo hace de una pasada desde la casilla de al
+- **Quemarlo**, si ya está infestado. Greta lo hace en un turno desde la casilla de al
   lado; Nico, si tomó el soplete, en dos. El fuego les hace 8 de daño a los bichos de adentro.
 
 Un cantero sano con un bicho adentro al final del turno queda **mordido**; si al final del
@@ -1030,7 +1035,7 @@ compuerta cerrada, lo que no se ve tampoco puede atacar.
 | Despensa | Raciones | Van a la despensa de Vera: cada una es una caja más de comida para lo que queda de campaña |
 | Enfermería | Botiquín | Por cada una, una dosis de adrenalina para cada tripulante, haya o no médica |
 | Pañol de armas | Células | Por cada una, +1 de daño para las armas de la tripulación |
-| Taller | Chapas | Cada una es un parche: una abertura que pida varias pasadas de soplete se cierra en una |
+| Taller | Chapas | Cada una es un parche: una abertura que lleve varios turnos de soplete se cierra en uno |
 
 - **Se carga** terminando el movimiento sobre la caja (gasta el turno).
 - **Quien lleva una caja no ataca ni contesta**, y camina un paso menos.

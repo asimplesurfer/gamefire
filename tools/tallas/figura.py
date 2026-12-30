@@ -285,7 +285,8 @@ def con_cabeza(t, escala=1.0):
 def principal(nombre, construir, densas=CARA, retrato=None, juego=None, hornear=None):
     """--fotos <carpeta> saca vistas de prueba; sin eso, hornea y escribe el módulo del juego.
 
-    --borrador las saca chicas y rápidas; --prueba hornea en borrador.
+    --borrador las saca chicas y rápidas; --prueba hornea en borrador; --grande saca solo el
+    retrato, a 960 píxeles, para la ficha de detalle (godot/art/retratos/grande).
     """
     t = construir()
     t.iluminar()
@@ -300,6 +301,16 @@ def principal(nombre, construir, densas=CARA, retrato=None, juego=None, hornear=
             t.foto(os.path.join(carpeta, f'{nombre}-{v}.png'), **dict(vistas[v], **(juego or {})), **b)
         if '--cara' in args:
             t.foto(os.path.join(carpeta, f'{nombre}-cara.png'), giro=8, cabeceo=6, dist=30, centro=(0.3, 8.9, 0.6), tam=(560, 640))
+        return t
+    if '--grande' in args:
+        # el mismo retrato, para verlo a media pantalla en la ficha de detalle
+        ruta = os.path.join(RAIZ, 'godot', 'art', 'retratos', 'grande', nombre + '.webp')
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        t.foto(ruta + '.png', **dict(dict(giro=-20, cabeceo=7, dist=34, centro=(-0.35, 9.2, 0.2)), **dict(retrato or {}, tam=(960, 960), muestras=40)))
+        from PIL import Image
+        Image.open(ruta + '.png').save(ruta, quality=88, method=6)
+        os.remove(ruta + '.png')
+        print('retrato grande:', ruta, os.path.getsize(ruta))
         return t
     import tempfile
     tmp = args[args.index('--tmp') + 1] if '--tmp' in args else tempfile.mkdtemp()

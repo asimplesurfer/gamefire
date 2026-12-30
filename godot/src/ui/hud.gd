@@ -18,6 +18,8 @@ const FichaHex = preload("res://src/ui/ficha_hex.gd")
 const Riel = preload("res://src/ui/riel.gd")
 const Marcador = preload("res://src/ui/marcador.gd")
 const Tema = preload("res://src/ui/tema.gd")
+const Detalle = preload("res://src/ui/detalle.gd")
+const Mando = preload("res://src/mando.gd")
 
 signal pedido(nombre: String)
 
@@ -135,7 +137,6 @@ var _suben_ok: Button
 var _suben_lista: Array = []                # las unidades que se pueden elegir
 var _suben_van: Array = []                  # los ids elegidos, en orden
 var _suben_cuantos := 0
-var _suben_i := 0
 var _suben_listo := false
 
 var _aviso: PanelContainer
@@ -153,11 +154,7 @@ var _telon_caras: Array = []                # los dos retratos grandes, izquierd
 var _telon_quien: Array = ["", ""]          # quién ocupa cada lado
 var _telon_lugar: Label
 
-var _det: Control                           # la ficha de detalle de un personaje
-var _det_panel: PanelContainer
-var _det_margen: MarginContainer
-var _det_caja: VBoxContainer
-var _det_rollo: ScrollContainer
+var _det: Control                           # la ficha de detalle de un personaje (detalle.gd)
 
 var _dlg: PanelContainer
 var _dlg_retrato: TextureRect
@@ -189,6 +186,7 @@ var _btn_cap: Array = []
 var _titulo_nota: Label                     # con qué tripulación arranca el capítulo
 var campania := "lastre"
 var capitulo := 0
+var _btn_empezar: Button
 var _btn_continuar: Button
 var _ayuda: Control
 var _ayuda_rollo: ScrollContainer
@@ -219,14 +217,15 @@ func _ready() -> void:
 	add_child(_raiz)
 	# de atrás para adelante
 	_armar_marcador()
-	_armar_pendientes()
 	_armar_ficha()
 	_armar_avisos()
 	_armar_menu()
 	_armar_pronostico()
 	_armar_orden()
 	_armar_jefe()
-	_armar_detalle()
+	_det = Detalle.new()
+	_raiz.add_child(_det)
+	_det.armar(self)
 	_armar_telon()
 	_armar_dialogo()
 	_armar_experiencia()
@@ -237,6 +236,7 @@ func _ready() -> void:
 	_armar_ayuda()
 	_armar_logros()
 	_armar_pregunta()
+	_armar_foco()
 	set_campaign("lastre")
 	_raiz.resized.connect(_acomodar)
 	_acomodar()
@@ -445,7 +445,6 @@ func _armar_ficha() -> void:
 	aire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cab.add_child(aire)
 	_ficha_ver = Button.new()
-	_ficha_ver.text = "Ficha"
 	_ficha_ver.focus_mode = Control.FOCUS_NONE
 	_ficha_ver.add_theme_font_size_override("font_size", 11)
 	_ficha_ver.add_theme_color_override("font_color", Color("c9cfda"))
@@ -580,8 +579,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 	return filas
 
 
-# La sala de relevo: aguantar el deshielo, cada cápsula con su vida, después limpiar la
-# sala, la salida que queda siempre a mano y, aparte, los conductos y el registro del piso.
+# La sala de relevo: aguantar el deshielo, cada cápsula con su vida y, al final, limpiar la
+# sala. Nada más que el objetivo: los conductos no hace falta soldarlos, así que no se cuentan.
 func _filas_del_deshielo(s: Dictionary) -> Array:
 	var filas := []
 	var falta: int = Game.thaw_in(s)
@@ -609,19 +608,18 @@ func _filas_del_deshielo(s: Dictionary) -> Array:
 			if u.team == "enemy" and Game.on_map(u):
 				bichos += 1
 		filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
-	if not listo:
-		var abiertos := 0
-		var revienta := -1
-		for b in s.breaches:
-			if b.open and not b.get("floor", false):
-				abiertos += 1
-			if b.get("floor", false):
-				revienta = Game.entry_in(s, b)
-		filas.append({"icono": "chapa", "aparte": true, "texto": "Conductos abiertos", "valor": str(abiertos), "valor_color": VERDE if abiertos == 0 else TINTA,
-			"color": TINTA})
-		if revienta >= 0 and s.flags.get("sawHatch", false):            # del registro no se habla hasta que avisan
-			filas.append({"icono": "peligro", "color": AMBAR, "texto": "El registro revienta al final de este turno" if revienta == 0 else "El registro revienta en %s" % _plural(revienta, "turno", "turnos")})
 	return filas
+
+
+# Cuánto falta para que reviente el registro del piso; -1 si no va a pasar, o si nadie lo
+# avisó todavía: antes de eso no se habla de él.
+func _registro_en(s: Dictionary) -> int:
+	if not s.flags.get("sawHatch", false) or s.flags.get("thawed", false):
+		return -1
+	for b in s.breaches:
+		if b.get("floor", false):
+			return Game.entry_in(s, b)
+	return -1
 
 
 # La cubierta central: cuánto queda de descanso, las cajas que ya están en el comedor (y si
@@ -751,7 +749,7 @@ func _filas_del_tunel(s: Dictionary) -> Array:
 # El marcador se ve mientras hay una partida en el tablero.
 func _ver_marcador() -> void:
 	var antes := _marcador.visible
-	_marcador.visible = state != null and not _titulo.visible and not _fin.visible
+	_marcador.visible = state != null and not _titulo.visible and not _fin.visible and not _det.visible
 	if _marcador.visible:
 		_marcador.filas = _filas_del_marcador(state)
 	_ver_jefe()
@@ -899,13 +897,14 @@ func _armar_orden() -> void:
 	b.add_child(_orden_ok)
 
 
-# color: el del título, si lo que va a pasar es bueno o malo. teclas: cómo se elige con el teclado.
+# color: el del título, si lo que va a pasar es bueno o malo. teclas: cómo se elige sin ratón, con
+# los nombres de los botones entre llaves (ver BOTONES en src/mando.gd).
 func show_orden(titulo: String, nota: String, ok: String, on_ok: Callable, on_back: Callable, color: Color = TINTA, teclas: String = "") -> void:
 	_orden_titulo.text = titulo
 	_orden_titulo.add_theme_color_override("font_color", color)
 	_orden_nota.text = nota
 	_orden_nota.visible = nota != ""
-	_orden_teclas.text = teclas
+	_orden_teclas.text = teclas.format(Mando.BOTONES[mando])
 	_orden_teclas.visible = teclas != "" and _raiz.size.x >= 600
 	_orden_ok.text = ok
 	_orden_ok.visible = ok != ""
@@ -995,7 +994,6 @@ func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van
 	_suben_lista = lista
 	_suben_cuantos = cuantos
 	_suben_van = van.duplicate()
-	_suben_i = 0
 	_suben_listo = false
 	var libre := minf(620.0, _raiz.size.x - 2 * MARGEN - 40)
 	_suben_grilla.columns = 2 if libre >= 460 else 1
@@ -1043,6 +1041,7 @@ func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van
 		_sin_raton(f)
 		_suben_grilla.add_child(b)
 	_marcar_pasajeros()
+	_foco = null
 	_son("menu")
 	_aparecer(_suben)
 	while not _suben_listo:
@@ -1059,7 +1058,6 @@ func riders_open() -> bool:
 func tocar_pasajero(i: int) -> void:
 	if not _suben.visible or i < 0 or i >= _suben_lista.size():
 		return
-	_suben_i = i
 	var id := str(_suben_lista[i].id)
 	if _suben_van.has(id):
 		_suben_van.erase(id)
@@ -1069,12 +1067,6 @@ func tocar_pasajero(i: int) -> void:
 			_suben_van.pop_front()
 		_suben_van.append(id)
 		_son("apoya", -4.0)
-	_marcar_pasajeros()
-
-
-func mover_pasajero(paso: int) -> void:
-	_suben_i = posmod(_suben_i + paso, maxi(1, _suben_lista.size()))
-	_son("cursor")
 	_marcar_pasajeros()
 
 
@@ -1088,58 +1080,11 @@ func _marcar_pasajeros() -> void:
 	for i in _suben_grilla.get_child_count():
 		var b: Button = _suben_grilla.get_child(i)
 		var va: bool = _suben_van.has(str(_suben_lista[i].id))
-		var caja := _caja(Color(ORO, 0.17) if va else Color(1, 1, 1, 0.05), Color(ORO, 0.9) if va else (Color("7ea6f0") if i == _suben_i else FILO), 5, 0)
+		var caja := _caja(Color(ORO, 0.17) if va else Color(1, 1, 1, 0.05), Color(ORO, 0.9) if va else FILO, 5, 0)
 		for estado in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(estado, caja)
 	_suben_ok.text = "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
 	_suben_ok.disabled = _suben_van.size() != _suben_cuantos
-
-
-# Abajo a la izquierda: cuántas piezas faltan mover. Tocarlo, o apretar N, elige la siguiente.
-var _faltan: Button
-var _faltan_txt: Label
-var _faltan_tecla: Control
-var _faltan_n := -1
-
-func _armar_pendientes() -> void:
-	_faltan = _boton("", "next")
-	_faltan.visible = false
-	for estado in ["normal", "hover", "pressed", "focus"]:
-		_faltan.add_theme_stylebox_override(estado, _caja(FONDO if estado == "normal" else FONDO.lightened(0.08), FILO if estado == "normal" else Color(1, 1, 1, 0.4), 4, 0))
-	_colgar(_faltan, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 14)
-	var m := MarginContainer.new()
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for lado in ["left", "right"]:
-		m.add_theme_constant_override("margin_" + lado, 10)
-	_faltan.add_child(m)
-	var f := _fila(8)
-	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(f)
-	var tecla := PanelContainer.new()                  # la tecla, dibujada como tecla
-	tecla.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var borde := _caja(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.4), 3, 0)
-	borde.border_width_bottom = 2
-	borde.content_margin_left = 6
-	borde.content_margin_right = 6
-	tecla.add_theme_stylebox_override("panel", borde)
-	tecla.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tecla.add_child(_texto("N", 12))
-	f.add_child(tecla)
-	_faltan_tecla = tecla
-	_faltan_txt = _texto("", 13)
-	_faltan_txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	f.add_child(_faltan_txt)
-	m.minimum_size_changed.connect(func(): _faltan.custom_minimum_size = Vector2(m.get_combined_minimum_size().x, 34))
-
-
-# n: cuántas piezas propias siguen sin mover; 0 lo esconde.
-func show_pending(n: int) -> void:
-	if n == _faltan_n:
-		return
-	_faltan_n = n
-	_faltan.visible = n > 0
-	_faltan_txt.text = "Falta mover 1 pieza" if n == 1 else "Faltan mover %d piezas" % n
 
 
 func _armar_avisos() -> void:
@@ -1165,7 +1110,7 @@ func _armar_avisos() -> void:
 	_cartel_sub = _texto("", 14, TINTA, true)
 	_cartel_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_cartel_sub)
-	_cartel_pie = _texto("Espacio o un toque para seguir", 11, TENUE)
+	_cartel_pie = _texto("", 11, TENUE)
 	_cartel_pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var pie := MarginContainer.new()
 	pie.add_theme_constant_override("margin_top", 8)
@@ -1439,7 +1384,8 @@ func _armar_titulo() -> void:
 	b.add_theme_constant_override("h_separation", 8)
 	b.add_theme_constant_override("v_separation", 8)
 	v.add_child(b)
-	b.add_child(_boton("Empezar", "start", true))
+	_btn_empezar = _boton("Empezar", "start", true)
+	b.add_child(_btn_empezar)
 	_btn_continuar = _boton("Continuar", "continue")
 	b.add_child(_btn_continuar)
 	b.add_child(_boton("Cómo se juega", "howto"))
@@ -1529,7 +1475,8 @@ func _acomodar() -> void:
 	_acomodar_logros()
 	_acomodar_aviso()
 	_acomodar_telon()
-	_acomodar_detalle()
+	_det.acomodar()
+	_nombrar_teclas()
 
 
 # El texto de la ayuda va en un rollo, y un rollo no sabe cuánto mide lo que lleva: acá se
@@ -2069,6 +2016,7 @@ func _process(delta: float) -> void:
 			_aviso.visible = false
 	if _ficha.visible and _ficha.modulate.a != _punta_velo:
 		_ficha_capa.queue_redraw()                      # la punta entra junto con la ficha
+	_ver_foco()
 
 
 # Cartel de fase: una banda que cruza la pantalla. Se queda hasta que el jugador siga
@@ -2209,198 +2157,18 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 
 # ---------- la ficha de detalle ----------
 
-# Un personaje de cerca: su retrato, quién es, su arma, sus números, lo que aprendió y un
-# poco de su historia. Va a la derecha (abajo, en una pantalla angosta); del otro lado, el
-# juego acerca la cámara a su pieza.
-func _armar_detalle() -> void:
-	_det = Control.new()
-	_det.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_det.mouse_filter = Control.MOUSE_FILTER_STOP
-	_det.visible = false
-	_det.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			close_detail())
-	_raiz.add_child(_det)
-	_det_margen = MarginContainer.new()
-	_det_margen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_det_margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_det.add_child(_det_margen)
-	_det_panel = PanelContainer.new()
-	_det_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_det_panel.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.95), FILO, 5, 16))
-	_det_margen.add_child(_det_panel)
-	_det_rollo = ScrollContainer.new()
-	_det_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_det_panel.add_child(_det_rollo)
-	_det_caja = _columna(10)
-	_det_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_det_rollo.add_child(_det_caja)
-
-
-# Cuánto ocupa la ficha de detalle: [ancho, alto, está abajo].
-func detail_size() -> Array:
-	var tam := _raiz.size
-	if tam.x < 700:
-		return [tam.x - 2 * MARGEN, minf(tam.y * 0.56, 470.0), true]
-	return [minf(400.0, tam.x * 0.4), tam.y - 2 * MARGEN, false]
-
-
-func _acomodar_detalle() -> void:
-	if _det == null:
-		return
-	var m := detail_size()
-	var tam := _raiz.size
-	_det_panel.size_flags_horizontal = Control.SIZE_FILL if m[2] else Control.SIZE_SHRINK_END
-	_det_panel.size_flags_vertical = Control.SIZE_SHRINK_END if m[2] else Control.SIZE_FILL
-	_det_panel.custom_minimum_size = Vector2(m[0], m[1])
-	for lado in ["left", "right", "top", "bottom"]:
-		_det_margen.add_theme_constant_override("margin_" + lado, MARGEN)
-	_det_rollo.custom_minimum_size = Vector2(m[0] - 34, m[1] - 34)
-	if tam.x <= 0:
-		return
-
-
-func _renglon(rotulo: String, valor: String, color: Color = TINTA) -> HBoxContainer:
-	var f := _fila(8)
-	var r := _texto(rotulo, 13, TENUE)
-	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f.add_child(r)
-	f.add_child(_texto(valor, 15, color))
-	return f
-
-
 func show_detail(s: Dictionary, u: Dictionary) -> void:
-	for viejo in _det_caja.get_children():
-		_det_caja.remove_child(viejo)
-		viejo.queue_free()
-	var m := detail_size()
-	var ancho: float = m[0] - 40
-	var color: Color = TEAM_COLOR[u.team]
-	var cls: Dictionary = Game.class_of(u)
-	var de: Dictionary = Data.ELENCO.get(str(u.id), {})
-	var w = Game.weapon_of(u)
-	# arriba: el retrato y quién es
-	var cab := _fila(14)
-	_det_caja.add_child(cab)
-	var marco := PanelContainer.new()
-	marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 4, 3))
-	marco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	cab.add_child(marco)
-	var lado: float = 112.0 if m[2] else 148.0
-	var cara := _retratera(lado, lado * 1.12)
-	cara.texture = retrato(u.look)
-	marco.add_child(cara)
-	var quien := _columna(5)
-	quien.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cab.add_child(quien)
-	var nombre := _texto(u.name, 24, color)
-	quien.add_child(nombre)
-	# quien tomó el puesto de otro (Nico, Vera) lo lleva en la ficha
-	var cargo: String = str(cls.name) if cls.has("primero") else str(de.get("cargo", cls.name))
-	quien.add_child(_texto(cargo, 13, Color("c9cfda"), true))
-	if u.has("lvl"):
-		quien.add_child(_texto("Nivel %d" % int(u.lvl), 14))
-	var pv := _fila(8)
-	quien.add_child(pv)
-	var r: float = float(u.hp) / u.maxhp
-	var barra := _barra(80, 8, VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO))
-	barra.value = r * 100
-	pv.add_child(barra)
-	pv.add_child(_texto("%d/%d" % [u.hp, u.maxhp], 14))
-	if u.has("xp"):
-		var xp := _fila(8)
-		quien.add_child(xp)
-		var bx := _barra(80, 8, Color("7ea6f0"))
-		bx.value = u.xp
-		xp.add_child(bx)
-		xp.add_child(_texto("exp %d" % int(u.xp), 12, TENUE))
-	# su historia
-	var lore := str(de.get("lore", cls.get("note", "")))
-	if lore != "":
-		var l := _texto(lore, 14, Color("d5d9e2"), true)
-		l.custom_minimum_size.x = ancho
-		_det_caja.add_child(l)
-	_det_caja.add_child(_raya())
-	# el arma
-	if w != null:
-		var arma := _fila(10)
-		_det_caja.add_child(arma)
-		var ic := IconoArma.new(30)
-		ic.icono = Arma.de(w)
-		ic.color = color.lerp(Color.WHITE, 0.55)
-		ic.fondo = Color(color, 0.2)
-		arma.add_child(ic)
-		var da := _columna(1)
-		da.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		arma.add_child(da)
-		da.add_child(_texto(w.name, 16))
-		da.add_child(_texto("Poder %d · Golpe %d · Alcance %s" % [w.mt, w.hit, str(w.min) if w.min == w.max else "%d–%d" % [w.min, w.max]], 12, TENUE))
-	if cls.get("heal", 0) > 0:
-		_det_caja.add_child(_renglon("Cura", "+%d por turno, a quien tenga al lado" % Game.heal_of(u), VERDE))
-	if Game.apoyo_of(u) > 0:
-		_det_caja.add_child(_renglon("Apoyo", "burbuja láser o señuelo, a %d casillas o menos" % Game.apoyo_of(u), Color("c9b8ff")))
-	if u.has("adre"):
-		var n := int(u.adre)
-		_det_caja.add_child(_renglon("Adrenalina", ("%d dosis" % n) if n > 0 else "ya la usó", VERDE if n > 0 else TENUE))
-	if int(u.get("burbuja", 0)) > 0:
-		_det_caja.add_child(_renglon("Burbuja láser", "el próximo ataque no le hace nada" if int(u.burbuja) == 1 else "los dos próximos ataques no le hacen nada", Color("c9b8ff")))
-	if u.get("senuelo", false):
-		_det_caja.add_child(_renglon("Señuelo", "atrae los ataques de todo enemigo que llegue hasta aquí", AMBAR))
-	if u.get("debil", false):
-		_det_caja.add_child(_renglon("Ciclo cortado", "despertó antes de tiempo: sus números quedaron más bajos", AMBAR))
-	# los números
-	var grilla := GridContainer.new()
-	grilla.columns = 5
-	grilla.add_theme_constant_override("h_separation", 6)
-	_det_caja.add_child(grilla)
-	var numeros := [["Fuerza", u.str], ["Habilidad", u.skl], ["Velocidad", u.spd], ["Defensa", u.def - (2 if u.noShield else 0)], ["Movimiento", u.mov]]
-	for par in numeros:
-		var celda := _columna(0)
-		celda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var rot := _texto(str(par[0]).substr(0, 3) if m[2] or ancho < 330 else str(par[0]), 11, TENUE)
-		rot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		celda.add_child(rot)
-		var val := _texto(str(par[1]), 20)
-		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		celda.add_child(val)
-		grilla.add_child(celda)
-	var marcas := []
-	if u.stun > 0:
-		marcas.append("Aturdido" if _nave() else "En el suelo (%d)" % u.stun)
-	if u.noShield:
-		marcas.append("Sin escudo")
-	if not marcas.is_empty():
-		_det_caja.add_child(_texto(" · ".join(marcas), 13, AMBAR))
-	# lo que aprendió
-	var habs: Array = u.get("skills", [])
-	if not habs.is_empty():
-		_det_caja.add_child(_raya())
-		for id in habs:
-			var h: Dictionary = Data.SKILLS.get(id, {})
-			var l := _texto("%s · %s" % [h.get("name", id), h.get("text", "")], 13, Color("c9cfda"), true)
-			l.custom_minimum_size.x = ancho
-			_det_caja.add_child(l)
-	elif lore == "" and str(cls.get("note", "")) != "":
-		var l := _texto(str(cls.note), 13, Color("c9cfda"), true)
-		l.custom_minimum_size.x = ancho
-		_det_caja.add_child(l)
-	var pie := _fila(8)
-	pie.alignment = BoxContainer.ALIGNMENT_END
-	_det_caja.add_child(pie)
-	var cerrar := _boton("Cerrar", "", true)
-	cerrar.pressed.connect(close_detail)
-	pie.add_child(cerrar)
-	_acomodar_detalle()
-	_det_rollo.scroll_vertical = 0
-	_son("pagina")
-	_aparecer(_det)
+	if not _det.visible:
+		_son("pagina")
+	_det.mostrar(s, u)
+	_despejar(true)
+	_ver_marcador()
 
 
-func _raya() -> ColorRect:
-	var raya := ColorRect.new()
-	raya.color = FILO
-	raya.custom_minimum_size = Vector2(0, 1)
-	return raya
+# Mientras se mira la ficha, lo demás no se dibuja (el menú sigue abierto: vuelve al cerrarla).
+func _despejar(si: bool) -> void:
+	for n in [_menu_margen, _aviso_margen, _ficha_margen, _ficha_capa]:
+		n.visible = not si
 
 
 func detail_open() -> bool:
@@ -2412,6 +2180,8 @@ func close_detail() -> void:
 		return
 	_son("pagina")
 	_det.visible = false
+	_despejar(false)
+	_ver_marcador()
 	pedido.emit("detail_closed")
 
 
@@ -2744,8 +2514,8 @@ func show_help() -> void:
 			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, habilidad, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Quien sigue en su cuna despierta más adelante.",
 			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
-			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos pasadas; los otros, una. No es obligatorio.",
-			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (dos pasadas), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
+			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",
+			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (lleva dos turnos), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
 			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
@@ -2753,7 +2523,7 @@ func show_help() -> void:
 			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
+			_ayuda_teclado(), _ayuda_mando()
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2776,7 +2546,7 @@ func show_help() -> void:
 			"• Después quedan cuatro turnos para volver. Cuando se cierra la compuerta, quien haya quedado en la sala o en el arco muere. Si llegan todos antes, no se espera más.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
+			_ayuda_teclado(), _ayuda_mando()
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2808,7 +2578,7 @@ func show_help() -> void:
 			"• Por la boca del túnel entra enjambre en todos los turnos, y con media vida el perforador se enfurece y entra más. Una pared de espuma en la boca lo frena un rato.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, C maneja el carro, Q y E giran la cámara, + y − acercan y alejan."
+			_ayuda_teclado("C maneja el carro, "), _ayuda_mando()
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2821,7 +2591,7 @@ func show_help() -> void:
 			"Es un turno franco: no hay sala que asegurar. La tripulación come en el comedor, con los mamparos cerrados, y el descanso termina solo al final del último turno. Lo que cuenta es qué hay para entonces sobre el piso del comedor, cuántas compuertas quedaron abiertas y quién sigue en pie.",
 			"",
 			"• En los cuatro depósitos de las esquinas hay cajas. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
-			"• Raciones: van a la despensa, que es lo que se reparte antes de cada capítulo. La ración entera gasta dos cajas y da 3 de vida de más; la media gasta una; sin comer, todos empiezan con 4 de vida menos. Botiquín: una dosis de adrenalina por caja para cada tripulante. Células: 1 más de daño por caja. Chapas: cada caja es un parche que cierra en una pasada una abertura que pida varias.",
+			"• Raciones: van a la despensa, que es lo que se reparte antes de cada capítulo. La ración entera gasta dos cajas y da 3 de vida de más; la media gasta una; sin comer, todos empiezan con 4 de vida menos. Botiquín: una dosis de adrenalina por caja para cada tripulante. Células: 1 más de daño por caja. Chapas: cada caja es un parche que cierra en un turno una abertura que lleve varios.",
 			"• Las compuertas (franjas amarillas) frenan a todos, tripulación y enjambre. Cualquiera las abre o las cierra a mano desde la casilla de al lado, y eso gasta su turno.",
 			"• Lo que hay detrás de una compuerta cerrada no se ve. Al abrirla aparece todo lo que queda comunicado; al cerrarla se vuelve a tapar, salvo que alguien de la tripulación haya quedado de ese lado. El marcador cuenta solo lo que está a la vista.",
 			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
@@ -2833,7 +2603,7 @@ func show_help() -> void:
 			"• Cada compuerta de la cubierta que quede abierta al terminar le deja paso al enjambre en lo que sigue.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
+			_ayuda_teclado(), _ayuda_mando()
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2845,14 +2615,14 @@ func show_help() -> void:
 		var renglones := [
 			"La sala queda asegurada cuando las cuatro aberturas están selladas y no queda enjambre adentro. Si la cosa se complica, la tripulación puede retirarse por las flechas del pasillo: la sala se da por perdida y el capitán pierde prestigio.",
 			"",
-			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos pasadas. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de pasadas hasta que sube de nivel y aprende el oficio. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
+			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos turnos. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de turnos hasta que sube de nivel y aprende el oficio. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
 			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
 			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
 			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza (o al dejarle el cursor encima un segundo) se abre su ficha, y el botón Ficha (o la tecla F) la muestra en detalle; al tocar una casilla vacía, el menú del mapa.",
 			"• Pelear, curar y sellar dan experiencia. Cuanto más nivel le lleva el enemigo a quien lo derriba, más deja: los veteranos aprenden poco del enjambre menudo. Al llegar a 100 se sube de nivel: suben los números y, las tres primeras veces, se elige una de dos habilidades, que quedan en la ficha.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
+			_ayuda_teclado(), _ayuda_mando()
 		]
 		if state != null and state.flags.get("sawGust", false):     # de la racha no se habla hasta que la avisan
 			renglones.insert(3,
@@ -2879,7 +2649,7 @@ func show_help() -> void:
 		"• Los lanceros juntos forman un muro de escudos: de frente casi no se los daña. Por la espalda, o en el suelo, sí.",
 		"",
 		"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-		"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
+		_ayuda_teclado(), _ayuda_mando()
 	])
 	_acomodar_ayuda()
 	_ayuda_rollo.scroll_vertical = 0
@@ -3147,6 +2917,9 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		_meta_suelo.visible = true
 		_meta_suelo.text = "Ya no entra más enjambre: queda limpiar la sala." if listo else "De esta sala no hay retirada. Si se rompen todas las cápsulas de la tarima, la sala se da por perdida y quien siga en pie sale corriendo."
+		var revienta := _registro_en(s)
+		if revienta >= 0:
+			_meta_suelo.text += "\n\nEl registro del piso revienta %s." % ("al final de este turno" if revienta == 0 else "en %s" % _plural(revienta, "turno", "turnos"))
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
 		return
 	if s.has("kind"):
@@ -3221,6 +2994,168 @@ func close_goal() -> void:
 	if _meta.visible:
 		_son("pagina")
 	_meta.visible = false
+
+
+# ---------- el foco: las pantallas con botones, sin ratón ----------
+
+# En las pantallas con varios botones (el título, el final, una pregunta, quiénes suben al
+# carro) las flechas o la cruceta llevan un marco de botón en botón, y Enter o ✕ lo aprieta.
+# El marco no se ve hasta que se usa: con el ratón o el dedo no hace falta.
+var mando := "teclado"                      # con qué se juega: una clave de Mando.BOTONES
+var _foco: Button = null
+var _anillo: Control
+var _anillo_caja: StyleBoxFlat
+
+func _armar_foco() -> void:
+	_anillo = Control.new()
+	_anillo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_anillo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anillo.draw.connect(_dibujar_foco)
+	_raiz.add_child(_anillo)
+	_anillo_caja = _caja(Color(1, 1, 1, 0.07), Color("fff3d6"), 7, 0, 2)
+	_nombrar_teclas()
+
+
+# La pantalla de más arriba, si es de las que se recorren con el foco.
+func _con_foco() -> Control:
+	for p in [_preg, _meta, _logros, _ayuda, _fin, _titulo, _suben]:
+		if p.visible:
+			return p if p in [_preg, _fin, _titulo, _suben] else null
+	return null
+
+
+func _botones_de(pantalla: Control) -> Array:
+	return pantalla.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.disabled)
+
+
+# El botón del que se parte: el principal de esa pantalla.
+func _principal_de(pantalla: Control, lista: Array) -> Button:
+	var cual: Button = _preg_si
+	if pantalla == _titulo:
+		cual = _btn_continuar if _btn_continuar.visible else _btn_empezar
+	elif pantalla == _fin:
+		cual = _fin_sigue if _fin_sigue.visible else _fin_otra
+	elif pantalla == _suben:
+		cual = _suben_grilla.get_child(0)
+	return cual if lista.has(cual) else (lista[0] if not lista.is_empty() else null)
+
+
+func mover_foco(dx: int, dy: int) -> void:
+	var p := _con_foco()
+	if p == null:
+		return
+	var lista := _botones_de(p)
+	if not lista.has(_foco):
+		_foco = _principal_de(p, lista)
+	var otro := _vecino(lista, dx, dy)
+	if otro != null:
+		_foco = otro
+		_son("cursor")
+
+
+# El botón más cercano hacia ese lado. De costado, el de la misma fila o, si se acabó, el que
+# sigue en el mismo grupo (los capítulos ocupan más de un renglón).
+func _vecino(lista: Array, dx: int, dy: int) -> Button:
+	if _foco == null:
+		return null
+	var a := _foco.get_global_rect()
+	var mejor: Button = null
+	var menos := INF
+	for b in lista:
+		if b == _foco:
+			continue
+		var r: Rect2 = b.get_global_rect()
+		var lejos := INF
+		if dx != 0:
+			if r.position.y < a.end.y and r.end.y > a.position.y and signf(r.get_center().x - a.get_center().x) == float(dx):
+				lejos = absf(r.get_center().x - a.get_center().x)
+		else:
+			var hueco := r.position.y - a.end.y if dy > 0 else a.position.y - r.end.y
+			if hueco > -4.0:
+				lejos = hueco * 20.0 + absf(r.get_center().x - a.get_center().x)
+		if lejos < menos:
+			menos = lejos
+			mejor = b
+	if mejor == null and dx != 0:
+		var i := lista.find(_foco) + dx
+		if i >= 0 and i < lista.size() and lista[i].get_parent() == _foco.get_parent():
+			mejor = lista[i]
+	return mejor
+
+
+# Aprieta el botón con el foco. Devuelve si había uno.
+func apretar_foco() -> bool:
+	var p := _con_foco()
+	if p == null or _foco == null or not _botones_de(p).has(_foco):
+		return false
+	_foco.pressed.emit()
+	return true
+
+
+# Quita el marco: volvió el ratón.
+func sin_foco() -> void:
+	_foco = null
+
+
+func _ver_foco() -> void:
+	var p := _con_foco()
+	if p != null and mando != "teclado" and (_foco == null or not _botones_de(p).has(_foco)):
+		_foco = _principal_de(p, _botones_de(p))           # con el mando siempre hay uno marcado
+	_anillo.queue_redraw()
+
+
+func _dibujar_foco() -> void:
+	var p := _con_foco()
+	if p == null or _foco == null or not is_instance_valid(_foco) or not p.is_ancestor_of(_foco) or not _foco.is_visible_in_tree():
+		return
+	_anillo.draw_style_box(_anillo_caja, _foco.get_global_rect().grow(4))
+
+
+# Con las flechas, en una pantalla de solo texto: lo desliza.
+func rodar(px: float) -> void:
+	if _det.visible:
+		_det.rodar(px)
+	elif _ayuda.visible:
+		_ayuda_rollo.scroll_vertical += int(px)
+	elif _logros.visible:
+		_logros_rollo.scroll_vertical += int(px)
+
+
+# Los dos renglones con que termina toda ayuda: cómo se maneja sin ratón.
+func _ayuda_teclado(ademas: String = "") -> String:
+	return "Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, F abre la ficha de quien está bajo el cursor, N (o Tab) elige la siguiente pieza sin mover, P muestra la zona de peligro, M abre el menú, %sQ y E giran la cámara, + y − acercan y alejan." % ademas
+
+
+func _ayuda_mando() -> String:
+	var b: Dictionary = Mando.BOTONES[mando if mando != "teclado" else "ps"]
+	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha, {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha la mueve y, al apretarla, acerca (la izquierda aleja).".format(b)
+
+
+# Cómo se llama el botón de una acción, según con qué se juega.
+func tecla(accion: String) -> String:
+	return str(Mando.BOTONES[mando].get(accion, ""))
+
+
+func usar(con: String) -> void:
+	if con == mando:
+		return
+	mando = con
+	_nombrar_teclas()
+	if _det.visible:
+		_det.renombrar()
+
+
+func _nombrar_teclas() -> void:
+	var con_mando := mando != "teclado"
+	var angosta := _raiz.size.x < 600
+	_cartel_pie.text = ("%s para seguir" % tecla("confirmar")) if con_mando else "Espacio o un toque para seguir"
+	_dlg_saltar.text = ("Saltar   %s" % tecla("saltar")) if con_mando else "Saltar"
+	_ficha_ver.text = "Ficha" if angosta else "Ficha  %s" % tecla("ficha")
+
+
+# Se está hablando y la escena se puede saltar.
+func se_puede_saltar() -> bool:
+	return _dlg.visible and _dlg_saltar.visible
 
 
 func modal_open() -> bool:

@@ -236,9 +236,12 @@ func _correr() -> void:
 	var otro := -1
 	for k in hud._suben_lista.size():
 		if hud._suben_lista[k].id == "dante": otro = k
-	hud._suben_i = 0
-	while hud._suben_i != otro:
+	await tecla(KEY_LEFT)
+	for k in otro / 2:
+		await tecla(KEY_DOWN)
+	if otro % 2 == 1:
 		await tecla(KEY_RIGHT)
+	ok(hud._foco == hud._suben_grilla.get_child(otro), "con las flechas se llega a cualquiera")
 	await tecla(KEY_SPACE)
 	ok(hud._suben_van.has("dante") and not hud._suben_ok.disabled, "con las flechas y Espacio sube Dante: %s" % [hud._suben_van])
 	await tecla(KEY_ENTER)

@@ -183,6 +183,7 @@ static func _heredar(u: Dictionary, e) -> void:
 	if e.has("skills"):
 		u["skills"] = e.skills.duplicate()
 		_sin_viejas(u.skills)
+		_lo_que_sabe(u)
 	if e.get("debil", false): u["debil"] = true
 	u.hp = u.maxhp
 
@@ -235,7 +236,18 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 		u["skills"] = []                      # las habilidades que ya eligió
 		u["picks"] = 0                        # cuántas elecciones hizo
 		u["pend"] = 0                         # cuántas tiene pendientes
+		_lo_que_sabe(u)
 	return u
+
+
+# Lo que la clase de u trae aprendido desde el principio (sabe). Cuenta como su primera
+# elección, ya hecha. A quien viene de una partida de antes de que lo trajera, se le suma.
+static func _lo_que_sabe(u: Dictionary) -> void:
+	if not u.has("skills"): return
+	for id in class_of(u).get("sabe", []):
+		if u.skills.has(id): continue
+		u.skills.push_front(id)
+		if int(u.picks) == 0: u.picks = 1
 
 
 # ---------- consultas ----------
@@ -1462,13 +1474,16 @@ static func al_dia(s: Dictionary) -> void:
 	for u in s.units:
 		var c = Data.CLASSES.get(u.cls)
 		if c == null: continue
-		if u.has("skills"): _sin_viejas(u.skills)
+		if u.has("skills"):
+			_sin_viejas(u.skills)
+			_lo_que_sabe(u)
 		if c.has("lvl") and not u.has("lvl"): u["lvl"] = int(c.lvl)
 		if c.has("grow") and u.team == "player" and not u.has("xp"):
 			u["xp"] = 0
 			u["skills"] = []
 			u["picks"] = 0
 			u["pend"] = 0
+			_lo_que_sabe(u)
 			u["sx"] = u.x
 			u["sy"] = u.y
 

@@ -171,7 +171,7 @@ export const nave2 = {
     registro: [
       { who: 'greta', at: 'registro', text: 'El registro del piso, al fondo de proa, está vibrando. Algo grande empuja desde abajo.' },
       { who: ['quiroga', 'ibarra', 'maidana', 'noemi', 'nico'], text: '¿Aguanta?' },
-      { who: 'greta', text: 'Cuatro minutos, no más. Puedo soldarlo, pero son dos pasadas y queda lejos de la luz.' }
+      { who: 'greta', text: 'Cuatro minutos, no más. Puedo soldarlo, pero lleva dos cordones y queda lejos de la luz.' }
     ],
 
     // Lo mismo, sin Greta en la sala: se oye algo, y nadie sabe qué es.

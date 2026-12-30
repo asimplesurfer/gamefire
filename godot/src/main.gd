@@ -9,6 +9,7 @@ const Data = preload("res://src/data/data.gd")
 const Tablero = preload("res://src/render/tablero.gd")
 const Hud = preload("res://src/ui/hud.gd")
 const Sonido = preload("res://src/audio/sonido.gd")
+const Mando = preload("res://src/mando.gd")
 
 # El juego es un contenedor de campañas. Cada una tiene sus capítulos, cada capítulo su
 # guardado, y la campaña entera un archivo de avance: lo que cada capítulo le deja al que
@@ -50,6 +51,7 @@ var s: Dictionary = {}                  # estado de la partida
 var tablero: Node3D
 var hud: CanvasLayer
 var sonido: Node
+var mando: Node
 var saved := ""                         # último punto de guardado, como JSON
 
 var mode := "title"                     # title | idle | move | menu | target | forecast | map | busy | over
@@ -100,6 +102,9 @@ func _ready() -> void:
 	tablero.sonar = sonido.tocar
 	hud.sonar = sonido.tocar
 	hud.pedido.connect(_pedido)
+	mando = Mando.new()
+	mando.main = self
+	add_child(mando)
 	hud.cede = _toque_para_el_mapa
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
 	claro = _preferencias().get("claro", false) == true
@@ -409,22 +414,14 @@ var _sirena_en := 0.0                            # cuándo vuelve a sonar (ms)
 func _process(_delta: float) -> void:
 	if s.is_empty():
 		return
-	tablero.plain = mode == "title"
+	tablero.plain = mode == "title" or hud.detail_open()
 	if mode == "title" and not tablero.reduced:
 		tablero.title(tablero.now)
 	_ficha_por_cursor()
 	_ver_embestida()
 	_ubicar_ficha()
 	_ubicar_menu()
-	hud.show_pending(_cuantas_faltan())
 	_tocar_sirena()
-
-
-# Cuántas piezas propias faltan mover, mientras se puede elegir una (si no, 0).
-func _cuantas_faltan() -> int:
-	if not mode in ["idle", "move"] or s.get("phase") != "player" or hud.modal_open() or hud.talking():
-		return 0
-	return Game.pending_units(s, "player").size()
 
 
 func set_mode(m: String) -> void:
@@ -548,10 +545,9 @@ func _ficha_por_cursor() -> void:
 	_ubicar_ficha()
 
 
-# La ficha de detalle: la cámara se acerca a la cara de la pieza y, al lado (abajo, en una
-# pantalla angosta), sale su retrato, quién es, su arma y sus números.
+# La ficha de detalle: la cámara baja y se acerca hasta dejar la pieza en el centro de la
+# pantalla, de frente; a los lados, quién es y sus números (ver src/ui/detalle.gd).
 var _en_detalle = null
-
 var _marcas_antes = null                    # los resaltados del tablero, guardados mientras se mira la ficha de detalle
 var _cara_antes = null                      # [id, hacia dónde miraba la pieza]
 
@@ -564,23 +560,34 @@ func ver_detalle(u = null) -> void:
 		u = _quien_se_ve(tablero.hl.cursor[0], tablero.hl.cursor[1])
 	if u == null or u.has("cosa") or hud.modal_open() or hud.talking() or not mode in ["idle", "move", "menu"]:
 		return
+	_poner_en_detalle(u)
+
+
+# Con la tecla (o el mando): la ficha de quien esté bajo el cursor; si ahí no hay nadie, la
+# del que está elegido.
+func ver_detalle_del_cursor() -> void:
+	var c = tablero.hl.cursor
+	var u = _quien_se_ve(c[0], c[1]) if c != null else null
+	ver_detalle(u if u != null and not u.has("cosa") else null)
+
+
+func _poner_en_detalle(u: Dictionary) -> void:
+	_devolver_cara()
 	_en_detalle = u
 	hud.show_detail(s, u)
 	if not Game.on_map(u):
 		return
 	if _zoom_antes == null:
 		_zoom_antes = tablero.zoom_goal()
-	var lienzo: Vector2 = get_viewport().get_visible_rect().size
-	var m: Array = hud.detail_size()                        # [ancho, alto, está abajo]
-	var z: float = clampf(minf(lienzo.x, lienzo.y) / 3.4, 72.0, 170.0)     # bien de cerca: es para verle la cara
+	# mientras se la mira de cerca, la pieza gira hacia la cámara y el tablero queda sin marcas
+	if _marcas_antes == null:
+		_marcas_antes = {}
+		for k in ["danger", "attack", "move", "heal", "path", "cursor", "targets"]:
+			_marcas_antes[k] = tablero.hl[k]
+			tablero.hl[k] = null
 	var v = tablero.views.get(u.id)
 	var x: int = int(v.held.x) if v != null and v.held != null else int(u.x)
 	var y: int = int(v.held.y) if v != null and v.held != null else int(u.y)
-	# mientras se la mira de cerca, la pieza gira hacia la cámara y el tablero queda sin marcas
-	_marcas_antes = {}
-	for k in ["danger", "attack", "move", "heal", "path"]:
-		_marcas_antes[k] = tablero.hl[k]
-		tablero.hl[k] = null
 	if v != null:
 		# de frente a la cámara, esté donde esté: 0 es mirar al sur, que es donde arranca la cámara
 		var de_frente: float = [0.0, -PI / 2, PI, PI / 2][tablero.frente()]
@@ -588,33 +595,54 @@ func ver_detalle(u = null) -> void:
 		v.face = de_frente
 		if v.held != null:
 			v.held.face = de_frente                     # (en la mano manda la cara de la mano)
-	if m[2]:
-		tablero.lean_to(x, y, z, z * 0.6 - float(m[1]) / 2.0, 0.0, true)
-	else:
-		tablero.lean_to(x, y, z, z * 0.6, float(m[0]) / 2.0, true)
+	var lugar: Vector2 = hud._det.centro()
+	tablero.mirar_de_cerca(u.id, x, y, 0.42 if v != null and v.held != null else 0.0, hud._det.zoom(), lugar)
 	_zoom_cerca = tablero.zoom_goal()
+
+
+# De la ficha abierta a la de otro del mismo bando, en orden.
+func _otra_ficha(paso: int) -> void:
+	if _en_detalle == null or not hud.detail_open():
+		return
+	var lista: Array = s.units.filter(func(o): return o.team == _en_detalle.team and Game.on_map(o) and not o.has("cosa") and tablero.a_la_vista(o))
+	if lista.size() < 2:
+		return
+	var i := 0
+	for j in lista.size():
+		if is_same(lista[j], _en_detalle):
+			i = j
+	sonido.tocar("pagina")
+	_poner_en_detalle(lista[posmod(i + paso, lista.size())])
+
+
+func _devolver_cara() -> void:
+	if _cara_antes == null:
+		return
+	var v = tablero.views.get(_cara_antes[0])
+	if v != null:
+		v.face = _cara_antes[1]
+		if v.held != null and _cara_antes[2] != null:
+			v.held.face = _cara_antes[2]
+	_cara_antes = null
 
 
 func _cerrar_detalle() -> void:
 	var u = _en_detalle
 	_en_detalle = null
 	tablero.soltar_camara()
+	_devolver_cara()
 	if _marcas_antes != null:
 		for k in _marcas_antes:
 			tablero.hl[k] = _marcas_antes[k]
 		_marcas_antes = null
-	if _cara_antes != null:
-		var v = tablero.views.get(_cara_antes[0])
-		if v != null:
-			v.face = _cara_antes[1]
-			if v.held != null:
-				v.held.face = _cara_antes[2]
-		_cara_antes = null
 	var sigue = sel if sel != null else visto
 	if sigue != null and Game.on_map(sigue) and mode in ["move", "menu", "idle"]:
 		_acercar(sigue)                                     # vuelve al encuadre de la mini ficha
 	elif u != null:
 		_alejar()
+		if mode == "idle" and Game.on_map(u):               # el cursor queda en el último que se miró
+			point_at(u.x, u.y)
+			tablero.focus(u.x, u.y)
 
 
 # ---------- guardado ----------
@@ -1276,6 +1304,22 @@ func _queda(team: String) -> bool:
 	return false
 
 
+# Si el golpe de events[i] es de un arma que atraviesa, hasta dónde llegan los demás golpes
+# del mismo lanzazo; si no hay más, el propio i. Lo que pase entre uno y otro (alguien que
+# cae) se cuenta después.
+func _golpes_juntos(events: Array, i: int) -> int:
+	var arma = Game.weapon_of(Game.unit_by_id(s, events[i].from))
+	var ultimo := i
+	if arma == null or not arma.get("pierce", false):
+		return ultimo
+	for j in range(i + 1, events.size()):
+		if events[j].t == "xp" or (events[j].t == "strike" and events[j].from != events[i].from):
+			break
+		if events[j].t == "strike":
+			ultimo = j
+	return ultimo
+
+
 # Lo que la animación ya cuenta (un golpe, una cura, una puerta) no se repite con texto:
 # arriba de la pantalla ya no sale ningún aviso de lo que pasó. Lo que importa de verdad va
 # en un cartel del medio, que espera al jugador.
@@ -1286,9 +1330,16 @@ func play(events: Array) -> void:
 		match ev.t:
 			"strike":
 				var a: Dictionary = Game.unit_by_id(s, ev.from)
-				var d: Dictionary = Game.unit_by_id(s, ev.to)
-				await _zoom_de_pelea(a, d)
-				await tablero.anim_strike(ev, a, d)
+				var n := _golpes_juntos(events, i)
+				if n > i:                                           # un lanzazo que atraviesa: les da a todos a la vez
+					var tramo: Array = events.slice(i, n + 1)
+					var golpes := tramo.filter(func(e): return e.t == "strike")
+					events = events.slice(0, i + 1) + tramo.filter(func(e): return e.t != "strike") + events.slice(n + 1)
+					await _zoom_de_pelea(a, Game.unit_by_id(s, golpes[-1].to))
+					await tablero.anim_strikes(golpes, a)
+				else:
+					await _zoom_de_pelea(a, Game.unit_by_id(s, ev.to))
+					await tablero.anim_strikes([ev], a)
 			"die":
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				if ev.id == "mayor" and _tunel():
@@ -2318,18 +2369,18 @@ func open_menu() -> void:
 	if not c.seal.is_empty():
 		var b: Dictionary = c.seal[0]
 		var faltan: int = int(b.need) - int(b.done)
-		var pasadas := ("%d pasadas" % faltan) if faltan > 1 and c.seal.size() == 1 else ""
+		var turnos := ("%d turnos" % faltan) if faltan > 1 and c.seal.size() == 1 else ""
 		if _deshielo():
-			items.append({"id": "seal", "label": "Soldar el registro" if b.get("floor", false) and c.seal.size() == 1 else "Soldar el conducto", "corto": "Soldar", "nota": pasadas})
+			items.append({"id": "seal", "label": "Soldar el registro" if b.get("floor", false) and c.seal.size() == 1 else "Soldar el conducto", "corto": "Soldar", "nota": turnos})
 		else:
-			items.append({"id": "seal", "label": "Sellar la grieta" if _tunel() else "Sellar la abertura", "corto": "Sellar", "nota": pasadas})
+			items.append({"id": "seal", "label": "Sellar la grieta" if _tunel() else "Sellar la abertura", "corto": "Sellar", "nota": turnos})
 	if _cosecha():
 		if c.cosechar != null:
 			var rinde: int = Game.yield_of(s, c.cosechar)
 			items.append({"id": "cosechar", "label": "Cosechar: %s" % str(c.cosechar.name).to_lower(), "corto": "Cosechar", "nota": "1 caja" if rinde == 1 else "%d cajas" % rinde})
 		if not c.quemar.is_empty():
 			var va: int = int(c.quemar[0].done)
-			items.append({"id": "quemar", "label": "Quemar: %s" % str(c.quemar[0].name).to_lower() if c.quemar.size() == 1 else "Quemar un cantero", "corto": "Quemar", "nota": "" if not Game.lento(s) else ("falta 1 pasada" if va > 0 else "2 pasadas")})
+			items.append({"id": "quemar", "label": "Quemar: %s" % str(c.quemar[0].name).to_lower() if c.quemar.size() == 1 else "Quemar un cantero", "corto": "Quemar", "nota": "" if not Game.lento(s) else ("falta 1 turno" if va > 0 else "2 turnos")})
 		if c.cargar != null:
 			items.append({"id": "cargar", "label": "Cargar la caja", "corto": "Cargar"})
 		if c.soltar:
@@ -2971,7 +3022,7 @@ func _senalar_manejo(o) -> void:
 	if notas.is_empty():
 		notas.append("Camino libre")
 	var nota := " · ".join(notas)
-	hud.show_orden(titulo, nota.left(1).to_upper() + nota.substr(1), "Manejar", _manejar, cerrar_manejo, color, "Flechas para elegir, Enter para manejar")
+	hud.show_orden(titulo, nota.left(1).to_upper() + nota.substr(1), "Manejar", _manejar, cerrar_manejo, color, "{moverse} para elegir, {confirmar} para manejar")
 
 
 # La opción que queda más cerca de una casilla: la punta del carro o, si va a chocar, contra qué.
@@ -3474,6 +3525,21 @@ func _como_esta(b: Dictionary) -> Array:
 	return ["%s: no queda nada" % b.name, Hud.TENUE]
 
 
+# El menú del mapa sin tocar una casilla vacía: con la tecla M o el botón Options.
+func _menu_con_tecla() -> void:
+	if mode == "map":
+		cancel()
+		return
+	if mode == "move":
+		clear_selection()
+		set_mode("idle")
+	if mode != "idle":
+		return
+	if tablero.hl.cursor == null:
+		step_cursor(0, 0)
+	open_map_menu(tablero.hl.cursor[0], tablero.hl.cursor[1])
+
+
 func close_map_menu() -> void:
 	if mode != "map":
 		return
@@ -3658,6 +3724,8 @@ func _pedido(nombre: String) -> void:
 					elegir_capitulo(cap)
 		"detail":
 			ver_detalle()
+		"detail_next":
+			_otra_ficha(1)
 		"detail_closed":
 			_cerrar_detalle()
 		"start", "again":
@@ -3709,8 +3777,36 @@ func _pedido(nombre: String) -> void:
 
 # ---------- entrada ----------
 
+# Se juega con el mando: la interfaz nombra sus botones y el puntero del ratón se esconde.
+# familia: "" si no se sabe todavía cuál es (o no cambió).
+func usar_mando(familia: String) -> void:
+	if familia != "":
+		hud.usar(familia)
+	if Input.mouse_mode != Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
+func _dejar_el_mando() -> void:
+	hud.usar("teclado")
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+# La palanca derecha: corre la cámara o, con un texto largo abierto, lo desliza.
+func correr_camara(v: Vector2) -> void:
+	if s.is_empty():
+		return
+	if hud.modal_open():
+		hud.rodar(v.y)
+	elif not hud.talking():
+		tablero.drag_by(-v.x, -v.y)
+
+
 # El botón derecho cancela esté donde esté el puntero, también encima de un panel.
 func _input(e: InputEvent) -> void:
+	if (e is InputEventMouseMotion and e.relative.length() > 1.5) or (e is InputEventMouseButton and e.pressed) or e is InputEventScreenTouch:
+		_dejar_el_mando()
+		hud.sin_foco()
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and not s.is_empty():
 		atras()
 		get_viewport().set_input_as_handled()
@@ -3739,7 +3835,12 @@ func atras() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if s.is_empty():
 		return
+	if mando.evento(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey:
+		if e.pressed:
+			_dejar_el_mando()
 		if e.pressed and not e.echo:
 			_tecla(e)
 		elif e.pressed and e.echo and e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D]:
@@ -3819,29 +3920,43 @@ func _tecla(e: InputEventKey) -> void:
 	if hud.talking():
 		if acepta:
 			hud.avanzar()
+		elif (k == KEY_TAB or k == KEY_M) and hud.se_puede_saltar():
+			hud.saltar()
+		return
+	var dir = {KEY_UP: [0, 1], KEY_DOWN: [0, -1], KEY_LEFT: [-1, 0], KEY_RIGHT: [1, 0], KEY_W: [0, 1], KEY_S: [0, -1], KEY_A: [-1, 0], KEY_D: [1, 0]}.get(k)
+	if hud.detail_open() and (k == KEY_N or k == KEY_TAB or (dir != null and dir[0] != 0)):      # la ficha del que sigue, o la del anterior
+		_otra_ficha(-1 if e.shift_pressed or (dir != null and dir[0] < 0) else 1)
+		get_viewport().set_input_as_handled()
 		return
 	if k == KEY_F and (hud.detail_open() or not hud.modal_open()):   # la ficha de detalle, de ida y de vuelta
 		if hud.detail_open():
 			hud.close_detail()
 		else:
-			ver_detalle()
+			ver_detalle_del_cursor()
 		get_viewport().set_input_as_handled()
 		return
 	if hud.riders_open():                                   # quiénes suben: las flechas recorren, Espacio sube o baja, Enter sale
-		if k in [KEY_UP, KEY_W, KEY_DOWN, KEY_S, KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
-			hud.mover_pasajero({KEY_UP: -2, KEY_W: -2, KEY_DOWN: 2, KEY_S: 2, KEY_LEFT: -1, KEY_A: -1}.get(k, 1))
-		elif k == KEY_SPACE:
-			hud.tocar_pasajero(hud._suben_i)
-		elif acepta:
+		if dir != null:
+			hud.mover_foco(dir[0], -dir[1])
+		elif k == KEY_M or (k == KEY_ENTER or k == KEY_KP_ENTER) and hud.mando == "teclado":
 			hud.listos_para_subir()
+		elif acepta:                                        # (con el mando se baja hasta el botón, que también sale)
+			hud.apretar_foco()
 		get_viewport().set_input_as_handled()
 		return
 	if hud.modal_open():
 		# con una pantalla abierta, Enter aprieta su botón principal
-		if hud.choosing() and k in [KEY_UP, KEY_W, KEY_LEFT, KEY_A, KEY_DOWN, KEY_S, KEY_RIGHT, KEY_D]:
-			hud.mover_eleccion(-1 if k in [KEY_UP, KEY_W, KEY_LEFT, KEY_A] else 1)
+		if dir != null:
+			if hud.choosing():
+				hud.mover_eleccion(-1 if dir[1] > 0 or dir[0] < 0 else 1)
+			elif hud.help_open() or hud.logros_open() or hud.detail_open():
+				hud.rodar(-dir[1] * 64.0)
+			else:
+				hud.mover_foco(dir[0], -dir[1])
 		if acepta:
-			if hud.help_open():
+			if hud.apretar_foco():
+				pass
+			elif hud.help_open():
 				hud.close_help()
 			elif hud.logros_open():
 				hud.close_logros()
@@ -3859,7 +3974,7 @@ func _tecla(e: InputEventKey) -> void:
 				_pedido("continue" if hud.continue_offered() else "start")
 		get_viewport().set_input_as_handled()
 		return
-	var flecha = {KEY_UP: [0, 1], KEY_DOWN: [0, -1], KEY_LEFT: [-1, 0], KEY_RIGHT: [1, 0], KEY_W: [0, 1], KEY_S: [0, -1], KEY_A: [-1, 0], KEY_D: [1, 0]}.get(k)
+	var flecha = dir
 	if k == KEY_N or k == KEY_TAB:                          # la siguiente pieza sin mover; con Mayús, la anterior
 		next_unit(-1 if e.shift_pressed else 1)
 	elif k == KEY_PLUS or k == KEY_EQUAL or k == KEY_KP_ADD:
@@ -3870,6 +3985,10 @@ func _tecla(e: InputEventKey) -> void:
 		tablero.rotate_step(-1)
 	elif k == KEY_E:
 		tablero.rotate_step(1)
+	elif k == KEY_M:
+		_menu_con_tecla()
+	elif k == KEY_P and mode in ["idle", "move"]:
+		_pedido("danger")
 	elif k == KEY_I:
 		hud.toggle_stats()                              # los números de la mini ficha
 	elif hud.menu_open():

@@ -157,8 +157,8 @@ function casilla(clave, texto, valor, alCambiar, apagada = false) {
 
 // Los ajustes de la sala de agricultura: la comida que se salva y la rama del árbol.
 function ajustesDeLaCosecha(cap, e, hch) {
-  const quema = hch.soplete === 'greta' ? 'Greta quema los canteros infestados de una pasada.'
-    : hch.soplete === 'nico' ? 'Sin Greta, el soplete lo lleva Nico: quemar un cantero le lleva dos pasadas.'
+  const quema = hch.soplete === 'greta' ? 'Greta quema un cantero infestado en un turno.'
+    : hch.soplete === 'nico' ? 'Sin Greta, el soplete lo lleva Nico: quemar un cantero le lleva dos turnos.'
       : 'Sin Greta ni Nico, nadie puede quemar los canteros infestados.';
   return [h('section', { class: 'bloque' },
     h('h2', {}, 'Qué pasó y qué se decide'),

@@ -149,6 +149,11 @@ func llevar(id: String, x: int, y: int) -> Dictionary:
 	return u
 
 
+func _jugar(eventos: Array, fin: Array) -> void:
+	await main.play(eventos)
+	fin[0] = true
+
+
 func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
@@ -220,6 +225,44 @@ func _correr() -> void:
 	main.click_tile(0, 2)
 	await hasta("idle")
 	ok(not Game.breach_at(s, 0, 2).open, "tocar una abertura con Greta elegida la sella")
+
+	# --- la lanza que atraviesa: un solo lanzazo, los dos a la vez ---
+	var par: Array = s.units.filter(func(u): return u.cls == "cortador").slice(0, 2)
+	for k in 2:
+		par[k].alive = true
+		par[k].x = 8 + k
+		par[k].y = 5
+		par[k].hp = 30
+		par[k].maxhp = 30
+		par[k].skl = -40                                 # que la respuesta no estorbe
+	maidana = llevar("maidana", 7, 5)
+	maidana.skl = 60
+	maidana.acted = false
+	tab.sync_views()
+	var idas := 0
+	var antes: Vector2 = Vector2(tab.views["maidana"].ox, tab.views["maidana"].oz)
+	var bajo := [-1, -1]                                 # en qué cuadro le baja la vida a cada uno
+	var hojas := 0
+	var fin := [false]
+	_jugar(Game.act_attack(s, maidana, par[0]), fin)
+	for i in 2000:
+		var ahora := Vector2(tab.views["maidana"].ox, tab.views["maidana"].oz)
+		if ahora.length() > 0.3 and antes.length() <= 0.3:
+			idas += 1
+		antes = ahora
+		for k in 2:
+			if bajo[k] < 0 and tab.views[par[k].id].hp < 30:
+				bajo[k] = i
+		hojas = maxi(hojas, tab._fx.filter(func(f): return f.type == "lanza").size())
+		if fin[0]:
+			break
+		await process_frame
+	ok(fin[0] and idas == 1, "Maidana se tira una sola vez (%d)" % idas)
+	ok(bajo[0] >= 0 and bajo[0] == bajo[1], "y los dos reciben el golpe en el mismo instante: %s" % [bajo])
+	ok(hojas == 1, "con una sola hoja de luz que los cruza")
+	for u in par:
+		u.alive = false
+	await hasta("idle")
 
 	# --- el aviso de la primera racha ---
 	main.end_turn()

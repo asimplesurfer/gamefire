@@ -25,13 +25,18 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   tallada: la dice un icono, junto a la vida, en la ficha y sobre cada pieza en el tablero.
   Tocar la ficha (o la tecla I) despliega sus cinco números. Dejar el cursor quieto un
   segundo sobre una pieza también le abre la ficha, sin tocarla.
-- **La vista de detalle** (el botón de la mini ficha, o la tecla F): la cámara se acerca a
-  la cara de la pieza, que gira a mirar, y al lado (abajo, en una pantalla angosta) salen
-  su retrato, su cargo, unas líneas de su historia, su arma y sus números. Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
+  Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
   casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
   Tirar de la palanca, Escapar, Esperar, Cancelar). Si es de la Guardia, se marca hasta
   dónde llega. Al soltarla, la cámara vuelve al zoom que tenía; si mientras tanto el
   jugador lo cambió, queda el suyo.
+- **La vista de detalle** (el botón de la mini ficha o, con el cursor sobre cualquier pieza,
+  la tecla F): la cámara baja y deja la pieza justo en el medio de la pantalla, de frente y
+  sola. A la izquierda, quién es: el retrato en grande, el nombre y su historia, sobre un
+  desenfoque oscuro que se deshace hacia el centro. A la derecha, en una placa de vidrio, lo
+  que sirve para jugar: la clase, el nivel, la vida, la experiencia, los números, el arma,
+  lo que lleva encima y las habilidades. N (o las flechas) pasa a la ficha del que sigue. En
+  una pantalla angosta va todo en una sola placa abajo, y la pieza en el lugar que queda.
 - **Curar** (y la adrenalina) no se hace de una ni con un solo objetivo: primero se abre
   el mismo panel que antes de un combate, con cuánta vida se recupera, y ahí se confirma.
 - **En un combate** la cámara se acerca un poco a los dos que pelean. La experiencia que
@@ -61,9 +66,21 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 Con el ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y el botón
 derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar (sobre
 una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
-entrada), Esc para cancelar, N (o Tab) para la siguiente pieza que falte mover, I para los números de la ficha, Q
-y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque, arrastrar y
-pellizcar.
+entrada), Esc para cancelar, F para la ficha de detalle, N (o Tab) para la siguiente pieza
+que falte mover, P para la zona de peligro, M para el menú, I para los números de la mini
+ficha, Q y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque,
+arrastrar y pellizcar.
+
+**Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
+el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
+detalle, □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover o, con la
+ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha la corre (o
+desliza un texto largo) y, al apretarla, acerca; Options abre el menú y salta una escena. En
+un mando de Xbox o de Nintendo valen los mismos lugares, y la interfaz nombra los botones
+como los llama ese mando. No hay nada que solo se pueda con el mando: `src/mando.gd` traduce
+cada botón a la tecla que hace lo mismo. En el navegador, el mando recién aparece cuando se
+aprieta un botón, y el sonido no arranca hasta el primer clic o la primera tecla: lo decide
+el navegador, no el juego.
 
 La mini ficha sigue a su unidad mientras la cámara se mueve y nunca sale de la pantalla (si
 arriba no entra, va debajo). No tapa lo que hace falta ver: se esconde mientras la pieza va
@@ -116,6 +133,8 @@ un mapa editado).
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `src/ui/ficha_hex.gd`, `riel.gd`, `icono_menu.gd` | El menú: una ficha hexagonal por entrada, con su símbolo y su nombre debajo, unidas por un riel y sin panel |
+| `src/ui/detalle.gd` | La ficha de detalle de un personaje, con el vidrio de `src/render/shaders/vidrio.gdshader` |
+| `src/mando.gd` | El mando: traduce cada botón a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
 | `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
@@ -154,6 +173,15 @@ python3 tools/arte/retrato.py lena
 Recorta el busto de una lámina de personaje (`assets/lena-origami.webp`: el retrato grande
 a la izquierda, sobre papel crema) y lo deja con fondo transparente en
 `godot/art/retratos/lena.webp` y, más chico, en `src/art/retratos/lena.js` para la web.
+
+```bash
+python3 tools/tallas/nave.py quiroga --grande
+```
+
+Quien no tiene lámina sale en la ficha de detalle con el busto de su pieza, a 960 píxeles:
+esto lo hornea en `godot/art/retratos/grande/quiroga.webp` (lo mismo con `elenco.py`). Hay
+que repetirlo si cambia la pieza, e importar después el arte (`godot --headless --path godot
+--import`). Cuando alguien estrena lámina, se borra el suyo de `grande/`.
 Necesita `pip install pillow numpy`. Para sumar el retrato de otro personaje: guardar su
 lámina como `assets/<look>-origami.webp`, correr la herramienta con ese nombre y, para la
 web, anotarlo en `src/art/retratos.js`. Greta ya tiene la suya; como viste de blanco y su
@@ -249,7 +277,7 @@ limpia. Termina con `fallas 0` si todo anduvo.
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 142 cosas: la pantalla
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 141 cosas: la pantalla
 limpia, que pasar el cursor no abra nada, la mini ficha encima de una pieza propia, un
 guardia o un vecino (qué dice, dónde queda, que sigue a su unidad, que se despliega al
 tocarla y con la tecla I, que se esconde con la pieza en la mano), la cámara que se acerca
@@ -301,7 +329,7 @@ y que Lastre no junte experiencia.
 godot --headless --path godot --fixed-fps 60 --script res://tests/nave.gd
 ```
 
-Juega la sala por la interfaz y comprueba 93 cosas: elegir la campaña en el título, el
+Juega la sala por la interfaz y comprueba 96 cosas: elegir la campaña en el título, el
 marcador del objetivo, el
 icono del arma en la ficha, sellar desde el menú y tocando la abertura, el aviso de la
 primera racha (hablan Greta y el capitán, o quien quede si alguno cayó; se encienden los
@@ -336,7 +364,7 @@ Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 212 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 216 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, los mamparos enteros
 en los cuatro giros de cámara y el tramo que baja donde está el cursor, la ficha de una cápsula, soldar un conducto desde
@@ -392,7 +420,7 @@ otra gente en el carro.
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 77 cosas: el título, el borde del hoyo, la
+Juega ese capítulo por la interfaz y comprueba 78 cosas: el título, el borde del hoyo, la
 comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
 desde el carro, la espuma, la radio, el paso a la sala con los refuerzos, el señuelo con el
 camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
@@ -436,6 +464,17 @@ compuerta cerrada, y guardar y continuar. Borra al empezar y al terminar lo que 
 deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 
 ```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
+```
+
+Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
+comprueba 66 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
+pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
+ficha de detalle y pasar de una a otra; mover, el menú, atacar; girar, acercar y correr la
+cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
+al carro. También borra lo que Cimbel deja guardado.
+
+```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida
 ```
 
@@ -448,6 +487,8 @@ la charla del pasillo, la llegada con luz, el apagón, los giros de cámara, las
 vista de detalle, curar con confirmación, el zoom de combate con la barra de experiencia,
 el registro que revienta, el relevo, las cápsulas que se abren, el final y la sala perdida
 (con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
+`tests/captura_ficha.gd` saca la ficha de detalle de cada tripulante del capítulo que se pida
+(0 a 4, y después, si se quiere, los ids), y el título como se ve con un mando.
 `tests/captura_apoyo.gd` saca las de las decisiones del deshielo y el apoyo de Clara: los
 dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 `tests/captura_cosecha.gd` saca las del capítulo 3: la charla, la sala desde los cuatro

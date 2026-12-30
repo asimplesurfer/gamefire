@@ -221,7 +221,7 @@ func _correr() -> void:
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
 	var m := marcador()
 	ok(m.contains("Aguantar el deshielo 8 turnos") and m.contains("Cápsula de Clara 12/12") and m.contains("Cápsula de Dante 12/12"), "el marcador: %s" % m)
-	ok(not m.contains("retirarse") and m.contains("Conductos abiertos 9") and not m.contains("registro"), "con los conductos y sin retirada; del registro todavía no se habla")
+	ok(not m.contains("retirarse") and not m.contains("Conductos") and not m.contains("registro"), "solo el objetivo: ni conductos, ni retirada, ni registro")
 	ok(not tab.aviso_racha and not m.contains("Racha"), "acá no hay racha")
 	# la sala está a oscuras: la penumbra cubre el mapa y cada cosa que alumbra tiene su luz
 	ok(s.get("dark", false) and tab._pen_tam == Vector2(17, 19) and tab._pen_tex != null and tab._pen_meta == 0.0, "la sala está a oscuras")
@@ -275,7 +275,7 @@ func _correr() -> void:
 	await hasta_que(func(): return s.tiles[0][3] == "v")
 	ok(s.tiles[0][3] == "v" and not s.breaches[0].open, "queda soldado")
 	await hasta("idle")
-	ok(marcador().contains("Conductos abiertos 8"), "y el marcador lo cuenta")
+	ok(not marcador().contains("Conductos"), "y el marcador sigue con el objetivo, nada más")
 	ok(tab._luces_fijas().filter(func(l): return l[3] == tab.PEN_ALARMA).size() == 8, "y su boca deja de alumbrar")
 	ok(not hud._aviso.visible or not hud._aviso_txt.text.contains("fuera de combate"), "sin carteles arriba")
 
@@ -331,10 +331,22 @@ func _correr() -> void:
 	main._pedido("detail")
 	await cuadros(40)
 	ok(hud.detail_open() and hud.modal_open(), "el botón Ficha abre el detalle del personaje")
-	var textos := _textos(hud._det_caja)
+	var textos := _textos(hud._det)
 	ok(textos.has("Quiroga") and textos.any(func(x): return x.contains("Capitán")) and textos.any(func(x): return x == "Lanza láser"), "con su nombre, su cargo y su arma: %s" % [textos.slice(0, 8)])
 	ok(textos.any(func(x): return x.length() > 60) and textos.has("Fuerza") and textos.has("Defensa"), "un poco de su historia y sus números")
 	ok(tab.zoom_goal() > 60.0 and tab._libre, "y la cámara se acerca a su pieza")
+	await cuadros(60)
+	var medio: Vector2 = main.get_viewport().get_visible_rect().size / 2
+	ok(en_el_centro("quiroga"), "que queda justo en el medio de la pantalla: %s de %s" % [donde("quiroga"), medio])
+	ok(tab._visibles.size() == 1 and tab.plain and not hud._marcador.visible, "sola, sin barras ni marcador")
+	main._tecla(_tecla(KEY_N))
+	await cuadros(80)
+	var otro: String = tab.a_solas
+	ok(hud.detail_open() and otro != "quiroga" and not _textos(hud._det).has("Quiroga") and en_el_centro(otro), "con N pasa a la ficha del que sigue, también centrada: %s" % otro)
+	main._tecla(_tecla(KEY_LEFT))
+	await cuadros(80)
+	ok(_textos(hud._det).has("Quiroga") and en_el_centro("quiroga"), "y con la flecha vuelve a la anterior")
+	tab.rotate_step(1)
 	main.atras()
 	await cuadros(40)
 	ok(not hud.detail_open() and not tab._libre, "Atrás lo cierra y la cámara vuelve")
@@ -360,13 +372,13 @@ func _correr() -> void:
 	ok(roedores.size() == 1 and roedores[0].y >= 15 and tab.views.has(roedores[0].id) and tab.views[roedores[0].id].pieza != null, "al final del turno 1 sale un roedor por proa (el conducto de popa quedó soldado), con su pieza")
 	ok(s.units.any(func(u): return u.cls == "cortador" and Game.on_map(u) and u.id.contains("_n")), "y un cortador por el conducto del medio de popa")
 	ok(dijo("El registro del piso, al fondo de proa, está vibrando.") and dijo("Greta: Cuatro minutos, no más."), "al empezar el turno 2 avisan del registro: %s" % [dichos])
-	ok(s.flags.get("sawHatch", false) and marcador().contains("El registro revienta en 3 turnos"), "y desde ahí el marcador lo cuenta: %s" % marcador())
+	ok(s.flags.get("sawHatch", false) and not marcador().contains("registro") and objetivo().contains("El registro del piso revienta en 3 turnos"), "y desde ahí la pantalla Objetivo dice cuándo: %s" % objetivo())
 	for turno in [3, 4, 5]:
 		sin_enjambre()
 		main.end_turn()
 		await hasta_que(func(): return s.turn >= turno)
 		await hasta("idle")
-	ok(marcador().contains("El registro revienta al final de este turno"), "en el turno 5, que revienta al final")
+	ok(objetivo().contains("El registro del piso revienta al final de este turno"), "en el turno 5, que revienta al final: %s" % objetivo())
 	sin_enjambre()
 	main.end_turn()
 	await hasta_que(func(): return s.turn >= 6)
@@ -420,7 +432,7 @@ func _correr() -> void:
 	ok(main.mode == "move" and hud.shown != null and hud.shown.id == "clara" and hud._ficha_ver.visible, "Clara se juega")
 	main._tecla(_tecla(KEY_F))
 	await cuadros(30)
-	ok(hud.detail_open() and _textos(hud._det_caja).has("Pistola láser") and _textos(hud._det_caja).any(func(x): return x.contains("Operadora")), "y con F se ve su ficha: la operadora y su pistola")
+	ok(hud.detail_open() and _textos(hud._det).has("Pistola láser") and _textos(hud._det).any(func(x): return x.contains("Operadora")), "y con F se ve su ficha: la operadora y su pistola")
 	main._tecla(_tecla(KEY_F))
 	await cuadros(30)
 	ok(not hud.detail_open(), "F otra vez la cierra")
@@ -687,7 +699,7 @@ func _decisiones() -> void:
 	llevar("noemi", 8, 14)
 	main.ver_detalle(cl)
 	await cuadros(40)
-	var textos := _textos(hud._det_caja)
+	var textos := _textos(hud._det)
 	ok(hud.detail_open() and textos.has("Clara") and textos.any(func(x): return x.contains("Operadora de radio")) and textos.any(func(x): return x.contains("burbuja láser o señuelo, a 5 casillas")), "su ficha dice que es de apoyo: %s" % [textos.slice(0, 10)])
 	ok(textos.any(func(x): return x.contains("despertó antes de tiempo")), "y que despertó de un ciclo cortado")
 	main.atras()
@@ -742,7 +754,7 @@ func _decisiones() -> void:
 	ok(tab.views["robles"].get("cebo", 0.0) == 1.0 and main.sonido.cuenta.get("senuelo", 0) >= 1, "queda marcado en el piso, bajo Robles")
 	main.ver_detalle(ro)
 	await cuadros(40)
-	ok(_textos(hud._det_caja).any(func(x): return x.contains("atrae los ataques")), "y su ficha lo dice")
+	ok(_textos(hud._det).any(func(x): return x.contains("atrae los ataques")), "y su ficha lo dice")
 	main.atras()
 	await cuadros(40)
 	main.end_turn()
@@ -842,6 +854,27 @@ func _pasar_charla() -> bool:
 
 
 # Todos los textos de un panel, en orden.
+# dónde se ve la pieza de alguien, a media altura
+func donde(id: String) -> Vector2:
+	var v: Dictionary = main.tablero.views[id]
+	var p: Vector3 = main.tablero.project(v.x + 0.5, v.hy + v.lift + 0.62, v.y + 0.5)
+	return Vector2(p.x, p.y)
+
+
+func en_el_centro(id: String) -> bool:
+	var tam: Vector2 = main.get_viewport().get_visible_rect().size
+	var p := donde(id)
+	return absf(p.x - tam.x / 2) < 3.0 and absf(p.y - tam.y * 0.53) < 6.0
+
+
+# lo que dice la pantalla Objetivo
+func objetivo() -> String:
+	main.hud.show_goal(main.s)
+	var t := " ".join(_textos(main.hud._meta))
+	main.hud.close_goal()
+	return t
+
+
 func _textos(n: Node) -> Array:
 	var out := []
 	for c in n.get_children():

@@ -171,5 +171,27 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			ci.draw_arc(c, r * 0.74, deg_to_rad(120), deg_to_rad(400), 32, color, w, true)
 			var q := c + Vector2(cos(deg_to_rad(120)), sin(deg_to_rad(120))) * r * 0.74
 			Arma._linea(ci, Vector2.ZERO, 1.0, [[q.x - r * 0.17, q.y - r * 0.47], [q.x, q.y], [q.x - r * 0.49, q.y + r * 0.09]], color, w)
+		"fuerza":                                           # una pesa
+			Arma._linea(ci, c, r, [[-0.4, 0], [0.4, 0]], color, w)
+			for lado in [-1.0, 1.0]:
+				Arma._linea(ci, c, r, [[lado * 0.46, -0.6], [lado * 0.46, 0.6]], color, w * 1.5)
+				Arma._linea(ci, c, r, [[lado * 0.8, -0.34], [lado * 0.8, 0.34]], color, w * 1.3)
+		"habilidad":                                        # una mira
+			ci.draw_arc(c, r * 0.58, 0, TAU, 32, color, w, true)
+			ci.draw_circle(c, w * 0.8, color)
+			for d in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+				ci.draw_line(c + d * r * 0.58, c + d * r * 0.92, color, w, true)
+		"velocidad":
+			Arma._linea(ci, c, r, [[-0.78, -0.56], [-0.14, 0], [-0.78, 0.56]], color, w)
+			Arma._linea(ci, c, r, [[0.06, -0.56], [0.7, 0], [0.06, 0.56]], color, w)
+		"defensa":                                          # un escudo
+			Arma._linea(ci, c, r, [[0, -0.84], [0.68, -0.58], [0.68, 0.06], [0.42, 0.52], [0, 0.86], [-0.42, 0.52], [-0.68, 0.06], [-0.68, -0.58], [0, -0.84]], color, w)
+		"movimiento":                                       # para los cuatro lados
+			for d in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+				var n := Vector2(-d.y, d.x)
+				var punta: Vector2 = c + d * r * 0.9
+				ci.draw_line(c + d * r * 0.18, punta, color, w, true)
+				ci.draw_line(punta, punta - d * r * 0.3 + n * r * 0.28, color, w, true)
+				ci.draw_line(punta, punta - d * r * 0.3 - n * r * 0.28, color, w, true)
 		_:
 			Arma.dibujar(ci, icono, c, r * 0.9, color)      # el de un arma

@@ -151,12 +151,11 @@ func boton(texto: String) -> Button:
 	return null
 
 
-# Los botones a la vista, sin contar el que dice cuántas piezas faltan mover, que es lo único
-# que queda siempre abajo mientras se elige.
+# Los botones a la vista.
 func botones_a_la_vista() -> int:
 	var n := 0
 	for b in main.hud.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and b != main.hud._faltan:
+		if b.is_visible_in_tree():
 			n += 1
 	return n
 
@@ -165,7 +164,7 @@ func botones_a_la_vista() -> int:
 func paneles() -> Array:
 	var hud = main.hud
 	var lista := []
-	for p in [hud._ficha, hud._menu, hud._pron, hud._faltan]:
+	for p in [hud._ficha, hud._menu, hud._pron]:
 		if p.is_visible_in_tree():
 			lista.append(p.get_global_rect().grow(24))
 	return lista
@@ -535,13 +534,10 @@ func _correr() -> void:
 	var elegida: Dictionary = main.sel
 	await cuadros(2)
 	var sin_mover: int = Game.pending_units(main.s, "player").size()
-	ok(hud._faltan.visible and hud._faltan_txt.text == "Faltan mover %d piezas" % sin_mover, "abajo dice cuántas faltan: %s" % hud._faltan_txt.text)
 	await tecla(KEY_N)
 	ok(main.mode == "move" and not is_same(main.sel, elegida) and not main.sel.acted, "N elige otra que falte mover")
-	var otra: Dictionary = main.sel
-	await toque(hud._faltan.get_global_rect().get_center())
-	ok(main.mode == "move" and not is_same(main.sel, otra), "y tocar el botón, también")
-	for i in sin_mover - 2:
+	ok(botones_a_la_vista() <= 1, "y abajo no queda ningún cartel a la vista: %d" % botones_a_la_vista())
+	for i in sin_mover - 1:
 		await tecla(KEY_N)
 	ok(is_same(main.sel, elegida), "después de la última vuelve a la primera")
 	var antes: Array = tab.hl.cursor.duplicate()

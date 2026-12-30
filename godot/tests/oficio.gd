@@ -314,7 +314,7 @@ func _correr() -> void:
 	await cuadros(5)
 	main.ver_detalle(vera)
 	await cuadros(60)
-	t = _textos(hud._det_caja)
+	t = _textos(hud._det)
 	ok(t.has("Operadora de relevo") and not t.has("Agrónoma"), "su ficha dice el puesto que tomó: %s" % [t.slice(0, 4)])
 	main.atras()
 	await cuadros(60)

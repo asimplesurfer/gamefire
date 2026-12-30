@@ -153,6 +153,9 @@
 				"spd": 40,
 				"def": 25
 			},
+			"sabe": [
+				"anticipo"
+			],
 			"skills": [
 				[
 					"anticipo",
@@ -339,7 +342,7 @@
 					"vigor"
 				]
 			],
-			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas hasta que aprende el oficio."
+			"note": "Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de turnos hasta que aprende el oficio."
 		},
 		"cortador": {
 			"name": "Cortador",

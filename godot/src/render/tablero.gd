@@ -1367,29 +1367,50 @@ func zoom_to(z: float, tope: float = 0.0) -> void:
 
 # Se acerca a una casilla: desliza la cámara hasta dejarla `bajo` unidades de pantalla por
 # debajo del centro (lugar para un cartel encima) y, a la vez, lleva el zoom a z.
-# Con `izquierda`, además la deja esas unidades de pantalla a la izquierda del centro (lugar
-# para un panel a la derecha); libre: sin respetar los bordes del mapa, que a ese zoom no
-# dejarían llegar a una pieza de la orilla.
-func lean_to(x: int, y: int, z: float, bajo: float = 0.0, izquierda: float = 0.0, libre: bool = false) -> void:
-	var tope := _max_zoom * (1.5 if libre else 1.0)     # para verle la cara a una pieza se puede pasar del tope
-	z = clampf(z, _min_zoom, tope)
+func lean_to(x: int, y: int, z: float, bajo: float = 0.0) -> void:
+	z = clampf(z, _min_zoom, _max_zoom)
 	var b := _bounds_at(z)
 	var f: float = bajo / (z * _sin_p)
-	var l: float = izquierda / z
 	stop_glide()
-	var tx: float = x + 0.5 + sin(cam.yaw_to) * f + cos(cam.yaw_to) * l
-	var tz: float = y + 0.5 - cos(cam.yaw_to) * f + sin(cam.yaw_to) * l
-	cam.tx = tx if libre else clampf(tx, b.min_x, b.max_x)
-	cam.tz = tz if libre else clampf(tz, b.min_z, b.max_z)
-	_libre = libre
-	zoom_to(z, tope)
+	cam.tx = clampf(x + 0.5 + sin(cam.yaw_to) * f, b.min_x, b.max_x)
+	cam.tz = clampf(y + 0.5 - cos(cam.yaw_to) * f, b.min_z, b.max_z)
+	_libre = false
+	zoom_to(z)
 
 
 var _libre := false                         # la cámara puede salirse de los bordes (ficha de detalle)
+const DE_CERCA := 0.56                      # cuánto mira hacia abajo la cámara cuando mira a alguien de cerca: 32°
+var de_cerca = null                         # la casilla que se está mirando así
+var a_solas := ""                           # y a quién: las demás piezas no se ven mientras tanto
+
+
+# Se acerca a una pieza para verle la cara: la cámara baja y la deja justo en `lugar`, un punto
+# de la pantalla. alza: cuánto está levantada la pieza de su casilla. No respeta los bordes
+# del mapa, que a ese zoom no dejarían llegar a una pieza de la orilla.
+func mirar_de_cerca(quien: String, x: int, y: int, alza: float, z: float, lugar: Vector2) -> void:
+	stop_glide()
+	a_solas = quien
+	_libre = true
+	de_cerca = [x, y]
+	zoom_to(z, z)
+	var yaw: float = cam.yaw_to
+	var mira := Vector3(cos(DE_CERCA) * sin(yaw), -sin(DE_CERCA), -cos(DE_CERCA) * cos(yaw))
+	var costado := Vector3(cos(yaw), 0, sin(yaw))
+	var arriba := costado.cross(mira)
+	var lejos: float = _focal / z
+	# por dónde tiene que estar el ojo para que el rayo de ese punto de la pantalla pase por la pieza
+	var rayo := mira + costado * ((lugar.x - _css.x / 2) / _focal) - arriba * ((lugar.y - _css.y / 2) / _focal)
+	var pieza := Vector3(x + 0.5, stand(x, y) + alza + 0.62, y + 0.5)
+	var alto_del_ojo := TARGET_Y - mira.y * lejos
+	var ojo := pieza - rayo * ((pieza.y - alto_del_ojo) / rayo.y)
+	cam.tx = ojo.x + mira.x * lejos
+	cam.tz = ojo.z + mira.z * lejos
 
 
 # La cámara vuelve a respetar los bordes del mapa.
 func soltar_camara() -> void:
+	de_cerca = null
+	a_solas = ""
 	if not _libre:
 		return
 	_libre = false
@@ -1758,12 +1779,16 @@ func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25, color:
 		_fx.append({"type": "puff", "x": x + (randf() - 0.5) * spread, "y": y, "z": z + (randf() - 0.5) * spread, "vx": (randf() - 0.5) * 0.0002, "vy": 0.0005 + randf() * 0.0005, "vz": 0.0, "color": color, "t0": _ahora() + i * 40, "dur": 1400 + randf() * 600, "size": 0.09 + randf() * 0.08, "spin": randf() * 3})
 
 
-func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
+# Una pieza golpea. golpes: los eventos «strike» de ese golpe; son varios cuando el arma
+# atraviesa, y entonces hay una sola estocada y les llega a todos en el mismo momento.
+func anim_strikes(golpes: Array, from: Dictionary) -> void:
 	var a: Dictionary = views[from.id]
+	var to: Dictionary = Game.unit_by_id(s, golpes[0].to)
 	var d: Dictionary = views[to.id]
 	var en: Array = Game.aim_at(s, from, to, from.x, from.y) if to.has("coraza") else [d.x, d.y]
-	var dx: float = signf(en[0] - a.x) * 0.28
-	var dz: float = signf(en[1] - a.y) * 0.28
+	var fondo: float = 0.42 if golpes.size() > 1 else 0.28          # la que atraviesa se tira más a fondo
+	var dx: float = signf(en[0] - a.x) * fondo
+	var dz: float = signf(en[1] - a.y) * fondo
 	var ida := func(t: float) -> void:
 		a.ox = dx * _ease(t)
 		a.oz = dz * _ease(t)
@@ -1773,22 +1798,15 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	else:
 		_son("arco" if absf(en[0] - a.x) + absf(en[1] - a.y) > 1.5 and (arma == null or arma.type == "arco") else "tajo")
 	await tween(110, ida)
-	if ev.get("burbuja", false):                            # lo para la burbuja: no pasa nada
-		_son("bloqueo")
-		d["burb_golpe"] = _ahora() + 200
-		number(d, "burbuja", Color("c9b8ff"))
-		sparks(d, Color("c9b8ff"), 5)
-	elif ev.hit:
-		_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
-		d.flash = _ahora() + 130
-		d.hp = ev.hp
-		number(d, "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
-		sparks(d, Color("d8d2c4") if ev.dmg == 0 else Color("ffe7a3"))
-		if ev.dmg >= 8:
-			shake(140)
-	else:
-		_son("fallo")
-		number(d, "falla", Color("dbe6ec"))
+	if golpes.size() > 1:
+		_lanzazo(a, views[golpes[-1].to])
+	# el sonido, uno solo: el del golpe que más duele
+	var fuerte: Dictionary = golpes[0]
+	for ev in golpes:
+		if _pesa(ev) > _pesa(fuerte):
+			fuerte = ev
+	for ev in golpes:
+		_golpe(ev, views[ev.to], is_same(ev, fuerte))
 	var vuelta := func(t: float) -> void:
 		a.ox = dx * (1 - t)
 		a.oz = dz * (1 - t)
@@ -1796,6 +1814,41 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	a.ox = 0.0
 	a.oz = 0.0
 	await pause(120)
+
+
+static func _pesa(ev: Dictionary) -> int:
+	return -1 if not ev.hit else int(ev.dmg)
+
+
+# Lo que se ve en quien recibe un golpe: el número, el destello, las chispas.
+func _golpe(ev: Dictionary, d: Dictionary, suena: bool) -> void:
+	if ev.get("burbuja", false):                            # lo para la burbuja: no pasa nada
+		if suena:
+			_son("bloqueo")
+		d["burb_golpe"] = _ahora() + 200
+		number(d, "burbuja", Color("c9b8ff"))
+		sparks(d, Color("c9b8ff"), 5)
+	elif ev.hit:
+		if suena:
+			_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
+		d.flash = _ahora() + 130
+		d.hp = ev.hp
+		number(d, "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
+		sparks(d, Color("d8d2c4") if ev.dmg == 0 else Color("ffe7a3"))
+		if ev.dmg >= 8:
+			shake(140)
+	else:
+		if suena:
+			_son("fallo")
+		number(d, "falla", Color("dbe6ec"))
+
+
+# La hoja de luz de un lanzazo que atraviesa: sale de quien ataca y cruza hasta el último.
+func _lanzazo(a: Dictionary, d: Dictionary) -> void:
+	var de := Vector3(a.x + 0.5, a.hy + 0.62, a.y + 0.5)
+	var hasta := Vector3(d.x + 0.5, d.hy + 0.62, d.y + 0.5)
+	var hacia := (hasta - de).normalized()
+	_fx.append({"type": "lanza", "de": de + hacia * 0.3, "a": hasta + hacia * 0.4, "color": Color("bfe9ff"), "t0": _ahora(), "dur": 300.0 / speed})
 
 
 # Algo enorme lo atropella: sale despedida por el aire y cae en la casilla que le dieron.
@@ -2156,7 +2209,7 @@ func _process(delta: float) -> void:
 		clamp_cam()
 	var cabeceo := _cabeceo_meta()
 	if cam.pitch != cabeceo:
-		cam.pitch += (cabeceo - cam.pitch) * (1.0 if reduced else 1 - pow(0.93, f))
+		cam.pitch += (cabeceo - cam.pitch) * (1.0 if reduced else 1 - pow(0.84, f))
 		if absf(cabeceo - cam.pitch) < 0.002:
 			cam.pitch = cabeceo
 		_sin_p = sin(cam.pitch)
@@ -2193,10 +2246,11 @@ func _process(delta: float) -> void:
 
 # ---------- el cabeceo ----------
 
-# A qué ángulo está la cámara: siempre el mismo. Antes se levantaba sola cuando las piezas
-# se amontonaban, y en la partida eso se sentía como un salto de la vista.
+# A qué ángulo está la cámara: siempre el mismo, menos cuando mira a alguien de cerca. Antes
+# se levantaba sola cuando las piezas se amontonaban, y en la partida eso se sentía como un
+# salto de la vista.
 func _cabeceo_meta() -> float:
-	return PITCH
+	return DE_CERCA if de_cerca != null else PITCH
 
 
 # Cuánto tapa cada pieza la casilla del cursor (y a quien esté parado ahí): 1 si está
@@ -2247,6 +2301,10 @@ func _visible_units() -> Array:
 			v["ver"] = ver if reduced or not v.has("ver") else move_toward(v.ver, ver, _delta / VER_FUNDE * speed)
 			alpha *= v.ver
 			se_nota = se_nota and v.ver > 0.0
+		var esta := 0.0 if a_solas != "" and u.id != a_solas else 1.0     # mirando a otro de cerca, no estorba
+		v["esta"] = esta if reduced else move_toward(v.get("esta", 1.0), esta, _delta / 0.22)
+		alpha *= v.esta
+		se_nota = se_nota and v.esta > 0.0
 		if se_nota and v.fall != null:
 			var t: float = (now - v.fall.t0) / v.fall.dur
 			if t >= 1:
@@ -2668,6 +2726,21 @@ func _dibujar_carteles() -> void:
 			g.draw_line(pb, pa, Color(f.color.r, f.color.g, f.color.b, alfa), maxf(1.0, grueso), true)
 			if grueso > 1.6:                                      # la punta, más viva
 				g.draw_line(pb.lerp(pa, 0.6), pa, Color(1, 1, 1, alfa), maxf(1.0, grueso * 0.55), true)
+		elif f.type == "lanza":                                # una estocada: llega de golpe y se apaga
+			var punta: Vector3 = f.de.lerp(f.a, minf(1.0, t / 0.18))
+			var qa := project(punta.x, punta.y, punta.z)
+			var qb := project(f.de.x, f.de.y, f.de.z)
+			if qa.z <= 0 or qb.z <= 0:
+				continue
+			var pa := Vector2(qa.x, qa.y)
+			var pb := Vector2(qb.x, qb.y)
+			var alfa: float = 1.0 - smoothstep(0.35, 1.0, t)
+			var costado := (pa - pb).orthogonal().normalized()
+			for capa in [[0.13, 0.28], [0.05, 0.95]]:             # el halo y el filo: ancho en el medio, fino en las puntas
+				var g2: float = capa[0] * (1.0 - 0.5 * t) * _focal / qa.z
+				var medio := pb.lerp(pa, 0.62)
+				if (pa - pb).length() > 2.0 and g2 > 0.2:
+					g.draw_colored_polygon(PackedVector2Array([pb, medio + costado * g2, pa, medio - costado * g2]), Color(f.color.r, f.color.g, f.color.b, capa[1] * alfa))
 		elif f.type == "trozo":                                # algo suelto que el aire se lleva dando tumbos
 			var e := t * t
 			var p3: Vector3 = f.de.lerp(f.a, e)

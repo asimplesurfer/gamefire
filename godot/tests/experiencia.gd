@@ -67,7 +67,7 @@ func niveles_y_formula() -> void:
 	for id in nivel:
 		var u: Dictionary = Game.unit_by_id(s, id)
 		ok(Game.level_of(u) == nivel[id], "%s arranca en nivel %d" % [id, nivel[id]])
-		ok(u.xp == 0 and u.skills.is_empty() and u.pend == 0, "%s arranca sin experiencia ni habilidades" % id)
+		ok(u.xp == 0 and u.skills == (["anticipo"] if id == "ibarra" else []) and u.pend == 0, "%s arranca sin experiencia%s" % [id, " y con Anticipo aprendido" if id == "ibarra" else " ni habilidades"])
 	var perforador := bicho(s, "perforador", 7, 5)
 	var cortador := bicho(s, "cortador", 8, 5)
 	ok(Game.level_of(perforador) == 4 and Game.level_of(cortador) == 1, "el perforador es nivel 4 y el cortador, nivel 1")
@@ -338,22 +338,30 @@ func habilidades_de_combate() -> void:
 	nico.skills = []
 	ok(Game.forecast(s, e, nico).out.hit == golpe + 15, "escurridizo: −15 al golpe del enemigo")
 
-	# anticipo: el atacado golpea primero
+	# anticipo: el atacado golpea primero. Ibarra lo trae aprendido, y es su primera elección
 	s = sala()
 	ibarra = poner(s, "ibarra", 5, 8)
+	ok(ibarra.skills == ["anticipo"] and ibarra.picks == 1, "Ibarra empieza con Anticipo")
+	ibarra.pend = 1
+	ok(Game.skill_options(ibarra) == Data.CLASSES.segundo.skills[1] and not Game.skill_options(ibarra).has("anticipo"), "y cuando le toca elegir, elige entre las que siguen: %s" % [Game.skill_options(ibarra)])
+	var viejo := {"units": [ibarra]}                     # de una partida de antes, sin la habilidad
+	ibarra.skills = []
+	ibarra.picks = 0
+	ibarra.pend = 0
+	Game.al_dia(viejo)
+	ok(ibarra.skills == ["anticipo"] and ibarra.picks == 1, "a una partida guardada de antes también se le suma")
+	ibarra.skills = []
 	e = bicho(s, "cortador", 6, 8)
 	var ev: Array = Game.act_attack(s, e, ibarra)
 	ok(de(ev, "strike")[0].from == e.id, "sin anticipo, pega primero quien ataca")
 	s = sala()
 	ibarra = poner(s, "ibarra", 5, 8)
-	con(s, "ibarra", "anticipo")
 	e = bicho(s, "cortador", 6, 8)
 	ok(Game.forecast(s, e, ibarra).get("first", false), "el pronóstico avisa que se anticipa")
 	ev = Game.act_attack(s, e, ibarra)
 	ok(de(ev, "strike")[0].from == "ibarra", "con anticipo, Ibarra golpea primero")
 	s = sala()
 	ibarra = poner(s, "ibarra", 5, 8)
-	con(s, "ibarra", "anticipo")
 	e = bicho(s, "cortador", 6, 8, 1)
 	ev = Game.act_attack(s, e, ibarra)
 	ok(not e.alive and de(ev, "strike").size() == 1 and ibarra.hp == ibarra.maxhp, "y si lo derriba, el otro ya no llega a pegar")

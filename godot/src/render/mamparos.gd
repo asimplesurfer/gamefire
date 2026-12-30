@@ -114,6 +114,13 @@ func _medir() -> void:
 				_meta[k] = EN_CORTE
 		return
 	var d: Array = HACIA_LA_CAMARA[t.frente()]
+	if t.de_cerca != null:                                   # la cámara está baja: estorban también los de más adelante
+		for paso in range(1, 5):
+			for lado in range(-2, 3):
+				var cx: int = t.de_cerca[0] + d[0] * paso + lado * absi(d[1])
+				var cy: int = t.de_cerca[1] + d[1] * paso + lado * absi(d[0])
+				if _alta(cx, cy):
+					_meta[Game.key(cx, cy)] = ZOCALO
 	for k in _que_se_ve():
 		var x := Game.key_x(k)
 		var y := Game.key_y(k)

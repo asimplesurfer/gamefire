@@ -124,7 +124,7 @@ export default {
     celulas: { name: 'Células', una: 'una caja de células', varias: 'cajas de células', lugar: 'Pañol de armas',
       text: 'Por cada caja, las armas de la tripulación hacen 1 más de daño en el capítulo que sigue.' },
     chapas: { name: 'Chapas', una: 'una caja de chapas', varias: 'cajas de chapas', lugar: 'Taller',
-      text: 'Cada caja es un parche: en el capítulo que sigue, una abertura que pida varias pasadas de soplete se cierra en una sola.' }
+      text: 'Cada caja es un parche: en el capítulo que sigue, una abertura que lleve varios turnos de soplete se cierra en uno solo.' }
   },
   // La despensa (ver «la despensa» en godot/src/core/game.gd): cuántas cajas de comida hay
   // si se juega este capítulo sin haber jugado los anteriores.

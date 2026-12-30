@@ -1091,7 +1091,9 @@ func revisar_cuerpo() -> void:
 	ok(s.mayor.cola.size() == 10 and s.mayor.cola[0] == [21, 8] and s.mayor.cola[9] == [12, 8], "arranca tendido desde la puerta: %s" % [s.mayor.cola])
 	ok(s.tiles[7][15] == "!" and s.tiles[9][15] == "!" and s.tiles[8][12] == "!" and s.tiles[7][13] == "," and s.tiles[8][11] == ",", "tres casillas de ancho, y una donde se afina")
 	ok(not Game.walkable(s, 16, 8), "no se pasa por encima")
-	# corre a cualquier lado de la sala: siempre entero, sin nadie debajo y con la boca libre
+	# corre a cualquier lado de la sala: siempre entero, sin nadie debajo, con la boca libre y
+	# sin quebrarse (en un rincón, encerrado contra sí mismo, puede no haber otra)
+	var codos := 0
 	for semilla in range(60):
 		s = nueva(semilla)
 		a_la_sala(s)
@@ -1115,10 +1117,19 @@ func revisar_cuerpo() -> void:
 			for i in range(1, s.mayor.cola.size()): largo += Game._tramo(s.mayor.cola[i - 1], s.mayor.cola[i])
 			var bien: bool = s.mayor.cola[0] == [int(s.mayor.x), int(s.mayor.y)] and s.units.all(func(u): return not Game.on_map(u) or u.id == "mayor" or s.tiles[u.y][u.x] != "!")
 			var boca: bool = Game.mouth_tiles(s).all(func(b): return s.tiles[b[1]][b[0]] != "!")
+			var c0: Array = s.mayor.cola              # la cabeza no queda torcida: el cuerpo dobla de a poco
+			var rumbo: Array = [-int(s.mayor.dir[0]), -int(s.mayor.dir[1])]
+			for i in range(1, c0.size()):
+				var va := [signi(int(c0[i][0]) - int(c0[i - 1][0])), signi(int(c0[i][1]) - int(c0[i - 1][1]))]
+				if Game._dobla(rumbo, va) > 1:
+					codos += 1
+					if i < 3: ok(false, "semilla %d, vez %d: el cuerpo dobla de golpe en %d: %s mira %s" % [semilla, vez, i, c0, s.mayor.dir])
+				rumbo = va
 			if largo < Game.CUERPO or not bien or not boca:
 				ok(false, "semilla %d, vez %d: largo %.1f, sin nadie debajo %s, boca libre %s: %s mira %s" % [semilla, vez, largo, bien, boca, s.mayor.cola, s.mayor.dir])
 				break
 		ok(true, "")
+	ok(codos <= 3, "el cuerpo casi nunca dobla de golpe: %d veces en 300 carreras" % codos)
 
 
 func revisar_acoso() -> void:

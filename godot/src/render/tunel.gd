@@ -26,6 +26,7 @@ const Perforador = preload("res://src/render/perforador.gd")
 
 const ALTO_CARRO := 0.42
 const PIEZA_DE := {"|": "columna", ";": "columnaRota", "%": "escombro", "$": "espuma"}
+const CUELLO := 0.5                                     # y cuánto sale el cuerpo derecho para atrás antes de doblar
 const ADELANTE := 0.35                                  # cuánto asoma el eje de la cabeza por delante de su centro
 const TIERRA := Color("6b5648")
 const POLVO := Color("8d95a0")
@@ -377,8 +378,8 @@ static func _a_lo_largo(puntos: Array, largos: Array, d: float) -> Array:
 # El recorrido, con los codos redondeados. Empieza un poco más adelante del centro: de ahí
 # asoman las mandíbulas hasta la boca.
 static func _redondear(centros: Array, frente: Vector2) -> Array:
-	var p: Array = [centros[0] + frente * ADELANTE]
-	p.append_array(centros)
+	var p: Array = [centros[0] + frente * ADELANTE, centros[0] - frente * CUELLO]
+	p.append_array(centros.slice(1))
 	for vez in 2:
 		var q: Array = [p[0]]
 		for i in p.size() - 1:
@@ -461,6 +462,7 @@ func _poner_cuerpo() -> void:
 			q += frente * _m.empuje * (1.0 - i * 0.3)
 		p.append(Vector3(q.x, altos[i] + respira, q.y))
 	var abierta: bool = not tunel and _m.caida > 0.5
+	var cara := Vector3.ZERO
 	for i in _cuerpo.size():
 		var n: Dictionary = _abierta if i == 0 and abierta else _cuerpo[i]
 		var recto := Vector3(frente.x, 0, frente.y)
@@ -469,12 +471,16 @@ func _poner_cuerpo() -> void:
 			delante = recto + Vector3.UP * clampf((p[0].y - p[1].y) * 0.5, -0.6, 0.6)
 			if not tunel:                                 # aturdido, la cabeza queda volcada: hacia atrás y hacia donde se mira, que se le vea la garganta
 				var mira: Array = t.mamparos.HACIA_LA_CAMARA[t.frente()]
-				delante += Vector3.UP * 0.3 * _m.caida + Vector3(mira[0], 0, mira[1]) * 0.42 * _m.caida + Vector3(frente.y, 0, -frente.x) * 0.07 * sin(t.now / 900.0) * vivo
+				delante += Vector3.UP * 0.3 * _m.caida + Vector3(mira[0], 0, mira[1]) * 0.3 * _m.caida + Vector3(frente.y, 0, -frente.x) * 0.07 * sin(t.now / 900.0) * vivo
 		elif i == _cuerpo.size() - 1:
 			delante = p[i - 1] - p[i]
 		else:
 			delante = p[i - 1] - p[i + 1]
 		delante = delante.normalized() if delante.length() > 0.05 else recto
+		if i == 0:
+			cara = delante
+		elif i < 3:                                       # el cuello acompaña lo que gira la cabeza: el primer anillo la mitad, el segundo un poco
+			delante = delante.lerp(cara, 0.45 if i == 1 else 0.15).normalized()
 		var arriba := Perforador.lomo(delante, -recto)
 		var rolido: float = 0.05 * sin(t.now / 700.0 - i) * vivo + (0.1 * _m.caida if i == 0 else 0.0) + 0.1 * onda * sin(t.now / 170.0 - i * 0.8)
 		var b := Basis(arriba.cross(delante), arriba, delante) * Basis(Vector3.BACK, rolido)
@@ -938,7 +944,9 @@ func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
 			_m.empuje = 0.55 * k
 		await t.tween(90, topa)
 		_estrellarse(ev)
+		var g4: float = g2 + wrapf(atan2(float(ev.dir[0]), float(ev.dir[1])) - g2, -PI, PI)
 		var rebota := func(k: float) -> void:
+			_m.giro = lerpf(g2, g4, t._smooth(k))
 			_m.empuje = 0.55 * (1.0 - t._ease(minf(1.0, k * 1.6)))
 			_m.k = 1.0 - k
 			_m.acomoda = t._smooth(k)

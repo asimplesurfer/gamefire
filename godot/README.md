@@ -417,7 +417,7 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (459 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (460 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
 aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, el cuerpo del perforador (siempre entero, sin nadie debajo y con la boca libre), la carnada y
 cómo termina cada carrera, las columnas (y que no quede grieta si el choque lo mata), las tres casillas de la boca, lo que persigue al carro, los mosquitos, la furia, la

@@ -4405,7 +4405,9 @@ static func _sumar_casillas(out: Dictionary, c: Array, d: float) -> void:
 # Cómo queda tendido el cuerpo cuando la cabeza se detiene. anduvo: por dónde vino, desde donde
 # está ahora hacia atrás. Lo que no entra en ese tramo, o taparía la boca (la cabeza se volvió
 # sobre sí misma), se acomoda: tuerce y busca un lugar libre, sin columnas, sin nadie y sin
-# montarse, si puede, sobre el resto. vieja: cómo estaba tendido antes. Devuelve la cola nueva.
+# montarse, si puede, sobre el resto. El cuello sale siempre derecho para atrás o, como mucho,
+# en diagonal: para mirar a un costado dobla el cuerpo, de a poco, y no solo la cabeza.
+# vieja: cómo estaba tendido antes. Devuelve la cola nueva.
 static func _acomodar(s: Dictionary, anduvo: Array, vieja: Array, dir: Array, boca: Array) -> Array:
 	var prohibido := {}                           # la boca, y lo que conviene dejar libre para llegar a ella
 	var estorba := {}
@@ -4415,7 +4417,11 @@ static func _acomodar(s: Dictionary, anduvo: Array, vieja: Array, dir: Array, bo
 			for x in range(c[0] - 1, c[0] + 2): estorba[key(x, y)] = true
 	var base := [anduvo[0]]
 	var largo := [0.0]
+	var viene := [-int(dir[0]), -int(dir[1])]     # hacia dónde sale el cuerpo de lo que ya está puesto
 	for i in range(1, anduvo.size()):
+		var va := [signi(int(anduvo[i][0]) - int(anduvo[i - 1][0])), signi(int(anduvo[i][1]) - int(anduvo[i - 1][1]))]
+		if _dobla(viene, va) > 1: break
+		viene = va
 		var d: float = largo[-1] + _tramo(anduvo[i - 1], anduvo[i])
 		var pisa := {}
 		_sumar_casillas(pisa, anduvo[i], d)
@@ -4423,18 +4429,27 @@ static func _acomodar(s: Dictionary, anduvo: Array, vieja: Array, dir: Array, bo
 		largo.append(d)
 		base.append(anduvo[i])
 		if d >= CUERPO: return base
+	vieja = anduvo.slice(1) + vieja               # si hay que torcer, cerca de por donde vino
 	var ya := _casillas_de(base)
 	var gente := {}
 	for u in s.units:
 		if on_map(u) and not u.has("coraza") and not ya.has(key(u.x, u.y)): gente[key(u.x, u.y)] = 60.0 if u.team != "enemy" else 6.0
-	var out := _tenderse(s, base, largo, dir, prohibido, estorba, gente, vieja)
-	if out.is_empty() and base.size() > 1: out = _tenderse(s, [base[0]], [0.0], dir, prohibido, estorba, gente, vieja)
-	return out if not out.is_empty() else base    # sin lugar, el resto se mete en el piso
+	for giros in [[0, 1, -1], [0, 1, -1, 2, -2]]:  # un codo de golpe, solo si no hay otra manera
+		for n in range(base.size(), 0, -1):         # y suelta de lo andado lo menos posible
+			var out := _tenderse(s, base.slice(0, n), largo.slice(0, n), dir, prohibido, estorba, gente, vieja, giros)
+			if not out.is_empty(): return out
+	return base                                   # sin lugar, el resto se mete en el piso
+
+
+# Cuánto dobla de un rumbo a otro, en octavos de vuelta: 0 sigue derecho, 4 vuelve para atrás.
+static func _dobla(a: Array, b: Array) -> int:
+	var n := posmod(RUMBOS.find(b) - RUMBOS.find(a), 8)
+	return mini(n, 8 - n)
 
 
 # La mejor manera de seguir base hasta el largo entero; vacía si no hay ninguna. Prueba de a un
 # paso, y en cada uno se queda con las mejores.
-static func _tenderse(s: Dictionary, base: Array, largo: Array, dir: Array, prohibido: Dictionary, estorba: Dictionary, gente: Dictionary, vieja: Array) -> Array:
+static func _tenderse(s: Dictionary, base: Array, largo: Array, dir: Array, prohibido: Dictionary, estorba: Dictionary, gente: Dictionary, vieja: Array, giros: Array) -> Array:
 	var de := [-int(dir[0]), -int(dir[1])]        # hacia dónde sigue el cuerpo
 	if base.size() > 1: de = [signi(int(base[-1][0]) - int(base[-2][0])), signi(int(base[-1][1]) - int(base[-2][1]))]
 	var haz := [{"c": base, "l": largo, "r": RUMBOS.find(de), "p": 0.0}]
@@ -4442,7 +4457,7 @@ static func _tenderse(s: Dictionary, base: Array, largo: Array, dir: Array, proh
 	while not haz.is_empty():
 		var otros := []
 		for h in haz:
-			for giro in [0, 1, -1, 2, -2]:
+			for giro in giros:
 				var r: int = posmod(int(h.r) + giro, 8)
 				var fin: Array = h.c[-1]
 				var p := [int(fin[0]) + int(RUMBOS[r][0]), int(fin[1]) + int(RUMBOS[r][1])]
@@ -4537,6 +4552,31 @@ static func _mira_hacia(s: Dictionary, cx: int, cy: int, dir: Array, choque: Arr
 	return [int(dir[0]), int(dir[1])]
 
 
+# ¿Entra la boca delante de donde termina path, sin torcer la cabeza?
+static func _boca_libre(s: Dictionary, path: Array, choque: Array) -> bool:
+	var fin: Array = path[-1]
+	var va := [int(fin[0]) - int(path[-2][0]), int(fin[1]) - int(path[-2][1])]
+	return (va[0] != 0 and _pisable(s, int(fin[0]) + va[0] * 2, int(fin[1]), choque)) or (va[1] != 0 and _pisable(s, int(fin[0]), int(fin[1]) + va[1] * 2, choque))
+
+
+# Hacia dónde queda mirando al terminar una carrera: hacia donde iba. Si roza una columna con
+# el costado no da vuelta la cabeza para mirarla: lo que tiene delante (meta) solo decide
+# cuando venía en diagonal, o si no llegó a moverse.
+static func _mira_al_llegar(s: Dictionary, path: Array, meta: Array, choque: Array) -> Array:
+	var fin: Array = path[-1]
+	var de: Array = path[maxi(0, path.size() - 4)]
+	var iba := Vector2(int(fin[0]) - int(de[0]), int(fin[1]) - int(de[1])).normalized()
+	var va := Vector2(int(meta[0]) - int(fin[0]), int(meta[1]) - int(fin[1])).normalized()
+	var lados := []
+	for d in DIRS:
+		var v := Vector2(int(d[0]), int(d[1]))
+		lados.append({"d": [int(d[0]), int(d[1])], "p": iba.dot(v) + 0.2 * va.dot(v)})
+	stable_sort(lados, func(a, b): return -1 if a.p > b.p + 0.001 else (1 if b.p > a.p + 0.001 else 0))
+	for l in lados:
+		if _pisable(s, int(fin[0]) + int(l.d[0]) * 2, int(fin[1]) + int(l.d[1]) * 2, choque): return l.d
+	return lados[0].d
+
+
 # Deja la cabeza, tres por tres, con centro en (cx, cy) y mirando hacia dir, la boca en las tres
 # casillas de adelante (su unidad queda en la del medio) y el resto del cuerpo detrás, por
 # donde vino (camino: los centros por los que pasó, en orden).
@@ -4622,14 +4662,16 @@ static func charge_plan(s: Dictionary, u: Dictionary, tx = null, ty = null) -> D
 		if absi(tx - px) <= 1 and absi(ty - py) <= 1:
 			pega = true
 			break
+	var corrio := path.size() - 1
+	if path.size() > 2 and not _boca_libre(s, path, choque): path.pop_back()      # contra la pared frena antes: la boca necesita lugar
 	var fin: Array = path[path.size() - 1]
 	if choque.is_empty() and not pega and absi(tx - fin[0]) <= 2 and absi(ty - fin[1]) <= 2: pega = true      # pegado a él, lo alcanza con la cabeza
-	var dir := _mira_hacia(s, fin[0], fin[1], _hacia(fin, [int(choque[1]), int(choque[2])] if not choque.is_empty() else [tx, ty]), choque)
+	var dir := _mira_al_llegar(s, path, [int(choque[1]), int(choque[2])] if not choque.is_empty() else [tx, ty], choque)
 	var boca := _boca_en(s, fin[0], fin[1], dir, choque)
 	var pasa := []
 	for o in s.units:
 		if on_map(o) and not o.has("coraza") and not is_same(o, u) and (tiles.has(key(o.x, o.y)) or boca.has([o.x, o.y])): pasa.append(o.id)
-	return {"path": path, "choque": choque, "aturde": not choque.is_empty() and path.size() - 1 >= int(s.sala.mayor.carrera), "pega": pega, "pasa": pasa, "tiles": tiles, "dir": dir, "boca": boca}
+	return {"path": path, "choque": choque, "aturde": not choque.is_empty() and corrio >= int(s.sala.mayor.carrera), "pega": pega, "pasa": pasa, "tiles": tiles, "dir": dir, "boca": boca}
 
 
 # A quién va a perseguir al terminar este turno: el rociado que tenga más cerca. null si a
@@ -4805,8 +4847,7 @@ static func _va_a_la_puerta(s: Dictionary, m: Dictionary, ev: Array) -> void:
 		m.x = -9
 		for k in toca:
 			if tile_at(s, key_x(k), key_y(k)) == "$": espuma.append_array(_quitar_chicle(s, key_x(k), key_y(k)))
-		var antes: Array = path[path.size() - 2] if path.size() > 1 else de
-		var dir := [1, 0] if fin == meta else _hacia(antes, fin)
+		var dir: Array = [1, 0] if fin == meta else _mira_al_llegar(s, path, meta, [])
 		_poner_mayor(s, fin[0], fin[1], dir, path)
 		ev.append({"t": "charge", "id": m.id, "a": "", "from": de, "path": path, "dir": s.mayor.dir.duplicate(), "head": [m.x, m.y], "cola": s.mayor.cola.duplicate(true), "choque": [], "aturde": false, "tiles": espuma})
 		var boca := mouth_tiles(s)

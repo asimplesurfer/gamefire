@@ -881,7 +881,8 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 - **El cuerpo ocupa lugar.** Queda tendido por donde vino, de tres casillas de ancho, y si no
   entra derecho dobla: entre las columnas, contra una pared o sobre sí mismo. Nadie pasa por
   encima. Al acomodarse corre a la tripulación a un costado, sin lastimarla, y aplasta a los
-  suyos.
+  suyos. **La cabeza sigue la línea del cuerpo:** queda mirando hacia donde corría, también
+  si rozó la columna con el costado, y el cuerpo dobla de a poco, nunca de golpe en el cuello.
 - **La carnada.** Con el señuelo encima de alguien, al terminar el turno el perforador corre
   hacia esa persona en línea recta. Si en el medio hay **una columna**, después de tres
   casillas de carrera o más, se estrella: pierde 14 de vida y pasa el turno siguiente
@@ -939,19 +940,19 @@ que empieza la campaña (en una partida de verdad llega con algunos más):
 
 | Con quiénes | Gana | Sala perdida | Bajas por partida | Golpes que le quedan a la puerta | Turnos |
 |---|---|---|---|---|---|
-| La tripulación entera, con Clara y Dante | 100% | 0 | 2,2 | 5,0 | 18 |
-| Sin Greta (suelda Nico) | 100% | 0 | 2,8 | 4,7 | 19 |
-| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 2,0 | 4,5 | 21 |
-| Sin Noemí | 100% | 0 | 2,0 | 5,0 | 17 |
-| Sin Ibarra ni Maidana (nadie despierta a Robles) | 100% | 0 | 2,1 | 4,6 | 23 |
-| Sin Clara (Vera, con menos alcance) | 85% | 15% | 2,7 | 3,2 | 22 |
-| Sin Greta ni Clara (los dos relevos) | 80% | 20% | 3,0 | 3,1 | 23 |
-| Sin Greta, Noemí ni Quiroga | 100% | 0 | 0,5 | 5,0 | 16 |
-| Cuatro en total | 48% | 25% | 3,7 | 3,0 | 25 |
+| La tripulación entera, con Clara y Dante | 100% | 0 | 2,1 | 4,9 | 18 |
+| Sin Greta (suelda Nico) | 98% | 3% | 3,0 | 4,5 | 20 |
+| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 1,9 | 4,6 | 20 |
+| Sin Noemí | 100% | 0 | 2,1 | 5,0 | 17 |
+| Sin Ibarra ni Maidana (nadie despierta a Robles) | 98% | 3% | 1,5 | 4,3 | 21 |
+| Sin Clara (Vera, con menos alcance) | 88% | 13% | 2,6 | 3,3 | 21 |
+| Sin Greta ni Clara (los dos relevos) | 95% | 5% | 3,1 | 3,7 | 23 |
+| Sin Greta, Noemí ni Quiroga | 100% | 0 | 0,6 | 5,0 | 16 |
+| Cuatro en total | 68% | 18% | 2,7 | 3,8 | 22 |
 
 Llega a la sala en el turno 10. Con la tripulación entera se cruzan unos 46 bichos por
 partida. Desde que hay que limpiar la sala, y con el cuerpo entero ocupando lugar, las bajas
-son el doble que antes (1,1). Con solo cuatro, una de cada cuatro veces caen todos.
+son casi el doble que antes (1,1). Con solo cuatro, una de cada siete veces caen todos.
 Con **seis o menos** en total el perforador tiene un 25% menos de vida, no hay más de seis
 bichos a la vez, al carro lo persigue uno cada tres turnos y en la sala esperan solo dos
 mosquitos; con cuatro o menos, al carro no lo persigue ninguno. Si no se elige quién sube,

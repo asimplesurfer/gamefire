@@ -38,7 +38,9 @@ def suave(a, b, x):
 
 
 def rrect(x0, y0, x1, y1, r, n=3):
-    """Rectángulo de puntas redondeadas, en sentido antihorario."""
+    """Rectángulo de puntas redondeadas, en sentido antihorario. El radio no pasa de casi la
+    mitad del lado más corto: si no, el contorno se cruza y la malla queda doblada."""
+    r = min(r, 0.46 * min(abs(x1 - x0), abs(y1 - y0)))
     pts = []
     for cx, cy, a0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
         for i in range(n + 1):
@@ -294,6 +296,12 @@ class Taller:
         bm = bmesh.new()
         cx = sum(p[0] for p in contorno) / len(contorno)
         cy = sum(p[1] for p in contorno) / len(contorno)
+        giros = [(a[0] - cx) * (b[1] - cy) - (b[0] - cx) * (a[1] - cy) for a, b in zip(contorno, contorno[1:] + contorno[:1])]
+        if min(giros) < 1e-6 and max(giros) > -1e-6:
+            # desde el medio no se ve todo el borde (un galón, una cruz, un flequillo): achicarlo
+            # hacia el centro lo cruzaría, y la malla quedaría doblada
+            self._relleno(bm, sup, contorno, alto)
+            return self.obj(bm, mat, liso=True, grosor=alto + 0.07, ref=(cx, cy, sup(cx, cy) - 1), bisel=o.pop('bisel', 0.014), **o)
         V = lambda x, y: bm.verts.new(self.P((x, y, sup(x, y) + alto)))
         R = [[V(cx + (x - cx) * (1 - k / anillos), cy + (y - cy) * (1 - k / anillos)) for x, y in contorno] for k in range(anillos)]
         c, m = V(cx, cy), len(contorno)
@@ -303,6 +311,39 @@ class Taller:
         for i in range(m):
             bm.faces.new((R[-1][i], R[-1][(i + 1) % m], c))
         return self.obj(bm, mat, liso=True, grosor=alto + 0.07, ref=(cx, cy, sup(cx, cy) - 1), bisel=o.pop('bisel', 0.014), **o)
+
+    def _relleno(self, bm, sup, contorno, alto, paso=0.16):
+        """La cara de un calco de cualquier forma: triángulos parejos por dentro del contorno,
+        separados de la superficie a lo largo de su normal."""
+        from mathutils.geometry import delaunay_2d_cdt, intersect_point_line
+
+        borde = []
+        for a, b in zip(contorno, contorno[1:] + contorno[:1]):
+            a, b = Vector(a), Vector(b)
+            n = max(1, round((b - a).length / paso))
+            borde += [a.lerp(b, i / n) for i in range(n)]
+        pares = list(zip(borde, borde[1:] + borde[:1]))
+        x0, x1 = min(p.x for p in borde), max(p.x for p in borde)
+        y0, y1 = min(p.y for p in borde), max(p.y for p in borde)
+
+        def lejos(p):
+            for a, b in pares:
+                q, k = intersect_point_line(p, a, b)
+                if (p - q.to_2d() if 0 <= k <= 1 else p - (a if k < 0 else b)).length < paso * 0.5:
+                    return False
+            return True
+
+        sueltos = [Vector((x0 + paso * (i + 0.5 * (j % 2)), y0 + paso * j)) for j in range(int((y1 - y0) / paso) + 2) for i in range(int((x1 - x0) / paso) + 2)]
+        verts, _, caras, *_ = delaunay_2d_cdt(borde + [p for p in sueltos if lejos(p)], [], [list(range(len(borde)))], 1, 1e-5)
+        e = 0.01
+        V = []
+        for p in verts:
+            zx = (sup(p.x + e, p.y) - sup(p.x - e, p.y)) / (2 * e)
+            zy = (sup(p.x, p.y + e) - sup(p.x, p.y - e)) / (2 * e)
+            V.append(bm.verts.new(self.P((p.x, p.y, sup(p.x, p.y) + alto * min(2.5, math.sqrt(1 + zx * zx + zy * zy))))))
+        for c in caras:
+            bm.faces.new([V[i] for i in c])
+        bmesh.ops.delete(bm, geom=[v for v in V if not v.link_faces], context='VERTS')
 
     def melena(self, centro, radios, valles, puntas, mat, inclin=(24, 6), lomo=1.13, grosor=0.6, pol0=10, K=3, bisel=0.08):
         """Casco de mechones que bajan desde la coronilla, cada uno un taco con su lomo,
@@ -447,7 +488,9 @@ class Taller:
                 continue
             t = n.orthogonal().normalized()
             b = n.cross(t)
-            puntos = [p.center] + [p.center.lerp(c, 0.7) for c in cs]
+            # también bien contra las puntas y los filos: si de una cara asoma apenas una esquina, sacarla
+            # dejaría un agujero
+            puntos = [p.center] + [p.center.lerp(c, k) for k in (0.7, 0.97) for c in cs] + [p.center.lerp((a + b) / 2, 0.97) for a, b in zip(cs, cs[1:] + cs[:1])]
             visto = False
             for k, o in enumerate(puntos):
                 o = o + n * 0.01

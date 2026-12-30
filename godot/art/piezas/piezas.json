@@ -16,98 +16,98 @@
 	},
 	"urraca": {
 		"alto": 1.16314,
-		"vertices": 5900,
-		"triangulos": 7601
+		"vertices": 6214,
+		"triangulos": 8108
 	},
 	"civilA": {
 		"alto": 1.16314,
-		"vertices": 5155,
-		"triangulos": 6717
+		"vertices": 5308,
+		"triangulos": 7028
 	},
 	"civilB": {
 		"alto": 1.14958,
-		"vertices": 5636,
-		"triangulos": 7329
+		"vertices": 5733,
+		"triangulos": 7620
 	},
 	"civilC": {
 		"alto": 1.14958,
-		"vertices": 5370,
-		"triangulos": 7020
+		"vertices": 5648,
+		"triangulos": 7301
 	},
 	"miliA": {
 		"alto": 1.21756,
-		"vertices": 7487,
-		"triangulos": 9069
+		"vertices": 7910,
+		"triangulos": 9640
 	},
 	"miliB": {
 		"alto": 1.22024,
-		"vertices": 6399,
-		"triangulos": 8179
+		"vertices": 6805,
+		"triangulos": 8607
 	},
 	"lancero": {
 		"alto": 1.28451,
-		"vertices": 5959,
-		"triangulos": 7506
+		"vertices": 6089,
+		"triangulos": 7807
 	},
 	"arquero": {
 		"alto": 1.15362,
-		"vertices": 6095,
-		"triangulos": 7631
+		"vertices": 6043,
+		"triangulos": 7926
 	},
 	"arqueroGaleria": {
 		"alto": 1.16314,
-		"vertices": 5407,
-		"triangulos": 6974
+		"vertices": 5967,
+		"triangulos": 7295
 	},
 	"quiroga": {
 		"alto": 1.15993,
-		"vertices": 10137,
-		"triangulos": 12702
+		"vertices": 10043,
+		"triangulos": 13246
 	},
 	"ibarra": {
 		"alto": 1.15993,
-		"vertices": 9510,
-		"triangulos": 12399
+		"vertices": 9755,
+		"triangulos": 12948
 	},
 	"noemi": {
 		"alto": 1.15934,
-		"vertices": 11752,
-		"triangulos": 15073
+		"vertices": 12044,
+		"triangulos": 15659
 	},
 	"greta": {
 		"alto": 1.15465,
-		"vertices": 11908,
-		"triangulos": 14765
+		"vertices": 11572,
+		"triangulos": 15171
 	},
 	"maidana": {
 		"alto": 1.15465,
-		"vertices": 9351,
-		"triangulos": 12153
+		"vertices": 9556,
+		"triangulos": 12680
 	},
 	"nico": {
 		"alto": 1.14463,
-		"vertices": 10425,
-		"triangulos": 13538
+		"vertices": 10590,
+		"triangulos": 14111
 	},
 	"robles": {
 		"alto": 1.15907,
-		"vertices": 9454,
-		"triangulos": 12247
+		"vertices": 9635,
+		"triangulos": 12780
 	},
 	"dante": {
 		"alto": 1.15969,
-		"vertices": 10096,
-		"triangulos": 12596
+		"vertices": 9835,
+		"triangulos": 12999
 	},
 	"clara": {
 		"alto": 1.15969,
-		"vertices": 10222,
-		"triangulos": 13212
+		"vertices": 10248,
+		"triangulos": 13556
 	},
 	"vera": {
 		"alto": 1.25566,
-		"vertices": 8270,
-		"triangulos": 10571
+		"vertices": 8048,
+		"triangulos": 10603
 	},
 	"cortador": {
 		"alto": 0.84718,

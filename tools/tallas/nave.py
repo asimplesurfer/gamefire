@@ -364,8 +364,10 @@ def pechera_noemi(t):
             t.calco(z, [(0.4, 4.72), (1.55, 5.32), (1.55, 5.66), (1.3, 5.66), (0.4, 5.1)], 'acento', alto=0.12, bisel=0.03)
     t.calco(z, rrect(-0.05, 3.86, 0.05, 4.4, 0.02, 2), 'acento', alto=0.06, anillos=2, bisel=0.01)
     t.calco(z, rrect(-0.66, 4.3, 0.66, 5.3, 0.2), 'gris', alto=0.2, bisel=0.04)
-    t.calco(z, rrect(-0.13, 4.46, 0.13, 5.14, 0.03, 2), 'acento', alto=0.27, anillos=2, bisel=0.02)
-    t.calco(z, rrect(-0.34, 4.67, 0.34, 4.93, 0.03, 2), 'acento', alto=0.27, anillos=2, bisel=0.02)
+    # la cruz, de un solo contorno: dos barras encimadas a la misma altura se muerden
+    g, l, cy = 0.13, 0.34, 4.8
+    t.calco(z, [(-g, cy - l), (g, cy - l), (g, cy - g), (l, cy - g), (l, cy + g), (g, cy + g), (g, cy + l), (-g, cy + l), (-g, cy + g), (-l, cy + g), (-l, cy - g), (-g, cy - g)],
+            'acento', alto=0.27, anillos=2, bisel=0.02)
 
 
 def hollin(t, cab):
@@ -964,4 +966,5 @@ if __name__ == '__main__':
             F.principal(look, lambda: construir(look), densas=densas, hornear=dict(tam=512, muestras=48),
                         retrato=dict(dict(giro=-24, cabeceo=14), **cuadro))
         else:
-            F.principal(look, lambda: construir(look), hornear=dict(tam=512, muestras=48))
+            # la tripulación se ve de cerca, en la ficha de detalle: el doble de textura
+            F.principal(look, lambda: construir(look), hornear=dict(tam=1024, muestras=128 if look == 'nico' else 32))    # la cara de Nico deja ver el fondo del casco, que con pocas muestras sale granulado

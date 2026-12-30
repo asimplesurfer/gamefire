@@ -124,7 +124,7 @@ export const nave3 = {
       { si: ['intruso'], text: '{intruso} deja el plato a medio terminar y sale del comedor.' },
 
       { fx: 'mapa', text: 'La cubierta central. El comedor está cerrado. En los dos pasillos largos, con los cortes abiertos, se oye rascar.' },
-      { who: MANDO, at: [1, 1], text: 'La despensa, a babor y a popa. Ahí están las raciones.' },
+      { who: MANDO, text: 'Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar.' },
       { who: ['maidana', 'robles', 'noemi', 'greta', 'nico', 'quiroga'], text: 'Quien carga una caja no puede pelear. Que nadie salga solo.' }
     ],
 

@@ -49,9 +49,9 @@ export default {
 
   // El perforador, mientras se lo persigue: va delante, por el medio, y avanza paso casillas
   // al final de cada turno. El túnel lo abre él: lo que tiene por delante es la nave, entera. Con alguien rociado con el señuelo gira la cabeza y afloja
-  // (lento). Cuando llega al final del túnel empieza a golpear la puerta de la bodega: cada
+  // (lento). largo: de la punta de la cola a donde la cabeza muerde. Cuando llega al final del túnel empieza a golpear la puerta de la bodega: cada
   // turno que el carro tarda de más es un golpe.
-  prey: { x: 9, y: 3, largo: 6, ancho: 3, paso: 5, lento: 3 },
+  prey: { x: 9, y: 3, largo: 11, ancho: 3, paso: 5, lento: 3 },
 
   // Lo que deja a su paso. Cada cosa aparece cuando el perforador la deja atrás.
   trail: [
@@ -125,8 +125,8 @@ export default {
     arrastre: [[3, 0], [9, 0], [10, 16], [15, 0], [15, 16]],
     // La puerta de la bodega: cuántos golpes aguanta.
     puerta: { hp: 7, x: 24, y: 8 },
-    // El perforador mayor en la sala. Ocupa tres por tres (x, y es su centro) y, delante, la
-    // boca ocupa otras tres casillas: son las únicas donde se le puede pegar, y solo mientras
+    // El perforador mayor en la sala. La cabeza ocupa tres por tres (x, y es su centro), el
+    // resto del cuerpo, unas nueve casillas más, se arrastra detrás, y, delante, la boca ocupa otras tres casillas: son las únicas donde se le puede pegar, y solo mientras
     // está aturdido. Al terminar cada turno de la tripulación:
     //   si alguien está rociado con el señuelo, corre hacia él en línea recta. Si una columna
     //   (o una pared de espuma, o el carro) se le cruza después de haber corrido carrera
@@ -147,8 +147,8 @@ export default {
     // Lo que espera en la sala; los de muchos y los cortadores, solo si los nuestros son
     // más de few.crew.
     units: [
-      { cls: 'mosquito', x: 16, y: 6 }, { cls: 'mosquito', x: 16, y: 10 }, { cls: 'cortador', x: 14, y: 8 },
-      { cls: 'mosquito', x: 12, y: 2, muchos: true }, { cls: 'mosquito', x: 12, y: 14, muchos: true }, { cls: 'cortador', x: 15, y: 9, muchos: true }
+      { cls: 'mosquito', x: 16, y: 6 }, { cls: 'mosquito', x: 16, y: 10 }, { cls: 'cortador', x: 10, y: 7 },
+      { cls: 'mosquito', x: 12, y: 2, muchos: true }, { cls: 'mosquito', x: 12, y: 14, muchos: true }, { cls: 'cortador', x: 10, y: 10, muchos: true }
     ]
   },
   // Con crew o menos de los nuestros en total, el perforador tiene menos vida (vida, en %) y

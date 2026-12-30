@@ -30,10 +30,14 @@ var chica := false:                         # pantalla chica: todo un punto más
 	set(v):
 		chica = v
 		_medir()
+var titulada := false:                      # lleva título aunque la pantalla sea chica: hay más de uno
+	set(v):
+		titulada = v
+		_medir()
 var claro := false:                         # modo claro (ver tema.gd)
 	set(v):
 		claro = v
-		_velo.bg_color = Tema.velo(1.1)
+		_velo.bg_color = Tema.velo(1.5)
 		_velo.shadow_color = Tema.sombra()
 		queue_redraw()
 var _velo: StyleBoxFlat
@@ -42,7 +46,7 @@ var _velo: StyleBoxFlat
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_velo = StyleBoxFlat.new()
-	_velo.bg_color = Color(0.02, 0.03, 0.06, 0.3)
+	_velo.bg_color = Color(0.02, 0.03, 0.06, 0.42)
 	_velo.set_corner_radius_all(14)
 	_velo.shadow_color = Color(0, 0, 0, 0.26)
 	_velo.shadow_size = 18
@@ -57,7 +61,7 @@ func _alto() -> float:
 
 
 func _cabeza() -> float:
-	return 0.0 if chica or titulo == "" else 17.0
+	return 0.0 if (chica and not titulada) or titulo == "" else 17.0
 
 
 func _ancho(texto: String, f: Font) -> float:
@@ -73,6 +77,8 @@ func _medir() -> void:
 			w += 14 + _ancho(f.valor, fuente_fuerte)
 		ancho = maxf(ancho, w)
 		alto += _alto() + (5.0 if f.get("aparte", false) else 0.0)
+	if _cabeza() > 0 and fuente != null:
+		ancho = maxf(ancho, fuente.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
 	custom_minimum_size = Vector2(ceilf(ancho + BORDE * 2), ceilf(alto)) if not filas.is_empty() else Vector2.ZERO
 	queue_redraw()
 

@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figura as F  # noqa: E402  (carga Blender)
 from figura import RAIZ, Taller  # noqa: E402
 from nave import L, LIMPIAS  # noqa: E402
-from huerta import RADIO, placas_del_lomo  # noqa: E402
+from huerta import BAJO_EL_EJE, RADIO, placas_del_lomo  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
@@ -357,8 +357,11 @@ def mayor_abierto(t):
             grande = i % 2 == 0
             k = 1.0 if grande else 0.72
             b = R * 0.86
+            # se apoya en el piso: la de abajo queda tendida hacia adelante, como una lengua, y
+            # las dos de los costados de abajo apenas se abren; las de arriba, en abanico
+            abre = {0: 8, 1: 34, 5: 34, 2: 58, 4: 58, 3: 66}[i]
             with t.con(girar=(0, i * 60, 0)):
-                with t.con(mover=(0, 1.6, b), girar=(62 if grande else 74, 0, 0)):
+                with t.con(mover=(0, 1.6, b), girar=(abre, 0, 0)):
                     q = lambda x, y, z: (x, y, z)
                     t.bloque([q(-4.6 * k, -0.4, -0.2), q(4.6 * k, -0.4, -0.2), q(-3.8 * k, 0.6, 2.2), q(3.8 * k, 0.6, 2.2), q(0, 0.2, 3.2),
                               q(-3.6 * k, 8.6 * k, -1.6), q(3.6 * k, 8.6 * k, -1.6), q(0, 8.6 * k, 1.6 * k),
@@ -392,6 +395,8 @@ GARGANTA = {
 def construir(look):
     t = Taller(dict(F.COMUNES, **dict(LIMPIAS, **PINTURAS)))
     t.poda_exacta = True
+    if look in ('colaMayor', 'mayorAbierto'):
+        t.suelo = BAJO_EL_EJE
     GARGANTA[look][0](t)
     return t
 

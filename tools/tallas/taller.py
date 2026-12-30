@@ -415,6 +415,7 @@ class Taller:
         bm.to_mesh(me)
         bm.free()
         piso = bpy.data.objects.new('piso', me)
+        piso.location.z = self.suelo
         m = bpy.data.materials.new('piso')
         try:
             m.use_nodes = True
@@ -469,6 +470,9 @@ class Taller:
     # todos los vértices en caras tapadas: un asta fina con las dos puntas metidas en otra
     # cosa desaparece entera. Las piezas de antes se hornearon sin esto y quedan como están.
     poda_exacta = False
+    # A qué altura queda el piso: lo de más abajo no se ve. Casi todas las piezas están
+    # paradas en 0; las que van montadas en algo, o levantadas, lo dicen.
+    suelo = 0.0
 
     def podar(self, rayos=40):
         """Saca las caras que no se ven desde ningún lado (las que quedaron adentro de otro
@@ -483,7 +487,7 @@ class Taller:
         for p in me.polygons:
             n = p.normal
             cs = [me.vertices[i].co for i in p.vertices]
-            if max(c.z for c in cs) < 0.02:                # apoyada en el piso
+            if max(c.z for c in cs) < self.suelo + 0.02:   # apoyada en el piso
                 fuera.append(p.index)
                 continue
             t = n.orthogonal().normalized()

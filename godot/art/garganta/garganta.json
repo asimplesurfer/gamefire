@@ -36,12 +36,12 @@
 	},
 	"colaMayor": {
 		"alto": 1.66462,
-		"vertices": 1354,
-		"triangulos": 1420
+		"vertices": 3034,
+		"triangulos": 3548
 	},
 	"mayorAbierto": {
-		"alto": 2.4017,
-		"vertices": 5954,
-		"triangulos": 6688
+		"alto": 2.26071,
+		"vertices": 10204,
+		"triangulos": 11622
 	}
 }

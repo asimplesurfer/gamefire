@@ -104,6 +104,7 @@ var _menu_cab: HFlowContainer
 var _menu_sangria: MarginContainer
 var _menu_caja: Container               # el riel con las fichas
 var _marcador: Control                  # el objetivo, siempre a la vista arriba a la derecha
+var _marcador_dos: Control              # y debajo, el de quien anda aparte de los demás con el suyo
 var _menu_velo: StyleBoxFlat
 var claro := false                      # los menús y el marcador en modo claro (ver tema.gd y set_claro)
 var _aviso_margen: MarginContainer
@@ -175,6 +176,7 @@ var _meta_cayo: Label
 var _meta_lena: Label
 var _meta_vecinos: Label
 var _meta_pie: Label
+var _meta_aparte: Label                  # el objetivo de quien anda por su cuenta (ver _filas_de_quien_salio)
 var _meta_suelo: Label
 var _titulo: Control
 var _titulo_nombre: Label
@@ -528,11 +530,17 @@ func _sin_raton(nodo: Node) -> void:
 # El marcador: el objetivo del mapa y cómo viene, siempre a la vista arriba a la derecha
 # (ver marcador.gd). Va detrás de todo lo demás: una ficha o un menú que caigan ahí lo tapan.
 func _armar_marcador() -> void:
+	var v := _columna(8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marcador = Marcador.new()
-	_marcador.visible = false
-	_marcador.fuente = _fuente
-	_marcador.fuente_fuerte = _fuente_fuerte
-	_colgar(_marcador, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	_marcador_dos = Marcador.new()
+	for m in [_marcador, _marcador_dos]:
+		m.visible = false
+		m.fuente = _fuente
+		m.fuente_fuerte = _fuente_fuerte
+		m.size_flags_horizontal = Control.SIZE_SHRINK_END
+		v.add_child(m)
+	_colgar(v, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 
 
 # Lo que dice el marcador. En la nave: sellar, limpiar, la salida que queda siempre a mano y,
@@ -625,58 +633,39 @@ func _registro_en(s: Dictionary) -> int:
 	return -1
 
 
-# La cubierta central: cuánto queda de descanso, las cajas que ya están en el comedor (y si
-# alcanzan las raciones), las compuertas que quedaron abiertas, las órdenes que le quedan
-# a la consola y, desde que alguien anda por el pasillo de servicio, lo que lleva leído.
+# La cubierta central: lo que cuenta cuando el turno franco termina, y cuánto falta. Nada de
+# lo que anda suelto ni de lo que le queda por hacer a la consola: eso está en el tablero.
 func _filas_del_descanso(s: Dictionary) -> Array:
 	var filas := []
-	var quedan: int = Game.rest_left(s)
-	filas.append({"icono": "reloj", "texto": "Cambio de guardia", "valor": "este turno" if quedan <= 1 else "en %d turnos" % quedan, "valor_color": ROJO if quedan <= 1 else (AMBAR if quedan <= 3 else TINTA)})
 	var total: int = s.get("cajas", []).size()
 	var cajas: int = Game.supplies_total(s)
-	filas.append({"icono": "caja", "texto": "Cajas en el comedor", "valor": "%d/%d" % [cajas, total], "valor_color": VERDE if cajas > 0 else TINTA})
-	if s.has("despensa"):                       # lo que queda y lo que se le suma de lo que ya está en el comedor
-		var guardada: int = int(s.despensa) + int(Game.supplies(s).get("raciones", 0))
-		filas.append({"icono": "hoja", "texto": "En la despensa", "valor": _plural(guardada, "caja", "cajas"), "valor_color": ROJO if guardada == 0 else (AMBAR if guardada < 2 else TINTA)})
+	filas.append({"marca": "hecho" if cajas == total else "pend", "texto": "Llevar suministros al comedor", "valor": "%d/%d" % [cajas, total], "valor_color": VERDE if cajas > 0 else TINTA})
 	var abiertas: int = Game.open_doors(s)
-	filas.append({"icono": "compuerta", "aparte": true, "texto": "Compuertas abiertas", "valor": str(abiertas), "valor_color": VERDE if abiertas == 0 else AMBAR})
-	# en la consola hay alguien que la sabe manejar (le queden o no órdenes por dar)
-	var sentado: bool = s.units.any(func(u): return u.team == "player" and Game.on_map(u) and Game.console_of(u) > 0 and Game.at_console(s, u.x, u.y))
-	if sentado:
-		var ordenes: int = Game.orders_left(s)
-		filas.append({"icono": "consola", "texto": "Órdenes de la consola", "valor": str(ordenes), "valor_color": TINTA if ordenes > 0 else TENUE})
-	else:
-		filas.append({"icono": "consola", "texto": "Consola sin nadie: a mano", "color": TENUE})
-	# el pasillo de servicio es otro tablero: lo que anda ahí no cuenta para la cubierta. Y
-	# solo se cuenta lo que se ve: el marcador no delata lo que hay detrás de una compuerta
-	var seen = Game.seen_tiles(s)
-	var bichos := 0
-	var abajo := 0
-	for u in s.units:
-		if u.team == "enemy" and Game.on_map(u) and Game.sees(seen, u):
-			if Game.in_service(s, u.y):
-				abajo += 1
-			else:
-				bichos += 1
-	var bocas := 0
-	for b in Game.open_breaches(s):
-		if not Game.in_service(s, b.y) and (seen == null or seen.has(Game.key(b.x, b.y))):
-			bocas += 1
-	if bocas > 0:
-		filas.append({"icono": "chapa", "texto": "Conductos a la vista", "valor": str(bocas), "valor_color": TINTA})
-	if bichos > 0:
-		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre a la vista", "valor": str(bichos), "valor_color": ROJO})
-	if s.flags.get("llego", false):
-		var it = Game.intruder(s)
-		if abajo > 0 and it != null and Game.on_map(it):
-			filas.append({"icono": "peligro", "color": ROJO, "texto": "En el pasillo de servicio", "valor": str(abajo), "valor_color": ROJO})
-		var leidos: int = s.get("pruebas", []).size()
-		var texto := "Registros leídos"
-		if it != null and it.escaped:
-			texto = "Registros (ya se retiró)"
-		filas.append({"icono": "terminal", "aparte": true, "texto": texto, "valor": "%d/%d" % [leidos, s.get("terminals", []).size()], "valor_color": VERDE if leidos > 0 else TINTA})
-		if s.flags.get("revocada", false) and it != null and Game.on_map(it):
-			filas.append({"icono": "salida", "color": AMBAR, "texto": "Tarjeta anulada: debe retirarse"})
+	filas.append({"marca": "hecho" if abiertas == 0 else "pend", "texto": "Terminar con las compuertas cerradas", "valor": "todas" if abiertas == 0 else _plural(abiertas, "abierta", "abiertas"), "valor_color": VERDE if abiertas == 0 else AMBAR})
+	var quedan: int = Game.rest_left(s)
+	filas.append({"icono": "reloj", "aparte": true, "texto": "El turno franco termina", "valor": "este turno" if quedan <= 1 else "en %d turnos" % quedan, "valor_color": _color_de_lo_que_queda(quedan)})
+	return filas
+
+
+func _color_de_lo_que_queda(turnos: int) -> Color:
+	return ROJO if turnos <= 1 else (AMBAR if turnos <= 3 else TINTA)
+
+
+# El segundo objetivo: el de quien se llevó la tarjeta, mientras anda por el pasillo de
+# servicio. Registrar es optativo; retirarse a tiempo, no. Vacío si no hay nadie ahí.
+func _filas_de_quien_salio(s: Dictionary) -> Array:
+	if s.get("kind") != "descanso" or not s.flags.get("llego", false):
+		return []
+	var it = Game.intruder(s)
+	if it == null or not Game.on_map(it):
+		return []
+	var leidos: int = s.get("pruebas", []).size()
+	var hay: int = s.get("terminals", []).size()
+	var quedan: int = Game.rest_left(s)
+	var filas := [{"marca": "hecho" if leidos == hay else "pend", "texto": "Registrar las terminales", "valor": "%d/%d" % [leidos, hay], "valor_color": VERDE if leidos > 0 else TINTA}]
+	filas.append({"marca": "pend", "texto": "%s retirarse antes de que termine el turno" % ("O" if leidos == 0 else "Y"), "valor": "este" if quedan <= 1 else "quedan %d" % quedan, "valor_color": _color_de_lo_que_queda(quedan)})
+	if s.flags.get("revocada", false):
+		filas.append({"icono": "salida", "color": AMBAR, "texto": "Tarjeta anulada: ya no abre nada más"})
 	return filas
 
 
@@ -703,12 +692,6 @@ func _filas_de_la_cosecha(s: Dictionary) -> Array:
 			filas.append({"icono": "llama", "color": AMBAR, "texto": "Canteros infestados", "valor": str(mal), "valor_color": AMBAR})
 		if not Game.colossus_tiles(s).is_empty():
 			filas.append({"icono": "peligro", "aparte": true, "color": ROJO, "texto": "Cruza la sala al final de este turno"})
-	var bichos := 0
-	for u in s.units:
-		if u.team == "enemy" and Game.on_map(u):
-			bichos += 1
-	if bichos > 0:
-		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre en la sala", "valor": str(bichos), "valor_color": ROJO})
 	return filas
 
 
@@ -731,20 +714,23 @@ func _filas_del_tunel(s: Dictionary) -> Array:
 			filas.append({"icono": "reloj", "aparte": true, "texto": "Llega a la bodega", "valor": "en %s" % _plural(llega, "turno", "turnos"), "valor_color": AMBAR if llega <= 2 else TINTA})
 	else:
 		var m = Game.unit_by_id(s, "mayor")
+		if Game.fell(s):                                    # ya cayó: lo único que importa es lo que queda en pie
+			filas.append({"marca": "hecho", "texto": "Perforador mayor", "valor": "muerto", "valor_color": VERDE})
+			filas.append({"icono": "peligro", "color": ROJO, "texto": "Limpiar la sala", "valor": "quedan %d" % Game._bichos_en_pie(s) if Game._bichos_en_pie(s) != 1 else "queda 1", "valor_color": ROJO})
+			return filas
 		var abierto: bool = m != null and not m.get("coraza", true)
 		filas.append({"marca": "pend", "texto": "Garganta a la vista: atacar ya" if abierto else "Hacer que se estrelle", "color": VERDE if abierto else TINTA})
+		var bichos: int = Game._bichos_en_pie(s)            # también hay que matarlos a todos para ganar
+		filas.append({"marca": "hecho" if bichos == 0 else "pend", "texto": "Limpiar la sala", "valor": "limpia" if bichos == 0 else ("queda 1" if bichos == 1 else "quedan %d" % bichos), "valor_color": VERDE if bichos == 0 else TINTA})
 		var enteras: int = s.columnas.filter(func(c): return not c.get("rota", false)).size()
-		filas.append({"icono": "columna", "texto": "Columnas en pie", "valor": "%d/%d" % [enteras, s.columnas.size()], "valor_color": TINTA if enteras > 2 else AMBAR})
+		filas.append({"icono": "columna", "aparte": true, "texto": "Columnas en pie", "valor": "%d/%d" % [enteras, s.columnas.size()], "valor_color": TINTA if enteras > 2 else AMBAR})
 	if s.has("puerta"):
 		var hp: int = int(s.puerta.hp)
-		filas.append({"icono": "compuerta", "aparte": s.parte == "sala", "color": ROJO if hp <= 3 else TINTA, "texto": "Puerta de la bodega", "valor": "%s" % _plural(hp, "golpe", "golpes"), "valor_color": ROJO if hp <= 3 else (AMBAR if hp <= 5 else TINTA)})
+		filas.append({"icono": "compuerta", "color": ROJO if hp <= 3 else TINTA, "texto": "Puerta de la bodega", "valor": "%s" % _plural(hp, "golpe", "golpes"), "valor_color": ROJO if hp <= 3 else (AMBAR if hp <= 5 else TINTA)})
 	filas.append({"icono": "chapa", "aparte": s.parte == "tunel" and not s.has("puerta") and Game.prey_in(s) == 0, "color": ROJO if abiertas >= tope - 1 else TINTA, "texto": "Grietas abiertas", "valor": "%d de %d" % [abiertas, tope],
 		"valor_color": VERDE if abiertas == 0 else (ROJO if abiertas >= tope - 1 else (AMBAR if abiertas >= tope - 3 else TINTA))})
 	if Game._hay_operadora(s):
 		filas.append({"icono": "espuma", "texto": "Espuma", "valor": _plural(int(s.espuma), "carga", "cargas"), "valor_color": TINTA if int(s.espuma) > 0 else TENUE})
-	var bichos: int = Game._bichos_en_pie(s)
-	if bichos > 0:
-		filas.append({"icono": "peligro", "color": ROJO, "texto": "Enjambre", "valor": str(bichos), "valor_color": ROJO})
 	return filas
 
 
@@ -754,6 +740,14 @@ func _ver_marcador() -> void:
 	_marcador.visible = state != null and not _titulo.visible and not _fin.visible and not _det.visible
 	if _marcador.visible:
 		_marcador.filas = _filas_del_marcador(state)
+	var aparte := _filas_de_quien_salio(state) if _marcador.visible else []
+	_marcador_dos.visible = not aparte.is_empty()
+	_marcador_dos.filas = aparte
+	_marcador.titulo = "OBJETIVO DE LA TRIPULACIÓN" if _marcador_dos.visible else "OBJETIVO"
+	if _marcador_dos.visible:
+		_marcador_dos.titulo = "OBJETIVO DE %s" % str(Game.intruder(state).name).to_upper()
+	_marcador.titulada = _marcador_dos.visible
+	_marcador_dos.titulada = true
 	_ver_jefe()
 	if antes != _marcador.visible or _aviso.visible:
 		_acomodar_aviso()
@@ -1277,9 +1271,10 @@ func _armar_objetivo() -> void:
 	_meta_cayo = _texto("", 16)
 	_meta_lena = _texto("", 16)
 	_meta_vecinos = _texto("", 16)
+	_meta_aparte = _texto("", 16)
 	_meta_pie = _texto("", 13, TENUE, true)
 	_meta_suelo = _texto("", 13, TENUE, true)
-	for l in [_meta_cayo, _meta_lena, _meta_vecinos, _meta_pie, _meta_suelo]:
+	for l in [_meta_cayo, _meta_lena, _meta_vecinos, _meta_aparte, _meta_pie, _meta_suelo]:
 		v.add_child(l)
 	var cerrar := _boton("Cerrar", "", true)
 	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1410,7 +1405,7 @@ const TITULOS := {
 		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a dos. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
-		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en los depósitos de las esquinas hay suministros para lo que viene: hay que abrir compuertas para ir a buscarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
+		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."]]
 }
 
 
@@ -1479,6 +1474,7 @@ func _acomodar() -> void:
 		cab.custom_minimum_size.x = minf(168, (libre - 20 - 64 - 20) / 2)
 	_pron_nota.custom_minimum_size.x = minf(340, libre - 24)
 	_marcador.chica = chica
+	_marcador_dos.chica = chica
 	_acomodar_ayuda()
 	_acomodar_logros()
 	_acomodar_aviso()
@@ -1782,6 +1778,7 @@ func set_claro(v: bool) -> void:
 	claro = v
 	_menu_caja.claro = claro
 	_marcador.claro = claro
+	_marcador_dos.claro = claro
 	for it in _menu_items:
 		it.boton.claro = claro
 
@@ -2006,7 +2003,7 @@ func _acomodar_aviso() -> void:
 	var tope := minf(560, libre)
 	var corre := 0.0
 	if _marcador != null and _marcador.visible:
-		var ocupa: float = _marcador.get_combined_minimum_size().x + 12
+		var ocupa: float = maxf(_marcador.get_combined_minimum_size().x, _marcador_dos.get_combined_minimum_size().x if _marcador_dos.visible else 0.0) + 12
 		if minf(_ancho_de(_aviso_txt.text, 14) + 22, tope + 20) > _raiz.size.x - 2 * (MARGEN + ocupa):
 			corre = ocupa
 			tope = minf(560, maxf(160, libre - ocupa))
@@ -2564,7 +2561,7 @@ func show_help() -> void:
 		return
 	if campania == "cimbel" and capitulo == 3:
 		_ayuda_txt.text = "\n".join([
-			"El capítulo tiene dos partes: la persecución por el túnel y la pelea en la antesala de la bodega. Se gana si cae el perforador mayor. Si la puerta de la bodega cede, o si caen todos los que van en el carro, la antesala se suelta al vacío: se pierde la sala y el capitán pierde prestigio, pero la campaña sigue. Si se abren demasiadas grietas a la vez, la nave se parte.",
+			"El capítulo tiene dos partes: la persecución por el túnel y la pelea en la antesala de la bodega. Se gana cuando cae el perforador mayor y no queda enjambre en la sala. Si la puerta de la bodega cede, o si caen todos los que van en el carro, la antesala se suelta al vacío: se pierde la sala y el capitán pierde prestigio, pero la campaña sigue. Si se abren demasiadas grietas a la vez, la nave se parte.",
 			"",
 			"EL TÚNEL",
 			"• El carro lleva a cuatro: Clara siempre (o quien lleve su equipo) y otros tres que se eligen antes de salir. En el carro se mueven, pelean, curan y sueldan como siempre, pero no pueden bajarse. Quienes quedan afuera llegan después, a la sala grande.",
@@ -2598,17 +2595,17 @@ func show_help() -> void:
 		_ayuda_txt.text = "\n".join([
 			"Es un turno franco: no hay sala que asegurar. La tripulación come en el comedor, con los mamparos cerrados, y el descanso termina solo al final del último turno. Lo que cuenta es qué hay para entonces sobre el piso del comedor, cuántas compuertas quedaron abiertas y quién sigue en pie.",
 			"",
-			"• En los cuatro depósitos de las esquinas hay cajas. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
+			"• En los depósitos de la cubierta hay cajas, y no se sabe qué guarda cada uno hasta abrirlo. Quien se para sobre una puede cargarla; quien carga no ataca ni responde, y camina un paso menos. La caja se deja en el comedor (o se le pasa a quien esté al lado). Una caja dejada fuera del comedor no cuenta.",
 			"• Raciones: van a la despensa, que es lo que se reparte antes de cada capítulo. La ración entera gasta dos cajas y da 3 de vida de más; la media gasta una; sin comer, todos empiezan con 4 de vida menos. Botiquín: una dosis de adrenalina por caja para cada tripulante. Células: 1 más de daño por caja. Chapas: cada caja es un parche que cierra en un turno una abertura que lleve varios.",
 			"• Las compuertas (franjas amarillas) frenan a todos, tripulación y enjambre. Cualquiera las abre o las cierra a mano desde la casilla de al lado, y eso gasta su turno.",
-			"• Lo que hay detrás de una compuerta cerrada no se ve. Al abrirla aparece todo lo que queda comunicado; al cerrarla se vuelve a tapar, salvo que alguien de la tripulación haya quedado de ese lado. El marcador cuenta solo lo que está a la vista.",
+			"• Lo que hay detrás de una compuerta cerrada no se ve. Al abrirla aparece todo lo que queda comunicado; al cerrarla se vuelve a tapar, salvo que alguien de la tripulación haya quedado de ese lado.",
 			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. La consola marca todas, las cerradas en ámbar y las abiertas en verde, pero no dice qué hay detrás. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
 			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
 			"• Dos que están sentados a la mesa, uno al lado del otro, pueden conversar: gasta el turno de los dos, da experiencia y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
 			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
 			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
-			"• Cada compuerta de la cubierta que quede abierta al terminar le deja paso al enjambre en lo que sigue.",
+			"• Hay dos objetivos a la vez. La tripulación: juntar en el comedor todos los suministros que pueda y terminar con las compuertas de la cubierta cerradas, porque cada una que quede abierta le deja paso al enjambre en lo que sigue. Quien se llevó la tarjeta: registrar las terminales, o no, y retirarse antes de que termine el turno franco. Las compuertas de su pasillo no cuentan.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -2846,6 +2843,8 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 	if not listo:
 		if e.cuenta != null:                                  # se decide en un solo capítulo: se puede volver a jugar
 			nota = "En la partida en curso se salvaron %d de %d cajas. Se puede volver a jugar ese capítulo desde el título." % e.cuenta
+		elif e.choques != null:
+			nota = "En la partida en curso %s Se puede volver a jugar ese capítulo desde el título." % ("se estrelló %d veces antes de caer." % e.choques if e.choques > 0 else "el perforador no cayó.")
 		elif e.perdido:
 			nota = "En la partida en curso ya no es posible: hay que volver a empezar la campaña."
 		elif it.en_curso and l.steps.size() > 1:
@@ -2899,6 +2898,8 @@ func show_goal(s: Dictionary) -> void:
 
 
 func _llenar_objetivo(s: Dictionary) -> void:
+	_meta_aparte.visible = false
+	_meta_pie.visible = true
 	if s.get("kind") == "tunel":
 		var abiertas: int = Game.open_breaches(s).size()
 		_meta_cayo.visible = true
@@ -2911,8 +2912,14 @@ func _llenar_objetivo(s: Dictionary) -> void:
 			_meta_vecinos.text = "· Que siga en pie alguien en el carro"
 			_meta_pie.text = "El carro se maneja una vez por turno, sin gastarle la acción a nadie. Lo que quede sin sellar sigue abierto en la sala."
 			_meta_suelo.text = "Desde que el perforador llega a la bodega, golpea la puerta en cada turno."
+		elif Game.fell(s):
+			_meta_cayo.text = "✔ Derribar al perforador mayor"
+			_meta_lena.text = "· Limpiar la sala (en pie: %d)" % Game._bichos_en_pie(s)
+			_meta_vecinos.text = "· Que siga alguien en pie"
+			_meta_pie.text = "Muerto el perforador, ya no llega más enjambre, ni por el túnel ni por las grietas."
+			_meta_suelo.text = ""
 		else:
-			_meta_cayo.text = "· Derribar al perforador mayor"
+			_meta_cayo.text = "· Derribar al perforador mayor, y después limpiar la sala"
 			_meta_lena.text = "· Que la puerta de la bodega aguante (%s)" % _plural(int(s.puerta.hp), "golpe", "golpes")
 			_meta_vecinos.text = "· Sellar las grietas (abiertas: %d de %d)" % [abiertas, Game.hull_max(s)]
 			_meta_pie.text = "Con la coraza cerrada nada lo lastima. Corre en línea recta hacia quien lleve el señuelo: si se estrella contra una columna, abre la coraza."
@@ -2958,18 +2965,20 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		var abiertas: int = Game.open_doors(s)
 		_meta_cayo.visible = true
 		_meta_lena.visible = true
-		_meta_cayo.text = "· Llevar cajas al comedor (%s)" % ("último turno" if quedan <= 1 else "quedan %d turnos" % quedan)
+		_meta_cayo.text = "· Llevar al comedor la mayor cantidad de suministros antes de que termine el turno franco (%s)" % ("es el último turno" if quedan <= 1 else "quedan %d turnos" % quedan)
 		_meta_cayo.add_theme_color_override("font_color", TINTA)
-		_meta_lena.text = "· %s" % " · ".join(partes)
-		_meta_lena.add_theme_color_override("font_color", TINTA)
-		_meta_vecinos.text = "%s Cerrar las compuertas antes del cambio de guardia (abiertas: %d)" % ["✔" if abiertas == 0 else "·", abiertas]
+		_meta_lena.text = "   %s" % " · ".join(partes)
+		_meta_lena.add_theme_color_override("font_color", TENUE)
+		_meta_vecinos.text = "%s Terminar con la mayor cantidad de compuertas de la cubierta cerradas (abiertas: %d)" % ["✔" if abiertas == 0 else "·", abiertas]
 		_meta_vecinos.add_theme_color_override("font_color", VERDE if abiertas == 0 else TINTA)
-		var pie := "Las cajas de raciones pasan a la despensa: %s para lo que queda de viaje." % _plural(int(s.get("despensa", 0)) + int(sum.get("raciones", 0)), "caja", "cajas")
-		if s.flags.get("llego", false):
-			pie += " Registros leídos en el pasillo de servicio: %d de %d." % [s.get("pruebas", []).size(), s.get("terminals", []).size()]
-		_meta_pie.text = pie
+		var it = Game.intruder(s)
+		var anda: bool = s.flags.get("llego", false) and it != null and Game.on_map(it)
+		if anda:
+			_meta_aparte.visible = true
+			_meta_aparte.text = "· %s: registrar las terminales del pasillo de servicio (%d de %d), o no investigar.\n   En los dos casos, retirarse por donde entró antes de que termine el turno franco." % [it.name, s.get("pruebas", []).size(), s.get("terminals", []).size()]
+		_meta_pie.visible = false
 		_meta_suelo.visible = true
-		_meta_suelo.text = "El descanso termina solo, al final del último turno: cuenta lo que esté en el comedor. Cada compuerta que quede abierta le deja paso al enjambre en lo que sigue."
+		_meta_suelo.text = "Cada compuerta de la cubierta que quede abierta le deja paso al enjambre en lo que sigue%s." % (". Las del pasillo de servicio no cuentan" if anda else "")
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
 		return
 	if s.get("kind") == "deshielo":
@@ -3509,7 +3518,7 @@ func _fin_del_tunel(s: Dictionary, _sigue: bool) -> void:
 	var abiertas: int = Game.open_breaches(s).size()
 	var hp: int = int(s.puerta.hp) if s.has("puerta") else int(s.sala.puerta.hp)
 	if win:
-		_fin_txt.text = "El perforador mayor murió a pasos de la puerta de la bodega. La puerta sigue cerrada, y solo hay una tarjeta que la abre."
+		_fin_txt.text = "El perforador mayor murió a pasos de la puerta de la bodega, y en la sala no quedó enjambre. La puerta sigue cerrada, y solo hay una tarjeta que la abre."
 	elif retirada and s.reason == "carro":
 		_fin_txt.text = "Nadie volvió del carro. La antesala se soltó al vacío con el perforador adentro, y la bodega sigue cerrada."
 	elif retirada:

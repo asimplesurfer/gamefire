@@ -467,11 +467,7 @@
 					"dante",
 					"nico"
 				],
-				"at": [
-					1,
-					1
-				],
-				"text": "La despensa, a babor y a popa. Ahí están las raciones."
+				"text": "Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar."
 			},
 			{
 				"who": [
@@ -2080,48 +2076,6 @@
 			],
 			"sector": "servicio",
 			"name": "Mamparo del pasillo de servicio"
-		}
-	],
-	"rooms": [
-		{
-			"name": "Despensa",
-			"x": 2.5,
-			"y": 1.5
-		},
-		{
-			"name": "Enfermería",
-			"x": 23.5,
-			"y": 1.5
-		},
-		{
-			"name": "Pañol de armas",
-			"x": 2.5,
-			"y": 10.5
-		},
-		{
-			"name": "Taller",
-			"x": 23.5,
-			"y": 10.5
-		},
-		{
-			"name": "Radio",
-			"x": 2,
-			"y": 15
-		},
-		{
-			"name": "Cartas",
-			"x": 8,
-			"y": 15
-		},
-		{
-			"name": "Sobrecargo",
-			"x": 15,
-			"y": 15
-		},
-		{
-			"name": "Archivo",
-			"x": 21,
-			"y": 15
 		}
 	],
 	"console": {

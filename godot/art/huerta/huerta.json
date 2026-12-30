@@ -76,12 +76,12 @@
 	},
 	"mayor": {
 		"alto": 1.87222,
-		"vertices": 4319,
-		"triangulos": 4784
+		"vertices": 6812,
+		"triangulos": 7969
 	},
 	"anilloMayor": {
 		"alto": 1.8594,
-		"vertices": 1497,
-		"triangulos": 1665
+		"vertices": 2373,
+		"triangulos": 2755
 	}
 }

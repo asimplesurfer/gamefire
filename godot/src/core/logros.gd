@@ -21,14 +21,16 @@ static func de(campania: String) -> Array:
 #   legados   lo que cada capítulo le dejó al siguiente: "1" es lo que dejó el primero
 #   ids       los capítulos de la campaña, en orden
 #   termina   la partida acaba de llegar a un final de la campaña
-# Devuelve { pasos: [por cada uno "hecho", "falta" o "perdido"], hechos, perdido, cuenta }:
-# perdido es que en esta partida ya no se puede; cuenta, las cajas que se salvaron y las que
-# hacían falta, si uno de los pasos es ese y su capítulo ya se jugó (si no, null).
+# Devuelve { pasos: [por cada uno "hecho", "falta" o "perdido"], hechos, perdido, cuenta,
+# choques }: perdido es que en esta partida ya no se puede; cuenta, las cajas que se salvaron
+# y las que hacían falta, si uno de los pasos es ese y su capítulo ya se jugó (si no, null);
+# choques, lo mismo con las veces que se estrelló el perforador mayor (0: no cayó).
 static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: bool = false) -> Dictionary:
 	var ultimo := 0                                         # el último capítulo que se terminó
 	for k in legados: ultimo = maxi(ultimo, int(k))
 	var pasos := []
 	var cuenta = null
+	var choques = null
 	var vivos := true                                       # los que tomaron un puesto siguen vivos
 	for p in logro.steps:
 		if str(p.kind) == "final":
@@ -44,10 +46,14 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 			cuenta = [int(l.get("despensa", 0)), int(p.n)]
 			pasos.append("hecho" if cuenta[0] >= cuenta[1] else "perdido")
 			continue
+		if str(p.kind) == "choque":
+			choques = int(l.get("choques", 0))
+			pasos.append("hecho" if choques > 0 and choques <= int(p.n) else "perdido")
+			continue
 		var tomo: bool = str(l.get("tripulacion", {}).get(p.who, {}).get("cls", "")) == str(p.cls)
 		pasos.append("hecho" if tomo else "perdido")
 		if tomo and not legados[str(ultimo)].get("tripulacion", {}).has(p.who): vivos = false
-	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido"), "cuenta": cuenta}
+	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido"), "cuenta": cuenta, "choques": choques}
 
 
 # ---------- lo que ya se consiguió ----------

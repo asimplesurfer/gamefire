@@ -11,6 +11,7 @@ const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Logros = preload("res://src/core/logros.gd")
 const Reglas = preload("res://tests/descanso.gd")
+const Tunel = preload("res://tests/tunel.gd")
 
 const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.cap3.v1.json", "user://logros.json"]
 const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3"]
@@ -146,7 +147,7 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int) -> Dictionary:
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 2 and Logros.de("cimbel").size() == 2 and Logros.de("lastre").is_empty(), "por ahora hay dos logros, y son de Cimbel")
+	ok(Data.LOGROS.size() == 3 and Logros.de("cimbel").size() == 3 and Logros.de("lastre").is_empty(), "por ahora hay tres logros, y son de Cimbel")
 	var n: Dictionary = Logros.de("cimbel")[0]
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 3 and str(n.steps[2].kind) == "final", "«Nuevo oficio», en tres pasos")
 	for l in Logros.de("cimbel"):
@@ -194,6 +195,19 @@ func el_logro() -> void:
 	a["3"]["despensa"] = 11
 	e = Logros.estado(c, a, IDS)
 	ok(e.pasos == ["perdido"] and e.cuenta == [11, 12], "con once, no: %s" % [e])
+	# de un solo choque: el perforador mayor cae la primera vez que abre la garganta
+	c = Logros.de("cimbel")[2]
+	a = avance(false, false, 4)
+	a["4"].erase("choques")
+	e = Logros.estado(c, a, IDS)
+	ok(c.id == "unSoloChoque" and e.pasos == ["perdido"] and e.choques == 0, "si no cayó, no está: %s" % [e])
+	a["4"]["choques"] = 1
+	ok(Logros.estado(c, a, IDS).pasos == ["hecho"], "con un solo choque, sí")
+	a["4"]["choques"] = 2
+	e = Logros.estado(c, a, IDS)
+	ok(e.pasos == ["perdido"] and e.choques == 2, "con dos, no: %s" % [e])
+	a.erase("4")
+	ok(Logros.estado(c, a, IDS).pasos == ["falta"], "antes de llegar, falta")
 
 
 # ---------- por la interfaz ----------
@@ -321,6 +335,17 @@ func _correr() -> void:
 	await hasta("idle")
 	ok(main.s.carro.gente[0] == "vera" and main.tablero.views.has("vera") and dijo("Vera: En el estuche de Clara había espuma de sellado."), "en el 4 sube siempre, en el lugar de Clara: %s" % [main.s.carro.gente])
 
+	# --- y si el perforador cae en el primer choque, el logro ---
+	Tunel.a_la_sala(main.s)
+	main.s.mayor["choques"] = 1
+	Game._kill(main.s, Game.unit_by_id(main.s, "mayor"), [], "combat")
+	main.tablero.sync_views()
+	main.tablero.rebuild()
+	main.refresh()
+	await terminar()
+	t = _textos(hud._fin_logros)
+	ok(t.has("Logro conseguido: De un solo choque") and Logros.conseguidos().has("unSoloChoque"), "de un solo choque, al terminar el capítulo: %s" % [t])
+
 	# --- y en el 5 es una más ---
 	await nuevo_capitulo(4, avance(true, true, 4))
 	var vera = Game.unit_by_id(main.s, "vera")
@@ -352,7 +377,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	t = _textos(hud._logros)
-	ok(t.any(func(x): return x.contains("En la partida en curso: 2 de 3.")) and t.count("✓") == 3 and t.has("Conseguido"), "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
+	ok(t.any(func(x): return x.contains("En la partida en curso: 2 de 3.")) and t.count("✓") == 4 and t.count("Conseguido") == 2, "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
@@ -402,7 +427,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(3)
 	t = _textos(hud._logros)
-	ok(t.count("Conseguido") == 2 and t.count("✓") == 4 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
+	ok(t.count("Conseguido") == 3 and t.count("✓") == 5 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
 
 	limpiar()
 	print("\nlos relevos y el logro: %d comprobaciones, %d fallas" % [cuenta, fallas])

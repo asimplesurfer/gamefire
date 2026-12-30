@@ -93,7 +93,6 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_ajustar_escala)
 	_ajustar_escala()
 	tablero = Tablero.new()
-	tablero.cuartos = chapter.get("rooms", [])
 	add_child(tablero)
 	hud = Hud.new()
 	add_child(hud)
@@ -156,7 +155,6 @@ func elegir_campania(id: String, recordar: bool = true) -> void:
 func elegir_capitulo(n: int) -> void:
 	cap = clampi(n, 0, campania.capitulos.size() - 1)
 	chapter = Data.chapter(_cap().datos)
-	tablero.cuartos = chapter.get("rooms", [])
 	_zoom_elegido = false
 	_zoom_antes = null
 	tablero.forget_zoom()
@@ -792,6 +790,8 @@ func cartel_de_turno() -> void:
 			var abiertas: int = Game.open_breaches(s).size()
 			var llega: int = Game.prey_in(s)
 			texto = "Grietas abiertas: %d de %d · %s" % [abiertas, Game.hull_max(s), "El perforador llega a la bodega en %s" % Hud._plural(llega, "turno", "turnos") if llega > 0 else ("A la puerta de la bodega le quedan %s" % golpes if golpes != "" else "El perforador ya está en la bodega")]
+		elif Game.fell(s):
+			texto = "Falta limpiar la sala: %s" % Hud._plural(Game._bichos_en_pie(s), "bicho en pie", "bichos en pie")
 		elif not Game.unit_by_id(s, "mayor").get("coraza", true):
 			texto = "El perforador está aturdido: la garganta queda a la vista solo este turno"
 		else:
@@ -1691,6 +1691,9 @@ func play(events: Array) -> void:
 				if int(ev.hp) > 0 and not s.flags.get("vio_abierto", false):
 					s.flags["vio_abierto"] = true
 					await scene("abierto")
+			"boss_fell":                                            # el perforador cayó, y queda enjambre
+				hud.toast("")
+				await scene("limpiar")
 			"boss_up":
 				await tablero.focus(int(s.mayor.x), int(s.mayor.y))
 				await tablero.tunel.anim_reacciona()
@@ -1979,7 +1982,7 @@ func begin_player_phase(first: bool) -> void:
 			if int(s.turn) == int(s.get("llego", 0)) + 1:
 				hud.toast("Hay que hacer que el perforador se estrelle: se rocía a alguien con el señuelo y se lo deja detrás de una columna. En ámbar se ve por dónde va a correr.", 14000.0)
 		elif s.turn == 1 and _descanso():
-			hud.toast("Las cajas de los depósitos hay que dejarlas en el comedor. Los pasillos largos están abiertos de punta a punta: desde la consola (se toca) se cierran sus cortes y se abre el paso. Lo que hay detrás de una compuerta cerrada no se ve hasta abrirla.", 14000.0)
+			hud.toast("Hay suministros en algún lugar de la cubierta: hay que encontrarlos y dejarlos en el comedor. Las compuertas se mueven desde la consola (se toca) o a mano, y lo que hay detrás no se ve hasta abrirlas.", 14000.0)
 		elif s.turn == 1 and _cosecha():
 			hud.toast("Con alguien parado adentro, un cantero no se infesta. Quien esté parado en uno sano puede cosecharlo. Al tocar a Vera, en la antesala, dice cuál corre más peligro.", 12000.0)
 		elif s.turn == 1:
@@ -2151,7 +2154,6 @@ func seguir() -> void:
 		return
 	cap += 1
 	chapter = Data.chapter(_cap().datos)
-	tablero.cuartos = chapter.get("rooms", [])
 	_zoom_elegido = false
 	_zoom_antes = null
 	tablero.forget_zoom()
@@ -2411,7 +2413,7 @@ func open_menu() -> void:
 		if not c.charla.is_empty():
 			items.append({"id": "charla", "label": "Conversar"})
 		if not c.registrar.is_empty():
-			items.append({"id": "registrar", "label": "Registrar la terminal", "corto": "Registrar"})
+			items.push_front({"id": "registrar", "label": "Registrar la terminal", "corto": "Registrar"})      # primero: a eso vino
 	if c.escape:
 		items.append({"id": "escape", "label": "Retirarse" if _nave() else "Escapar"})
 	# con una caja en brazos y nada más que hacer con ella que dejarla o pasarla, lo primero
@@ -3181,7 +3183,7 @@ func _aviso_del_senuelo(t: Dictionary) -> String:
 		return "Hasta el próximo turno, el perforador afloja el paso para buscar a %s, y todo el enjambre va detrás" % t.name
 	var m = Game.unit_by_id(s, "mayor")
 	var dicho := "Todo el enjambre va detrás de %s" % t.name
-	if m == null or not m.get("coraza", true):
+	if m == null or not m.alive or not m.get("coraza", true):
 		return dicho
 	var p: Dictionary = Game.charge_plan(s, t)
 	if p.aturde:

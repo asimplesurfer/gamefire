@@ -184,7 +184,7 @@ en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o
 en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
 se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
-Por ahora hay dos:
+Por ahora hay tres:
 
 - **Nuevo oficio.** Terminar la campaña con dos oficios heredados desde la primera
   oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
@@ -194,6 +194,12 @@ Por ahora hay dos:
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
   las cajas en la antesala. Se decide en ese capítulo, así que se puede volver a intentar.
+- **De un solo choque.** Matar al perforador mayor la primera vez que abre la garganta: que se
+  estrelle una sola vez y quitarle toda la vida en ese mismo turno, sea el turno que sea. Son
+  150 de vida y el choque le saca 14, así que hay que hacer 136 de daño en un turno. Una
+  tripulación entera recién subida al carro hace unos 107, y 116 si sale todo bien: se llega
+  con la gente crecida (unos dos puntos más en cada cosa) y casi todos al lado de la boca. Con
+  seis o menos en total tiene un 25% menos de vida. También se puede volver a intentar.
 
 Están en `src/data/logros.js`, la cuenta en `godot/src/core/logros.gd`, y lo conseguido se
 guarda en `user://logros.json`.
@@ -806,13 +812,13 @@ sellado y el señuelo. Después se decide **quiénes suben**.
 
 ```
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ = = = ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ = = ^ ^ ^ ^ ^     =  las paredes
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     C  el carro
-~ C C C ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     P  el perforador
-~ C C C ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     ^  la nave, entera
-~ ~ ~ ~ ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ = = = ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = = ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ = = ^ ^ ^ ^ ^     =  las paredes
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     C  el carro
+~ C C C ~ ~ ~ ~ ~ P P P P P P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     P  el perforador
+~ C C C ~ ~ ~ ~ ~ P P P P P P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     ^  la nave, entera
+~ ~ ~ ~ ~ ~ ~ ~ ~ P P P P P P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ = = = ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 ```
 
@@ -831,6 +837,9 @@ sellado y el señuelo. Después se decide **quiénes suben**.
   hace 30 de daño, pero también lo frena.
 - **Los que van arriba** pelean, curan y sellan desde su lugar, y pueden cambiar de lugar
   dentro del carro. Nadie se baja. La baranda les quita 1 al daño que reciben.
+- **Es siempre el mismo.** Mide lo mismo cuando cruza la sala de agricultura, en el túnel y en
+  la sala grande: la cabeza, siete anillos y la cola, unas once casillas de punta a punta. La
+  medida está en un solo lugar, `godot/src/render/perforador.gd`.
 - **El perforador** va adelante: 5 casillas por turno, o 3 si alguien lleva el señuelo
   encima, porque afloja para buscarlo. A su paso deja escombro, bichos y **grietas**. Si
   llega al final antes que el carro, empieza a golpear la puerta de la bodega: cada turno de
@@ -869,6 +878,10 @@ sellado y el señuelo. Después se decide **quiénes suben**.
 El perforador tiene 150 de vida y **la coraza no deja pasar ningún golpe**. Si nadie lo
 llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de herirlo:
 
+- **El cuerpo ocupa lugar.** Queda tendido por donde vino, de tres casillas de ancho, y si no
+  entra derecho dobla: entre las columnas, contra una pared o sobre sí mismo. Nadie pasa por
+  encima. Al acomodarse corre a la tripulación a un costado, sin lastimarla, y aplasta a los
+  suyos.
 - **La carnada.** Con el señuelo encima de alguien, al terminar el turno el perforador corre
   hacia esa persona en línea recta. Si en el medio hay **una columna**, después de tres
   casillas de carrera o más, se estrella: pierde 14 de vida y pasa el turno siguiente
@@ -897,7 +910,9 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 
 ### Cómo termina
 
-- **Cae el perforador.** Cruzó media nave, los tuvo al lado una y otra vez, y murió mirando
+- **Cae el perforador, y no queda enjambre en la sala.** Con él muerto ya no llega nadie más,
+  ni por el túnel ni por las grietas, pero hay que matar a los que quedaron: el objetivo pasa
+  a ser «Limpiar la sala». Cruzó media nave, los tuvo al lado una y otra vez, y murió mirando
   esa puerta. «Tenía el casco abierto detrás. No quería salir. Quería entrar.» Ibarra
   pregunta qué hay en la bodega: «Suministros para una colonia».
 - **Cede la puerta, o caen todos los del carro**: la antesala entera se suelta al vacío, con
@@ -924,18 +939,19 @@ que empieza la campaña (en una partida de verdad llega con algunos más):
 
 | Con quiénes | Gana | Sala perdida | Bajas por partida | Golpes que le quedan a la puerta | Turnos |
 |---|---|---|---|---|---|
-| La tripulación entera, con Clara y Dante | 100% | 0 | 1,1 | 5,0 | 17 |
-| Sin Greta (suelda Nico) | 100% | 0 | 2,0 | 4,8 | 18 |
-| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 1,4 | 4,8 | 19 |
-| Sin Noemí | 98% | 3% | 3,0 | 4,7 | 19 |
-| Sin Ibarra ni Maidana (nadie despierta a Robles) | 100% | 0 | 1,1 | 5,0 | 17 |
-| Sin Clara (Vera, con menos alcance) | 90% | 10% | 2,1 | 3,3 | 22 |
-| Sin Greta ni Clara (los dos relevos) | 90% | 10% | 2,8 | 3,7 | 22 |
-| Sin Greta, Noemí ni Quiroga | 100% | 0 | 1,2 | 5,0 | 16 |
-| Cuatro en total | 65% | 28% | 2,2 | 3,3 | 21 |
+| La tripulación entera, con Clara y Dante | 100% | 0 | 2,2 | 5,0 | 18 |
+| Sin Greta (suelda Nico) | 100% | 0 | 2,8 | 4,7 | 19 |
+| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 2,0 | 4,5 | 21 |
+| Sin Noemí | 100% | 0 | 2,0 | 5,0 | 17 |
+| Sin Ibarra ni Maidana (nadie despierta a Robles) | 100% | 0 | 2,1 | 4,6 | 23 |
+| Sin Clara (Vera, con menos alcance) | 85% | 15% | 2,7 | 3,2 | 22 |
+| Sin Greta ni Clara (los dos relevos) | 80% | 20% | 3,0 | 3,1 | 23 |
+| Sin Greta, Noemí ni Quiroga | 100% | 0 | 0,5 | 5,0 | 16 |
+| Cuatro en total | 48% | 25% | 3,7 | 3,0 | 25 |
 
-Llega a la sala en el turno 10. Con la tripulación entera se cruzan unos 47 bichos por
-partida, y las bajas son algo más del doble que antes de sumar los que persiguen al carro (0,5).
+Llega a la sala en el turno 10. Con la tripulación entera se cruzan unos 46 bichos por
+partida. Desde que hay que limpiar la sala, y con el cuerpo entero ocupando lugar, las bajas
+son el doble que antes (1,1). Con solo cuatro, una de cada cuatro veces caen todos.
 Con **seis o menos** en total el perforador tiene un 25% menos de vida, no hay más de seis
 bichos a la vez, al carro lo persigue uno cada tres turnos y en la sala esperan solo dos
 mosquitos; con cuatro o menos, al carro no lo persigue ninguno. Si no se elige quién sube,
@@ -1019,7 +1035,7 @@ doblando por el mamparo de la esquina se llega al depósito sin cruzarse con el 
   Se toca la consola, o «Compuertas» en el menú, y después la compuerta resaltada.
 - **Sin Greta, la maneja Nico: una orden por turno.** Sin ninguno de los dos, a mano.
 - **Cada compuerta que quede abierta** al terminar es por donde va a seguir entrando el
-  enjambre más adelante. El marcador las cuenta.
+  enjambre más adelante. El objetivo las cuenta. Las del pasillo de servicio dan igual.
 
 ### La niebla
 
@@ -1032,11 +1048,23 @@ compuerta cerrada, lo que no se ve tampoco puede atacar.
 - El **pasillo de servicio** ni se dibuja hasta que llega quien trae la tarjeta, en el
   turno 3. Desde ahí se ve su tramo, y cada cuarto cuando lo abre. Si se retira o cae, se
   vuelve a tapar.
-- El marcador, la zona de peligro y la cámara cuentan solo lo que está a la vista. Lo que
+- La zona de peligro y la cámara cuentan solo lo que está a la vista. Lo que
   el enjambre hace a oscuras no se muestra: apenas se oye.
-- En lo tapado se lee el nombre de cada cuarto (la tripulación conoce su nave), y la
-  consola marca todas las compuertas de la cubierta, en ámbar las cerradas y en verde las
+- Lo tapado es negro, y **nada dice qué hay ahí**: ni un cartel con el nombre del cuarto, ni la
+  tripulación («nadie sabe en qué depósito quedó cada cosa»). Hay que ir a mirar. La consola marca todas las compuertas de la cubierta, en ámbar las cerradas y en verde las
   abiertas.
+
+### Los objetivos
+
+Arriba a la derecha va solo lo que decide cómo termina el capítulo; de lo que anda suelto o de
+las órdenes que le quedan a la consola no se habla ahí.
+
+- **La tripulación:** llevar suministros al comedor y terminar con las compuertas de la cubierta
+  cerradas, antes de que termine el turno franco. Dice cuántas cajas hay, cuántas compuertas
+  siguen abiertas y cuántos turnos quedan.
+- **Quien se llevó la tarjeta** tiene el suyo en un segundo panel, debajo, mientras anda por el
+  pasillo de servicio: registrar las terminales, o no investigar, y en los dos casos retirarse
+  antes de que termine el turno.
 
 ### Las cajas
 

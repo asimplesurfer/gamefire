@@ -202,7 +202,7 @@ func _correr() -> void:
 	ok(Game.unit_by_id(s, "vera") == null and tab.huerta._vera != null, "Vera está en la sala y no es una pieza que se mueva")
 	ok(tab.huerta._tronco != null and tab.huerta._ramitas.multimesh.visible_instance_count > 400, "el árbol está en pie")
 	var m := marcador()
-	ok(m.contains("Comida a salvo 0") and m.contains("Canteros sanos 6") and m.contains("Canteros infestados 2") and m.contains("Enjambre en la sala 6"), "el marcador: %s" % m)
+	ok(m.contains("Comida a salvo 0") and m.contains("Canteros sanos 6") and m.contains("Canteros infestados 2") and not m.contains("njambre"), "el marcador: %s" % m)
 	ok(hud._aviso.visible and hud._aviso_txt.text.contains("cosecharlo") and hud._aviso_txt.text.contains("Vera"), "el primer turno explica qué hacer: %s" % hud._aviso_txt.text)
 
 	# --- Vera aconseja ---

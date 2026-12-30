@@ -9,6 +9,8 @@
 // campaña nadie que duerma aparece solo: si Robles llega, es porque alguien fue a
 // despertarlo.
 //
+// Se gana cuando cae el perforador y no queda enjambre en la sala.
+//
 // Es también donde la desconfianza de Ibarra da su segundo paso: ve que la bodega solo
 // responde a la tarjeta del capitán. Todavía no hace nada con eso.
 //
@@ -156,6 +158,12 @@ export const tunel = {
       { who: ['clara', 'vera', 'noemi', 'greta', 'nico', 'ibarra', 'robles'], text: 'Los está llamando.' }
     ],
 
+    // Cayó el perforador y todavía queda enjambre: falta limpiar la sala.
+    limpiar: [
+      { at: 'mayor', text: 'El perforador deja de moverse. El enjambre, no.' },
+      { who: ['maidana', 'robles', 'quiroga', 'ibarra', 'dante', 'greta', 'noemi', 'nico', 'clara', 'vera'], text: 'Por el túnel ya no llega nada más. Que no quede ninguno en esta sala.' }
+    ],
+
     // A la puerta le quedan pocos golpes.
     puerta: [
       { at: 'puerta', text: 'La puerta de la bodega se dobla hacia adentro.' },
@@ -173,10 +181,10 @@ export const tunel = {
       { who: '@rocia', text: 'El señuelo y la espuma los llevo yo. La burbuja no: eso no sé hacerlo.' }
     ],
 
-    // Cayó el perforador: de retrato a retrato, sin el mapa a la vista.
+    // Cayó el perforador y no queda enjambre: de retrato a retrato, sin el mapa a la vista.
     final: [
       { fx: 'telon', lugar: 'Antesala de la bodega' },
-      { text: 'El perforador tarda mucho en quedarse quieto.' },
+      { text: 'El enjambre ya no se mueve. Durante un rato, en la sala no se mueve nadie.' },
       { who: 'maidana', text: 'En la lista lo anoto como uno solo. Debería valer por treinta.' },
       { who: 'greta', si: ['grietas:0'], text: 'Y ni una grieta abierta. Que alguien lo ponga por escrito, porque no lo repito.' },
       { who: 'greta', si: ['grietas_min:1'], text: '{grietas} sin sellar. Desde aquí no llego a todo. Lo que entre por ahí va a buscar el resto de la nave.' },

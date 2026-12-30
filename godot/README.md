@@ -135,6 +135,7 @@ un mapa editado).
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó. La copa del árbol son casi mil ramitas en un MultiMesh: tapa media sala, así que se abre donde haya una pieza, el cursor (con su cantero), casillas marcadas o el camino del perforador. `huerta.gd` anota eso en una textura chica del piso y `copa.gdshader` encoge cada ramita que tape un punto anotado |
+| `src/render/perforador.gd` | Las medidas del perforador mayor: la cabeza, los anillos y la cola, uno solo para la sala de agricultura, el túnel y la sala grande |
 | `src/render/tunel.gd` | La garganta: el carro y su gente, el camino que se elige al manejarlo, el perforador (que serpentea por el túnel, corre, se estrella y se aturde), las grietas, las columnas, la espuma y la puerta de la bodega, con sus animaciones y sus carteles. `src/ui/hud.gd` pone la barra de vida del perforador y la elección de quiénes suben |
 | `src/render/mamparos.gd` | Los mamparos de la nave: siempre levantados, y cuál tramo se baja un momento porque tapa algo |
 | `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
@@ -416,11 +417,11 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (389 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (459 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
-aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, la carnada y
+aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, el cuerpo del perforador (siempre entero, sin nadie debajo y con la boca libre), la carnada y
 cómo termina cada carrera, las columnas (y que no quede grieta si el choque lo mata), las tres casillas de la boca, lo que persigue al carro, los mosquitos, la furia, la
-puerta de la bodega, quién toma el equipo de la operadora si cae, las tres maneras de
+puerta de la bodega, limpiar la sala después de que cae, quién toma el equipo de la operadora si cae, las tres maneras de
 terminar, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y
 juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `parte=0/4` a
 `parte=3/4` reparten los casos para medirlos a la vez, `con=` prueba otros números y `suben=`
@@ -430,7 +431,7 @@ otra gente en el carro.
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 78 cosas: el título, el borde del hoyo, la
+Juega ese capítulo por la interfaz y comprueba 83 cosas: el título, el borde del hoyo, la
 comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
 desde el carro, la espuma, la radio, el paso a la sala con los refuerzos, el señuelo con el
 camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
@@ -463,8 +464,8 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 144 cosas: los cinco capítulos en el
-título, la mesa de retrato a retrato, la comida que se reparte, el marcador, la consola (tocándola y desde el menú
+Juega la cubierta central por la interfaz y comprueba 146 cosas: los cinco capítulos en el
+título, la mesa de retrato a retrato, la comida que se reparte, los dos objetivos, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
 sigue la tarjeta, registrar una terminal, la retirada, la escena final, la pantalla del
@@ -517,11 +518,11 @@ de la cubierta vacía.
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (203 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (255 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
-capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio» y «Cosecha
-completa»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
+capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
+completa» y «De un solo choque»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
 del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
 
 ```bash

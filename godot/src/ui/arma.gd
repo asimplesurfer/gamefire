@@ -142,6 +142,11 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"maza":                                             # un mango corto y una cabeza maciza
 			_linea(ci, c, r, [_eje(-1.2, 0), _eje(0.1, 0)], color, w)
 			_forma(ci, c, r, [_eje(0.02, -0.46), _eje(0.02, 0.46), _eje(0.9, 0.46), _eje(0.9, -0.46)], color)
+		"choque":                                           # una columna partida al medio, y el golpe
+			_forma(ci, c, r, [[-0.36, -0.94], [0.36, -0.94], [0.36, -0.3], [0.1, -0.12], [-0.08, -0.34], [-0.36, -0.16]], color)
+			_forma(ci, c, r, [[-0.36, 0.94], [0.36, 0.94], [0.36, 0.14], [0.1, 0.3], [-0.08, 0.1], [-0.36, 0.28]], color)
+			for t in [[[-0.98, 0.04], [-0.58, 0.04]], [[-0.86, -0.42], [-0.56, -0.22]], [[-0.86, 0.5], [-0.56, 0.32]], [[0.58, 0.0], [0.98, 0.0]], [[0.56, -0.24], [0.86, -0.44]], [[0.56, 0.3], [0.86, 0.48]]]:
+				_linea(ci, c, r, t, color, fino)
 		"caja":                                             # una caja de comida, con su brote (para los logros)
 			_linea(ci, c, r, [[-0.78, -0.12], [-0.78, 0.84], [0.78, 0.84], [0.78, -0.12]], color, w)
 			_linea(ci, c, r, [[-0.96, -0.12], [0.96, -0.12]], color, w)

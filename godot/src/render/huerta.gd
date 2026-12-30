@@ -19,6 +19,7 @@ extends Node3D
 const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Relieve = preload("res://src/render/relieve.gd")
+const Perforador = preload("res://src/render/perforador.gd")
 const SH_CULTIVO = preload("res://src/render/shaders/cultivo.gdshader")
 const SH_COPA = preload("res://src/render/shaders/copa.gdshader")
 const SH_TRONCO = preload("res://src/render/shaders/tronco.gdshader")
@@ -38,10 +39,7 @@ const RADIO_COPA := 4.4
 const TUPIDO := 7.2                          # cuántas ramitas por casilla cuadrada de copa
 # y alrededor de dónde queda amontonada cuando el árbol cae
 const MONTON := Vector3(18.6, 0.0, 7.5)
-const ANILLOS := [1.0, 1.0, 0.97, 0.92, 0.84, 0.73, 0.58]     # el grueso de cada anillo, de la cabeza a la cola
 const POLVO := Color("9a8a74")
-const PASO_ANILLO := 1.12
-const ALTO_COLOSO := 0.72                    # a qué altura va el eje del cuerpo mientras cruza
 const ASOMADO := 2.25                        # hasta dónde asoma al romper el casco (la z de la cabeza)
 
 var t                                        # el tablero
@@ -101,6 +99,9 @@ func _cargar() -> void:
 		if malla:
 			_piezas[look] = {"mesh": malla.mesh, "tex": t.textura3d("res://art/huerta/%s.webp" % look)}
 		raiz.free()
+	var cola: Node = (load("res://art/garganta/colaMayor.glb") as PackedScene).instantiate()      # la misma que en la garganta
+	_piezas["colaMayor"] = {"mesh": t._buscar_malla(cola).mesh, "tex": t.textura3d("res://art/garganta/colaMayor.webp")}
+	cola.free()
 
 
 func soltar() -> void:
@@ -639,27 +640,25 @@ func _aclarar(n: Dictionary) -> void:
 # ---------- el perforador mayor ----------
 
 # Un punto del recorrido de la cabeza: s es la distancia andada, contada como la z del mapa
-# mientras va derecho. Después dobla hacia abajo y se hunde.
+# mientras va derecho, con el eje a esa altura. Después dobla hacia abajo y se hunde.
 const CURVA := 1.9                           # el radio de la curva con la que se mete en el piso
 
-func _recorrido(d: float) -> Array:
+func _recorrido(d: float, alto: float) -> Array:
 	var z1 := ARBOL.z - CURVA                  # dónde empieza a doblar
 	if d <= z1:
-		return [Vector3(11.5, ALTO_COLOSO, d), Vector3(0, 0, 1)]
+		return [Vector3(11.5, alto, d), Vector3(0, 0, 1)]
 	var a := (d - z1) / CURVA
 	if a < PI / 2:
-		return [Vector3(11.5, ALTO_COLOSO - CURVA * (1 - cos(a)), z1 + CURVA * sin(a)), Vector3(0, -sin(a), cos(a))]
-	return [Vector3(11.5, ALTO_COLOSO - CURVA - (d - z1 - CURVA * PI / 2), ARBOL.z), Vector3(0, -1, 0)]
+		return [Vector3(11.5, alto - CURVA * (1 - cos(a)), z1 + CURVA * sin(a)), Vector3(0, -sin(a), cos(a))]
+	return [Vector3(11.5, alto - CURVA - (d - z1 - CURVA * PI / 2), ARBOL.z), Vector3(0, -1, 0)]
 
 
 func _armar_coloso() -> void:
 	if s.flags.get("arrasada", false):
 		return
 	_coloso.append(_nodo(_piezas.mayor, Transform3D()))
-	for k in ANILLOS:
-		var n := _nodo(_piezas.anilloMayor, Transform3D())
-		n["k"] = k
-		_coloso.append(n)
+	for i in range(1, Perforador.PARTES.size()):
+		_coloso.append(_nodo(_piezas[Perforador.PARTES[i][0]], Transform3D()))
 	_poner_coloso()
 
 
@@ -669,8 +668,8 @@ func _poner_coloso() -> void:
 		quieto = 1.0
 	for i in _coloso.size():
 		var n: Dictionary = _coloso[i]
-		var d := _s_coloso - (0.0 if i == 0 else 1.18 + (i - 1) * PASO_ANILLO)
-		var p := _recorrido(d + quieto * 0.05 * sin(t.now / 520.0 - i * 0.5))
+		var d := _s_coloso - Perforador.atras(i)
+		var p := _recorrido(d + quieto * 0.05 * sin(t.now / 520.0 - i * 0.5), Perforador.alto(i))
 		n.nodo.visible = _s_coloso > -50.0 and d > -9.0 and p[0].y > -5.5
 		if not n.nodo.visible:
 			continue
@@ -678,7 +677,7 @@ func _poner_coloso() -> void:
 		var arriba := Vector3(0, adelante.z, -adelante.y)
 		var lado := arriba.cross(adelante)
 		var rolido: float = 0.09 * sin(t.now / 700.0 - i * 0.7) * quieto + (0.16 * sin(d * 2.2) if not _coloso_quieto else 0.0)
-		var e: float = n.get("k", 1.0) * 0.98
+		var e: float = Perforador.grueso(i)
 		n.nodo.transform = Transform3D((Basis(lado, arriba, adelante) * Basis(Vector3.BACK, rolido)).scaled_local(Vector3.ONE * e), p[0] + lado * (0.06 * sin(t.now / 900.0 - i * 0.6) * quieto))
 
 
@@ -950,7 +949,7 @@ func anim_cruza(al_pasar: Callable) -> void:
 	var voltea := {"ya": false, "piso": false}
 	var paso := func(k: float) -> void:
 		var antes := _s_coloso
-		_s_coloso = lerpf(ASOMADO, 17.5, k * k * (1.6 - 0.6 * k))
+		_s_coloso = lerpf(ASOMADO, 20.6, k * k * (1.6 - 0.6 * k))
 		_poner_coloso()
 		var punta := _s_coloso + 2.0
 		al_pasar.call(punta)
@@ -970,7 +969,7 @@ func anim_cruza(al_pasar: Callable) -> void:
 				_armar_borde()
 			for i in 6:
 				t.puff(11.5, 0.2, 7.5, 6, 2.6, POLVO)
-	await t.tween(3300, paso)
+	await t.tween(3800, paso)
 	for n in _coloso:
 		n.nodo.queue_free()
 	_coloso.clear()

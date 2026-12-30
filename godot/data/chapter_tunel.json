@@ -623,6 +623,27 @@
 				"text": "Los está llamando."
 			}
 		],
+		"limpiar": [
+			{
+				"at": "mayor",
+				"text": "El perforador deja de moverse. El enjambre, no."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"quiroga",
+					"ibarra",
+					"dante",
+					"greta",
+					"noemi",
+					"nico",
+					"clara",
+					"vera"
+				],
+				"text": "Por el túnel ya no llega nada más. Que no quede ninguno en esta sala."
+			}
+		],
 		"puerta": [
 			{
 				"at": "puerta",
@@ -669,7 +690,7 @@
 				"lugar": "Antesala de la bodega"
 			},
 			{
-				"text": "El perforador tarda mucho en quedarse quieto."
+				"text": "El enjambre ya no se mueve. Durante un rato, en la sala no se mueve nadie."
 			},
 			{
 				"who": "maidana",
@@ -948,7 +969,7 @@
 	"prey": {
 		"x": 9,
 		"y": 3,
-		"largo": 6,
+		"largo": 11,
 		"ancho": 3,
 		"paso": 5,
 		"lento": 3
@@ -1344,8 +1365,8 @@
 			},
 			{
 				"cls": "cortador",
-				"x": 14,
-				"y": 8
+				"x": 10,
+				"y": 7
 			},
 			{
 				"cls": "mosquito",
@@ -1361,8 +1382,8 @@
 			},
 			{
 				"cls": "cortador",
-				"x": 15,
-				"y": 9,
+				"x": 10,
+				"y": 10,
 				"muchos": true
 			}
 		]

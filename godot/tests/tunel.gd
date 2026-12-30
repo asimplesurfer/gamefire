@@ -654,13 +654,13 @@ func revisar_excavado() -> void:
 		var n := 0
 		for y in range(que.h): for x in range(que.w): if que.tiles[y][x] == "^": n += 1
 		return n
-	ok(s.presa.x == 9 and s.tiles[4][14] == "!" and s.tiles[4][15] == "^" and s.tiles[4][39] == "^", "por delante de su cabeza no hay túnel: es la nave, entera")
-	ok(s.tiles[2][14] == "^" and s.tiles[2][13] == "~" and s.tiles[1][13] == "^" and s.tiles[1][12] == "~", "y a los costados el frente va quedando atrás: es redondo")
-	ok(not Game.walkable(s, 20, 4) and Data.OPAQUE.has("^") and s.tiles[0][20] == "=", "no se pisa ni se ve a través, y las paredes siguen en su lugar")
+	ok(s.presa.x == 9 and s.tiles[4][19] == "!" and s.tiles[4][20] == "^" and s.tiles[4][39] == "^", "por delante de su cabeza no hay túnel: es la nave, entera")
+	ok(s.tiles[2][19] == "^" and s.tiles[2][18] == "~" and s.tiles[1][18] == "^" and s.tiles[1][17] == "~", "y a los costados el frente va quedando atrás: es redondo")
+	ok(not Game.walkable(s, 22, 4) and Data.OPAQUE.has("^") and s.tiles[0][20] == "=", "no se pisa ni se ve a través, y las paredes siguen en su lugar")
 	var antes: int = entero.call(s)
 	sin_enjambre(s)
 	pasar(s)
-	ok(s.presa.x == 14 and entero.call(s) == antes - 32 and s.tiles[4][19] == "!" and s.tiles[4][20] == "^" and s.tiles[6][18] == "~", "avanza cinco, y abre cinco columnas (menos tres casillas, que son pared)")
+	ok(s.presa.x == 14 and entero.call(s) == antes - 33 and s.tiles[4][24] == "!" and s.tiles[4][25] == "^" and s.tiles[6][23] == "~", "avanza cinco, y abre cinco columnas (menos dos casillas, que son pared)")
 	for i in range(8):
 		sin_enjambre(s)
 		if s.parte != "tunel" or Game.prey_gone(s): break
@@ -671,7 +671,7 @@ func revisar_excavado() -> void:
 	# nadie nace del otro lado, ni el carro lo pasa por un costado
 	s = nueva()
 	sin_enjambre(s)
-	s.carro.x = 9
+	s.carro.x = 14
 	s.carro.y = 6
 	var o := Game.drive_plan(s, 5, 0)
 	ok(not o.choque.is_empty() and str(o.choque[0]) == "frente", "el carro no puede pasarse adelante: %s" % [o.choque])
@@ -682,8 +682,9 @@ func revisar_excavado() -> void:
 	# una partida guardada antes, con el túnel ya hecho
 	s = nueva()
 	for y in range(s.h): for x in range(s.w): if s.tiles[y][x] == "^": s.tiles[y][x] = "~"
+	s.presa.largo = 6                             # y más corto
 	Game.al_dia(s)
-	ok(entero.call(s) == antes, "una partida guardada antes también lo ve sin abrir")
+	ok(entero.call(s) == antes and s.presa.largo == 11, "una partida guardada antes también lo ve sin abrir, y con el cuerpo entero")
 
 
 func revisar_persecucion() -> void:
@@ -1047,8 +1048,29 @@ func revisar_perforador() -> void:
 	ev = []
 	Game._check_result(s, ev)
 	ok(evento(ev, "fury") == null, "una sola vez")
-	Game._kill(s, m, [], "combat")
-	ok(s.result == "victory" and s.reason == "mayor", "si cae, se gana")
+	var quedan := enjambre(s)
+	var debajo: Array = s.mayor.bajo.keys()
+	s.mayor["choques"] = 1
+	ev = []
+	Game._kill(s, m, ev, "combat")
+	ok(s.result == null and not quedan.is_empty() and evento(ev, "boss_fell") != null and evento(ev, "boss_fell").quedan == quedan.size(), "si cae y queda enjambre, la batalla sigue")
+	ok(debajo.all(func(k): return s.tiles[Game.key_y(int(k))][Game.key_x(int(k))] == ",") and Game.mouth_tiles(s).is_empty(), "su cuerpo deja libre el piso")
+	Game._abrir_grieta(s, 3, 0, [])
+	s.breaches[-1].desde = int(s.turn) - int(s.breaches[-1].every)
+	ev = []
+	Game._entran_por_las_grietas(s, ev)
+	ok(ev.is_empty() and enjambre(s).size() == quedan.size(), "y no llega nadie más, ni por el túnel ni por las grietas")
+	for u in quedan.slice(1): Game._kill(s, u, [], "combat")
+	ok(s.result == null, "falta uno")
+	Game._kill(s, quedan[0], [], "combat")
+	ok(s.result == "victory" and s.reason == "mayor", "con la sala limpia, se gana")
+	ok(int(Game.legado(s).choques) == 1, "y queda anotado cuántas veces se estrelló")
+	s = nueva()
+	a_la_sala(s)
+	for u in enjambre(s): Game._kill(s, u, [], "combat")
+	ok(s.result == null, "limpiar la sala no alcanza")
+	Game._kill(s, Game.unit_by_id(s, "mayor"), [], "combat")
+	ok(s.result == "victory", "y si cae último, se gana ahí mismo")
 	s = nueva()
 	Game._abrir_grieta(s, 11, 0, [])
 	a_la_sala(s)
@@ -1062,6 +1084,43 @@ func revisar_perforador() -> void:
 
 # Más enjambre, aunque se sellen todas las grietas: lo que persigue al carro y lo que entra
 # por la boca del túnel.
+# El cuerpo entero, tendido detrás de la cabeza: el mismo largo en el túnel y en la sala.
+func revisar_cuerpo() -> void:
+	var s := nueva()
+	a_la_sala(s)
+	ok(s.mayor.cola.size() == 10 and s.mayor.cola[0] == [21, 8] and s.mayor.cola[9] == [12, 8], "arranca tendido desde la puerta: %s" % [s.mayor.cola])
+	ok(s.tiles[7][15] == "!" and s.tiles[9][15] == "!" and s.tiles[8][12] == "!" and s.tiles[7][13] == "," and s.tiles[8][11] == ",", "tres casillas de ancho, y una donde se afina")
+	ok(not Game.walkable(s, 16, 8), "no se pasa por encima")
+	# corre a cualquier lado de la sala: siempre entero, sin nadie debajo y con la boca libre
+	for semilla in range(60):
+		s = nueva(semilla)
+		a_la_sala(s)
+		for vez in range(5):
+			var m: Dictionary = Game.unit_by_id(s, "mayor")
+			m.coraza = true
+			m.hp = 150
+			for u in nuestros(s): u.hp = u.maxhp
+			var quien: Dictionary = nuestros(s)[(semilla + vez) % nuestros(s).size()]
+			var libres := []
+			for y in range(s.h): for x in range(s.w):
+				if Game.walkable(s, x, y) and Game.unit_at(s, x, y) == null and not Game.mouth_tiles(s).has([x, y]): libres.append([x, y])
+			var c: Array = libres[(semilla * 37 + vez * 101) % libres.size()]
+			quien.x = c[0]
+			quien.y = c[1]
+			var ev := []
+			if vez == 4: Game._va_a_la_puerta(s, m, ev)
+			else: Game._embiste(s, m, quien, Game.charge_plan(s, quien), ev)
+			if s.result != null: break
+			var largo := 0.0
+			for i in range(1, s.mayor.cola.size()): largo += Game._tramo(s.mayor.cola[i - 1], s.mayor.cola[i])
+			var bien: bool = s.mayor.cola[0] == [int(s.mayor.x), int(s.mayor.y)] and s.units.all(func(u): return not Game.on_map(u) or u.id == "mayor" or s.tiles[u.y][u.x] != "!")
+			var boca: bool = Game.mouth_tiles(s).all(func(b): return s.tiles[b[1]][b[0]] != "!")
+			if largo < Game.CUERPO or not bien or not boca:
+				ok(false, "semilla %d, vez %d: largo %.1f, sin nadie debajo %s, boca libre %s: %s mira %s" % [semilla, vez, largo, bien, boca, s.mayor.cola, s.mayor.dir])
+				break
+		ok(true, "")
+
+
 func revisar_acoso() -> void:
 	var s := nueva()
 	sin_enjambre(s)
@@ -1192,6 +1251,7 @@ func _init() -> void:
 		revisar_espuma()
 		revisar_la_sala()
 		revisar_perforador()
+		revisar_cuerpo()
 		revisar_acoso()
 		revisar_mosquitos()
 		revisar_guardar()

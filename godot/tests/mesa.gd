@@ -104,6 +104,11 @@ func marcador() -> String:
 	return " | ".join(main.hud._marcador.filas.map(func(f): return (f.texto + " " + str(f.get("valor", ""))).strip_edges()))
 
 
+# El otro: el de quien anda por el pasillo de servicio. Vacío si no está a la vista.
+func marcador_dos() -> String:
+	return " | ".join(main.hud._marcador_dos.filas.map(func(f): return (f.texto + " " + str(f.get("valor", ""))).strip_edges())) if main.hud._marcador_dos.visible else ""
+
+
 func cabecera() -> Array:
 	return _textos(main.hud._menu_cab)
 
@@ -207,8 +212,9 @@ func _correr() -> void:
 	ok(gente.size() == 9 and gente.filter(func(u): return Game.on_map(u)).size() == 8 and not Game.on_map(Game.unit_by_id(s, "ibarra")), "sin partida anterior son nueve, con Robles, y ocho a la mesa: falta Ibarra")
 	ok(gente.filter(func(u): return Game.on_map(u)).all(func(u): return Game.in_mess(s, u.x, u.y)), "todos arrancan en el comedor")
 	var m := marcador()
-	ok(m.contains("Cambio de guardia en 20 turnos") and m.contains("Cajas en el comedor 0/8") and m.contains("Compuertas abiertas 4") and m.contains("Órdenes de la consola 2") and not m.contains("a la vista"), "el marcador: %s" % m)
-	ok(m.contains("En la despensa 3 cajas") and not m.contains("Registros"), "dice cuánta comida queda en la despensa, y del pasillo de servicio todavía no dice nada")
+	ok(m == "Llevar suministros al comedor 0/8 | Terminar con las compuertas cerradas 4 abiertas | El turno franco termina en 20 turnos", "el objetivo es lo que cuenta al terminar, y nada más: %s" % m)
+	ok(marcador_dos() == "" and hud._marcador.titulo == "OBJETIVO", "y del pasillo de servicio todavía no dice nada")
+	ok(not dichos.any(func(l): return l.contains("babor y a popa")) and dijo("nadie sabe en qué depósito quedó cada cosa"), "nadie dice dónde está cada cosa")
 	ok(hud._aviso.visible and hud._aviso_txt.text.contains("comedor") and hud._aviso_txt.text.contains("consola"), "el primer turno explica qué hacer: %s" % hud._aviso_txt.text)
 	ok(tab._pen_tex != null and tab._luces_fijas().any(func(l): return l[3] == tab.PEN_MESA), "la cubierta está en penumbra, con la luz tibia de la mesa")
 	ok(tab._cajas.size() == 8, "y las ocho cajas están en sus depósitos")
@@ -236,13 +242,13 @@ func _correr() -> void:
 	await hasta_que(func(): return main.mode == "consola")
 	await cuadros(40)
 	ok(tab.views[cual.id].cuerpo.visible and tab.views[cual.id].ver == 1.0, "al abrir la compuerta aparece lo que había en el pasillo")
-	ok(marcador().contains("Enjambre a la vista") and marcador().contains("Conductos a la vista 3"), "y el marcador lo cuenta: %s" % marcador())
+	ok(not marcador().contains("vista") and not marcador().contains("njambre"), "y el objetivo no lo cuenta: %s" % marcador())
 	ok(not sueltos.any(func(u): return u.y >= 10 and tab.views[u.id].cuerpo.visible) and not s.cajas.any(func(k): return tab._cajas[k.id].visible), "el pasillo de proa y los depósitos siguen tapados")
 	main.click_tile(13, 3)
 	await hasta_que(func(): return not Game.door_by_id(s, "comedorPopa").open)
 	await hasta("idle")
 	await cuadros(40)
-	ok(not sueltos.any(func(u): return tab.views[u.id].cuerpo.visible) and not marcador().contains("a la vista") and tab.hl.puertas == null, "al cerrarla se vuelve a tapar: %s" % marcador())
+	ok(not sueltos.any(func(u): return tab.views[u.id].cuerpo.visible) and tab.hl.puertas == null, "al cerrarla se vuelve a tapar: %s" % marcador())
 	await empezar(7)
 	s = main.s
 	gente = s.units.filter(func(u): return u.team == "player")
@@ -263,7 +269,7 @@ func _correr() -> void:
 	await cuadros(10)
 	ok(main.mode == "idle" and tab.hl.targets == null, "Cancelar sale de la consola")
 	m = marcador()
-	ok(m.contains("Compuertas abiertas 5") and m.contains("Órdenes de la consola 1"), "el marcador lo cuenta: %s" % m)
+	ok(m.contains("cerradas 5 abiertas") and not m.contains("consola"), "el marcador lo cuenta: %s" % m)
 	var guardada = main.load_save()
 	ok(guardada != null and Game.door_by_id(guardada, "comedorEstribor").open and int(guardada.console.used) == 1, "y la partida queda guardada con la compuerta abierta")
 	# desde el menú del mapa
@@ -314,7 +320,7 @@ func _correr() -> void:
 	await hasta("idle")
 	var maidana: Dictionary = Game.unit_by_id(s, "maidana")
 	ok(s.tiles[9][13] == "J" and maidana.x == 13 and maidana.y == 8 and maidana.acted, "al tocar la compuerta de proa va hasta al lado y la abre")
-	ok(marcador().contains("Compuertas abiertas 8"), "van ocho abiertas, con los cuatro cortes: %s" % marcador())
+	ok(marcador().contains("cerradas 8 abiertas"), "van ocho abiertas, con los cuatro cortes: %s" % marcador())
 
 	# --- conversar en la mesa ---
 	await menu_de("quiroga")
@@ -334,7 +340,7 @@ func _correr() -> void:
 
 	# --- turno 2: dejar la caja en el comedor, pasarla de mano en mano ---
 	await al_turno(2)
-	ok(s.turn == 2 and marcador().contains("Cambio de guardia en 19 turnos") and marcador().contains("Órdenes de la consola 2"), "en el turno 2 la consola vuelve a tener sus órdenes: %s" % marcador())
+	ok(s.turn == 2 and marcador().contains("termina en 19 turnos") and Game.orders_left(s) == 2, "en el turno 2 la consola vuelve a tener sus órdenes: %s" % marcador())
 	llevar("nico", 9, 8)
 	main.click_tile(9, 8)
 	await cuadros(20)
@@ -345,7 +351,7 @@ func _correr() -> void:
 	main.pick_menu("soltar")
 	await hasta("idle")
 	ok(Game.crate_of(s, nico) == null and Game.supplies_total(s) == 1 and int(Game.supplies(s).get("botiquin", 0)) == 1, "la caja queda en el comedor y cuenta")
-	ok(marcador().contains("Cajas en el comedor 1/8"), "el marcador la suma: %s" % marcador())
+	ok(marcador().contains("suministros al comedor 1/8"), "el marcador la suma: %s" % marcador())
 	# Dante trae raciones y se las pasa a Clara
 	var dante: Dictionary = llevar("dante", 1, 1)
 	Game.act_carry(s, dante, Game.crate_at(s, 1, 1))
@@ -360,7 +366,7 @@ func _correr() -> void:
 	await hasta_que(func(): return Game.crate_of(s, Game.unit_by_id(s, "clara")) != null)
 	await hasta("idle")
 	ok(Game.crate_of(s, dante) == null and str(Game.crate_of(s, Game.unit_by_id(s, "clara")).tipo) == "raciones", "la caja de raciones pasa a Clara")
-	ok(Game.supplies_total(s) == 2 and marcador().contains("En la despensa 4 cajas"), "en brazos de alguien parado en el comedor ya cuenta: %s" % marcador())
+	ok(Game.supplies_total(s) == 2 and marcador().contains("suministros al comedor 2/8"), "en brazos de alguien parado en el comedor ya cuenta: %s" % marcador())
 
 	# --- turno 3: alguien usa la tarjeta del capitán ---
 	respuestas[TARJETA] = 0                                 # callar
@@ -382,7 +388,9 @@ func _correr() -> void:
 	ok(dijo("Greta: El registro de compuertas marca una apertura en el pasillo de servicio de babor.") and dijo("Greta: …Un error del registro. Lo dejo correr."), "si calla, lo deja correr")
 	ok(s.flags.get("sigue", false) and not s.flags.get("revocada", false) and not s.flags.get("descubierto", false) and s.decisiones.get("tarjeta") == "calla", "y la consola pasa a seguir esa tarjeta")
 	ok(int(s.legado.lealtad.get("greta", 0)) == -1 if s.has("legado") else int(Game.legado(s).lealtad.get("greta", 0)) == -1, "a Greta le cuesta lealtad al capitán")
-	ok(marcador().contains("Registros leídos 0/4"), "desde ahora el marcador cuenta los registros: %s" % marcador())
+	ok(marcador_dos() == "Registrar las terminales 0/4 | O retirarse antes de que termine el turno quedan 18" and hud._marcador_dos.titulo == "OBJETIVO DE IBARRA" and hud._marcador.titulo == "OBJETIVO DE LA TRIPULACIÓN", "desde ahora hay dos objetivos: %s" % marcador_dos())
+	await cuadros(2)
+	ok(hud._marcador_dos.get_global_rect().position.y > hud._marcador.get_global_rect().end.y and Rect2(Vector2.ZERO, hud._raiz.size).encloses(hud._marcador_dos.get_global_rect()), "uno debajo del otro, sin pisarse")
 	sin_enjambre()
 	# desde la consola, ahora también le abre compuertas a él
 	main.click_tile(17, 5)
@@ -399,12 +407,12 @@ func _correr() -> void:
 	llevar("ibarra", 2, 15)
 	dichos.clear()
 	await menu_de("ibarra")
-	ok(menu().has("registrar") and rotulo("registrar") == "Registrar la terminal", "al lado de una terminal, quien lleva la tarjeta puede registrarla: %s" % [menu()])
+	ok(menu()[0] == "registrar" and menu().has("puerta") and rotulo("registrar") == "Registrar la terminal", "registrar va primero, antes que la compuerta: al lado de una terminal, quien lleva la tarjeta puede registrarla: %s" % [menu()])
 	main.pick_menu("registrar")
 	await hasta_que(func(): return s.pruebas.size() == 1)
 	await hasta("idle")
 	ok(s.pruebas == ["radio"] and dijo("Registro de la radio de largo alcance.") and dijo("Ibarra: No se rompió en el abordaje. La apagaron antes de zarpar."), "lee el registro de la radio: %s" % [dichos])
-	ok(marcador().contains("Registros leídos 1/4"), "y el marcador lo suma")
+	ok(marcador_dos().contains("Registrar las terminales 1/4 | Y retirarse"), "y el marcador lo suma")
 	ok(s.terminals.any(func(t): return t.id == "radio" and t.done), "esa terminal queda leída")
 
 	# --- la retirada: vuelve a la mesa antes del cambio de guardia ---
@@ -420,13 +428,13 @@ func _correr() -> void:
 	await hasta_que(func(): return ibarra.escaped)
 	await hasta("idle")
 	ok(s.flags.get("retirado", false) and dijo("Ibarra: Suficiente. Si vuelvo a la mesa antes del cambio de guardia, esto no pasó."), "se retira con lo que leyó: %s" % [dichos])
-	ok(s.result == null and marcador().contains("Registros (ya se retiró) 1/4"), "y el descanso sigue: %s" % marcador())
+	ok(s.result == null and marcador_dos() == "" and hud._marcador.titulo == "OBJETIVO", "y el descanso sigue, con el objetivo de los demás: %s" % marcador())
 
 	# --- el cambio de guardia ---
 	sin_enjambre()
 	s.turn = int(s.rest.turns)
 	hud.sync(s)
-	ok(marcador().contains("Cambio de guardia este turno"), "en el último turno el marcador avisa: %s" % marcador())
+	ok(marcador().contains("El turno franco termina este turno"), "en el último turno el marcador avisa: %s" % marcador())
 	dichos.clear()
 	main.end_turn()
 	await hasta_que(func(): return hud._dlg.visible and hud._dlg_txt.text.begins_with("Cambio de guardia. Termina el turno franco."))
@@ -461,7 +469,7 @@ func _correr() -> void:
 	ok(dijo("Ibarra: La tarjeta ya no responde. La anularon… Ya lo saben."), "Ibarra lo nota en la primera puerta")
 	ok(s.flags.get("revocada", false) and s.flags.get("descubierto", false) and not s.flags.get("sigue", false) and int(Game.legado(s).lealtad.get("greta", 0)) == 1, "la tarjeta queda anulada, el capitán sabe y Greta gana lealtad")
 	ibarra = Game.unit_by_id(s, "ibarra")
-	ok(not Game.card_works(s, ibarra) and marcador().contains("Tarjeta anulada: debe retirarse"), "ya no abre nada, y el marcador le dice que vuelva: %s" % marcador())
+	ok(not Game.card_works(s, ibarra) and marcador_dos().contains("Tarjeta anulada"), "ya no abre nada, y su marcador lo dice: %s" % marcador_dos())
 	main.click_tile(17, 5)
 	await cuadros(10)
 	ok(main.mode == "consola" and not tab.hl.targets.has([8, 16]), "la consola no lo sigue: las compuertas de servicio no se le ofrecen")
@@ -515,7 +523,7 @@ func _correr() -> void:
 	ok(dijo("Perdimos popa. Y el mamparo de babor quedó trabado") and dijo("Quiroga: Turno franco, y más corto de lo que quisiera"), "con popa perdida, el descanso es más corto")
 	ok(dijo("Nico: Greta me enseñó la consola de compuertas. No soy ella: una orden por turno."), "y la consola la toma Nico")
 	ok(dijo("Vera: La despensa está vacía. Hay agua caliente, y no mucho más.") and not preguntas.has(RACION) and s.racion == "ayuno", "con la despensa vacía no se pregunta nada: no se come")
-	ok(int(s.rest.turns) == 18 and marcador().contains("Cambio de guardia en 18 turnos") and marcador().contains("Órdenes de la consola 1"), "dieciocho turnos y una orden: %s" % marcador())
+	ok(int(s.rest.turns) == 18 and marcador().contains("termina en 18 turnos") and Game.orders_left(s) == 1, "dieciocho turnos y una orden: %s" % marcador())
 	ok(s.tiles[3][6] == "Y" and s.tiles[3][7] == "Y" and Game.door_by_id(s, "baborPopa").stuck, "el mamparo de babor a popa está trabado")
 	main.click_tile(17, 5)
 	await cuadros(10)
@@ -549,7 +557,7 @@ func _correr() -> void:
 	await hasta_que(func(): return s.turn >= 2)
 	await hasta("idle")
 	ok(Game.on_map(bicho) and bicho.x >= 19 and not Game.in_mess(s, bicho.x, bicho.y), "con la compuerta cerrada, el roedor se queda del otro lado: (%d, %d)" % [bicho.x, bicho.y])
-	ok(not marcador().contains("Enjambre a la vista") and not tab.views[bicho.id].cuerpo.visible, "y ni el tablero ni el marcador dicen que está ahí: %s" % marcador())
+	ok(not tab.views[bicho.id].cuerpo.visible, "y el tablero no dice que está ahí")
 
 	# --- el guardado ---
 	main.show_title()
@@ -558,7 +566,7 @@ func _correr() -> void:
 	main._pedido("continue")
 	await hasta("idle")
 	ok(main.s.get("kind") == "descanso" and main.s.turn == 2 and main.s.doors.size() == s.doors.size() and main.s.cajas.size() == 8, "la partida guardada vuelve como estaba")
-	ok(tab._cajas.size() == 8 and marcador().contains("Cambio de guardia en 19 turnos"), "con sus cajas y su marcador: %s" % marcador())
+	ok(tab._cajas.size() == 8 and marcador().contains("termina en 19 turnos"), "con sus cajas y su marcador: %s" % marcador())
 
 	limpiar()
 	print("\nla cubierta central, por la interfaz: %d comprobaciones, %d fallas" % [cuenta, fallas])

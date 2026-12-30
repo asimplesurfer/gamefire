@@ -49,5 +49,23 @@
 				"done": "Las doce cajas de comida están a salvo."
 			}
 		]
+	},
+	{
+		"id": "unSoloChoque",
+		"campaign": "cimbel",
+		"name": "De un solo choque",
+		"icons": [
+			"choque"
+		],
+		"text": "Matar al perforador mayor la primera vez que abre la garganta.",
+		"steps": [
+			{
+				"kind": "choque",
+				"chapter": "tunel",
+				"n": 1,
+				"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
+				"done": "El perforador mayor cayó la primera vez que abrió la garganta."
+			}
+		]
 	}
 ]

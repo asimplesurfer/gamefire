@@ -6,10 +6,11 @@ extends Node3D
 #
 #   - El carro (_cx, _cy: su esquina) lleva encima a los que van en él: son unidades como
 #     cualquiera, paradas a ALTO_CARRO del piso (ver alto_en, que usa tablero.stand).
-#   - El perforador es una cabeza, unos anillos y una cola en fila. En el túnel va delante,
-#     de punta a punta (_presa_x). En la sala se recoge en sus tres por tres (_m: el centro,
-#     hacia dónde mira y cuánto está estirado) y, aturdido, se le ve la garganta. Su unidad
-#     ("mayor") no tiene pieza propia en el tablero: la pone este archivo.
+#   - El perforador es una cabeza, siete anillos y una cola: el mismo cuerpo que en la cosecha
+#     (perforador.gd). En el túnel va delante, estirado, con la cola en _presa_x. En la sala el
+#     cuerpo sigue a la cabeza (_m: el centro y hacia dónde mira) por donde ella pasó
+#     (_rastro) y, si se vuelve sobre sí misma, le pasa por encima. Aturdido, se le ve la
+#     garganta. Su unidad ("mayor") no tiene pieza propia en el tablero: la pone este archivo.
 #   - Lo que tiene por delante en el túnel es la nave, todavía entera, y se abre a su paso:
 #     eso es macizo.gd.
 #   - Lo demás sale de las letras del mapa: sincronizar() pone y saca lo que haga falta.
@@ -21,19 +22,15 @@ const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Relieve = preload("res://src/render/relieve.gd")
 const Macizo = preload("res://src/render/macizo.gd")
+const Perforador = preload("res://src/render/perforador.gd")
 
 const ALTO_CARRO := 0.42
 const PIEZA_DE := {"|": "columna", ";": "columnaRota", "%": "escombro", "$": "espuma"}
-const GRUESO := [0.86, 0.86, 0.84, 0.78, 0.8]          # la cabeza, los anillos y la cola
+const ADELANTE := 0.35                                  # cuánto asoma el eje de la cabeza por delante de su centro
 const TIERRA := Color("6b5648")
 const POLVO := Color("8d95a0")
 const AMBAR := Color(1.0, 0.7, 0.22)
 const ESPUMA := Color("e0b3b6")
-
-# dónde va cada parte del cuerpo, contado desde el centro: [hacia adelante, altura]
-const RECOGIDO := [[0.86, 0.02], [0.1, 0.42], [-0.62, 0.36], [-0.62, 0.3], [-1.02, 0.34]]
-const ESTIRADO := [[0.95, 0.02], [0.05, 0.02], [-0.86, 0.02], [-0.86, 0.02], [-1.55, 0.02]]
-const EN_FILA := [[5.7, 0.02], [4.75, 0.02], [3.82, 0.02], [2.95, 0.02], [2.35, 0.02]]
 
 const LUZ_FONDO := Color(0.6, 0.55, 0.56)               # la luz del túnel
 const LUZ_SALA := Color(0.68, 0.7, 0.76)
@@ -62,7 +59,12 @@ var _cuerpo: Array = []                      # la cabeza, los anillos y la cola
 var _abierta = null                          # la cabeza con la garganta a la vista
 var _presa_x := 100.0
 var _corre := 0.0                            # cuánto serpentea
-var _m := {"x": 0.0, "y": 0.0, "giro": 0.0, "k": 0.0, "caida": 0.0, "empuje": 0.0, "va": false}
+# el perforador en la sala: el centro de la cabeza, hacia dónde mira, cuánto corre (k), cuánto
+# está volcado por el golpe (caida), cuánto se adelanta (empuje) y cuánto lleva acomodado el
+# cuerpo (acomoda) después de frenar
+var _m := {"x": 0.0, "y": 0.0, "giro": 0.0, "k": 0.0, "caida": 0.0, "empuje": 0.0, "acomoda": 0.0, "va": false}
+var _rastro: Array = []                      # por dónde está tendido, de la cabeza para atrás
+var _queda: Array = []                       # y cómo tiene que quedar
 var _marca: MeshInstance3D = null
 var _mat_marca: ShaderMaterial
 var _firma := 0
@@ -100,6 +102,8 @@ func soltar() -> void:
 		n.queue_free()
 	_puestas.clear()
 	_cuerpo.clear()
+	_rastro = []
+	_queda = []
 	macizo = null
 	_carro = null
 	_puerta = null
@@ -129,10 +133,8 @@ func poner_estado(estado: Dictionary) -> void:
 	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marca.extra_cull_margin = 1000.0
 	add_child(_marca)
-	_cuerpo.append(_nodo("mayor"))
-	for i in 3:
-		_cuerpo.append(_nodo("anilloMayor"))
-	_cuerpo.append(_nodo("colaMayor"))
+	for p in Perforador.PARTES:
+		_cuerpo.append(_nodo(p[0]))
 	_abierta = _nodo("mayorAbierto")
 	if en_tunel():
 		_cx = float(s.carro.x)
@@ -175,6 +177,14 @@ func _recoger() -> void:
 	_m.empuje = 0.0
 	_m.caida = 0.0 if u == null or u.get("coraza", true) else 1.0
 	_m.va = false
+	_acomodado()
+
+
+# Tendido como dicen las reglas.
+func _acomodado() -> void:
+	_m.acomoda = 0.0
+	_queda = []
+	_rastro = _centros(s.mayor.get("cola", []), Vector2(_m.x, _m.y))
 
 
 # Pone y saca lo que dicen las letras del mapa. Devuelve las casillas nuevas: [[x, y, qué]].
@@ -350,7 +360,70 @@ func _aclarar(p: Dictionary, delta: float) -> void:
 		n.nodo.material_override = m
 
 
-# El perforador, parte por parte. En el túnel, en fila; en la sala, recogido o estirado.
+# Dónde está la parte i sobre el recorrido puntos (del centro de la cabeza para atrás): va a
+# la distancia que le toca. Lo que no entra se mete en el piso: el tercer número es cuánto.
+static func _a_lo_largo(puntos: Array, largos: Array, d: float) -> Array:
+	var total: float = largos[-1]
+	if d >= total:
+		var fin: Vector2 = puntos[-1]
+		var de: Vector2 = (fin - puntos[-2]).normalized() if puntos.size() > 1 else Vector2(-1, 0)
+		return [fin + de * minf(d - total, 0.8), maxf(0.0, d - total - 0.4)]
+	var i := 0
+	while largos[i + 1] < d:
+		i += 1
+	return [(puntos[i] as Vector2).lerp(puntos[i + 1], (d - largos[i]) / maxf(0.001, largos[i + 1] - largos[i])), 0.0]
+
+
+# El recorrido, con los codos redondeados. Empieza un poco más adelante del centro: de ahí
+# asoman las mandíbulas hasta la boca.
+static func _redondear(centros: Array, frente: Vector2) -> Array:
+	var p: Array = [centros[0] + frente * ADELANTE]
+	p.append_array(centros)
+	for vez in 2:
+		var q: Array = [p[0]]
+		for i in p.size() - 1:
+			q.append((p[i] as Vector2).lerp(p[i + 1], 0.25))
+			q.append((p[i] as Vector2).lerp(p[i + 1], 0.75))
+		q.append(p[-1])
+		p = q
+	return p
+
+
+# El piso de cada parte del cuerpo tendido por centros: [[Vector2, cuánto se hunde], …].
+static func _tender(centros: Array, frente: Vector2) -> Array:
+	var puntos := _redondear(centros, frente)
+	var largos := [0.0]
+	for i in range(1, puntos.size()):
+		largos.append(largos[-1] + (puntos[i] as Vector2).distance_to(puntos[i - 1]))
+	var out := []
+	for i in Perforador.PARTES.size():
+		out.append(_a_lo_largo(puntos, largos, Perforador.atras(i)))
+	return out
+
+
+# A qué altura va cada parte: apoyada en el piso o, donde el cuerpo se cruza consigo mismo,
+# montada encima de lo que pasó antes. Lo que está al lado de una parte levantada sube con ella.
+static func _alturas(sitios: Array) -> Array:
+	var n := sitios.size()
+	var h := []
+	h.resize(n)
+	for i in range(n - 1, -1, -1):
+		h[i] = Perforador.alto(i) - sitios[i][1]
+		for j in range(i + 3, n):
+			var d: float = (sitios[i][0] as Vector2).distance_to(sitios[j][0])
+			var r: float = (Perforador.radio(i) + Perforador.radio(j)) * 0.86
+			if d < r and sitios[j][1] < 0.5:
+				h[i] = maxf(h[i], h[j] + sqrt(r * r - d * d))
+	for i in range(1, n):
+		h[i] = maxf(h[i], h[i - 1] - 0.95 * (Perforador.atras(i) - Perforador.atras(i - 1)) - sitios[i][1])
+	for i in range(n - 2, -1, -1):
+		h[i] = maxf(h[i], h[i + 1] - 0.95 * (Perforador.atras(i + 1) - Perforador.atras(i)))
+	return h
+
+
+# El perforador, parte por parte: en el túnel, en fila; en la sala, tendido por donde pasó
+# (_rastro, los centros de adelante hacia atrás) o, al acomodarse, entre eso y como lo dejan
+# las reglas (_queda).
 func _poner_cuerpo() -> void:
 	if _cuerpo.is_empty():
 		return
@@ -358,42 +431,55 @@ func _poner_cuerpo() -> void:
 	var u = null if tunel else Game.unit_by_id(s, "mayor")
 	var v = null if tunel else t.views.get("mayor")
 	var alfa: float = 1.0 if tunel else (0.0 if v == null else v.alpha)
-	var centro := Vector3(_presa_x, 0, s.presa.y + s.presa.ancho / 2.0) if tunel else Vector3(_m.x, 0, _m.y)
-	var dir := Vector3(1, 0, 0) if tunel else Vector3(sin(_m.giro), 0, cos(_m.giro))
-	var lado := Vector3.UP.cross(dir)
 	var vivo := 0.0 if t.reduced else 1.0
-	var onda: float = (_corre if tunel else maxf(_m.k, 0.25)) * vivo
+	var frente := Vector2(1, 0) if tunel else Vector2(sin(_m.giro), cos(_m.giro))
 	var sitios := []
+	if tunel:
+		var cabeza := Vector2(_presa_x + Perforador.LARGO, s.presa.y + s.presa.ancho / 2.0)
+		for i in _cuerpo.size():
+			sitios.append([cabeza - Vector2(Perforador.atras(i), 0), 0.0])
+	else:
+		if _rastro.is_empty():
+			_rastro = _centros(s.mayor.get("cola", []), Vector2(_m.x, _m.y))
+		var centros := _rastro.duplicate()
+		centros[0] = Vector2(_m.x, _m.y)
+		sitios = _tender(centros, frente)
+		if _m.acomoda > 0.0 and not _queda.is_empty():
+			var fin := _tender(_queda, frente)
+			for i in sitios.size():
+				sitios[i] = [(sitios[i][0] as Vector2).lerp(fin[i][0], _m.acomoda), lerpf(sitios[i][1], fin[i][1], _m.acomoda)]
+	var altos := _alturas(sitios)
+	var onda: float = (_corre if tunel else maxf(_m.k, 0.25)) * vivo
+	var p: Array = []
 	for i in _cuerpo.size():
-		var a: Array = EN_FILA[i]
-		if not tunel:
-			a = [lerpf(RECOGIDO[i][0], ESTIRADO[i][0], _m.k), lerpf(RECOGIDO[i][1], ESTIRADO[i][1], _m.k)]
-		var respira: float = 0.035 * sin(t.now / 560.0 - i * 0.7) * vivo * (1.0 - 0.6 * _m.caida)
-		var de_costado: float = (0.07 + 0.14 * onda) * sin(t.now / (150.0 if onda > 0.5 else 620.0) - i * 0.9) * vivo * (0.4 if i == 0 else 1.0)
-		var alto: float = a[1] + respira + (0.05 if i == 0 else 0.0)
-		if not tunel:
-			alto -= _m.caida * (0.1 if i == 0 else 0.16)
-			alto = maxf(alto, 0.0)
-		sitios.append(centro + dir * (a[0] + (_m.empuje if i < 2 and not tunel else 0.0)) + lado * de_costado + Vector3.UP * alto)
+		var de: Vector2 = sitios[maxi(0, i - 1)][0] - sitios[mini(sitios.size() - 1, i + 1)][0]
+		de = de.normalized() if de.length() > 0.05 else frente
+		var respira: float = 0.03 * sin(t.now / 560.0 - i * 0.7) * vivo * (1.0 - 0.6 * _m.caida)
+		var de_costado: float = (0.04 + 0.1 * onda) * sin(t.now / (150.0 if onda > 0.5 else 620.0) - i * 0.9) * vivo * (0.4 if i == 0 else 1.0)
+		var q: Vector2 = sitios[i][0] + Vector2(-de.y, de.x) * de_costado
+		if not tunel and i < 3:
+			q += frente * _m.empuje * (1.0 - i * 0.3)
+		p.append(Vector3(q.x, altos[i] + respira, q.y))
 	var abierta: bool = not tunel and _m.caida > 0.5
 	for i in _cuerpo.size():
 		var n: Dictionary = _abierta if i == 0 and abierta else _cuerpo[i]
-		var p: Vector3 = sitios[i]
-		var delante: Vector3 = dir
-		if i > 0:
-			delante = (sitios[i - 1] - p)
-			delante = delante.normalized() if delante.length() > 0.05 else dir
-			delante = delante.lerp(dir, 0.35).normalized()
-		if not tunel:
-			if i == 4:                                    # la cola, levantada mientras está recogido
-				delante = delante.lerp(Vector3(dir.x * 0.5, -0.86, dir.z * 0.5), 1.0 - _m.k).normalized()
-			elif i == 0:
-				delante = (delante + Vector3.DOWN * 0.1 * _m.caida + lado * 0.08 * sin(t.now / 900.0) * vivo).normalized()
-		var arriba := (Vector3.UP - delante * Vector3.UP.dot(delante)).normalized()
-		var rolido: float = 0.05 * sin(t.now / 700.0 - i) * vivo + (0.13 * _m.caida if i == 0 else 0.0) + 0.1 * onda * sin(t.now / 170.0 - i * 0.8)
+		var recto := Vector3(frente.x, 0, frente.y)
+		var delante: Vector3
+		if i == 0:
+			delante = recto + Vector3.UP * clampf((p[0].y - p[1].y) * 0.5, -0.6, 0.6)
+			if not tunel:                                 # aturdido, la cabeza queda volcada: hacia atrás y hacia donde se mira, que se le vea la garganta
+				var mira: Array = t.mamparos.HACIA_LA_CAMARA[t.frente()]
+				delante += Vector3.UP * 0.3 * _m.caida + Vector3(mira[0], 0, mira[1]) * 0.42 * _m.caida + Vector3(frente.y, 0, -frente.x) * 0.07 * sin(t.now / 900.0) * vivo
+		elif i == _cuerpo.size() - 1:
+			delante = p[i - 1] - p[i]
+		else:
+			delante = p[i - 1] - p[i + 1]
+		delante = delante.normalized() if delante.length() > 0.05 else recto
+		var arriba := Perforador.lomo(delante, -recto)
+		var rolido: float = 0.05 * sin(t.now / 700.0 - i) * vivo + (0.1 * _m.caida if i == 0 else 0.0) + 0.1 * onda * sin(t.now / 170.0 - i * 0.8)
 		var b := Basis(arriba.cross(delante), arriba, delante) * Basis(Vector3.BACK, rolido)
-		n.nodo.visible = alfa > 0.02 and not (i == 3 and not tunel) and p.x < s.w + 6.0
-		n.nodo.transform = Transform3D(b.scaled_local(Vector3.ONE * GRUESO[i]), p)
+		n.nodo.visible = alfa > 0.02 and p[i].x < s.w + 6.0 and p[i].y > -1.4
+		n.nodo.transform = Transform3D(b.scaled_local(Vector3.ONE * Perforador.grueso(i)), p[i])
 		if alfa < 1.0 and n.tenue == null:
 			n.tenue = t._material(t.SH_PIEZA_TENUE, n.tex, 4)
 		var m: ShaderMaterial = n.tenue if alfa < 1.0 else n.mat
@@ -405,8 +491,16 @@ func _poner_cuerpo() -> void:
 	_cuerpo[0].nodo.visible = _cuerpo[0].nodo.visible and not abierta
 	_abierta.nodo.visible = abierta and alfa > 0.02
 	if v != null and u != null and _m.va:                 # mientras corre, su vista lo sigue (los números, la cámara)
-		v.x = _m.x + dir.x * 2.0 - 0.5
-		v.y = _m.y + dir.z * 2.0 - 0.5
+		v.x = _m.x + frente.x * 2.0 - 0.5
+		v.y = _m.y + frente.y * 2.0 - 0.5
+
+
+# Las casillas de una cola, como puntos del piso.
+static func _centros(cola: Array, si_no: Vector2) -> Array:
+	var out := []
+	for c in cola:
+		out.append(Vector2(c[0] + 0.5, c[1] + 0.5))
+	return out if not out.is_empty() else [si_no]
 
 
 # ---------- los avisos en el piso ----------
@@ -808,6 +902,8 @@ func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
 	await t.tween(420 if ataca else 300, gira)
 	var n := path.size() - 1
 	var antes := {"d": 0.0}
+	var venia := _rastro.duplicate()                      # por donde ya estaba tendido
+	_queda = _centros(ev.get("cola", []), Vector2(path[-1][0] + 0.5, path[-1][1] + 0.5))
 	var corre := func(k: float) -> void:
 		var e: float = k * k if ataca and not ev.choque.is_empty() else t._smooth(k)
 		var d := e * n
@@ -816,6 +912,10 @@ func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
 		var b: Array = path[i + 1]
 		_m.x = lerpf(a[0], b[0], d - i) + 0.5
 		_m.y = lerpf(a[1], b[1], d - i) + 0.5
+		_rastro = [Vector2(_m.x, _m.y)]
+		for j in range(i, 0, -1):
+			_rastro.append(Vector2(path[j][0] + 0.5, path[j][1] + 0.5))
+		_rastro.append_array(venia)
 		var meta := atan2(float(b[0] - a[0]), float(b[1] - a[1]))
 		_m.giro += wrapf(meta - _m.giro, -PI, PI) * 0.25
 		_m.k = move_toward(_m.k, 1.0 if k < 0.85 or not ev.choque.is_empty() else 0.0, 0.09)
@@ -839,9 +939,10 @@ func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
 		await t.tween(90, topa)
 		_estrellarse(ev)
 		var rebota := func(k: float) -> void:
-			_m.empuje = 0.55 * (1.0 - t._ease(k))
+			_m.empuje = 0.55 * (1.0 - t._ease(minf(1.0, k * 1.6)))
 			_m.k = 1.0 - k
-		await t.tween(300, rebota)
+			_m.acomoda = t._smooth(k)
+		await t.tween(520, rebota)
 	else:
 		if ataca:
 			t.shake(260)
@@ -853,13 +954,15 @@ func anim_embiste(ev: Dictionary, al_pasar: Callable) -> void:
 			_m.k = k0 * (1.0 - k)
 			_m.giro = lerpf(g3, g4, t._smooth(k))
 			_m.empuje = 0.4 * sin(PI * k) if ataca else 0.0
-		await t.tween(280, junta)
+			_m.acomoda = t._smooth(k)
+		await t.tween(520, junta)
 	_m.va = false
 	_m.k = 0.0
 	_m.empuje = 0.0
 	_m.x = s.mayor.x + 0.5
 	_m.y = s.mayor.y + 0.5
 	_m.giro = atan2(float(s.mayor.dir[0]), float(s.mayor.dir[1]))
+	_acomodado()
 	t.place("mayor", ev.head[0], ev.head[1])
 
 
@@ -951,12 +1054,13 @@ func anim_muere() -> void:
 	_m.caida = 1.0
 	var fin := func(k: float) -> void:
 		if randf() < 0.25:
-			_saltan(_m.x + (randf() - 0.5) * 2.4, 0.5, _m.y + (randf() - 0.5) * 2.4, 5, [Color("ff9a5c"), Color("7a2f22"), Color("2c2542")], 1.1)
+			var p: Vector3 = _cuerpo.pick_random().nodo.position
+			_saltan(p.x + (randf() - 0.5) * 2.0, 0.5, p.z + (randf() - 0.5) * 2.0, 5, [Color("ff9a5c"), Color("7a2f22"), Color("2c2542")], 1.1)
 		if k > 0.6:
 			v.alpha = 1.0 - (k - 0.6) / 0.4
 	await t.tween(2200, fin)
 	v.alpha = 0.0
 	t._son("derrumbe")
-	for i in 7:
-		t.puff(_m.x + (randf() - 0.5) * 3.0, 0.2, _m.y + (randf() - 0.5) * 3.0, 6, 1.6, POLVO)
+	for n in _cuerpo:
+		t.puff(n.nodo.position.x + (randf() - 0.5) * 1.4, 0.2, n.nodo.position.z + (randf() - 0.5) * 1.4, 6, 1.6, POLVO)
 	await t.pause(500)

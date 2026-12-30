@@ -371,6 +371,10 @@ def grumo(t):
 RADIO = 13.0
 
 
+# el eje del cuerpo va a esta altura del piso (ver ALTO en godot/src/render/perforador.gd)
+BAJO_EL_EJE = -11.0
+
+
 def mayor(t):
     """La cabeza del perforador mayor: la del perforador común, crecida hasta ocupar tres
     casillas. Mira hacia +z; el eje del cuerpo pasa por el origen."""
@@ -445,6 +449,8 @@ HUERTA = {
 def construir(look):
     t = Taller(dict(F.COMUNES, **dict(LIMPIAS, **VERDES)))
     t.poda_exacta = True
+    if look in ('mayor', 'anilloMayor'):
+        t.suelo = BAJO_EL_EJE
     HUERTA[look][0](t)
     return t
 

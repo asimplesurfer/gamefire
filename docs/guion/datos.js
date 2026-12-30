@@ -2576,6 +2576,27 @@ export const DATOS = {
       "text": "Los está llamando."
      }
     ],
+    "limpiar": [
+     {
+      "at": "mayor",
+      "text": "El perforador deja de moverse. El enjambre, no."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "quiroga",
+       "ibarra",
+       "dante",
+       "greta",
+       "noemi",
+       "nico",
+       "clara",
+       "vera"
+      ],
+      "text": "Por el túnel ya no llega nada más. Que no quede ninguno en esta sala."
+     }
+    ],
     "puerta": [
      {
       "at": "puerta",
@@ -2622,7 +2643,7 @@ export const DATOS = {
       "lugar": "Antesala de la bodega"
      },
      {
-      "text": "El perforador tarda mucho en quedarse quieto."
+      "text": "El enjambre ya no se mueve. Durante un rato, en la sala no se mueve nadie."
      },
      {
       "who": "maidana",
@@ -3387,11 +3408,7 @@ export const DATOS = {
        "dante",
        "nico"
       ],
-      "at": [
-       1,
-       1
-      ],
-      "text": "La despensa, a babor y a popa. Ahí están las raciones."
+      "text": "Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar."
      },
      {
       "who": [

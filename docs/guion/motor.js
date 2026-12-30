@@ -66,8 +66,10 @@ export const ESCENAS = {
       cuando: 'Cuando a la puerta de la bodega le quedan tres golpes o menos.' },
     { id: 'aerosol', titulo: 'Alguien más carga con la mochila', momento: 'final',
       cuando: 'Cuando cae en la sala quien llevaba el señuelo y la espuma, si Vera no puede tomar su puesto.' },
+    { id: 'limpiar', titulo: 'Los que quedan', momento: 'final',
+      cuando: 'Cuando cae el perforador y todavía hay enjambre en la sala. Ya no llega más, y falta limpiarla.' },
     { id: 'final', titulo: 'Quería entrar', momento: 'final',
-      cuando: 'Cuando cae el perforador: las grietas que quedaron, y la pregunta por la bodega.' },
+      cuando: 'Cuando cayó el perforador y no queda enjambre: las grietas que quedaron, y la pregunta por la bodega.' },
     { id: 'retirada', titulo: 'La antesala se suelta', momento: 'final',
       cuando: 'Si cede la puerta de la bodega, o si caen todos los que iban en el carro. La sala se pierde y la campaña sigue.' }
   ],
@@ -914,6 +916,9 @@ function ocurreEnElTunel(datos, h, esc, c) {
       if (h.suplente && h.suplente.desde !== 'antes') return '';
       return h.bajas.includes(sup.de) ? `${nombre(sup.de)} murió antes: ${nombre(sup.quien)} ya tomó su puesto`
         : h.aBordo.includes(sup.de) ? `${nombre(sup.de)} sigue en pie` : `${nombre(sup.de)} no está a bordo`;
+    case 'limpiar':
+      if (h.fin !== 'mayor') return 'cede la puerta de la bodega';
+      return h.quedan.length ? '' : 'no queda nadie en la sala: la partida se pierde';
     case 'puerta': return h.apuro ? '' : 'a la puerta le quedan más de tres golpes';
     case 'aerosol': return h.pasaEnSala ? '' : h.quedan.length ? lleva(h.rociaFinal) : 'no queda nadie en la sala';
     case 'final':
@@ -1080,7 +1085,7 @@ export function guion(datos, capId, e) {
       bloques.push(de('proyector'));
       if (h.caenSala.includes(cap.suplente.quien)) cae(cap.suplente.quien, 'final');
     }
-    bloques.push(de('aerosol'), de('final'), de('retirada'));
+    bloques.push(de('aerosol'), de('limpiar'), de('final'), de('retirada'));
   } else if (cap.descanso) {
     bloques.push(de('intro'));
     for (const id of h.caen) bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));

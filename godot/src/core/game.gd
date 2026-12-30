@@ -1470,7 +1470,14 @@ static func pick_skill(s: Dictionary, u: Dictionary, id: String) -> Array:
 
 # Una partida guardada antes de que hubiera experiencia: le pone lo que falta.
 static func al_dia(s: Dictionary) -> void:
-	if s.has("presa") and s.get("parte", "") == "tunel": _poner_presa(s)      # antes, el túnel ya estaba hecho de punta a punta
+	if s.has("presa") and s.get("parte", "") == "tunel":
+		if int(s.presa.largo) < LARGO_PRESA: s.presa.largo = LARGO_PRESA       # antes era más corto
+		_poner_presa(s)                               # y el túnel ya estaba hecho de punta a punta
+	if s.has("mayor") and not s.mayor.has("cola"):
+		var m = unit_by_id(s, "mayor")
+		if m != null and m.alive:
+			_poner_mayor(s, int(s.mayor.x), int(s.mayor.y), s.mayor.dir)
+			for o in _bajo_el_cuerpo(s, m): _correr_de_lugar(s, o, [])
 	for u in s.units:
 		var c = Data.CLASSES.get(u.cls)
 		if c == null: continue
@@ -3663,10 +3670,11 @@ static func _check_cosecha(s: Dictionary, ev: Array) -> void:
 #   "sala"
 #     Con el carro adentro se pasa a la antesala de la bodega (_entrar_en_la_sala), y ahí
 #     llegan los de la reserva con quien fue a buscarlos (s.rescate) y con quien él despertó.
-#     El perforador (s.mayor) ocupa tres por tres y, delante, la boca ocupa otras tres
-#     casillas (mouth_tiles). Es una sola unidad (id "mayor", parada en la del medio de la
-#     boca), con la coraza cerrada (coraza: true: no se la puede atacar) salvo mientras está
-#     aturdido: ahí se le pega en cualquiera de las tres.
+#     El perforador (s.mayor) mide lo mismo que en el túnel: la cabeza ocupa tres por tres,
+#     el resto del cuerpo se arrastra detrás por donde pasó (s.mayor.cola; ver _acomodar) y,
+#     delante, la boca ocupa otras tres casillas (mouth_tiles). Es una sola unidad (id
+#     "mayor", parada en la del medio de la boca), con la coraza cerrada (coraza: true: no se
+#     la puede atacar) salvo mientras está aturdido: ahí se le pega en cualquiera de las tres.
 #     Al terminar el turno de la tripulación corre hacia quien esté rociado con el señuelo
 #     (charge_plan), y si algo se le cruza se estrella; si no hay a quién seguir, golpea la
 #     puerta de la bodega (s.puerta).
@@ -3675,9 +3683,11 @@ static func _check_cosecha(s: Dictionary, ev: Array) -> void:
 # la nave se parte. La espuma (act_foam; s.espuma son las cargas que quedan) sella una
 # grieta o levanta una pared.
 #
-# Termina con result "victory" si cae el perforador; "retreat" si vence la puerta o si no
-# queda nadie en el carro (la antesala se suelta al vacío, y la sala se da por perdida); y
-# "defeat" si la nave se parte o no queda nadie.
+# Cuando cae el perforador deja de llegar enjambre, y falta limpiar la sala.
+#
+# Termina con result "victory" si cayó el perforador y no queda enjambre; "retreat" si vence
+# la puerta o si no queda nadie en el carro (la antesala se suelta al vacío, y la sala se da
+# por perdida); y "defeat" si la nave se parte o no queda nadie.
 
 const PIEDRA := {"^": true, "=": true, "{": true, "<": true, ">": true, "[": true, "]": true, "}": true}
 
@@ -4112,6 +4122,7 @@ static func _persiguen(s: Dictionary, ev: Array) -> void:
 # Lo que sueltan las grietas abiertas y, en la sala, la boca del túnel.
 static func _entran_por_las_grietas(s: Dictionary, ev: Array) -> void:
 	var tope: int = int(s.spawn.max)
+	if fell(s): return                            # muerto el perforador, no llega nadie más
 	if s.parte == "sala":
 		tope = mini(int(s.sala.boca.max), 99) if not s.flags.get("pocos", false) else int(s.pocos.max)
 		var otro: int = int(s.sala.boca.get("otro", 0))
@@ -4347,10 +4358,125 @@ static func _llegan_los_refuerzos(s: Dictionary, ev: Array) -> void:
 
 # --- el perforador mayor, en la sala ---
 
+# ¿ya cayó? Desde ahí, falta limpiar la sala.
+static func fell(s: Dictionary) -> bool:
+	if not s.has("mayor"): return false
+	var m = unit_by_id(s, "mayor")
+	return m != null and not m.alive
+
+
 # La casilla (x, y) sin su cuerpo encima.
 static func floor_at(s: Dictionary, x: int, y: int) -> String:
 	if s.has("mayor") and s.mayor.bajo.has(str(key(x, y))): return s.mayor.bajo[str(key(x, y))]
 	return tile_at(s, x, y)
+
+
+# Cuánto cuerpo arrastra, en casillas, detrás del centro de la cabeza; hasta dónde es tan
+# ancho como ella (tres casillas; de ahí para atrás, una), y su largo en el túnel.
+const CUERPO := 9.0
+const CUERPO_ANCHO := 6.01
+const LARGO_PRESA := 11
+const RUMBOS := [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]
+
+
+static func _tramo(a: Array, b: Array) -> float:
+	return 1.4142 if int(a[0]) != int(b[0]) and int(a[1]) != int(b[1]) else 1.0
+
+
+# Las casillas que ocupa el cuerpo tendido por cola (la primera, el centro de la cabeza):
+# clave -> a qué distancia de la cabeza está.
+static func _casillas_de(cola: Array) -> Dictionary:
+	var out := {}
+	var d := 0.0
+	for i in range(cola.size()):
+		if i > 0: d += _tramo(cola[i - 1], cola[i])
+		if d > CUERPO + 0.5: break
+		_sumar_casillas(out, cola[i], d)
+	return out
+
+
+static func _sumar_casillas(out: Dictionary, c: Array, d: float) -> void:
+	var r := 1 if d <= CUERPO_ANCHO else 0
+	for y in range(int(c[1]) - r, int(c[1]) + r + 1):
+		for x in range(int(c[0]) - r, int(c[0]) + r + 1):
+			if not out.has(key(x, y)): out[key(x, y)] = d
+
+
+# Cómo queda tendido el cuerpo cuando la cabeza se detiene. anduvo: por dónde vino, desde donde
+# está ahora hacia atrás. Lo que no entra en ese tramo, o taparía la boca (la cabeza se volvió
+# sobre sí misma), se acomoda: tuerce y busca un lugar libre, sin columnas, sin nadie y sin
+# montarse, si puede, sobre el resto. vieja: cómo estaba tendido antes. Devuelve la cola nueva.
+static func _acomodar(s: Dictionary, anduvo: Array, vieja: Array, dir: Array, boca: Array) -> Array:
+	var prohibido := {}                           # la boca, y lo que conviene dejar libre para llegar a ella
+	var estorba := {}
+	for c in boca:
+		prohibido[key(c[0], c[1])] = true
+		for y in range(c[1] - 1, c[1] + 2):
+			for x in range(c[0] - 1, c[0] + 2): estorba[key(x, y)] = true
+	var base := [anduvo[0]]
+	var largo := [0.0]
+	for i in range(1, anduvo.size()):
+		var d: float = largo[-1] + _tramo(anduvo[i - 1], anduvo[i])
+		var pisa := {}
+		_sumar_casillas(pisa, anduvo[i], d)
+		if pisa.keys().any(func(k): return prohibido.has(k)): break
+		largo.append(d)
+		base.append(anduvo[i])
+		if d >= CUERPO: return base
+	var ya := _casillas_de(base)
+	var gente := {}
+	for u in s.units:
+		if on_map(u) and not u.has("coraza") and not ya.has(key(u.x, u.y)): gente[key(u.x, u.y)] = 60.0 if u.team != "enemy" else 6.0
+	var out := _tenderse(s, base, largo, dir, prohibido, estorba, gente, vieja)
+	if out.is_empty() and base.size() > 1: out = _tenderse(s, [base[0]], [0.0], dir, prohibido, estorba, gente, vieja)
+	return out if not out.is_empty() else base    # sin lugar, el resto se mete en el piso
+
+
+# La mejor manera de seguir base hasta el largo entero; vacía si no hay ninguna. Prueba de a un
+# paso, y en cada uno se queda con las mejores.
+static func _tenderse(s: Dictionary, base: Array, largo: Array, dir: Array, prohibido: Dictionary, estorba: Dictionary, gente: Dictionary, vieja: Array) -> Array:
+	var de := [-int(dir[0]), -int(dir[1])]        # hacia dónde sigue el cuerpo
+	if base.size() > 1: de = [signi(int(base[-1][0]) - int(base[-2][0])), signi(int(base[-1][1]) - int(base[-2][1]))]
+	var haz := [{"c": base, "l": largo, "r": RUMBOS.find(de), "p": 0.0}]
+	var mejor = null
+	while not haz.is_empty():
+		var otros := []
+		for h in haz:
+			for giro in [0, 1, -1, 2, -2]:
+				var r: int = posmod(int(h.r) + giro, 8)
+				var fin: Array = h.c[-1]
+				var p := [int(fin[0]) + int(RUMBOS[r][0]), int(fin[1]) + int(RUMBOS[r][1])]
+				var d: float = h.l[-1] + _tramo(fin, p)
+				var precio := _precio_del_tramo(s, h, p, d, prohibido, estorba, gente, vieja)
+				if precio < 0.0: continue
+				var n := {"c": h.c + [p], "l": h.l + [d], "r": r, "p": h.p + precio + 0.7 * giro * giro}
+				if d < CUERPO: otros.append(n)
+				elif mejor == null or n.p < mejor.p: mejor = n
+		stable_sort(otros, func(a, b): return -1 if a.p < b.p else (1 if a.p > b.p else 0))
+		haz = otros.slice(0, 26)
+	return mejor.c if mejor != null else []
+
+
+# Lo que cuesta seguir el cuerpo hasta p, a distancia d de la cabeza; menos de cero, no se puede.
+static func _precio_del_tramo(s: Dictionary, h: Dictionary, p: Array, d: float, prohibido: Dictionary, estorba: Dictionary, gente: Dictionary, vieja: Array) -> float:
+	var ancho := d <= CUERPO_ANCHO
+	if ancho:
+		if not _cabe_mayor(s, p[0], p[1]) or not _se_estrella(s, p[0], p[1]).is_empty(): return -1.0
+	elif not Data.WALKABLE.has(floor_at(s, p[0], p[1])): return -1.0
+	var precio := 0.0
+	var toca := {}
+	_sumar_casillas(toca, p, d)
+	for k in toca:
+		if prohibido.has(k): return -1.0
+		if estorba.has(k): precio += 1.5
+		precio += gente.get(k, 0.0)
+	for i in range(h.c.size()):                   # montado sobre un tramo de más adelante
+		if d - h.l[i] > 3.3 and maxi(absi(int(h.c[i][0]) - p[0]), absi(int(h.c[i][1]) - p[1])) <= (2 if ancho else 1): precio += 4.0
+	if not vieja.is_empty():                      # mejor cerca de donde ya estaba
+		var cerca := 99
+		for v in vieja: cerca = mini(cerca, maxi(absi(int(v[0]) - p[0]), absi(int(v[1]) - p[1])))
+		precio += 0.2 * cerca
+	return precio
 
 
 static func _levantar_mayor(s: Dictionary) -> void:
@@ -4411,23 +4537,30 @@ static func _mira_hacia(s: Dictionary, cx: int, cy: int, dir: Array, choque: Arr
 	return [int(dir[0]), int(dir[1])]
 
 
-# Deja su cuerpo, tres por tres, con centro en (cx, cy) y mirando hacia dir, y la boca en las
-# tres casillas de adelante (su unidad queda en la del medio).
-static func _poner_mayor(s: Dictionary, cx: int, cy: int, dir: Array) -> void:
+# Deja la cabeza, tres por tres, con centro en (cx, cy) y mirando hacia dir, la boca en las tres
+# casillas de adelante (su unidad queda en la del medio) y el resto del cuerpo detrás, por
+# donde vino (camino: los centros por los que pasó, en orden).
+static func _poner_mayor(s: Dictionary, cx: int, cy: int, dir: Array, camino: Array = []) -> void:
 	_levantar_mayor(s)
 	var m = unit_by_id(s, "mayor")
 	dir = _mira_hacia(s, cx, cy, dir)
 	s.mayor.x = cx
 	s.mayor.y = cy
 	s.mayor.dir = [int(dir[0]), int(dir[1])]
-	for y in range(cy - 1, cy + 2):
-		for x in range(cx - 1, cx + 2):
-			s.mayor.bajo[str(key(x, y))] = s.tiles[y][x]
-			s.tiles[y][x] = "!"
+	s.mayor["boca"] = _boca_en(s, cx, cy, s.mayor.dir)
+	var anduvo := camino.duplicate()
+	anduvo.reverse()
+	if anduvo.is_empty(): anduvo = [[cx, cy]]
+	s.mayor["cola"] = _acomodar(s, anduvo, s.mayor.get("cola", []), s.mayor.dir, s.mayor.boca)
+	for k in _casillas_de(s.mayor.cola):
+		var x: int = key_x(k)
+		var y: int = key_y(k)
+		if not Data.WALKABLE.has(s.tiles[y][x]): continue
+		s.mayor.bajo[str(k)] = s.tiles[y][x]
+		s.tiles[y][x] = "!"
 	m.x = cx + int(dir[0]) * 2
 	m.y = cy + int(dir[1]) * 2
 	m.dir = s.mayor.dir.duplicate()
-	s.mayor["boca"] = _boca_en(s, cx, cy, s.mayor.dir)
 
 
 # ¿Puede estar su cuerpo con el centro en (cx, cy)? Las columnas, la espuma y el carro no
@@ -4555,12 +4688,14 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 						s.tiles[ty][tx] = ","
 						e.tiles.append([tx, ty])
 		else: e.tiles = _quitar_chicle(s, x, y)
-	_poner_mayor(s, fin[0], fin[1], dir)
+	_poner_mayor(s, fin[0], fin[1], dir, p.path)
 	e["dir"] = s.mayor.dir.duplicate()
 	e["head"] = [m.x, m.y]
+	e["cola"] = s.mayor.cola.duplicate(true)
 	for id in p.pasa: _se_lleva(s, unit_by_id(s, id), int(d.paso), ev)
 	if p.pega: _se_lleva(s, u, int(d.golpe), ev)
 	for o in _bajo_la_boca(s, m): _se_lleva(s, o, int(d.paso), ev)      # y a quien quede justo debajo de la boca
+	for o in _bajo_el_cuerpo(s, m): _correr_de_lugar(s, o, ev)          # al resto, el cuerpo que se acomoda solo lo empuja
 	if s.result != null or p.choque.is_empty(): return
 	var dmg: int = int(d.chicle) if str(p.choque[0]) == "espuma" else int(d.choque)
 	var ultimo: bool = p.aturde and int(m.hp) <= dmg      # muere del choque: ya no habría cuándo sellar lo que rajara
@@ -4570,6 +4705,7 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 				c["rota"] = true
 				if not ultimo: _abrir_grieta(s, int(c.grieta[0]), int(c.grieta[1]), ev)
 	if p.aturde:
+		s.mayor["choques"] = int(s.mayor.get("choques", 0)) + 1
 		m.hp = maxi(0, int(m.hp) - dmg)
 		m.coraza = false
 		m.stun = 1
@@ -4592,6 +4728,23 @@ static func _hacia(a: Array, b: Array) -> Array:
 	var dy: int = int(b[1]) - int(a[1])
 	if absi(dx) >= absi(dy): return [1 if dx >= 0 else -1, 0]
 	return [0, 1 if dy >= 0 else -1]
+
+
+static func _bajo_el_cuerpo(s: Dictionary, m: Dictionary) -> Array:
+	return s.units.filter(func(u): return on_map(u) and not is_same(u, m) and tile_at(s, u.x, u.y) == "!")
+
+
+# Le hace lugar al cuerpo, sin lastimarse; al enjambre lo aplasta.
+static func _correr_de_lugar(s: Dictionary, u: Dictionary, ev: Array) -> void:
+	if u.team == "enemy":
+		_kill(s, u, ev, "colossus")
+		return
+	var p = _afuera_del_mayor(s, u)
+	if p == null: return
+	var de := [u.x, u.y]
+	u.x = p[0]
+	u.y = p[1]
+	ev.append({"t": "trample", "id": u.id, "dmg": 0, "hp": u.hp, "from": de, "x": u.x, "y": u.y})
 
 
 static func _bajo_la_boca(s: Dictionary, m: Dictionary) -> Array:
@@ -4654,11 +4807,12 @@ static func _va_a_la_puerta(s: Dictionary, m: Dictionary, ev: Array) -> void:
 			if tile_at(s, key_x(k), key_y(k)) == "$": espuma.append_array(_quitar_chicle(s, key_x(k), key_y(k)))
 		var antes: Array = path[path.size() - 2] if path.size() > 1 else de
 		var dir := [1, 0] if fin == meta else _hacia(antes, fin)
-		_poner_mayor(s, fin[0], fin[1], dir)
-		ev.append({"t": "charge", "id": m.id, "a": "", "from": de, "path": path, "dir": s.mayor.dir.duplicate(), "head": [m.x, m.y], "choque": [], "aturde": false, "tiles": espuma})
+		_poner_mayor(s, fin[0], fin[1], dir, path)
+		ev.append({"t": "charge", "id": m.id, "a": "", "from": de, "path": path, "dir": s.mayor.dir.duplicate(), "head": [m.x, m.y], "cola": s.mayor.cola.duplicate(true), "choque": [], "aturde": false, "tiles": espuma})
 		var boca := mouth_tiles(s)
 		for u in s.units.duplicate():
 			if on_map(u) and not is_same(u, m) and (toca.has(key(u.x, u.y)) or boca.has([u.x, u.y])): _se_lleva(s, u, int(d.paso), ev)
+		for o in _bajo_el_cuerpo(s, m): _correr_de_lugar(s, o, ev)
 		if s.result != null or fin != meta: return
 	_golpea_la_puerta(s, ev, false)
 
@@ -4764,7 +4918,9 @@ static func _check_tunel(s: Dictionary, ev: Array) -> void:
 	if m != null: _enfurecer(s, m, ev)
 	var result = null
 	var reason = null
-	if m != null and not m.alive:
+	var cayo := fell(s)
+	if cayo and not s.mayor.bajo.is_empty(): _levantar_mayor(s)      # su cuerpo ya no ocupa lugar
+	if cayo and _bichos_en_pie(s) == 0:
 		result = "victory"
 		reason = "mayor"
 	elif open_breaches(s).size() >= hull_max(s):
@@ -4776,7 +4932,11 @@ static func _check_tunel(s: Dictionary, ev: Array) -> void:
 	elif s.has("puerta") and int(s.puerta.hp) <= 0:
 		result = "retreat"
 		reason = "bodega"
-	if result == null: return
+	if result == null:
+		if cayo and not s.flags.get("cayo_mayor", false):
+			s.flags["cayo_mayor"] = true
+			ev.append({"t": "boss_fell", "quedan": _bichos_en_pie(s)})
+		return
 	s.result = result
 	s.reason = reason
 	ev.append({"t": "result", "result": result, "reason": reason})
@@ -4786,6 +4946,7 @@ static func _check_tunel(s: Dictionary, ev: Array) -> void:
 # antesala.
 static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 	out["grietas"] = open_breaches(s).size()
+	if fell(s): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
 
 
 # ---------- la despensa ----------

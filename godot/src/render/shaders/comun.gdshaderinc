@@ -60,7 +60,7 @@ vec3 alumbrar(vec3 rgb) {
 	}
 	vec3 l = texture(penumbra, v_penumbra).rgb * 2.0;
 	vec3 con_luz = rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
-	return mix(TAPADO + rgb * 0.035, alertar(con_luz), texture(vista, v_penumbra).r);
+	return mix(TAPADO, alertar(con_luz), texture(vista, v_penumbra).r);
 }
 
 vec3 a_lineal(vec3 c) {

@@ -7,6 +7,8 @@
 //   steps      los pasos, en orden:
 //     kind 'puesto'  who terminó el capítulo chapter siendo de la clase cls
 //     kind 'comida'  el capítulo chapter terminó con n cajas de comida a salvo
+//     kind 'choque'  en el capítulo chapter, el perforador mayor cayó habiéndose estrellado n
+//                    veces como mucho
 //     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
 //     text           lo que hay que hacer          done   lo que se dice al cumplirlo
 
@@ -34,6 +36,15 @@ export const LOGROS = [
       { kind: 'comida', chapter: 'cosecha', n: 12,
         text: 'Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.',
         done: 'Las doce cajas de comida están a salvo.' }
+    ]
+  },
+  {
+    id: 'unSoloChoque', campaign: 'cimbel', name: 'De un solo choque', icons: ['choque'],
+    text: 'Matar al perforador mayor la primera vez que abre la garganta.',
+    steps: [
+      { kind: 'choque', chapter: 'tunel', n: 1,
+        text: 'En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.',
+        done: 'El perforador mayor cayó la primera vez que abrió la garganta.' }
     ]
   }
 ];

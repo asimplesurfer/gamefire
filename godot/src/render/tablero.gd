@@ -587,7 +587,6 @@ var _ver_tex: ImageTexture
 var _ver := PackedFloat32Array()            # por muestra, cuánto se ve ahora
 var _ver_meta := PackedFloat32Array()       # y cuánto se tiene que ver
 var _ver_quieto := true
-var cuartos: Array = []                     # nombres para lo que está tapado: { name, x, y }
 
 
 # Cuántas filas del mapa se dibujan.
@@ -681,27 +680,6 @@ func _subir_vista() -> void:
 	for n in _ver.size():
 		bytes[n] = int(_ver[n] * 255.0)
 	_ver_tex.update(Image.create_from_data(_pen_w, _pen_h, false, Image.FORMAT_L8, bytes))
-
-
-# Los nombres de los cuartos que no se ven: la tripulación conoce su nave, aunque no sepa
-# qué hay adentro ahora.
-func _nombrar_cuartos(g: Control) -> void:
-	if plain or _vista == null or _ver.is_empty():
-		return
-	for c in cuartos:
-		var x := int(c.x)
-		var y := int(c.y)
-		if y >= filas():
-			continue
-		var tapado: float = 1.0 - _ver[(y * PEN_Q + 1) * _pen_w + x * PEN_Q + 1]
-		if tapado < 0.05:
-			continue
-		var q := project(float(c.x) + 0.5, 0.1, float(c.y) + 0.5)
-		if q.z <= 0:
-			continue
-		var letra := int(clampf(0.23 * _focal / q.z, 10, 15))
-		var ancho := _fuente.get_string_size(str(c.name), HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
-		g.draw_string(_fuente, Vector2(roundf(q.x - ancho / 2), roundf(q.y)), str(c.name), HORIZONTAL_ALIGNMENT_LEFT, -1, letra, Color(0.56, 0.65, 0.78, 0.8 * tapado))
 
 
 # ---------- estado ----------
@@ -2623,7 +2601,6 @@ func _dibujar_carteles() -> void:
 		var lleno := Color(0.86, 0.96, 1.0, 0.2 * soplo)
 		g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)]), PackedColorArray([lleno, lleno, claro, claro]))
 		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
-	_nombrar_cuartos(g)
 	huerta.dibujar(g)
 	tunel.dibujar(g)
 	for it in _visibles:

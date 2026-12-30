@@ -341,7 +341,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	_lealtad(s, u)
 	# los números
 	_aire()
-	for par in [["Fuerza", u.str, "fuerza"], ["Habilidad", u.skl, "habilidad"], ["Velocidad", u.spd, "velocidad"],
+	for par in [["Fuerza", u.str, "fuerza"], ["Precisión", u.skl, "precision"], ["Velocidad", u.spd, "velocidad"],
 			["Defensa", u.def - (2 if u.noShield else 0), "defensa"], ["Movimiento", u.mov, "movimiento"]]:
 		var f: HBoxContainer = hud._fila(12)
 		var ic := Simbolo.new()

@@ -182,7 +182,7 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			for lado in [-1.0, 1.0]:
 				Arma._linea(ci, c, r, [[lado * 0.46, -0.6], [lado * 0.46, 0.6]], color, w * 1.5)
 				Arma._linea(ci, c, r, [[lado * 0.8, -0.34], [lado * 0.8, 0.34]], color, w * 1.3)
-		"habilidad":                                        # una mira
+		"precision":                                        # una mira
 			ci.draw_arc(c, r * 0.58, 0, TAU, 32, color, w, true)
 			ci.draw_circle(c, w * 0.8, color)
 			for d in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:

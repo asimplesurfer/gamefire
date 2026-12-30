@@ -136,7 +136,7 @@ export const nave2 = {
         nota: 'Mientras dura, el enjambre va derecho a las cápsulas.',
         opciones: [
           { v: 'normal', name: 'Ciclo completo: 8 turnos', text: 'Quien despierta, despierta entero. Hay que aguantar ocho turnos: el enjambre tiene tiempo de romper una cápsula.', marca: true },
-          { v: 'corto', name: 'Ciclo cortado: 5 turnos', text: 'Hay que aguantar solo cinco turnos. Quien despierta pierde una cuarta parte de su vida, fuerza, habilidad, velocidad y defensa, para toda la campaña.' }
+          { v: 'corto', name: 'Ciclo cortado: 5 turnos', text: 'Hay que aguantar solo cinco turnos. Quien despierta pierde una cuarta parte de su vida, fuerza, precisión, velocidad y defensa, para toda la campaña.' }
         ] },
       { who: MANDO, si: ['dec:deshielo=normal'], text: 'El ciclo completo. Si despiertan, que despierten enteros.' },
       { who: MANDO, si: ['dec:deshielo=corto'], text: 'Que se corte el ciclo. Los necesito despiertos, no perfectos.' },

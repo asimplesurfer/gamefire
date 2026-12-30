@@ -150,7 +150,7 @@ se lleva 100: sube de nivel de una. El capitán (nivel 4) hace lo mismo y se lle
 el enjambre menudo los veteranos casi no aprenden: un cortador le deja 40 a Nico, 20 a
 quien está en nivel 2 y 5 al resto.
 
-| Quién | Nivel inicial | Crece (vida, fuerza, habilidad, velocidad, defensa) |
+| Quién | Nivel inicial | Crece (vida, fuerza, precisión, velocidad, defensa) |
 |---|---|---|
 | Quiroga | 4 | 50 · 35 · 35 · 30 · 30 |
 | Ibarra | 3 | 45 · 40 · 35 · 40 · 25 |
@@ -527,7 +527,7 @@ hacen igual.
   - **Ciclo completo: 8 turnos.** Quien despierta, despierta entero.
   - **Ciclo cortado: 5 turnos.** Hay que aguantar menos y el registro del piso no llega a
     reventar, pero quien despierta **pierde una cuarta parte** de su vida, fuerza,
-    habilidad, velocidad y defensa (redondeada hacia arriba, 1 como mínimo), **para toda la
+    precisión, velocidad y defensa (redondeada hacia arriba, 1 como mínimo), **para toda la
     campaña**. Su ficha lo dice («Ciclo cortado»).
 
 Las decisiones quedan en la partida guardada. En el guion son líneas `elige` (ver

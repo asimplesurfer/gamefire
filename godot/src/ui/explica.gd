@@ -9,12 +9,12 @@ extends RefCounted
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 
-const NOMBRE := {"hp": "Vida", "str": "Fuerza", "skl": "Habilidad", "spd": "Velocidad", "def": "Defensa"}
+const NOMBRE := {"hp": "Vida", "str": "Fuerza", "skl": "Precisión", "spd": "Velocidad", "def": "Defensa"}
 # las habilidades que cambian la cuenta de cada número, y las que ya vienen sumadas en él
 const TOCAN := {
 	"vida": ["temple", "cuidado"],
 	"fuerza": ["temple", "plantado", "ensanado", "perforante"],
-	"habilidad": ["punteria", "pulso"],
+	"precision": ["punteria", "pulso"],
 	"velocidad": ["dobleFilo", "escurridizo", "aplomo"],
 	"defensa": ["guardia"],
 	"movimiento": ["golpeYFuga", "curaYPaso", "apoyoYPaso", "pasoLigero"]}
@@ -31,7 +31,7 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 		"vida": _vida(s, u, e)
 		"exp": _exp(u, e)
 		"estado": _estado(s, u, e)
-		"fuerza", "habilidad", "velocidad", "defensa", "movimiento": _numero(s, u, que, e)
+		"fuerza", "precision", "velocidad", "defensa", "movimiento": _numero(s, u, que, e)
 		"arma": _arma(s, u, e)
 		"cura":
 			e.titulo = "Cura"
@@ -128,10 +128,10 @@ static func _numero(s: Dictionary, u: Dictionary, que: String, e: Dictionary) ->
 			e.parrafos.append("Se suma al poder del arma: es el daño de cada golpe, antes de restarle la defensa del otro.")
 			if w != null: e.filas.append([str(w.name), "%d + %d = %d de daño" % [u.str, w.mt, u.str + w.mt]])
 			_crecimiento(u, "str", e)
-		"habilidad":
-			e.titulo = "Habilidad"
+		"precision":
+			e.titulo = "Precisión"
 			e.valor = str(u.skl)
-			e.parrafos.append("Puntería: cada punto suma 2 al golpe, que es cuántas veces de cada cien acierta. A eso se le resta el doble de la velocidad del otro.")
+			e.parrafos.append("Cada punto suma 2 al golpe, que es cuántas veces de cada cien acierta. A eso se le resta el doble de la velocidad del otro.")
 			if w != null: e.filas.append([str(w.name), "%d + %d = %d de golpe" % [w.hit, u.skl * 2, w.hit + u.skl * 2]])
 			_crecimiento(u, "skl", e)
 		"velocidad":
@@ -178,7 +178,7 @@ static func _arma(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	if w.min > 1: e.parrafos.append("No sirve contra quien esté pegado.")
 	if w.get("drena", false): e.parrafos.append("Recupera de vida lo que hace de daño.")
 	e.filas.append(["Daño, con su fuerza", "%d + %d = %d" % [w.mt, u.str, w.mt + u.str]])
-	e.filas.append(["Golpe, con su habilidad", "%d + %d = %d" % [w.hit, u.skl * 2, w.hit + u.skl * 2]])
+	e.filas.append(["Golpe, con su precisión", "%d + %d = %d" % [w.hit, u.skl * 2, w.hit + u.skl * 2]])
 	e.filas.append(["Alcance", "%d casilla%s" % [w.min, "" if w.min == 1 else "s"] if w.min == w.max else "de %d a %d casillas" % [w.min, w.max]])
 	# a qué le gana y qué le gana, de lo que llevan los del otro bando
 	var gana := []

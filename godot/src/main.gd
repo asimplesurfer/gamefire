@@ -1778,7 +1778,7 @@ func play(events: Array) -> void:
 				var tropa: Array = s.units.filter(func(o): return o.team == "player" and Game.on_map(o) and salen.has(o.id))
 				await hud.banner("Termina el deshielo", "player", "No queda ninguna cápsula por abrir" if tropa.is_empty() else "%s: ahora, a limpiar la sala" % ("Despierta %s" % tropa[0].name if tropa.size() == 1 else "Despiertan %s" % _lista(tropa.map(func(o): return o.name))))
 				if tropa.any(func(o): return o.get("debil", false)):
-					await hud.banner("Ciclo cortado", "floor", "%s a medias: con menos vida, fuerza, habilidad, velocidad y defensa, para toda la campaña" % ("%s despierta" % tropa[0].name if tropa.size() == 1 else "%s despiertan" % _lista(tropa.map(func(o): return o.name))))
+					await hud.banner("Ciclo cortado", "floor", "%s a medias: con menos vida, fuerza, precisión, velocidad y defensa, para toda la campaña" % ("%s despierta" % tropa[0].name if tropa.size() == 1 else "%s despiertan" % _lista(tropa.map(func(o): return o.name))))
 				await scene("despertar")
 			"widen":
 				var fondo: Dictionary = s.breaches[int(ev.breach)]

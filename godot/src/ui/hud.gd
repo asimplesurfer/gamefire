@@ -72,7 +72,7 @@ var _pv: Label
 var _arma_icono: Control                    # el símbolo del arma, al lado de la vida
 var _ficha_ver: Button                      # abre la ficha de detalle
 var _detalle: VBoxContainer                 # lo que se despliega: los números y el estado
-var _stats: Array = []                      # las etiquetas de Fue, Hab, Vel, Def y Mov
+var _stats: Array = []                      # las etiquetas de Fue, Pre, Vel, Def y Mov
 var _marcas: Label
 var _nivel: Label                           # «Nv 2», al lado del nombre
 var _xp_fila: HBoxContainer                 # la barra de experiencia, bajo la vida
@@ -496,7 +496,7 @@ func _armar_ficha() -> void:
 	_detalle.add_child(raya)
 	var grilla := _fila(6)
 	_detalle.add_child(grilla)
-	for rotulo in ["Fue", "Hab", "Vel", "Def", "Mov"]:
+	for rotulo in ["Fue", "Pre", "Vel", "Def", "Mov"]:
 		var par := _fila(3)
 		par.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		par.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2473,7 +2473,7 @@ func show_xp(u: Dictionary, desde: int, gana: int, nivel: int) -> void:
 	_exp.visible = false
 
 
-const NUMEROS := [["hp", "Vida"], ["str", "Fuerza"], ["skl", "Habilidad"], ["spd", "Velocidad"], ["def", "Defensa"]]
+const NUMEROS := [["hp", "Vida"], ["str", "Fuerza"], ["skl", "Precisión"], ["spd", "Velocidad"], ["def", "Defensa"]]
 
 # u acaba de subir de nivel: sus números, con lo que subió cada uno. Espera a que el
 # jugador siga (un toque, Enter o el botón).
@@ -2659,7 +2659,7 @@ func show_help() -> void:
 			"",
 			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, habilidad, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Quien sigue en su cuna despierta más adelante.",
+			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, precisión, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Quien sigue en su cuna despierta más adelante.",
 			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",

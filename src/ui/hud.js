@@ -110,7 +110,7 @@ export class Hud {
     bar.style.width = Math.round(r * 100) + '%';
     bar.style.background = r > 0.5 ? 'var(--green)' : r > 0.25 ? 'var(--amber)' : 'var(--red)';
     $('unit-hp').textContent = `${u.hp}/${u.maxhp}`;
-    const stats = [['Fue', u.str], ['Hab', u.skl], ['Vel', u.spd], ['Def', u.def - (u.noShield ? 2 : 0)], ['Mov', u.mov]];
+    const stats = [['Fue', u.str], ['Pre', u.skl], ['Vel', u.spd], ['Def', u.def - (u.noShield ? 2 : 0)], ['Mov', u.mov]];
     $('unit-stats').replaceChildren(...stats.map(([k, v]) => {
       const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = k; dd.textContent = v; d.append(dt, dd);

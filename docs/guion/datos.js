@@ -652,7 +652,7 @@ export const DATOS = {
        {
         "v": "corto",
         "name": "Ciclo cortado: 5 turnos",
-        "text": "Hay que aguantar solo cinco turnos. Quien despierta pierde una cuarta parte de su vida, fuerza, habilidad, velocidad y defensa, para toda la campaña."
+        "text": "Hay que aguantar solo cinco turnos. Quien despierta pierde una cuarta parte de su vida, fuerza, precisión, velocidad y defensa, para toda la campaña."
        }
       ]
      },

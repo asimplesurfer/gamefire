@@ -1,9 +1,10 @@
 extends SceneTree
 # Juega el capítulo 3 de Cimbel (la sala de agricultura) y guarda capturas. a: la charla, la
 # sala desde los cuatro ángulos, el consejo de Vera, cosechar y quemar. b: el temblor, el
-# perforador que cruza, el árbol caído, la compuerta, la rama y el final. Sin letra, las dos.
+# perforador que cruza, el árbol caído, la compuerta, la rama y el final. c: el umbral, tomar
+# la caja de otro y lo que se tiene en brazos en la antesala. Sin letra, a y b.
 #
-#   godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_cosecha.gd -- /ruta/de/salida [a|b]
+#   godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_cosecha.gd -- /ruta/de/salida [a|b|c]
 
 const Game = preload("res://src/core/game.gd")
 var main: Node
@@ -119,4 +120,22 @@ func _correr() -> void:
 		await hasta_que(dice("salvé una rama")); await cuadros(50); await foto("32-rama")
 		main.hud.avanzar(); await cuadros(6); main.hud.avanzar(); await cuadros(60); await foto("33-decision")
 		await hasta_que(func(): return main.mode == "over"); await cuadros(120); await foto("34-final")
+	if que.contains("c"):
+		main.new_game(7)
+		await hasta_que(libre)
+		var s: Dictionary = main.s
+		for u in s.units:
+			if u.team == "enemy" and u.y > 6: u.alive = false
+		var pon := func(id: String, x: int, y: int) -> Dictionary:
+			var u: Dictionary = Game.unit_by_id(s, id); u.x = x; u.y = y; u.acted = false; main.tablero.place(id, x, y); return u
+		var dante: Dictionary = pon.call("dante", 11, 12)
+		pon.call("nico", 12, 13); pon.call("maidana", 9, 15); pon.call("noemi", 14, 15)
+		Game.act_harvest(s, dante, Game.bed_by_id(s, "calabazas")); dante.acted = false
+		main.tablero.sync_views(); main.tablero.repaint(); main.refresh()
+		main.tablero.set_zoom(62.0); await main.tablero.focus(11, 14, true); await cuadros(60); await foto("40-umbral")
+		main.click_tile(12, 13); await cuadros(60); await main.click_tile(12, 12); await cuadros(90); await foto("41-tomar")
+		main.pick_menu("tomar"); await hasta_que(libre); await cuadros(40)
+		var n: Dictionary = pon.call("nico", 11, 14); main.click_tile(11, 14); await cuadros(60); main.click_tile(11, 14); await cuadros(90); await foto("42-en-el-umbral")
+		main.pick_menu("cancel"); main.cancel(); await cuadros(40)
+		n = pon.call("nico", 11, 15); main.click_tile(11, 15); await cuadros(60); main.click_tile(11, 15); await cuadros(90); await foto("43-a-salvo")
 	quit()

@@ -10,13 +10,17 @@ extends Node3D
 #     de punta a punta (_presa_x). En la sala se recoge en sus tres por tres (_m: el centro,
 #     hacia dónde mira y cuánto está estirado) y, aturdido, se le ve la garganta. Su unidad
 #     ("mayor") no tiene pieza propia en el tablero: la pone este archivo.
+#   - Lo que tiene por delante en el túnel es la nave, todavía entera, y se abre a su paso:
+#     eso es macizo.gd.
 #   - Lo demás sale de las letras del mapa: sincronizar() pone y saca lo que haga falta.
-#   - Tres avisos se dibujan en el piso (_marca): las maneras de manejar el carro (manejo),
-#     por dónde va a embestir el perforador (embestida) y dónde caería la espuma (pared).
+#   - Cuatro avisos se dibujan en el piso (_marca): las maneras de manejar el carro (manejo),
+#     por dónde va a embestir el perforador (embestida), dónde caería la espuma (pared) y, con
+#     el perforador aturdido, las casillas de su boca: ahí se le puede pegar.
 
 const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
 const Relieve = preload("res://src/render/relieve.gd")
+const Macizo = preload("res://src/render/macizo.gd")
 
 const ALTO_CARRO := 0.42
 const PIEZA_DE := {"|": "columna", ";": "columnaRota", "%": "escombro", "$": "espuma"}
@@ -62,6 +66,8 @@ var _m := {"x": 0.0, "y": 0.0, "giro": 0.0, "k": 0.0, "caida": 0.0, "empuje": 0.
 var _marca: MeshInstance3D = null
 var _mat_marca: ShaderMaterial
 var _firma := 0
+var macizo                                   # la nave sin abrir, delante del perforador
+var _polvo := 0.0                            # cuándo vuelve a caer polvo del frente
 
 
 func _init(tablero) -> void:
@@ -94,6 +100,7 @@ func soltar() -> void:
 		n.queue_free()
 	_puestas.clear()
 	_cuerpo.clear()
+	macizo = null
 	_carro = null
 	_puerta = null
 	_abierta = null
@@ -132,6 +139,8 @@ func poner_estado(estado: Dictionary) -> void:
 		_cy = float(s.carro.y)
 		_presa_x = float(s.presa.x)
 		_carro = _nodo("carro")
+		macizo = Macizo.new(t, self)
+		add_child(macizo)
 	else:
 		_puerta = _nodo("puerta")
 		_puerta["look"] = "puerta"
@@ -219,6 +228,12 @@ func alto_en(x: int, y: int) -> float:
 	return ALTO_CARRO if x >= int(s.carro.x) and x < int(s.carro.x) + Game.LARGO and y >= int(s.carro.y) and y < int(s.carro.y) + Game.ANCHO else 0.0
 
 
+# El tablero volvió a armar el piso (otra partida, una grieta, un giro de la cámara).
+func al_rearmar() -> void:
+	if visible and macizo != null and not macizo.queda_algo():
+		macizo.poner(100.0 if Game.prey_gone(s) else _presa_x)
+
+
 # Lo que la unidad "mayor" necesita saber de su pieza (la ficha y la barra van según su alto).
 func pieza_del_mayor() -> Dictionary:
 	return {"mesh": _piezas.mayor.mesh, "tex": _piezas.mayor.tex, "alto": 2.0}
@@ -291,6 +306,13 @@ func poner(delta: float, luz: Vector3) -> void:
 		_puerta.mat.set_shader_parameter("luz", b.transposed() * luz)
 		_puerta.mat.set_shader_parameter("destello", 0.35 * (1.0 - hace) if hace >= 0.0 and hace < 1.0 else 0.0)
 	_poner_cuerpo()
+	if macizo != null:
+		macizo.cuadro()
+		if _presa_x < 90.0 and _corre < 0.01 and not t.reduced and t.now > _polvo:       # quieto, sigue mordiendo: cae polvo del frente
+			_polvo = t.now + 700.0 + randf() * 900.0
+			var z: float = s.presa.y + 0.4 + randf() * (s.presa.ancho - 0.8)
+			_saltan(_presa_x + s.presa.largo - 0.1, 0.9, z, 4, Macizo.COLORES, 0.7, 620.0, 1.2)
+			t.puff(_presa_x + s.presa.largo - 0.3, 0.2, z, 2, 0.6, TIERRA)
 	_marcar()
 
 
@@ -384,9 +406,10 @@ func _poner_cuerpo() -> void:
 # ---------- los avisos en el piso ----------
 
 func _marcar() -> void:
-	var firma := hash([manejo, embestida, pared])
+	var boca := _boca_abierta()
+	var firma := hash([manejo, embestida, pared, boca])
 	if _mat_marca != null:
-		_mat_marca.set_shader_parameter("alfa", 1.0 if embestida == null else 0.78 + 0.22 * sin(t.now / 240.0))
+		_mat_marca.set_shader_parameter("alfa", 1.0 if embestida == null and boca.is_empty() else 0.88 + 0.12 * sin(t.now / 240.0))
 	if firma == _firma:
 		return
 	_firma = firma
@@ -400,7 +423,30 @@ func _marcar() -> void:
 			t._rect(b, c[0], c[1], 0.05, 0.05, 0.95, 0.95, 0.03, Color(ESPUMA, 0.42))
 			for r in [[0.05, 0.05, 0.95, 0.1], [0.05, 0.9, 0.95, 0.95], [0.05, 0.1, 0.1, 0.9], [0.9, 0.1, 0.95, 0.9]]:
 				t._rect(b, c[0], c[1], r[0], r[1], r[2], r[3], 0.034, Color(1.0, 0.9, 0.9, 0.95))
+	for c in boca:
+		_marcar_boca(b, c)
 	t._poner(_marca, b)
+
+
+# Las casillas de la boca mientras se le puede pegar (aturdido, y ya en el piso); si no, ninguna.
+func _boca_abierta() -> Array:
+	if en_tunel() or s.is_empty() or _m.va or _m.caida < 0.98:
+		return []
+	var m = Game.unit_by_id(s, "mayor")
+	return [] if m == null or not m.alive or m.get("coraza", true) else Game.mouth_tiles(s)
+
+
+# Una casilla donde se le puede pegar: el piso encendido del color de la garganta, con las
+# cuatro esquinas marcadas.
+func _marcar_boca(b, c: Array) -> void:
+	var tono := Color(1.0, 0.58, 0.24)
+	t._rect(b, c[0], c[1], 0.04, 0.04, 0.96, 0.96, 0.03, Color(tono, 0.9))
+	for r in [[0.04, 0.04, 0.96, 0.1], [0.04, 0.9, 0.96, 0.96], [0.04, 0.1, 0.1, 0.9], [0.9, 0.1, 0.96, 0.9]]:
+		t._rect(b, c[0], c[1], r[0], r[1], r[2], r[3], 0.033, Color(1.0, 0.82, 0.5, 1.0))
+	for e in [[0.06, 0.06, 1, 1], [0.94, 0.06, -1, 1], [0.94, 0.94, -1, -1], [0.06, 0.94, 1, -1]]:
+		var p := Vector2(c[0] + e[0], c[1] + e[1])
+		_linea(b, p, p + Vector2(0.27 * e[2], 0), 0.04, Color(1.0, 0.95, 0.8, 1.0), 0.036)
+		_linea(b, p, p + Vector2(0, 0.27 * e[3]), 0.04, Color(1.0, 0.95, 0.8, 1.0), 0.036)
 
 
 # Una línea sobre el piso, a una altura.
@@ -466,6 +512,8 @@ func _marcar_embestida(b) -> void:
 		for y in range(c[1] - 1, c[1] + 2):
 			for x in range(c[0] - 1, c[0] + 2):
 				barre[Game.key(x, y)] = true
+	for c in p.boca:
+		barre[Game.key(c[0], c[1])] = true
 	for k in barre:
 		var x := Game.key_x(k)
 		var y := Game.key_y(k)
@@ -505,11 +553,6 @@ func dibujar(g: Control) -> void:
 	if not visible or s.is_empty() or t.plain:
 		return
 	var alto := clampi(roundi(t.cam.zoom * 0.2), 10, 14)
-	for b in s.breaches:                                  # cuánto falta para que entre otro por cada grieta
-		if not b.open:
-			continue
-		var falta: int = int(b.every) - posmod(int(s.turn) - int(b.desde), int(b.every))
-		_chapita(g, Vector3(b.x + 0.5, 0.05, b.y + (1.02 if int(b.y) == 0 else -0.02)), "en %d" % falta if falta > 1 else "ahora", Color("8fd0ea"), alto)
 	for w in s.chicle:
 		var c: Array = w.tiles[int(w.tiles.size() / 2.0)]
 		var queda: int = int(w.hasta) - int(s.turn)
@@ -519,9 +562,6 @@ func dibujar(g: Control) -> void:
 		return
 	var p := Vector3(23.9, 2.05, 8.5)                     # la vida de la puerta de la bodega
 	_chapita(g, p, "Bodega %d/%d" % [int(s.puerta.hp), int(s.puerta.max)], Color("f0a35c") if int(s.puerta.hp) > 3 else Color("ff7a5c"), alto + 1)
-	var m = Game.unit_by_id(s, "mayor")                   # aturdido: a qué casilla hay que pegarle
-	if m != null and m.alive and not m.get("coraza", true):
-		_chapita(g, Vector3(m.x + 0.5, 1.15, m.y + 0.5), "Garganta", Color("8be07a"), alto + 1)
 	if embestida != null:
 		var fin: Array = embestida.path[-1]
 		var donde := Vector3(fin[0] + 0.5, 0.05, fin[1] + 0.5)
@@ -542,12 +582,12 @@ func dibujar(g: Control) -> void:
 
 # ---------- lo que pasa ----------
 
-func _saltan(x: float, y: float, z: float, n: int, colores: Array, fuerza: float = 1.0, dura: float = 620.0) -> void:
+func _saltan(x: float, y: float, z: float, n: int, colores: Array, fuerza: float = 1.0, dura: float = 620.0, grandes: float = 1.0) -> void:
 	for i in n:
 		var a := randf() * TAU
 		var v := (0.0006 + randf() * 0.0022) * fuerza
 		t._fx.append({"type": "dot", "x": x + (randf() - 0.5) * 0.5, "y": y + randf() * 0.3, "z": z + (randf() - 0.5) * 0.5, "vx": cos(a) * v, "vy": (0.0014 + randf() * 0.0026) * fuerza, "vz": sin(a) * v,
-			"color": colores[i % colores.size()], "t0": t._ahora() + randf() * 60.0, "dur": dura * (0.7 + 0.6 * randf()), "size": 0.04 + randf() * 0.05, "spin": randf() * 6})
+			"color": colores[i % colores.size()], "t0": t._ahora() + randf() * 60.0, "dur": dura * (0.7 + 0.6 * randf()), "size": (0.04 + randf() * 0.05) * grandes, "spin": randf() * 6})
 
 
 # El carro anda. ev: el evento drive; gente: las vistas de los que van arriba.
@@ -623,24 +663,38 @@ func anim_rompe(tiles: Array) -> void:
 	await t.pause(180)
 
 
-# El perforador sigue por el túnel. ev: { from, to, lento, sale }.
+# El perforador sigue, y abre el túnel a su paso: la nave se le deshace en la boca. La cámara
+# lo acompaña. ev: { from, to, lento, sale }.
 func anim_presa(ev: Dictionary) -> void:
 	var se_ve: bool = float(ev.from) < _cx + 22.0
 	t._son("coloso", 0.0 if se_ve else -8.0)
-	t.shake(700 if se_ve else 260)
+	t._son("derrumbe", -5.0 if se_ve else -12.0, 0.9)
+	t.shake(1300 if se_ve else 400)
 	var antes := {"d": float(ev.from)}
+	var hasta: float = float(ev.to) + (7.0 if ev.sale else 0.0)
+	if macizo != null:
+		macizo.abrir(float(ev.from), hasta if not ev.sale else 100.0)
 	var paso := func(k: float) -> void:
 		_corre = sin(PI * k)
-		var hasta: float = float(ev.to) + (7.0 if ev.sale else 0.0)
 		_presa_x = lerpf(ev.from, hasta, t._smooth(k))
+		if macizo != null:
+			macizo.morder(_presa_x)
+		if t.cam.tx != null:                               # lo que la cámara estuviera por hacer: ahora sigue a este
+			t.stop_glide()
+		t.cam.x = lerpf(t.cam.x, _presa_x + 3.2, 1.0 - pow(0.94, t._delta * 60.0))
+		t.clamp_cam()
 		if _presa_x - antes.d > 0.7:
 			antes.d = _presa_x
 			for z in [3.2, 5.8]:
 				t.puff(_presa_x + 1.0, 0.15, z, 3, 0.7, TIERRA)
 			_saltan(_presa_x + 1.5, 0.3, 4.5, 5, [Color("7d5a4d"), Color("59616e"), Color("2d3440")], 1.1)
-	await t.tween(1150.0 if not ev.sale else 1500.0, paso)
+	await t.tween((900.0 + 220.0 * (hasta - float(ev.from))) if not ev.sale else 2400.0, paso)
 	_corre = 0.0
 	_presa_x = float(ev.to) if not ev.sale else 100.0
+	if macizo != null:
+		macizo.morder(_presa_x)
+		await t.pause(320)
+		macizo.poner(_presa_x)
 
 
 # Se rajó el casco, cayó escombro. lista: los eventos crack y debris seguidos.

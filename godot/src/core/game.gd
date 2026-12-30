@@ -305,6 +305,7 @@ static func is_exit(s: Dictionary, x: int, y: int) -> bool:
 static func unit_at(s: Dictionary, x: int, y: int):
 	for u in s.units:
 		if u.x == x and u.y == y and u.alive and not u.escaped: return u
+	if s.has("mayor") and mouth_tiles(s).has([x, y]): return unit_by_id(s, "mayor")
 	return null
 
 
@@ -313,6 +314,9 @@ static func occupancy(s: Dictionary) -> Dictionary:
 	var m := {}
 	for u in s.units:
 		if u.alive and not u.escaped: m[key(u.x, u.y)] = u
+	if s.has("mayor"):
+		var mayor = unit_by_id(s, "mayor")
+		for c in mouth_tiles(s): m[key(c[0], c[1])] = mayor
 	return m
 
 
@@ -392,7 +396,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			if x < 0 or y < 0 or x >= w or y >= hh: continue
 			var ch: String = tiles[y][x]
 			if not walk.has(ch) or absf(alt.get(ch, 0.0) - h0) > max_step: continue
-			if enemigo and SALVO.has(ch): continue            # el arco de la sala de agricultura
+			if enemigo and VEDADO.has(ch): continue           # el arco de la sala de agricultura
 			var kk := (y << 6) | x
 			if not cab.is_empty() and cab.has(kk) == enemigo: continue
 			var o = occ.get(kk)
@@ -557,6 +561,9 @@ static func targets_from(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	for t in s.units:
 		# en el mapa, del otro bando y a tiro (lo mismo que can_hit)
 		if not t.alive or t.escaped or (t.team == "enemy") == enemigo or t.get("coraza", false): continue
+		if t.has("coraza"):                   # el perforador mayor: cualquiera de las casillas de su boca
+			if not mouth_reached(s, w, x, y).is_empty(): out.append(t)
+			continue
 		if alturas:
 			if weapon_reaches(s, w, x, y, t.x, t.y): out.append(t)
 			continue
@@ -613,13 +620,11 @@ static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, a
 		var sk: Array = a.skills
 		if not sk.is_empty():
 			if sk.has("punteria"): hit += 15
+			if sk.has("pulso"): hit += 20
 			if sk.has("temple") and a.hp * 2 <= a.maxhp: dmg += 2
 			if sk.has("plantado") and ax == a.get("sx", -1) and ay == a.get("sy", -1): dmg += 3
 			if sk.has("ensanado") and d.hp < d.maxhp: dmg += 3
 			if sk.has("dobleFilo"): ventaja = 3
-			if sk.has("plasma") and def > 0:
-				@warning_ignore("integer_division")
-				def -= def / 2
 	if d.has("xp"):
 		var lado_d := _al_lado(s, d, dx, dy)
 		if lado_d.has("cobertura"): menos += 2
@@ -666,6 +671,15 @@ static func _sabe(u: Dictionary, habilidad: String) -> bool:
 	return u.has("xp") and u.skills.has(habilidad)
 
 
+# Adónde le pega a a d, si ataca desde (ax, ay): su casilla o, al perforador mayor, la de su
+# boca que le quede más cerca.
+static func aim_at(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: int) -> Array:
+	if d.has("coraza") and weapon_of(a) != null:
+		var c := mouth_reached(s, weapon_of(a), ax, ay)
+		if not c.is_empty(): return c
+	return [d.x, d.y]
+
+
 # Pronóstico de a atacando a d desde (ax, ay); sin ax y ay, desde donde está. back es la
 # respuesta de d, o null.
 static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay = null) -> Dictionary:
@@ -681,7 +695,8 @@ static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay 
 			else: otros.append(g)
 		var vuelta = null if d.stun > 0 or d.has("carga") else _strike(s, d, a, d.x, d.y, ax, ay)
 		return {"out": suyo, "back": vuelta, "also": otros}
-	var out = _strike(s, a, d, ax, ay, d.x, d.y)
+	var en := aim_at(s, a, d, ax, ay)
+	var out = _strike(s, a, d, ax, ay, en[0], en[1])
 	var back = null if d.stun > 0 or d.has("carga") else _strike(s, d, a, d.x, d.y, ax, ay)
 	if back != null and _sabe(d, "anticipo"):
 		return {"out": out, "back": back, "first": true}     # d se anticipa: golpea primero
@@ -694,8 +709,9 @@ static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay 
 static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay: int) -> Array:
 	var out := []
 	var w = weapon_of(a)
-	var sx := _sign(t.x - ax)
-	var sy := _sign(t.y - ay)
+	var en := aim_at(s, a, t, ax, ay)
+	var sx := _sign(en[0] - ax)
+	var sy := _sign(en[1] - ay)
 	if w == null or (sx != 0 and sy != 0) or (sx == 0 and sy == 0): return out
 	var alt: Dictionary = Data.HEIGHTS
 	var h0: float = alt.get(tile_at(s, ax, ay), 0.0)
@@ -707,7 +723,7 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 		if Data.OPAQUE.has(ch) or absf(h1 - h0) > Data.MAX_STEP: break
 		h0 = h1
 		var o = unit_at(s, x, y)
-		if o == null or is_same(o, a): continue
+		if o == null or is_same(o, a) or out.any(func(g): return is_same(g.u, o)): continue      # la boca del perforador ocupa varias
 		if friendly(o, a) and _sabe(a, "tiroLimpio"): continue      # pasa de largo a los suyos
 		var st := _golpe(s, a, o, w, ax, ay, x, y)
 		st.times = 1
@@ -779,6 +795,7 @@ static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int,
 	c["consola"] = 0
 	c["cargar"] = null
 	c["pasar"] = []
+	c["tomar"] = []
 	c["soltar"] = false
 	c["charla"] = []
 	c["registrar"] = []
@@ -827,7 +844,8 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	if arma != null and arma.get("pierce", false): return _act_pierce(s, a, d)
 	var ev := []
 	var f := forecast(s, a, d)
-	face(a, d.x, d.y)
+	var en := aim_at(s, a, d, a.x, a.y)
+	face(a, en[0], en[1])
 	if f.back != null: face(d, a.x, a.y)      # quien contesta se da vuelta
 	var order := []
 	var antes: bool = f.get("first", false)       # d se anticipa: su respuesta va primero
@@ -872,7 +890,8 @@ static func _act_pierce(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	var ev := []
 	var golpes := pierce_hits(s, a, d, a.x, a.y)
 	var back = null if d.stun > 0 else _strike(s, d, a, d.x, d.y, a.x, a.y)
-	face(a, d.x, d.y)
+	var en := aim_at(s, a, d, a.x, a.y)
+	face(a, en[0], en[1])
 	if back != null: face(d, a.x, a.y)
 	var hechos := []                              # para la experiencia: [a quién, lo lastimó, lo derribó]
 	var capas := {}
@@ -1439,6 +1458,7 @@ static func pick_skill(s: Dictionary, u: Dictionary, id: String) -> Array:
 
 # Una partida guardada antes de que hubiera experiencia: le pone lo que falta.
 static func al_dia(s: Dictionary) -> void:
+	if s.has("presa") and s.get("parte", "") == "tunel": _poner_presa(s)      # antes, el túnel ya estaba hecho de punta a punta
 	for u in s.units:
 		var c = Data.CLASSES.get(u.cls)
 		if c == null: continue
@@ -1454,7 +1474,7 @@ static func al_dia(s: Dictionary) -> void:
 
 
 # Habilidades que cambiaron de nombre: lo guardado antes se lleva lo que hay ahora.
-const HABILIDADES_VIEJAS := {"curaLejos": "curaPropia"}
+const HABILIDADES_VIEJAS := {"curaLejos": "curaPropia", "plasma": "pulso"}
 
 static func _sin_viejas(skills: Array) -> void:
 	for i in range(skills.size()):
@@ -2722,19 +2742,37 @@ static func act_pass(s: Dictionary, u: Dictionary, o: Dictionary) -> Array:
 	return [{"t": "pass", "from": u.id, "to": o.id, "caja": k.id, "tipo": k.tipo}]
 
 
+# Al revés que act_pass: u toma la caja que lleva o, que está al lado. El turno lo gasta u;
+# o, si todavía no actuó, queda con las manos libres.
+static func act_take(s: Dictionary, u: Dictionary, o: Dictionary) -> Array:
+	var k = crate_of(s, o)
+	if k == null or u.has("carga"): return []
+	k.por = u.id
+	u["carga"] = k.id
+	o.erase("carga")
+	face(u, o.x, o.y)
+	u.acted = true
+	return [{"t": "pass", "from": o.id, "to": u.id, "caja": k.id, "tipo": k.tipo}]
+
+
 # u deja su caja en el piso, donde está parada. La primera vez que una caja queda en el
 # comedor, quien la trajo se lleva experiencia.
 static func act_drop(s: Dictionary, u: Dictionary) -> Array:
 	var k = crate_of(s, u)
 	if k == null: return []
-	_soltar(s, u, k)
+	var ev := []
+	_apoyar(s, u, k, ev)
 	u.acted = true
+	return ev
+
+
+static func _apoyar(s: Dictionary, u: Dictionary, k: Dictionary, ev: Array) -> void:
+	_soltar(s, u, k)
 	var mesa := in_mess(s, u.x, u.y)
-	var ev := [{"t": "drop", "id": u.id, "caja": k.id, "tipo": k.tipo, "x": k.x, "y": k.y, "mesa": mesa}]
+	ev.append({"t": "drop", "id": u.id, "caja": k.id, "tipo": k.tipo, "x": k.x, "y": k.y, "mesa": mesa})
 	if mesa and not k.get("contada", false):
 		k["contada"] = true
 		gain_xp(s, u, XP_OBJETIVO, ev)
-	return ev
 
 
 static func _soltar(_s: Dictionary, u: Dictionary, k: Dictionary) -> void:
@@ -3087,7 +3125,10 @@ static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
 # cuenta es la comida que se salvó: pasa al legado como despensa, y es toda la que habrá en
 # lo que queda de la campaña (ver «la despensa»).
 
-const SALVO := {"8": true, "9": true}             # la antesala y su arco: el enjambre no los pisa
+# La antesala es lo único que está a salvo. El arco (9) es el umbral donde baja la compuerta:
+# el enjambre no lo cruza, pero ahí no se deja comida, y quien quede en él no se salva.
+const SALVO := {"8": true}
+const VEDADO := {"8": true, "9": true}            # lo que el enjambre no pisa
 
 
 static func _crear_cosecha(s: Dictionary, chapter: Dictionary) -> void:
@@ -3150,6 +3191,11 @@ static func _revisar_soplete(s: Dictionary) -> void:
 # ¿la casilla es de la antesala? Lo que queda ahí está a salvo.
 static func safe(s: Dictionary, x: int, y: int) -> bool:
 	return SALVO.has(tile_at(s, x, y))
+
+
+# ¿es el umbral de la antesala, donde baja la compuerta? No cuenta como antesala.
+static func in_gate(s: Dictionary, x: int, y: int) -> bool:
+	return tile_at(s, x, y) == "9"
 
 
 # --- los canteros ---
@@ -3226,6 +3272,7 @@ static func _comandos_de_la_cosecha(s: Dictionary, u: Dictionary, x: int, y: int
 	c["quemar"] = []
 	c["cargar"] = null
 	c["pasar"] = []
+	c["tomar"] = []
 	c["soltar"] = false
 	if u.team != "player": return
 	if u.has("carga"): c.attack = []              # con una caja en brazos no se pelea
@@ -3237,15 +3284,16 @@ static func _comandos_de_la_cosecha(s: Dictionary, u: Dictionary, x: int, y: int
 	if class_of(u).get("seals", false): c.quemar = burnable(s, u, x, y)
 
 
-# Con una caja: soltarla o pasársela a alguien de al lado. Sin ninguna, cargar la que hay ahí.
+# Con una caja: soltarla o pasársela a alguien de al lado. Sin ninguna, cargar la que hay ahí
+# o tomar la que lleva alguien de al lado. En el umbral de la sala no se deja nada.
 static func _comandos_de_caja(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary) -> void:
-	if not u.has("carga"):
-		c.cargar = crate_at(s, x, y)
-		return
-	c.soltar = crate_at(s, x, y) == null or s.get("kind") == "cosecha"      # en la antesala se apilan
+	var lleva: bool = u.has("carga")
+	if lleva: c.soltar = not in_gate(s, x, y) and (crate_at(s, x, y) == null or s.get("kind") == "cosecha")     # en la antesala se apilan
+	else: c.cargar = crate_at(s, x, y)
 	for j in range(4):
 		var o = unit_at(s, x + DIR_X[j], y + DIR_Y[j])
-		if o != null and not is_same(o, u) and o.team == "player" and not o.has("cosa") and not o.has("carga"): c.pasar.append(o)
+		if o == null or is_same(o, u) or o.team != "player" or o.has("cosa"): continue
+		if o.has("carga") != lleva: (c.pasar if lleva else c.tomar).append(o)
 
 
 # u cosecha el cantero sano b, donde está parada: se lleva una caja en brazos y, si daba
@@ -3296,7 +3344,7 @@ static func food_of(s: Dictionary) -> int:
 	return int(supplies(s).get("comida", 0))
 
 
-# Las cajas que están en la sala, fuera de la antesala: las que todavía se pueden perder.
+# Las cajas que están en la sala o en el umbral, fuera de la antesala: las que todavía se pueden perder.
 static func food_out(s: Dictionary) -> int:
 	return s.get("cajas", []).size() - food_of(s)
 
@@ -3363,7 +3411,7 @@ static func _libre_cerca(s: Dictionary, x: int, y: int, dentro = null, salvo: Di
 	for ty in range(y0, y1 + 1):
 		for tx in range(x0, x1 + 1):
 			var k := key(tx, ty)
-			if not walkable(s, tx, ty) or safe(s, tx, ty) or occ.has(k) or salvo.has(k): continue
+			if not walkable(s, tx, ty) or VEDADO.has(tile_at(s, tx, ty)) or occ.has(k) or salvo.has(k): continue
 			var d: int = absi(tx - x) + absi(ty - y)
 			if d < md or (d == md and mejor != null and ty > mejor[1]):       # a igual distancia, hacia la salida
 				md = d
@@ -3543,13 +3591,18 @@ static func _fin_de_fase_cosecha(s: Dictionary, ev: Array) -> Array:
 	return ev
 
 
-# Se cierra la compuerta de la antesala. Quien haya quedado del otro lado muere.
+# Se cierra la compuerta de la antesala. Quien haya quedado del otro lado, o en el umbral,
+# muere. Lo que los demás tengan en brazos ya está adentro: se apoya y cuenta.
 static func _cerrar_la_sala(s: Dictionary, ev: Array) -> void:
 	ev.append({"t": "shut"})
 	for u in still_inside(s):
 		u["adentro"] = true
 		_kill(s, u, ev, "room")
 	if s.result != null: return
+	for u in s.units:
+		if u.team != "player" or not on_map(u) or not u.has("carga"): continue
+		var k = crate_of(s, u)
+		if k != null: _apoyar(s, u, k, ev)
 	s.result = "victory"
 	s.reason = "cosecha"
 	ev.append({"t": "result", "result": "victory", "reason": "cosecha"})
@@ -3579,13 +3632,16 @@ static func _check_cosecha(s: Dictionary, ev: Array) -> void:
 #     jugador (decidir "carro"; ver riders). Son unidades como cualquiera, paradas en las
 #     casillas del carro: ahí se mueven, y desde ahí pelean, curan y sellan. El carro lo
 #     maneja el jugador, una vez por turno (drive_options y act_drive), sin gastarle el
-#     turno a nadie. El perforador va delante (s.presa) y a su paso raja el casco y deja
+#     turno a nadie. El perforador va delante (s.presa) y es quien abre el túnel: lo que
+#     tiene por delante es la nave, entera ('^'; ver undug). A su paso raja el casco y deja
 #     escombro y bichos. Los demás esperan fuera del mapa (reserva: true).
 #   "sala"
 #     Con el carro adentro se pasa a la antesala de la bodega (_entrar_en_la_sala), y ahí
 #     llegan los de la reserva con quien fue a buscarlos (s.rescate) y con quien él despertó.
-#     El perforador (s.mayor) ocupa tres por tres; su cabeza es una unidad (id "mayor") con
-#     la coraza cerrada (coraza: true: no se la puede atacar) salvo mientras está aturdido.
+#     El perforador (s.mayor) ocupa tres por tres y, delante, la boca ocupa otras tres
+#     casillas (mouth_tiles). Es una sola unidad (id "mayor", parada en la del medio de la
+#     boca), con la coraza cerrada (coraza: true: no se la puede atacar) salvo mientras está
+#     aturdido: ahí se le pega en cualquiera de las tres.
 #     Al terminar el turno de la tripulación corre hacia quien esté rociado con el señuelo
 #     (charge_plan), y si algo se le cruza se estrella; si no hay a quién seguir, golpea la
 #     puerta de la bodega (s.puerta).
@@ -3598,7 +3654,7 @@ static func _check_cosecha(s: Dictionary, ev: Array) -> void:
 # queda nadie en el carro (la antesala se suelta al vacío, y la sala se da por perdida); y
 # "defeat" si la nave se parte o no queda nadie.
 
-const PIEDRA := {"=": true, "{": true, "<": true, ">": true, "[": true, "]": true, "}": true}
+const PIEDRA := {"^": true, "=": true, "{": true, "<": true, ">": true, "[": true, "]": true, "}": true}
 
 
 static func _crear_tunel(s: Dictionary, chapter: Dictionary) -> void:
@@ -3763,11 +3819,13 @@ static func cart_tiles(s: Dictionary, x = null, y = null) -> Dictionary:
 
 
 # Qué hay en el camino del carro si queda con su esquina en (x, y): "" si nada; "pared",
-# "escombro", "presa" o "perforador" si lo frena.
+# "escombro", "presa", "frente" (lo que el perforador todavía no abrió) o "perforador" si lo
+# frena.
 static func _frena_al_carro(s: Dictionary, x: int, y: int) -> Array:
 	for j in range(ANCHO):
 		for i in range(LARGO):
 			var ch := tile_at(s, x + i, y + j)
+			if ch == "^": return ["frente", x + i, y + j]
 			if ch == " " or PIEDRA.has(ch): return ["pared", x + i, y + j]
 			if ch == "!": return ["presa", x + i, y + j]
 			if ch == "%" or ch == "$": return ["escombro", x + i, y + j]
@@ -3894,7 +3952,7 @@ static func act_drive(s: Dictionary, o: Dictionary, solo: bool = false) -> Array
 			p.hp = maxi(0, int(p.hp) - int(c.plancha))
 			ev.append({"t": "ram", "id": p.id, "dmg": int(c.plancha), "hp": p.hp})
 			if p.hp == 0: _kill(s, p, ev, "cart")
-		if que != "presa":
+		if not que in ["presa", "frente"]:
 			for u in gente:
 				if not u.alive: continue
 				var dmg: int = mini(int(c.golpe), int(u.hp) - 1)
@@ -3910,12 +3968,27 @@ static func cart_left(s: Dictionary) -> int:
 
 # ---------- el perforador, en el túnel ----------
 
-# Pone su cuerpo en el mapa: ocupa el paso y tapa la vista.
+# ¿la casilla (x, y) sigue siendo nave, sin abrir? El túnel lo abre el perforador, y llega
+# hasta su cabeza: en las filas de su cuerpo, hasta adelante; en las de los costados, cada vez
+# un poco más atrás, así que el frente es redondo. x0: dónde está su cola (si no se dice, donde
+# la tenga ahora; puede ser a medio camino, mientras se lo ve avanzar).
+static func undug(s: Dictionary, x: int, y: int, x0: float = -1.0) -> bool:
+	if prey_gone(s) and x0 < 0.0: return false
+	var p: Dictionary = s.presa
+	var y0: int = int(p.y)
+	var y1: int = y0 + int(p.ancho) - 1
+	return float(x) >= (float(p.x) if x0 < 0.0 else x0) + float(p.largo) - float(maxi(0, maxi(y0 - y, y - y1))) - 0.001
+
+
+# Pone su cuerpo en el mapa: ocupa el paso y tapa la vista. Lo que tiene por delante es la
+# nave, entera; lo que ya pasó, túnel.
 static func _poner_presa(s: Dictionary) -> void:
 	var p: Dictionary = s.presa
+	var cab := cart_tiles(s)
 	for y in range(s.h):
 		for x in range(s.w):
-			if s.tiles[y][x] == "!": s.tiles[y][x] = "~"
+			if s.tiles[y][x] == "!" or s.tiles[y][x] == "^": s.tiles[y][x] = "~"
+			if s.tiles[y][x] == "~" and undug(s, x, y) and not cab.has(key(x, y)) and unit_at(s, x, y) == null: s.tiles[y][x] = "^"
 	for j in range(int(p.ancho)):
 		for i in range(int(p.largo)):
 			var x: int = int(p.x) + i
@@ -4241,20 +4314,67 @@ static func floor_at(s: Dictionary, x: int, y: int) -> String:
 static func _levantar_mayor(s: Dictionary) -> void:
 	for k in s.mayor.bajo: s.tiles[key_y(int(k))][key_x(int(k))] = s.mayor.bajo[k]
 	s.mayor.bajo = {}
+	s.mayor["boca"] = []
 
 
-# Deja su cuerpo, tres por tres, con centro en (cx, cy) y mirando hacia dir, y la cabeza en la
-# casilla de adelante. Si adelante no hay dónde (una pared), mira hacia donde sí.
-static func _poner_mayor(s: Dictionary, cx: int, cy: int, dir: Array) -> void:
-	_levantar_mayor(s)
+# Las casillas que ocupa la boca del perforador mayor: las tres que tiene delante, menos las
+# que caigan en una pared o una columna. Nadie se para ahí, y mientras está aturdido se le
+# pega en cualquiera de ellas. Vacía mientras corre, o si murió.
+static func mouth_tiles(s: Dictionary) -> Array:
+	if not s.has("mayor"): return []
 	var m = unit_by_id(s, "mayor")
+	if m == null or not m.alive or m.x < 0: return []
+	if not s.mayor.has("boca"): s.mayor["boca"] = _boca_en(s, int(s.mayor.x), int(s.mayor.y), s.mayor.dir)
+	return s.mayor.boca
+
+
+# Con el centro en (cx, cy) y mirando hacia dir. choque: contra qué se estrelló ([qué, x, y]),
+# que para entonces ya no está.
+static func _boca_en(s: Dictionary, cx: int, cy: int, dir: Array, choque: Array = []) -> Array:
+	var out := []
+	for k in [0, -1, 1]:
+		var x: int = cx + int(dir[0]) * 2 - int(dir[1]) * k
+		var y: int = cy + int(dir[1]) * 2 + int(dir[0]) * k
+		if _pisable(s, x, y, choque): out.append([x, y])
+	return out
+
+
+static func _pisable(s: Dictionary, x: int, y: int, choque: Array) -> bool:
+	var ch := floor_at(s, x, y)
+	if Data.WALKABLE.has(ch): return true
+	if choque.is_empty(): return false
+	return (ch == "|" and x == int(choque[1]) and y == int(choque[2])) or (ch == "@" and str(choque[0]) == "carro") or (ch == "$" and str(choque[0]) == "espuma")
+
+
+# De las casillas de la boca, la más cercana a la que llega el arma w desde (x, y). [] si a ninguna.
+static func mouth_reached(s: Dictionary, w: Dictionary, x: int, y: int) -> Array:
+	var mejor := []
+	var md := 99
+	for c in mouth_tiles(s):
+		var d: int = absi(c[0] - x) + absi(c[1] - y)
+		if d < md and weapon_reaches(s, w, x, y, c[0], c[1]):
+			mejor = c
+			md = d
+	return mejor
+
+
+# Hacia dónde queda mirando si llega a (cx, cy) yendo hacia dir: hacia ahí o, si adelante no
+# hay dónde (una pared), hacia donde sí.
+static func _mira_hacia(s: Dictionary, cx: int, cy: int, dir: Array, choque: Array = []) -> Array:
 	var lados := [dir]
 	for d in DIRS:
 		if d != dir: lados.append([d[0], d[1]])
 	for d in lados:
-		if walkable(s, cx + int(d[0]) * 2, cy + int(d[1]) * 2):
-			dir = d
-			break
+		if _pisable(s, cx + int(d[0]) * 2, cy + int(d[1]) * 2, choque): return [int(d[0]), int(d[1])]
+	return [int(dir[0]), int(dir[1])]
+
+
+# Deja su cuerpo, tres por tres, con centro en (cx, cy) y mirando hacia dir, y la boca en las
+# tres casillas de adelante (su unidad queda en la del medio).
+static func _poner_mayor(s: Dictionary, cx: int, cy: int, dir: Array) -> void:
+	_levantar_mayor(s)
+	var m = unit_by_id(s, "mayor")
+	dir = _mira_hacia(s, cx, cy, dir)
 	s.mayor.x = cx
 	s.mayor.y = cy
 	s.mayor.dir = [int(dir[0]), int(dir[1])]
@@ -4265,6 +4385,7 @@ static func _poner_mayor(s: Dictionary, cx: int, cy: int, dir: Array) -> void:
 	m.x = cx + int(dir[0]) * 2
 	m.y = cy + int(dir[1]) * 2
 	m.dir = s.mayor.dir.duplicate()
+	s.mayor["boca"] = _boca_en(s, cx, cy, s.mayor.dir)
 
 
 # ¿Puede estar su cuerpo con el centro en (cx, cy)? Las columnas, la espuma y el carro no
@@ -4290,7 +4411,8 @@ static func _se_estrella(s: Dictionary, cx: int, cy: int) -> Array:
 
 # La embestida contra u, parado donde esté (o en (tx, ty)): { path: [[centro x, centro y], …],
 # choque ([] o [qué, x, y]), aturde, pega (lo alcanza), pasa: [ids que se lleva por delante],
-# tiles: { clave: true }, todo lo que barre }.
+# tiles: { clave: true }, todo lo que barre, dir: hacia dónde queda mirando, boca: las
+# casillas que ocupa su boca al frenar }.
 static func charge_plan(s: Dictionary, u: Dictionary, tx = null, ty = null) -> Dictionary:
 	if tx == null: tx = u.x
 	if ty == null: ty = u.y
@@ -4327,10 +4449,12 @@ static func charge_plan(s: Dictionary, u: Dictionary, tx = null, ty = null) -> D
 			break
 	var fin: Array = path[path.size() - 1]
 	if choque.is_empty() and not pega and absi(tx - fin[0]) <= 2 and absi(ty - fin[1]) <= 2: pega = true      # pegado a él, lo alcanza con la cabeza
+	var dir := _mira_hacia(s, fin[0], fin[1], _hacia(fin, [int(choque[1]), int(choque[2])] if not choque.is_empty() else [tx, ty]), choque)
+	var boca := _boca_en(s, fin[0], fin[1], dir, choque)
 	var pasa := []
 	for o in s.units:
-		if on_map(o) and not o.has("coraza") and not is_same(o, u) and tiles.has(key(o.x, o.y)): pasa.append(o.id)
-	return {"path": path, "choque": choque, "aturde": not choque.is_empty() and path.size() - 1 >= int(s.sala.mayor.carrera), "pega": pega, "pasa": pasa, "tiles": tiles}
+		if on_map(o) and not o.has("coraza") and not is_same(o, u) and (tiles.has(key(o.x, o.y)) or boca.has([o.x, o.y])): pasa.append(o.id)
+	return {"path": path, "choque": choque, "aturde": not choque.is_empty() and path.size() - 1 >= int(s.sala.mayor.carrera), "pega": pega, "pasa": pasa, "tiles": tiles, "dir": dir, "boca": boca}
 
 
 # A quién va a perseguir al terminar este turno: el rociado que tenga más cerca. null si a
@@ -4371,7 +4495,7 @@ static func _turno_del_mayor(s: Dictionary, ev: Array) -> void:
 static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary, ev: Array) -> void:
 	var d: Dictionary = s.sala.mayor
 	var fin: Array = p.path[p.path.size() - 1]
-	var dir := _hacia(fin, [int(p.choque[1]), int(p.choque[2])] if not p.choque.is_empty() else [u.x, u.y])
+	var dir: Array = p.dir
 	var de := [int(s.mayor.x), int(s.mayor.y)]
 	_levantar_mayor(s)
 	m.x = -9                                      # mientras corre no ocupa ninguna casilla
@@ -4394,8 +4518,7 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 	e["head"] = [m.x, m.y]
 	for id in p.pasa: _se_lleva(s, unit_by_id(s, id), int(d.paso), ev)
 	if p.pega: _se_lleva(s, u, int(d.golpe), ev)
-	var o = _otro_en(s, m)                        # y a quien quede justo debajo de la cabeza
-	if o != null: _se_lleva(s, o, int(d.paso), ev)
+	for o in _bajo_la_boca(s, m): _se_lleva(s, o, int(d.paso), ev)      # y a quien quede justo debajo de la boca
 	if s.result != null or p.choque.is_empty(): return
 	if str(p.choque[0]) == "columna":
 		for c in s.columnas:
@@ -4428,10 +4551,9 @@ static func _hacia(a: Array, b: Array) -> Array:
 	return [0, 1 if dy >= 0 else -1]
 
 
-static func _otro_en(s: Dictionary, m: Dictionary) -> Variant:
-	for u in s.units:
-		if on_map(u) and not is_same(u, m) and u.x == m.x and u.y == m.y: return u
-	return null
+static func _bajo_la_boca(s: Dictionary, m: Dictionary) -> Array:
+	var boca := mouth_tiles(s)
+	return s.units.filter(func(u): return on_map(u) and not is_same(u, m) and boca.has([u.x, u.y]))
 
 
 # Se lleva a u por delante: lo lastima y lo deja en la casilla libre que quede más cerca. Al
@@ -4491,8 +4613,9 @@ static func _va_a_la_puerta(s: Dictionary, m: Dictionary, ev: Array) -> void:
 		var dir := [1, 0] if fin == meta else _hacia(antes, fin)
 		_poner_mayor(s, fin[0], fin[1], dir)
 		ev.append({"t": "charge", "id": m.id, "a": "", "from": de, "path": path, "dir": s.mayor.dir.duplicate(), "head": [m.x, m.y], "choque": [], "aturde": false, "tiles": espuma})
+		var boca := mouth_tiles(s)
 		for u in s.units.duplicate():
-			if on_map(u) and not is_same(u, m) and (toca.has(key(u.x, u.y)) or (u.x == m.x and u.y == m.y)): _se_lleva(s, u, int(d.paso), ev)
+			if on_map(u) and not is_same(u, m) and (toca.has(key(u.x, u.y)) or boca.has([u.x, u.y])): _se_lleva(s, u, int(d.paso), ev)
 		if s.result != null or fin != meta: return
 	_golpea_la_puerta(s, ev, false)
 

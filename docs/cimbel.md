@@ -139,7 +139,7 @@ los anclajes ni las aberturas.
 | Capitán | Voz de mando (+10 de golpe a los aliados de al lado) o Guardia (+2 de defensa con un aliado al lado) | Temple (+2 de daño con media vida o menos) o Aplomo (no le pegan dos veces) | Orden de avance (+1 de movimiento a quien empieza el turno a su lado) o Vigor (+3 de vida) |
 | Segundo | Anticipo (golpea primero cuando lo atacan) o Cobertura (los aliados de al lado reciben 2 menos) | Empuje (corre una casilla al que golpea) o Zancada (+1 de movimiento) | Remate (si derriba, ataca otra vez sin moverse) o Puntería (+15 de golpe) |
 | Médica | Cura propia (puede curarse a sí misma) o Cura fuerte (cura la mitad más) | Cura y sigue (después de curar usa el movimiento que le quedaba) o Cuidados (los aliados de al lado recuperan 2 por turno) | Tiro largo (+1 de alcance) o Reflejos (+2 de velocidad) |
-| Ingeniera | Plasma a fondo (ignora la mitad de la defensa) o Llama larga (el soplete llega a dos casillas) | Blindaje (+2 de defensa) o Puesta a punto (+1 de daño a los aliados de al lado) | Fogonazo (aturde: el golpeado pierde su turno) o Vigor |
+| Ingeniera | Llama larga (el soplete llega a dos casillas) o Pulso firme (+20 de golpe) | Blindaje (+2 de defensa) o Puesta a punto (+1 de daño a los aliados de al lado) | Fogonazo (aturde: el golpeado pierde su turno) o Vigor |
 | Artillero | Tiro limpio (la lanza no hiere a los compañeros) o Perforante (+2 a los que atraviesa) | Línea de tres (atraviesa tres casillas) o Plantado (+3 de daño si no se movió) | Blindaje o Puntería |
 | Grumete | Escurridizo (−15 al golpe de quien lo ataca) o Paso ligero (pasa entre los enemigos) | Golpe y fuga (después de atacar usa el movimiento que le quedaba) o Doble filo (pega dos veces con 3 de velocidad de ventaja) | Ensañado (+3 de daño a un enemigo herido) o Zancada |
 | Operadora de radio | Largo alcance (la burbuja y el señuelo llegan 2 casillas más lejos) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) | Doble capa (la burbuja aguanta dos ataques) o Rebote (quien golpea una burbuja suya recibe 4 de daño) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Vigor |
@@ -640,7 +640,7 @@ no produce más comida. Lo que se decide es cuánta sale.
 ```
 H H H H H H H H H H H H H H H H H H H H H H H     1  cantero sano     2  cantero infestado
 H H H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H H H     5  el árbol         +  torre de brotes (tapa los tiros)
-H H 0 2 2 2 2 0 0 1 1 1 1 1 0 0 2 2 2 2 0 H H     9  el arco: el enjambre no lo cruza
+H H 0 2 2 2 2 0 0 1 1 1 1 1 0 0 2 2 2 2 0 H H     9  el umbral del arco: ahí baja la compuerta, y no salva
 H 0 0 2 2 2 2 0 0 1 1 1 1 1 0 0 2 2 2 2 0 0 H     8  la antesala: lo que llega está a salvo
 H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H     &  Vera, con su tablero (?)
 H 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 H
@@ -683,7 +683,13 @@ siguiente sigue igual, se **infesta**, y desde ahí suelta un bicho cada dos tur
 roedores van al cantero sano más cercano; los demás salen a cazar.
 
 Las cajas funcionan como en «Puertas adentro»: quien carga una no pelea y camina un paso
-menos, y se la puede pasar a un compañero. **Cuenta la que llega a la antesala.**
+menos, y se la puede pasar a un compañero, o al revés: quien se para al lado de alguien que
+lleva una puede **tomarla**. **Cuenta la que llega a la antesala**, en el piso o en brazos: no
+hace falta soltarla.
+
+**El umbral del arco no es la antesala.** Ahí es donde baja la compuerta: no se puede dejar
+una caja, y quien se quede parado ahí cuando se cierra no se salva. En el piso va rayado, en
+ámbar del lado de la sala y en verde donde empieza lo seguro.
 
 **Con cinco tripulantes o menos** hay menos plaga: arranca con cuatro bichos en lugar de
 seis, no pasan de ocho a la vez (en lugar de trece), los canteros sueltan uno cada tres
@@ -699,8 +705,8 @@ matarlo: no va por ellos. Si antes del turno 6 ya no queda ningún cantero que c
 adelanta.
 
 Desde ahí la sala pierde aire y quedan **cuatro turnos** para volver a la antesala, mientras
-por el hoyo siguen subiendo bichos. Después la compuerta se cierra y **quien siga adentro
-muere**. En el último turno, si falta alguien, el juego lo pregunta antes de terminar.
+por el hoyo siguen subiendo bichos. Después la compuerta se cierra y **quien siga adentro, o
+en el umbral, muere**. En el último turno, si falta alguien, el juego lo pregunta antes de terminar.
 
 ### Vera, y para qué sirve
 
@@ -736,12 +742,12 @@ tripulación entera, Clara y Dante:
 
 | Cómo juega | Cajas a salvo | Bajas por partida |
 |---|---|---|
-| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 5,5 | 1,5 |
-| Cosecha todo lo que puede desde el primer turno | 4,1 | 1,4 |
-| No cosecha nada hasta que tiembla | 3,5 | 2,3 |
-| Solo pelea y quema | 0 | 2,3 |
-| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 5,0 | 2,4 |
-| Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 3,1 | 0,8 |
+| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 4,8 | 1,3 |
+| Cosecha todo lo que puede desde el primer turno | 3,8 | 2,5 |
+| No cosecha nada hasta que tiembla | 3,9 | 1,4 |
+| Solo pelea y quema | 0 | 2,8 |
+| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 4,7 | 2,8 |
+| Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 2,9 | 0,8 |
 
 Siempre llega alguien a la antesala, en unos 12 turnos. El último caso es el de la regla de
 «con cinco o menos»: sin ella se perdía el 17% de las partidas y salía menos de una caja. Es
@@ -780,15 +786,20 @@ sellado y el señuelo. Después se decide **quiénes suben**.
 
 ```
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = ~ ~ ~ ~ ~ ~     =  las paredes
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~     C  el carro
-~ C C C ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~     P  el perforador
-~ C C C ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-~ ~ ~ ~ ~ ~ ~ ~ ~ P P P P P P ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
-~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ = = = ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ = = = ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ = = ^ ^ ^ ^ ^     =  las paredes
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     C  el carro
+~ C C C ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     P  el perforador
+~ C C C ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^     ^  la nave, entera
+~ ~ ~ ~ ~ ~ ~ ~ ~ P P P P P P ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ^ ^ ^ ^ ^ ^ ^ ^ = = = ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 ```
+
+- **El túnel lo abre el perforador, a la vista.** Por delante de su cabeza no hay túnel: está
+  la nave, entera, con sus caños, sus conductos y sus vigas. En cada turno avanza, la nave se
+  le deshace en la boca, y lo que queda detrás es el túnel. El carro no puede pasarlo por un
+  costado: si llega hasta el frente, se frena ahí (sin lastimar a nadie).
 
 - **El carro lo maneja el jugador**, una vez por turno, sin gastarle el turno a nadie (la
   tecla C, o el menú del mapa). Se elige una casilla de llegada: ahí está dicho a qué
@@ -839,6 +850,10 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
   casillas de carrera o más, se estrella: pierde 14 de vida y pasa el turno siguiente
   **aturdido, con la garganta a la vista**. Ahí entran todos los golpes. Mientras se elige a
   quién rociar, el tablero muestra el camino que va a hacer y cómo termina.
+- **Dónde pegarle.** En **las tres casillas que ocupa la boca**, delante de su cuerpo, que se
+  encienden en el piso mientras está aturdido. Vale igual cualquiera de las tres, así que hay
+  lugar para que lo ataquen varios a la vez. Con la coraza cerrada nadie se para ahí, y a
+  quien esté cuando llega se lo lleva por delante.
 - **El precio.** El señuelo llama a todos: mientras dure, el enjambre entero va por la misma
   persona. Y si la carrera no choca con nada, a quien persigue le hace 14 de daño, y 8 a
   quien se le cruce.
@@ -882,15 +897,15 @@ que empieza la campaña (en una partida de verdad llega con algunos más):
 
 | Con quiénes | Gana | Sala perdida | Bajas por partida | Golpes que le quedan a la puerta | Turnos |
 |---|---|---|---|---|---|
-| La tripulación entera, con Clara y Dante | 100% | 0 | 0,7 | 5,0 | 20 |
-| Sin Greta (suelda Nico) | 100% | 0 | 0,7 | 4,8 | 20 |
-| Sin Ibarra (va Maidana por los refuerzos) | 95% | 5% | 1,1 | 4,7 | 20 |
-| Sin Noemí | 100% | 0 | 1,2 | 4,7 | 20 |
-| Sin Ibarra ni Maidana (nadie despierta a Robles) | 95% | 5% | 1,8 | 4,7 | 19 |
-| Sin Clara (Vera, con menos alcance) | 95% | 5% | 1,5 | 3,9 | 22 |
-| Sin Greta ni Clara (los dos relevos) | 95% | 5% | 1,7 | 4,5 | 22 |
-| Sin Greta, Noemí ni Quiroga | 100% | 0 | 0,3 | 5,0 | 16 |
-| Cuatro en total | 65% | 35% | 2,6 | 2,9 | 22 |
+| La tripulación entera, con Clara y Dante | 100% | 0 | 0,5 | 5,0 | 18 |
+| Sin Greta (suelda Nico) | 100% | 0 | 0,3 | 5,0 | 16 |
+| Sin Ibarra (va Maidana por los refuerzos) | 100% | 0 | 1,6 | 5,0 | 17 |
+| Sin Noemí | 100% | 0 | 0,7 | 5,0 | 18 |
+| Sin Ibarra ni Maidana (nadie despierta a Robles) | 95% | 5% | 3,6 | 4,0 | 20 |
+| Sin Clara (Vera, con menos alcance) | 95% | 5% | 1,4 | 3,9 | 20 |
+| Sin Greta ni Clara (los dos relevos) | 100% | 0 | 1,9 | 4,8 | 20 |
+| Sin Greta, Noemí ni Quiroga | 100% | 0 | 1,0 | 5,0 | 17 |
+| Cuatro en total | 80% | 20% | 1,9 | 4,0 | 19 |
 
 Llega a la sala en el turno 10. Con **seis o menos** en total el perforador tiene un 25%
 menos de vida y hay menos enjambre. El bot gana casi siempre porque hace lo que hay que hacer
@@ -901,7 +916,7 @@ partía en la mitad. Por eso las dos cosas están dichas en la escena de entrada
 
 Las reglas están en `godot/src/core/game.gd` (sección «la garganta»), los dos mapas en
 `src/data/tunel.map.js`, el guion en `src/data/tunel.js`, el tablero en
-`godot/src/render/tunel.gd`, y se prueban con `godot/tests/tunel.gd` (reglas y bot) y
+`godot/src/render/tunel.gd` (y la nave sin abrir, en `macizo.gd`), y se prueban con `godot/tests/tunel.gd` (reglas y bot) y
 `godot/tests/garganta.gd` (por la interfaz).
 
 ## Nivel 5: Puertas adentro
@@ -947,8 +962,8 @@ del capitán.
 
 ### El turno franco
 
-- **Dura 12 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
-  dos (10 con una, 8 con dos).
+- **Dura 20 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
+  dos (18 con una, 16 con dos).
 - **Cuenta lo que esté en el comedor** cuando termina: las cajas, y quién llegó a sentarse.
 - **No se pierde por tiempo.** Solo si cae toda la tripulación.
 
@@ -1007,8 +1022,8 @@ compuerta cerrada, lo que no se ve tampoco puede atacar.
   experiencia.
 
 Ir y volver de un depósito lleva unos seis turnos para quien esté sentado cerca de la
-puerta, y varios más si hay que pelear en el camino: en doce no alcanza para todo, y con el
-descanso acortado por una sala perdida, apenas para uno.
+puerta, y varios más si hay que pelear en el camino: en veinte se llega a tres depósitos
+cerrando bien los cortes, y al cuarto solo arriesgando a alguien.
 
 ### La mesa
 
@@ -1064,8 +1079,8 @@ espalda.
   silla y nadie pregunta. Si el descanso termina con él adentro, lo echan en falta y el
   capitán se entera. Si cae, cae solo.
 
-En diez turnos no alcanza para las cuatro terminales y la vuelta: hay que elegir cuánto
-quiere saber y cuánto quiere que no se sepa.
+El tiempo alcanza para las cuatro terminales y la vuelta, pero va solo y el conducto no
+para: hay que elegir cuánto quiere saber y cuánto quiere arriesgar.
 
 ### Lo que ve la consola
 
@@ -1128,24 +1143,29 @@ de abrir, por el mismo camino **sin cerrar nada**, y derecho **por el medio** de
 | Qué se intenta | Cómo | Cajas | Vida perdida | Bajas por partida |
 | --- | --- | --- | --- | --- |
 | Nadie sale del comedor | | 0 | 1 | 0 |
-| Solo la despensa (salen tres) | cerrando | 2,0 | 3 | 0 |
-| | sin cerrar | 1,1 | 7 | 0 |
-| | por el medio | 0 | 14 | 0,05 |
-| Despensa y pañol, el mismo costado (salen seis) | cerrando | 3,7 | 13 | 0,20 |
-| | sin cerrar | 0,2 | 60 | 1,85 |
-| | por el medio | 0,5 | 56 | 1,70 |
-| Despensa y enfermería, uno a cada lado (salen seis) | cerrando | 2,7 | 16 | 0,15 |
-| | sin cerrar | 2,6 | 34 | 0,90 |
-| | por el medio | 2,6 | 30 | 0,45 |
-| Tres depósitos (salen seis, sin escolta) | cerrando | 3,2 | 34 | 0,40 |
-| | sin cerrar | 2,4 | 45 | 0,70 |
-| | por el medio | 0,5 | 59 | 1,80 |
+| Solo la despensa (salen tres) | cerrando | 2,0 | 6 | 0 |
+| | sin cerrar | 1,5 | 16 | 0,20 |
+| | por el medio | 1,9 | 18 | 0 |
+| Despensa y pañol, el mismo costado (salen seis) | cerrando | 3,9 | 14 | 0 |
+| | sin cerrar | 3,8 | 43 | 0,45 |
+| | por el medio | 1,2 | 94 | 2,15 |
+| Despensa y enfermería, uno a cada lado (salen seis) | cerrando | 3,8 | 10 | 0,05 |
+| | sin cerrar | 4,0 | 26 | 0,40 |
+| | por el medio | 4,0 | 26 | 0,60 |
+| Tres depósitos (salen seis, sin escolta) | cerrando | 6,0 | 35 | 0,45 |
+| | sin cerrar | 4,5 | 78 | 2,05 |
+| | por el medio | 2,5 | 97 | 2,70 |
+| Los cuatro depósitos | cerrando | 4,8 | 42 | 0,60 |
+| | sin cerrar | 4,5 | 80 | 1,80 |
+| | por el medio | 2,2 | 111 | 2,70 |
 
-Todas las partidas llegan al cambio de guardia. Cerrar rinde sobre todo cuando se trabaja un
-solo costado con la gente junta; repartida entre los dos, las compuertas no alcanzan a cubrir
-a todos y cae alguien, casi siempre Nico. Con popa perdida todavía se trae alguna caja de la
-despensa; con las dos salas perdidas el bot no trae ninguna, porque no sabe pasarlas en
-cadena. Quien lleva la tarjeta lee dos registros y vuelve siempre. Es un bot sencillo: los
+Todas las partidas llegan al cambio de guardia. Con veinte turnos alcanza para vaciar tres
+depósitos si se van cerrando los cortes; ir por los cuatro reparte demasiado a la gente y se
+trae menos. Sin cerrar, cuanto más lejos se va, más se paga: el enjambre tiene tiempo de
+juntarse, y caen dos o tres por partida, casi siempre Clara, Nico o Noemí. Con popa perdida
+todavía se vacía la despensa; con las dos salas perdidas el bot casi no trae nada, porque no
+sabe pasar las cajas en cadena. Quien lleva la tarjeta lee dos registros (tres, si va por los
+cuatro) y vuelve siempre. Es un bot sencillo: los
 números son una referencia.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el descanso»), el mapa en

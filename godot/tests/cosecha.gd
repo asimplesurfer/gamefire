@@ -251,14 +251,33 @@ func cosechar() -> void:
 	ok(Game.food_of(s) == 0 and Game.food_out(s) == 3, "todavía no hay nada a salvo")
 	# las cajas a salvo
 	poner(s, "nico", 11, 14)
-	ok(Game.food_of(s) == 1, "en brazos de alguien que está en el arco, cuenta")
+	ok(Game.food_of(s) == 0 and Game.food_out(s) == 3, "en el arco, donde baja la compuerta, todavía no cuenta")
+	ok(not Game.commands_at(s, n).soltar, "ni se la puede dejar ahí")
+	poner(s, "nico", 11, 15)
+	ok(Game.food_of(s) == 1 and Game.commands_at(s, n).soltar, "en brazos de alguien que está en la antesala, cuenta")
 	n.acted = false
 	ev = Game.act_drop(s, n)
-	ok(Game.food_of(s) == 1 and evento(ev, "xp") != null, "y dejada en el piso de la antesala, también")
-	poner(s, "maidana", 11, 14)
+	ok(Game.food_of(s) == 1 and evento(ev, "xp") != null, "y dejada en el piso, también")
+	poner(s, "maidana", 11, 15)
 	ok(Game.commands_at(s, m).soltar, "se pueden apilar en la misma casilla")
 	Game.act_drop(s, m)
 	ok(Game.food_of(s) == 2, "dos a salvo")
+	# de mano en mano: quien llega al lado de alguien que lleva una caja se la puede tomar
+	var s2 := nueva()
+	sin_enjambre(s2)
+	var g := poner(s2, "greta", 11, 11)
+	Game.act_harvest(s2, g, cantero(s2, "calabazas"))
+	var d := poner(s2, "dante", 11, 13)
+	ok(Game.commands_at(s2, d).tomar.is_empty(), "de lejos no se toma nada")
+	Game.move_unit(s2, d, 11, 12)
+	c = Game.commands_at(s2, d)
+	ok(c.tomar.size() == 1 and is_same(c.tomar[0], g) and c.pasar.is_empty() and not c.soltar, "al lado de quien lleva una caja, la puede tomar")
+	ok(Game.commands_at(s2, g).tomar.is_empty() and Game.commands_at(s2, g).pasar.size() == 1, "y quien la lleva solo la puede pasar")
+	g.acted = false
+	ev = Game.act_take(s2, d, g)
+	ok(d.get("carga") == s2.cajas[0].id and not g.has("carga") and s2.cajas[0].por == "dante", "la caja cambia de manos")
+	ok(d.acted and not g.acted and evento(ev, "pass").to == "dante", "el turno lo gasta quien la toma")
+	ok(Game.act_take(s2, d, g).is_empty(), "y de unas manos vacías no se toma nada")
 
 
 func quemar() -> void:
@@ -309,6 +328,7 @@ func la_antesala() -> void:
 	for i in ids.size(): poner(s, ids[i], 8 + i, 16)
 	var alcanza := Game.reachable(s, e)
 	ok(not alcanza.values().any(func(n): return Game.safe(s, n.x, n.y)), "el enjambre no cruza el arco")
+	ok(not alcanza.values().any(func(n): return Game.in_gate(s, n.x, n.y)), "ni se para en él")
 	poner(s, "quiroga", 11, 14)
 	Game.start_phase(s, "enemy")
 	var p := AI.plan_enemy(s, e)
@@ -381,14 +401,24 @@ func el_cierre() -> void:
 		if u.team == "player": u.x = 1 + s.units.find(u)
 		if u.team == "player": u.y = 9
 	poner(s, "ibarra", 11, 15)
-	var n := poner(s, "noemi", 12, 14)
+	var n := poner(s, "noemi", 12, 15)
 	s.cajas.append({"id": "y1", "tipo": "comida", "x": 12, "y": 14, "por": "noemi"})
 	n["carga"] = "y1"
 	s.cajas.append({"id": "y2", "tipo": "comida", "x": 5, "y": 10, "por": ""})
+	# uno se queda justo en el umbral, con otra caja
+	var d := poner(s, "dante", 10, 14)
+	s.cajas.append({"id": "y3", "tipo": "comida", "x": 10, "y": 14, "por": "dante"})
+	d["carga"] = "y3"
+	ok(Game.still_inside(s).has(d), "quien está en el umbral todavía no salió")
+	var antes: int = int(n.xp) + 100 * int(n.lvl)
+	var ev := []
 	while s.result == null:
 		for e in enjambre(s): e.alive = false
-		pasar(s)
+		ev = pasar(s)
 	ok(s.result == "victory" and s.reason == "cosecha" and s.turn == 12, "al terminar el turno 12 se cierra")
+	ok(not d.alive, "quien quedó en el umbral, donde baja la compuerta, no se salva")
+	ok(not n.has("carga") and ev.any(func(e): return e.t == "drop" and e.id == "noemi" and e.mesa), "lo que alguien tenía en brazos adentro se apoya al cerrar")
+	ok(int(n.xp) + 100 * int(n.lvl) > antes, "y le da la misma experiencia que si lo hubiera dejado")
 	var vivos: Array = s.units.filter(func(u): return u.team == "player" and u.alive).map(func(u): return u.id)
 	vivos.sort()
 	ok(vivos == ["ibarra", "noemi"], "quien quedó adentro muere: %s" % [vivos])
@@ -645,7 +675,7 @@ static func turno(s: Dictionary) -> void:
 			continue
 		if fuera:                                 # a la antesala; de camino, pega si no lo demora
 			if not Game.safe(s, u.x, u.y):
-				var campo := Game.distance_field(s, [[11, 14]])
+				var campo := Game.distance_field(s, [[11, 15]])
 				var d: int = campo.get(Game.key(u.x, u.y), 99)
 				var sobra: int = (Game.closing_in(s) - 1) * int(u.mov) - d
 				var caja = _caja_cerca(s, u)

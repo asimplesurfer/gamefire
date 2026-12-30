@@ -1670,7 +1670,7 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
-      "text": "Todos a la antesala. Con lo que puedan cargar."
+      "text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
      },
      {
       "who": [
@@ -1686,7 +1686,7 @@ export const DATOS = {
       "si": [
        "sin:quiroga"
       ],
-      "text": "Todos a la antesala. Con lo que puedan cargar."
+      "text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
      }
     ],
     "final": [
@@ -4693,9 +4693,9 @@ export const DATOS = {
     }
    ],
    "descanso": {
-    "turnos": 12,
+    "turnos": 20,
     "menos": 2,
-    "min": 5
+    "min": 10
    },
    "consola": [
     "greta",

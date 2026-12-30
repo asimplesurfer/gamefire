@@ -664,6 +664,63 @@ function paredTunel(g, ox, oy, extra) {
   plano(g, ox, oy, abajo, -PAD, ly(0.7), T + PAD, HP);
 }
 
+// La nave por donde el perforador todavía no pasó, cortada de canto: lo que se ve en el
+// frente del túnel. La cubierta de arriba con su aislante, un entrepiso, los caños y los
+// mazos de cables cortados, y la cubierta de abajo.
+function corteMacizo(g, ox, oy, n) {
+  plano(g, ox, oy, '#0c0d12', -PAD, 0, T + PAD, HP);
+  for (const x of n ? [-1, 24] : [9, 33]) {                           // las cuadernas, con sus agujeros
+    cara(g, ox, oy, 'hierro', -1.6, caja(x, ly(1.44), x + 5.4, HP), { dif: 0.8, ang: 180, filo: 0 });
+    plano(g, ox, oy, 'rgba(255,255,255,.1)', x, ly(1.44), x + 0.9, HP);
+    for (const wy of [1.14, 0.62, 0.3]) disco(g, ox + x + 2.8, oy + ly(wy), 1.5, '#08090c');
+  }
+  cara(g, ox, oy, 'mostaza', -3, caja(-PAD, ly(1.4), T + PAD, ly(1.3)), { dif: 0.8, ang: 270, filo: 0 });       // el aislante
+  for (let i = 0; i < 16; i++) plano(g, ox, oy, 'rgba(10,6,2,.45)', i * 2.7 + hash(i, n, 86) * 1.6, ly(1.39), i * 2.7 + 1 + hash(i, n, 86) * 1.6, ly(1.3 + hash(i, n, 87) * 0.06));
+  cara(g, ox, oy, 'grafito', 2.6, caja(-PAD, 0, T + PAD, ly(1.4)), { dif: 0.6, ang: 270, filo: 0 });             // las cubiertas
+  cara(g, ox, oy, 'hierro', -0.4, caja(-PAD, ly(0.86), T + PAD, ly(0.76)), { dif: 0.5, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(255,255,255,.16)', -PAD, ly(0.86), T + PAD, ly(0.86) + 0.7);
+  plano(g, ox, oy, 'rgba(0,0,0,.5)', -PAD, ly(0.76), T + PAD, ly(0.73));
+  cara(g, ox, oy, 'grafito', 1.4, caja(-PAD, ly(0.1), T + PAD, HP), { dif: 0.5, ang: 270, filo: 0 });
+  for (const [x, wy, r, c] of n ? [[13, 1.1, 5.2, 'ceniza'], [35, 1.08, 3, 'cobre'], [17, 0.42, 4, 'hierro'], [35.5, 0.42, 4.6, 'ceniza']] : [[23, 1.08, 5.6, 'hierro'], [3.6, 0.46, 3.4, 'ceniza'], [22.5, 0.4, 5.2, 'ceniza']]) {
+    disco(g, ox + x + 0.8, oy + ly(wy) + 1.2, r + 0.8, 'rgba(0,0,0,.6)');
+    disco(g, ox + x, oy + ly(wy), r, papel(c, -0.6));                  // un caño, cortado
+    disco(g, ox + x - 0.3, oy + ly(wy) - 0.5, r - 0.5, papel(c, 0.9));
+    disco(g, ox + x, oy + ly(wy), r * 0.68, '#07080b');
+  }
+  for (const [cx, wy] of n ? [[21, 1.18], [6.6, 0.56]] : [[3.6, 1.16], [17, 1.2], [29.6, 0.52]]) {       // los cables
+    for (let i = 0; i < 7; i++) disco(g, ox + cx + (hash(i, n + 2, 88) - 0.5) * 6, oy + ly(wy) + (hash(i, n + 2, 89) - 0.5) * 6, 1.05, papel(['cian', 'rojo', 'ceniza', 'cobre'][i % 4], -1.4));
+  }
+  for (let i = 0; i < 5; i++) {                                       // los mordiscos
+    const x = hash(i, n, 90) * T, y = hash(i, n, 91) * HP * 0.8;
+    g.strokeStyle = 'rgba(6,4,6,.42)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(ox + x, oy + y); g.lineTo(ox + x + 5, oy + y + 17); g.stroke();
+    g.strokeStyle = 'rgba(214,190,160,.16)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(ox + x + 1.7, oy + y); g.lineTo(ox + x + 6.7, oy + y + 17); g.stroke();
+  }
+  const abajo = g.createLinearGradient(0, oy + ly(0.6), 0, oy + HP);
+  abajo.addColorStop(0, 'rgba(6,4,6,0)'); abajo.addColorStop(1, 'rgba(6,4,6,.55)');
+  plano(g, ox, oy, abajo, -PAD, ly(0.6), T + PAD, HP);
+}
+
+// Y vista desde arriba: el entrepiso técnico, chapa oscura entre dos cubiertas. De este
+// papel se usa solo el cuadrado de arriba (una casilla).
+function techoMacizo(g, ox, oy, cual) {
+  cara(g, ox, oy, 'grafito', 1.5, FULL, { dif: 0.5, ang: 225, filo: 0 });
+  plano(g, ox, oy, 'rgba(3,4,8,.55)', -PAD, 38.8, T + PAD, 40.6);
+  plano(g, ox, oy, 'rgba(3,4,8,.55)', 38.8, 0, 40.6, HP);
+  plano(g, ox, oy, 'rgba(200,216,236,.09)', -PAD, 0, T + PAD, 0.8);
+  plano(g, ox, oy, 'rgba(200,216,236,.09)', 0, 0, 0.8, HP);
+  if (cual === 'reja') {
+    g.beginPath(); g.roundRect(ox + 6, oy + 9, 28, 22, 1.6); g.fillStyle = '#0a0c11'; g.fill();
+    for (let i = 0; i < 6; i++) plano(g, ox, oy, papel('hierro', -0.6), 7.6, 11 + i * 3.4, 32.4, 11 + i * 3.4 + 1.5);
+  } else if (cual === 'registro') {
+    cara(g, ox, oy, 'grafito', 2.8, caja(7.5, 7.5, 32.5, 32.5), { dif: 0.5, ang: 225, filo: 0.6 });
+    plano(g, ox, oy, 'rgba(3,4,8,.5)', 18, 12.4, 28, 14.2);
+    for (const [x, y] of [[10.4, 10.4], [29.6, 10.4], [10.4, 29.6], [29.6, 29.6]]) remache(g, ox + x, oy + y, 0.9);
+  } else {
+    for (const [x, y] of [[4, 4], [35, 4], [4, 35], [35, 35]]) remache(g, ox + x, oy + y, 0.8);
+    for (let i = 0; i < 5; i++) plano(g, ox, oy, 'rgba(200,216,236,.05)', 8 + hash(i, 5, 92) * 22, 8 + hash(i, 5, 93) * 24, 11 + hash(i, 5, 92) * 24, 8.6 + hash(i, 5, 93) * 24);
+  }
+}
+
 // El mamparo de la antesala de la bodega: acero nervado, de los que aguantan un golpe, con
 // un riel arriba, una lámpara de sodio cada tanto y la banda mostaza a media altura.
 function mamparoCarga(g, ox, oy, extra) {
@@ -776,7 +833,12 @@ PAPELES_MURO.push(
   ['carga_mamparo_reja', (g, x, y) => mamparoCarga(g, x, y, 'reja')],
   ['carga_mamparo_tablero', (g, x, y) => mamparoCarga(g, x, y, 'tablero')],
   ['carga_sellada', (g, x, y) => plancha(g, x, y, mamparoCarga)],
-  ['carga_compuerta', compuertaCarga]
+  ['carga_compuerta', compuertaCarga],
+  ['macizo_corte', (g, x, y) => corteMacizo(g, x, y, 0)],
+  ['macizo_corte_b', (g, x, y) => corteMacizo(g, x, y, 1)],
+  ['macizo_techo', (g, x, y) => techoMacizo(g, x, y)],
+  ['macizo_techo_reja', (g, x, y) => techoMacizo(g, x, y, 'reja')],
+  ['macizo_techo_registro', (g, x, y) => techoMacizo(g, x, y, 'registro')]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

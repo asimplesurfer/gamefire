@@ -445,7 +445,7 @@
 			},
 			{
 				"who": "quiroga",
-				"text": "Todos a la antesala. Con lo que puedan cargar."
+				"text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
 			},
 			{
 				"who": [
@@ -461,7 +461,7 @@
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Todos a la antesala. Con lo que puedan cargar."
+				"text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
 			}
 		],
 		"final": [

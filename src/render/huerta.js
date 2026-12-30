@@ -218,14 +218,24 @@ function antesala(g, px, py, x, y, s) {
   }
 }
 
-// El umbral del arco: rejilla de desagüe y dos barras de luz que limpian a quien pasa.
+// El umbral del arco: la rejilla de desagüe y, en el medio, la franja a rayas donde baja la
+// compuerta. La barra de luz del lado de la sala es ámbar; la de la antesala, verde: a salvo
+// se está recién ahí.
 function arco(g, px, py, x, y, s) {
   antesala(g, px, py, x, y, s);
   plano(g, px, py, papel('grafito', 1.2), caja(0, 7, T, 33));
   for (let i = 0; i < 6; i++) plano(g, px, py, 'rgba(8,12,16,.6)', caja(0, 9.4 + i * 3.8, T, 11.4 + i * 3.8));
-  for (const y0 of [3, 35]) {
-    plano(g, px, py, 'rgba(120,235,170,.35)', caja(0, y0 - 1.6, T, y0 + 3.6));
-    plano(g, px, py, papel('menta', 1.9), caja(0, y0, T, y0 + 2));
+  recorte(g, px, py);
+  g.fillStyle = papel('grafito', -0.6); g.fillRect(px, py + 13.4, T, 13.2);
+  g.fillStyle = papel('ambar', 0.7);
+  for (let i = -20; i < T + 20; i += 10) {
+    g.beginPath(); g.moveTo(px + i, py + 25.8); g.lineTo(px + i + 5, py + 25.8); g.lineTo(px + i + 16, py + 14.2); g.lineTo(px + i + 11, py + 14.2); g.closePath(); g.fill();
+  }
+  g.fillStyle = 'rgba(8,12,16,.75)'; g.fillRect(px, py + 19.2, T, 1.6);        // el riel donde calza
+  g.restore();
+  for (const [y0, luz, tono] of [[3, 'rgba(255,190,90,.35)', papel('ambar', 1.6)], [35, 'rgba(120,235,170,.35)', papel('menta', 1.9)]]) {
+    plano(g, px, py, luz, caja(0, y0 - 1.6, T, y0 + 3.6));
+    plano(g, px, py, tono, caja(0, y0, T, y0 + 2));
   }
 }
 

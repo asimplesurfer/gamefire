@@ -69,7 +69,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "La antesala de la sala de agricultura. El enjambre no pasa el arco: las cajas que queden aquí están a salvo."
+			"hint": "La antesala de la sala de agricultura. El enjambre no pasa el arco: las cajas que queden aquí, en el piso o en brazos, están a salvo."
 		},
 		"9": {
 			"name": "Arco de descontaminación",
@@ -77,7 +77,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "El arco que limpia a quien entra y a quien sale. El enjambre no lo cruza. Cuenta como antesala."
+			"hint": "El umbral donde baja la compuerta. El enjambre no lo cruza, pero todavía no es la antesala: aquí no se puede dejar comida, y quien quede aquí cuando se cierre no se salva."
 		},
 		".": {
 			"name": "Cubierta",
@@ -573,6 +573,15 @@
 			"wall": true,
 			"h": 1.5,
 			"hint": "Lo que el perforador empujó a los costados. No se pisa y tapa los disparos."
+		},
+		"^": {
+			"name": "La nave, entera",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 1.5,
+			"hint": "Entrepisos, caños y vigas. Aquí todavía no hay túnel: lo va abriendo el perforador a medida que avanza."
 		},
 		"%": {
 			"name": "Escombro",

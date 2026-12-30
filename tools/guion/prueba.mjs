@@ -372,7 +372,7 @@ for (const cap of DATOS.capitulos) {
   Object.assign(e, { despensa: 3, racion: 'media', raciones: 1, botiquin: 1, otras: 0, abiertas: 4, pruebas: 1, tarjeta: 'calla', destino: 'retirado' });
   let g = guion(DATOS, 'nave3', e);
   let h3 = g.hechos;
-  ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 12 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son doce turnos');
+  ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 20 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son doce turnos');
   let intro = dichos(g, 'intro');
   ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: Popa sellada y la sala de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
   ok(dijo(intro, 'Vera: Tres cajas de comida: es lo que queda en la despensa.') && dijo(intro, 'Vera: Media ración. Alcanza para estar de pie.') && g.bloques[0].lineas.some(l => l.tipo === 'decision' && l.clave === 'racion' && l.dicha && l.opciones.length === 3 && !l.nota.includes('{')), 'Vera reparte la comida');
@@ -427,7 +427,7 @@ for (const cap of DATOS.capitulos) {
   e2.seis.greta = 'antes';
   g = guion(DATOS, 'nave3', e2);
   h3 = g.hechos;
-  ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 10 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son diez turnos y no hay castigo');
+  ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 18 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son diez turnos y no hay castigo');
   intro = dichos(g, 'intro');
   ok(dijo(intro, 'Hay una silla vacía. Nadie la corre de su lugar.') && dijo(intro, 'Greta. Que alguien sirva su plato igual.') && dijo(intro, 'Perdimos popa. Y el mamparo de babor quedó trabado') && dijo(intro, 'Quiroga: Turno franco, y más corto de lo que quisiera'), 'una silla vacía y un descanso más corto');
   ok(dijo(intro, 'Nico: Greta me enseñó la consola de compuertas.'), 'Nico explica la consola');
@@ -494,7 +494,7 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'los de las dos bandas.'), 'con cuatro, los de las dos bandas');
   e6.antesala = true;
   g = guion(DATOS, 'nave3', e6);
-  ok(g.hechos.turnos === 10 && dijo(dichos(g, 'intro'), 'De la antesala de la bodega no quedó nada.') && dijo(dichos(g, 'intro'), 'Turno franco, y más corto de lo que quisiera') && !dijo(dichos(g, 'intro'), 'grietas sin sellar'), 'si se perdió la antesala, el descanso es más corto');
+  ok(g.hechos.turnos === 18 && dijo(dichos(g, 'intro'), 'De la antesala de la bodega no quedó nada.') && dijo(dichos(g, 'intro'), 'Turno franco, y más corto de lo que quisiera') && !dijo(dichos(g, 'intro'), 'grietas sin sellar'), 'si se perdió la antesala, el descanso es más corto');
 
   // todas las combinaciones se pueden armar sin que nada reviente
   let armadas = 0;

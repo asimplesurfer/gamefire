@@ -443,10 +443,16 @@ func _correr() -> void:
 	sin_enjambre()
 	var may: Dictionary = gente("mayor")
 	may.hp = 3
+	var boca: Array = Game.mouth_tiles(s)
+	ok(boca.size() == 3 and tab.tunel._boca_abierta() == boca, "la boca se marca en el piso, en sus tres casillas: %s" % [boca])
 	var junto := Vector2i(-1, -1)
-	for d in [[0, -1], [0, 1], [1, 0], [-1, 0]]:
-		if Game.walkable(s, may.x + d[0], may.y + d[1]) and Game.unit_at(s, may.x + d[0], may.y + d[1]) == null:
-			junto = Vector2i(may.x + d[0], may.y + d[1])
+	var al_lado := []                             # la casilla de un costado de la boca: vale igual que la del medio
+	for b in boca:
+		for d in [[0, -1], [0, 1], [1, 0], [-1, 0]]:
+			if Game.walkable(s, b[0] + d[0], b[1] + d[1]) and Game.unit_at(s, b[0] + d[0], b[1] + d[1]) == null:
+				junto = Vector2i(b[0] + d[0], b[1] + d[1])
+				al_lado = b
+	ok(al_lado != [int(may.x), int(may.y)], "hay por dónde llegarle al costado de la boca: %s" % [al_lado])
 	llevar("dante", junto.x, junto.y)
 	gente("dante").skl = 40
 	dichos.clear()
@@ -454,10 +460,8 @@ func _correr() -> void:
 	ok(menu().has("attack"), "con la garganta a la vista se lo puede atacar: %s" % [menu()])
 	main.pick_menu("attack")
 	await cuadros(5)
-	if main.mode == "target":
-		main.click_tile(may.x, may.y)
-		await cuadros(5)
-	main._confirmar()
+	ok(main.mode == "forecast" and tab.hl.targets == [al_lado], "y se señala la casilla de la boca que tiene al lado: %s" % [tab.hl.targets])
+	main.click_tile(al_lado[0], al_lado[1])
 	await hasta("over")
 	ok(s.result == "victory" and s.reason == "mayor", "cae el perforador")
 	ok(dijo("El perforador tarda mucho en quedarse quieto.") and dijo("Ibarra: Capitán. ¿Qué llevamos en la bodega?") and dijo("Quiroga: Suministros para una colonia.") and dijo("Quiroga: Teniente. Nadie autorizó que lo despertaran."), "la charla del final: %s" % [dichos.slice(0, 5)])

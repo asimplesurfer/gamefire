@@ -286,7 +286,7 @@ func habilidades_de_combate() -> void:
 	poner(s, "ibarra", 9, 12)
 	ok(Game.forecast(s, e, quiroga).out.dmg == recibe, "sin Ibarra al lado, lo de siempre")
 
-	# temple, puntería, ensañado, plasma y plantado
+	# temple, puntería, ensañado, pulso firme y plantado
 	s = sala()
 	quiroga = poner(s, "quiroga", 5, 8)
 	e = bicho(s, "perforador", 6, 8)
@@ -302,8 +302,16 @@ func habilidades_de_combate() -> void:
 	ok(Game.forecast(s, quiroga, e).out.dmg == base.dmg, "ensañado, contra uno sano: nada")
 	e.hp -= 1
 	ok(Game.forecast(s, quiroga, e).out.dmg == base.dmg + 3, "ensañado, contra uno herido: +3")
-	quiroga.skills = ["plasma"]
-	ok(Game.forecast(s, quiroga, e).out.dmg == base.dmg + 3, "plasma a fondo: ignora la mitad de la defensa (6)")
+	quiroga.skills.clear()
+	e.spd += 12                                             # uno que esquiva, para que el golpe no llegue al 100
+	var cuesta: Dictionary = Game.forecast(s, quiroga, e).out
+	quiroga.skills = ["pulso"]
+	ok(cuesta.hit <= 80 and Game.forecast(s, quiroga, e).out.hit == cuesta.hit + 20 and Game.forecast(s, quiroga, e).out.dmg == cuesta.dmg, "pulso firme: +20 de golpe, y el mismo daño")
+	e.spd -= 12
+	ok(Data.CLASSES.ingeniera.skills[0] == ["llama", "pulso"] and Data.CLASSES.relevo.skills[0] == ["llama", "pulso"], "quien suelda elige primero entre pegar desde lejos y acertar más")
+	var vieja := ["plasma", "vigor"]
+	Game._sin_viejas(vieja)
+	ok(vieja == ["pulso", "vigor"], "y quien ya había aprendido Plasma a fondo tiene ahora Pulso firme")
 	quiroga.skills = ["plantado"]
 	ok(Game.forecast(s, quiroga, e).out.dmg == base.dmg + 3, "plantado, sin moverse: +3")
 	quiroga.x = 6

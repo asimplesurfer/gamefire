@@ -89,8 +89,8 @@ export const TERRAIN = {
   5: { name: 'El árbol', group: 'Nave', nave: true, opaque: true, h: 0.34, hint: 'El árbol de la sala: la mitad del aire de la nave sale de sus hojas. No se pisa y tapa los disparos.' },
   6: { name: 'Tronco caído', group: 'Nave', nave: true, h: 0, hint: 'El árbol, caído. No se pisa, pero deja pasar los disparos.' },
   7: { name: 'Hoyo', group: 'Nave', nave: true, h: -1.1, hint: 'El túnel que dejó el perforador. Baja hacia la bodega. Por aquí sube enjambre.' },
-  8: { name: 'Antesala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'La antesala de la sala de agricultura. El enjambre no pasa el arco: las cajas que queden aquí están a salvo.' },
-  9: { name: 'Arco de descontaminación', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El arco que limpia a quien entra y a quien sale. El enjambre no lo cruza. Cuenta como antesala.' },
+  8: { name: 'Antesala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'La antesala de la sala de agricultura. El enjambre no pasa el arco: las cajas que queden aquí, en el piso o en brazos, están a salvo.' },
+  9: { name: 'Arco de descontaminación', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El umbral donde baja la compuerta. El enjambre no lo cruza, pero todavía no es la antesala: aquí no se puede dejar comida, y quien quede aquí cuando se cierre no se salva.' },
   '+': { name: 'Torre de cultivo', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Una torre de bandejas con brotes. No se pisa y tapa los disparos.' },
   '*': { name: 'Piso roto', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí pasó el perforador. Se pisa igual que un sendero.' },
   '!': { name: 'Perforador mayor', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Ocupa todo el ancho de la grieta. Nada de lo que lleva la tripulación le hace daño.' },
@@ -101,6 +101,7 @@ export const TERRAIN = {
   // bodega, adonde lleva (ver «la garganta» en godot/src/core/game.gd).
   '~': { name: 'Túnel', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso del túnel: cubierta masticada y cables. Solo el carro anda por aquí.' },
   '=': { name: 'Pared del túnel', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Lo que el perforador empujó a los costados. No se pisa y tapa los disparos.' },
+  '^': { name: 'La nave, entera', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Entrepisos, caños y vigas. Aquí todavía no hay túnel: lo va abriendo el perforador a medida que avanza.' },
   '%': { name: 'Escombro', group: 'Nave', nave: true, h: 0, hint: 'Un pedazo de cubierta caído. Si el carro lo choca, queda clavado y lastima a quienes van arriba.' },
   '<': { name: 'Grieta del casco', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'El casco, rajado. Mientras siga abierta entra enjambre, y con demasiadas a la vez la nave se parte.' },
   '>': { name: 'Grieta sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Una grieta que ya se selló.' },

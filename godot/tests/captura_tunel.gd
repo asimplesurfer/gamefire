@@ -1,8 +1,9 @@
 extends SceneTree
 # Juega el capítulo 4 de Cimbel (la garganta) y guarda capturas. a: la charla, quiénes suben y
-# el túnel. b: la sala grande, el señuelo, el choque y el final. Sin letra, las dos.
+# el túnel. b: la sala grande, el señuelo, el choque y el final. c: solo cómo
+# el perforador va abriendo el túnel. Sin letra, a y b.
 #
-#   godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_tunel.gd -- /ruta/de/salida [a|b]
+#   godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_tunel.gd -- /ruta/de/salida [a|b|c]
 
 const Game = preload("res://src/core/game.gd")
 var main: Node
@@ -54,6 +55,12 @@ func poner(id: String, x: int, y: int) -> void:
 	main.tablero.place(id, x, y)
 
 
+func _como_abre() -> void:
+	for parte in [["a", 0.2], ["b", 1.9], ["c", 3.2], ["d", 4.6]]:
+		await hasta_que(func(): return main.tablero.tunel._presa_x > 9.0 + parte[1])
+		await foto("08-abre-%s" % parte[0])
+
+
 func _correr() -> void:
 	var args := OS.get_cmdline_user_args()
 	dir = args[0] if args.size() > 0 else "."
@@ -62,6 +69,12 @@ func _correr() -> void:
 	main.elegir_campania("cimbel", false)
 	main.elegir_capitulo(3)
 	for i in range(1, 6): main.dejar_legado(i, null)
+	if que.contains("c"):                              # solo cómo va abriendo el túnel
+		main.new_game(7); await hasta_que(libre)
+		main.abrir_manejo(); await cuadros(70); main._manejar(); await cuadros(40); await hasta_que(libre); await cuadros(60)
+		main.end_turn(); await _como_abre()
+		await hasta_que(libre); await cuadros(60)
+		main.tablero.focus(int(main.s.presa.x) + 4, 4, true); await cuadros(60); await foto("08-frente")
 	if que.contains("a"):
 		await cuadros(30)
 		await foto("00-titulo")
@@ -74,7 +87,7 @@ func _correr() -> void:
 		main._manejar(); await cuadros(40); await foto("06-anda")
 		await hasta_que(libre); await cuadros(60); await foto("07-llego")
 		main.end_turn()
-		await hasta_que(func(): return main.tablero.tunel._corre > 0.5); await foto("08-presa")
+		await _como_abre()
 		await hasta_que(libre); await cuadros(90); await foto("09-turno2")
 		main.abrir_manejo(); await cuadros(60); await foto("10-manejar2")
 		main._manejar(); await hasta_que(libre)
@@ -114,6 +127,6 @@ func _correr() -> void:
 		main.end_turn()
 		await hasta_que(func(): return main.tablero.tunel._m.k > 0.7); await foto("27-corre")
 		await hasta_que(func(): return main.tablero.tunel._m.caida > 0.9); await cuadros(20); await foto("28-choca")
-		await hasta_que(libre); await cuadros(60); await main.tablero.focus(15, 6, true); await cuadros(60); await foto("29-aturdido")
+		await hasta_que(libre); await cuadros(60); await main.tablero.focus(int(s.mayor.x), int(s.mayor.y), true); await cuadros(60); await foto("29-aturdido")
 	print("fin")
 	quit()

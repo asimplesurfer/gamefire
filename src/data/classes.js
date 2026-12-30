@@ -41,7 +41,7 @@ export const CLASSES = {
   // consola: cuántas órdenes por turno da desde una consola de compuertas (ver «el descanso»).
   ingeniera: { name: 'Ingeniera', hp: 19, str: 5, skl: 5, spd: 5, def: 4, mov: 5, weapon: 'soplete', seals: true, consola: 2,
     lvl: 2, grow: { hp: 45, str: 40, skl: 35, spd: 25, def: 35 },
-    skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
+    skills: [['llama', 'pulso'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Sella las aberturas del casco desde la casilla de al lado. El turno que sella no ataca.' },
   artillero: { name: 'Artillero', hp: 24, str: 8, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanzaAbordaje',
     lvl: 3, grow: { hp: 55, str: 45, skl: 30, spd: 15, def: 35 },
@@ -60,7 +60,7 @@ export const CLASSES = {
   relevo: { name: 'Ingeniero de relevo', hp: 15, str: 2, skl: 6, spd: 7, def: 2, mov: 6, weapon: 'soplete', seals: true, consola: 1,
     lvl: 1, grow: { hp: 40, str: 25, skl: 35, spd: 35, def: 25 },
     primero: 'oficio',
-    skills: [['plasma', 'llama'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
+    skills: [['llama', 'pulso'], ['blindaje', 'puesta'], ['fogonazo', 'vigor']],
     note: 'Tomó el soplete de Greta. Sella las aberturas, pero le lleva el doble de pasadas hasta que aprende el oficio.' },
   // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja.
   cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1,
@@ -141,8 +141,8 @@ export const SKILLS = {
   alcance: { name: 'Tiro largo', text: '+1 de alcance con la pistola.' },
   reflejos: { name: 'Reflejos', text: '+2 de velocidad.' },
   // ingeniera
-  plasma: { name: 'Plasma a fondo', text: 'El soplete ignora la mitad de la defensa.' },
-  llama: { name: 'Llama larga', text: 'El soplete llega a 2 casillas.' },
+  llama: { name: 'Llama larga', text: 'El soplete ataca desde lejos: llega a 2 casillas.' },
+  pulso: { name: 'Pulso firme', text: 'Acierta más: +20 de golpe.' },
   blindaje: { name: 'Blindaje', text: '+2 de defensa.' },
   puesta: { name: 'Puesta a punto', text: 'Los aliados de al lado hacen +1 de daño.' },
   fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },

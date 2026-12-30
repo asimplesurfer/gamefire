@@ -219,6 +219,7 @@ func _ready() -> void:
 	add_child(_raiz)
 	# de atrás para adelante
 	_armar_marcador()
+	_armar_pendientes()
 	_armar_ficha()
 	_armar_avisos()
 	_armar_menu()
@@ -1092,6 +1093,53 @@ func _marcar_pasajeros() -> void:
 			b.add_theme_stylebox_override(estado, caja)
 	_suben_ok.text = "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
 	_suben_ok.disabled = _suben_van.size() != _suben_cuantos
+
+
+# Abajo a la izquierda: cuántas piezas faltan mover. Tocarlo, o apretar N, elige la siguiente.
+var _faltan: Button
+var _faltan_txt: Label
+var _faltan_tecla: Control
+var _faltan_n := -1
+
+func _armar_pendientes() -> void:
+	_faltan = _boton("", "next")
+	_faltan.visible = false
+	for estado in ["normal", "hover", "pressed", "focus"]:
+		_faltan.add_theme_stylebox_override(estado, _caja(FONDO if estado == "normal" else FONDO.lightened(0.08), FILO if estado == "normal" else Color(1, 1, 1, 0.4), 4, 0))
+	_colgar(_faltan, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, MARGEN, MARGEN, MARGEN, 14)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for lado in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + lado, 10)
+	_faltan.add_child(m)
+	var f := _fila(8)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(f)
+	var tecla := PanelContainer.new()                  # la tecla, dibujada como tecla
+	tecla.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var borde := _caja(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.4), 3, 0)
+	borde.border_width_bottom = 2
+	borde.content_margin_left = 6
+	borde.content_margin_right = 6
+	tecla.add_theme_stylebox_override("panel", borde)
+	tecla.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tecla.add_child(_texto("N", 12))
+	f.add_child(tecla)
+	_faltan_tecla = tecla
+	_faltan_txt = _texto("", 13)
+	_faltan_txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.add_child(_faltan_txt)
+	m.minimum_size_changed.connect(func(): _faltan.custom_minimum_size = Vector2(m.get_combined_minimum_size().x, 34))
+
+
+# n: cuántas piezas propias siguen sin mover; 0 lo esconde.
+func show_pending(n: int) -> void:
+	if n == _faltan_n:
+		return
+	_faltan_n = n
+	_faltan.visible = n > 0
+	_faltan_txt.text = "Falta mover 1 pieza" if n == 1 else "Faltan mover %d piezas" % n
 
 
 func _armar_avisos() -> void:
@@ -2705,7 +2753,7 @@ func show_help() -> void:
 			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2721,14 +2769,14 @@ func show_help() -> void:
 			"• Los roedores no pelean: se meten en el cantero sano que tengan más cerca. Si termina el turno con un bicho adentro y nadie de la tripulación, el cantero queda marcado; si pasa otro turno igual, se infesta. Los cortadores y los perforadores cazan a la tripulación.",
 			"• Con cada cantero se elige. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: quien esté parado adentro se lleva una caja, y el cantero queda vacío. Quemarlo, si ya está infestado: lo hace quien lleve el soplete, desde al lado o desde adentro, sin compañeros en el medio; el fuego lastima a los bichos que haya y de ahí no nace nada más.",
 			"• Un cantero maduro rinde dos cajas: una en brazos y otra en el piso, que puede cargar cualquiera. El trigo ya está maduro; los demás maduran en distintos turnos (lo dice el cartel del cantero al tocarlo). Esperar da más comida, y más tiempo a la plaga.",
-			"• Quien lleva una caja no pelea ni responde, y camina un paso menos. Puede dejarla en el piso o pasársela a quien tenga al lado. A salvo está solo la que termine en la antesala.",
-			"• El enjambre no cruza el arco de la antesala, pero le pega a quien se pare justo en él.",
+			"• Quien lleva una caja no pelea ni responde, y camina un paso menos. Puede dejarla en el piso o pasársela a quien tenga al lado, y quien tenga las manos libres puede tomarla. A salvo está solo la que termine en la antesala, en el piso o en brazos.",
+			"• El enjambre no cruza el arco de la antesala, pero le pega a quien se pare justo en él. El arco es donde baja la compuerta: no cuenta como antesala, y ahí no se puede dejar comida.",
 			"• Vera, la agrónoma, no pelea: mira los canteros desde la antesala. Al tocarla dice cuál corre más peligro y cuál conviene cosechar.",
 			"• Cuando el piso tiemble, conviene mirar qué casillas quedan marcadas: por ahí va a pasar algo que no se puede matar. A la tripulación que esté en el camino la lastima; a las cajas del piso y a los cultivos los destruye.",
-			"• Después quedan cuatro turnos para volver. Cuando se cierra la compuerta, quien haya quedado adentro muere. Si llegan todos antes, no se espera más.",
+			"• Después quedan cuatro turnos para volver. Cuando se cierra la compuerta, quien haya quedado en la sala o en el arco muere. Si llegan todos antes, no se espera más.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2744,11 +2792,12 @@ func show_help() -> void:
 			"• El carro lleva a cuatro: Clara siempre (o quien lleve su equipo) y otros tres que se eligen antes de salir. En el carro se mueven, pelean, curan y sueldan como siempre, pero no pueden bajarse. Quienes quedan afuera llegan después, a la sala grande.",
 			"• El carro se maneja una vez por turno, en cualquier momento del turno, y no le gasta la acción a nadie: se toca el carro (o Manejar el carro, en el menú) y después la marca adonde tiene que llegar. De un turno al otro puede acelerar o frenar solo un poco, y a toda velocidad dobla un carril. Si nadie lo maneja, sigue derecho a la velocidad que traía.",
 			"• Al enjambre chico lo aplasta. Contra un escombro o un perforador se clava: pierde toda la velocidad y quienes van arriba se golpean. Las marcas naranjas avisan que hay un choque.",
-			"• El perforador raja el casco al pasar. Cada grieta abierta suelta un bicho cada tres turnos (el cartel dice cuándo), y las que queden sin sellar siguen rajando hasta la sala. Quien lleva el soplete las sella desde el carro, a dos casillas o menos. Clara también puede taparlas con espuma, desde más lejos.",
+			"• El túnel lo va abriendo el perforador: por delante de él está la nave, entera, y no hay por dónde pasarlo.",
+			"• A su paso raja el casco. Cada grieta abierta suelta un bicho cada tres turnos, y las que queden sin sellar siguen rajando hasta la sala. Quien lleva el soplete las sella desde el carro, a dos casillas o menos. Clara también puede taparlas con espuma, desde más lejos.",
 			"• Con el señuelo sobre alguien del carro, el perforador afloja el paso.",
 			"",
 			"LA ANTESALA",
-			"• Con la coraza cerrada, nada lastima al perforador. Hay que hacer que se estrelle: Clara rocía a alguien con el señuelo y, al terminar el turno, el perforador corre hacia esa persona en línea recta. Si hay una columna en el medio, se estrella, pierde vida y pasa el turno siguiente aturdido, con la garganta a la vista: ahí se lo puede atacar.",
+			"• Con la coraza cerrada, nada lastima al perforador. Hay que hacer que se estrelle: Clara rocía a alguien con el señuelo y, al terminar el turno, el perforador corre hacia esa persona en línea recta. Si hay una columna en el medio, se estrella, pierde vida y pasa el turno siguiente aturdido, con la garganta a la vista: se lo puede atacar en cualquiera de las tres casillas que ocupa la boca, marcadas en el piso.",
 			"• El camino que va a hacer se ve en ámbar en el piso, y el estallido marca contra qué choca. Necesita tres casillas de carrera; más cerca, el choque no lo aturde. A quien alcance, y a quien se le cruce, lo golpea.",
 			"• Todo el enjambre va también detrás de quien lleva el señuelo.",
 			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar. Una pared de espuma también lo frena, con menos daño, y dura tres turnos. El carro sirve una vez.",
@@ -2758,7 +2807,7 @@ func show_help() -> void:
 			"• Con media vida, el perforador se enfurece y por la boca del túnel entra el doble. Una pared de espuma en la boca lo frena un rato.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, C maneja el carro, Q y E giran la cámara, + y − acercan y alejan."
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, C maneja el carro, Q y E giran la cámara, + y − acercan y alejan."
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2783,7 +2832,7 @@ func show_help() -> void:
 			"• Cada compuerta de la cubierta que quede abierta al terminar le deja paso al enjambre en lo que sigue.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
 		])
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -2802,7 +2851,7 @@ func show_help() -> void:
 			"• Pelear, curar y sellar dan experiencia. Cuanto más nivel le lleva el enemigo a quien lo derriba, más deja: los veteranos aprenden poco del enjambre menudo. Al llegar a 100 se sube de nivel: suben los números y, las tres primeras veces, se elige una de dos habilidades, que quedan en la ficha.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+			"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
 		]
 		if state != null and state.flags.get("sawGust", false):     # de la racha no se habla hasta que la avisan
 			renglones.insert(3,
@@ -2829,7 +2878,7 @@ func show_help() -> void:
 		"• Los lanceros juntos forman un muro de escudos: de frente casi no se los daña. Por la espalda, o en el suelo, sí.",
 		"",
 		"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
-		"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, Tab pasa a la siguiente pieza, Q y E giran la cámara, + y − acercan y alejan."
+		"Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, N (o Tab) elige la siguiente pieza sin mover, Q y E giran la cámara, + y − acercan y alejan."
 	])
 	_acomodar_ayuda()
 	_ayuda_rollo.scroll_vertical = 0
@@ -3035,7 +3084,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 			_meta_vecinos.add_theme_color_override("font_color", TINTA)
 		_meta_pie.text = "Es toda la comida que va a quedar para el resto de la campaña." if arrasada else "Un cantero maduro rinde dos cajas; sin madurar, una."
 		_meta_suelo.visible = true
-		_meta_suelo.text = "Quien quede en la sala cuando se cierre la compuerta, muere." if arrasada else "Quien carga una caja no pelea y camina un paso menos."
+		_meta_suelo.text = "Quien quede en la sala, o en el umbral, cuando se cierre la compuerta, muere." if arrasada else "Quien carga una caja no pelea y camina un paso menos."
 		_meta_suelo.add_theme_color_override("font_color", ROJO if arrasada else TENUE)
 		return
 	if s.get("kind") == "descanso":

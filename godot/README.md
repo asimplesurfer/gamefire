@@ -61,7 +61,7 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 Con el ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y el botón
 derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar (sobre
 una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
-entrada), Esc para cancelar, Tab para la siguiente pieza, I para los números de la ficha, Q
+entrada), Esc para cancelar, N (o Tab) para la siguiente pieza que falte mover, I para los números de la ficha, Q
 y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque, arrastrar y
 pellizcar.
 
@@ -108,6 +108,7 @@ un mapa editado).
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó. La copa del árbol son casi mil ramitas en un MultiMesh: tapa media sala, así que se abre donde haya una pieza, el cursor (con su cantero), casillas marcadas o el camino del perforador. `huerta.gd` anota eso en una textura chica del piso y `copa.gdshader` encoge cada ramita que tape un punto anotado |
 | `src/render/tunel.gd` | La garganta: el carro y su gente, el camino que se elige al manejarlo, el perforador (que serpentea por el túnel, corre, se estrella y se aturde), las grietas, las columnas, la espuma y la puerta de la bodega, con sus animaciones y sus carteles. `src/ui/hud.gd` pone la barra de vida del perforador y la elección de quiénes suben |
+| `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
@@ -245,7 +246,7 @@ limpia. Termina con `fallas 0` si todo anduvo.
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/interfaz.gd
 ```
 
-Maneja el juego con eventos de ratón y teclado de verdad y comprueba 138 cosas: la pantalla
+Maneja el juego con eventos de ratón y teclado de verdad y comprueba 142 cosas: la pantalla
 limpia, que pasar el cursor no abra nada, la mini ficha encima de una pieza propia, un
 guardia o un vecino (qué dice, dónde queda, que sigue a su unidad, que se despliega al
 tocarla y con la tecla I, que se esconde con la pieza en la mano), la cámara que se acerca
@@ -288,7 +289,7 @@ turno. Al subir de nivel se queda con la primera de las dos habilidades.
 godot --headless --path godot --script res://tests/experiencia.gd
 ```
 
-Comprueba la experiencia (221 cosas): los niveles con que arranca cada uno, lo que deja
+Comprueba la experiencia (274 cosas): los niveles con que arranca cada uno, lo que deja
 derribar, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
 de habilidad, lo que hace cada una de las 32 habilidades, el relevo, las partidas guardadas
 y que Lastre no junte experiencia.
@@ -350,7 +351,7 @@ al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos 
 godot --headless --path godot --script res://tests/cosecha.gd -- 12
 ```
 
-Comprueba las reglas de la sala de agricultura, el capítulo 3 (1822 cosas: el mapa, la plaga
+Comprueba las reglas de la sala de agricultura, el capítulo 3 (1835 cosas: el mapa, la plaga
 que muerde e infesta, los brotes, cosechar verde y maduro, quemar con Greta y con Nico, las
 cajas y la antesala, el temblor, el perforador que cruza, la compuerta que se cierra, la
 regla de cinco o menos, la despensa y las raciones, la rama del árbol, lo que pasa al
@@ -363,8 +364,8 @@ reparten los casos para medirlos a la vez.
 godot --headless --path godot --fixed-fps 60 --script res://tests/huerta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 59 cosas: el título, la charla del puente, el
-marcador, lo que aconseja Vera al tocarla, cosechar, pasar, cargar y soltar cajas, quemar,
+Juega ese capítulo por la interfaz y comprueba 65 cosas: el título, la charla del puente, el
+marcador, lo que aconseja Vera al tocarla, cosechar, pasar, tomar, cargar y soltar cajas, el umbral, quemar,
 un cantero que se muerde y se infesta, guardar y continuar, el temblor, el perforador, la
 pregunta antes de cerrar la compuerta con alguien adentro, la rama, la pantalla del final,
 el paso al capítulo 4 con lo que Vera reparte, y la partida sin el capitán ni Greta. Borra lo
@@ -374,10 +375,10 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (331 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (363 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
-aplastar, las grietas y la nave que se parte, la espuma, el paso a la sala, la carnada y
-cómo termina cada carrera, las columnas, la garganta a la vista, los mosquitos, la furia, la
+aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, la carnada y
+cómo termina cada carrera, las columnas, las tres casillas de la boca, los mosquitos, la furia, la
 puerta de la bodega, quién toma el equipo de la operadora si cae, las tres maneras de
 terminar, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y
 juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `parte=0/4` a
@@ -387,7 +388,7 @@ juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `pa
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 74 cosas: el título, el borde del hoyo, la
+Juega ese capítulo por la interfaz y comprueba 77 cosas: el título, el borde del hoyo, la
 comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
 desde el carro, la espuma, la radio, el paso a la sala con los refuerzos, el señuelo con el
 camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
@@ -400,7 +401,7 @@ guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 5 (4381 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4383 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -448,7 +449,7 @@ dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 `tests/captura_cosecha.gd` saca las del capítulo 3: la charla, la sala desde los cuatro
 ángulos, el consejo de Vera, cosechar, el fuego, el perforador que cruza y el final (con `a` o
 `b` al final, solo una de las dos mitades). `tests/captura_tunel.gd` saca las del 4: el
-borde del hoyo, quiénes suben, el túnel, manejar, la espuma, la radio (`a`), y la sala grande,
+borde del hoyo, quiénes suben, el túnel, manejar, la espuma, la radio (`a`; con `c`, solo cómo va abriendo el túnel), y la sala grande,
 la carnada, el choque, la garganta a la vista y el final (`b`). `tests/captura_mesa.gd` saca las del capítulo 5: la mesa, la cubierta con su marcador, la
 consola, una caja en brazos, una conversación, el pasillo de servicio, lo que decide
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas

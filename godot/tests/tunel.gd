@@ -410,7 +410,7 @@ static func turno_sala(s: Dictionary) -> void:
 			continue
 		var metas := []
 		if abierto:
-			for j in range(4): metas.append([m.x + Game.DIR_X[j], m.y + Game.DIR_Y[j]])
+			metas = junto_a_la_boca(s)
 		else:
 			for e in enjambre(s):
 				for j in range(4): metas.append([e.x + Game.DIR_X[j], e.y + Game.DIR_Y[j]])
@@ -634,6 +634,45 @@ func revisar_carro() -> void:
 	ok(Game._golpe(s, m, g, Game.weapon_of(m), g.x - 1, g.y, g.x, g.y).dmg == con + 1, "la baranda quita 1 de daño")
 
 
+# El túnel lo abre el perforador: lo que tiene por delante es la nave, entera.
+func revisar_excavado() -> void:
+	var s := nueva()
+	var entero := func(que: Dictionary) -> int:
+		var n := 0
+		for y in range(que.h): for x in range(que.w): if que.tiles[y][x] == "^": n += 1
+		return n
+	ok(s.presa.x == 9 and s.tiles[4][14] == "!" and s.tiles[4][15] == "^" and s.tiles[4][39] == "^", "por delante de su cabeza no hay túnel: es la nave, entera")
+	ok(s.tiles[2][14] == "^" and s.tiles[2][13] == "~" and s.tiles[1][13] == "^" and s.tiles[1][12] == "~", "y a los costados el frente va quedando atrás: es redondo")
+	ok(not Game.walkable(s, 20, 4) and Data.OPAQUE.has("^") and s.tiles[0][20] == "=", "no se pisa ni se ve a través, y las paredes siguen en su lugar")
+	var antes: int = entero.call(s)
+	sin_enjambre(s)
+	pasar(s)
+	ok(s.presa.x == 14 and entero.call(s) == antes - 32 and s.tiles[4][19] == "!" and s.tiles[4][20] == "^" and s.tiles[6][18] == "~", "avanza cinco, y abre cinco columnas (menos tres casillas, que son pared)")
+	for i in range(8):
+		sin_enjambre(s)
+		if s.parte != "tunel" or Game.prey_gone(s): break
+		s.carro.vel = 0
+		for b in s.breaches: b.open = false
+		pasar(s)
+	ok(Game.prey_gone(s) and entero.call(s) == 0, "cuando llega a la sala, el túnel queda abierto de punta a punta")
+	# nadie nace del otro lado, ni el carro lo pasa por un costado
+	s = nueva()
+	sin_enjambre(s)
+	s.carro.x = 9
+	s.carro.y = 6
+	var o := Game.drive_plan(s, 5, 0)
+	ok(not o.choque.is_empty() and str(o.choque[0]) == "frente", "el carro no puede pasarse adelante: %s" % [o.choque])
+	var gente: Array = s.carro.gente.map(func(id): return Game.unit_by_id(s, id))
+	var vidas: Array = gente.map(func(u): return u.hp)
+	Game.act_drive(s, o)
+	ok(gente.map(func(u): return u.hp) == vidas and int(s.carro.vel) == 0, "ahí se frena, y no lastima a nadie")
+	# una partida guardada antes, con el túnel ya hecho
+	s = nueva()
+	for y in range(s.h): for x in range(s.w): if s.tiles[y][x] == "^": s.tiles[y][x] = "~"
+	Game.al_dia(s)
+	ok(entero.call(s) == antes, "una partida guardada antes también lo ve sin abrir")
+
+
 func revisar_persecucion() -> void:
 	var s := nueva()
 	ok(Game.open_breaches(s).size() == 1, "al empezar ya hay una grieta atrás")
@@ -822,6 +861,16 @@ func revisar_la_sala() -> void:
 	ok(Game.legado(s).perdidos.has("tunel") if Game.legado(s).has("perdidos") else true, "y queda anotada")
 
 
+# Las casillas libres que tocan alguna de la boca del perforador.
+static func junto_a_la_boca(s: Dictionary) -> Array:
+	var out := []
+	for b in Game.mouth_tiles(s):
+		for j in range(4):
+			var p := [b[0] + Game.DIR_X[j], b[1] + Game.DIR_Y[j]]
+			if not out.has(p) and Game.walkable(s, p[0], p[1]) and Game.unit_at(s, p[0], p[1]) == null: out.append(p)
+	return out
+
+
 func revisar_perforador() -> void:
 	var s := nueva()
 	a_la_sala(s)
@@ -829,8 +878,11 @@ func revisar_perforador() -> void:
 	var m: Dictionary = Game.unit_by_id(s, "mayor")
 	ok(m.x == 23 and m.y == 8 and s.mayor.x == 21, "está contra la puerta, con la cabeza delante")
 	ok(s.tiles[7][20] == "!" and Game.floor_at(s, 20, 7) == ",", "su cuerpo ocupa tres por tres")
-	var d: Dictionary = poner(s, "dante", 23, 7)
-	ok(Game.targets_from(s, d, 23, 7).is_empty(), "con la coraza cerrada no se lo puede atacar")
+	var boca := Game.mouth_tiles(s)
+	ok(boca == [[23, 8], [23, 7], [23, 9]], "y su boca, las tres casillas de adelante: %s" % [boca])
+	ok(boca.all(func(b): return is_same(Game.unit_at(s, b[0], b[1]), m) and is_same(Game.occupancy(s).get(Game.key(b[0], b[1])), m)), "nadie más puede pararse ahí")
+	var d: Dictionary = poner(s, "dante", 23, 6)
+	ok(Game.targets_from(s, d, 23, 6).is_empty(), "con la coraza cerrada no se lo puede atacar")
 	# golpea la puerta
 	var antes: int = s.puerta.hp
 	var ev: Array = Game.end_phase(s)
@@ -861,17 +913,24 @@ func revisar_perforador() -> void:
 	Game.end_phase(s)
 	sin_enjambre(s)
 	ok(not m.coraza, "sigue así todo el turno de la tripulación")
-	var lados := 0
-	for j in range(4):
-		if Game.walkable(s, m.x + Game.DIR_X[j], m.y + Game.DIR_Y[j]): lados += 1
-	ok(lados >= 3, "se le llega por tres lados")
-	for j in range(4):
-		var x: int = m.x + Game.DIR_X[j]
-		var y: int = m.y + Game.DIR_Y[j]
-		if not Game.walkable(s, x, y) or Game.unit_at(s, x, y) != null: continue
-		poner(s, "dante", x, y)
-		break
-	ok(Game.targets_from(s, d, d.x, d.y).has(m), "y ahora sí se lo ataca")
+	boca = Game.mouth_tiles(s)
+	ok(boca.size() == 3, "la boca queda a la vista, en sus tres casillas: %s" % [boca])
+	var lados := junto_a_la_boca(s)
+	ok(lados.size() >= 4, "se le llega por varios lados: %s" % [lados])
+	for b in boca:                              # en cualquiera de las tres se le puede pegar
+		var alguno: bool = lados.any(func(p): return absi(p[0] - b[0]) + absi(p[1] - b[1]) == 1)
+		ok(alguno, "a la casilla %s se le llega" % [b])
+	for l in lados:
+		poner(s, "dante", l[0], l[1])
+		var blancos := Game.targets_from(s, d, d.x, d.y)
+		ok(blancos == [m], "desde %s se lo ataca, y es uno solo" % [l])
+		var en := Game.aim_at(s, d, m, d.x, d.y)
+		ok(boca.has(en) and absi(en[0] - d.x) + absi(en[1] - d.y) == 1, "y se le pega a la casilla de la boca que queda al lado: %s" % [en])
+	var lanza: Dictionary = poner(s, "maidana", lados[0][0], lados[0][1])
+	var hacia := Game.aim_at(s, lanza, m, lanza.x, lanza.y)
+	ok(Game.pierce_hits(s, lanza, m, lanza.x, lanza.y).filter(func(g): return is_same(g.u, m)).size() == 1, "la lanza que atraviesa le pega una sola vez: %s" % [hacia])
+	poner(s, "maidana", 1, 1)
+	poner(s, "dante", lados[0][0], lados[0][1])
 	var f := Game.forecast(s, d, m)
 	ok(f.out.dmg > 0 and f.back == null, "y no contesta")
 	vida = m.hp
@@ -898,6 +957,7 @@ func revisar_perforador() -> void:
 	for u in s.units:
 		if not Game.on_map(u): continue
 		ok(not vistos.has(Game.key(u.x, u.y)), "nadie queda encima de otro")
+		ok(u.has("coraza") or not Game.mouth_tiles(s).has([u.x, u.y]), "ni debajo de la boca")
 		vistos[Game.key(u.x, u.y)] = true
 	# la burbuja para el golpe
 	s = nueva()
@@ -1050,6 +1110,7 @@ func _init() -> void:
 		revisar_persecucion()
 		revisar_grietas()
 		revisar_parches()
+		revisar_excavado()
 		revisar_espuma()
 		revisar_la_sala()
 		revisar_perforador()

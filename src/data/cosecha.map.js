@@ -10,7 +10,8 @@
 //   0        los senderos, y las torres de brotes (+), que tapan los disparos
 //   1 2      los canteros: sanos (1) e infestados (2). Pasan a 3 (cosechado) o 4 (perdido)
 //   5        el árbol, tres por tres, en el centro
-//   9        el arco de descontaminación: el enjambre no lo cruza
+//   9        el arco de descontaminación: el enjambre no lo cruza, pero es donde baja la
+//            compuerta, así que lo que quede ahí no está a salvo
 //   8        la antesala, a proa: lo que quede ahí está a salvo. Vera (&) mira los canteros
 //            desde su tablero (?)
 

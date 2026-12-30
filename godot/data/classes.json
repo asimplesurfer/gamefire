@@ -224,8 +224,8 @@
 			},
 			"skills": [
 				[
-					"plasma",
-					"llama"
+					"llama",
+					"pulso"
 				],
 				[
 					"blindaje",
@@ -327,8 +327,8 @@
 			"primero": "oficio",
 			"skills": [
 				[
-					"plasma",
-					"llama"
+					"llama",
+					"pulso"
 				],
 				[
 					"blindaje",
@@ -782,13 +782,13 @@
 			"name": "Reflejos",
 			"text": "+2 de velocidad."
 		},
-		"plasma": {
-			"name": "Plasma a fondo",
-			"text": "El soplete ignora la mitad de la defensa."
-		},
 		"llama": {
 			"name": "Llama larga",
-			"text": "El soplete llega a 2 casillas."
+			"text": "El soplete ataca desde lejos: llega a 2 casillas."
+		},
+		"pulso": {
+			"name": "Pulso firme",
+			"text": "Acierta más: +20 de golpe."
 		},
 		"blindaje": {
 			"name": "Blindaje",

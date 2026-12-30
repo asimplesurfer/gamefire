@@ -534,7 +534,8 @@ static func _talud(buf: Buf, s: Dictionary, H, x: int, y: int, uvw: Dictionary) 
 				_cara(buf, [pts[p[1]], pts[p[2]], pie], TIERRA_BAJA, uvw)
 
 
-# Una costilla de la nave, partida: sale de la pared del túnel y se curva hacia adentro.
+# Una costilla de la nave, partida: sale de la pared del túnel y se curva hacia adentro. Las
+# pone macizo.gd, a medida que el túnel llega hasta cada una.
 static func _costilla(buf: Buf, x: int, y: int, al_sur: bool, uvw: Dictionary) -> void:
 	var z := float(y + 1) if al_sur else float(y)
 	var sg := 1.0 if al_sur else -1.0
@@ -581,13 +582,13 @@ static func _sigue_tunel(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int
 		var c1: Color = luz.call(n + 1 if hacia > 0 else n)
 		tops.quad([Vector3(xa, h, y), Vector3(xa + 1, h, y), Vector3(xa + 1, h, y + 1), Vector3(xa, h, y + 1)],
 			[Vector2(ua, float(y) / s.h), Vector2(ub, float(y) / s.h), Vector2(ub, float(y + 1) / s.h), Vector2(ua, float(y + 1) / s.h)], [c0, c1, c1, c0])
-		if ch == "~" or ch == ":" or ch == "%" or ch == "!":
+		if ch == "~" or ch == ":" or ch == "%" or ch == "!" or ch == "^":
 			continue
 		for lado in [["S", 1], ["N", -1]]:                      # la cara que da al túnel
 			var otra: String = Game.tile_at(s, x, y + lado[1])
 			var k: float = SHADE[lado[0]]
 			var z := float(y + 1) if lado[1] > 0 else float(y)
-			if otra != "~" and otra != ":":
+			if otra != "~" and otra != ":" and otra != "^":
 				if not sala and y + lado[1] >= 0 and y + lado[1] < int(s.h):
 					continue
 				for f in [[h, 0.0, uvw.nave_exterior_luz], [0.0, -BASE, uvw.nave_canto]]:      # por afuera, el casco
@@ -682,10 +683,8 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		var tunel: bool = s.tiles[0][0] == "="
 		if (tunel and (x == 0 or x == int(s.w) - 1)) or (sala and x == 0 and (ch == ":" or Game.tile_at(s, x, y - 1) == ":" or Game.tile_at(s, x, y + 1) == ":")):
 			_sigue_tunel(tops, walls, s, H, x, y, uvw, -1 if x == 0 else 1)
-		if tunel and "~%!".contains(ch):
+		if tunel and "~%!^".contains(ch):
 			_talud(walls, s, H, x, y, uvw)
-		if tunel and ch == "=" and x % 8 == 5 and (y == 0 or y == int(s.h) - 1) and h > 1.0:
-			_costilla(walls, x, y, y == 0, uvw)
 
 	if not stairs:
 		tops.quad([Vector3(x, h, y), Vector3(x + 1, h, y), Vector3(x + 1, h, y + 1), Vector3(x, h, y + 1)], [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)], BLANCO)

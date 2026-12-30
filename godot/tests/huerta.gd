@@ -231,6 +231,21 @@ func _correr() -> void:
 	await hasta_que(func(): return dante.has("carga"))
 	await hasta("idle")
 	ok(dante.has("carga") and not nico.has("carga"), "la caja pasa a Dante")
+	# --- tomar: el que llega al lado de quien lleva una caja se la puede sacar de las manos ---
+	var maidana := llevar("maidana", 12, 4)
+	await menu_de("maidana")
+	ok(menu() == ["tomar", "wait", "cancel"] and rotulo("tomar") == "Tomar la caja", "al lado de Dante, que lleva una caja, Maidana la puede tomar: %s" % [menu()])
+	main.pick_menu("tomar")
+	await hasta_que(func(): return maidana.has("carga"))
+	await hasta("idle")
+	ok(maidana.has("carga") and not dante.has("carga") and maidana.acted and not dante.acted, "la toma: gasta su turno, y Dante sigue libre")
+	maidana.acted = false
+	await menu_de("maidana")
+	ok(menu() == ["wait", "soltar", "pasar", "cancel"], "con una caja y nada más que dejarla o pasarla, lo primero es quedarse quieto: %s" % [menu()])
+	main.pick_menu("pasar")
+	await hasta_que(func(): return dante.has("carga"))
+	await hasta("idle")
+	llevar("maidana", 1, 9)
 	nico.acted = false
 	await menu_de("nico")
 	ok(menu().has("cargar"), "la otra sigue en el piso, y se puede cargar: %s" % [menu()])
@@ -240,8 +255,16 @@ func _correr() -> void:
 
 	# --- la antesala ---
 	dante.acted = false
+	llevar("dante", 10, 14)
+	await menu_de("dante")
+	ok(not menu().has("soltar") and cabecera().any(func(l): return l.contains("En el umbral")), "en el umbral, donde baja la compuerta, no se puede dejar la caja: %s %s" % [menu(), cabecera()])
+	main.pick_menu("cancel")
+	main.cancel()
+	await hasta("idle")
+	ok(marcador().contains("Cajas sin llegar a la antesala 2"), "y ahí todavía no cuenta: %s" % marcador())
 	llevar("dante", 9, 15)
 	await menu_de("dante")
+	ok(cabecera().any(func(l): return l.contains("ya cuenta como comida a salvo")) and marcador().contains("Comida a salvo 1"), "en la antesala cuenta aunque la tenga en brazos: %s" % [cabecera()])
 	main.pick_menu("soltar")
 	await hasta("idle")
 	ok(not dante.has("carga") and Game.food_of(s) == 1 and marcador().contains("Comida a salvo 1"), "en la antesala la caja está a salvo: %s" % marcador())

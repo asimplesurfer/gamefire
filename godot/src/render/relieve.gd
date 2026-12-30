@@ -56,6 +56,9 @@ func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
 			if ch == "[" or ch == "]":                          # la puerta de la bodega es una pieza (tunel.gd): debajo va el piso
 				_h[i] = 0.0
 				continue
+			if ch == "^":                                       # la nave que el perforador todavía no abrió va encima (macizo.gd): debajo ya está el túnel
+				_h[i] = 0.0
+				continue
 			if ch != "#":
 				_h[i] = Data.height_of(ch)
 				if frente >= 0 and _h[i] > 1.0 and Data.WALLS.has(ch) and _tapa(x, y, HACIA_LA_CAMARA[frente]):
@@ -78,7 +81,8 @@ func _init(s: Dictionary, filas: int = -1, frente: int = -1) -> void:
 # una o dos casillas: es lo que su altura alcanza a cubrir con la cámara inclinada.
 func _tapa(x: int, y: int, d: Array) -> bool:
 	for n in [1, 2]:
-		if Data.is_walkable(_tile(x - d[0] * n, y - d[1] * n)):
+		var ch := _tile(x - d[0] * n, y - d[1] * n)
+		if Data.is_walkable(ch) or ch == "^":
 			return true
 	return false
 

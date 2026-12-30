@@ -124,8 +124,8 @@ export const cosecha = {
       { who: 'vera', text: 'Cortó el riego y rajó el casco. No queda nada que cosechar. Vuelvan.' },
       { who: 'greta', text: 'La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y no va a esperar a nadie.' },
       { who: 'vera', si: ['sin:greta'], text: 'La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y desde aquí no puedo frenarla.' },
-      { who: 'quiroga', text: 'Todos a la antesala. Con lo que puedan cargar.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Todos a la antesala. Con lo que puedan cargar.' }
+      { who: 'quiroga', text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' }
     ],
 
     // Con la compuerta cerrada, de retrato a retrato.

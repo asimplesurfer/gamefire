@@ -869,6 +869,7 @@ func remesh() -> void:
 			_rect(b, x, y, 0, 0, 1, 1, 0.012, Color(0.84, 0.27, 0.13, 1))
 	_poner(_capa_derrumbe, b)
 	_hl_sucio = true
+	tunel.al_rearmar()
 
 
 # ---------- las cajas de suministros ----------
@@ -1026,6 +1027,8 @@ func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
 		return Data.height_of(ch) + 0.52
 	if tunel.visible and tunel.alto_en(x, y) > 0.0:
 		return Tunel.ALTO_CARRO
+	if tunel.visible and tunel.macizo != null and s.tiles[y][x] == "^":
+		return tunel.macizo.alto_en(x, y)
 	return H.at(x, y) if y < H.rows else Data.height_of(ch)
 
 
@@ -1594,6 +1597,8 @@ func tile_at_css(cx: float, cy: float) -> Array:
 		for u in s.units:
 			if Game.on_map(u) and u.x == x and u.y == y:
 				return [x, y]
+		if Game.mouth_tiles(s).has([x, y]):
+			return [x, y]
 	var best = null
 	var best_w := INF
 	for u in s.units:
@@ -1737,8 +1742,9 @@ func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25, color:
 func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	var a: Dictionary = views[from.id]
 	var d: Dictionary = views[to.id]
-	var dx: float = signf(d.x - a.x) * 0.28
-	var dz: float = signf(d.y - a.y) * 0.28
+	var en: Array = Game.aim_at(s, from, to, from.x, from.y) if to.has("coraza") else [d.x, d.y]
+	var dx: float = signf(en[0] - a.x) * 0.28
+	var dz: float = signf(en[1] - a.y) * 0.28
 	var ida := func(t: float) -> void:
 		a.ox = dx * _ease(t)
 		a.oz = dz * _ease(t)
@@ -1746,7 +1752,7 @@ func anim_strike(ev: Dictionary, from: Dictionary, to: Dictionary) -> void:
 	if arma != null and arma.get("tiro", false):
 		_son("laser")
 	else:
-		_son("arco" if absf(d.x - a.x) + absf(d.y - a.y) > 1.5 and (arma == null or arma.type == "arco") else "tajo")
+		_son("arco" if absf(en[0] - a.x) + absf(en[1] - a.y) > 1.5 and (arma == null or arma.type == "arco") else "tajo")
 	await tween(110, ida)
 	if ev.get("burbuja", false):                            # lo para la burbuja: no pasa nada
 		_son("bloqueo")

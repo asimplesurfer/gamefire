@@ -11,6 +11,8 @@
 //   rows (el túnel, de izquierda a derecha)
 //     ~     el piso del túnel        =     sus paredes
 //     %     escombro: el carro choca <  >  una grieta del casco, abierta o sellada
+//     ^     la nave todavía entera: no se escribe en el mapa. Al empezar la partida, todo
+//           lo que el perforador tiene por delante es esto, y se vuelve túnel a su paso
 //   sala.rows (la antesala de la bodega)
 //     ,     la cubierta de carga     {     sus mamparos
 //     |  ;  una columna, entera o derribada
@@ -46,7 +48,7 @@ export default {
   cart: { x: 1, y: 3, vel: 3, cambio: 2, freno: 3, tope: 6, giro: 2, giroRapido: 1, rapido: 5, golpe: 3, plancha: 30, baranda: 1, meta: 37, alcance: 2, lugares: 4 },
 
   // El perforador, mientras se lo persigue: va delante, por el medio, y avanza paso casillas
-  // al final de cada turno. Con alguien rociado con el señuelo gira la cabeza y afloja
+  // al final de cada turno. El túnel lo abre él: lo que tiene por delante es la nave, entera. Con alguien rociado con el señuelo gira la cabeza y afloja
   // (lento). Cuando llega al final del túnel empieza a golpear la puerta de la bodega: cada
   // turno que el carro tarda de más es un golpe.
   prey: { x: 9, y: 3, largo: 6, ancho: 3, paso: 5, lento: 3 },
@@ -119,9 +121,9 @@ export default {
     arrastre: [[3, 0], [9, 0], [10, 16], [15, 0], [15, 16]],
     // La puerta de la bodega: cuántos golpes aguanta.
     puerta: { hp: 7, x: 24, y: 8 },
-    // El perforador mayor en la sala. Ocupa tres por tres (x, y es su centro) y delante lleva
-    // la cabeza, que es la única parte a la que se le puede pegar, y solo mientras está
-    // aturdido. Al terminar cada turno de la tripulación:
+    // El perforador mayor en la sala. Ocupa tres por tres (x, y es su centro) y, delante, la
+    // boca ocupa otras tres casillas: son las únicas donde se le puede pegar, y solo mientras
+    // está aturdido. Al terminar cada turno de la tripulación:
     //   si alguien está rociado con el señuelo, corre hacia él en línea recta. Si una columna
     //   (o una pared de espuma, o el carro) se le cruza después de haber corrido carrera
     //   casillas o más, se estrella: pierde choque de vida (chicle, contra la espuma) y pasa

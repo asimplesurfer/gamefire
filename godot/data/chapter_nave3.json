@@ -1809,9 +1809,9 @@
 	],
 	"servicio": 13,
 	"rest": {
-		"turns": 12,
+		"turns": 20,
 		"menos": 2,
-		"min": 5
+		"min": 10
 	},
 	"doors": [
 		{

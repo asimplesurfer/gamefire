@@ -11,7 +11,7 @@ const DE := {
 	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
 	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo",
-	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar",
+	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro"}
 
 
@@ -85,6 +85,10 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[-0.9, -0.34], [-0.22, -0.34], [-0.22, 0.34], [-0.9, 0.34], [-0.9, -0.34]], color, w)
 			Arma._linea(ci, c, r, [[0.02, 0], [0.9, 0]], color, w)
 			Arma._linea(ci, c, r, [[0.5, -0.4], [0.9, 0], [0.5, 0.4]], color, w)
+		"tomar":                                            # la caja, que viene a la mano
+			Arma._linea(ci, c, r, [[0.9, -0.34], [0.22, -0.34], [0.22, 0.34], [0.9, 0.34], [0.9, -0.34]], color, w)
+			Arma._linea(ci, c, r, [[-0.02, 0], [-0.9, 0]], color, w)
+			Arma._linea(ci, c, r, [[-0.5, -0.4], [-0.9, 0], [-0.5, 0.4]], color, w)
 		"charla":                                           # un globo de diálogo
 			Arma._linea(ci, c, r, [[-0.84, -0.72], [0.84, -0.72], [0.84, 0.3], [-0.1, 0.3], [-0.52, 0.8], [-0.46, 0.3], [-0.84, 0.3], [-0.84, -0.72]], color, w)
 			Arma._linea(ci, c, r, [[-0.46, -0.36], [0.46, -0.36]], color, w * 0.8)

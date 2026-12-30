@@ -152,7 +152,7 @@ func mesa() -> void:
 	ok(cap.kind == "descanso" and int(cap.number) == 5, "el capítulo 5 es un descanso")
 	var s := nueva()
 	ok(s.kind == "descanso" and s.result == null and s.phase == "player", "arranca en el turno del jugador")
-	ok(int(s.rest.turns) == 12 and Game.rest_left(s) == 12, "con las dos salas en pie el descanso dura 12 turnos")
+	ok(int(s.rest.turns) == 20 and Game.rest_left(s) == 20, "con las dos salas en pie el descanso dura 20 turnos")
 	# sin partida anterior: los seis, los dos que despierta el protocolo y Robles, a quien despiertan en la antesala de la bodega
 	ok(tripulacion(s) == ["clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "quiroga", "robles"], "sin legado se sientan los seis, Clara, Dante y Robles: %s" % [tripulacion(s)])
 	ok(Game.unit_by_id(nueva(1, legado_con([])), "robles") == null, "Robles sigue dormido si no se lo despertó")
@@ -433,6 +433,12 @@ func cajas() -> void:
 	ok(not m.has("carga") and n.has("carga") and Game.crate_of(s, n) != null and m.acted and not n.acted, "Nico la recibe y todavía puede andar")
 	ok(ev[0].t == "pass" and ev[0].to == "nico", "anota el pase")
 	ok(Game.commands_at(s, n).pasar.size() == 1, "Nico se la puede devolver")
+	m.acted = false
+	ok(ids(Game.commands_at(s, m).tomar) == ["nico"], "o Maidana se la puede tomar")
+	Game.act_take(s, m, n)
+	ok(m.has("carga") and not n.has("carga") and m.acted, "y se la toma")
+	m.acted = false
+	Game.act_pass(s, m, n)
 	# la suelta fuera del comedor: no cuenta
 	Game.move_unit(s, n, 2, 2)
 	ev = Game.act_drop(s, n)
@@ -737,7 +743,7 @@ func juicio() -> void:
 func salas_perdidas() -> void:
 	var l1 := legado_con([], true)
 	var s := nueva(1, l1)
-	ok(int(s.rest.turns) == 10 and s.flags.get("corto", false), "con popa perdida el descanso dura 10 turnos")
+	ok(int(s.rest.turns) == 18 and s.flags.get("corto", false), "con popa perdida el descanso dura 18 turnos")
 	var d: Dictionary = Game.door_by_id(s, "baborPopa")
 	ok(d.open and d.stuck and Game.tile_at(s, 6, 3) == "Y" and Game.tile_at(s, 7, 3) == "Y", "el mamparo de babor a popa quedó trabado")
 	ok(not Game.can_toggle(s, d) and not ids(Game.console_doors(s)).has("baborPopa"), "y no cierra, ni desde la consola")
@@ -749,12 +755,12 @@ func salas_perdidas() -> void:
 	ok(enjambre(s).size() == enjambre(sin).size() + 1, "uno más que con la sala en pie")
 	var l2 := legado_con([], false, true)
 	var s2 := nueva(1, l2)
-	ok(int(s2.rest.turns) == 10, "con la sala de relevo perdida, 10 turnos")
+	ok(int(s2.rest.turns) == 18, "con la sala de relevo perdida, 18 turnos")
 	ok(Game.door_by_id(s2, "estriborProa").stuck and s2.breaches[3].open and not s2.breaches[2].open, "trabado el de estribor, abierto su conducto")
 	ok(tripulacion(s2) == ["greta", "ibarra", "maidana", "nico", "noemi", "quiroga"], "y nadie despertó: %s" % [tripulacion(s2)])
 	var l3 := legado_con([], true, true)
 	var s3 := nueva(1, l3)
-	ok(int(s3.rest.turns) == 8, "con las dos perdidas, 8 turnos")
+	ok(int(s3.rest.turns) == 16, "con las dos perdidas, 16 turnos")
 	ok(Game.door_by_id(s3, "baborPopa").stuck and Game.door_by_id(s3, "estriborProa").stuck, "los dos mamparos trabados")
 	ok(Game.open_breaches(s3).size() == 9, "y los nueve conductos abiertos")
 	# el legado no cuenta como abierta una trabada
@@ -787,7 +793,7 @@ func turnos() -> void:
 		var n := 0
 		var t := int(b.get("first", 1))
 		if b.get("desde", "") == "intruso": t = maxi(t, 3)
-		while t <= 11:
+		while t <= 19:
 			toca["%d:%d" % [t, i]] = b.cls[n % b.cls.size()]
 			n += 1
 			t += int(b.get("every", 2))
@@ -795,8 +801,8 @@ func turnos() -> void:
 	for k in salio:
 		ok(toca.has(k) and toca[k] == salio[k], "lo que salió en %s era lo que tocaba (%s)" % [k, salio[k]])
 	ok(salio.size() >= 6, "salieron bichos por los conductos: %d" % salio.size())
-	ok(not salio.keys().any(func(k): return k.begins_with("12:")), "al final del último turno no sale nada")
-	ok(int(s.turn) == 12 and s.result == "victory" and s.reason == "descanso", "el descanso termina al final del turno 12")
+	ok(not salio.keys().any(func(k): return k.begins_with("20:")), "al final del último turno no sale nada")
+	ok(int(s.turn) == 20 and s.result == "victory" and s.reason == "descanso", "el descanso termina al final del turno 20")
 	ok(ev.any(func(x): return x.t == "result"), "y anota el resultado")
 	# soldar un conducto
 	var s2 := nueva()
@@ -949,7 +955,7 @@ const DEPOSITOS := {
 # quién sale primero: adelante los que pelean (escoltan), atrás los que cargan
 const SALIDA := ["dante", "maidana", "robles", "quiroga", "clara", "noemi", "nico", "ibarra", "greta"]
 const PUERTA_DE := {"radio": "radio", "cartas": "cartas", "manifiesto": "sobrecargo", "orden": "archivo"}
-const TOPE := 16
+const TOPE := 24
 
 static var plan := ["despensa"]
 static var ruta := "banda"                     # por dónde sale: banda o medio
@@ -1366,6 +1372,7 @@ func _init() -> void:
 			["despensa y pañol, por el mismo costado", ["despensa", "panol"]],
 			["despensa y enfermería, uno a cada lado", ["despensa", "enfermeria"]],
 			["tres depósitos", ["despensa", "enfermeria", "panol"]],
+			["los cuatro depósitos", ["despensa", "panol", "enfermeria", "taller"]],
 		]
 		for c in casos:
 			for m in modos:

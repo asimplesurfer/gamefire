@@ -288,6 +288,29 @@ func _correr() -> void:
 	ok(cantero("maiz").estado == "quemado" and greta.acted and not b0.alive, "el maíz arde, con el roedor adentro")
 	ok(marcador().contains("Canteros infestados 1"), "y el marcador lo descuenta: %s" % marcador())
 
+	# parado encima, o con alguien adentro, se puede igual: pero antes avisa a quién alcanza
+	var ibarra := llevar("ibarra", 17, 3)
+	var clara := llevar("clara", 18, 2)
+	ibarra.acted = false
+	ibarra.hp = ibarra.maxhp
+	clara.hp = clara.maxhp
+	tab.sync_views()
+	await menu_de("ibarra")
+	ok(menu().has("quemar") and main.hud._menu_items.any(func(it): return it.id == "quemar" and it.nota == "alcanza a la tripulación"), "cualquiera puede quemar, y el menú avisa que hay alguien encima: %s" % [menu()])
+	main.pick_menu("quemar")
+	await cuadros(5)
+	ok(main.hud.asking() and main.hud._preg_txt.text.contains("Ibarra (de %d a %d de vida)" % [ibarra.maxhp, ibarra.maxhp - 8]) and main.hud._preg_txt.text.contains("Clara"), "pregunta antes: %s" % main.hud._preg_txt.text)
+	main.hud.responder(false)
+	await cuadros(5)
+	ok(main.mode == "menu" and cantero("frijoles").estado == "infestado" and not ibarra.acted, "al arrepentirse vuelve al menú, sin gastar nada")
+	main.pick_menu("quemar")
+	await cuadros(5)
+	main.hud.responder(true)
+	await hasta("idle")
+	ok(cantero("frijoles").estado == "quemado" and ibarra.hp == ibarra.maxhp - 8 and clara.hp == clara.maxhp - 8 and tab.views["clara"].hp == clara.hp, "y si se confirma, el fuego los lastima a los dos")
+	Game._poner_estado(s, cantero("frijoles"), "infestado")
+	tab.huerta.sincronizar()
+
 	# --- la plaga avanza ---
 	sin_enjambre()
 	for id in ["quiroga", "ibarra", "maidana", "noemi", "greta", "clara", "nico", "dante"]:
@@ -325,7 +348,7 @@ func _correr() -> void:
 	dichos.clear()
 	await pasar()
 	ok(int(s.turn) == 6 and dijo("El piso tiembla.") and dijo("Vera: Las raíces se están moviendo."), "en el turno 6 tiembla el piso: %s" % [dichos])
-	ok(marcador().contains("Algo rompe el casco en 2 turnos"), "y el marcador cuenta lo que falta: %s" % marcador())
+	ok(not marcador().contains("casco") and not marcador().contains("Cruza") and tab.huerta._grietas.mesh.get_surface_count() == 0, "y nada más: ni cuenta ni marcas. %s" % marcador())
 	sin_enjambre()
 	await pasar()
 	sin_enjambre()
@@ -333,10 +356,11 @@ func _correr() -> void:
 	await pasar()
 	ok(int(s.turn) == 8 and dijo("El casco se abre como si fuera papel.") and dijo("Quiroga: Eso no se pelea. Despejen el centro."), "en el 8 rompe el casco: %s" % [dichos])
 	ok(marcador().contains("Cruza la sala al final de este turno") and tab.huerta._s_coloso > 0.0, "y queda asomado")
+	ok(tab.huerta._grietas.mesh.get_surface_count() > 0, "y recién ahí se marca por dónde va a cruzar y dónde va a caer el árbol")
 	sin_enjambre()
 
 	# --- cruza ---
-	var clara := llevar("clara", 11, 5)
+	clara = llevar("clara", 11, 5)
 	var vida: int = clara.hp
 	dichos.clear()
 	await pasar()
@@ -392,24 +416,17 @@ func _correr() -> void:
 	ok(int(s.despensa) == 0 and q.hp == q.maxhp and int(q.get("comida", 0)) == Game.BIEN_COMIDO, "la ración entera gasta las dos y da vida de más")
 	ok(int(q.get("adre", 0)) == 1, "y la rama le da a cada uno su dosis")
 
-	# --- sin Greta: quema Nico, en dos pasadas ---
+	# --- sin Greta: la charla es otra, y quema cualquiera ---
 	await empezar(5, Reglas.legado_con(["greta", "quiroga"]))
 	s = main.s
-	ok(dijo("Al margen de cada alarma escribió la misma palabra. «Previsto».") and dijo("Nico: Con el soplete. Eso puedo hacerlo.") and not dijo("Quiroga:") and not dijo("Greta:"), "sin el capitán ni Greta, la charla es otra")
+	ok(dijo("Al margen de cada alarma escribió la misma palabra. «Previsto».") and dijo("Vera: Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.") and not dijo("Quiroga:") and not dijo("Greta:"), "sin el capitán ni Greta, la charla es otra")
 	for b in s.canteros:
 		b.sale = 99
 	nico = llevar("nico", 5, 4)
 	await menu_de("nico")
-	ok(menu().has("quemar"), "Nico tiene el soplete: %s" % [menu()])
 	main.pick_menu("quemar")
 	await hasta("idle")
-	ok(cantero("maiz").estado == "infestado" and int(cantero("maiz").done) == 1, "la primera pasada no alcanza")
-	sin_enjambre()
-	await pasar()
-	await menu_de("nico")
-	main.pick_menu("quemar")
-	await hasta("idle")
-	ok(cantero("maiz").estado == "quemado", "con la segunda, arde")
+	ok(cantero("maiz").estado == "quemado", "Nico lo quema en un turno")
 
 	limpiar()
 	print("\nla sala de agricultura, por la interfaz: %d comprobaciones, %d fallas" % [cuenta, fallas])

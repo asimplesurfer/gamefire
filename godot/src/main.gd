@@ -780,8 +780,9 @@ func cartel_de_turno() -> void:
 			var quedan: int = Game.closing_in(s)
 			texto = "%s · Todavía adentro: %d" % ["La compuerta se cierra al final de este turno" if quedan <= 1 else "La compuerta se cierra en %d turnos" % quedan, Game.still_inside(s).size()]
 		elif not Game.colossus_tiles(s).is_empty():
-			var falta: int = Game.colossus_in(s)
-			texto = "Cruza la sala al final de este turno: hay que despejar la grieta" if falta == 0 else "Algo empuja el casco: entra en %s" % ("1 turno" if falta == 1 else "%d turnos" % falta)
+			texto = "Cruza la sala al final de este turno: hay que despejar lo marcado"
+		elif Game.rumbles(s):
+			texto = "Algo grande golpea el casco desde afuera"
 		await hud.banner("Turno %d" % s.turn, "player", texto)
 		return
 	if _tunel():
@@ -1060,8 +1061,10 @@ func _efecto(line: Dictionary) -> void:
 			tablero.ocultos = {}
 			sonido.tocar("alarma", -5.0)
 			await tablero.pause(350)
-		"temblor":                                          # algo empuja el casco: el piso tiembla y se raja
+		"temblor":                                          # algo golpea el casco: el piso tiembla
 			await tablero.huerta.anim_temblor()
+		"marca":                                            # se ve por dónde va a cruzar y dónde va a caer el árbol
+			await tablero.huerta.anim_marca()
 		"pasillo":                                          # el pasillo de servicio, donde anda quien lleva la tarjeta
 			if hud.telon_open():
 				await hud.telon(false)
@@ -1588,7 +1591,7 @@ func play(events: Array) -> void:
 				var relevo = Game.unit_by_id(s, ev.id)
 				if Game.on_map(relevo):
 					await tablero.focus(relevo.x, relevo.y)
-				await hud.banner("%s toma el soplete" % short(relevo), "player", ("Deja la espada: ahora suelda los conductos" if _deshielo() else ("Deja la espada: ahora quema los canteros infestados" if _cosecha() else "Deja la espada: ahora sella las aberturas")) + ("" if s.flags.get("oficio", false) else ", pero le lleva el doble de pasadas"))
+				await hud.banner("%s toma el soplete" % short(relevo), "player", ("Deja la espada: ahora suelda los conductos" if _deshielo() else ("Deja la espada: desde ahora, soldar le toca a él" if _cosecha() else "Deja la espada: ahora sella las aberturas")) + ("" if s.flags.get("oficio", false) else ", pero le lleva el doble de turnos"))
 			"stand":                                                # cayó la operadora: quien no peleaba toma su proyector
 				await tablero.focus(int(ev.x), int(ev.y), true)
 				await tablero.anim_arrive(str(ev.id))
@@ -1604,10 +1607,7 @@ func play(events: Array) -> void:
 			"burn":
 				await _ver_cantero(ev)
 				await tablero.huerta.anim_quemar(ev)
-				if not ev.ready and tablero.views.has(ev.id):
-					tablero.number(tablero.views[ev.id], "%d/%d" % [int(ev.done), int(ev.need)], Color("ffd9a0"))
-					await tablero.pause(380)
-			"scorch":                                               # el fuego, a los bichos que había adentro
+			"scorch":                                               # el fuego, a quien estaba adentro
 				await tablero.anim_rebote(ev.id, int(ev.dmg), int(ev.hp), Color("ffb648"))
 			"bite", "infest":
 				await _ver_cantero(ev)
@@ -1794,6 +1794,7 @@ func _pasa_el_coloso(ev: Dictionary, golpea: Array) -> void:
 	if not sale:
 		await tablero.huerta.anim_arrasa()
 	await scene("coloso" if sale else "caida")
+	tablero.huerta.marcar_paso()                            # si se saltó la charla, lo marcado se ve igual
 
 
 # El carro sale a la sala grande: baja el telón, cambia el tablero, y con el telón bajo hablan
@@ -2379,8 +2380,9 @@ func open_menu() -> void:
 			var rinde: int = Game.yield_of(s, c.cosechar)
 			items.append({"id": "cosechar", "label": "Cosechar: %s" % str(c.cosechar.name).to_lower(), "corto": "Cosechar", "nota": "1 caja" if rinde == 1 else "%d cajas" % rinde})
 		if not c.quemar.is_empty():
-			var va: int = int(c.quemar[0].done)
-			items.append({"id": "quemar", "label": "Quemar: %s" % str(c.quemar[0].name).to_lower() if c.quemar.size() == 1 else "Quemar un cantero", "corto": "Quemar", "nota": "" if not Game.lento(s) else ("falta 1 turno" if va > 0 else "2 turnos")})
+			var uno: bool = c.quemar.size() == 1
+			items.append({"id": "quemar", "label": "Quemar: %s" % str(c.quemar[0].name).to_lower() if uno else "Quemar un cantero", "corto": "Quemar",
+				"nota": "alcanza a la tripulación" if uno and not Game.in_bed(s, c.quemar[0], false).is_empty() else ""})
 		if c.cargar != null:
 			items.append({"id": "cargar", "label": "Cargar la caja", "corto": "Cargar"})
 		if c.soltar:
@@ -2424,8 +2426,9 @@ func open_menu() -> void:
 	if _cosecha() and c.cosechar != null and Game.yield_of(s, c.cosechar) == 1:
 		var espera: int = int(c.cosechar.madura) - int(s.turn)
 		cabecera.append(["Sin madurar. En %s rinde dos cajas" % ("1 turno" if espera == 1 else "%d turnos" % espera), Hud.AMBAR])
-	if _cosecha() and Game.colossus_tiles(s).has(Game.key(sel.x, sel.y)):
-		cabecera.append(["Por aquí va a pasar" if Game.colossus_in(s) > 0 else "Por aquí pasa al final de este turno", Hud.ROJO])
+	var marca: String = Game.colossus_tiles(s).get(Game.key(sel.x, sel.y), "") if _cosecha() else ""
+	if marca != "":
+		cabecera.append(["Aquí cae el árbol al final de este turno" if marca == "arbol" else "Por aquí pasa al final de este turno", Hud.ROJO])
 	if _tunel() and sel.get("senuelo", false):
 		cabecera.append(["Lleva el señuelo: el perforador %s" % ("afloja el paso" if _en_el_tunel() else "corre hacia aquí al final de este turno"), Hud.AMBAR])
 	if _cosecha() and Game.in_gate(s, sel.x, sel.y):
@@ -2570,13 +2573,25 @@ func run_target(k: String, t: Dictionary) -> void:
 	elif k == "tomar":
 		act(func(): return Game.act_take(s, u, t.unit))
 	elif k == "quemar":
-		act(func(): return Game.act_burn(s, u, t.bed))
+		_quemar(u, t.bed)
 	elif k == "charla":
 		conversar(str(t.talk))
 	elif k == "registrar":
 		act(func(): return Game.act_search(s, u, t.term))
 	else:
 		act(func(): return Game.act_open(s, u, t.x, t.y))
+
+
+# El fuego también lastima a la tripulación: si alcanza a alguien, antes se pregunta.
+func _quemar(u: Dictionary, b: Dictionary) -> void:
+	var dentro: Array = Game.in_bed(s, b, false)
+	if not dentro.is_empty():
+		var fuego := int(s.plaga.fuego)
+		var dichos: Array = dentro.map(func(o): return "%s (%s)" % [o.name, "muere" if int(o.hp) <= fuego else "de %d a %d de vida" % [int(o.hp), int(o.hp) - fuego]])
+		if not await hud.ask("El fuego también alcanza a quien esté sobre el cantero: %s. ¿Quemarlo igual?" % _lista(dichos), "Quemar", "Todavía no"):
+			back_to_menu()
+			return
+	act(func(): return Game.act_burn(s, u, b))
 
 
 var _cura := ""                             # qué espera confirmación en el panel: "" un ataque, "heal" una cura, "adre" una dosis
@@ -3237,9 +3252,10 @@ func dichos_de_vera() -> Array:
 			return ["Ya están todos aquí. Se puede cerrar."]
 		return ["Vuelvan. La compuerta se cierra %s, y ninguna caja vale quedarse adentro." % ("al final de este turno" if quedan <= 1 else "en %d turnos" % quedan)]
 	var dichos := []
-	if not Game.colossus_tiles(s).is_empty():
-		var falta: int = Game.colossus_in(s)
-		dichos.append("Que nadie se quede sobre la grieta. %s" % ("Va a cruzar apenas termine este turno, y después no queda nada que cosechar." if falta == 0 else "Lo que no se coseche en %s, se pierde." % ("un turno" if falta == 1 else "%s turnos" % ["", "", "dos", "tres", "cuatro"][mini(falta, 4)])))
+	if Game.rumbles(s):
+		dichos.append("Algo va a atravesar el casco. Lo que se pueda cosechar, que sea pronto.")
+	elif not Game.colossus_tiles(s).is_empty():
+		dichos.append("Que nadie se quede en el medio, ni del lado en que cae el árbol. Va a cruzar apenas termine este turno, y después no queda nada que cosechar.")
 	var sanos: Array = s.canteros.filter(func(b): return b.estado == "sano")
 	var mordidos: Array = sanos.filter(func(b): return b.mordido)
 	if not mordidos.is_empty():
@@ -3254,7 +3270,7 @@ func dichos_de_vera() -> Array:
 	verdes.sort_custom(func(a, b): return int(a.madura) < int(b.madura))
 	if not verdes.is_empty():
 		var espera: int = int(verdes[0].madura) - int(s.turn)
-		if Game.colossus_tiles(s).is_empty() or espera <= Game.colossus_in(s):
+		if int(s.turn) < int(s.coloso.avisa) or espera <= Game.colossus_in(s):
 			dichos.append("Lo próximo en madurar: %s, en %s." % [_canteros_dichos([verdes[0]]), "un turno" if espera == 1 else "%d turnos" % espera])
 	if sanos.is_empty():
 		dichos.append("Ya no hay canteros sanos. Queda traer lo que se cosechó." if Game.food_out(s) > 0 else "Ya no hay nada que cosechar.")
@@ -3465,7 +3481,7 @@ func _menu_del_mapa(elegido: int) -> void:
 		if s.flags.get("arrasada", false):
 			cabecera.append(["La compuerta se cierra al final de este turno" if Game.closing_in(s) <= 1 else "La compuerta se cierra en %d turnos" % Game.closing_in(s), Hud.ROJO])
 		elif not Game.colossus_tiles(s).is_empty():
-			cabecera.append(["Cruza la sala al final de este turno" if Game.colossus_in(s) == 0 else "Algo rompe el casco en %s" % ("1 turno" if Game.colossus_in(s) == 1 else "%d turnos" % Game.colossus_in(s)), Hud.ROJO])
+			cabecera.append(["Cruza la sala al final de este turno", Hud.ROJO])
 		if b != null:
 			cabecera.append(_como_esta(b))
 	elif _descanso():
@@ -3500,8 +3516,11 @@ func _menu_del_mapa(elegido: int) -> void:
 		{"id": "sound", "label": "Sonido", "nota": "Sí" if sonido.activo else "No", "color": Hud.VERDE if sonido.activo else Hud.TENUE},
 		{"id": "theme", "label": "Menús claros" if claro else "Menús oscuros", "corto": "Claro" if claro else "Oscuro", "icono": "sol" if claro else "luna"},
 		{"id": "help", "label": "Cómo se juega", "corto": "Ayuda"},
+		{"id": "pad", "label": "Configurar el mando", "corto": "Mando"},
 		{"id": "restart", "label": "Reiniciar"},
 		{"id": "title", "label": "Volver al título", "corto": "Título"}]
+	if not mando.hay():
+		items = items.filter(func(it): return it.id != "pad")
 	if _falta_manejar():
 		items.insert(0, {"id": "manejar", "label": "Manejar el carro", "corto": "Manejar"})
 	if _quedan_ordenes():
@@ -3738,6 +3757,14 @@ func _pedido(nombre: String) -> void:
 				new_game()
 		"howto", "help":
 			hud.show_help()
+		"pad":
+			mando.configurar()
+		"pad_omitir":
+			mando.omitir()
+		"pad_cerrar":
+			mando.dejar_de_configurar()
+		"pad_fabrica":
+			mando.de_fabrica()
 		"logros":
 			hud.show_logros(logros_de_la_campania())
 		"goal":
@@ -3792,14 +3819,17 @@ func _dejar_el_mando() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-# La palanca derecha: corre la cámara o, con un texto largo abierto, lo desliza.
-func correr_camara(v: Vector2) -> void:
+# La palanca derecha, de -1 (arriba) a 1 (abajo): acerca o aleja la cámara o, con un texto
+# largo abierto, lo desliza.
+func palanca_derecha(v: float, delta: float) -> void:
 	if s.is_empty():
 		return
 	if hud.modal_open():
-		hud.rodar(v.y)
+		hud.rodar(v * 950.0 * delta)
 	elif not hud.talking():
-		tablero.drag_by(-v.x, -v.y)
+		_zoom_elegido = true
+		_zoom_antes = null
+		tablero.set_zoom(tablero.cam.zoom * exp(-v * 1.3 * delta))
 
 
 # El botón derecho cancela esté donde esté el puntero, también encima de un panel.
@@ -3814,7 +3844,9 @@ func _input(e: InputEvent) -> void:
 
 # Esc y el botón derecho: cierran lo que esté abierto encima; si no hay nada, cancelan.
 func atras() -> void:
-	if hud.help_open():
+	if hud.mapeo_open():
+		mando.dejar_de_configurar()
+	elif hud.help_open():
 		hud.close_help()
 	elif hud.logros_open():
 		hud.close_logros()
@@ -3942,6 +3974,14 @@ func _tecla(e: InputEventKey) -> void:
 			hud.listos_para_subir()
 		elif acepta:                                        # (con el mando se baja hasta el botón, que también sale)
 			hud.apretar_foco()
+		get_viewport().set_input_as_handled()
+		return
+	if hud.mapeo_open():                                    # se está configurando el mando: el teclado solo lo cierra o saltea un paso
+		if acepta:
+			if mando._paso >= mando.PASOS.size():
+				mando.dejar_de_configurar()
+			else:
+				mando.omitir()
 		get_viewport().set_input_as_handled()
 		return
 	if hud.modal_open():

@@ -42,7 +42,7 @@ const MOMENTO_DE_CAIDA = {
   tunel: { asedio: 'en el túnel', final: 'en la sala grande' },
   nave3: { asedio: 'durante el descanso' }
 };
-const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala' };
+const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol' };
 
 let estado = null;
 
@@ -157,12 +157,9 @@ function casilla(clave, texto, valor, alCambiar, apagada = false) {
 
 // Los ajustes de la sala de agricultura: la comida que se salva y la rama del árbol.
 function ajustesDeLaCosecha(cap, e, hch) {
-  const quema = hch.soplete === 'greta' ? 'Greta quema un cantero infestado en un turno.'
-    : hch.soplete === 'nico' ? 'Sin Greta, el soplete lo lleva Nico: quemar un cantero le lleva dos turnos.'
-      : 'Sin Greta ni Nico, nadie puede quemar los canteros infestados.';
   return [h('section', { class: 'bloque' },
     h('h2', {}, 'Qué pasó y qué se decide'),
-    h('p', { class: 'pista' }, `${quema} La decisión también se puede tocar en el guion.`),
+    h('p', { class: 'pista' }, 'La decisión también se puede tocar en el guion.'),
     segmento('Cajas de comida a salvo', 'comida', [0, 2, 5, 8].map(n => [n, String(n)]), e.comida, v => { e.comida = v; }, false,
       'Es la despensa para el resto de la campaña.'),
     segmento('La rama del árbol', 'rama', [['comida', 'Fruto'], ['medicina', 'Medicina'], ['aire', 'Aire']], e.rama, v => { e.rama = v; }),

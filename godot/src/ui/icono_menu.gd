@@ -10,7 +10,7 @@ const DE := {
 	"escape": "salida", "wait": "reloj", "cancel": "volver",
 	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
-	"adre": "jeringa", "supply": "caja", "title": "casa", "burb": "burbuja", "cebo": "senuelo",
+	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro"}
 
@@ -171,6 +171,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			ci.draw_arc(c, r * 0.74, deg_to_rad(120), deg_to_rad(400), 32, color, w, true)
 			var q := c + Vector2(cos(deg_to_rad(120)), sin(deg_to_rad(120))) * r * 0.74
 			Arma._linea(ci, Vector2.ZERO, 1.0, [[q.x - r * 0.17, q.y - r * 0.47], [q.x, q.y], [q.x - r * 0.49, q.y + r * 0.09]], color, w)
+		"mando":                                            # un mando, con su cruceta y sus botones
+			Arma._linea(ci, c, r, [[-0.5, -0.46], [0.5, -0.46], [0.8, -0.2], [0.92, 0.42], [0.7, 0.6], [0.4, 0.24], [-0.4, 0.24], [-0.7, 0.6], [-0.92, 0.42], [-0.8, -0.2], [-0.5, -0.46]], color, w)
+			Arma._linea(ci, c, r, [[-0.42, -0.3], [-0.42, 0.06]], color, w * 0.8)
+			Arma._linea(ci, c, r, [[-0.6, -0.12], [-0.24, -0.12]], color, w * 0.8)
+			ci.draw_circle(c + Vector2(0.32, -0.02) * r, w * 0.6, color)
+			ci.draw_circle(c + Vector2(0.54, -0.22) * r, w * 0.6, color)
 		"fuerza":                                           # una pesa
 			Arma._linea(ci, c, r, [[-0.4, 0], [0.4, 0]], color, w)
 			for lado in [-1.0, 1.0]:

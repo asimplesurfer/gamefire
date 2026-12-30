@@ -146,12 +146,13 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int) -> Dictionary:
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 1 and Logros.de("cimbel").size() == 1 and Logros.de("lastre").is_empty(), "por ahora hay un solo logro, y es de Cimbel")
+	ok(Data.LOGROS.size() == 2 and Logros.de("cimbel").size() == 2 and Logros.de("lastre").is_empty(), "por ahora hay dos logros, y son de Cimbel")
 	var n: Dictionary = Logros.de("cimbel")[0]
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 3 and str(n.steps[2].kind) == "final", "«Nuevo oficio», en tres pasos")
-	for t in [n.text] + n.steps.map(func(x): return x.text) + n.steps.map(func(x): return x.done):
-		for w in str(t).to_lower().split(" "):
-			ok(not RIOPLATENSE.has(w.rstrip(".,;:?!»").lstrip("«¿¡")), "español neutro: %s" % w)
+	for l in Logros.de("cimbel"):
+		for t in [l.text] + l.steps.map(func(x): return x.text) + l.steps.map(func(x): return x.done):
+			for w in str(t).to_lower().split(" "):
+				ok(not RIOPLATENSE.has(w.rstrip(".,;:?!»").lstrip("«¿¡")), "español neutro: %s" % w)
 	var e: Dictionary = Logros.estado(n, {}, IDS)
 	ok(e.pasos == ["falta", "falta", "falta"] and e.hechos == 0 and not e.perdido, "sin partida, está todo por hacer")
 	e = Logros.estado(n, avance(true, true, 1), IDS)
@@ -177,6 +178,22 @@ func el_logro() -> void:
 	ok(Logros.estado(n, a, IDS).pasos[0] == "perdido", "empezada en el 2, la partida no sirve")
 	ok(Logros.conseguidos().is_empty() and Logros.conseguir("nuevoOficio") and Logros.conseguidos().has("nuevoOficio") and not Logros.conseguir("nuevoOficio"), "un logro se consigue una vez y queda guardado")
 	limpiar()
+	# la cosecha completa: dos cajas por cada cantero que no empieza infestado
+	var c: Dictionary = Logros.de("cimbel")[1]
+	var sala: Dictionary = Game.create_game(Data.chapter("chapter_cosecha"), 1)
+	ok(int(c.steps[0].n) == 2 * Game.beds_in(sala, "sano") and Game.beds_in(sala, "sano") == 6, "pide todas las que se pueden salvar: %d" % c.steps[0].n)
+	for b in sala.canteros:
+		if b.estado == "sano": ok(int(b.madura) < int(sala.coloso.sale) and str(c.steps[0].text).contains(str(b.name).to_lower()), "%s madura antes de que pase el perforador" % b.name)
+	a = avance(false, false, 2)
+	ok(Logros.estado(c, a, IDS).pasos == ["falta"], "antes de llegar a la sala, falta")
+	a = avance(false, false, 4)
+	a["3"]["despensa"] = 12
+	a["4"]["despensa"] = 9
+	e = Logros.estado(c, a, IDS)
+	ok(e.pasos == ["hecho"] and e.cuenta == [12, 12], "con las doce está, aunque después se coma: %s" % [e])
+	a["3"]["despensa"] = 11
+	e = Logros.estado(c, a, IDS)
+	ok(e.pasos == ["perdido"] and e.cuenta == [11, 12], "con once, no: %s" % [e])
 
 
 # ---------- por la interfaz ----------
@@ -287,6 +304,16 @@ func _correr() -> void:
 	ok(t.has("Logro «Nuevo oficio»: 2 de 3") and t.has("Vera se queda con el proyector de Clara."), "y es el segundo paso: %s" % [t])
 	ok(hud._fin_eleccion.text.contains("Vera toma el puesto de Clara"), "la pantalla del final dice que ahora es de la tripulación: %s" % hud._fin_eleccion.text)
 
+	# --- y con las doce cajas en la antesala, la cosecha completa ---
+	ok(not t.has("Logro conseguido: Cosecha completa") and not Logros.conseguidos().has("cosechaCompleta"), "sin la comida a salvo no hay logro")
+	await nuevo_capitulo(2, a)
+	main.s.cajas = []
+	for i in 12:
+		main.s.cajas.append({"id": "prueba%d" % i, "tipo": "comida", "x": 9 + i % 6, "y": 15 + i / 6, "por": ""})
+	await terminar()
+	t = _textos(hud._fin_logros)
+	ok(t.has("Logro conseguido: Cosecha completa") and t.has("Las doce cajas de comida están a salvo.") and Logros.conseguidos().has("cosechaCompleta"), "con las doce, sí, al terminar el capítulo: %s" % [t])
+
 	# --- en el 4 va en el carro, con el señuelo ---
 	dichos.clear()
 	main._pedido("onward")
@@ -325,7 +352,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	t = _textos(hud._logros)
-	ok(t.any(func(x): return x.contains("En la partida en curso: 2 de 3.")) and t.count("✓") == 2, "el panel lleva la cuenta: %s" % [t])
+	ok(t.any(func(x): return x.contains("En la partida en curso: 2 de 3.")) and t.count("✓") == 3 and t.has("Conseguido"), "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
@@ -375,7 +402,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(3)
 	t = _textos(hud._logros)
-	ok(t.has("Conseguido") and t.count("✓") == 3 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
+	ok(t.count("Conseguido") == 2 and t.count("✓") == 4 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
 
 	limpiar()
 	print("\nlos relevos y el logro: %d comprobaciones, %d fallas" % [cuenta, fallas])

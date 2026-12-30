@@ -164,7 +164,7 @@ lo termina aprendiendo.
 
 | Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
 |---|---|---|---|---|
-| Greta | Nico, en el momento | El soplete (deja la espada) | Suelda, sella y quema en el doble de turnos | Al ritmo de Greta |
+| Greta | Nico, en el momento | El soplete (deja la espada) | Suelda y sella en el doble de turnos | Al ritmo de Greta |
 | Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 | Llega a 5, como Clara |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
@@ -184,13 +184,16 @@ en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o
 en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
 se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
-Por ahora hay uno solo:
+Por ahora hay dos:
 
 - **Nuevo oficio.** Terminar la campaña con dos oficios heredados desde la primera
   oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
   termine «La última cosecha» y Vera toma su proyector; y los dos llegan vivos a un final.
   El tercer paso **todavía no se puede cumplir**: la campaña no tiene final. Cuando lo tenga
   alcanza con marcarla (`termina: true` en la campaña).
+- **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
+  uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
+  las cajas en la antesala. Se decide en ese capítulo, así que se puede volver a intentar.
 
 Están en `src/data/logros.js`, la cuenta en `godot/src/core/logros.gd`, y lo conseguido se
 guarda en `user://logros.json`.
@@ -685,8 +688,10 @@ Con cada cantero hay que elegir, y la gente no alcanza para todos:
   turno). Maduro da **dos cajas**, verde da una, y queda vacío. El trigo ya está maduro; los
   tomates maduran en el turno 3, las papas en el 4, las zanahorias en el 5, la espinaca en el
   6 y las calabazas en el 7. Cada cantero lleva un cartel con su nombre y lo que rinde.
-- **Quemarlo**, si ya está infestado. Greta lo hace en un turno desde la casilla de al
-  lado; Nico, si tomó el soplete, en dos. El fuego les hace 8 de daño a los bichos de adentro.
+- **Quemarlo**, si ya está infestado. Puede hacerlo cualquiera, en un turno, desde la casilla de
+  al lado o parado adentro. El fuego le hace 8 de daño a todo el que esté sobre el cantero:
+  a los bichos, a la tripulación y a quien lo prende. Conviene quemarlo desde afuera; si
+  alcanza a alguien de los propios, el juego avisa a quién y cómo queda antes de confirmar.
 
 Un cantero sano con un bicho adentro al final del turno queda **mordido**; si al final del
 siguiente sigue igual, se **infesta**, y desde ahí suelta un bicho cada dos turnos. Los
@@ -707,10 +712,12 @@ turnos y por el hoyo sube uno por turno en lugar de dos.
 
 ### El perforador mayor
 
-No es una unidad: no se lo puede atacar. En el **turno 6** tiembla el piso y una grieta marca
-por dónde va a pasar; en el **8** rompe el casco y se asoma; al final de ese turno cruza la
-sala, golpea el árbol (que cae para el lado de las papas), arrasa todos los canteros y se va
-por el piso. A quien esté en el camino le saca 10 de vida y lo tira a un costado, sin
+No es una unidad: no se lo puede atacar. En el **turno 6** tiembla el piso y se oye algo
+grande del otro lado del casco: nada más, ni marcas ni cuenta. En el **8** rompe el casco y se
+asoma detrás del árbol; a quien esté ahí lo empuja a un costado, sin lastimarlo. Recién
+entonces, cuando Vera grita para dónde va a caer el árbol, se marca por dónde va a cruzar (el
+piso rajado) y dónde va a caer (sombra y hojas). Al final de ese turno cruza la sala, golpea
+el árbol (que cae para el lado de las papas), arrasa todos los canteros y se va por el piso. A quien esté en el camino le saca 10 de vida y lo tira a un costado, sin
 matarlo: no va por ellos. Si antes del turno 6 ya no queda ningún cantero que cuidar, todo se
 adelanta.
 
@@ -752,15 +759,18 @@ tripulación entera, Clara y Dante:
 
 | Cómo juega | Cajas a salvo | Bajas por partida |
 |---|---|---|
-| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 4,8 | 1,3 |
-| Cosecha todo lo que puede desde el primer turno | 3,8 | 2,5 |
-| No cosecha nada hasta que tiembla | 3,9 | 1,4 |
-| Solo pelea y quema | 0 | 2,8 |
-| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 4,7 | 2,8 |
-| Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 2,9 | 0,8 |
+| Cosecha cada cantero cuando madura (o si lo están mordiendo) | 5,1 | 0,8 |
+| Cosecha todo lo que puede desde el primer turno | 3,8 | 0,8 |
+| No cosecha nada hasta que tiembla | 3,3 | 0 |
+| Solo pelea y quema | 0 | 0,1 |
+| Cuando madura, sin Greta ni Noemí y con las tres cápsulas | 5,2 | 0,8 |
+| Cuando madura, sin Ibarra, Maidana ni Noemí y con Clara sola | 2,1 | 0,9 |
 
-Siempre llega alguien a la antesala, en unos 12 turnos. El último caso es el de la regla de
-«con cinco o menos»: sin ella se perdía el 17% de las partidas y salía menos de una caja. Es
+Siempre llega alguien a la antesala, en 10 a 12 turnos. Desde que quema cualquiera, y no solo
+quien lleva el soplete, hay la mitad de las bajas o menos (antes, entre 1,3 y 2,8 con la
+tripulación entera). El último caso es el de la regla de «con cinco o menos»: sin ella se
+perdía el 17% de las partidas y salía menos de una caja. Las doce cajas del logro entran en el
+tiempo que hay (un plan a mano, sin enjambre que moleste, las guarda todas en el turno 11). Es
 un bot sencillo (no se releva para defender ni pasa cajas en cadena): los números son una
 referencia, y las bajas de una persona deberían ser bastantes menos.
 

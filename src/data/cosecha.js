@@ -12,6 +12,8 @@
 // de las alarmas y no le cierra. El capitán no contesta.
 //
 // Las escenas se escriben como en nave2.js (who, si, at, fx, elige), con esto de más:
+//   fx      temblor          algo golpea el casco
+//           marca            se marca por dónde va a cruzar y dónde va a caer el árbol
 //   voices  quien habla sin estar en el tablero como pieza que se mueve: Vera, la agrónoma.
 //           No pelea, no puede caer y no cuenta en el legado
 //   si      comida:n         cuántas cajas de comida hay a salvo (comida_min:n, al menos n)
@@ -85,7 +87,8 @@ export const cosecha = {
       { who: 'vera', at: 'maiz', text: 'El maíz y los frijoles ya no se salvan: de ahí nacen. Los más chicos buscan el cantero sano que tengan más cerca, se meten y muerden. Si nadie los saca, al turno siguiente ese cantero también está infestado.' },
       { who: 'vera', at: 'trigo', text: 'Con cada cantero hay que elegir. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: da comida, pero queda vacío. Y si ya está infestado, quemarlo.' },
       { who: 'greta', text: 'Quemar es lo mío.' },
-      { who: 'nico', si: ['sin:greta', 'relevo'], text: 'Con el soplete. Eso puedo hacerlo.' },
+      { who: 'vera', at: 'maiz', text: 'Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['con:greta'] },
+      { who: 'vera', at: 'maiz', text: 'Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['sin:greta'] },
       { who: 'vera', at: 'calabazas', text: 'Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más me los cuiden, más comida hay.' },
       { who: 'vera', at: [11, 15], text: 'No sé pelear, y no voy a fingir que sé. Me quedo en la antesala, mirando los canteros. El enjambre no cruza el arco: cada caja que llegue hasta aquí está a salvo.' },
       { who: 'maidana', text: 'Quien lleva una caja no pelea. Que nadie camine solo.' }
@@ -93,15 +96,15 @@ export const cosecha = {
 
     // Al empezar el turno en que avisa el perforador.
     temblor: [
-      { fx: 'temblor', at: [11, 3], text: 'El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol.' },
-      { who: 'greta', text: 'Eso no viene de adentro. Hay algo del otro lado del casco, y empuja.' },
-      { who: JOVENES, si: ['sin:greta'], text: '¿Qué fue eso? Vino de afuera.' },
-      { who: 'vera', at: 'arbol', text: 'Las raíces se están moviendo. Que nadie se quede sobre la grieta. Y lo que se pueda cosechar, que se coseche.' }
+      { fx: 'temblor', at: [11, 3], text: 'El piso tiembla. Al fondo de la sala, del otro lado del casco, suena algo grande.' },
+      { who: 'greta', text: 'Eso no viene de adentro. Y sea lo que sea, va a atravesar el casco.' },
+      { who: JOVENES, si: ['sin:greta'], text: '¿Qué fue eso? Vino de afuera. Suena como si fuera a atravesar el casco.' },
+      { who: 'vera', at: 'arbol', text: 'Las raíces se están moviendo. Lo que se pueda cosechar, que se coseche.' }
     ],
     // Lo mismo, cuando se adelanta porque ya no queda nada en pie que cuidar.
     temblorTemprano: [
-      { fx: 'temblor', at: [11, 3], text: 'El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol.' },
-      { who: 'vera', at: 'arbol', text: 'Las raíces se están moviendo. Que nadie se quede sobre la grieta.' }
+      { fx: 'temblor', at: [11, 3], text: 'El piso tiembla. Al fondo de la sala, del otro lado del casco, suena algo grande.' },
+      { who: 'vera', at: 'arbol', text: 'Las raíces se están moviendo. Algo va a atravesar el casco.' }
     ],
 
     // Al empezar el turno en que rompe el casco.
@@ -112,9 +115,9 @@ export const cosecha = {
       { who: 'maidana', si: ['sin:nico'], text: 'Un perforador. Los que matamos eran crías.' },
       { who: ['robles', 'ibarra', 'quiroga', 'noemi'], text: '¡Fuego!' },
       { at: [11, 2], text: 'Los disparos le rebotan. Ni siquiera gira la cabeza.' },
-      { who: 'vera', at: 'arbol', text: 'Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!' },
-      { who: 'quiroga', text: 'Eso no se pelea. Despejen el centro.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Eso no se pelea. ¡Despejen el centro!' }
+      { who: 'vera', at: 'arbol', fx: 'marca', text: 'Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!' },
+      { who: 'quiroga', text: 'Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca.' }
     ],
 
     // Ya cruzó la sala: el árbol está caído.

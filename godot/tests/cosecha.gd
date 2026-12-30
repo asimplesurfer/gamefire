@@ -288,10 +288,8 @@ func quemar() -> void:
 	var c := Game.commands_at(s, g)
 	ok(c.quemar.size() == 1 and c.quemar[0].id == "maiz", "desde al lado, Greta puede quemar el maíz")
 	ok(Game.commands_at(s, g, 7, 4).quemar.is_empty(), "en diagonal no llega")
-	ok(Game.commands_at(s, poner(s, "nico", 7, 2)).quemar.is_empty(), "y sin soplete no se puede")
-	poner(s, "dante", 5, 2)
-	ok(Game.commands_at(s, g).quemar.is_empty(), "con un compañero adentro no se quema")
-	poner(s, "dante", 1, 9)
+	ok(s.units.filter(func(u): return u.team == "player" and Game.on_map(u)).all(func(u): return Game.commands_at(s, u, 7, 2).quemar.size() == 1), "y cualquiera puede, lleve o no el soplete")
+	ok(Game.commands_at(s, g, 5, 5).quemar.is_empty(), "a dos casillas, no")
 	var r := bicho(s, "roedor", 4, 3)
 	var k := bicho(s, "cortador", 5, 3)
 	var ev := Game.act_burn(s, g, cantero(s, "maiz"))
@@ -299,18 +297,35 @@ func quemar() -> void:
 	ok(not r.alive and k.alive and k.hp == k.maxhp - int(s.plaga.fuego), "el fuego mata al roedor y lastima al cortador")
 	ok(evento(ev, "xp").n > Game.XP_OBJETIVO, "y lo que mata también le da experiencia")
 	ok(Game.sprout_in(s, cantero(s, "maiz")) == -1, "de ahí no nace nada más")
-	# desde adentro también, y el relevo tarda el doble
-	var s2: Dictionary = nueva(1, legado_con(["greta"]))
+	# desde adentro también, pero el fuego no distingue: alcanza a quien lo prende y a los suyos
+	var s2: Dictionary = nueva()
 	sin_enjambre(s2)
 	sin_brotes(s2)
-	var n := poner(s2, "nico", 17, 3)
-	ok(n.cls == "relevo" and s2.flags.get("relief", false), "sin Greta, Nico trae el soplete")
-	ok(Game.commands_at(s2, n).quemar.size() == 1, "se puede quemar desde adentro")
-	Game.act_burn(s2, n, cantero(s2, "frijoles"))
-	ok(cantero(s2, "frijoles").estado == "infestado", "al relevo le lleva dos pasadas")
-	n.acted = false
-	Game.act_burn(s2, n, cantero(s2, "frijoles"))
-	ok(cantero(s2, "frijoles").estado == "quemado", "a la segunda, prende")
+	var q := poner(s2, "quiroga", 17, 3)
+	var n := poner(s2, "nico", 18, 2)
+	var d := poner(s2, "dante", 15, 3)
+	var fuego := int(s2.plaga.fuego)
+	ok(Game.commands_at(s2, q).quemar.size() == 1, "se puede quemar desde adentro")
+	q.hp = q.maxhp
+	n.hp = fuego + 3
+	d.hp = d.maxhp
+	ev = Game.act_burn(s2, q, cantero(s2, "frijoles"))
+	ok(cantero(s2, "frijoles").estado == "quemado", "prende en un turno, lo queme quien lo queme")
+	ok(q.hp == q.maxhp - fuego and n.hp == 3, "y a los dos que estaban encima les saca %d, como a los bichos" % fuego)
+	ok(d.hp == d.maxhp, "al de al lado no le hace nada")
+	ok(evento(ev, "xp").id == "quiroga" and evento(ev, "xp").n == Game.XP_OBJETIVO, "herir a los propios no da experiencia")
+	# y puede matar: a un compañero, o a quien lo prende
+	var s4: Dictionary = nueva()
+	sin_enjambre(s4)
+	n = poner(s4, "nico", 5, 3)
+	n.hp = fuego
+	var dd := poner(s4, "dante", 7, 3)
+	ev = Game.act_burn(s4, dd, cantero(s4, "maiz"))
+	ok(not n.alive and evento(ev, "die").id == "nico" and evento(ev, "die").cause == "fire" and evento(ev, "xp").n == Game.XP_OBJETIVO, "con poca vida, el fuego mata a un compañero, y tampoco da experiencia")
+	var q2 := poner(s4, "quiroga", 17, 3)
+	q2.hp = 2
+	ev = Game.act_burn(s4, q2, cantero(s4, "frijoles"))
+	ok(not q2.alive and evento(ev, "xp") == null and s4.result == null, "o a quien lo prende")
 	# si cae quien suelda, el relevo toma el soplete
 	var s3 := nueva()
 	ev = []
@@ -350,10 +365,11 @@ func el_perforador() -> void:
 	while int(s.turn) < 6: ev = pasar(s)
 	ok(evento(ev, "tremor") != null and evento(ev, "tremor").n == 2, "el turno 6 tiembla")
 	var t := Game.colossus_tiles(s)
-	ok(t.has(Game.key(11, 4)) and t.has(Game.key(14, 7)) and t.has(Game.key(18, 7)) and not t.has(Game.key(8, 4)), "y se ve por dónde va a pasar")
+	ok(t.is_empty() and Game.rumbles(s), "pero no se marca nada: solo se oye")
 	# quien esté en el camino
 	var q := poner(s, "quiroga", 11, 2)
 	var r := bicho(s, "cortador", 10, 2)
+	q.hp = q.maxhp
 	s.cajas.append({"id": "x1", "tipo": "comida", "x": 12, "y": 3, "por": ""})
 	s.cajas.append({"id": "x2", "tipo": "comida", "x": 8, "y": 3, "por": ""})
 	pasar(s)
@@ -361,9 +377,15 @@ func el_perforador() -> void:
 	r.y = 2
 	ev = pasar(s)
 	ok(s.turn == 8 and evento(ev, "colossus").que == "sale" and s.tiles[2][11] == "!" and s.tiles[0][11] == "B", "el turno 8 rompe el casco y tapa el paso")
-	ok(q.alive and q.hp == q.maxhp - int(s.coloso.golpe) and not Game.colossus_tiles(s).has(Game.key(q.x, q.y)) and s.tiles[q.y][q.x] != "!", "a Quiroga lo tira a un costado, lastimado: %d,%d" % [q.x, q.y])
-	ok(not r.alive, "al cortador lo aplasta")
-	ok(s.cajas.size() == 1 and s.cajas[0].id == "x2", "y la caja que estaba en el medio se perdió")
+	ok(not Game.rumbles(s) and q.alive and q.hp == q.maxhp and not Game.colossus_tiles(s).has(Game.key(q.x, q.y)) and s.tiles[q.y][q.x] != "!", "a Quiroga lo empuja a un costado, sin lastimarlo: %d,%d" % [q.x, q.y])
+	t = Game.colossus_tiles(s)
+	ok(t.get(Game.key(11, 4)) == "paso" and t.get(Game.key(14, 7)) == "arbol" and t.get(Game.key(18, 7)) == "arbol", "y recién ahí se ve por dónde va a pasar y dónde va a caer el árbol, con todo un turno para salir")
+	ok(r.alive and r.hp == r.maxhp and s.tiles[r.y][r.x] != "!", "al cortador también lo empuja: %d,%d" % [r.x, r.y])
+	ok(s.cajas.size() == 2 and s.cajas.all(func(k): return Game.walkable(s, k.x, k.y)) and evento(ev, "crate_lost") == null, "y la caja que estaba en el medio queda al lado")
+	r.x = 10
+	r.y = 4
+	s.cajas[0].x = 12
+	s.cajas[0].y = 5
 	q.hp = 4
 	q.x = 11
 	q.y = 5
@@ -371,6 +393,7 @@ func el_perforador() -> void:
 	ev = pasar(s)
 	ok(evento(ev, "colossus").que == "cruza" and s.flags.arrasada, "al final del turno cruza la sala")
 	ok(q.alive and q.hp == 1, "no mata a nadie de la tripulación")
+	ok(not r.alive and s.cajas.size() == 1 and s.cajas[0].id == "x2", "al cortador que quedó en el medio lo aplasta, y la caja se pierde")
 	ok(d.hp < d.maxhp and s.tiles[d.y][d.x] != "6", "a quien le cae el árbol encima lo lastima")
 	ok(s.tiles[7][11] == "7" and s.tiles[7][14] == "6" and s.tiles[4][11] == "*", "quedan el hoyo, el tronco y el piso roto")
 	ok(Game.beds_in(s, "sano") == 0 and Game.beds_in(s, "infestado") == 0, "y se acabó la cosecha")
@@ -385,7 +408,7 @@ func el_perforador() -> void:
 	sin_brotes(s2)
 	for b in s2.canteros: Game._poner_estado(s2, b, "quemado")
 	pasar(s2)
-	ok(Game.colossus_in(s2) == 2 and not Game.colossus_tiles(s2).is_empty(), "sin canteros sanos ni cajas, tiembla antes")
+	ok(Game.colossus_in(s2) == 2 and Game.rumbles(s2), "sin canteros sanos ni cajas, tiembla antes")
 	pasar(s2)
 	pasar(s2)
 	ok(s2.tiles[2][11] == "!", "y dos turnos después ya está adentro")
@@ -689,7 +712,7 @@ static func turno(s: Dictionary) -> void:
 			else: Game.act_wait(s, u)
 			continue
 		if _curar(s, u, threat): continue
-		if Game.class_of(u).get("seals", false) and _quemar(s, u, threat): continue
+		if _quemar(s, u, threat, Game.class_of(u).get("seals", false)): continue
 		if COSECHAN.has(u.id):
 			var caja = _caja_cerca(s, u)
 			if caja != null and _acercar(s, u, [[caja.x, caja.y]], threat, 0.3) == 0:
@@ -755,16 +778,22 @@ static func _caja_cerca(s: Dictionary, u: Dictionary) -> Variant:
 	return mejor
 
 
-static func _quemar(s: Dictionary, u: Dictionary, threat: Array) -> bool:
+# Quema cualquiera que llegue en este turno; ir hasta un cantero lejano, solo quien suelda (va).
+static func _quemar(s: Dictionary, u: Dictionary, threat: Array, va: bool) -> bool:
 	var metas := []
 	for b in s.canteros:
 		if b.estado != "infestado": continue
 		for y in range(b.y0 - 1, b.y1 + 2):
 			for x in range(b.x0 - 1, b.x1 + 2):
-				if Game.walkable(s, x, y) and Game.burnable(s, u, x, y).any(func(o): return is_same(o, b)): metas.append([x, y])
+				if x >= b.x0 and x <= b.x1 and y >= b.y0 and y <= b.y1: continue          # desde adentro, el fuego también lo alcanza
+				if Game.walkable(s, x, y) and Game.burnable(s, x, y).any(func(o): return is_same(o, b)): metas.append([x, y])
 	if metas.is_empty(): return false
+	if not va:
+		var casillas: Dictionary = {}
+		for n in Game.reachable(s, u).values(): casillas[Game.key(n.x, n.y)] = true
+		if not metas.any(func(m): return casillas.has(Game.key(m[0], m[1]))): return false
 	if _acercar(s, u, metas, threat, 0.6) == 0:
-		var lista := Game.burnable(s, u, u.x, u.y)
+		var lista := Game.burnable(s, u.x, u.y).filter(func(b): return Game.in_bed(s, b, false).is_empty())
 		if not lista.is_empty():
 			Game.act_burn(s, u, lista[0])
 			return true

@@ -23,7 +23,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0.1,
-			"hint": "Un cantero tomado por la plaga: de aquí nace enjambre. Se quema desde al lado, con el soplete."
+			"hint": "Un cantero tomado por la plaga: de aquí nace enjambre. Puede quemarlo cualquiera, mejor desde al lado: el fuego lastima a quien esté encima."
 		},
 		"3": {
 			"name": "Cantero cosechado",

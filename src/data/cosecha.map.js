@@ -56,8 +56,8 @@ export default {
   ],
   // La plaga. Un cantero sano con un bicho adentro (y nadie de la tripulación) al final de
   // un turno queda marcado; si al final del siguiente sigue igual, se infesta. Un cantero
-  // infestado suelta un bicho cada every turnos. La ingeniera lo quema en una pasada, y el
-  // fuego les hace fuego de daño a los bichos que haya adentro.
+  // infestado suelta un bicho cada every turnos. Cualquiera puede quemarlo, desde al
+  // lado o desde adentro, y el fuego le hace fuego de daño a todo el que esté encima.
   plague: { every: 2, fuego: 8 },
   // max: el tope de enjambre en la sala.
   spawn: { max: 13 },
@@ -67,8 +67,8 @@ export default {
   crate: { name: 'Comida', una: 'una caja de comida', varias: 'cajas de comida' },
 
   // El perforador mayor. No es una unidad: no se lo puede atacar. Avisa desde el turno
-  // avisa (tiembla el piso y se marca por dónde va a pasar), rompe el casco al empezar el
-  // turno sale y al terminar ese turno cruza la sala, voltea el árbol, arrasa todos los
+  // avisa (tiembla el piso, y nada más), rompe el casco al empezar el turno sale (empuja a
+  // quien esté ahí, y se marca por dónde va a pasar) y al terminar ese turno cruza la sala, voltea el árbol, arrasa todos los
   // canteros y baja por el piso. Desde ahí quedan turnos turnos para volver a la antesala:
   // después la compuerta se cierra y quien siga adentro muere.
   //   boca    las casillas del casco que rompe        cuerpo   dónde se queda mientras entra
@@ -84,9 +84,9 @@ export default {
     brotes: 2, cls: ['cortador', 'roedor', 'cortador', 'roedor', 'perforador']
   },
 
-  // Si cae quien suelda, el grumete toma el soplete, como en las salas anteriores (quemar
-  // le lleva dos pasadas hasta que aprende el oficio). Sin médica a bordo, cada uno lleva
-  // su dosis de adrenalina.
+  // Si cae quien suelda, el grumete toma el soplete, como en las salas anteriores: aquí no
+  // hay nada que sellar, pero sí en las que siguen. Sin médica a bordo, cada uno lleva su
+  // dosis de adrenalina.
   relief: { id: 'nico', cls: 'relevo' },
   // Y si murió la operadora de radio, Vera se hace cargo de su proyector. Acá no pelea
   // (alguien tiene que sostener la compuerta): lo toma al terminar el capítulo.

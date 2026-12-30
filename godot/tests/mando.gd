@@ -26,7 +26,7 @@ var cuenta := 0
 
 func limpiar() -> void:
 	for a in DirAccess.get_files_at("user://"):
-		if a.begins_with("cimbel.") or a.begins_with("lastre."):
+		if a.begins_with("cimbel.") or a.begins_with("lastre.") or a.begins_with("mandos."):
 			DirAccess.remove_absolute("user://" + a)
 
 
@@ -325,16 +325,19 @@ func _correr() -> void:
 	await cuadros(60)
 	ok(tab.frente() == frente, "L1 la devuelve")
 	var z: float = tab.zoom_goal()
-	await apretar(JOY_BUTTON_RIGHT_STICK)
-	ok(tab.zoom_goal() > z, "R3 acerca")
-	await apretar(JOY_BUTTON_LEFT_STICK)
-	await cuadros(30)
-	var estaba := Vector2(tab.cam.x, tab.cam.z)
-	eje(JOY_AXIS_RIGHT_X, 1.0)
+	eje(JOY_AXIS_RIGHT_Y, -1.0)
 	await cuadros(20)
-	eje(JOY_AXIS_RIGHT_X, 0.0)
+	eje(JOY_AXIS_RIGHT_Y, 0.0)
+	await cuadros(5)
+	var cerca: float = tab.zoom_goal()
+	ok(cerca > z * 1.2, "la palanca derecha hacia arriba acerca la cámara (%.0f → %.0f)" % [z, cerca])
 	await cuadros(20)
-	ok(Vector2(tab.cam.x, tab.cam.z).distance_to(estaba) > 0.3, "la palanca derecha corre la cámara")
+	ok(is_equal_approx(tab.zoom_goal(), cerca), "al soltarla, para")
+	eje(JOY_AXIS_RIGHT_Y, 1.0)
+	await cuadros(20)
+	eje(JOY_AXIS_RIGHT_Y, 0.0)
+	await cuadros(5)
+	ok(tab.zoom_goal() < cerca / 1.2, "y hacia abajo la aleja")
 
 	# --- el menú del mapa y el fin del turno ---
 	await apretar(OPTIONS)
@@ -409,6 +412,8 @@ func _correr() -> void:
 	await cuadros(5)
 	ok(not hud.riders_open(), "✕ ahí confirma")
 
+	await _otros_mandos()
+
 	# --- volver al teclado ---
 	var raton := InputEventMouseMotion.new()
 	raton.relative = Vector2(5, 0)
@@ -421,3 +426,199 @@ func _correr() -> void:
 	limpiar()
 	print("comprobaciones: %d · fallas: %d" % [cuenta, fallas])
 	quit(1 if fallas > 0 else 0)
+
+
+# ---------- los mandos que no llegan ordenados ----------
+
+func boton_de(aparato: int, cual: int, baja: bool = true) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = aparato
+	e.button_index = cual as JoyButton
+	e.pressed = baja
+	root.push_input(e)
+
+
+func toque_de(aparato: int, cual: int) -> void:
+	boton_de(aparato, cual, true)
+	await cuadros(2)
+	boton_de(aparato, cual, false)
+	await cuadros(2)
+
+
+func eje_de(aparato: int, cual: int, valor: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = aparato
+	e.axis = cual as JoyAxis
+	e.axis_value = valor
+	root.push_input(e)
+
+
+# La cruceta de un navegador: un eje que da la vuelta en siete pasos, y suelta queda en 1,2857.
+func cruceta_de(aparato: int, paso: int) -> void:
+	eje_de(aparato, 9, -1.0 + paso * 2.0 / 7.0)
+	await cuadros(2)
+	eje_de(aparato, 9, 1.2857)
+	await cuadros(2)
+
+
+# Qué teclas hace un mando con cada botón, de 0 a n, sin jugar: mira sus mandadas.
+func acciones(m, aparato: int, n: int) -> Array:
+	var r := []
+	for i in n:
+		r.append(",".join(m._aparatos[aparato].botones.get(i, []).map(func(x): return x[0])))
+	return r
+
+
+func _otros_mandos() -> void:
+	var m = main.mando
+	var hud = main.hud
+	var tab = main.tablero
+	await hasta("idle")                                      # que termine de empezar el capítulo que estaba en curso
+	main.elegir_capitulo(0)
+	main.new_game(7)
+	await hasta_que(func(): return hud.talking(), 900)
+	ok(await hasta("idle"), "otra partida, para probar otros mandos")
+	var s: Dictionary = main.s
+
+	# uno que no está en la tabla: △ ○ ✕ □ son 0 1 2 3, y la cruceta es el eje 9
+	m.presentar(3, "Joystick genérico (Vendor: ffff Product: fff1)", "MacOSXfffffff1", false)
+	ok(acciones(m, 3, 10) == ["ficha", "volver", "confirmar", "peligro", "girar_izq", "girar_der", "anterior", "siguiente", "", "menu"], "un mando desconocido toma el orden más común: △ ○ ✕ □ L1 R1 L2 R2")
+	var quiroga: Dictionary = Game.unit_by_id(s, "quiroga")
+	await ir_a(quiroga.x, quiroga.y)
+	eje_de(3, 9, 1.2857)
+	await cuadros(2)
+	ok(tab.hl.cursor == [quiroga.x, quiroga.y], "con la cruceta suelta el cursor no se mueve")
+	var ejes: Dictionary = tab.screen_dirs()
+	for par in [[0, ejes.up, "arriba"], [4, [-ejes.up[0], -ejes.up[1]], "abajo"], [2, ejes.right, "derecha"], [6, [-ejes.right[0], -ejes.right[1]], "izquierda"]]:
+		var antes: Array = tab.hl.cursor
+		await cruceta_de(3, par[0])
+		var ahora: Array = tab.hl.cursor
+		ok(ahora[0] - antes[0] == par[1][0] and ahora[1] - antes[1] == par[1][1], "su cruceta mueve el cursor hacia %s" % par[2])
+	var pasos := 0
+	var ultimo: Array = tab.hl.cursor
+	eje_de(3, 9, -1.0)
+	for i in 50:
+		await process_frame
+		if tab.hl.cursor != ultimo:
+			pasos += 1
+			ultimo = tab.hl.cursor
+	eje_de(3, 9, 1.2857)
+	await cuadros(30)
+	ok(pasos >= 3 and tab.hl.cursor == ultimo, "y apretada sigue sola (%d), hasta que se la suelta" % pasos)
+	var habia: bool = main.danger
+	await toque_de(3, 3)
+	ok(main.danger != habia, "su □ muestra la zona de peligro")
+	await toque_de(3, 3)
+	await ir_a(quiroga.x, quiroga.y)
+	await toque_de(3, 0)
+	await cuadros(30)
+	ok(hud.detail_open() and tab.a_solas == "quiroga", "su △ muestra la ficha")
+	await toque_de(3, 1)
+	await cuadros(30)
+	ok(not hud.detail_open(), "su ○ la cierra")
+	await toque_de(3, 2)
+	await cuadros(20)
+	ok(main.mode == "move" and main.sel.id == "quiroga", "y su ✕ elige a la pieza")
+	await toque_de(3, 1)
+	await cuadros(20)
+	var frente: int = tab.frente()
+	await toque_de(3, 5)
+	await cuadros(60)
+	var girado: int = tab.frente()
+	await toque_de(3, 4)
+	await cuadros(60)
+	ok(girado != frente and tab.frente() == frente, "su R1 gira la cámara, y su L1 la devuelve")
+	var z: float = tab.zoom_goal()
+	eje_de(3, 5, -1.0)
+	await cuadros(20)
+	eje_de(3, 5, 0.0)
+	await cuadros(5)
+	ok(tab.zoom_goal() > z * 1.2, "su palanca derecha acerca la cámara, aunque llegue por el quinto eje")
+	eje_de(3, 5, 1.0)
+	await cuadros(20)
+	eje_de(3, 5, 0.0)
+	await cuadros(5)
+
+	# los de la tabla, por fabricante y producto, vengan como vengan escritos
+	m.presentar(4, "Twin USB Joystick (Vendor: 0810 Product: 0001)", "Windows08100001", false)
+	ok(acciones(m, 4, 8) == ["ficha", "volver", "confirmar", "peligro", "anterior", "siguiente", "girar_izq", "girar_der"], "de un adaptador de PS2 conocido se sabe que L2 y R2 van antes que L1 y R1")
+	ok(m.forma_de("0300000010080000010000000000000", "") == "" and m.forma_de("03000000100800000100000000000000", "") == m.forma_de("Windows08100001", ""), "también por el código que le da SDL")
+	m.presentar(5, "0e8f-0003-USB Joystick", "Linux0e8f0003", false)
+	ok(m._aparatos[5].perfil.arriba[0][0] == "e" and m._aparatos[5].perfil.arriba[0][2] == -1, "en Linux la cruceta son dos ejes comunes")
+	ok(Mando.paso_de_cruceta(-1.0) == 0 and Mando.paso_de_cruceta(-0.428571) == 2 and Mando.paso_de_cruceta(0.142857) == 4 and Mando.paso_de_cruceta(0.714286) == 6 and Mando.paso_de_cruceta(1.2857) == -1 and Mando.paso_de_cruceta(0.0) == -1 and Mando.paso_de_cruceta(3.28571) == -1, "la cruceta se lee bien en cada paso, y suelta no es ninguno")
+
+	# configurarlo a mano, desde el menú del mapa: con los botones en cualquier orden
+	m.presentar(3, "Joystick raro (Vendor: ffff Product: fff2)", "MacOSXfffffff2", false)
+	await toque_de(3, 9)
+	await cuadros(5)
+	ok(hud.menu_open() and hud._menu_items.any(func(it): return it.id == "pad"), "con un mando conectado, el menú del mapa deja configurarlo")
+	ok(await del_menu("pad"), "se elige")
+	await cuadros(5)
+	ok(hud.mapeo_open() and m.configurando() and hud._mapeo_dibujo.accion == "confirmar", "y pide el botón de confirmar")
+	await toque_de(3, 7)                                     # confirmar
+	ok(hud._mapeo_dibujo.accion == "volver", "al apretarlo pasa al de volver")
+	await toque_de(3, 7)
+	ok(hud._mapeo_dibujo.accion == "volver" and hud._mapeo_nota.text.contains("ya se usó"), "uno repetido no vale")
+	await toque_de(3, 6)                                     # volver
+	await toque_de(3, 5)                                     # ficha
+	await toque_de(3, 6)
+	ok(hud._mapeo_dibujo.accion == "ficha", "con el de volver se retrocede un paso")
+	await toque_de(3, 5)
+	await toque_de(3, 4)                                     # peligro
+	for paso in [0, 4, 6, 2]:                               # arriba, abajo, izquierda, derecha
+		await cruceta_de(3, paso)
+	ok(hud._mapeo_dibujo.accion == "girar_izq", "la cruceta se toma en sus cuatro direcciones")
+	await toque_de(3, 0)
+	await toque_de(3, 1)
+	# un gatillo que es botón y eje a la vez, y que suelto está en -1
+	for g in [[10, 3], [11, 4]]:
+		eje_de(3, g[1], -1.0)
+	await cuadros(2)
+	for g in [[10, 3], [11, 4]]:
+		eje_de(3, g[1], -0.8)
+		boton_de(3, g[0], true)
+		eje_de(3, g[1], 0.2)
+		eje_de(3, g[1], 1.0)
+		await cuadros(2)
+		eje_de(3, g[1], 0.1)
+		boton_de(3, g[0], false)
+		eje_de(3, g[1], -1.0)
+		await cuadros(2)
+	ok(hud._mapeo_dibujo.accion == "menu" and m._nuevo.siguiente == [["b", 11]], "un gatillo que llega de dos maneras cuenta una sola vez")
+	await toque_de(3, 8)
+	await toque_de(3, 7)                                     # la palanca derecha se omite, con el de confirmar
+	ok(m._paso == Mando.PASOS.size(), "un paso se puede omitir")
+	m._avanzar(-1)
+	eje_de(3, 5, 1.0)
+	await cuadros(2)
+	eje_de(3, 5, 0.0)
+	await cuadros(2)
+	ok(m._paso == Mando.PASOS.size() and hud._mapeo_txt.text.contains("Listo"), "al terminar avisa que quedó guardado")
+	await toque_de(3, 7)
+	ok(not hud.mapeo_open() and not m.configurando(), "y cualquier botón lo cierra")
+	main.set_mode("idle")
+	await ir_a(quiroga.x, quiroga.y)
+	await toque_de(3, 5)
+	await cuadros(30)
+	ok(hud.detail_open(), "el botón elegido para la ficha la muestra")
+	await toque_de(3, 6)
+	await cuadros(30)
+	ok(not hud.detail_open(), "y el elegido para volver, la cierra")
+	m._elegidos = null                                       # como al volver otro día
+	m.presentar(3, "Joystick raro (Vendor: ffff Product: fff2)", "MacOSXfffffff2", false)
+	ok(acciones(m, 3, 9) == ["girar_izq", "girar_der", "", "", "peligro", "ficha", "volver", "confirmar", "menu"], "queda guardado para la próxima vez")
+	var desde: Array = tab.hl.cursor
+	await cruceta_de(3, 0)
+	ok(tab.hl.cursor != desde, "con su cruceta")
+	m.configurar()
+	await cuadros(3)
+	ok(hud._mapeo_fabrica.visible, "si ya se lo configuró, se puede volver a como venía")
+	hud._mapeo_fabrica.pressed.emit()
+	await cuadros(3)
+	ok(not hud.mapeo_open() and acciones(m, 3, 4) == ["ficha", "volver", "confirmar", "peligro"], "y vuelve")
+	m.configurar()
+	await cuadros(3)
+	main.atras()
+	ok(not hud.mapeo_open() and not m.configurando() and acciones(m, 3, 4) == ["ficha", "volver", "confirmar", "peligro"], "cancelar no cambia nada")
+	for n in [3, 4, 5]:
+		m._aparatos.erase(n)

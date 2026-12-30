@@ -31,5 +31,23 @@
 				"done": "Nico y Vera llegan vivos al final."
 			}
 		]
+	},
+	{
+		"id": "cosechaCompleta",
+		"campaign": "cimbel",
+		"name": "Cosecha completa",
+		"icons": [
+			"caja"
+		],
+		"text": "Salvar toda la comida posible en «La última cosecha».",
+		"steps": [
+			{
+				"kind": "comida",
+				"chapter": "cosecha",
+				"n": 12,
+				"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
+				"done": "Las doce cajas de comida están a salvo."
+			}
+		]
 	}
 ]

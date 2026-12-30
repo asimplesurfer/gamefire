@@ -1,38 +1,35 @@
 extends Control
 # La ficha de detalle de un personaje. En el medio queda su pieza, vista de cerca en el
 # tablero (de eso se ocupa main.gd, ver_detalle); a la izquierda, quién es: el retrato en
-# grande, el nombre y su historia sobre un desenfoque oscuro que se deshace hacia el centro;
-# a la derecha, en una placa de vidrio, lo que sirve para jugar: la clase, el nivel, los
-# números, el arma y las habilidades. En una pantalla angosta va todo en una sola placa abajo.
+# grande, el nombre y su historia; a la derecha, lo que sirve para jugar: la clase, el nivel,
+# los números, el arma y las habilidades. Nada va en una placa: de cada costado sale una sombra
+# desenfocada que se deshace hacia el centro. En una pantalla angosta hay una sola, abajo.
 
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
-const VIDRIO := preload("res://src/render/shaders/vidrio.gdshader")
+const VELO := preload("res://src/render/shaders/velo.gdshader")
 const RETRATO := preload("res://src/render/shaders/retrato.gdshader")
 
 const TINTA := Color("f3f6fc")
-const TENUE := Color(0.80, 0.85, 0.95, 0.86)
-const LINEA := Color(1, 1, 1, 0.17)
+const TENUE := Color(0.86, 0.88, 0.92, 0.80)
 const ORO := Color("f0c264")
 const VERDE := Color("8fe0b0")
 const AMBAR := Color("f2cf6b")
 const ROJO := Color("f07a6a")
-const AZUL := Color("9cbcff")
 const LILA := Color("cfc0ff")
-const ANGOSTA := 700.0                      # de acá para abajo, una sola placa
+const ANGOSTA := 700.0                      # de acá para abajo, todo en una sola columna
 
 var hud                                     # la interfaz: de ahí salen la letra y los retratos
 var quien = null                            # la unidad que muestra
-var _velo: ColorRect
+var _velo: ColorRect                        # la sombra de la izquierda, y la de los datos
+var _velo_datos: ColorRect
 var _cara: TextureRect
 var _izq: VBoxContainer
-var _placa: Control
-var _vidrio: ColorRect
 var _rollo: ScrollContainer
-var datos: VBoxContainer                    # lo que lleva la placa
+var datos: VBoxContainer
 var _pie: HBoxContainer
 var _recortes := {}                         # look -> el retrato sin el aire de alrededor
 
@@ -45,9 +42,10 @@ func armar(interfaz) -> void:
 	gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			hud.close_detail())
-	_velo = _de_vidrio(Color(0.045, 0.065, 0.125, 0.6), 0.55, 3.6)
-	_velo.material.set_shader_parameter("fundido", Vector2(0.42, 1.0))
+	_velo = _sombra(Color(0.022, 0.027, 0.042, 0.68), 0)
 	add_child(_velo)
+	_velo_datos = _sombra(Color(0.022, 0.027, 0.042, 0.72), 1)
+	add_child(_velo_datos)
 	_cara = TextureRect.new()
 	_cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -59,17 +57,9 @@ func armar(interfaz) -> void:
 	_izq = hud._columna(0)
 	_izq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_izq)
-	_placa = Control.new()
-	_placa.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_placa)
-	_vidrio = _de_vidrio(Color(0.25, 0.34, 0.58, 0.44), 0.5, 3.0)
-	_vidrio.material.set_shader_parameter("radio", 18.0)
-	_vidrio.material.set_shader_parameter("filo", 1.0)
-	_vidrio.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_placa.add_child(_vidrio)
 	_rollo = ScrollContainer.new()
 	_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_placa.add_child(_rollo)
+	add_child(_rollo)
 	datos = hud._columna(9)
 	datos.size_flags_horizontal = Control.SIZE_FILL            # su ancho se lo da acomodar()
 	_rollo.add_child(datos)
@@ -77,14 +67,16 @@ func armar(interfaz) -> void:
 	add_child(_pie)
 
 
-func _de_vidrio(tinte: Color, luz: float, turbio: float) -> ColorRect:
+# desde: de qué costado sale (ver el shader).
+func _sombra(tinte: Color, desde: int) -> ColorRect:
 	var c := ColorRect.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
-	m.shader = VIDRIO
+	m.shader = VELO
 	m.set_shader_parameter("tinte", tinte)
-	m.set_shader_parameter("luz", luz)
-	m.set_shader_parameter("turbio", turbio)
+	m.set_shader_parameter("luz", 0.55)
+	m.set_shader_parameter("turbio", 3.6)
+	m.set_shader_parameter("desde", desde)
 	c.material = m
 	return c
 
@@ -199,19 +191,20 @@ func _cabecera_angosta(u: Dictionary) -> void:
 	var historia := _lore(u)
 	if historia != "":
 		datos.add_child(hud._texto(historia, 14, Color(0.93, 0.95, 1.0, 0.94), true))
-	_separar()
+	_aire()
 
 
-func _separar() -> void:
-	var r := ColorRect.new()
-	r.color = LINEA
-	r.custom_minimum_size.y = 1
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	datos.add_child(r)
+# Lo que separa una parte de la siguiente es el espacio, no una línea.
+func _aire() -> void:
+	var c := Control.new()
+	c.custom_minimum_size.y = 8 if angosta() else 14 * _escala()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	datos.add_child(c)
 
 
 func _rotulo(texto: String) -> void:
-	datos.add_child(hud._texto(texto, 11, TENUE))
+	_aire()
+	datos.add_child(hud._texto(texto, 11, Color(TENUE, 0.62)))
 
 
 func _renglon(rotulo: String, valor: String, color: Color = TINTA) -> void:
@@ -242,13 +235,21 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	# la clase y el nivel
 	var cab: HBoxContainer = hud._fila(8)
 	datos.add_child(cab)
-	var cargo: Label = hud._texto(_cargo(u), 17, TINTA, true)
+	var k := 1.0 if angosta() else maxf(_escala(), 0.85)
+	var cargo: Label = hud._texto(_cargo(u), 17 if angosta() else int(24 * k), TINTA, true)
 	cargo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cargo.size_flags_vertical = Control.SIZE_SHRINK_END
 	cab.add_child(cargo)
 	if u.has("lvl"):
 		var n: Label = hud._texto("Nivel %d" % int(u.lvl), 17, ORO if u.team == "player" else TINTA)
-		n.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		n.size_flags_vertical = Control.SIZE_SHRINK_END
 		cab.add_child(n)
+	if not angosta():                                        # la misma línea que bajo el nombre, del otro lado
+		var raya := Raya.new()
+		raya.color = _acento(u)
+		raya.al_reves = true
+		raya.custom_minimum_size.y = 12 * k
+		datos.add_child(raya)
 	# la vida y la experiencia
 	var r: float = float(u.hp) / u.maxhp
 	var tabla := GridContainer.new()
@@ -261,7 +262,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	tabla.add_child(_numero("%d/%d" % [u.hp, u.maxhp], 15))
 	if u.has("xp"):
 		tabla.add_child(hud._texto("Exp", 13, TENUE))
-		tabla.add_child(_barra(u.xp, AZUL, 5))
+		tabla.add_child(_barra(u.xp, ORO, 5))
 		tabla.add_child(_numero("%d/%d" % [int(u.xp), Game.XP_NIVEL], 13))
 	var marcas := []
 	if u.stun > 0:
@@ -271,7 +272,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	if not marcas.is_empty():
 		datos.add_child(hud._texto(" · ".join(marcas), 13, AMBAR))
 	# los números
-	_separar()
+	_aire()
 	for par in [["Fuerza", u.str, "fuerza"], ["Habilidad", u.skl, "habilidad"], ["Velocidad", u.spd, "velocidad"],
 			["Defensa", u.def - (2 if u.noShield else 0), "defensa"], ["Movimiento", u.mov, "movimiento"]]:
 		var f: HBoxContainer = hud._fila(12)
@@ -279,20 +280,20 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		ic.icono = par[2]
 		ic.color = Color(1, 1, 1, 0.78)
 		f.add_child(ic)
-		var rot: Label = hud._texto(par[0], 15, TENUE)
+		var rot: Label = hud._texto(par[0], int(16 * k), TENUE)
 		rot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		f.add_child(rot)
-		f.add_child(_numero(str(par[1]), 18))
+		f.add_child(_numero(str(par[1]), int(20 * k)))
 		datos.add_child(f)
 	# el arma y lo que lleva encima
 	if w != null:
-		_separar()
+		_aire()
 		var f: HBoxContainer = hud._fila(12)
 		datos.add_child(f)
 		var ic := IconoArma.new(36)
 		ic.icono = Arma.de(w)
 		ic.color = Color.WHITE
-		ic.fondo = Color(color, 0.34)
+		ic.fondo = Color(1, 1, 1, 0.12)
 		f.add_child(ic)
 		var c: VBoxContainer = hud._columna(1)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -315,7 +316,6 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	# lo que aprendió
 	var habs: Array = u.get("skills", [])
 	if not habs.is_empty():
-		_separar()
 		_rotulo("HABILIDADES")
 		for id in habs:
 			var h: Dictionary = Data.SKILLS.get(id, {})
@@ -338,7 +338,7 @@ func _botones() -> void:
 		var b: Button = hud._boton("%s   %s" % [par[0], hud.tecla(par[1])] if not angosta() else str(par[0]))
 		b.add_theme_font_size_override("font_size", 14)
 		for estado in ["normal", "hover", "pressed", "focus"]:
-			var caja: StyleBoxFlat = hud._caja(Color(0.25, 0.33, 0.55, 0.55 if estado == "normal" else 0.85), Color(1, 1, 1, 0.22 if estado == "normal" else 0.5), 10, 8)
+			var caja: StyleBoxFlat = hud._caja(Color(1, 1, 1, 0.08 if estado == "normal" else 0.2), Color.TRANSPARENT, 6, 8)
 			caja.content_margin_left = 16
 			caja.content_margin_right = 16
 			b.add_theme_stylebox_override(estado, caja)
@@ -366,42 +366,43 @@ func acomodar() -> void:
 		return
 	var chica := angosta()
 	var pie := _pie.get_combined_minimum_size()
-	var margen: float = 12.0 if chica else clampf(tam.x * 0.022, 14, 34)
-	var pad := 20.0 if not chica else 16.0
-	var ancho: float = tam.x - 2 * margen if chica else clampf(tam.x * 0.275, 270, 360)
-	datos.custom_minimum_size.x = ancho - 2 * pad
-	datos.size.x = ancho - 2 * pad
+	var margen: float = 16.0 if chica else clampf(tam.x * 0.022, 14, 34) + 6
+	var abajo: float = margen if chica else margen + tam.y * 0.035        # donde terminan las dos columnas
+	var ancho: float = tam.x - 2 * margen if chica else clampf(tam.x * 0.255, 250, 370)
+	datos.custom_minimum_size.x = ancho
+	datos.size.x = ancho
 	for l in datos.find_children("*", "Label", true, false):      # los renglones que se parten necesitan saber su ancho
 		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
 			l.custom_minimum_size.x = 0
-	var tope: float = _alto_de_abajo() - pie.y - 8 - margen if chica else tam.y - 2 * margen - pie.y - 12
-	var alto := minf(datos.get_combined_minimum_size().y + 2 * pad, tope)
-	if datos.get_combined_minimum_size().y + 2 * pad > tope:       # no entra: lugar para la barra
-		datos.custom_minimum_size.x = ancho - 2 * pad - 14
-		datos.size.x = ancho - 2 * pad - 14
-	_placa.size = Vector2(ancho, alto)
-	if chica:
-		_placa.position = Vector2(margen, tam.y - margen - pie.y - 8 - alto)
-	else:
-		_placa.position = Vector2(tam.x - margen - ancho, maxf(margen, (tam.y - alto - pie.y - 12) / 2))
-	_vidrio.material.set_shader_parameter("tam", _placa.size)
-	_rollo.position = Vector2(pad, pad)
-	_rollo.size = _placa.size - Vector2(2 * pad, 2 * pad)
+	var hasta: float = tam.y - abajo - pie.y - (10.0 if chica else 22.0 * _escala())
+	var techo: float = tam.y - _alto_de_abajo() if chica else margen
+	var alto := minf(datos.get_combined_minimum_size().y, hasta - techo)
+	if datos.get_combined_minimum_size().y > hasta - techo:        # no entra: lugar para la barra
+		datos.custom_minimum_size.x = ancho - 14
+		datos.size.x = ancho - 14
+	_rollo.position = Vector2(tam.x - margen - ancho, hasta - alto if chica else techo + (hasta - techo - alto) / 2)
+	_rollo.size = Vector2(ancho, alto)
 	_pie.size = pie
-	_pie.position = Vector2(tam.x - margen - pie.x, _placa.position.y + alto + (8 if chica else 12))
+	_pie.position = Vector2(tam.x - margen - pie.x, tam.y - abajo - pie.y)
+	if chica:
+		_velo_datos.position = Vector2(0, _rollo.position.y - 90)
+		_velo_datos.size = Vector2(tam.x, tam.y - _velo_datos.position.y)
+	else:
+		_velo_datos.position = Vector2(tam.x * 0.5, 0)
+		_velo_datos.size = Vector2(tam.x * 0.5, tam.y)
+	_velo_datos.material.set_shader_parameter("desde", 2 if chica else 1)
+	_velo_datos.material.set_shader_parameter("fundido", Vector2(1.0 - 90.0 / _velo_datos.size.y, 1.0) if chica else Vector2(0.42, 1.0))
 	if chica:
 		return
 	_velo.position = Vector2.ZERO
 	_velo.size = Vector2(tam.x * 0.5, tam.y)
-	_velo.material.set_shader_parameter("tam", _velo.size)
 	# la columna de la izquierda: el retrato llega hasta el nombre, que se le monta un poco
 	var col: float = clampf(tam.x * 0.3, 230, 430)
 	var texto := _alto_de_la_izquierda(col)
-	var abajo: float = margen + tam.y * 0.035
-	_izq.position = Vector2(margen + 6, tam.y - abajo - texto)
+	_izq.position = Vector2(margen, tam.y - abajo - texto)
 	_izq.size = Vector2(col, texto)
 	var sube: float = 46.0 * _escala()
-	var hueco := Rect2(0, tam.y * 0.035, col + margen + 6, _izq.position.y + sube - tam.y * 0.035)
+	var hueco := Rect2(0, tam.y * 0.035, col + margen, _izq.position.y + sube - tam.y * 0.035)
 	if _cara.texture != null:
 		var t: Vector2 = _cara.texture.get_size()
 		var k := minf(hueco.size.x / t.x, hueco.size.y / t.y)
@@ -460,6 +461,7 @@ func _recorte(look: String) -> Texture2D:
 # La línea bajo el nombre: un trazo del color del bando que se afina.
 class Raya extends Control:
 	var color := Color.WHITE
+	var al_reves := false                   # el trazo, a la derecha
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -467,7 +469,7 @@ class Raya extends Control:
 	func _draw() -> void:
 		var y := size.y * 0.35
 		draw_rect(Rect2(0, y - 0.5, size.x, 1), Color(color, 0.35))
-		draw_rect(Rect2(0, y - 2, size.x * 0.3, 4), color)
+		draw_rect(Rect2(size.x * 0.7 if al_reves else 0.0, y - 2, size.x * 0.3, 4), color)
 
 
 # El símbolo de un número de la ficha.

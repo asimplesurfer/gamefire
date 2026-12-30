@@ -245,7 +245,6 @@ function hechosDeLaCosecha(cap, e, h) {
   h.caen = todos.filter(id => estado(id) === 'asedio');
   h.adentro = todos.filter(id => estado(id) === 'adentro');
   h.salen = h.aBordo.filter(id => !h.caen.includes(id) && !h.adentro.includes(id));
-  h.soplete = ['greta', 'nico'].find(id => h.aBordo.includes(id)) || null;     // quién puede quemar
   // si murió quien tenía el puesto, al terminar lo toma su relevo
   const sup = cap.suplente;
   h.suplente = sup && [...h.bajas, ...h.caen, ...h.adentro].includes(sup.de) ? { ...sup, desde: 'final' } : null;

@@ -83,7 +83,7 @@ export const TERRAIN = {
   // godot/src/core/game.gd); el tronco, el hoyo y el piso roto son lo que deja el perforador.
   0: { name: 'Sendero', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Los senderos de la sala de agricultura.' },
   1: { name: 'Cantero sano', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cultivo sano. Se puede cosechar parándose encima. Con alguien de la tripulación adentro, la plaga no prende.' },
-  2: { name: 'Cantero infestado', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cantero tomado por la plaga: de aquí nace enjambre. Se quema desde al lado, con el soplete.' },
+  2: { name: 'Cantero infestado', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cantero tomado por la plaga: de aquí nace enjambre. Puede quemarlo cualquiera, mejor desde al lado: el fuego lastima a quien esté encima.' },
   3: { name: 'Cantero cosechado', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Tierra removida: ya se cosechó. La plaga no prende donde no hay nada plantado.' },
   4: { name: 'Cantero perdido', group: 'Nave', nave: true, walk: true, h: 0.1, hint: 'Un cantero quemado o arrasado. Ya no da nada, ni comida ni enjambre.' },
   5: { name: 'El árbol', group: 'Nave', nave: true, opaque: true, h: 0.34, hint: 'El árbol de la sala: la mitad del aire de la nave sale de sus hojas. No se pisa y tapa los disparos.' },

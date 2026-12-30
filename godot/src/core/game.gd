@@ -3123,14 +3123,16 @@ static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
 #     roedores (ai "plaga") van derecho a los canteros sanos; el resto caza.
 #     Con cada uno se puede: defenderlo (con alguien parado adentro la plaga no prende),
 #     cosecharlo (act_harvest: rinde una caja, o dos desde el turno madura) o, si ya está
-#     infestado, quemarlo (act_burn, quien tenga seals, desde al lado o desde adentro).
+#     infestado, quemarlo (act_burn, cualquiera, desde al lado o desde adentro). El fuego
+#     lastima a todo el que esté sobre el cantero, de la tripulación o no (y a quien lo prende).
 #     Las cajas son las del descanso (cargar, pasar, soltar): cargada, una persona no pelea
 #     y anda una casilla menos. Cuentan las que terminen en la antesala, que el enjambre no
 #     pisa (safe).
 #   el perforador mayor (s.coloso)
-#     No es una unidad: no se lo puede atacar. Desde el turno avisa tiembla el piso y se ve
-#     por dónde va a pasar (colossus_tiles). Al empezar el turno sale rompe el casco; al
-#     terminarlo cruza la sala, voltea el árbol, arrasa todos los canteros y baja por el
+#     No es una unidad: no se lo puede atacar. Desde el turno avisa tiembla el piso, y nada
+#     más. Al empezar el turno sale rompe el casco: empuja a quien esté ahí, sin lastimarlo, y
+#     recién entonces se ve por dónde va a pasar y dónde va a caer el árbol (colossus_tiles).
+#     Al terminar ese turno cruza la sala, voltea el árbol, arrasa todos los canteros y baja por el
 #     piso (flags.arrasada). A la tripulación que esté en el camino la lastima y la tira a
 #     un costado, pero no la mata; al enjambre, sí. Desde ahí sube enjambre por el hoyo y
 #     quedan coloso.turnos turnos para volver a la antesala: cuando se terminan, o cuando
@@ -3164,7 +3166,7 @@ static func _crear_cosecha(s: Dictionary, chapter: Dictionary) -> void:
 		lista.append({"id": str(b.id), "name": str(b.name), "articulo": str(b.articulo), "varios": b.get("varios", false),
 			"cultivo": str(b.get("cultivo", b.id)), "x0": int(b.x0), "y0": int(b.y0), "x1": int(b.x1), "y1": int(b.y1),
 			"madura": int(b.get("madura", 1)), "estado": "infestado" if mal else "sano", "mordido": false,
-			"sale": int(b.get("sale", 1)), "cls": b.get("cls", ["cortador"]).duplicate(), "out": 0, "need": 1, "done": 0})
+			"sale": int(b.get("sale", 1)), "cls": b.get("cls", ["cortador"]).duplicate(), "out": 0})
 	s["canteros"] = lista
 	for u in s.units:
 		if u.team == "player": u.dir = [0, -1]
@@ -3266,17 +3268,14 @@ static func sprout_in(s: Dictionary, b: Dictionary) -> int:
 	return maxi(0, int(b.sale) - int(s.turn))
 
 
-# Los canteros infestados que u puede quemar parada en (x, y): el que pisa o los de al
-# lado, si no hay nadie de la tripulación adentro (ella no cuenta: el fuego lo maneja ella).
-static func burnable(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+# Los canteros infestados que se pueden quemar parado en (x, y): el que se pisa o los de al lado.
+static func burnable(s: Dictionary, x: int, y: int) -> Array:
 	var out := []
 	for b in s.get("canteros", []):
 		if b.estado != "infestado": continue
 		var cerca: bool = x >= b.x0 - 1 and x <= b.x1 + 1 and y >= b.y0 - 1 and y <= b.y1 + 1
 		if cerca and (x < b.x0 or x > b.x1) and (y < b.y0 or y > b.y1): cerca = false     # en diagonal no llega
-		if not cerca: continue
-		if in_bed(s, b, false).any(func(o): return not is_same(o, u)): continue
-		out.append(b)
+		if cerca: out.append(b)
 	return out
 
 
@@ -3296,7 +3295,7 @@ static func _comandos_de_la_cosecha(s: Dictionary, u: Dictionary, x: int, y: int
 	if not u.has("carga"):
 		var b = bed_at(s, x, y)
 		if b != null and b.estado == "sano": c.cosechar = b
-	if class_of(u).get("seals", false): c.quemar = burnable(s, u, x, y)
+	c.quemar = burnable(s, x, y)
 
 
 # Con una caja: soltarla o pasársela a alguien de al lado. Sin ninguna, cargar la que hay ahí
@@ -3329,25 +3328,21 @@ static func act_harvest(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 	return ev
 
 
-# u le prende fuego al cantero infestado b. A quien aprendió el oficio le lleva una pasada;
-# al relevo, dos. El fuego lastima a los bichos que haya adentro.
+# u le prende fuego al cantero infestado b. El fuego no distingue: lastima igual a los bichos
+# y a la tripulación que haya adentro, y también a u, si lo prende parado encima.
 static func act_burn(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
-	b.done = int(b.done) + 1
 	face(u, clampi(u.x, b.x0, b.x1), clampi(u.y, b.y0, b.y1))
 	u.acted = true
-	var need: int = 2 if lento(s) else 1
-	var listo: bool = int(b.done) >= need
-	var ev := [{"t": "burn", "id": u.id, "bed": b.id, "done": b.done, "need": need, "ready": listo}]
+	var ev := [{"t": "burn", "id": u.id, "bed": b.id}]
 	var n := XP_OBJETIVO
-	if listo:
-		_poner_estado(s, b, "quemado")
-		for e in in_bed(s, b, true):
-			var dmg: int = mini(int(e.hp), int(s.plaga.fuego))
-			e.hp -= dmg
-			ev.append({"t": "scorch", "id": e.id, "dmg": dmg, "hp": e.hp})
-			if e.hp <= 0:
-				n += xp_kill(u, e)
-				_kill(s, e, ev, "fire")
+	_poner_estado(s, b, "quemado")
+	for e in in_bed(s, b, true) + in_bed(s, b, false):
+		var dmg: int = mini(int(e.hp), int(s.plaga.fuego))
+		e.hp -= dmg
+		ev.append({"t": "scorch", "id": e.id, "dmg": dmg, "hp": e.hp})
+		if e.hp <= 0:
+			if e.team == "enemy": n += xp_kill(u, e)
+			_kill(s, e, ev, "fire")
 	_check_result(s, ev)
 	gain_xp(s, u, n, ev)
 	return ev
@@ -3444,15 +3439,20 @@ static func _casillas(r: Array) -> Array:
 	return out
 
 
-# Por dónde va a pasar el perforador, mientras se avisa: { clave: true }. Antes de salir,
-# todo el camino, con el árbol y donde va a caer. Vacío si no hay nada que avisar.
+# Lo que hay que despejar: { clave: "paso" o "arbol" }, por dónde va a pasar el perforador y
+# dónde va a caer el árbol. Solo desde que rompió el casco y hasta que cruza; si no, vacío.
 static func colossus_tiles(s: Dictionary) -> Dictionary:
 	var out := {}
-	if not s.has("coloso") or s.flags.get("arrasada", false) or int(s.turn) < int(s.coloso.avisa): return out
-	for r in ["cuerpo", "carril", "tronco", "copa"]:
+	if not s.has("coloso") or not s.coloso.get("dentro", false): return out
+	for r in ["carril", "tronco", "copa"]:
 		for t in _casillas(s.coloso[r]):
-			if walkable(s, t[0], t[1]): out[key(t[0], t[1])] = true
+			if walkable(s, t[0], t[1]): out[key(t[0], t[1])] = "arbol" if r in ["tronco", "copa"] else "paso"
 	return out
+
+
+# ¿tiembla el piso? Algo empuja el casco y todavía no entró.
+static func rumbles(s: Dictionary) -> bool:
+	return s.has("coloso") and int(s.turn) >= int(s.coloso.avisa) and colossus_in(s) > 0
 
 
 # Turnos que faltan para que rompa el casco: 0 si ya entró. -1 si ya pasó.
@@ -3476,8 +3476,9 @@ static func still_inside(s: Dictionary) -> Array:
 
 
 # Se lleva por delante lo que haya en esas casillas: el enjambre muere, la tripulación se
-# lastima (sin morir) y sale despedida a un costado, y las cajas del piso se pierden.
-static func _arrollar(s: Dictionary, casillas: Array, ev: Array) -> void:
+# lastima (sin morir) y sale despedida a un costado, y las cajas del piso se pierden. Con
+# empuja, no hay daño para nadie: todo termina a un costado, también el enjambre y las cajas.
+static func _arrollar(s: Dictionary, casillas: Array, ev: Array, empuja: bool = false) -> void:
 	var toca := {}
 	for t in casillas: toca[key(t[0], t[1])] = true
 	var paso := toca.duplicate()                  # sale despedida fuera de todo el camino, no a lo que sigue
@@ -3485,10 +3486,10 @@ static func _arrollar(s: Dictionary, casillas: Array, ev: Array) -> void:
 		for t in _casillas(s.coloso[r]): paso[key(t[0], t[1])] = true
 	for u in s.units.duplicate():
 		if not on_map(u) or not toca.has(key(u.x, u.y)): continue
-		if u.team == "enemy":
+		if u.team == "enemy" and not empuja:
 			_kill(s, u, ev, "colossus")
 			continue
-		var dmg: int = mini(int(s.coloso.golpe), int(u.hp) - 1)
+		var dmg: int = 0 if empuja else mini(int(s.coloso.golpe), int(u.hp) - 1)
 		u.hp -= dmg
 		var p = _libre_cerca(s, u.x, u.y, null, paso)
 		var de := [u.x, u.y]
@@ -3498,18 +3499,27 @@ static func _arrollar(s: Dictionary, casillas: Array, ev: Array) -> void:
 		ev.append({"t": "trample", "id": u.id, "dmg": dmg, "hp": u.hp, "from": de, "x": u.x, "y": u.y})
 	for k in s.cajas.duplicate():
 		if k.por == "" and toca.has(key(k.x, k.y)):
+			if empuja:
+				var ya := paso.duplicate()
+				for o in s.cajas: if o.por == "": ya[key(o.x, o.y)] = true
+				var p = _libre_cerca(s, k.x, k.y, null, ya)
+				if p != null:
+					k.x = p[0]
+					k.y = p[1]
+				continue
 			s.cajas.erase(k)
 			ev.append({"t": "crate_lost", "caja": k.id, "x": k.x, "y": k.y})
 
 
-# Rompe el casco y se queda a la entrada, ocupando el paso.
+# Rompe el casco y se queda a la entrada, ocupando el paso. Nadie sabía por dónde iba a
+# entrar: a quien esté ahí lo empuja a un costado, sin lastimarlo.
 static func _sale_el_coloso(s: Dictionary, ev: Array) -> void:
 	var c: Dictionary = s.coloso
 	c["dentro"] = true
 	ev.append({"t": "colossus", "que": "sale", "tiles": _casillas(c.cuerpo)})
 	for t in _casillas(c.boca): s.tiles[t[1]][t[0]] = "B"
 	var cuerpo := _casillas(c.cuerpo)
-	_arrollar(s, cuerpo, ev)
+	_arrollar(s, cuerpo, ev, true)
 	for t in cuerpo: s.tiles[t[1]][t[0]] = "!"
 
 

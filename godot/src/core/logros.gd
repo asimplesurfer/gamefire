@@ -1,6 +1,6 @@
 extends RefCounted
-# Los logros (src/data/logros.js): maneras poco comunes de jugar una campaña entera. Cada uno
-# tiene pasos que se cumplen en la misma partida, de un capítulo al otro, y no dan nada.
+# Los logros (src/data/logros.js): maneras poco comunes de jugar una campaña o un capítulo.
+# Cada uno tiene pasos que se cumplen en la misma partida, y no dan nada.
 #
 # Cómo va cada uno no se guarda aparte: sale de lo que la campaña ya recuerda, que es lo que
 # cada capítulo le dejó al siguiente (el avance; ver main.gd y Game.legado). Así, si se vuelve
@@ -21,12 +21,14 @@ static func de(campania: String) -> Array:
 #   legados   lo que cada capítulo le dejó al siguiente: "1" es lo que dejó el primero
 #   ids       los capítulos de la campaña, en orden
 #   termina   la partida acaba de llegar a un final de la campaña
-# Devuelve { pasos: [por cada uno "hecho", "falta" o "perdido"], hechos, perdido }: perdido es
-# que en esta partida ya no se puede.
+# Devuelve { pasos: [por cada uno "hecho", "falta" o "perdido"], hechos, perdido, cuenta }:
+# perdido es que en esta partida ya no se puede; cuenta, las cajas que se salvaron y las que
+# hacían falta, si uno de los pasos es ese y su capítulo ya se jugó (si no, null).
 static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: bool = false) -> Dictionary:
 	var ultimo := 0                                         # el último capítulo que se terminó
 	for k in legados: ultimo = maxi(ultimo, int(k))
 	var pasos := []
+	var cuenta = null
 	var vivos := true                                       # los que tomaron un puesto siguen vivos
 	for p in logro.steps:
 		if str(p.kind) == "final":
@@ -38,10 +40,14 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 		if not (l is Dictionary):
 			pasos.append("perdido" if ultimo > n else "falta")
 			continue
+		if str(p.kind) == "comida":
+			cuenta = [int(l.get("despensa", 0)), int(p.n)]
+			pasos.append("hecho" if cuenta[0] >= cuenta[1] else "perdido")
+			continue
 		var tomo: bool = str(l.get("tripulacion", {}).get(p.who, {}).get("cls", "")) == str(p.cls)
 		pasos.append("hecho" if tomo else "perdido")
 		if tomo and not legados[str(ultimo)].get("tripulacion", {}).has(p.who): vivos = false
-	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido")}
+	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido"), "cuenta": cuenta}
 
 
 # ---------- lo que ya se consiguió ----------

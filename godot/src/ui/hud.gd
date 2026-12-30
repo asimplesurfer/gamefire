@@ -20,6 +20,7 @@ const Marcador = preload("res://src/ui/marcador.gd")
 const Tema = preload("res://src/ui/tema.gd")
 const Detalle = preload("res://src/ui/detalle.gd")
 const Mando = preload("res://src/mando.gd")
+const DibujoMando = preload("res://src/ui/dibujo_mando.gd")
 
 signal pedido(nombre: String)
 
@@ -195,6 +196,7 @@ var _logros: Control                        # los logros de la campaña y cómo 
 var _logros_rollo: ScrollContainer
 var _logros_caja: VBoxContainer
 var _btn_logros: Button
+var _btn_mando: Button                      # configurar el mando: está solo si hay uno
 var _fin_logros: VBoxContainer              # y, al terminar un capítulo, lo que sumó a alguno
 var _fin: Control
 var _fin_antetitulo: Label
@@ -235,6 +237,7 @@ func _ready() -> void:
 	_armar_objetivo()
 	_armar_ayuda()
 	_armar_logros()
+	_armar_mapeo()
 	_armar_pregunta()
 	_armar_foco()
 	set_campaign("lastre")
@@ -699,8 +702,7 @@ func _filas_de_la_cosecha(s: Dictionary) -> Array:
 		if mal > 0:
 			filas.append({"icono": "llama", "color": AMBAR, "texto": "Canteros infestados", "valor": str(mal), "valor_color": AMBAR})
 		if not Game.colossus_tiles(s).is_empty():
-			var falta: int = Game.colossus_in(s)
-			filas.append({"icono": "peligro", "aparte": true, "color": ROJO, "texto": "Cruza la sala al final de este turno" if falta == 0 else "Algo rompe el casco en %s" % _plural(falta, "turno", "turnos")})
+			filas.append({"icono": "peligro", "aparte": true, "color": ROJO, "texto": "Cruza la sala al final de este turno"})
 	var bichos := 0
 	for u in s.units:
 		if u.team == "enemy" and Game.on_map(u):
@@ -1391,6 +1393,12 @@ func _armar_titulo() -> void:
 	b.add_child(_boton("Cómo se juega", "howto"))
 	_btn_logros = _boton("Logros", "logros")
 	b.add_child(_btn_logros)
+	_btn_mando = _boton("", "pad")                          # va con su dibujo: con la palabra no entra en el renglón
+	_btn_mando.custom_minimum_size = Vector2(46, 40)
+	_btn_mando.tooltip_text = "Configurar el mando"
+	_btn_mando.draw.connect(func(): IconoMenu.dibujar(_btn_mando, "mando", _btn_mando.size / 2, 13, TINTA))
+	_btn_mando.visible = false
+	b.add_child(_btn_mando)
 
 
 # Los textos de cada campaña en la pantalla de título, capítulo por capítulo.
@@ -2537,12 +2545,12 @@ func show_help() -> void:
 			"",
 			"• Hay ocho canteros alrededor del árbol. Dos arrancan infestados: de cada uno infestado nace un bicho cada dos turnos.",
 			"• Los roedores no pelean: se meten en el cantero sano que tengan más cerca. Si termina el turno con un bicho adentro y nadie de la tripulación, el cantero queda marcado; si pasa otro turno igual, se infesta. Los cortadores y los perforadores cazan a la tripulación.",
-			"• Con cada cantero se elige. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: quien esté parado adentro se lleva una caja, y el cantero queda vacío. Quemarlo, si ya está infestado: lo hace quien lleve el soplete, desde al lado o desde adentro, sin compañeros en el medio; el fuego lastima a los bichos que haya y de ahí no nace nada más.",
+			"• Con cada cantero se elige. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: quien esté parado adentro se lleva una caja, y el cantero queda vacío. Quemarlo, si ya está infestado: puede hacerlo cualquiera, desde la casilla de al lado o desde adentro, y de ahí no nace nada más. El fuego lastima por igual a todo el que esté sobre el cantero, también a la tripulación y a quien lo prende: conviene hacerlo desde afuera.",
 			"• Un cantero maduro rinde dos cajas: una en brazos y otra en el piso, que puede cargar cualquiera. El trigo ya está maduro; los demás maduran en distintos turnos (lo dice el cartel del cantero al tocarlo). Esperar da más comida, y más tiempo a la plaga.",
 			"• Quien lleva una caja no pelea ni responde, y camina un paso menos. Puede dejarla en el piso o pasársela a quien tenga al lado, y quien tenga las manos libres puede tomarla. A salvo está solo la que termine en la antesala, en el piso o en brazos.",
 			"• El enjambre no cruza el arco de la antesala, pero le pega a quien se pare justo en él. El arco es donde baja la compuerta: no cuenta como antesala, y ahí no se puede dejar comida.",
 			"• Vera, la agrónoma, no pelea: mira los canteros desde la antesala. Al tocarla dice cuál corre más peligro y cuál conviene cosechar.",
-			"• Cuando el piso tiemble, conviene mirar qué casillas quedan marcadas: por ahí va a pasar algo que no se puede matar. A la tripulación que esté en el camino la lastima; a las cajas del piso y a los cultivos los destruye.",
+			"• Cuando el piso tiemble, algo que no se puede matar está por atravesar el casco. Al entrar solo empuja a quien esté ahí, y entonces se marca por dónde va a cruzar y dónde va a caer el árbol al final de ese turno. A la tripulación que quede en lo marcado la lastima; a las cajas del piso y a los cultivos los destruye.",
 			"• Después quedan cuatro turnos para volver. Cuando se cierra la compuerta, quien haya quedado en la sala o en el arco muere. Si llegan todos antes, no se espera más.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -2688,6 +2696,82 @@ func _armar_logros() -> void:
 	v.add_child(cerrar)
 
 
+# ---------- configurar el mando ----------
+
+# Pide los botones de a uno, con el que toca encendido en el dibujo. Quien lleva la cuenta es
+# src/mando.gd: esto solo lo muestra.
+var _mapeo: Control
+var _mapeo_dibujo: Control
+var _mapeo_ante: Label
+var _mapeo_txt: Label
+var _mapeo_nota: Label
+var _mapeo_fabrica: Button
+var _mapeo_omitir: Button
+var _mapeo_cerrar: Button
+
+func _armar_mapeo() -> void:
+	var r := _pantalla(420)
+	_mapeo = r[0]
+	var v: VBoxContainer = r[1]
+	_mapeo_ante = _texto("", 12, ORO)
+	v.add_child(_mapeo_ante)
+	_mapeo_dibujo = DibujoMando.new()
+	v.add_child(_mapeo_dibujo)
+	_mapeo_txt = _texto("", 19, TINTA, true)
+	_mapeo_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_mapeo_txt)
+	_mapeo_nota = _texto("", 13, TENUE, true)
+	_mapeo_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_mapeo_nota)
+	var b := _fila(8)
+	b.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(b)
+	_mapeo_fabrica = _boton("De fábrica", "pad_fabrica")
+	b.add_child(_mapeo_fabrica)
+	_mapeo_omitir = _boton("Omitir", "pad_omitir")
+	b.add_child(_mapeo_omitir)
+	_mapeo_cerrar = _boton("Cancelar", "pad_cerrar", true)
+	b.add_child(_mapeo_cerrar)
+
+
+# paso: el que se pide, de pasos ([acción, qué hace]); si ya no queda ninguno, avisa que está listo.
+func show_mapeo(paso: int, pasos: Array, nota: String, guardado: bool) -> void:
+	var listo := paso >= pasos.size()
+	_mapeo_ante.text = "CONFIGURAR EL MANDO" + ("" if listo else "  ·  %d DE %d" % [paso + 1, pasos.size()])
+	_mapeo_dibujo.accion = "" if listo else pasos[paso][0]
+	_mapeo_dibujo.familia = mando
+	_mapeo_txt.text = "Listo, quedó guardado" if listo else str(pasos[paso][1])
+	if listo:
+		_mapeo_nota.text = "Se puede volver a configurar cuando haga falta."
+	elif nota != "":
+		_mapeo_nota.text = nota
+	elif paso < 2:
+		_mapeo_nota.text = "Apretar en el mando el botón que está encendido en el dibujo."
+	else:
+		_mapeo_nota.text = "El de confirmar omite este paso. El de volver, vuelve al anterior."
+	_mapeo_nota.add_theme_color_override("font_color", AMBAR if nota != "" and not listo else TENUE)
+	_mapeo_fabrica.visible = guardado and paso == 0
+	_mapeo_omitir.visible = not listo
+	_mapeo_cerrar.text = "Cerrar" if listo else "Cancelar"
+	_son("cursor" if paso > 0 else "menu")
+	if not _mapeo.visible:
+		_aparecer(_mapeo)
+
+
+func mapeo_open() -> bool:
+	return _mapeo.visible
+
+
+func close_mapeo() -> void:
+	if _mapeo.visible:
+		_son("pagina")
+	_mapeo.visible = false
+
+
+func con_mandos(hay: bool) -> void:
+	_btn_mando.visible = hay
+
+
 # ¿la campaña elegida tiene logros? Si no, el botón no está.
 func con_logros(hay: bool) -> void:
 	_btn_logros.visible = hay
@@ -2760,18 +2844,20 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 		p.add_child(txt)
 	var nota := ""
 	if not listo:
-		if e.perdido:
+		if e.cuenta != null:                                  # se decide en un solo capítulo: se puede volver a jugar
+			nota = "En la partida en curso se salvaron %d de %d cajas. Se puede volver a jugar ese capítulo desde el título." % e.cuenta
+		elif e.perdido:
 			nota = "En la partida en curso ya no es posible: hay que volver a empezar la campaña."
-		elif it.en_curso:
+		elif it.en_curso and l.steps.size() > 1:
 			nota = "En la partida en curso: %d de %d." % [e.hechos, e.pasos.size()]
-		if it.sin_final:
+		if it.sin_final and l.steps.any(func(p): return str(p.kind) == "final"):
 			nota = (nota + " " if nota != "" else "") + "El final de la campaña todavía no está hecho: el último paso queda pendiente."
 	if nota != "":
 		v.add_child(_texto(nota, 13, AMBAR, true))
 	return v
 
 
-# La chapa de un logro: los símbolos de sus oficios, dorados si ya se consiguió.
+# La chapa de un logro: sus símbolos, dorados si ya se consiguió.
 func _chapa_de_logro(l: Dictionary, lado: float, listo: bool) -> Control:
 	var h := _fila(4)
 	h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -2851,7 +2937,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		else:
 			_meta_lena.text = "· Canteros sanos: %d · infestados: %d" % [Game.beds_in(s, "sano"), Game.beds_in(s, "infestado")]
 			_meta_lena.add_theme_color_override("font_color", TINTA)
-			_meta_vecinos.text = "· Con cada cantero: defenderlo, cosecharlo o, si se infestó, quemarlo"
+			_meta_vecinos.text = "· Con cada cantero: defenderlo, cosecharlo o, si se infestó, quemarlo desde afuera"
 			_meta_vecinos.add_theme_color_override("font_color", TINTA)
 		_meta_pie.text = "Es toda la comida que va a quedar para el resto de la campaña." if arrasada else "Un cantero maduro rinde dos cajas; sin madurar, una."
 		_meta_suelo.visible = true
@@ -3018,7 +3104,7 @@ func _armar_foco() -> void:
 
 # La pantalla de más arriba, si es de las que se recorren con el foco.
 func _con_foco() -> Control:
-	for p in [_preg, _meta, _logros, _ayuda, _fin, _titulo, _suben]:
+	for p in [_mapeo, _preg, _meta, _logros, _ayuda, _fin, _titulo, _suben]:
 		if p.visible:
 			return p if p in [_preg, _fin, _titulo, _suben] else null
 	return null
@@ -3128,7 +3214,7 @@ func _ayuda_teclado(ademas: String = "") -> String:
 
 func _ayuda_mando() -> String:
 	var b: Dictionary = Mando.BOTONES[mando if mando != "teclado" else "ps"]
-	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha, {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha la mueve y, al apretarla, acerca (la izquierda aleja).".format(b)
+	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha, {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha, hacia arriba acerca y hacia abajo aleja. Si algún botón hace otra cosa, se pueden configurar todos con el botón del mando, en el título, o desde el menú del mapa.".format(b)
 
 
 # Cómo se llama el botón de una acción, según con qué se juega.
@@ -3159,7 +3245,7 @@ func se_puede_saltar() -> bool:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _suben.visible or _det.visible
+	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _suben.visible or _det.visible or _mapeo.visible
 
 
 # sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.

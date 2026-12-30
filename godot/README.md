@@ -32,11 +32,12 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   jugador lo cambió, queda el suyo.
 - **La vista de detalle** (el botón de la mini ficha o, con el cursor sobre cualquier pieza,
   la tecla F): la cámara baja y deja la pieza justo en el medio de la pantalla, de frente y
-  sola. A la izquierda, quién es: el retrato en grande, el nombre y su historia, sobre un
-  desenfoque oscuro que se deshace hacia el centro. A la derecha, en una placa de vidrio, lo
-  que sirve para jugar: la clase, el nivel, la vida, la experiencia, los números, el arma,
-  lo que lleva encima y las habilidades. N (o las flechas) pasa a la ficha del que sigue. En
-  una pantalla angosta va todo en una sola placa abajo, y la pieza en el lugar que queda.
+  sola. A la izquierda, quién es: el retrato en grande, el nombre y su historia. A la derecha,
+  lo que sirve para jugar: la clase, el nivel, la vida, la experiencia, los números, el arma,
+  lo que lleva encima y las habilidades. Los dos lados van directo sobre el mapa, cada uno
+  en una sombra casi negra y desenfocada que ocupa todo el alto y se deshace hacia el
+  centro: no hay tarjetas. N (o las flechas) pasa a la ficha del que sigue. En una pantalla
+  angosta la sombra sube desde abajo con todo, y la pieza queda en el lugar que sobra.
 - **Curar** (y la adrenalina) no se hace de una ni con un solo objetivo: primero se abre
   el mismo panel que antes de un combate, con cuánta vida se recupera, y ahí se confirma.
 - **En un combate** la cámara se acerca un poco a los dos que pelean. La experiencia que
@@ -74,13 +75,21 @@ arrastrar y pellizcar.
 **Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
 el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
 detalle, □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover o, con la
-ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha la corre (o
-desliza un texto largo) y, al apretarla, acerca; Options abre el menú y salta una escena. En
+ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha, hacia arriba,
+la acerca y, hacia abajo, la aleja (o desliza un texto largo); Options abre el menú y salta
+una escena. En
 un mando de Xbox o de Nintendo valen los mismos lugares, y la interfaz nombra los botones
 como los llama ese mando. No hay nada que solo se pueda con el mando: `src/mando.gd` traduce
 cada botón a la tecla que hace lo mismo. En el navegador, el mando recién aparece cuando se
 aprieta un botón, y el sonido no arranca hasta el primer clic o la primera tecla: lo decide
 el navegador, no el juego.
+
+No todos los mandos dicen qué botón es cuál: los que el navegador no conoce los numeran a su
+manera, y la cruceta llega como un eje. De esos, `data/mandos.json` sabe el orden de unos
+novecientos modelos (sale de la base de mandos de SDL: `node tools/godot/mandos.mjs`), y para
+el resto se usa el orden más común entre los genéricos. Si algo queda cambiado, **Configurar
+el mando** (el botón con el dibujo de un mando en el título, o en el menú del mapa) pide los
+botones de a uno y los recuerda para ese mando.
 
 La mini ficha sigue a su unidad mientras la cámara se mueve y nunca sale de la pantalla (si
 arriba no entra, va debajo). No tapa lo que hace falta ver: se esconde mientras la pieza va
@@ -133,8 +142,9 @@ un mapa editado).
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `src/ui/ficha_hex.gd`, `riel.gd`, `icono_menu.gd` | El menú: una ficha hexagonal por entrada, con su símbolo y su nombre debajo, unidas por un riel y sin panel |
-| `src/ui/detalle.gd` | La ficha de detalle de un personaje, con el vidrio de `src/render/shaders/vidrio.gdshader` |
-| `src/mando.gd` | El mando: traduce cada botón a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
+| `src/ui/detalle.gd` | La ficha de detalle de un personaje, con la sombra desenfocada de `src/render/shaders/velo.gdshader` a cada lado |
+| `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
+| `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
 | `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
@@ -382,9 +392,9 @@ al empezar y al terminar lo que Cimbel deja guardado: no hay que correr las dos 
 godot --headless --path godot --script res://tests/cosecha.gd -- 12
 ```
 
-Comprueba las reglas de la sala de agricultura, el capítulo 3 (1835 cosas: el mapa, la plaga
-que muerde e infesta, los brotes, cosechar verde y maduro, quemar con Greta y con Nico, las
-cajas y la antesala, el temblor, el perforador que cruza, la compuerta que se cierra, la
+Comprueba las reglas de la sala de agricultura, el capítulo 3 (1858 cosas: el mapa, la plaga
+que muerde e infesta, los brotes, cosechar verde y maduro, quemar (cualquiera, y el fuego
+que alcanza a los propios), las cajas y la antesala, el temblor, el perforador que cruza, la compuerta que se cierra, la
 regla de cinco o menos, la despensa y las raciones, la rama del árbol, lo que pasa al
 capítulo siguiente y que los diálogos estén en español neutro) y juega 12 partidas por caso
 con un bot que cosecha de cuatro maneras. Con `-- 0` solo comprueba las reglas;
@@ -395,7 +405,7 @@ reparten los casos para medirlos a la vez.
 godot --headless --path godot --fixed-fps 60 --script res://tests/huerta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 65 cosas: el título, la charla del puente, el
+Juega ese capítulo por la interfaz y comprueba 68 cosas: el título, la charla del puente, el
 marcador, lo que aconseja Vera al tocarla, cosechar, pasar, tomar, cargar y soltar cajas, el umbral, quemar,
 un cantero que se muerde y se infesta, guardar y continuar, el temblor, el perforador, la
 pregunta antes de cerrar la compuerta con alguien adentro, la rama, la pantalla del final,
@@ -468,11 +478,13 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
 Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
-comprueba 66 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
+comprueba 103 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
 pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
-ficha de detalle y pasar de una a otra; mover, el menú, atacar; girar, acercar y correr la
+ficha de detalle y pasar de una a otra; mover, el menú, atacar; girar, acercar y alejar la
 cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
-al carro. También borra lo que Cimbel deja guardado.
+al carro. Después, lo mismo con mandos que no llegan ordenados (la cruceta como eje, los
+gatillos de dos maneras) y la pantalla para configurarlos. También borra lo que Cimbel deja
+guardado, y los mandos configurados.
 
 ```bash
 godot --path godot --resolution 1280x800 --fixed-fps 60 --script res://tests/captura_nave.gd -- /ruta/de/salida
@@ -488,7 +500,8 @@ vista de detalle, curar con confirmación, el zoom de combate con la barra de ex
 el registro que revienta, el relevo, las cápsulas que se abren, el final y la sala perdida
 (con `movil` al final, solo las pantallas de interfaz, para una ventana angosta).
 `tests/captura_ficha.gd` saca la ficha de detalle de cada tripulante del capítulo que se pida
-(0 a 4, y después, si se quiere, los ids), y el título como se ve con un mando.
+(0 a 4, y después, si se quiere, los ids) y, en el 0, el título como se ve con un mando, los
+logros y la pantalla para configurar el mando.
 `tests/captura_apoyo.gd` saca las de las decisiones del deshielo y el apoyo de Clara: los
 dos paneles, la tarima con tres cápsulas, la burbuja, el señuelo y su ficha.
 `tests/captura_cosecha.gd` saca las del capítulo 3: la charla, la sala desde los cuatro
@@ -504,12 +517,12 @@ de la cubierta vacía.
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (149 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (203 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
-capítulo al otro, y que si cae no hable más; y el logro «Nuevo oficio»: cada paso hecho,
-pendiente o perdido, el panel del título, el aviso en la pantalla del final y lo que queda
-guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
+capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio» y «Cosecha
+completa»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
+del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
 
 ```bash
 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 --fixed-fps 60 --script res://tests/mano.gd

@@ -1,11 +1,12 @@
-// Los logros: maneras poco comunes de jugar una campaña entera. No dan nada: son un desafío
-// para quien ya la conoce. Cada uno tiene sus pasos, que se cumplen en la misma partida, de un
-// capítulo al otro (ver godot/src/core/logros.gd).
+// Los logros: maneras poco comunes de jugar una campaña o un capítulo. No dan nada: son un
+// desafío para quien ya los conoce. Cada uno tiene sus pasos, que se cumplen en la misma
+// partida (ver godot/src/core/logros.gd).
 //
 //   campaign   en qué campaña
 //   icons      los símbolos de su chapa (src/ui/arma.gd)
 //   steps      los pasos, en orden:
 //     kind 'puesto'  who terminó el capítulo chapter siendo de la clase cls
+//     kind 'comida'  el capítulo chapter terminó con n cajas de comida a salvo
 //     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
 //     text           lo que hay que hacer          done   lo que se dice al cumplirlo
 
@@ -23,6 +24,16 @@ export const LOGROS = [
       { kind: 'final',
         text: 'Nico y Vera llegan vivos a un final de la campaña.',
         done: 'Nico y Vera llegan vivos al final.' }
+    ]
+  },
+  {
+    // n: dos cajas por cada cantero que no empieza infestado (ver cosecha.map.js)
+    id: 'cosechaCompleta', campaign: 'cimbel', name: 'Cosecha completa', icons: ['caja'],
+    text: 'Salvar toda la comida posible en «La última cosecha».',
+    steps: [
+      { kind: 'comida', chapter: 'cosecha', n: 12,
+        text: 'Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.',
+        done: 'Las doce cajas de comida están a salvo.' }
     ]
   }
 ];

@@ -1503,12 +1503,20 @@ export const DATOS = {
       "text": "Quemar es lo mío."
      },
      {
-      "who": "nico",
+      "who": "vera",
+      "at": "maiz",
+      "text": "Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
       "si": [
-       "sin:greta",
-       "relevo"
-      ],
-      "text": "Con el soplete. Eso puedo hacerlo."
+       "con:greta"
+      ]
+     },
+     {
+      "who": "vera",
+      "at": "maiz",
+      "text": "Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
+      "si": [
+       "sin:greta"
+      ]
      },
      {
       "who": "vera",
@@ -1535,11 +1543,11 @@ export const DATOS = {
        11,
        3
       ],
-      "text": "El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol."
+      "text": "El piso tiembla. Al fondo de la sala, del otro lado del casco, suena algo grande."
      },
      {
       "who": "greta",
-      "text": "Eso no viene de adentro. Hay algo del otro lado del casco, y empuja."
+      "text": "Eso no viene de adentro. Y sea lo que sea, va a atravesar el casco."
      },
      {
       "who": [
@@ -1553,12 +1561,12 @@ export const DATOS = {
       "si": [
        "sin:greta"
       ],
-      "text": "¿Qué fue eso? Vino de afuera."
+      "text": "¿Qué fue eso? Vino de afuera. Suena como si fuera a atravesar el casco."
      },
      {
       "who": "vera",
       "at": "arbol",
-      "text": "Las raíces se están moviendo. Que nadie se quede sobre la grieta. Y lo que se pueda cosechar, que se coseche."
+      "text": "Las raíces se están moviendo. Lo que se pueda cosechar, que se coseche."
      }
     ],
     "temblorTemprano": [
@@ -1568,12 +1576,12 @@ export const DATOS = {
        11,
        3
       ],
-      "text": "El piso tiembla. Una grieta corre desde el casco hasta el pie del árbol."
+      "text": "El piso tiembla. Al fondo de la sala, del otro lado del casco, suena algo grande."
      },
      {
       "who": "vera",
       "at": "arbol",
-      "text": "Las raíces se están moviendo. Que nadie se quede sobre la grieta."
+      "text": "Las raíces se están moviendo. Algo va a atravesar el casco."
      }
     ],
     "coloso": [
@@ -1621,11 +1629,12 @@ export const DATOS = {
      {
       "who": "vera",
       "at": "arbol",
+      "fx": "marca",
       "text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!"
      },
      {
       "who": "quiroga",
-      "text": "Eso no se pelea. Despejen el centro."
+      "text": "Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca."
      },
      {
       "who": [
@@ -1641,7 +1650,7 @@ export const DATOS = {
       "si": [
        "sin:quiroga"
       ],
-      "text": "Eso no se pelea. ¡Despejen el centro!"
+      "text": "Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca."
      }
     ],
     "caida": [

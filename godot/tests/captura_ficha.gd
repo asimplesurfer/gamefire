@@ -1,6 +1,7 @@
 extends SceneTree
 # Capturas de la ficha de detalle: cada tripulante del capítulo que se pida, a la vista de su
-# pieza en el tablero, y de lo que se ve al jugar con el mando.
+# pieza en el tablero; en el primero, también del título con el mando, los logros y la
+# pantalla para configurar el mando.
 #   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1280x800 \
 #     --fixed-fps 60 --script res://tests/captura_ficha.gd -- /ruta/de/salida [capítulo 0-4] [ids…]
 
@@ -59,6 +60,20 @@ func _correr() -> void:
 		boton(JOY_BUTTON_DPAD_UP)
 		await cuadros(5)
 		await foto("titulo-mando")
+		main._pedido("logros")
+		await cuadros(20)
+		await foto("logros")
+		main.atras()
+		await cuadros(20)
+		main._pedido("pad")
+		await cuadros(20)
+		await foto("mapeo")
+		for i in 9:
+			main.mando.omitir()
+		await cuadros(5)
+		await foto("mapeo-cruceta")
+		main.atras()
+		await cuadros(20)
 		main._dejar_el_mando()
 		hud.sin_foco()
 	hud.espera_cartel = false

@@ -215,7 +215,7 @@ for (const cap of DATOS.capitulos) {
   e2.seis.quiroga = 'antes'; e2.seis.greta = 'antes'; e2.comida = 0; e2.temprano = true;
   g = guion(DATOS, 'cosecha', e2);
   intro = dichos(g, 'intro');
-  ok(dijo(intro, 'Ibarra: Al margen de cada alarma escribió la misma palabra. «Previsto».') && dijo(intro, 'Nico: Con el soplete. Eso puedo hacerlo.') && !dijo(intro, 'Quiroga:'), 'sin el capitán, queda lo que escribió al margen');
+  ok(dijo(intro, 'Ibarra: Al margen de cada alarma escribió la misma palabra. «Previsto».') && dijo(intro, 'Vera: Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.') && !dijo(intro, 'Quiroga:'), 'sin el capitán, queda lo que escribió al margen');
   ok(g.bloques.find(b => b.id === 'temblor').version === 'temblorTemprano' && dijo(dichos(g, 'caida'), 'Vera: La sala pierde aire.') && dijo(dichos(g, 'final'), 'Vera: No salió ni una caja.'), 'el temblor adelantado, y ni una caja');
   // nadie llega a la antesala
   const e3 = estadoInicial(DATOS).cosecha;

@@ -684,8 +684,8 @@ func _poner_coloso() -> void:
 
 # ---------- el aviso ----------
 
-# Por dónde va a pasar: el piso se resquebraja, con polvo en las grietas, y una línea ámbar
-# rodea todo el camino.
+# Lo que hay que despejar, rodeado por una línea ámbar. Por donde va a pasar, el piso se
+# resquebraja, con polvo en las grietas; donde va a caer el árbol, sombra y hojas sueltas.
 func marcar_paso() -> void:
 	if _grietas == null:
 		return
@@ -694,7 +694,14 @@ func marcar_paso() -> void:
 	for k in casillas:
 		var x := Game.key_x(k)
 		var y := Game.key_y(k)
-		for i in 3:                                          # cada casilla, tres quiebres que cruzan de lado a lado
+		if casillas[k] == "arbol":
+			var alto: float = t.surf(x, y) + 0.016
+			t._quad(b, Vector3(x, alto, y), Vector3(x + 1, alto, y), Vector3(x + 1, alto, y + 1), Vector3(x, alto, y + 1), Color(0.03, 0.07, 0.04, 0.42))
+			for i in 7:
+				var p := Vector2(0.1 + 0.8 * Relieve.azar(x, y, 441 + i), 0.1 + 0.8 * Relieve.azar(x, y, 451 + i))
+				var q := p + Vector2.from_angle(TAU * Relieve.azar(x, y, 461 + i)) * 0.11
+				_tira(b, x, y, p, q, 0.026, [Color("74ac55"), Color("4b8a47"), Color("8fb96a")][i % 3], 0.02)
+		for i in 3 if casillas[k] == "paso" else 0:          # cada casilla, tres quiebres que cruzan de lado a lado
 			var vertical: bool = i < 2
 			var q := 0.18 + 0.64 * Relieve.azar(x, y, 421 + i)
 			var antes := Vector2(q, 0) if vertical else Vector2(0, q)
@@ -842,12 +849,11 @@ func anim_cosechar(ev: Dictionary) -> void:
 # Le prenden fuego: las llamas corren de una punta a la otra y dejan ceniza.
 func anim_quemar(ev: Dictionary) -> void:
 	var b = Game.bed_by_id(s, ev.bed)
-	t._son("fuego" if ev.ready else "soldar")
-	var rondas := 11 if ev.ready else 4
-	for ronda in rondas:
-		var k := float(ronda + 1) / rondas                  # el frente del fuego, de una punta a la otra
-		_arde(b, k, 9 if ev.ready else 4)
-		if ronda == 6 and ev.ready:
+	t._son("fuego")
+	for ronda in 11:
+		var k := (ronda + 1) / 11.0                         # el frente del fuego, de una punta a la otra
+		_arde(b, k, 9)
+		if ronda == 6:
 			_mostrar(b.id, "quemado")
 			t.repaint()
 		await t.pause(90)
@@ -894,16 +900,26 @@ func origen(ev: Dictionary) -> Vector3:
 	return Vector3(p.x, -1.4, p.y)
 
 
-# Tiembla el piso y queda marcado por dónde va a pasar.
+# Algo golpea el casco: tiembla el piso, cae polvo de la pared del fondo y se sueltan hojas.
 func anim_temblor(fuerte: float = 1.0) -> void:
 	t._son("temblor")
 	t.shake(900 * fuerte)
+	for i in 6:
+		t.puff(9.0 + i, 0.9, 1.2, 2, 0.9, POLVO)
+	_llueven(60)
+	await t.pause(900 * fuerte)
+
+
+# El árbol se sacude, y queda marcado por dónde va a cruzar y para qué lado va a caer.
+func anim_marca() -> void:
+	t._son("temblor")
+	t.shake(500)
+	_llueven(70)
 	marcar_paso()
 	for k in Game.colossus_tiles(s):
 		if randf() < 0.45:
 			t.puff(Game.key_x(k) + 0.5, 0.05, Game.key_y(k) + 0.5, 2, 0.7, POLVO)
-	_llueven(60)
-	await t.pause(900 * fuerte)
+	await t.pause(500)
 
 
 # Rompe el casco y asoma. al_pasar(z) se llama a medida que avanza, con hasta dónde llegó.
@@ -922,7 +938,6 @@ func anim_sale(al_pasar: Callable) -> void:
 		al_pasar.call(_s_coloso + 2.0)
 	await t.tween(1150, paso)
 	_coloso_quieto = true
-	marcar_paso()
 	await t.pause(420)
 
 

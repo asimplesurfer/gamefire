@@ -142,5 +142,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"maza":                                             # un mango corto y una cabeza maciza
 			_linea(ci, c, r, [_eje(-1.2, 0), _eje(0.1, 0)], color, w)
 			_forma(ci, c, r, [_eje(0.02, -0.46), _eje(0.02, 0.46), _eje(0.9, 0.46), _eje(0.9, -0.46)], color)
+		"caja":                                             # una caja de comida, con su brote (para los logros)
+			_linea(ci, c, r, [[-0.78, -0.12], [-0.78, 0.84], [0.78, 0.84], [0.78, -0.12]], color, w)
+			_linea(ci, c, r, [[-0.96, -0.12], [0.96, -0.12]], color, w)
+			_linea(ci, c, r, [[-0.3, 0.3], [0.3, 0.3]], color, fino)
+			_linea(ci, c, r, [[0.0, -0.16], [0.0, -0.56]], color, fino)
+			_forma(ci, c, r, [[0.0, -0.46], [-0.18, -0.86], [-0.62, -0.96], [-0.44, -0.56]], color)
+			_forma(ci, c, r, [[0.0, -0.46], [0.18, -0.86], [0.62, -0.96], [0.44, -0.56]], color)
 		_:
 			ci.draw_circle(c, r * 0.3, color)

@@ -216,6 +216,27 @@ la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo»
 Son `relief` (Nico) y `stand` (Vera) en los mapas, y «los relevos» en
 `godot/src/core/game.gd`. Se prueban con `godot/tests/oficio.gd`.
 
+## Los elencos guardados
+
+Un elenco guardado es la tripulación que dejó un capítulo (niveles, números, habilidades,
+oficios, lealtad, quién cayó y qué salas se perdieron), para empezar con ella cualquier
+capítulo sin pasar por los anteriores. Se guarda de dos maneras: con **Guardar elenco**, en
+la pantalla del final de un capítulo, o desde el título, con el botón **Elencos**, que hace
+una copia de cómo viene la campaña. En ese panel se elige con cuál se juega y se borran.
+
+- **Jugar con un elenco no toca la campaña**: sus partidas y su avance van en archivos aparte
+  (`user://elenco<n>.…`). El elenco tampoco cambia al usarlo.
+- **Si se sigue de un capítulo al otro**, el que sigue arranca con lo que quedó. Al empezarlo
+  de nuevo desde el título, se elige entre eso y el elenco como se guardó.
+- **En un capítulo posterior** al que lo dejó se suman, con el nivel de esa altura, quienes ya
+  tendrían que estar despiertos y no habían aparecido (Clara, Dante, Robles).
+- **En uno anterior** se olvida lo que todavía no pasó: salas perdidas, presos, decisiones.
+  Quien murió no vuelve, salvo en el capítulo 1, donde están los seis. En el 1 y el 2, quienes
+  duermen siguen dormidos, y recuperan lo que habían aprendido cuando alguien los despierta.
+- **Los logros** de un solo capítulo cuentan; los de toda la campaña, no.
+
+Las reglas están en `godot/src/core/elenco.gd` y se prueban con `godot/tests/elencos.gd`.
+
 ## Los logros
 
 Desde el título de Cimbel, el botón **Logros** muestra qué se consiguió y cómo va la partida

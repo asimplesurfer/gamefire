@@ -190,6 +190,19 @@ func del_menu(id: String) -> bool:
 	return false
 
 
+# En el título, con la cruceta, hasta el botón que empieza con ese texto: abajo de todo y de ahí
+# hacia la izquierda (los botones ocupan dos renglones).
+func ir_al_boton(texto: String) -> void:
+	for i in 8:
+		await apretar(ABAJO)
+	for i in 3:
+		await apretar(DER)
+	for i in 8:
+		if main.hud._foco.text.begins_with(texto):
+			return
+		await apretar(IZQ)
+
+
 func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
@@ -228,13 +241,8 @@ func _correr() -> void:
 	ok(main.cap == 0, "de vuelta al 1")
 	await apretar(CIRCULO)
 	ok(hud.title_open(), "○ en el título no hace nada")
-	for que in [["_titulo_ayuda", "Cómo se juega", func(): return hud.help_open()], ["_titulo_logros", "Logros", func(): return hud.logros_open()]]:
-		for i in 8:
-			await apretar(ABAJO)
-		for i in 5:
-			if hud._foco.text.begins_with(que[1]):
-				break
-			await apretar(DER)
+	for que in [["_titulo_ayuda", "Cómo se juega", func(): return hud.help_open()], ["_titulo_elencos", "Elencos", func(): return hud.elencos_open()], ["_titulo_logros", "Logros", func(): return hud.logros_open()]]:
+		await ir_al_boton(que[1])
 		await apretar(EQUIS)
 		await cuadros(20)
 		ok(que[2].call(), "se abre %s" % que[1])
@@ -245,9 +253,8 @@ func _correr() -> void:
 		await apretar(CIRCULO)
 		await cuadros(20)
 		ok(not que[2].call() and hud.title_open(), "y ○ la cierra")
-	for i in 5:
-		await apretar(IZQ)
-	ok(hud._foco == hud._btn_empezar, "a la izquierda, Empezar")
+	await ir_al_boton("Empezar")
+	ok(hud._foco == hud._btn_empezar, "hacia la izquierda se llega a Empezar")
 	await apretar(EQUIS)
 	ok(await hasta_que(func(): return hud.talking()), "✕ empieza la partida y hablan")
 

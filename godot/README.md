@@ -9,7 +9,8 @@ nave, con sus seis primeros niveles: la sala de popa, la de relevo, la de agricu
 garganta (un túnel y una sala grande), la cubierta central y el casco, por afuera ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
-`user://cimbel.avance.v1.json` y sigue en el otro.
+`user://cimbel.avance.v1.json` y sigue en el otro. El botón **Elencos** guarda la tripulación
+que se consiguió y deja empezar cualquier capítulo con ella, sin tocar la campaña.
 
 ## Abrir y jugar
 
@@ -135,7 +136,7 @@ un mapa editado).
 | Ruta | Qué es |
 |---|---|
 | `main.tscn`, `src/main.gd` | Arranque, entrada del jugador y flujo de turnos |
-| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros de la campaña (`logros.gd`) y el azar (`rng.gd`), sin nada de pantalla |
+| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros de la campaña (`logros.gd`), los elencos guardados (`elenco.gd`) y el azar (`rng.gd`), sin nada de pantalla |
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
@@ -516,7 +517,7 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
 Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
-comprueba 112 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
+comprueba 114 cosas: en el título, elegir campaña y capítulo, la ayuda, los elencos, los logros y empezar;
 pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
 ficha de detalle, pasar de una a otra y recorrer sus datos; mover, el menú, atacar; girar, acercar y alejar la
 cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
@@ -563,6 +564,14 @@ sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pa
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
 completa» y «De un solo choque»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
 del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/elencos.gd
+```
+
+Comprueba los elencos guardados (186 cosas): con quiénes arranca cada capítulo según de dónde
+venga el elenco, quién se suma y quién no vuelve, lo que recuerdan al despertar y, por la
+interfaz, guardarlo, usarlo, seguir de un capítulo al otro y borrarlo sin que cambie la campaña.
 
 ```bash
 godot --headless --path godot --script res://tests/lealtad.gd

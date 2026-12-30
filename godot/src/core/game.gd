@@ -193,6 +193,12 @@ static func _heredar(u: Dictionary, e) -> void:
 	u.hp = u.maxhp
 
 
+# Quien despierta en una partida con un elenco guardado ya había aprendido cosas: legado.fichas
+# las guarda mientras duerme (ver elenco.gd).
+static func _recordar_ficha(s: Dictionary, u: Dictionary) -> void:
+	_heredar(u, s.get("legado", {}).get("fichas", {}).get(u.id))
+
+
 # Lo propio de un capítulo de aberturas (la sala de popa): ver la sección «la nave».
 static func _crear_brecha(s: Dictionary, chapter: Dictionary) -> void:
 	s["kind"] = "brecha"
@@ -1914,6 +1920,7 @@ static func _suplente(s: Dictionary) -> Dictionary:
 	var r: Dictionary = s.stand
 	var u := _make_unit({"id": r.id, "name": r.name, "look": r.get("look", r.id), "cls": r.cls, "team": "player", "x": 0, "y": 0}, 0)
 	_heredar(u, s.get("legado", {}).get("tripulacion", {}).get(r.id))
+	_recordar_ficha(s, u)
 	return u
 
 
@@ -2311,8 +2318,9 @@ static func _despertar(s: Dictionary, ev: Array) -> void:
 		var w: Dictionary = pod.wakes
 		var u := _make_unit({"cls": w.cls, "team": "player", "id": w.id, "name": w.name, "look": w.get("look", w.cls), "x": pod.x, "y": pod.y}, 0)
 		if s.flags.get("adrenalina", false): u["adre"] = 1
+		_recordar_ficha(s, u)
 		var merma: int = int(s.thaw.get("merma", 0))
-		if merma > 0:                             # el ciclo cortado antes de tiempo: despierta, pero a medias
+		if merma > 0 and not u.get("debil", false):      # el ciclo cortado antes de tiempo: despierta, pero a medias
 			for k in ["maxhp", "str", "skl", "spd", "def"]:
 				@warning_ignore("integer_division")
 				u[k] = maxi(1, int(u[k]) - maxi(1, (int(u[k]) * merma + 99) / 100))
@@ -4426,6 +4434,7 @@ static func _llegan_los_refuerzos(s: Dictionary, ev: Array) -> void:
 	stable_sort(llegan, func(a, b): return (0 if a.id == str(s.rescate.por) else 1) - (0 if b.id == str(s.rescate.por) else 1))
 	if por != null and por.alive and s.rescate.def != null:
 		var u := _make_unit(s.rescate.def, 0)
+		_recordar_ficha(s, u)
 		if s.flags.get("adrenalina", false): u["adre"] = 1
 		if s.has("racion"): _servir(u, str(s.racion))
 		s.units.append(u)
@@ -5943,7 +5952,7 @@ static func _rehacer_lealtad(legado: Dictionary) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas"]
 
 # Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
 static func _ficha(u: Dictionary) -> Dictionary:

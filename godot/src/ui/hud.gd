@@ -205,6 +205,11 @@ var _logros: Control                        # los logros de la campaña y cómo 
 var _logros_rollo: ScrollContainer
 var _logros_caja: VBoxContainer
 var _btn_logros: Button
+var _elencos: Control                       # los elencos guardados, para elegir con cuál se juega
+var _elencos_rollo: ScrollContainer
+var _elencos_caja: VBoxContainer
+var _btn_elencos: Button
+var _fin_guarda: Button                     # al terminar un capítulo, guardar el elenco que quedó
 var _btn_mando: Button                      # configurar el mando: está solo si hay uno
 var _fin_logros: VBoxContainer              # y, al terminar un capítulo, lo que sumó a alguno
 var _fin: Control
@@ -246,6 +251,7 @@ func _ready() -> void:
 	_armar_objetivo()
 	_armar_ayuda()
 	_armar_logros()
+	_armar_elencos()
 	_armar_mapeo()
 	_armar_pregunta()
 	_armar_foco()
@@ -1407,6 +1413,9 @@ func _armar_fin() -> void:
 	botones.add_theme_constant_override("v_separation", 8)
 	v.add_child(botones)
 	botones.add_child(_boton("Volver al título", "title"))
+	_fin_guarda = _boton("Guardar elenco", "elenco_guardar_fin")
+	_fin_guarda.visible = false
+	botones.add_child(_fin_guarda)
 	_fin_otra = _boton("Jugar de nuevo", "again", true)
 	botones.add_child(_fin_otra)
 	_fin_sigue = _boton("Seguir", "onward", true)
@@ -1485,6 +1494,8 @@ func _armar_titulo() -> void:
 	_btn_continuar = _boton("Continuar", "continue")
 	b.add_child(_btn_continuar)
 	b.add_child(_boton("Cómo se juega", "howto"))
+	_btn_elencos = _boton("Elencos", "elencos")
+	b.add_child(_btn_elencos)
 	_btn_logros = _boton("Logros", "logros")
 	b.add_child(_btn_logros)
 	_btn_mando = _boton("", "pad")                          # va con su dibujo: con la palabra no entra en el renglón
@@ -1577,6 +1588,7 @@ func _acomodar() -> void:
 	_marcador_dos.chica = chica
 	_acomodar_ayuda()
 	_acomodar_logros()
+	_acomodar_elencos()
 	_acomodar_aviso()
 	_acomodar_telon()
 	_det.acomodar()
@@ -3012,6 +3024,154 @@ func _chapa_de_logro(l: Dictionary, lado: float, listo: bool) -> Control:
 	return h
 
 
+# ---------- los elencos guardados ----------
+
+func _armar_elencos() -> void:
+	var r := _pantalla(640)
+	_elencos = r[0]
+	_cerrar_al_tocar_afuera(_elencos, close_elencos)
+	var v: VBoxContainer = r[1]
+	v.add_child(_texto("Elencos", 22))
+	v.add_child(_texto("Un elenco guardado sirve para empezar cualquier capítulo con esa tripulación, tal como estaba. Lo que se juega con él no cambia la campaña.", 14, TENUE, true))
+	_elencos_rollo = ScrollContainer.new()
+	_elencos_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(_elencos_rollo)
+	_elencos_caja = _columna(8)
+	_elencos_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_elencos_rollo.add_child(_elencos_caja)
+	var cerrar := _boton("Cerrar", "", true)
+	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	cerrar.pressed.connect(close_elencos)
+	v.add_child(cerrar)
+
+
+# hay: la campaña elegida pasa su tripulación de un capítulo al otro. cual: el elenco con el
+# que se juega ("" es la campaña): el botón lo dice.
+func con_elencos(hay: bool, cual: String) -> void:
+	_btn_elencos.visible = hay
+	_btn_elencos.text = "Elencos" if cual == "" else cual
+	_btn_elencos.add_theme_color_override("font_color", TINTA if cual == "" else Color("f1dcae"))
+
+
+# lista: ver elencos_para_elegir() en main.gd.
+func show_elencos(lista: Array) -> void:
+	if not _elencos.visible:
+		_son("menu")
+		_aparecer(_elencos)
+		_elencos_rollo.scroll_vertical = 0
+	_foco = null
+	for c in _elencos_caja.get_children():
+		_elencos_caja.remove_child(c)
+		c.queue_free()
+	for it in lista:
+		_elencos_caja.add_child(_ficha_de_elenco(it))
+	_acomodar_elencos()
+	await get_tree().process_frame
+	_acomodar_elencos()
+
+
+func elencos_open() -> bool:
+	return _elencos.visible
+
+
+func close_elencos() -> void:
+	if _elencos.visible:
+		_son("pagina")
+	_elencos.visible = false
+
+
+func _acomodar_elencos() -> void:
+	var ancho: float = minf(640, _raiz.size.x - 2 * MARGEN - 40)
+	_elencos_rollo.custom_minimum_size = Vector2(ancho, minf(_elencos_caja.get_combined_minimum_size().y + 2, maxf(80, _tope_ayuda() - 40)))
+
+
+# Un elenco: de qué capítulo viene, quiénes lo forman y con qué nivel, y qué se puede hacer con él.
+func _ficha_de_elenco(it: Dictionary) -> Control:
+	var campana: bool = int(it.id) == 0
+	var caja := PanelContainer.new()
+	caja.add_theme_stylebox_override("panel", _caja(Color(ORO, 0.08) if it.en_uso else Color(1, 1, 1, 0.04), Color(ORO, 0.55) if it.en_uso else Color(1, 1, 1, 0.08), 3, 12))
+	var v := _columna(9)
+	caja.add_child(v)
+	var cab := _fila(10)
+	v.add_child(cab)
+	cab.add_child(_texto(str(it.name), 17, Color("f1dcae") if it.en_uso else TINTA))
+	var capitulos: Array = TITULOS.get(campania, [])
+	var de := _texto_corto(13, TENUE)
+	de.text = " · ".join([("después de «%s»" % capitulos[it.de][2]) if it.de >= 0 and it.de < capitulos.size() else "", str(it.fecha)].filter(func(x): return x != ""))
+	de.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	de.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cab.add_child(de)
+	if campana and not it.gente.is_empty():
+		cab.add_child(_boton("Guardar una copia", "elenco_guardar"))
+	elif not campana:
+		cab.add_child(_boton("Borrar", "elenco_borrar_%d" % it.id))
+	if it.en_uso:
+		var uso := _texto("En uso", 14, ORO)
+		uso.custom_minimum_size = Vector2(70, 40)
+		uso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		uso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cab.add_child(uso)
+	else:
+		cab.add_child(_boton("Usar", "elenco_usar_%d" % it.id, true))
+	if it.gente.is_empty():
+		v.add_child(_texto("Todavía no terminó ningún capítulo. Cuando termine uno, su tripulación se puede guardar.", 13, TENUE, true))
+	else:
+		var caras := HFlowContainer.new()
+		caras.add_theme_constant_override("h_separation", 8)
+		caras.add_theme_constant_override("v_separation", 6)
+		v.add_child(caras)
+		for p in it.gente:
+			caras.add_child(_cara_de_elenco(p))
+	return caja
+
+
+const CABEZA := Rect2(0.215, 0.23, 0.6, 0.6)     # dónde está la cabeza en el busto de una miniatura
+
+# La cara de un tripulante y, debajo, su nombre y su nivel.
+func _cara_de_elenco(p: Dictionary) -> Control:
+	var v := _columna(0)
+	var marco := PanelContainer.new()
+	marco.clip_contents = true
+	marco.add_theme_stylebox_override("panel", _caja(Color("1b2230"), Color(1, 1, 1, 0.16), 3, 1))
+	if p.preso:
+		marco.tooltip_text = "En el calabozo"
+	var r := _retratera(56, 56)
+	r.texture = _de_cerca(retrato(str(p.id)))
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.modulate.a = 0.45 if p.preso else 1.0
+	marco.add_child(r)
+	v.add_child(marco)
+	for par in [[str(p.name), 11, TENUE], ["Nv %d" % p.lvl, 12, TINTA]]:
+		var n := _texto(par[0], par[1], par[2])
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+	return v
+
+
+# Los bustos de las miniaturas son cuadrados y dejan mucho aire alrededor: acá, solo la cabeza.
+func _de_cerca(t: Texture2D) -> Texture2D:
+	if t.get_width() != t.get_height():                     # una lámina, que ya viene de cerca
+		return t
+	var a := AtlasTexture.new()
+	a.atlas = t
+	a.region = Rect2(Vector2(CABEZA.position) * t.get_width(), CABEZA.size * t.get_width())
+	return a
+
+
+# En la pantalla del final: el botón para guardar la tripulación que quedó.
+func ofrecer_guardar(si: bool) -> void:
+	_fin_guarda.visible = si
+	_fin_guarda.disabled = false
+	_fin_guarda.text = "Guardar elenco"
+
+
+func elenco_guardado(bien: bool) -> void:
+	_fin_guarda.disabled = true
+	_fin_guarda.text = "Elenco guardado" if bien else "No se pudo guardar"
+	if _foco == _fin_guarda:
+		_foco = null
+
+
 # En la pantalla del final de un capítulo, los pasos que se cumplieron en él (ver
 # _anotar_logros en main.gd).
 func show_logros_del_final(lista: Array) -> void:
@@ -3273,9 +3433,9 @@ func _armar_foco() -> void:
 
 # La pantalla de más arriba, si es de las que se recorren con el foco.
 func _con_foco() -> Control:
-	for p in [_mapeo, _preg, _meta, _logros, _ayuda, _fin, _titulo, _suben]:
+	for p in [_mapeo, _preg, _meta, _elencos, _logros, _ayuda, _fin, _titulo, _suben]:
 		if p.visible:
-			return p if p in [_preg, _fin, _titulo, _suben] else null
+			return p if p in [_preg, _elencos, _fin, _titulo, _suben] else null
 	return null
 
 
@@ -3302,10 +3462,13 @@ func mover_foco(dx: int, dy: int) -> void:
 	var lista := _botones_de(p)
 	if not lista.has(_foco):
 		_foco = _principal_de(p, lista)
-	var otro := _vecino(lista, dx, dy)
+	var otro := _vecino_en_filas(lista, dy) if p == _elencos and dy != 0 else _vecino(lista, dx, dy)
 	if otro != null:
 		_foco = otro
 		_son("cursor")
+		if _elencos_rollo.is_ancestor_of(otro):
+			_elencos_rollo.ensure_control_visible(otro.get_parent().get_parent().get_parent())
+			_elencos_rollo.ensure_control_visible(otro)
 
 
 # El botón más cercano hacia ese lado. De costado, el de la misma fila o, si se acabó, el que
@@ -3336,6 +3499,19 @@ func _vecino(lista: Array, dx: int, dy: int) -> Button:
 		if i >= 0 and i < lista.size() and lista[i].get_parent() == _foco.get_parent():
 			mejor = lista[i]
 	return mejor
+
+
+# En una lista que se desliza, arriba y abajo es la fila anterior o la que sigue, aunque no se
+# vea; de sus botones, el último.
+func _vecino_en_filas(lista: Array, dy: int) -> Button:
+	var i := lista.find(_foco)
+	while i >= 0 and i < lista.size() and lista[i].get_parent() == _foco.get_parent():
+		i += dy
+	if i < 0 or i >= lista.size():
+		return null
+	while i + 1 < lista.size() and lista[i + 1].get_parent() == lista[i].get_parent():
+		i += 1
+	return lista[i]
 
 
 # Aprieta el botón con el foco. Devuelve si había uno.
@@ -3374,6 +3550,8 @@ func rodar(px: float) -> void:
 		_ayuda_rollo.scroll_vertical += int(px)
 	elif _logros.visible:
 		_logros_rollo.scroll_vertical += int(px)
+	elif _elencos.visible:
+		_elencos_rollo.scroll_vertical += int(px)
 
 
 # Los dos renglones con que termina toda ayuda: cómo se maneja sin ratón.
@@ -3414,7 +3592,7 @@ func se_puede_saltar() -> bool:
 
 
 func modal_open() -> bool:
-	return _ayuda.visible or _logros.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _suben.visible or _det.visible or _mapeo.visible
+	return _ayuda.visible or _logros.visible or _elencos.visible or _preg.visible or _fin.visible or _titulo.visible or _meta.visible or _sube.visible or _elec.visible or _suben.visible or _det.visible or _mapeo.visible
 
 
 # sigue: la campaña tiene un capítulo más y este terminó de una forma que deja seguir.

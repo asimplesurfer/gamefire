@@ -4,6 +4,7 @@ extends Node
 
 const Game = preload("res://src/core/game.gd")
 const Logros = preload("res://src/core/logros.gd")
+const Elenco = preload("res://src/core/elenco.gd")
 const AI = preload("res://src/core/ai.gd")
 const Data = preload("res://src/data/data.gd")
 const Tablero = preload("res://src/render/tablero.gd")
@@ -47,6 +48,7 @@ class Tareas:
 
 var campania: Dictionary = CAMPANIAS[0]
 var cap := 0                            # qué capítulo de la campaña, desde 0
+var elenco = null                       # el elenco guardado con el que se juega; null, la campaña
 var chapter: Dictionary = {}
 var s: Dictionary = {}                  # estado de la partida
 var tablero: Node3D
@@ -89,6 +91,7 @@ var _ancla_mapa: Array = [0.0, 0.0, 0.0]    # dónde se abrió el menú del mapa
 
 func _ready() -> void:
 	campania = _campania_preferida()
+	elenco = _elenco_preferido()
 	cap = _capitulo_sugerido()
 	chapter = Data.chapter(_cap().datos)
 	get_tree().root.size_changed.connect(_ajustar_escala)
@@ -128,7 +131,7 @@ func _recordar() -> void:
 		return
 	var f := FileAccess.open(PREFERENCIA, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"id": campania.id, "claro": claro}))
+		f.store_string(JSON.stringify({"id": campania.id, "claro": claro, "elenco": 0 if elenco == null else int(elenco.id)}))
 		f.close()
 
 
@@ -147,6 +150,8 @@ func elegir_campania(id: String, recordar: bool = true) -> void:
 	for c in CAMPANIAS:
 		if c.id == id:
 			campania = c
+	if elenco != null and str(elenco.campania) != str(campania.id):
+		elenco = null
 	if recordar:
 		_recordar()
 	elegir_capitulo(_capitulo_sugerido())
@@ -171,11 +176,13 @@ func _cap() -> Dictionary:
 func _capitulo_sugerido() -> int:
 	var n: int = campania.capitulos.size()
 	for i in range(n - 1, -1, -1):
-		if FileAccess.file_exists(campania.capitulos[i].save):
+		if FileAccess.file_exists(_ruta_partida(i)):
 			return i
 	for i in range(n - 1, 0, -1):
-		if legado_de(i) != null:
+		if _legado_anotado(i) != null:
 			return i
+	if elenco != null:                                      # el que sigue al que lo dejó
+		return clampi(_ids_de_capitulos().find(str(elenco.legado.get("de", ""))) + 1, 0, n - 1)
 	return 0
 
 
@@ -224,7 +231,10 @@ func _en_el_tunel() -> bool:
 # anterior (ver Game.legado): quién cayó, con qué nivel y habilidades sigue cada uno, qué
 # salas se perdieron. Sin eso, un capítulo se juega con la tripulación entera.
 func _avance() -> Dictionary:
-	var ruta: String = campania.get("avance", "")
+	return _avance_en(_ruta_avance())
+
+
+func _avance_en(ruta: String) -> Dictionary:
 	if ruta != "" and FileAccess.file_exists(ruta):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
 		if d is Dictionary and d.get("v") == 1 and d.get("legados") is Dictionary:
@@ -232,8 +242,17 @@ func _avance() -> Dictionary:
 	return {"v": 1, "legados": {}}
 
 
-# Con qué arranca el capítulo n: lo que dejó el anterior, o null si no se jugó.
+# Con qué arranca el capítulo n: lo que dejó el anterior. Si no se jugó, el elenco guardado con
+# el que se esté jugando o, en la campaña, null.
 func legado_de(n: int):
+	var l = _legado_anotado(n)
+	if l == null and elenco != null and n < campania.capitulos.size():
+		return Elenco.para(elenco.legado, n, campania.capitulos.map(func(c): return Data.chapter(c.datos)))
+	return l
+
+
+# Lo que el capítulo anterior al n dejó anotado en el avance, o null.
+func _legado_anotado(n: int):
 	var l = _avance().legados.get(str(n))
 	if n < 1 or not (l is Dictionary and l.get("v") == 1):
 		return null
@@ -249,7 +268,7 @@ func legado_de(n: int):
 # Guarda lo que deja el capítulo anterior al n. Lo que venía después ya no vale: salió de
 # otra partida.
 func dejar_legado(n: int, l) -> void:
-	var ruta: String = campania.get("avance", "")
+	var ruta := _ruta_avance()
 	if ruta == "":
 		return
 	var a := _avance()
@@ -264,6 +283,86 @@ func dejar_legado(n: int, l) -> void:
 		f.close()
 
 
+# ---------- los elencos guardados ----------
+
+# Dónde se guarda lo que se juega: la campaña, en sus archivos; con un elenco guardado (ver
+# src/core/elenco.gd), en los de ese elenco, para no pisarla.
+func _ruta(base: String) -> String:
+	return base if elenco == null or base == "" else Elenco.ruta(int(elenco.id), base)
+
+
+func _ruta_avance() -> String:
+	return _ruta(campania.get("avance", ""))
+
+
+func _ruta_partida(n: int = cap) -> String:
+	return _ruta(campania.capitulos[n].save)
+
+
+func _elenco_preferido():
+	var e = Elenco.por_id(int(_preferencias().get("elenco", 0)))
+	return e if e != null and str(e.campania) == str(campania.id) else null
+
+
+# Lo último que dejó la campaña: la tripulación con la que seguiría.
+func _ultimo_de_la_campania():
+	var legados: Dictionary = _avance_en(campania.get("avance", "")).legados
+	var ultimo := 0
+	for k in legados:
+		ultimo = maxi(ultimo, int(k))
+	return legados.get(str(ultimo))
+
+
+# La campaña y los elencos guardados, para elegir con cuál se juega.
+func elencos_para_elegir() -> Array:
+	var l = _ultimo_de_la_campania()
+	var out := [{"id": 0, "name": "La campaña", "fecha": "", "en_uso": elenco == null, "gente": Elenco.gente(l) if l != null else [], "de": _como_se_llama(l)}]
+	for e in Elenco.lista(campania.id):
+		out.append({"id": int(e.id), "name": str(e.name), "fecha": str(e.get("fecha", "")), "en_uso": elenco != null and int(elenco.id) == int(e.id), "gente": Elenco.gente(e.legado), "de": _como_se_llama(e.legado)})
+	return out
+
+
+# El capítulo que dejó ese legado, por su lugar en la campaña (desde 0); -1 si no hay.
+func _como_se_llama(l) -> int:
+	return _ids_de_capitulos().find(str(l.get("de", ""))) if l is Dictionary else -1
+
+
+func guardar_elenco(l) -> bool:
+	var e = Elenco.guardar(campania.id, l) if l is Dictionary else null
+	hud.toast("%s guardado" % e.name if e != null else "No se pudo guardar el elenco")
+	return e != null
+
+
+# id: el elenco con el que se juega desde ahora; 0, la campaña.
+func usar_elenco(id: int) -> void:
+	elenco = Elenco.por_id(id) if id > 0 else null
+	_recordar()
+	elegir_capitulo(cap)
+
+
+func borrar_elenco(id: int) -> void:
+	for base in [campania.get("avance", "")] + campania.capitulos.map(func(c): return c.save):
+		var ruta: String = Elenco.ruta(id, base)
+		if FileAccess.file_exists(ruta):
+			DirAccess.remove_absolute(ruta)
+	Elenco.borrar(id)
+	if elenco != null and int(elenco.id) == id:
+		usar_elenco(0)
+
+
+# Empezar el capítulo elegido. Con un elenco guardado que ya terminó el anterior, hay dos
+# tripulaciones posibles: la que quedó de ahí y la que se guardó.
+func empezar() -> void:
+	if elenco != null and _legado_anotado(cap) != null:
+		hud.show_title(false)
+		var con: String = await hud.decide("¿Con quiénes empieza?", "", [
+			{"id": "sigue", "name": "Con lo que quedó del capítulo anterior", "text": "%s%s." % [_quienes(_legado_anotado(cap)).left(1).to_upper(), _quienes(_legado_anotado(cap)).substr(1)]},
+			{"id": "guardado", "name": "Con el %s, como se guardó" % elenco.name, "text": "Se olvida lo que pasó en el capítulo anterior."}])
+		if con == "guardado":
+			dejar_legado(cap, null)
+	new_game()
+
+
 # ---------- los logros ----------
 
 # Los capítulos de la campaña, por su id y en orden.
@@ -273,7 +372,7 @@ func _ids_de_capitulos() -> Array:
 
 # Los logros de la campaña y cómo va cada uno en la partida en curso, para mostrarlos.
 func logros_de_la_campania() -> Array:
-	var legados: Dictionary = _avance().legados
+	var legados: Dictionary = _avance_en(campania.get("avance", "")).legados
 	var ya: Dictionary = Logros.conseguidos()
 	return Logros.de(campania.id).map(func(l): return {"logro": l, "estado": Logros.estado(l, legados, _ids_de_capitulos()),
 		"conseguido": ya.has(str(l.id)), "en_curso": not legados.is_empty(), "sin_final": not campania.get("termina", false)})
@@ -289,6 +388,8 @@ func _anotar_logros(termina: bool) -> Array:
 	var ids := _ids_de_capitulos()
 	var out := []
 	for l in Logros.de(campania.id):
+		if elenco != null and l.steps.size() > 1:            # los de más de un capítulo son de la campaña
+			continue
 		var a: Dictionary = Logros.estado(l, antes, ids)
 		var e: Dictionary = Logros.estado(l, legados, ids, termina)
 		var nuevos := []
@@ -306,11 +407,20 @@ func _anotar_logros(termina: bool) -> Array:
 
 # Con quiénes arranca el capítulo elegido, para decirlo en la pantalla de título.
 func _nota_del_legado() -> String:
+	var l = legado_de(cap)
+	if elenco != null:
+		if _legado_anotado(cap) != null:
+			return "Sigue la partida con el %s: %s." % [elenco.name, _quienes(l)]
+		return "Se juega con el %s. La campaña queda como está." % elenco.name
 	if cap == 0:
 		return ""
-	var l = legado_de(cap)
 	if l == null:
 		return "Sin partida anterior: se juega con la tripulación entera."
+	return "Sigue la partida anterior: %s." % _quienes(l)
+
+
+# "sin Greta, con la sala de popa perdida": lo que cambió en la tripulación que trae un legado.
+func _quienes(l: Dictionary) -> String:
 	var partes := []
 	var caidos: Array = l.get("caidos", []).filter(func(c): return not c.get("dormido", false)).map(func(c): return c.name)
 	var dormidos: Array = l.get("caidos", []).filter(func(c): return c.get("dormido", false)).map(func(c): return c.name)
@@ -326,7 +436,7 @@ func _nota_del_legado() -> String:
 	var presos: Array = l.get("presos", []).map(func(c): return c.name)
 	if not presos.is_empty():
 		partes.append("con %s en el calabozo" % _lista(presos))
-	return "Sigue la partida anterior: %s." % ", ".join(partes)
+	return ", ".join(partes)
 
 
 # "Greta", "Greta y Nico", "Greta, Nico y Maidana".
@@ -413,6 +523,7 @@ func show_title() -> void:
 	mode = "title"
 	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
 	hud.con_logros(not Logros.de(campania.id).is_empty())
+	hud.con_elencos(campania.has("avance"), "" if elenco == null else str(elenco.name))
 	hud.show_title(true, load_save() != null)
 
 
@@ -677,7 +788,7 @@ func _al_dia(d: Dictionary) -> Dictionary:
 
 func checkpoint() -> void:
 	saved = JSON.stringify(s)
-	var f := FileAccess.open(_cap().save, FileAccess.WRITE)
+	var f := FileAccess.open(_ruta_partida(), FileAccess.WRITE)
 	if f != null:                        # sin dónde guardar se juega igual
 		f.store_string(saved)
 		f.close()
@@ -685,14 +796,14 @@ func checkpoint() -> void:
 
 func clear_save() -> void:
 	saved = ""
-	if FileAccess.file_exists(_cap().save):
-		DirAccess.remove_absolute(_cap().save)
+	if FileAccess.file_exists(_ruta_partida()):
+		DirAccess.remove_absolute(_ruta_partida())
 
 
 func load_save():
-	if not FileAccess.file_exists(_cap().save):
+	if not FileAccess.file_exists(_ruta_partida()):
 		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(_cap().save))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(_ruta_partida()))
 	if not (d is Dictionary):
 		return null
 	d = Data.ints(d)
@@ -2348,6 +2459,7 @@ func finish() -> void:
 	set_mode("over")
 	sonido.tocar("victoria" if s.result == "victory" else "derrota")
 	hud.show_end(s, sigue)
+	hud.ofrecer_guardar(campania.has("avance") and s.result != "defeat")
 	hud.show_logros_del_final(logros)
 	hud.telon(false, "", true)
 
@@ -4068,6 +4180,14 @@ func _pedido(nombre: String) -> void:
 			if mode == "title":
 				sonido.tocar("pagina")
 				elegir_capitulo(int(nombre.trim_prefix("cap_")))
+		_ when nombre.begins_with("elenco_usar_"):
+			hud.close_elencos()
+			usar_elenco(int(nombre.trim_prefix("elenco_usar_")))
+		_ when nombre.begins_with("elenco_borrar_"):
+			var id := int(nombre.trim_prefix("elenco_borrar_"))
+			if await hud.ask("¿Borrar el Elenco %d? También se borran las partidas empezadas con él." % id, "Borrar", "Conservar"):
+				borrar_elenco(id)
+				hud.show_elencos(elencos_para_elegir())
 		"onward":
 			if mode == "over":
 				sonido.tocar("confirmar")
@@ -4088,8 +4208,21 @@ func _pedido(nombre: String) -> void:
 			_otra_ficha(1)
 		"detail_closed":
 			_cerrar_detalle()
-		"start", "again":
+		"start":
+			empezar()
+		"again":
 			new_game()
+		"elencos":
+			hud.show_elencos(elencos_para_elegir())
+		"elenco_guardar":                                       # una copia de la tripulación de la campaña
+			if guardar_elenco(_ultimo_de_la_campania()):
+				sonido.tocar("confirmar")
+				hud.show_elencos(elencos_para_elegir())
+		"elenco_guardar_fin":                                   # la que acaba de terminar este capítulo
+			if mode == "over":
+				var bien := guardar_elenco(_legado_anotado(cap + 1))
+				sonido.tocar("confirmar" if bien else "cancelar")
+				hud.elenco_guardado(bien)
 		"continue":
 			var d = load_save()
 			if d != null:
@@ -4191,6 +4324,8 @@ func atras() -> void:
 		hud.close_help()
 	elif hud.logros_open():
 		hud.close_logros()
+	elif hud.elencos_open() and not hud.asking():
+		hud.close_elencos()
 	elif hud.goal_open():
 		hud.close_goal()
 	elif hud.inspecting():
@@ -4347,6 +4482,8 @@ func _tecla(e: InputEventKey) -> void:
 				hud.close_help()
 			elif hud.logros_open():
 				hud.close_logros()
+			elif hud.elencos_open() and not hud.asking():
+				hud.close_elencos()
 			elif hud.goal_open():
 				hud.close_goal()
 			elif hud.inspecting():

@@ -112,7 +112,7 @@ static func a_la_sala(s: Dictionary) -> Array:
 static func legado_con(caidos: Array, despiertan: int = 2, pierde = null) -> Dictionary:
 	var s1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	for id in caidos: if Game.unit_by_id(s1, id) != null: Game._kill(s1, Game.unit_by_id(s1, id), [], "combat")
-	s1.result = "victory"
+	s1.result = "retreat" if pierde == "nave1" else "victory"
 	var c2: Dictionary = Data.chapter("chapter_nave2")
 	var s2: Dictionary = Game.create_game(c2, 3, Game.legado(s1))
 	Game.decidir(s2, c2, "capsulas", despiertan)
@@ -285,7 +285,7 @@ static func turno_tunel(s: Dictionary, prudente: bool = true) -> void:
 	if g != null: _sellar(s, g, [])
 	var o = como_manejar(s, prudente)
 	if o != null: Game.act_drive(s, o)
-	if s.result == null: a_bordo(s)
+	if s.result == null and Game.cart_left(s) > 0: a_bordo(s)       # si llegó, ya está en la sala
 
 
 # Con varias grietas abiertas, quien lleva la espuma se corre a donde alcance una y la tapa. Sin
@@ -606,6 +606,23 @@ func revisar_carro() -> void:
 	s.carro.y = 1
 	ok(Game.drive_plan(s, 3, -1).is_empty(), "contra la pared no se tira")
 
+	# el final del túnel: la meta es lo más lejos que se llega, y ahí no hay contra qué chocar
+	s = nueva()
+	sin_enjambre(s)
+	s.presa.x = s.w
+	Game._poner_presa(s)
+	for lejos in [2, 1]:                          # a cuántas casillas de la meta
+		s.carro.x = int(s.carro.meta) - 2 - lejos
+		s.carro.y = 3
+		s.carro.vel = 6
+		var fin := Game.drive_options(s)
+		ok(fin.size() > 3 and fin.all(func(q): return q.choque.is_empty() and int(q.x) + 2 <= int(s.carro.meta)), "a %d de la sala no choca con nada ni se pasa: %s" % [lejos, fin.filter(func(q): return not q.choque.is_empty())])
+		ok(Game.drive_plan(s, 6, 0).llega and int(Game.drive_plan(s, 6, 0).x) == int(s.carro.meta) - 2 and Game.drive_plan(s, 6, 0).path.size() == lejos + 1, "a toda velocidad se detiene en la meta")
+	s.carro.vel = 4
+	ok(Game.drive_plan(s, 4, 2).is_empty() and Game.drive_plan(s, 4, 1).llega, "en una casilla no alcanza a correrse dos carriles, pero sí uno")
+	s.tiles[3][int(s.carro.meta)] = "%"
+	ok(str(Game.drive_plan(s, 4, 0).choque[0]) == "escombro", "y un escombro de verdad se sigue avisando")
+
 	# los bichos
 	s = nueva()
 	sin_enjambre(s)
@@ -723,6 +740,16 @@ func revisar_persecucion() -> void:
 	s.carro.x = 17
 	Game._empieza_otro_turno(s, ev)
 	ok(evento(ev, "radio").por == "maidana", "o Maidana, si murió")
+	# a quien duerme lo despierta con permiso del capitán, si conserva su prestigio; si no, sin él
+	ok(Game.asks_leave(nueva()), "sin partida anterior, le pide autorización al capitán")
+	ok(Game.asks_leave(nueva(1, legado_con([]))) and Game.asks_leave(nueva(1, legado_con(["noemi"]))), "sin salas perdidas y con una sola baja, también")
+	ok(not Game.asks_leave(nueva(1, legado_con(["noemi", "greta"]))), "con dos bajas, ya no se la pide")
+	s = nueva(1, legado_con([], 2, "nave1"))
+	ok(s.rescate.def != null and s.rescate.def.id == "robles" and not Game.asks_leave(s), "con una sala perdida, tampoco, aunque estén todos")
+	ok(not Game.asks_leave(nueva(1, legado_con(["quiroga"]))), "y sin capitán no hay a quién pedírsela")
+	s = nueva()
+	Game._kill(s, Game.unit_by_id(s, "quiroga"), [], "combat")
+	ok(not Game.asks_leave(s), "ni si cae en el túnel")
 
 	# demorarse le da golpes a la puerta
 	s = nueva()

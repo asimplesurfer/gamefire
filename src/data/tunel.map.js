@@ -42,7 +42,7 @@ export default {
   //           tenía delante queda hecho pedazos
   //   baranda lo que le quita al daño que reciben los que van arriba
   //   plancha lo que le hace a un perforador llevárselo por delante; a los chicos los aplasta
-  //   meta    hasta dónde tiene que llegar su punta para entrar en la sala
+  //   meta    hasta dónde tiene que llegar su punta para entrar en la sala; de ahí no pasa
   //   alcance desde el carro, el soplete llega a esta distancia
   //   lugares cuántos van
   cart: { x: 1, y: 3, vel: 3, cambio: 2, freno: 3, tope: 6, giro: 2, giroRapido: 1, rapido: 5, golpe: 3, plancha: 30, baranda: 1, meta: 37, alcance: 2, lugares: 4 },
@@ -92,8 +92,9 @@ export default {
   // de la persecución (cuando la punta del carro pasa radio) avisa, y cuando todos los del
   // carro están en la sala llega por la compuerta de servicio con los que quedaron. Trae
   // también, si sigue dormido en la sala de relevo y esa sala no se perdió, al primero de
-  // despierta: nadie que duerma aparece si no lo despertó alguien.
-  rescue: { por: ['ibarra', 'maidana'], despierta: ['robles', 'dante'], radio: 18 },
+  // despierta: nadie que duerma aparece si no lo despertó alguien. Con el capitán vivo, sin
+  // salas perdidas y con menos de bajas muertos, pide autorización; si no, lo decide solo.
+  rescue: { por: ['ibarra', 'maidana'], despierta: ['robles', 'dante'], radio: 18, bajas: 2 },
 
   sala: {
     rows: [

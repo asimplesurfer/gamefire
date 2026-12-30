@@ -2301,6 +2301,25 @@ export const DATOS = {
       "who": "@rescata",
       "radio": true,
       "si": [
+       "permiso",
+       "despierta:robles"
+      ],
+      "text": "Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo. Pido autorización para despertarlo."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "permiso",
+       "despierta:dante"
+      ],
+      "text": "Pero con los que somos no alcanza. Capitán, Dante sigue dormido en la sala de relevo. Pido autorización para despertarlo."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "!permiso",
        "despierta:robles"
       ],
       "text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Robles."
@@ -2309,6 +2328,7 @@ export const DATOS = {
       "who": "@rescata",
       "radio": true,
       "si": [
+       "!permiso",
        "despierta:dante"
       ],
       "text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Dante."
@@ -2324,6 +2344,25 @@ export const DATOS = {
       "who": "quiroga",
       "radio": true,
       "si": [
+       "permiso",
+       "despierta"
+      ],
+      "text": "Concedida. Despiértelo, y bajen todos juntos."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "permiso",
+       "despierta"
+      ],
+      "text": "Gracias, capitán. Paso a buscarlo y bajamos."
+     },
+     {
+      "who": "quiroga",
+      "radio": true,
+      "si": [
+       "!permiso",
        "despierta"
       ],
       "text": "¿Con qué autorización?"
@@ -2333,16 +2372,46 @@ export const DATOS = {
       "radio": true,
       "si": [
        "rescata:ibarra",
+       "!permiso",
        "despierta",
-       "vive:quiroga"
+       "vive:quiroga",
+       "sala:nave1",
+       "!varias_bajas"
       ],
-      "text": "Con la mía."
+      "text": "Con la mía. Con la suya ya perdimos la sala de popa."
+     },
+     {
+      "who": "ibarra",
+      "radio": true,
+      "si": [
+       "rescata:ibarra",
+       "!permiso",
+       "despierta",
+       "vive:quiroga",
+       "!sala:nave1",
+       "varias_bajas"
+      ],
+      "text": "Con la mía. Con la suya ya perdimos a demasiada gente."
+     },
+     {
+      "who": "ibarra",
+      "radio": true,
+      "si": [
+       "rescata:ibarra",
+       "!permiso",
+       "despierta",
+       "vive:quiroga",
+       "sala:nave1",
+       "varias_bajas"
+      ],
+      "text": "Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente."
      },
      {
       "who": "maidana",
       "radio": true,
       "si": [
        "rescata:maidana",
+       "!permiso",
        "despierta",
        "vive:quiroga"
       ],
@@ -2714,7 +2783,35 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "flag:desperto_robles"
+       "flag:desperto_robles",
+       "permiso"
+      ],
+      "text": "Teniente. Lamento haberlo despertado para esto."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "flag:desperto_robles",
+       "permiso",
+       "con:quiroga"
+      ],
+      "text": "Me dijeron que la orden era suya, capitán. Con eso me basta. Dígame qué hace falta."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "flag:desperto_robles",
+       "permiso",
+       "con:quiroga",
+       "rescata:ibarra"
+      ],
+      "text": "Hizo bien en autorizarlo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "flag:desperto_robles",
+       "!permiso"
       ],
       "text": "Teniente. Nadie autorizó que lo despertaran."
      },
@@ -2722,6 +2819,7 @@ export const DATOS = {
       "who": "robles",
       "si": [
        "flag:desperto_robles",
+       "!permiso",
        "con:quiroga"
       ],
       "text": "Despierto o dormido, capitán, sigo en su tripulación. Dígame qué hace falta."
@@ -2730,6 +2828,7 @@ export const DATOS = {
       "who": "ibarra",
       "si": [
        "flag:desperto_robles",
+       "!permiso",
        "con:quiroga",
        "rescata:ibarra"
       ],
@@ -2951,6 +3050,7 @@ export const DATOS = {
      "robles",
      "dante"
     ],
+    "bajas": 2,
     "aerosol": [
      "noemi",
      "nico",

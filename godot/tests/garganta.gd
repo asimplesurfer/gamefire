@@ -118,6 +118,16 @@ func llevar(id: String, x: int, y: int) -> Dictionary:
 	return u
 
 
+# Una escena del guion, dicha entera.
+func decir(cual: String) -> void:
+	var fin := [false]
+	var corre := func():
+		await main.scene(cual)
+		fin[0] = true
+	corre.call()
+	await hasta_que(func(): return fin[0])
+
+
 func sin_enjambre() -> void:
 	Reglas.sin_enjambre(main.s)
 	main.tablero.sync_views()
@@ -171,11 +181,11 @@ func pasar() -> void:
 		await hasta("idle")
 
 
-# Deja el carro a un paso de la sala, sin nada adelante.
-func a_un_paso() -> void:
+# Deja el carro en la boca de la sala, o a lejos casillas de ella, sin nada adelante.
+func a_un_paso(lejos: int = 0) -> void:
 	var s: Dictionary = main.s
 	Reglas.sin_enjambre(s)
-	var dx: int = int(s.carro.meta) - 2 - int(s.carro.x)
+	var dx: int = int(s.carro.meta) - 2 - lejos - int(s.carro.x)
 	for u in Reglas.nuestros(s):
 		u.x += dx
 	s.carro.x += dx
@@ -374,6 +384,7 @@ func _correr() -> void:
 
 	# --- la radio ---
 	dichos.clear()
+	var antes_de_la_radio: int = preguntas.size()
 	s.flags.erase("radio")
 	s.carro.x = int(s.rescate.radio) if s.carro.x < int(s.rescate.radio) else s.carro.x
 	var corre: int = int(s.carro.x) + 1 - Reglas.nuestros(s).map(func(u): return u.x).min()
@@ -384,7 +395,7 @@ func _correr() -> void:
 	s.rastro = []
 	tab.set_state(s)
 	await pasar()
-	ok(dijo("Ibarra · por radio: Carro, aquí Ibarra.") and dijo("despierto a Robles") and dijo("Quiroga · por radio: ¿Con qué autorización?"), "a mitad del túnel Ibarra avisa por radio que va a despertar a Robles: %s" % [dichos.slice(0, 4)])
+	ok(dijo("Ibarra · por radio: Carro, aquí Ibarra.") and dijo("Ibarra · por radio: Pero con los que somos no alcanza. Capitán, Robles sigue dormido") and dijo("Quiroga · por radio: Concedida.") and not dijo("¿Con qué autorización?") and preguntas.size() == antes_de_la_radio, "a mitad del túnel Ibarra pide autorización por radio para despertar a Robles, y el capitán se la da sin que se elija nada: %s" % [dichos.slice(0, 5)])
 
 	# --- guardar en el túnel ---
 	main.show_title()
@@ -395,10 +406,32 @@ func _correr() -> void:
 	s = main.s
 	ok(s.parte == "tunel" and s.flags.get("radio", false) and int(s.espuma) == 2 and en_su_lugar() == "", "la partida del túnel vuelve como estaba: %s" % en_su_lugar())
 
-	# --- la sala grande ---
-	a_un_paso()
+	# --- la sala grande: se maneja hasta la última marca, y se entra en el momento ---
+	a_un_paso(2)
+	for y in range(s.h): for x in range(s.w): if s.tiles[y][x] == "%": s.tiles[y][x] = "~"
+	s.carro.vel = 6
+	s.carro.movio = false
+	for u in Reglas.nuestros(s): u.acted = false
+	tab.set_state(s)
+	main.refresh()
 	dichos.clear()
-	await pasar()
+	await tecla(KEY_C)
+	var marcas: Array = tab.tunel.manejo.opciones
+	ok(marcas.size() > 2 and marcas.all(func(o): return o.choque.is_empty() and int(o.x) + 2 <= int(s.carro.meta)), "al final del túnel no avisa ningún choque: %s" % [marcas.map(func(o): return [o.x, o.y, o.choque])])
+	var lugares := {}
+	for o in marcas: lugares[[o.x, o.y]] = true
+	ok(lugares.size() == marcas.size(), "y cada marca es un lugar distinto")
+	var ultima: Dictionary = tab.tunel.manejo.elegida
+	await tecla(KEY_RIGHT)
+	ok(ultima.llega and int(tab.tunel.manejo.elegida.x) == int(ultima.x) and hud._orden_nota.text.contains("Entra en la sala grande"), "la última marca es la entrada, y de ahí no se pasa: %s" % hud._orden_nota.text)
+	main.click_tile(int(s.w) - 1, int(ultima.y))
+	await cuadros(3)
+	ok(main.mode != "manejo" or (int(tab.tunel.manejo.elegida.x) == int(ultima.x) and tab.tunel.manejo.elegida.choque.is_empty()), "tocar más allá elige la misma")
+	turno = s.turn
+	if main.mode == "manejo": hud.confirmar_orden()
+	await hasta_que(func(): return s.parte == "sala" or main.mode == "idle")
+	await hasta("idle")
+	ok(s.parte == "sala" and s.turn == turno + 1 and Reglas.nuestros(s).all(func(u): return not u.acted), "al llegar se entra en la sala sin terminar el turno a mano, con todos listos")
 	ok(s.parte == "sala" and int(s.w) == 25 and not hud.telon_open(), "el carro sale a la sala grande")
 	ok(gente("ibarra") != null and tab.views.has("ibarra") and tab.views.has("robles") and en_su_lugar() == "", "y ahí llegan Ibarra y Robles con los demás: %s" % en_su_lugar())
 	ok(dijo("Ibarra: Dije que venía con gente.") and dijo("Robles: Teniente Robles. Salí del hielo") and dijo("Ibarra: El panel pide una tarjeta."), "se presentan, e Ibarra ve la tarjeta: %s" % [dichos.slice(0, 3)])
@@ -491,7 +524,7 @@ func _correr() -> void:
 	main.click_tile(int(suelto.x), int(suelto.y))
 	await hasta("over")
 	ok(s.result == "victory" and s.reason == "mayor", "limpia la sala, se gana")
-	ok(dijo("El enjambre ya no se mueve. Durante un rato") and dijo("Ibarra: Capitán. ¿Qué llevamos en la bodega?") and dijo("Quiroga: Suministros para una colonia.") and dijo("Quiroga: Teniente. Nadie autorizó que lo despertaran."), "la charla del final: %s" % [dichos.slice(0, 5)])
+	ok(dijo("El enjambre ya no se mueve. Durante un rato") and dijo("Ibarra: Capitán. ¿Qué llevamos en la bodega?") and dijo("Quiroga: Suministros para una colonia.") and dijo("Quiroga: Teniente. Lamento haberlo despertado para esto.") and dijo("Robles: Me dijeron que la orden era suya, capitán.") and dijo("Ibarra: Hizo bien en autorizarlo.") and not dijo("Nadie autorizó"), "la charla del final: %s" % [dichos.slice(0, 5)])
 	ok(not dichos.any(func(l): return l.contains("{")), "sin datos sin completar")
 	ok(hud.end_open() and hud._fin_titulo.text == "Cayó el perforador" and hud._fin_eleccion.text.contains("Robles está despierto"), "la pantalla del final: %s" % hud._fin_eleccion.text)
 	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 5", "y se sigue al 5")
@@ -501,6 +534,20 @@ func _correr() -> void:
 	await hasta_que(func(): return main.cap == 4 and main.mode == "busy")
 	await hasta("idle")
 	ok(main.chapter.id == "nave3" and gente("robles") != null and gente("robles").alive, "en Puertas adentro, Robles está con ellos")
+
+	# --- con la sala de popa perdida, o con dos bajas, Ibarra no pide permiso ---
+	for caso in [[[], "nave1", "Con la mía. Con la suya ya perdimos la sala de popa."], [["noemi", "greta"], null, "Con la mía. Con la suya ya perdimos a demasiada gente."],
+			[["noemi", "greta"], "nave1", "Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente."]]:
+		await empezar(13, Reglas.legado_con(caso[0], 2, caso[1]))
+		dichos.clear()
+		await decir("radio")
+		ok(dijo("Antes paso por la sala de relevo y despierto a Robles.") and dijo("¿Con qué autorización?") and dijo("Ibarra · por radio: " + caso[2]) and not dijo("Concedida") and not dijo("Pido autorización"), "Ibarra lo despierta por su cuenta: %s" % [dichos.slice(0, 5)])
+	a_un_paso()
+	await pasar()
+	ok(gente("robles") != null and main.s.parte == "sala", "y Robles llega igual")
+	dichos.clear()
+	await decir("final")
+	ok(dijo("Quiroga: Teniente. Nadie autorizó que lo despertaran.") and dijo("Ibarra: Hacía falta. Ya lo vio.") and not dijo("Hizo bien"), "al final el capitán se lo reprocha: %s" % [dichos.slice(0, 6)])
 
 	# --- sin Clara: Vera llega con los refuerzos ---
 	await empezar(11, Reglas.legado_con(["clara"]))
@@ -556,7 +603,7 @@ func _enteras(caso: int) -> void:
 				main.set_mode("busy")
 				if o != null:
 					await main.play(Game.act_drive(s, o))
-				if s.result == null:
+				if s.result == null and Game.cart_left(s) > 0:
 					Reglas.a_bordo(s)
 					main.tablero.sync_views()
 					main.tablero.rebuild()

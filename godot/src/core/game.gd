@@ -3787,7 +3787,7 @@ static func duerme(s: Dictionary, id: String) -> bool:
 # Quién se queda afuera del carro para ir por refuerzos, y a quién va a despertar.
 static func _quien_rescata(s: Dictionary, chapter: Dictionary) -> void:
 	var r: Dictionary = chapter.rescue
-	s["rescate"] = {"por": "", "radio": int(r.radio), "def": null}
+	s["rescate"] = {"por": "", "radio": int(r.radio), "def": null, "bajas": int(r.bajas)}
 	var nuestros: Array = s.units.filter(func(u): return u.team == "player" and u.alive)
 	if nuestros.size() < 2: return
 	for id in r.por:
@@ -3801,6 +3801,17 @@ static func _quien_rescata(s: Dictionary, chapter: Dictionary) -> void:
 		for def in chapter.units:
 			if str(def.get("id", "")) == str(id): s.rescate.def = Data.ints(def.duplicate(true))
 		return
+
+
+# ¿Quien va por refuerzos le pide autorización al capitán para despertar a alguien? Sí, si el
+# capitán conserva su prestigio: ninguna sala perdida y menos de s.rescate.bajas muertos en
+# los capítulos anteriores. Si no, o si el capitán murió, lo decide por su cuenta. Cambia lo
+# que se dice (permiso, en src/data/tunel.js), no quién llega.
+static func asks_leave(s: Dictionary) -> bool:
+	if not _capitan_vivo(s): return false
+	var l: Dictionary = s.get("legado", {})
+	if int(l.get("prestigio", 0)) < 0: return false
+	return l.get("caidos", []).filter(func(c): return not c.get("dormido", false)).size() < int(s.get("rescate", {}).get("bajas", 2))
 
 
 # ¿hay alguien vivo que maneje el proyector o el aerosol?
@@ -3917,12 +3928,15 @@ static func _frena_al_carro(s: Dictionary, x: int, y: int) -> Array:
 
 # El mejor camino para avanzar v casillas y correrse dy carriles, un carril por paso como
 # mucho: el que no choca y, si no hay, el que llega más lejos. Devuelve { path, choque }.
+# Al llegar a la meta se detiene, por rápido que venga: ahí termina el túnel y empieza la
+# sala. Si llega antes de correrse esos carriles, path viene vacío: esa manera no existe.
 static func _camino_del_carro(s: Dictionary, v: int, dy: int) -> Dictionary:
 	var x0: int = s.carro.x
 	var y0: int = s.carro.y
 	var pasos := absi(dy)
 	var signo := _sign(dy)
 	var mejor = null
+	var corto := false
 	# las maneras de repartir los cambios de carril entre los v pasos: con dos como mucho,
 	# basta con probarlas todas, de la más temprana a la más tardía
 	var maneras := [[]]
@@ -3937,12 +3951,17 @@ static func _camino_del_carro(s: Dictionary, v: int, dy: int) -> Dictionary:
 		var y := y0
 		var choque := []
 		for i in range(1, v + 1):
+			if x0 + i + LARGO - 2 >= int(s.carro.meta): break      # ya llegó
 			if m.has(i): y += signo
 			choque = _frena_al_carro(s, x0 + i, y)
 			if not choque.is_empty(): break
 			path.append([x0 + i, y])
-		if choque.is_empty(): return {"path": path, "choque": []}
+		if choque.is_empty():
+			if y == y0 + dy: return {"path": path, "choque": []}
+			corto = true
+			continue
 		if mejor == null or path.size() > mejor.path.size(): mejor = {"path": path, "choque": choque}
+	if corto: return {"path": [], "choque": []}
 	return mejor if mejor != null else {"path": [[x0, y0]], "choque": []}
 
 
@@ -3964,10 +3983,12 @@ static func drive_options(s: Dictionary) -> Array:
 
 
 # Una de ellas. {} si contra la pared no se puede: el carro no se tira solo contra la roca
-# si hay otro carril (pero sí va derecho a chocar un escombro, si así se lo manda).
+# si hay otro carril (pero sí va derecho a chocar un escombro, si así se lo manda). {} también
+# si no le alcanza el túnel para correrse tantos carriles.
 static func drive_plan(s: Dictionary, v: int, dy: int) -> Dictionary:
 	var c: Dictionary = s.carro
 	var r := _camino_del_carro(s, v, dy)
+	if r.path.is_empty(): return {}
 	var fin: Array = r.path[r.path.size() - 1]
 	var que := str(r.choque[0]) if not r.choque.is_empty() else ""
 	if que == "pared" and dy != 0: return {}

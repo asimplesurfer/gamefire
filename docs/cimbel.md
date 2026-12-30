@@ -835,6 +835,12 @@ sellado y el señuelo. Después se decide **quiénes suben**.
 - **Ibarra no sube**: va a buscar otra bajada. Si Ibarra murió, la busca Maidana. A mitad de
   la persecución avisa por radio que lleva refuerzos y, si Robles sigue dormido, que antes
   pasa por la sala de relevo a despertarlo (a Dante, si Robles no está y el dormido es él).
+  Cómo lo dice depende del **prestigio del capitán**; que despierte y llegue, no:
+  - **Sin salas perdidas y con menos de dos muertos**, le pide autorización, y el capitán se
+    la da sin que haya nada que elegir. Al final, Robles sabe que la orden era suya.
+  - **Con una sala perdida o dos muertos o más**, no pregunta: avisa que lo despierta, «con la
+    mía» cuando el capitán pide la autorización, y le recuerda lo que se perdió con la suya.
+  - **Sin capitán**, lo decide y nadie se lo discute.
 - **Llegan todos juntos** a la sala grande, por la escalera de servicio, cuando el carro ya
   está adentro: quien fue por refuerzos, los que no subieron y quien despertó.
 - **Sin Ibarra ni Maidana** nadie va por refuerzos: los que quedaron arriba bajan igual,
@@ -864,6 +870,9 @@ sellado y el señuelo. Después se decide **quiénes suben**.
   velocidad va y de qué carril a qué carril. Puede ganar hasta 2 de velocidad por turno o
   perder hasta 3, con un tope de 6. Despacio dobla dos carriles; desde 5, uno solo. Si no se
   lo maneja, sigue derecho.
+- **Al final del túnel** la última marca, en verde, es la entrada de la sala: de ahí no se
+  puede pasar, por rápido que se venga. Al llegar se entra en el momento, sin esperar a que
+  actúen los demás; lo que haya que soldar en el túnel va antes.
 - **A los bichos chicos los aplasta.** Contra un escombro se clava: 3 de daño a cada uno de
   los que van arriba (nunca los mata) y se pierde toda la velocidad. A un perforador común le
   hace 30 de daño, pero también lo frena.

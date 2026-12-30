@@ -189,12 +189,17 @@ function subir(e, hch, id) {
   e.carro = [...hch.elegidos.slice(1), id];
 }
 
+// Cómo despierta a quien duerme quien va por refuerzos, en el capítulo 4.
+function pidePermiso(hch) {
+  return !hch.aBordo.includes('quiroga') ? '' : hch.permiso ? ' con permiso del capitán' : ' sin permiso del capitán';
+}
+
 // Los ajustes del capítulo 4: quiénes suben al carro, y cómo sale la pelea.
 function ajustesDelTunel(cap, e, hch) {
   const hay = hch.aBordo.length > 0;
   const refuerzos = !hay ? 'No queda nadie a bordo.' : [
     `${nombre(hch.fijo)} va siempre: lleva el señuelo y la espuma.`,
-    hch.rescata ? `${nombre(hch.rescata)} no sube: va por refuerzos${hch.despierta ? ` y despierta a ${nombre(hch.despierta)}` : ''}.`
+    hch.rescata ? `${nombre(hch.rescata)} no sube: va por refuerzos${hch.despierta ? ` y despierta a ${nombre(hch.despierta)}${pidePermiso(hch)}` : ''}.`
       : 'Sin Ibarra ni Maidana nadie va por refuerzos: quien duerme sigue dormido.'].join(' ');
   const caben = hch.elegibles.length <= hch.elegidos.length;
   return [
@@ -212,7 +217,11 @@ function ajustesDelTunel(cap, e, hch) {
       h('div', { class: 'ajuste' }, casilla('lejos', 'El perforador llega a la puerta antes que el carro', e.lejos, v => { e.lejos = v; }))),
     h('section', { class: 'bloque' },
       h('h2', {}, 'Lo que viene de antes'),
-      ajustesDeLaComida(e, hch)),
+      ajustesDeLaComida(e, hch),
+      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }, false,
+        !hch.despierta || !hch.aBordo.includes('quiroga') ? '' : hch.permiso
+          ? `Sin salas perdidas y con menos de dos bajas, ${nombre(hch.rescata)} le pide autorización al capitán para despertar a ${nombre(hch.despierta)}.`
+          : `Con una sala perdida o dos bajas, ${nombre(hch.rescata)} despierta a ${nombre(hch.despierta)} por su cuenta.`)),
     h('section', { class: 'bloque' },
       h('h2', {}, 'La sala grande'),
       segmento('Cómo termina', 'fin', [['mayor', 'Cae el monstruo'], ['bodega', 'Cede la puerta'], ['carro', 'Se pierde el carro']], hch.fin, v => { e.fin = v; }, !hch.vanEnCarro.length,
@@ -451,7 +460,7 @@ function resumen(cap, e, g) {
     else {
       filas.push(['En el carro', lista(hch.suben.map(nombre))]);
       filas.push(['Refuerzos', hch.rescata
-        ? `${nombre(hch.rescata)} busca otra bajada${hch.despierta ? `, despierta a ${nombre(hch.despierta)}` : ''}${hch.reserva.length > 1 ? ` y trae a ${lista(hch.reserva.filter(id => id !== hch.rescata).map(nombre))}` : ''}`
+        ? `${nombre(hch.rescata)} busca otra bajada${hch.despierta ? `, despierta a ${nombre(hch.despierta)}${pidePermiso(hch)}` : ''}${hch.reserva.length > 1 ? ` y trae a ${lista(hch.reserva.filter(id => id !== hch.rescata).map(nombre))}` : ''}`
         : hch.reserva.length ? `bajan solos ${lista(hch.reserva.map(nombre))}` : 'no queda nadie arriba']);
       const caen = [...hch.caenTunel, ...hch.caenCarro];
       if (caen.length) filas.push(['Caen en el túnel', lista(caen.map(nombre))]);

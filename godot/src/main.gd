@@ -1241,6 +1241,8 @@ func _cumple(cond: String) -> bool:
 	if cond == "despierta" or cond.begins_with("despierta:"):
 		var def = s.get("rescate", {}).get("def")
 		return def != null and (cond == "despierta" or str(def.id) == cond.substr(10))
+	if cond == "permiso":                                   # para despertarlo, se lo pide al capitán
+		return Game.asks_leave(s)
 	if cond.begins_with("rocia:"):                          # rocia:oficio la operadora; rocia:aerosol, quien cargó con su mochila
 		var quien = Game.unit_by_id(s, _quien_rocia())
 		return quien != null and (int(Game.class_of(quien).get("apoyo", 0)) > 0) == (cond.substr(6) == "oficio")
@@ -3301,7 +3303,7 @@ func abrir_manejo() -> void:
 	_opciones = []
 	for o in Game.drive_options(s):                         # las que terminan igual son una sola
 		var k := "%d,%d,%s" % [o.x, o.y, str(o.choque)]
-		if vistas.has(k) and not o.choque.is_empty():
+		if vistas.has(k):
 			continue
 		vistas[k] = true
 		_opciones.append(o)
@@ -3340,7 +3342,8 @@ func _senalar_manejo(o) -> void:
 			notas.append("al perforador, −%d" % int(s.carro.plancha))
 	elif o.llega:
 		color = Hud.VERDE
-		notas.append("Entra en la sala grande")
+		var abiertas: int = Game.open_breaches(s).size()
+		notas.append("Entra en la sala grande%s" % ("" if abiertas == 0 else ", con una grieta abierta" if abiertas == 1 else ", con %d grietas abiertas" % abiertas))
 	if not o.arrolla.is_empty():
 		notas.append("aplasta a %s" % ("un bicho" if o.arrolla.size() == 1 else "%d bichos" % o.arrolla.size()))
 	for u in s.units:                                       # lo que quien suelda va a tener a mano
@@ -3420,7 +3423,8 @@ func _manejar() -> void:
 		await finish()
 		return
 	checkpoint()
-	if Game.pending_units(s, "player").is_empty():
+	# al llegar al final del túnel se entra en la sala en el momento, falte actuar quien falte
+	if Game.cart_left(s) == 0 or Game.pending_units(s, "player").is_empty():
 		await tablero.pause(350)
 		await cycle()
 		return

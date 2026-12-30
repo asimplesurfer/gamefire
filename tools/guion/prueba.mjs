@@ -254,13 +254,31 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(intro, 'Quiroga: Clara va en el carro. Y tres más.') && dijo(intro, 'Ibarra: Yo no subo.') && dijo(intro, 'Ibarra: Se lo digo cuando la encuentre.') && !dijo(intro, 'Maidana: Yo no subo.'), 'quién va, y quién no');
   const sube = g.bloques[0].lineas.find(l => l.tipo === 'decision' && l.clave === 'carro');
   ok(sube.dicha && sube.varios && sube.opciones.length === 6 && sube.nota.startsWith('Clara va siempre.') && String(sube.elegida) === 'greta,nico,maidana', `se elige a tres entre seis: ${sube.opciones.map(o => o.v)}`);
-  ok(dijo(dichos(g, 'radio'), 'Ibarra: Carro, aquí Ibarra.') && dijo(dichos(g, 'radio'), 'Antes paso por la sala de relevo y despierto a Robles.') && dijo(dichos(g, 'radio'), 'Quiroga: ¿Con qué autorización?') && dijo(dichos(g, 'radio'), 'Ibarra: Con la mía.') && dijo(dichos(g, 'radio'), 'Maidana: Refuerzos. Solo falta la mitad del túnel.'), `a mitad del túnel avisa por radio: ${dichos(g, 'radio')}`);
+  ok(dijo(dichos(g, 'radio'), 'Ibarra: Carro, aquí Ibarra.') && dijo(dichos(g, 'radio'), 'Ibarra: Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo.') && dijo(dichos(g, 'radio'), 'Quiroga: Concedida.') && !dijo(dichos(g, 'radio'), '¿Con qué autorización?') && dijo(dichos(g, 'radio'), 'Maidana: Refuerzos. Solo falta la mitad del túnel.'), `a mitad del túnel avisa por radio: ${dichos(g, 'radio')}`);
   let sala = dichos(g, 'sala');
   ok(dijo(sala, 'Ibarra: Dije que venía con gente.') && dijo(sala, 'Robles: Teniente Robles. Salí del hielo hace media hora.') && dijo(sala, 'Clara: Un golpe de verdad se lo puede dar él solo.') && dijo(sala, 'Ibarra: El panel pide una tarjeta. Una sola. No acepta la mía.') && dijo(sala, 'Quiroga: No. Pide la mía.') && dijo(sala, 'Una pared de espuma también lo frena.'), 'llegan los refuerzos, y la puerta pide una sola tarjeta');
   let fin = dichos(g, 'final');
-  ok(dijo(fin, 'Greta: Y ni una grieta abierta.') && dijo(fin, 'Quiroga: Teniente. Nadie autorizó que lo despertaran.') && dijo(fin, 'Ibarra: Capitán. ¿Qué llevamos en la bodega?') && dijo(fin, 'Quiroga: Suministros para una colonia.'), 'y la pregunta por la bodega');
+  ok(dijo(fin, 'Greta: Y ni una grieta abierta.') && dijo(fin, 'Quiroga: Teniente. Lamento haberlo despertado para esto.') && dijo(fin, 'Ibarra: Hizo bien en autorizarlo.') && !dijo(fin, 'Nadie autorizó') && dijo(fin, 'Ibarra: Capitán. ¿Qué llevamos en la bodega?') && dijo(fin, 'Quiroga: Suministros para una colonia.'), 'y la pregunta por la bodega');
   ok(dichos(g, 'lejos') === null && dichos(g, 'puerta') === null && dichos(g, 'proyector') === null && dichos(g, 'aerosol') === null && dichos(g, 'aerosol_tunel') === null && dichos(g, 'retirada') === null, 'lo demás no ocurre');
-  ok(estrella(g, 'radio', '¿Con qué autorización?') && estrella(g, 'final', 'Entonces no le molestará que los veamos.') && !estrella(g, 'intro', 'Las puedo soldar a la carrera') && !estrella(g, 'intro', 'Dos cubiertas. Después dobla') && !estrella(g, 'sala', 'Dije que venía con gente'), 'la pregunta del capitán es suya; lo de Greta lo toma Nico, y el recorrido lo cuenta otro si falta Ibarra');
+  ok(estrella(g, 'final', 'Entonces no le molestará que los veamos.') && !estrella(g, 'intro', 'Las puedo soldar a la carrera') && !estrella(g, 'intro', 'Dos cubiertas. Después dobla') && !estrella(g, 'sala', 'Dije que venía con gente'), 'la respuesta de Ibarra es suya; lo de Greta lo toma Nico, y el recorrido lo cuenta otro si falta Ibarra');
+  // con una sala perdida, dos bajas o las dos cosas, Ibarra no pide permiso: lo despierta por su cuenta
+  for (const [popa, bajas, razon] of [[true, [], 'la sala de popa.'], [false, ['noemi', 'greta'], 'a demasiada gente.'], [true, ['noemi', 'greta'], 'la sala de popa y a demasiada gente.']]) {
+    const x = nuevo();
+    x.popa = popa;
+    for (const id of bajas) x.seis[id] = 'antes';
+    const gx = de(x), radio = dichos(gx, 'radio'), f = dichos(gx, 'final');
+    ok(!gx.hechos.permiso && gx.hechos.despierta === 'robles' && dijo(radio, 'Ibarra: Y no alcanza. Antes paso por la sala de relevo y despierto a Robles.') && dijo(radio, 'Quiroga: ¿Con qué autorización?') && dijo(radio, `Ibarra: Con la mía. Con la suya ya perdimos ${razon}`) && !dijo(radio, 'Concedida') && radio.filter(l => l.includes('Con la mía')).length === 1 && estrella(gx, 'radio', '¿Con qué autorización?'), `sin prestigio lo decide Ibarra: ${radio}`);
+    ok(dijo(f, 'Quiroga: Teniente. Nadie autorizó que lo despertaran.') && dijo(f, 'Ibarra: Hacía falta. Ya lo vio.') && !dijo(f, 'Hizo bien'), 'y el capitán se lo reprocha al final');
+  }
+  {
+    const x = nuevo();
+    x.seis.quiroga = 'antes';
+    const radio = dichos(de(x), 'radio');
+    ok(dijo(radio, 'despierto a Robles') && !dijo(radio, 'autorización') && !dijo(radio, 'Con la mía'), 'sin capitán nadie pide ni reclama nada');
+    const una = nuevo();
+    una.seis.noemi = 'antes';
+    ok(de(una).hechos.permiso && dijo(dichos(de(una), 'radio'), 'Quiroga: Concedida.'), 'con una sola baja todavía se lo pide');
+  }
   // en el carro, quien elija el jugador: los demás hablan por radio o no hablan
   e.carro = ['quiroga', 'noemi', 'dante'];
   g = de(e);
@@ -269,7 +287,7 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   e.seis.ibarra = 'antes';
   g = de(e);
-  ok(g.hechos.rescata === 'maidana' && dijo(dichos(g, 'intro'), 'Maidana: Yo no subo.') && dijo(dichos(g, 'radio'), 'Maidana: Póngalo a mi nombre, capitán.') && dijo(dichos(g, 'sala'), 'Robles: Teniente Robles.'), 'sin Ibarra va Maidana, y es quien despierta a Robles');
+  ok(g.hechos.rescata === 'maidana' && dijo(dichos(g, 'intro'), 'Maidana: Yo no subo.') && dijo(dichos(g, 'radio'), 'Maidana: Gracias, capitán. Paso a buscarlo y bajamos.') && dijo(dichos(g, 'sala'), 'Robles: Teniente Robles.'), 'sin Ibarra va Maidana, y es quien despierta a Robles');
   e.seis.maidana = 'antes';
   g = de(e);
   ok(g.hechos.rescata === '' && dichos(g, 'radio') === null && !dijo(dichos(g, 'sala'), 'Robles:') && dichos(g, 'sala').includes('Por la compuerta de servicio, de a uno, llegan los que habían quedado arriba.'), 'sin ninguno de los dos nadie despierta a Robles, y no aparece');

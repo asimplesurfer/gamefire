@@ -2685,7 +2685,7 @@ func show_help() -> void:
 			"",
 			"EL TÚNEL",
 			"• El carro lleva a cuatro: Clara siempre (o quien lleve su equipo) y otros tres que se eligen antes de salir. En el carro se mueven, pelean, curan y sueldan como siempre, pero no pueden bajarse. Quienes quedan afuera llegan después, a la sala grande.",
-			"• El carro se maneja una vez por turno, en cualquier momento del turno, y no le gasta la acción a nadie: se toca el carro (o Manejar el carro, en el menú) y después la marca adonde tiene que llegar. De un turno al otro puede acelerar o frenar solo un poco, y a toda velocidad dobla un carril. Si nadie lo maneja, sigue derecho a la velocidad que traía.",
+			"• El carro se maneja una vez por turno, en cualquier momento del turno, y no le gasta la acción a nadie: se toca el carro (o Manejar el carro, en el menú) y después la marca adonde tiene que llegar. De un turno al otro puede acelerar o frenar solo un poco, y a toda velocidad dobla un carril. Si nadie lo maneja, sigue derecho a la velocidad que traía. Al llegar al final del túnel entra en la sala en el momento: lo que haya que hacer en el túnel, antes.",
 			"• Al enjambre chico lo aplasta. Contra un escombro o un perforador se clava: pierde toda la velocidad y quienes van arriba se golpean. Las marcas naranjas avisan que hay un choque.",
 			"• El túnel lo va abriendo el perforador: por delante de él está la nave, entera, y no hay por dónde pasarlo.",
 			"• A su paso raja el casco. Cada grieta abierta suelta un bicho cada tres turnos, y las que queden sin sellar siguen rajando hasta la sala. Quien lleva el soplete las sella desde el carro, a dos casillas o menos. Clara también puede taparlas con espuma, desde más lejos.",

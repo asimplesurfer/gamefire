@@ -161,7 +161,7 @@ export const AJUSTES = {
   cosecha: { comida: [0, 2, 5, 8], rama: ['comida', 'medicina', 'aire'], temprano: [false, true] },
   tunel: {
     despensa: [0, 1, 3, 6], racion: ['entera', 'media', 'ayuno'],
-    lejos: [false, true], espuma: [0, 1, 2, 4], apuro: [false, true], grietas: [0, 1, 2, 4],
+    popa: [false, true], lejos: [false, true], espuma: [0, 1, 2, 4], apuro: [false, true], grietas: [0, 1, 2, 4],
     fin: ['mayor', 'bodega', 'carro']
   },
   nave3: {
@@ -223,7 +223,7 @@ export function estadoInicial(datos) {
       Object.assign(e[c.id], {
         tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
         relevos: { [c.suplente.quien]: 'vivo' }, carro: [],
-        despensa: 3, racion: 'media', lejos: false, espuma: 2, apuro: false, grietas: 0, fin: 'mayor'
+        despensa: 3, racion: 'media', popa: false, lejos: false, espuma: 2, apuro: false, grietas: 0, fin: 'mayor'
       });
     }
     if (c.descanso) {
@@ -324,6 +324,9 @@ function hechosDelTunel(cap, e, h) {
   // quién va por refuerzos, y a quién va a despertar: nadie que duerma aparece solo
   h.rescata = h.aBordo.length > 1 ? T.rescata.find(id => h.aBordo.includes(id)) || '' : '';
   h.despierta = h.rescata ? T.despierta.find(id => e.tropa[id] === 'dormida') || '' : '';
+  // con el prestigio intacto, se lo pide al capitán; si no, lo despierta por su cuenta (asks_leave)
+  h.salas = [e.popa && 'nave1'].filter(Boolean);
+  h.permiso = h.aBordo.includes('quiroga') && !h.salas.length && h.bajas.length < T.bajas;
   // quién lleva el señuelo y la espuma: la operadora, su relevo o quien carga con su mochila
   const oficio = id => id === sup.de || id === sup.quien;
   const cargan = entre => T.aerosol.filter(id => entre.includes(id));
@@ -647,7 +650,7 @@ function contextoDelTunel(cap, h, momento) {
   return {
     cap, h, momento, presentes, muertos, vivos, rocia,
     hablan: new Set([...presentes, ...voces]), radio: new Set([...vivos, ...voces]),
-    flags: { relevo: h.relevoNico, sella: h.sella },
+    flags: { relevo: h.relevoNico, sella: h.sella, permiso: h.permiso && vivos.has('quiroga'), varias_bajas: h.bajas.length > 1 },
     marcas: {
       refuerzos: enSala && (h.reserva.length > 0 || !!h.despierta),
       desperto_robles: enSala && h.despierta === 'robles',
@@ -925,9 +928,9 @@ export function motivo(cond, datos) {
   }
   const textos = {
     perdida: ['solo si la sala de popa se perdió', 'solo si la sala de popa se aseguró'],
-    bajas: ['solo con bajas en popa', 'solo sin bajas en popa'],
-    una_baja: ['solo con una única baja en popa', 'solo si no hubo exactamente una baja'],
-    varias_bajas: ['solo con dos bajas o más en popa', 'solo con menos de dos bajas en popa'],
+    bajas: ['solo con bajas anteriores', 'solo sin bajas anteriores'],
+    una_baja: ['solo con una única baja anterior', 'solo si no hubo exactamente una baja'],
+    varias_bajas: ['solo con dos bajas anteriores o más', 'solo con menos de dos bajas anteriores'],
     desprestigio: ['solo si el capitán perdió prestigio', 'solo si el capitán conserva su prestigio'],
     relevo: ['solo si Nico lleva el soplete', 'solo si Nico no lleva el soplete'],
     oficio: ['solo si Nico ya aprendió el oficio', 'solo si Nico no aprendió el oficio'],
@@ -938,6 +941,7 @@ export function motivo(cond, datos) {
     sella: ['solo si queda quien sepa soldar', 'solo si no queda quien sepa soldar'],
     quedaron: ['solo si alguien quedó del otro lado de la compuerta', 'solo si no quedó nadie adentro'],
     abiertas: ['solo si quedó alguna compuerta sin cerrar', 'solo con todas las compuertas cerradas'],
+    permiso: ['solo si el capitán vive y llega sin salas perdidas y con menos de dos bajas', 'solo si se perdió una sala, hubo dos bajas o más o falta el capitán'],
     prestigio_alto: ['solo si el capitán conserva su prestigio', 'solo si el capitán perdió prestigio'],
     contra: ['solo si el capitán y quien le discute siguen en pie', 'solo si falta el capitán, o quien le discuta'],
     atados: ['solo si siguen en el mismo cable', 'solo si ya no van en el mismo cable'],

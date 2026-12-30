@@ -65,6 +65,7 @@ function capitulo(c) {
       lugares: c.cart.lugares, casco: c.hull.max, cargas: c.foam.cargas, golpes: c.sala.puerta.hp,
       rescata: c.rescue.por,                          // quién va por refuerzos: el primero que esté vivo
       despierta: c.rescue.despierta,                  // y a quién despierta: al primero que siga dormido
+      bajas: c.rescue.bajas,                          // desde cuántos muertos ya no le pide autorización al capitán
       aerosol: c.spray.quien                          // sin operadora ni relevo, quién carga con su mochila
     };
     out.despensa = c.pantry;

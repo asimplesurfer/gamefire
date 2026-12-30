@@ -20,6 +20,9 @@
 //   si      vive:id         sigue vivo, esté en el mapa o en la reserva
 //           rescata         alguien va por refuerzos (rescata:id, quién)
 //           despierta       y va a despertar a alguien que duerme (despierta:id, a quién)
+//           permiso         para despertarlo le pide autorización al capitán, que se la concede:
+//                           está vivo y conserva su prestigio. Si no, lo hace por su cuenta
+//                           (rescue.bajas, en tunel.map.js; asks_leave, en game.gd)
 //           rocia:como      quien lleva el señuelo es la operadora (oficio) o alguien que se
 //                           hizo cargo de su mochila (aerosol)
 //           sella           queda alguien que sabe soldar
@@ -100,12 +103,19 @@ export const tunel = {
     // A mitad del túnel: quien se quedó afuera avisa que lleva refuerzos.
     radio: [
       { who: '@rescata', radio: true, text: 'Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Llevo a los que quedaron.' },
-      { who: '@rescata', radio: true, si: ['despierta:robles'], text: 'Y no alcanza. Antes paso por la sala de relevo y despierto a Robles.' },
-      { who: '@rescata', radio: true, si: ['despierta:dante'], text: 'Y no alcanza. Antes paso por la sala de relevo y despierto a Dante.' },
+      // con un capitán que no perdió salas ni gente, lo pide; si no, solo avisa
+      { who: '@rescata', radio: true, si: ['permiso', 'despierta:robles'], text: 'Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo. Pido autorización para despertarlo.' },
+      { who: '@rescata', radio: true, si: ['permiso', 'despierta:dante'], text: 'Pero con los que somos no alcanza. Capitán, Dante sigue dormido en la sala de relevo. Pido autorización para despertarlo.' },
+      { who: '@rescata', radio: true, si: ['!permiso', 'despierta:robles'], text: 'Y no alcanza. Antes paso por la sala de relevo y despierto a Robles.' },
+      { who: '@rescata', radio: true, si: ['!permiso', 'despierta:dante'], text: 'Y no alcanza. Antes paso por la sala de relevo y despierto a Dante.' },
       { who: 'nico', si: ['despierta:dante'], text: '¿A Dante? …Dile que voy en el carro. Dile que estoy bien.' },
-      { who: 'quiroga', radio: true, si: ['despierta'], text: '¿Con qué autorización?' },
-      { who: 'ibarra', radio: true, si: ['rescata:ibarra', 'despierta', 'vive:quiroga'], text: 'Con la mía.' },
-      { who: 'maidana', radio: true, si: ['rescata:maidana', 'despierta', 'vive:quiroga'], text: 'Póngalo a mi nombre, capitán. Ya tengo una lista.' },
+      { who: 'quiroga', radio: true, si: ['permiso', 'despierta'], text: 'Concedida. Despiértelo, y bajen todos juntos.' },
+      { who: '@rescata', radio: true, si: ['permiso', 'despierta'], text: 'Gracias, capitán. Paso a buscarlo y bajamos.' },
+      { who: 'quiroga', radio: true, si: ['!permiso', 'despierta'], text: '¿Con qué autorización?' },
+      { who: 'ibarra', radio: true, si: ['rescata:ibarra', '!permiso', 'despierta', 'vive:quiroga', 'sala:nave1', '!varias_bajas'], text: 'Con la mía. Con la suya ya perdimos la sala de popa.' },
+      { who: 'ibarra', radio: true, si: ['rescata:ibarra', '!permiso', 'despierta', 'vive:quiroga', '!sala:nave1', 'varias_bajas'], text: 'Con la mía. Con la suya ya perdimos a demasiada gente.' },
+      { who: 'ibarra', radio: true, si: ['rescata:ibarra', '!permiso', 'despierta', 'vive:quiroga', 'sala:nave1', 'varias_bajas'], text: 'Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente.' },
+      { who: 'maidana', radio: true, si: ['rescata:maidana', '!permiso', 'despierta', 'vive:quiroga'], text: 'Póngalo a mi nombre, capitán. Ya tengo una lista.' },
       { who: '@rescata', radio: true, text: 'Cuando el carro esté en la sala, entramos nosotros. No antes: por esa escalera se pasa de a uno.' },
       { who: ['maidana', 'dante', 'noemi', 'clara', 'nico', 'greta', 'quiroga', 'robles', 'vera'], text: 'Refuerzos. Solo falta la mitad del túnel.' }
     ],
@@ -191,9 +201,12 @@ export const tunel = {
       { who: ['nico', 'ibarra', 'noemi', 'robles', 'maidana', 'quiroga'], si: ['sin:greta', 'grietas_min:1'], text: '{grietas} sin sellar. Lo que entre por ahí va a buscar el resto de la nave.' },
 
       // Robles
-      { who: 'quiroga', si: ['flag:desperto_robles'], text: 'Teniente. Nadie autorizó que lo despertaran.' },
-      { who: 'robles', si: ['flag:desperto_robles', 'con:quiroga'], text: 'Despierto o dormido, capitán, sigo en su tripulación. Dígame qué hace falta.' },
-      { who: 'ibarra', si: ['flag:desperto_robles', 'con:quiroga', 'rescata:ibarra'], text: 'Hacía falta. Ya lo vio.' },
+      { who: 'quiroga', si: ['flag:desperto_robles', 'permiso'], text: 'Teniente. Lamento haberlo despertado para esto.' },
+      { who: 'robles', si: ['flag:desperto_robles', 'permiso', 'con:quiroga'], text: 'Me dijeron que la orden era suya, capitán. Con eso me basta. Dígame qué hace falta.' },
+      { who: 'ibarra', si: ['flag:desperto_robles', 'permiso', 'con:quiroga', 'rescata:ibarra'], text: 'Hizo bien en autorizarlo.' },
+      { who: 'quiroga', si: ['flag:desperto_robles', '!permiso'], text: 'Teniente. Nadie autorizó que lo despertaran.' },
+      { who: 'robles', si: ['flag:desperto_robles', '!permiso', 'con:quiroga'], text: 'Despierto o dormido, capitán, sigo en su tripulación. Dígame qué hace falta.' },
+      { who: 'ibarra', si: ['flag:desperto_robles', '!permiso', 'con:quiroga', 'rescata:ibarra'], text: 'Hacía falta. Ya lo vio.' },
 
       // adónde iba
       { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], text: 'Cruzó media nave. Nos tuvo al lado una y otra vez. Y murió mirando esa puerta.' },

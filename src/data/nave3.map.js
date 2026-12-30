@@ -170,16 +170,21 @@ export default {
   // Si el capitán descubre a quien le robó la tarjeta, al terminar el descanso lo juzga.
   // Solo puede castigarlo si conserva su prestigio (prestigio: el mínimo). Cada salida
   // tiene su costo: lealtad es lo que le cambia a cada uno hacia el capitán (resto: a
-  // todos los demás), y prestigio, lo que le cambia al capitán.
+  // todos los demás), por, cómo queda anotado en su historial, y prestigio, lo que le cambia
+  // al capitán.
   trial: {
     prestigio: 0,
     nada: { prestigio: -1 },
-    preso: { lealtad: { noemi: -1, clara: -1, nico: -1 } },
-    espacio: { lealtad: { maidana: 0, robles: -1, resto: -2 } }
+    preso: { lealtad: { noemi: -1, clara: -1, nico: -1 }, por: 'El capitán encerró a {intruso}' },
+    espacio: { lealtad: { maidana: 0, robles: -1, resto: -2 }, por: 'El capitán lanzó a {intruso} al espacio' }
   },
   // La tarjeta se ve desde la consola. decide: quién puede callarlo (cualquier otro lo dice
   // en voz alta); y lo que le cambia, hacia el capitán, lo que decida.
-  card: { decide: ['greta'], avisa: { lealtad: { greta: 1 } }, calla: { lealtad: { greta: -1 } } },
+  card: {
+    decide: ['greta'],
+    avisa: { lealtad: { greta: 1 }, por: 'Avisó que alguien usaba la tarjeta del capitán' },
+    calla: { lealtad: { greta: -1 }, por: 'Vio la tarjeta del capitán en uso y no dijo nada' }
+  },
 
   // Si cae quien suelda, el grumete toma el soplete, como en las salas anteriores. Y sin
   // médica a bordo, cada uno lleva su dosis de adrenalina.

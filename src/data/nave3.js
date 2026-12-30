@@ -16,7 +16,8 @@
 //         flag:nombre      una marca de la partida: llego (ya entró al pasillo de servicio),
 //                          sigue (la consola lo sigue), revocada (le anularon la tarjeta),
 //                          descubierto (el capitán sabe), tarde (no volvió a tiempo),
-//                          retirado (salió por la compuerta), cayo (murió en el pasillo)
+//                          retirado (salió por la compuerta), cayo (murió en el pasillo),
+//                          temprano (terminó antes: ya no quedaba nada por hacer)
 //         pruebas:n        cuántas terminales registró (pruebas_min:n, al menos n)
 //         cajas:n          cuántas cajas hay en el comedor (trajo:tipo, al menos una de esas)
 //         despensa_min:n   quedan al menos n cajas de comida en la despensa
@@ -32,8 +33,9 @@
 //
 // charlas: las conversaciones de la mesa. Cada una es de dos (entre), que tienen que estar
 // sentados; ocurre una sola vez y le gasta el turno solo a quien la empieza. efecto:
-// lo que deja (xp para cada uno; lealtad: cuánto le cambia a cada uno hacia el capitán). Con
-// una lista, vale el primer efecto cuya condición (si) se cumpla.
+// lo que deja (xp para cada uno; lealtad: cuánto le cambia a cada uno hacia el capitán, y por,
+// cómo queda anotado en su historial). Con una lista, vale el primer efecto cuya condición (si)
+// se cumpla.
 
 import map from './nave3.map.js';
 
@@ -200,9 +202,11 @@ export const nave3 = {
     // Sale por la compuerta de retirada.
     retirada: [
       { who: '@intruso', si: ['!flag:descubierto', 'con:quiroga', 'pruebas_min:1'], text: 'Suficiente. Si vuelvo a la mesa antes del cambio de guardia, esto no pasó.' },
-      { who: '@intruso', si: ['!flag:descubierto', 'con:quiroga', 'pruebas:0'], text: 'Nada. Vuelvo con las manos vacías, pero vuelvo a tiempo.' },
-      { who: '@intruso', si: ['flag:descubierto'], text: 'Vuelvo. Que me lo pregunten mirándome a la cara.' },
-      { who: '@intruso', si: ['sin:quiroga'], text: 'Suficiente por hoy. Esto lo tiene que oír el resto.' }
+      { who: '@intruso', si: ['!flag:descubierto', 'con:quiroga', 'pruebas:0'], text: 'No. Si el capitán tiene algo que contarnos, que lo cuente él. Vuelvo a la mesa.' },
+      { who: '@intruso', si: ['flag:descubierto', 'pruebas_min:1'], text: 'Vuelvo. Que me lo pregunten mirándome a la cara.' },
+      { who: '@intruso', si: ['flag:descubierto', 'pruebas:0'], text: 'Vuelvo sin haber leído nada. Que me lo pregunten mirándome a la cara.' },
+      { who: '@intruso', si: ['sin:quiroga', 'pruebas_min:1'], text: 'Suficiente por hoy. Esto lo tiene que oír el resto.' },
+      { who: '@intruso', si: ['sin:quiroga', 'pruebas:0'], text: 'Hoy no. Vuelvo con el resto.' }
     ],
 
     // Termina el descanso con él todavía adentro: lo echan en falta.
@@ -219,7 +223,8 @@ export const nave3 = {
     // Con el turno terminado: de retrato a retrato, sin el mapa a la vista.
     final: [
       { fx: 'telon', lugar: 'Comedor' },
-      { text: 'Cambio de guardia. Termina el turno franco.' },
+      { si: ['!flag:temprano'], text: 'Cambio de guardia. Termina el turno franco.' },
+      { si: ['flag:temprano'], text: 'Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes.' },
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['!cajas:0'], text: '{cajas} en el comedor.' },
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['cajas:0'], text: 'No trajimos nada. Comimos, y nada más.' },
       { who: 'vera', si: ['trajo:raciones'], text: 'Las raciones, a la despensa. Con esto tenemos {despensa}.' },
@@ -245,6 +250,7 @@ export const nave3 = {
       { who: 'quiroga', si: ['flag:retirado', '!flag:descubierto', 'intruso:ibarra'], text: 'Llega tarde, Ibarra.' },
       { who: 'ibarra', si: ['flag:retirado', '!flag:descubierto', 'con:quiroga'], text: 'Las guardias de proa, capitán. Sin novedad.' },
       { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas_min:2'], text: '{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez.' },
+      { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas:0'], text: '{intruso} come con los demás. No hace preguntas.' },
       { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas_min:1', 'dec:tarjeta=calla'], text: 'Desde la consola, Greta lo mira a él. Los dos saben.' },
 
       // sin capitán: lo cuenta a todos
@@ -298,7 +304,7 @@ export const nave3 = {
   // Las conversaciones de la mesa (ver arriba).
   charlas: [
     { id: 'capitan_nico', entre: ['quiroga', 'nico'], name: 'El capitán y el grumete',
-      efecto: [{ si: 'murio:dante', xp: 15 }, { xp: 15, lealtad: { nico: 1 } }],
+      efecto: [{ si: 'murio:dante', xp: 15 }, { xp: 15, lealtad: { nico: 1 }, por: 'El capitán lo sentó a su mesa y conversó con él' }],
       lines: [
         { who: 'quiroga', text: 'Grumete. Se sienta como si fuera a pedir permiso para comer.' },
         { who: 'nico', text: 'Es la primera vez que como en esta mesa, capitán.' },
@@ -310,7 +316,7 @@ export const nave3 = {
         { si: ['murio:dante'], text: 'Nico no contesta. Tampoco se levanta.' }
       ] },
     { id: 'capitan_maidana', entre: ['quiroga', 'maidana'], name: 'El capitán y el artillero',
-      efecto: { xp: 15, lealtad: { maidana: 1 } },
+      efecto: { xp: 15, lealtad: { maidana: 1 }, por: 'El capitán le dijo cuánto vale la carga' },
       lines: [
         { who: 'maidana', text: 'Dos abordajes antes de este, capitán. En ninguno hubo sopa después.' },
         { who: 'quiroga', text: 'En ninguno llevábamos esta carga.' },
@@ -320,7 +326,7 @@ export const nave3 = {
         { who: 'maidana', text: 'Me alcanza.' }
       ] },
     { id: 'noemi_capitan', entre: ['noemi', 'quiroga'], name: 'La médica y el capitán',
-      efecto: [{ si: 'bajas', xp: 15, lealtad: { noemi: -1 } }, { xp: 15 }],
+      efecto: [{ si: 'bajas', xp: 15, lealtad: { noemi: -1 }, por: 'Le preguntó al capitán cuántos muertos más, y no contestó' }, { xp: 15 }],
       lines: [
         { who: 'noemi', si: ['bajas'], text: 'Llevo la cuenta, capitán. {caidos}. Necesito saber cuántos más entran en su orden.' },
         { who: 'noemi', si: ['!bajas'], text: 'Nadie en mi lista todavía, capitán. Quiero que siga así. ¿Cuánto falta, de verdad?' },
@@ -338,7 +344,7 @@ export const nave3 = {
         { who: 'noemi', text: 'Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas.' }
       ] },
     { id: 'maidana_robles', entre: ['maidana', 'robles'], name: 'El artillero y el teniente',
-      efecto: { xp: 15, lealtad: { robles: 1 } },
+      efecto: { xp: 15, lealtad: { robles: 1 }, por: 'Maidana le dijo a quién se obedece en esta nave' },
       lines: [
         { who: 'robles', text: 'Artillero. Me dormí con una tripulación y desperté con otra. ¿A quién se obedece en esta nave?' },
         { who: 'maidana', text: 'Al capitán. Mientras haya capitán, no hay más pregunta.' },
@@ -357,7 +363,7 @@ export const nave3 = {
         { who: 'dante', text: 'Bien. Yo también.' }
       ] },
     { id: 'clara_noemi', entre: ['clara', 'noemi'], name: 'La operadora y la médica',
-      efecto: { xp: 15, lealtad: { noemi: -1 } },
+      efecto: { xp: 15, lealtad: { noemi: -1 }, por: 'Clara le contó que la radio funcionaba' },
       lines: [
         { who: 'clara', si: ['bajas'], text: 'Doctora. ¿La lista de bajas se transmitió a algún puerto?' },
         { who: 'clara', si: ['!bajas'], text: 'Doctora. ¿Alguien avisó a algún puerto de que nos abordaron?' },
@@ -367,7 +373,7 @@ export const nave3 = {
         { who: 'clara', text: 'Todavía nada. Que quiero verla.' }
       ] },
     { id: 'clara_capitan', entre: ['clara', 'quiroga'], name: 'La operadora y el capitán',
-      efecto: { xp: 15, lealtad: { clara: -1 } },
+      efecto: { xp: 15, lealtad: { clara: -1 }, por: 'El capitán no la dejó entrar al cuarto de radio' },
       lines: [
         { who: 'clara', text: 'Capitán. Solicito acceso al cuarto de radio.' },
         { who: 'quiroga', text: 'Denegado. Está sellado desde el abordaje.' },
@@ -375,7 +381,7 @@ export const nave3 = {
         { who: 'quiroga', text: 'Su puesto, hoy, es esa silla. Coma.' }
       ] },
     { id: 'robles_capitan', entre: ['robles', 'quiroga'], name: 'El teniente y el capitán',
-      efecto: { xp: 15, lealtad: { robles: 1 } },
+      efecto: { xp: 15, lealtad: { robles: 1 }, por: 'El capitán le habló claro de la tropa y de la misión' },
       lines: [
         { who: 'robles', text: 'Capitán. Teniente Robles, a sus órdenes. Solicito el estado de la tropa.' },
         { who: 'quiroga', si: ['con:dante'], text: 'La tropa son usted y el infante. Y un grumete con una espada.' },

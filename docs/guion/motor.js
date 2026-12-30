@@ -430,6 +430,8 @@ function hechosDelDescanso(cap, e, h) {
   h.despensa = e.despensa;
   h.quedan = e.despensa - RACIONES[h.racion] + e.raciones;      // lo que hay al final, con lo que se trajo
   h.puertas = e.abiertas;
+  // con todo hecho, el descanso termina sin esperar (rest_done, en el juego; las conversaciones se dan por tenidas)
+  h.temprano = !e.abiertas && h.destino !== 'tarde' && h.cajas === Object.values(cap.cajas).reduce((n, k) => n + k.hay, 0);
   h.todos = todos;
   return h;
 }
@@ -497,23 +499,29 @@ function hechosDelCasco(datos, cap, e, h) {
   // la lealtad: cómo llega cada uno, lo que le mueven los cuerpos, la comida y cada respuesta
   const L = id => datos.elenco[id].lealtad;
   const tope = n => Math.max(-LEAL_TOPE, Math.min(LEAL_TOPE, n));
-  const duelo = (niveles, muertos) => {
+  const siguen = [...new Set([...h.aBordo, ...h.quedan])].filter(id => id !== capitan && L(id));
+  const nivel = Object.fromEntries(siguen.map(id => [id, tope((L(id).base || 0) + PREVIA[e.previa])]));
+  // en el orden en que pasa, y sin pasarse nunca de los extremos
+  const mover = (id, n) => { if (id in nivel) nivel[id] = tope(nivel[id] + n); };
+  const duelo = m => {
+    const d = datos.elenco[m].duelo;
+    if (d && 'queda' in d && nivel[d.who] > d.queda) nivel[d.who] = d.queda;
+  };
+  const mueren = muertos => {
     for (const m of muertos) {
-      const d = datos.elenco[m].duelo;
-      if (d && 'queda' in d && niveles[d.who] > d.queda) niveles[d.who] = d.queda;
+      duelo(m);
+      for (const id of siguen) mover(id, L(id).baja || 0);
     }
   };
-  const siguen = [...new Set([...h.aBordo, ...h.quedan])].filter(id => id !== capitan && L(id));
-  const llega = Object.fromEntries(siguen.map(id => [id, tope((L(id).base || 0) + PREVIA[e.previa])]));
-  duelo(llega, h.bajas);
-  const suma = Object.fromEntries(siguen.map(id => [id, 0]));
-  const nivel = (id, muertos, limpio) => {
-    const x = { [id]: llega[id] + suma[id] };
-    duelo(x, muertos);
-    return tope(x[id] + (L(id).baja || 0) * muertos.length + (limpio && !muertos.length ? L(id).limpio ?? 1 : 0));
-  };
+  h.bajas.forEach(duelo);
   const alCapitan = h.aBordo.includes(capitan);
-  if (alCapitan) for (const id of siguen) suma[id] += (h.cuerpos.length ? C.cuerpos : 0) + (h.racion === 'ayuno' ? LEAL_AYUNO : 0);
+  if (alCapitan) {
+    for (const id of siguen) {
+      if (h.cuerpos.length) mover(id, C.cuerpos);
+      if (h.racion === 'ayuno') mover(id, LEAL_AYUNO);
+    }
+  }
+  mueren(h.caen);
   h.cambios = {};
   for (const clave of ['radio', 'carga', 'planeta', 'antena']) {
     const r = dicho[clave] && C.respuestas[clave][dicho[clave]];
@@ -522,20 +530,24 @@ function hechosDelCasco(datos, cap, e, h) {
     const pilla = pillado(cap, h, clave) ? r.pillado || {} : {};
     for (const id of h.afuera) {
       if (id === capitan || !L(id)) continue;
-      const antes = nivel(id, h.caen);
-      suma[id] += (r.lealtad?.[id] || 0) + (pilla[id] || 0);
-      const n = nivel(id, h.caen) - antes;
+      const antes = nivel[id];
+      mover(id, r.lealtad?.[id] || 0);
+      mover(id, pilla[id] || 0);
+      const n = nivel[id] - antes;
       if (n) h.cambios[clave][id] = n;
     }
   }
-  // al final, de qué lado queda cada uno (sin contar a los dos que discuten)
+  mueren(h.caenFinal);
+  if (!h.cayeron.length && h.cerradas === C.grietas) for (const id of siguen) mover(id, L(id).limpio ?? 1);
+  // al final, de qué lado queda cada uno (sin contar a los dos que discuten); con menos de un
+  // punto para un lado, todavía duda
   h.lados = { capitan: [], contra: [], dudan: [] };
   h.lealtad = {};
   if (h.quedan.includes(capitan)) {
     for (const id of h.quedan) {
       if (id === capitan || !L(id)) continue;
-      const n = h.lealtad[id] = nivel(id, h.cayeron, h.cerradas === C.grietas);
-      if (id !== h.contra.final) h.lados[n > 0 ? 'capitan' : n < 0 ? 'contra' : 'dudan'].push(id);
+      const n = h.lealtad[id] = nivel[id];
+      if (id !== h.contra.final) h.lados[n >= 1 ? 'capitan' : n <= -1 ? 'contra' : 'dudan'].push(id);
     }
   }
   h.parejas = parejas(h.aBordo, primero ? [capitan, primero] : null);
@@ -702,7 +714,8 @@ function contextoDelDescanso(cap, e, h, momento) {
     descubierto: momento !== 'antes' && (final ? h.descubierto : h.revocada),
     tarde: final && h.destino === 'tarde',
     retirado: final && h.destino === 'retirado',
-    cayo: final && h.destino === 'cayo'
+    cayo: final && h.destino === 'cayo',
+    temprano: final && h.temprano
   };
   c.elige = { racion: h.racion, tarjeta: e.tarjeta, juicio: e.juicio };
   if (h.modo === 'decide' && momento !== 'antes') c.decididas.tarjeta = e.tarjeta;
@@ -848,6 +861,7 @@ export function motivo(cond, datos) {
       descubierto: ['solo si el capitán lo sabe', 'solo si el capitán no lo sabe'],
       tarde: ['solo si no volvió a tiempo', 'solo si volvió a tiempo'],
       retirado: ['solo si se retiró a tiempo', 'solo si no se retiró'],
+      temprano: ['solo si no quedaba nada por hacer', 'solo si quedaba algo por hacer'],
       cayo: ['solo si cayó en el pasillo de servicio', 'solo si no cayó en el pasillo'],
       refuerzos: ['solo si llegan refuerzos', 'solo si no llega nadie más'],
       desperto_robles: ['solo si alguien despertó a Robles', 'solo si nadie despertó a Robles'],

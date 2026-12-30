@@ -38,6 +38,10 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   en una sombra casi negra y desenfocada que ocupa todo el alto y se deshace hacia el
   centro: no hay tarjetas. N (o las flechas) pasa a la ficha del que sigue. En una pantalla
   angosta la sombra sube desde abajo con todo, y la pieza queda en el lugar que sobra.
+  Con F otra vez (o tocando un dato) se **recorren los datos**: uno queda señalado con un filo
+  dorado, y en el lugar de la historia se lee qué es, de dónde sale y qué lo cambia, con las
+  cuentas hechas; en una pantalla angosta, debajo del dato. El de la lealtad al capitán trae su
+  historial, con un gráfico y todos los motivos.
 - **Curar** (y la adrenalina) no se hace de una ni con un solo objetivo: primero se abre
   el mismo panel que antes de un combate, con cuánta vida se recupera, y ahí se confirma.
 - **En un combate** la cámara se acerca un poco a los dos que pelean. La experiencia que
@@ -67,14 +71,15 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 Con el ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y el botón
 derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confirmar (sobre
 una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
-entrada), Esc para cancelar, F para la ficha de detalle, N (o Tab) para la siguiente pieza
+entrada), Esc para cancelar, F para la ficha de detalle (y, con ella abierta, para recorrer sus
+datos con las flechas), N (o Tab) para la siguiente pieza
 que falte mover, P para la zona de peligro, M para el menú, I para los números de la mini
 ficha, Q y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque,
 arrastrar y pellizcar.
 
 **Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
 el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
-detalle, □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover o, con la
+detalle (y, con ella abierta, deja recorrer sus datos con la cruceta), □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover o, con la
 ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha, hacia arriba,
 la acerca y, hacia abajo, la aleja (o desliza un texto largo); Options abre el menú y salta
 una escena. En
@@ -144,7 +149,8 @@ un mapa editado).
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
 | `src/ui/hud.gd` | Toda la interfaz: mini ficha con retrato, menú del mapa y de acciones, marcador del objetivo, pronóstico, avisos, cartel de turno, diálogos, objetivo, ayuda, título y final |
 | `src/ui/ficha_hex.gd`, `riel.gd`, `icono_menu.gd` | El menú: una ficha hexagonal por entrada, con su símbolo y su nombre debajo, unidas por un riel y sin panel |
-| `src/ui/detalle.gd` | La ficha de detalle de un personaje, con la sombra desenfocada de `src/render/shaders/velo.gdshader` a cada lado |
+| `src/ui/detalle.gd` | La ficha de detalle de un personaje, con la sombra desenfocada de `src/render/shaders/velo.gdshader` a cada lado; también cómo se recorren sus datos y el historial de la lealtad |
+| `src/ui/explica.gd` | Lo que la ficha cuenta de cada dato: qué es, de dónde sale y qué lo cambia |
 | `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
 | `src/ui/cable.gd` | El cable dibujado entre las dos fichas de cada pareja, al elegir quién va atado con quién |
@@ -337,7 +343,7 @@ turno. Al subir de nivel se queda con la primera de las dos habilidades.
 godot --headless --path godot --script res://tests/experiencia.gd
 ```
 
-Comprueba la experiencia (274 cosas): los niveles con que arranca cada uno, lo que deja
+Comprueba la experiencia (277 cosas): los niveles con que arranca cada uno, lo que deja
 derribar, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
 de habilidad, lo que hace cada una de las 32 habilidades, el relevo, las partidas guardadas
 y que Lastre no junte experiencia.
@@ -381,7 +387,7 @@ Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 216 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 218 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, los mamparos enteros
 en los cuatro giros de cámara y el tramo que baja donde está el cursor, la ficha de una cápsula, soldar un conducto desde
@@ -450,7 +456,7 @@ guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/descanso.gd -- 30
 ```
 
-Comprueba las reglas de la cubierta central, el capítulo 5 (4389 cosas: quién se sienta a
+Comprueba las reglas de la cubierta central, el capítulo 5 (4457 cosas: quién se sienta a
 la mesa y quién se lleva la tarjeta, las compuertas a mano y desde la consola, las órdenes
 de Greta y de Nico, el enjambre que no pasa una compuerta cerrada, las cajas (cargar,
 pasar, dejar, lo que cuenta en el comedor), las conversaciones de la mesa y la lealtad que
@@ -470,7 +476,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 153 cosas: los seis capítulos en el
+Juega la cubierta central por la interfaz y comprueba 159 cosas: los seis capítulos en el
 título, la mesa de retrato a retrato, la comida que se reparte, los dos objetivos, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
@@ -510,9 +516,9 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
 Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
-comprueba 103 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
+comprueba 112 cosas: en el título, elegir campaña y capítulo, la ayuda, los logros y empezar;
 pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
-ficha de detalle y pasar de una a otra; mover, el menú, atacar; girar, acercar y alejar la
+ficha de detalle, pasar de una a otra y recorrer sus datos; mover, el menú, atacar; girar, acercar y alejar la
 cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
 al carro. Después, lo mismo con mandos que no llegan ordenados (la cruceta como eje, los
 gatillos de dos maneras) y la pantalla para configurarlos. También borra lo que Cimbel deja
@@ -562,7 +568,8 @@ del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave
 godot --headless --path godot --script res://tests/lealtad.gd
 ```
 
-Comprueba la lealtad al capitán (35 cosas): dónde empieza cada uno, qué la mueve, los topes, lo
+Comprueba la lealtad al capitán (73 cosas): dónde empieza cada uno, qué la mueve, los topes, el historial con
+sus motivos, cuándo termina antes el turno franco, lo
 que pasa de un capítulo al otro, las partidas guardadas de antes y cómo queda la tripulación
 con un capitán que hizo todo bien y con uno que perdió salas y gente.
 

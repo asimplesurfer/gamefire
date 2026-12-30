@@ -50,6 +50,68 @@ func cuadros(n: int) -> void:
 		await process_frame
 
 
+# Con la ficha de Quiroga abierta: △ otra vez, y la cruceta va de un dato a otro.
+func recorrer_los_datos(hud) -> void:
+	var det = hud._det
+	await apretar(TRIANGULO)
+	ok(hud.detail_open() and hud.inspecting() and det._panel.visible and not det._izq.visible, "△ otra vez recorre los datos, y la explicación va en el lugar de la historia")
+	var primero: String = det.mira
+	var vistos := {}
+	for i in det.items.size():
+		vistos[det.mira] = true
+		var textos := _textos(det._panel)
+		if textos.size() < 3 or textos.any(func(x): return x.contains("%d") or x.contains("%s")):
+			ok(false, "%s se explica: %s" % [det.mira, textos])
+		await apretar(ABAJO)
+	ok(det.mira == primero and vistos.size() == det.items.size() and vistos.has("clase") and vistos.has("arma") and not vistos.has("lealtad"), "la cruceta pasa por todos y vuelve al primero (el capitán no lleva lealtad): %s" % [vistos.keys()])
+	await apretar(ARRIBA)
+	ok(det.mira == det.items[-1].que, "hacia arriba, el último")
+	await apretar(EQUIS)
+	ok(hud.inspecting(), "✕ ahí no hace nada")
+	# la lealtad, en la de otro
+	Game._sumar_lealtad(main.s, {"nico": -0.5}, "Un motivo de prueba")
+	for i in 12:
+		if main._en_detalle.id == "nico":
+			break
+		await gatillo(JOY_AXIS_TRIGGER_RIGHT)
+		await cuadros(4)
+	ok(main._en_detalle.id == "nico" and hud.inspecting(), "R2 pasa de ficha sin dejar de recorrer")
+	for i in 20:
+		if det.mira == "lealtad":
+			break
+		await apretar(ABAJO)
+	var de_nico := _textos(det._panel)
+	ok(det.mira == "lealtad" and de_nico.has("Un motivo de prueba") and de_nico.has("−0,5") and de_nico.has("Capítulo 1 · La sala de popa") and de_nico.has("Al empezar la campaña"), "la lealtad cuenta qué la movió, cuánto y en qué capítulo: %s" % [de_nico])
+	main.s.motivos.pop_back()
+	await apretar(CIRCULO)
+	ok(hud.detail_open() and not hud.inspecting() and det._izq.visible, "○ vuelve a la ficha")
+	# con el puntero: tocar un dato lo señala; tocar afuera lo deja
+	var clic := func(p: Vector2) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+		e.position = p
+		det._puntero(e)
+	clic.call(det._marco(1).get_center())
+	ok(det.mira == "vida", "un clic en la vida la explica")
+	clic.call(det.size / 2)
+	ok(hud.detail_open() and not hud.inspecting(), "y un clic afuera vuelve a la ficha")
+	for i in 12:
+		if main._en_detalle.id == "quiroga":
+			break
+		await gatillo(JOY_AXIS_TRIGGER_RIGHT)
+		await cuadros(4)
+
+
+func _textos(n: Node) -> Array:
+	var out := []
+	if n is Label:
+		out.append(str(n.text))
+	for h in n.get_children():
+		out.append_array(_textos(h))
+	return out
+
+
 # Aprieta y suelta un botón.
 func apretar(cual: int, veces: int = 1) -> void:
 	for i in veces:
@@ -230,11 +292,12 @@ func _correr() -> void:
 	await gatillo(JOY_AXIS_TRIGGER_LEFT)
 	await cuadros(30)
 	ok(tab.a_solas == "quiroga", "y L2 vuelve")
+	await recorrer_los_datos(hud)
 	await gatillo(JOY_AXIS_TRIGGER_RIGHT)
-	await apretar(TRIANGULO)
+	await apretar(CIRCULO)
 	await cuadros(30)
 	var en: Dictionary = Game.unit_by_id(s, otra)
-	ok(not hud.detail_open() and tab.hl.cursor == [en.x, en.y] and main.mode == "idle", "△ la cierra, con el cursor en el último que se miró")
+	ok(not hud.detail_open() and tab.hl.cursor == [en.x, en.y] and main.mode == "idle", "○ la cierra, con el cursor en el último que se miró")
 	await cuadros(60)
 
 	# dejar apretada la cruceta repite

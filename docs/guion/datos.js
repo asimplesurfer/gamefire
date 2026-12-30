@@ -3818,21 +3818,39 @@ export const DATOS = {
        "con:quiroga",
        "pruebas:0"
       ],
-      "text": "Nada. Vuelvo con las manos vacías, pero vuelvo a tiempo."
+      "text": "No. Si el capitán tiene algo que contarnos, que lo cuente él. Vuelvo a la mesa."
      },
      {
       "who": "@intruso",
       "si": [
-       "flag:descubierto"
+       "flag:descubierto",
+       "pruebas_min:1"
       ],
       "text": "Vuelvo. Que me lo pregunten mirándome a la cara."
      },
      {
       "who": "@intruso",
       "si": [
-       "sin:quiroga"
+       "flag:descubierto",
+       "pruebas:0"
+      ],
+      "text": "Vuelvo sin haber leído nada. Que me lo pregunten mirándome a la cara."
+     },
+     {
+      "who": "@intruso",
+      "si": [
+       "sin:quiroga",
+       "pruebas_min:1"
       ],
       "text": "Suficiente por hoy. Esto lo tiene que oír el resto."
+     },
+     {
+      "who": "@intruso",
+      "si": [
+       "sin:quiroga",
+       "pruebas:0"
+      ],
+      "text": "Hoy no. Vuelvo con el resto."
      }
     ],
     "tarde": [
@@ -3868,7 +3886,16 @@ export const DATOS = {
       "lugar": "Comedor"
      },
      {
+      "si": [
+       "!flag:temprano"
+      ],
       "text": "Cambio de guardia. Termina el turno franco."
+     },
+     {
+      "si": [
+       "flag:temprano"
+      ],
+      "text": "Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes."
      },
      {
       "who": [
@@ -4106,6 +4133,15 @@ export const DATOS = {
        "pruebas_min:2"
       ],
       "text": "{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez."
+     },
+     {
+      "si": [
+       "flag:retirado",
+       "!flag:descubierto",
+       "con:quiroga",
+       "pruebas:0"
+      ],
+      "text": "{intruso} come con los demás. No hace preguntas."
      },
      {
       "si": [
@@ -4441,7 +4477,8 @@ export const DATOS = {
        "xp": 15,
        "lealtad": {
         "nico": 1
-       }
+       },
+       "por": "El capitán lo sentó a su mesa y conversó con él"
       }
      ],
      "lineas": [
@@ -4507,7 +4544,8 @@ export const DATOS = {
       "xp": 15,
       "lealtad": {
        "maidana": 1
-      }
+      },
+      "por": "El capitán le dijo cuánto vale la carga"
      },
      "lineas": [
       {
@@ -4555,7 +4593,8 @@ export const DATOS = {
        "xp": 15,
        "lealtad": {
         "noemi": -1
-       }
+       },
+       "por": "Le preguntó al capitán cuántos muertos más, y no contestó"
       },
       {
        "xp": 15
@@ -4635,7 +4674,8 @@ export const DATOS = {
       "xp": 15,
       "lealtad": {
        "robles": 1
-      }
+      },
+      "por": "Maidana le dijo a quién se obedece en esta nave"
      },
      "lineas": [
       {
@@ -4708,7 +4748,8 @@ export const DATOS = {
       "xp": 15,
       "lealtad": {
        "noemi": -1
-      }
+      },
+      "por": "Clara le contó que la radio funcionaba"
      },
      "lineas": [
       {
@@ -4754,7 +4795,8 @@ export const DATOS = {
       "xp": 15,
       "lealtad": {
        "clara": -1
-      }
+      },
+      "por": "El capitán no la dejó entrar al cuarto de radio"
      },
      "lineas": [
       {
@@ -4786,7 +4828,8 @@ export const DATOS = {
       "xp": 15,
       "lealtad": {
        "robles": 1
-      }
+      },
+      "por": "El capitán le habló claro de la tropa y de la misión"
      },
      "lineas": [
       {
@@ -4878,12 +4921,14 @@ export const DATOS = {
     "avisa": {
      "lealtad": {
       "greta": 1
-     }
+     },
+     "por": "Avisó que alguien usaba la tarjeta del capitán"
     },
     "calla": {
      "lealtad": {
       "greta": -1
-     }
+     },
+     "por": "Vio la tarjeta del capitán en uso y no dijo nada"
     }
    },
    "juicio": {
@@ -4896,14 +4941,16 @@ export const DATOS = {
       "noemi": -1,
       "clara": -1,
       "nico": -1
-     }
+     },
+     "por": "El capitán encerró a {intruso}"
     },
     "espacio": {
      "lealtad": {
       "maidana": 0,
       "robles": -1,
       "resto": -2
-     }
+     },
+     "por": "El capitán lanzó a {intruso} al espacio"
     }
    },
    "terminales": [
@@ -6692,7 +6739,8 @@ export const DATOS = {
         "clara": 1,
         "robles": 1,
         "greta": -1
-       }
+       },
+       "por": "El capitán admitió que apagó la radio"
       },
       "calla": {
        "lealtad": {
@@ -6700,18 +6748,21 @@ export const DATOS = {
         "greta": -1,
         "clara": -1,
         "nico": -1
-       }
+       },
+       "por": "El capitán prohibió hablar de la radio"
       },
       "niega": {
        "lealtad": {
         "maidana": -1,
         "noemi": -1
        },
+       "por": "El capitán dijo que la radio se rompió",
        "pillado": {
         "clara": -2,
         "robles": -1,
         "dante": -1
-       }
+       },
+       "mentira": "El registro mostró que el capitán mentía sobre la radio"
       }
      },
      "carga": {
@@ -6725,25 +6776,29 @@ export const DATOS = {
         "noemi": 1,
         "dante": 1,
         "greta": -1
-       }
+       },
+       "por": "El capitán admitió que la carga está encendida y es secreta"
       },
       "calla": {
        "lealtad": {
         "noemi": -1,
         "greta": -1,
         "dante": -1
-       }
+       },
+       "por": "El capitán se negó a hablar de la carga"
       },
       "niega": {
        "lealtad": {
         "maidana": -1,
         "noemi": -1
        },
+       "por": "El capitán repitió que la carga son suministros",
        "pillado": {
         "greta": -1,
         "dante": -1,
         "robles": -1
-       }
+       },
+       "mentira": "El registro mostró que el capitán mentía sobre la carga"
       }
      },
      "planeta": {
@@ -6757,7 +6812,8 @@ export const DATOS = {
         "nico": 1,
         "dante": 1,
         "greta": -1
-       }
+       },
+       "por": "El capitán contó que la misión tiene un fin"
       },
       "seguir": {
        "lealtad": {
@@ -6767,7 +6823,8 @@ export const DATOS = {
         "greta": -1,
         "clara": -1,
         "dante": -1
-       }
+       },
+       "por": "El capitán se negó a desviar la nave, sin dar razones"
       },
       "despues": {
        "lealtad": {
@@ -6776,7 +6833,8 @@ export const DATOS = {
         "clara": 1,
         "maidana": -1,
         "robles": -1
-       }
+       },
+       "por": "El capitán prometió hablar del planeta en la mesa"
       }
      },
      "antena": {
@@ -6785,20 +6843,23 @@ export const DATOS = {
         "noemi": 1,
         "clara": 1,
         "ibarra": 1
-       }
+       },
+       "por": "El capitán aceptó ir a revisar la antena"
       },
       "suelta": {
        "lealtad": {
         "nico": -1,
         "noemi": -1
-       }
+       },
+       "por": "El capitán dejó que {contra} fuera sin cable"
       },
       "no": {
        "lealtad": {
         "ibarra": -1,
         "clara": -1,
         "noemi": -1
-       }
+       },
+       "por": "El capitán no dejó revisar la antena"
       }
      }
     },

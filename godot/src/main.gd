@@ -1072,7 +1072,7 @@ func _con_casco(texto: String) -> String:
 	var cambios := {true: [], false: []}
 	for u in s.units:
 		if s.get("cambio", {}).has(u.id):
-			cambios[int(s.cambio[u.id]) > 0].append(str(u.name))
+			cambios[s.cambio[u.id] > 0].append(str(u.name))
 	var dicho := ""
 	if not cambios[true].is_empty():
 		dicho = "%s %s más en el capitán." % [_lista(cambios[true]), "confía" if cambios[true].size() == 1 else "confían"]
@@ -1632,9 +1632,8 @@ func play(events: Array) -> void:
 			"talk":
 				pass                                                # la conversación ya se dijo (ver conversar)
 			"loyal":                                                # lo que alguien piensa ahora del capitán
-				if tablero.views.has(ev.id) and Game.on_map(Game.unit_by_id(s, ev.id)):
-					var sube: bool = int(ev.n) > 0
-					tablero.number(tablero.views[ev.id], "lealtad %s%d" % ["+" if sube else "−", absi(int(ev.n))], Color("a8f0bf") if sube else Color("ff9d8a"))
+				if tablero.views.has(ev.id) and (ev.get("sale", false) or Game.on_map(Game.unit_by_id(s, ev.id))):
+					tablero.number(tablero.views[ev.id], "lealtad %s" % hud.con_signo(ev.n), Color("a8f0bf") if ev.n > 0 else Color("ff9d8a"))
 					await tablero.pause(520)
 			"proof":                                                # una terminal del pasillo de servicio
 				sonido.tocar("pagina")
@@ -3083,7 +3082,13 @@ func do_escape() -> void:
 	set_mode("busy")
 	hud.hide_menu()
 	if _descanso():                                         # quien lleva la tarjeta sale del pasillo de servicio
-		if not await hud.ask("%s sale del pasillo de servicio y vuelve al comedor. Lo que no haya registrado queda sin leer. ¿Retirarse?" % u.name, "Retirarse", "Todavía no"):
+		var faltan: int = s.terminals.filter(func(t): return not t.done).size()
+		var aviso := ""                                     # con todo leído no hay nada que avisar
+		if s.pruebas.is_empty():
+			aviso = "%s vuelve al comedor sin leer ningún registro%s. ¿Retirarse?" % [u.name, ", y eso le suma confianza en el capitán" if Game.captain_alive(s) else ""]
+		elif faltan > 0:
+			aviso = "%s vuelve al comedor. %s. ¿Retirarse?" % [u.name, "Queda un registro sin leer" if faltan == 1 else "Quedan %s registros sin leer" % _en_letras(faltan)]
+		if aviso != "" and not await hud.ask(aviso, "Retirarse", "Todavía no"):
 			open_menu()
 			return
 		hud.show_unit(s, null)
@@ -3182,7 +3187,7 @@ func abrir_consola(quien = null, desde_menu: bool = false) -> void:
 	tablero.hl.targets = casillas
 	var ayuda := ""
 	if lista.any(func(d): return not d.open and Game.helps_intruder(s, d)):
-		ayuda = " Cada compuerta que le abra a %s en el pasillo de servicio le quita un punto de lealtad al capitán." % Game.intruder(s).name
+		ayuda = " Cada compuerta que le abra a %s en el pasillo de servicio le quita medio punto de lealtad al capitán." % Game.intruder(s).name
 	hud.toast("Consola de compuertas, %s: %s. En ámbar, las cerradas; en verde, las abiertas. Se toca una para cambiarla.%s" % [op.name, "queda 1 orden" if quedan == 1 else "quedan %d órdenes" % quedan, ayuda])
 	if not desde_menu:
 		sonido.tocar("menu")
@@ -4188,6 +4193,8 @@ func atras() -> void:
 		hud.close_logros()
 	elif hud.goal_open():
 		hud.close_goal()
+	elif hud.inspecting():
+		hud.inspeccionar()
 	elif hud.detail_open():
 		hud.close_detail()
 	elif hud.asking():
@@ -4296,9 +4303,9 @@ func _tecla(e: InputEventKey) -> void:
 		_otra_ficha(-1 if e.shift_pressed or (dir != null and dir[0] < 0) else 1)
 		get_viewport().set_input_as_handled()
 		return
-	if k == KEY_F and (hud.detail_open() or not hud.modal_open()):   # la ficha de detalle, de ida y de vuelta
+	if k == KEY_F and (hud.detail_open() or not hud.modal_open()):   # la ficha de detalle; con ella abierta, recorrer sus datos
 		if hud.detail_open():
-			hud.close_detail()
+			hud.inspeccionar()
 		else:
 			ver_detalle_del_cursor()
 		get_viewport().set_input_as_handled()
@@ -4322,8 +4329,12 @@ func _tecla(e: InputEventKey) -> void:
 		return
 	if hud.modal_open():
 		# con una pantalla abierta, Enter aprieta su botón principal
+		if k == KEY_PAGEUP or k == KEY_PAGEDOWN:
+			hud.rodar(-200.0 if k == KEY_PAGEUP else 200.0)
 		if dir != null:
-			if hud.choosing():
+			if hud.inspecting():
+				hud.mover_dato(-dir[1])                     # (hacia los costados se pasa de ficha, más arriba)
+			elif hud.choosing():
 				hud.mover_eleccion(-1 if dir[1] > 0 or dir[0] < 0 else 1)
 			elif hud.help_open() or hud.logros_open() or hud.detail_open():
 				hud.rodar(-dir[1] * 64.0)
@@ -4338,6 +4349,8 @@ func _tecla(e: InputEventKey) -> void:
 				hud.close_logros()
 			elif hud.goal_open():
 				hud.close_goal()
+			elif hud.inspecting():
+				pass
 			elif hud.detail_open():
 				hud.close_detail()
 			elif hud.asking():

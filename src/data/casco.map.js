@@ -89,30 +89,33 @@ export default {
 
   // Lo que dice el capitán por la radio abierta: cuánto le cambia la lealtad a cada uno lo que
   // elija (dec: la clave de la decisión). pillado: lo que se suma si quien le discute tiene el
-  // registro que lo desmiente (alguno de prueba).
+  // registro que lo desmiente (alguno de prueba). por y mentira: cómo queda anotado cada uno en
+  // el historial de quien lo oyó.
   answers: {
     radio: {
       prueba: ['radio'],
-      confiesa: { lealtad: { maidana: 1, noemi: 1, clara: 1, robles: 1, greta: -1 } },
-      calla: { lealtad: { noemi: -1, greta: -1, clara: -1, nico: -1 } },
-      niega: { lealtad: { maidana: -1, noemi: -1 }, pillado: { clara: -2, robles: -1, dante: -1 } }
+      confiesa: { lealtad: { maidana: 1, noemi: 1, clara: 1, robles: 1, greta: -1 }, por: 'El capitán admitió que apagó la radio' },
+      calla: { lealtad: { noemi: -1, greta: -1, clara: -1, nico: -1 }, por: 'El capitán prohibió hablar de la radio' },
+      niega: { lealtad: { maidana: -1, noemi: -1 }, por: 'El capitán dijo que la radio se rompió',
+        pillado: { clara: -2, robles: -1, dante: -1 }, mentira: 'El registro mostró que el capitán mentía sobre la radio' }
     },
     carga: {
       prueba: ['manifiesto', 'cartas'],
-      confiesa: { lealtad: { maidana: 1, noemi: 1, dante: 1, greta: -1 } },
-      calla: { lealtad: { noemi: -1, greta: -1, dante: -1 } },
-      niega: { lealtad: { maidana: -1, noemi: -1 }, pillado: { greta: -1, dante: -1, robles: -1 } }
+      confiesa: { lealtad: { maidana: 1, noemi: 1, dante: 1, greta: -1 }, por: 'El capitán admitió que la carga está encendida y es secreta' },
+      calla: { lealtad: { noemi: -1, greta: -1, dante: -1 }, por: 'El capitán se negó a hablar de la carga' },
+      niega: { lealtad: { maidana: -1, noemi: -1 }, por: 'El capitán repitió que la carga son suministros',
+        pillado: { greta: -1, dante: -1, robles: -1 }, mentira: 'El registro mostró que el capitán mentía sobre la carga' }
     },
     planeta: {
       prueba: ['orden'],
-      mision: { lealtad: { maidana: 2, robles: 1, nico: 1, dante: 1, greta: -1 } },
-      seguir: { lealtad: { maidana: 1, robles: 1, noemi: -1, greta: -1, clara: -1, dante: -1 } },
-      despues: { lealtad: { noemi: 1, greta: 1, clara: 1, maidana: -1, robles: -1 } }
+      mision: { lealtad: { maidana: 2, robles: 1, nico: 1, dante: 1, greta: -1 }, por: 'El capitán contó que la misión tiene un fin' },
+      seguir: { lealtad: { maidana: 1, robles: 1, noemi: -1, greta: -1, clara: -1, dante: -1 }, por: 'El capitán se negó a desviar la nave, sin dar razones' },
+      despues: { lealtad: { noemi: 1, greta: 1, clara: 1, maidana: -1, robles: -1 }, por: 'El capitán prometió hablar del planeta en la mesa' }
     },
     antena: {
-      juntos: { lealtad: { noemi: 1, clara: 1, ibarra: 1 } },
-      suelta: { lealtad: { nico: -1, noemi: -1 } },
-      no: { lealtad: { ibarra: -1, clara: -1, noemi: -1 } }
+      juntos: { lealtad: { noemi: 1, clara: 1, ibarra: 1 }, por: 'El capitán aceptó ir a revisar la antena' },
+      suelta: { lealtad: { nico: -1, noemi: -1 }, por: 'El capitán dejó que {contra} fuera sin cable' },
+      no: { lealtad: { ibarra: -1, clara: -1, noemi: -1 }, por: 'El capitán no dejó revisar la antena' }
     }
   },
   // Ver los cuerpos de los que se llevó la racha, a la deriva.

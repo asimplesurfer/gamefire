@@ -435,7 +435,12 @@ func _correr() -> void:
 	ok(hud.detail_open() and _textos(hud._det).has("Pistola láser") and _textos(hud._det).any(func(x): return x.contains("Operadora")), "y con F se ve su ficha: la operadora y su pistola")
 	main._tecla(_tecla(KEY_F))
 	await cuadros(30)
-	ok(not hud.detail_open(), "F otra vez la cierra")
+	ok(hud.detail_open() and hud.inspecting(), "F otra vez recorre sus datos")
+	main._tecla(_tecla(KEY_F))
+	ok(hud.detail_open() and not hud.inspecting(), "y otra más vuelve a la ficha")
+	main.atras()
+	await cuadros(30)
+	ok(not hud.detail_open(), "Esc la cierra")
 	main.atras()
 	await cuadros(10)
 

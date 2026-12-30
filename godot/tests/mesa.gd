@@ -466,7 +466,7 @@ func _correr() -> void:
 	ok(menu().has("escape") and rotulo("escape") == "Retirarse", "sobre la flecha por donde entró puede retirarse: %s" % [menu()])
 	main.pick_menu("escape")
 	await hasta_que(func(): return hud.asking())
-	ok(hud._preg_txt.text.contains("Ibarra sale del pasillo de servicio"), "antes pregunta: %s" % hud._preg_txt.text)
+	ok(hud._preg_txt.text == "Ibarra vuelve al comedor. Quedan tres registros sin leer. ¿Retirarse?", "antes pregunta: %s" % hud._preg_txt.text)
 	hud.responder(true)
 	await hasta_que(func(): return ibarra.escaped)
 	await hasta("idle")
@@ -498,7 +498,7 @@ func _correr() -> void:
 	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 6" and not notas.contains("todavía no está hecho"), "y ofrece seguir al capítulo 6: %s" % hud._fin_sigue.text)
 	var l3 = main.legado_de(5)
 	ok(l3 != null and l3.suministros == {"raciones": 1, "botiquin": 1, "celulas": 0, "chapas": 0} and int(l3.despensa) == 4, "lo que queda para el capítulo que sigue: %s" % [l3.suministros if l3 != null else null])
-	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and int(l3.lealtad.get("greta", 0)) == -2 and int(l3.lealtad.get("ibarra", 0)) == -1, "las compuertas, la prueba, lo que calló Greta y la compuerta que le abrió, y lo que le costó a Ibarra leer un registro: %s" % [l3.lealtad if l3 != null else null])
+	ok(l3 != null and int(l3.puertas_abiertas) == 8 and l3.pruebas == ["radio"] and not l3.descubierto and l3.tarjeta == "calla" and l3.lealtad.get("greta", 0) == -1.5 and int(l3.lealtad.get("ibarra", 0)) == -1, "las compuertas, la prueba, lo que calló Greta y la compuerta que le abrió, y lo que le costó a Ibarra leer un registro: %s" % [l3.lealtad if l3 != null else null])
 	ok(l3 != null and l3.tripulacion.has("ibarra") and int(l3.prestigio) == 0, "Ibarra sigue en la tripulación y el capitán conserva su prestigio")
 
 	# --- Greta avisa: el capitán anula la tarjeta y, al final, lo lanza al espacio ---
@@ -589,6 +589,8 @@ func _correr() -> void:
 	l3 = main.legado_de(5)
 	ok(l3 != null and l3.tripulacion.has("ibarra") and int(l3.prestigio) == -2 and not l3.has("juicio"), "Ibarra sigue en su puesto y el capitán pierde más prestigio: %s" % [l3.prestigio if l3 != null else null])
 
+	await todo_hecho()
+
 	# --- el enjambre que entra por una compuerta abierta ---
 	await empezar(14)
 	s = main.s
@@ -614,6 +616,52 @@ func _correr() -> void:
 	limpiar()
 	print("\nla cubierta central, por la interfaz: %d comprobaciones, %d fallas" % [cuenta, fallas])
 	quit(1 if fallas > 0 else 0)
+
+
+# Todo hecho antes de tiempo: Ibarra vuelve sin leer nada, y con la última caja termina.
+func todo_hecho() -> void:
+	var hud = main.hud
+	respuestas[TARJETA] = 0
+	await empezar(15)
+	var s: Dictionary = main.s
+	await al_turno(3)
+	sin_enjambre()
+	llevar("ibarra", 0, 17)
+	var confia: float = Game.loyalty(s, Game.unit_by_id(s, "ibarra"))
+	dichos.clear()
+	await menu_de("ibarra")
+	main.pick_menu("escape")
+	await hasta_que(func(): return hud.asking())
+	ok(hud._preg_txt.text == "Ibarra vuelve al comedor sin leer ningún registro, y eso le suma confianza en el capitán. ¿Retirarse?", "sin haber leído nada, avisa qué significa: %s" % hud._preg_txt.text)
+	hud.responder(true)
+	await hasta_que(func(): return s.flags.get("retirado", false))
+	await hasta("idle")
+	ok(Game.loyalty(s, Game.unit_by_id(s, "ibarra")) == minf(5.0, confia + 4) and dijo("Vuelvo a la mesa."), "y confía más en el capitán: %s -> %s, %s" % [confia, Game.loyalty(s, Game.unit_by_id(s, "ibarra")), dichos])
+	ok(s.result == null, "con cosas por hacer, el descanso sigue")
+	for m in s.mesa: m.hecha = true
+	for d in s.doors:
+		if d.sector == "cubierta" and d.open: Game._mover_compuerta(s, d, "greta", [])
+	var piso := []
+	for y in s.h:
+		for x in s.w:
+			if Game.tile_at(s, x, y) == "h" and Game.unit_at(s, x, y) == null: piso.append([x, y])
+	for i in s.cajas.size():
+		s.cajas[i].x = piso[i][0]
+		s.cajas[i].y = piso[i][1]
+		s.cajas[i].por = ""
+	llevar("nico", piso[-1][0], piso[-1][1])
+	var nico: Dictionary = Game.unit_by_id(s, "nico")
+	s.cajas[0].por = "nico"
+	nico["carga"] = s.cajas[0].id
+	main.refresh()
+	var en_turno: int = s.turn
+	dichos.clear()
+	await menu_de("nico")
+	main.pick_menu("soltar")
+	await hasta("over")
+	ok(s.result == "victory" and s.reason == "descanso" and s.turn == en_turno and en_turno < int(s.rest.turns), "al dejar la última caja el capítulo termina ahí, en el turno %d de %d" % [s.turn, s.rest.turns])
+	ok(dijo("Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes.") and not dijo("Cambio de guardia. Termina el turno franco."), "y se dice por qué: %s" % [dichos.slice(0, 3)])
+	ok(dijo("Ibarra come con los demás. No hace preguntas."), "Ibarra, que no leyó nada, come con los demás")
 
 
 func _textos(n: Node) -> Array:

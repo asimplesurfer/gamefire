@@ -25,6 +25,15 @@ var partes := 1
 var casos_vistos := 0
 
 
+# Cuánto se movió la lealtad de id en este capítulo por lo que alguien hizo.
+static func movida(s: Dictionary, id: String) -> float:
+	var n := 0.0
+	for e in Game._anotado(s):
+		if str(e.get("id", "")) == id:
+			n += float(e.n)
+	return n
+
+
 func ok(cond: bool, que: String) -> void:
 	pruebas += 1
 	if not cond:
@@ -500,7 +509,7 @@ func charlas() -> void:
 	ok(q.acted and not n.acted, "la conversación le gasta el turno solo a quien la empieza")
 	ok(ev[0].t == "talk" and ev[0].a == "quiroga" and ev[0].b == "nico", "anota la conversación")
 	ok(q.xp + 100 * (int(q.lvl) - 4) > xq and (n.xp > xn or int(n.lvl) > 1), "los dos ganan experiencia")
-	ok(int(s.lealtad.get("nico", 0)) == 1, "Nico gana lealtad al capitán")
+	ok(movida(s, "nico") == 1, "Nico gana lealtad al capitán")
 	ok(ev.any(func(x): return x.t == "loyal" and x.id == "nico" and x.n == 1), "y queda anotado")
 	ok(not Game.talks_of(s, q, q.x, q.y).any(func(x): return x.id == "capitan_nico"), "no se repite")
 	# el otro sigue libre, y a quien ya actuó se le puede hablar
@@ -529,14 +538,14 @@ func charlas() -> void:
 	var s2 := nueva(1, l)
 	Game._kill(s2, Game.unit_by_id(s2, "dante"), [], "combat")
 	Game.act_talk(s2, Game.unit_by_id(s2, "quiroga"), "capitan_nico")
-	ok(int(s2.lealtad.get("nico", 0)) == 0, "con Dante muerto, hablar con el capitán no le devuelve la lealtad")
+	ok(movida(s2, "nico") == 0, "con Dante muerto, hablar con el capitán no le devuelve la lealtad")
 	# con bajas, la médica le pierde lealtad
 	var s3 := nueva(1, legado_con(["maidana"]))
 	Game.act_talk(s3, Game.unit_by_id(s3, "noemi"), "noemi_capitan")
-	ok(int(s3.lealtad.get("noemi", 0)) == -1, "con bajas, la conversación con el capitán le cuesta la lealtad de Noemí")
+	ok(movida(s3, "noemi") == -1, "con bajas, la conversación con el capitán le cuesta la lealtad de Noemí")
 	var s4 := nueva()
 	Game.act_talk(s4, Game.unit_by_id(s4, "noemi"), "noemi_capitan")
-	ok(int(s4.lealtad.get("noemi", 0)) == 0, "sin bajas, no")
+	ok(movida(s4, "noemi") == 0, "sin bajas, no")
 	# todas las conversaciones tienen a los dos en el elenco y sus líneas
 	for ch in Data.chapter(CAPITULO).charlas:
 		ok(ch.entre.size() == 2 and ch.lines.size() >= 3, "la conversación %s es de dos y tiene líneas" % ch.id)
@@ -565,7 +574,7 @@ func tarjeta() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
 	Game.decidir(s, cap, "tarjeta", "calla")
 	ok(s.flags.get("sigue", false) and not s.flags.get("descubierto", false), "si calla, la consola lo sigue y el capitán no sabe")
-	ok(int(s.lealtad.get("greta", 0)) == -1, "y Greta pierde lealtad al capitán")
+	ok(movida(s, "greta") == -1, "y Greta pierde lealtad al capitán")
 	ok(ids(Game.console_doors(s)).has("cartas"), "ahora la consola abre las compuertas de servicio")
 	Game.act_order(s, Game.door_by_id(s, "cartas"))
 	ok(Game.tile_at(s, 8, 16) == "J", "le abre el cuarto de cartas")
@@ -598,7 +607,7 @@ func tarjeta() -> void:
 	ok(not Game.pending_trial(s), "no hay juicio")
 	var l: Dictionary = Game.legado(s)
 	ok(l.pruebas == ["radio"] and not l.descubierto and l.tarjeta == "calla" and l.intruso == "ibarra", "el legado lleva la prueba y lo decidido")
-	ok(int(l.lealtad.get("greta", 0)) == -2, "y la lealtad de Greta: una por callar y otra por la compuerta que le abrió")
+	ok(l.lealtad.get("greta", 0) == -1.5, "y la lealtad de Greta: una por callar y media por la compuerta que le abrió")
 	ok(int(l.lealtad.get("ibarra", 0)) == -1, "Ibarra leyó un registro: uno menos")
 	ok(int(l.prestigio) == 0, "el prestigio del capitán no cambia")
 
@@ -609,7 +618,7 @@ func tarjeta() -> void:
 	Game.see_card(s2, Game.card_seen_by(s2))
 	Game.decidir(s2, cap, "tarjeta", "avisa")
 	ok(s2.flags.get("revocada", false) and s2.flags.get("descubierto", false) and not s2.flags.get("sigue", false), "si avisa, el capitán anula la tarjeta y sabe")
-	ok(int(s2.lealtad.get("greta", 0)) == 1, "Greta gana lealtad al capitán")
+	ok(movida(s2, "greta") == 1, "Greta gana lealtad al capitán")
 	ok(not Game.card_works(s2, it2), "la tarjeta ya no abre")
 	ok(Game.hand_doors(s2, it2, 8, 17).is_empty(), "ni a mano")
 	ok(not ids(Game.console_doors(s2)).has("cartas"), "ni desde la consola")
@@ -623,7 +632,7 @@ func tarjeta() -> void:
 	var ve3 = Game.card_seen_by(s3)
 	ok(ve3 != null and ve3.id == "nico", "sin Greta lo ve Nico")
 	ok(Game.see_card(s3, ve3) == "avisa" and s3.flags.get("revocada", false) and s3.flags.get("descubierto", false), "y lo dice en voz alta")
-	ok(s3.lealtad.is_empty(), "sin que cambie la lealtad de nadie")
+	ok(Game._anotado(s3).is_empty(), "sin que cambie la lealtad de nadie")
 
 	# nadie en la consola: nadie lo ve; cuando vuelve, sí
 	var s4 := nueva()

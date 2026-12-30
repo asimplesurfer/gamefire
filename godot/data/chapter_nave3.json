@@ -744,21 +744,39 @@
 					"con:quiroga",
 					"pruebas:0"
 				],
-				"text": "Nada. Vuelvo con las manos vacías, pero vuelvo a tiempo."
+				"text": "No. Si el capitán tiene algo que contarnos, que lo cuente él. Vuelvo a la mesa."
 			},
 			{
 				"who": "@intruso",
 				"si": [
-					"flag:descubierto"
+					"flag:descubierto",
+					"pruebas_min:1"
 				],
 				"text": "Vuelvo. Que me lo pregunten mirándome a la cara."
 			},
 			{
 				"who": "@intruso",
 				"si": [
-					"sin:quiroga"
+					"flag:descubierto",
+					"pruebas:0"
+				],
+				"text": "Vuelvo sin haber leído nada. Que me lo pregunten mirándome a la cara."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga",
+					"pruebas_min:1"
 				],
 				"text": "Suficiente por hoy. Esto lo tiene que oír el resto."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga",
+					"pruebas:0"
+				],
+				"text": "Hoy no. Vuelvo con el resto."
 			}
 		],
 		"tarde": [
@@ -794,7 +812,16 @@
 				"lugar": "Comedor"
 			},
 			{
+				"si": [
+					"!flag:temprano"
+				],
 				"text": "Cambio de guardia. Termina el turno franco."
+			},
+			{
+				"si": [
+					"flag:temprano"
+				],
+				"text": "Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes."
 			},
 			{
 				"who": [
@@ -1032,6 +1059,15 @@
 					"pruebas_min:2"
 				],
 				"text": "{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez."
+			},
+			{
+				"si": [
+					"flag:retirado",
+					"!flag:descubierto",
+					"con:quiroga",
+					"pruebas:0"
+				],
+				"text": "{intruso} come con los demás. No hace preguntas."
 			},
 			{
 				"si": [
@@ -1353,7 +1389,8 @@
 					"xp": 15,
 					"lealtad": {
 						"nico": 1
-					}
+					},
+					"por": "El capitán lo sentó a su mesa y conversó con él"
 				}
 			],
 			"lines": [
@@ -1419,7 +1456,8 @@
 				"xp": 15,
 				"lealtad": {
 					"maidana": 1
-				}
+				},
+				"por": "El capitán le dijo cuánto vale la carga"
 			},
 			"lines": [
 				{
@@ -1467,7 +1505,8 @@
 					"xp": 15,
 					"lealtad": {
 						"noemi": -1
-					}
+					},
+					"por": "Le preguntó al capitán cuántos muertos más, y no contestó"
 				},
 				{
 					"xp": 15
@@ -1547,7 +1586,8 @@
 				"xp": 15,
 				"lealtad": {
 					"robles": 1
-				}
+				},
+				"por": "Maidana le dijo a quién se obedece en esta nave"
 			},
 			"lines": [
 				{
@@ -1620,7 +1660,8 @@
 				"xp": 15,
 				"lealtad": {
 					"noemi": -1
-				}
+				},
+				"por": "Clara le contó que la radio funcionaba"
 			},
 			"lines": [
 				{
@@ -1666,7 +1707,8 @@
 				"xp": 15,
 				"lealtad": {
 					"clara": -1
-				}
+				},
+				"por": "El capitán no la dejó entrar al cuarto de radio"
 			},
 			"lines": [
 				{
@@ -1698,7 +1740,8 @@
 				"xp": 15,
 				"lealtad": {
 					"robles": 1
-				}
+				},
+				"por": "El capitán le habló claro de la tropa y de la misión"
 			},
 			"lines": [
 				{
@@ -2371,14 +2414,16 @@
 				"noemi": -1,
 				"clara": -1,
 				"nico": -1
-			}
+			},
+			"por": "El capitán encerró a {intruso}"
 		},
 		"espacio": {
 			"lealtad": {
 				"maidana": 0,
 				"robles": -1,
 				"resto": -2
-			}
+			},
+			"por": "El capitán lanzó a {intruso} al espacio"
 		}
 	},
 	"card": {
@@ -2388,12 +2433,14 @@
 		"avisa": {
 			"lealtad": {
 				"greta": 1
-			}
+			},
+			"por": "Avisó que alguien usaba la tarjeta del capitán"
 		},
 		"calla": {
 			"lealtad": {
 				"greta": -1
-			}
+			},
+			"por": "Vio la tarjeta del capitán en uso y no dijo nada"
 		}
 	},
 	"relief": {

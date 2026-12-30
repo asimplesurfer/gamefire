@@ -2290,10 +2290,28 @@ func close_detail() -> void:
 	if not _det.visible:
 		return
 	_son("pagina")
+	_det.dejar()
 	_det.visible = false
 	_despejar(false)
 	_ver_marcador()
 	pedido.emit("detail_closed")
+
+
+# Recorrer los datos de la ficha: empieza (por que, si se dice cuál) o lo deja.
+func inspeccionar(que: String = "") -> void:
+	if not _det.visible:
+		return
+	_son("cancelar" if que == "" and inspecting() else "menu")
+	_det.inspeccionar(que)
+
+
+func inspecting() -> bool:
+	return _det.visible and _det.mira != ""
+
+
+func mover_dato(paso: int) -> void:
+	_son("cursor")
+	_det.mover(paso)
 
 
 # ---------- el telón ----------
@@ -2624,7 +2642,7 @@ func show_help() -> void:
 			"• El cable: se sale de a dos, atados. Nadie puede terminar a más de 5 casillas de su pareja. Quien sale despedido queda flotando, y su pareja lo trae de vuelta con «Recoger el cable»: los dos gastan el turno. Mientras tanto, si el enjambre lastima dos veces a quien lo sujeta, el cable se corta. Quien va sin cable y sale despedido, se pierde.",
 			"• Las grietas llevan cuatro soldaduras cada una. Suelda la ingeniera desde al lado, una por turno, y cada carga de espuma cuenta como otra. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
-			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
+			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -2650,7 +2668,7 @@ func show_help() -> void:
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
-			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle.",
+			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -2728,9 +2746,9 @@ func show_help() -> void:
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. La consola marca todas, las cerradas en ámbar y las abiertas en verde, pero no dice qué hay detrás. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
 			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
 			"• Dos que están sentados a la mesa pueden conversar. Al elegir a alguien, un globo marca con quiénes tiene algo pendiente: encendido si puede ser ahora, apagado si falta que alguno vuelva a la mesa. Gasta el turno solo de quien la empieza: se puede conversar con alguien que ya actuó, y una misma persona puede tener varias en un turno. Da experiencia a los dos y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
-			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
-			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
-			"• Hay dos objetivos a la vez. La tripulación: juntar en el comedor todos los suministros que pueda y terminar con las compuertas de la cubierta cerradas, porque cada una que quede abierta le deja paso al enjambre en lo que sigue. Quien se llevó la tarjeta: registrar las terminales, o no, y retirarse antes de que termine el turno franco. Las compuertas de su pasillo no cuentan.",
+			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba, y le resta confianza en el capitán; si vuelve sin leer ninguna, confía bastante más. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
+			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba, y cada una que le abre le resta medio punto de lealtad al capitán. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
+			"• Hay dos objetivos a la vez. La tripulación: juntar en el comedor todos los suministros que pueda y terminar con las compuertas de la cubierta cerradas, porque cada una que quede abierta le deja paso al enjambre en lo que sigue. Quien se llevó la tarjeta: registrar las terminales, o no, y retirarse antes de que termine el turno franco. Las compuertas de su pasillo no cuentan. Si ya está todo hecho (las cajas en el comedor, las compuertas cerradas, el pasillo vacío y ninguna conversación pendiente), el descanso termina sin esperar los turnos que falten.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -3360,12 +3378,12 @@ func rodar(px: float) -> void:
 
 # Los dos renglones con que termina toda ayuda: cómo se maneja sin ratón.
 func _ayuda_teclado(ademas: String = "") -> String:
-	return "Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, F abre la ficha de quien está bajo el cursor, N (o Tab) elige la siguiente pieza sin mover, P muestra la zona de peligro, M abre el menú, %sQ y E giran la cámara, + y − acercan y alejan." % ademas
+	return "Teclado: flechas o WASD mueven el cursor, Enter confirma (sobre una casilla vacía abre el menú), Esc cancela, F abre la ficha de quien está bajo el cursor (y otra vez F recorre sus datos: flechas para elegir uno, Re Pág y Av Pág si no entra todo), N (o Tab) elige la siguiente pieza sin mover, P muestra la zona de peligro, M abre el menú, %sQ y E giran la cámara, + y − acercan y alejan." % ademas
 
 
 func _ayuda_mando() -> String:
 	var b: Dictionary = Mando.BOTONES[mando if mando != "teclado" else "ps"]
-	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha, {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha, hacia arriba acerca y hacia abajo aleja. Si algún botón hace otra cosa, se pueden configurar todos con el botón del mando, en el título, o desde el menú del mapa.".format(b)
+	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha (y otra vez {ficha} recorre sus datos: la cruceta elige uno, la palanca derecha corre el texto si no entra todo), {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha, hacia arriba acerca y hacia abajo aleja. Si algún botón hace otra cosa, se pueden configurar todos con el botón del mando, en el título, o desde el menú del mapa.".format(b)
 
 
 # Cómo se llama el botón de una acción, según con qué se juega.
@@ -3873,10 +3891,10 @@ func _notas_de_lealtad(s: Dictionary) -> Array:
 		var hoy = Game.loyalty_by(str(id), leg.lealtad)
 		if hoy == null:
 			continue
-		var era: int = int(Game.loyalty_by(str(id), antes.get("lealtad", {})))
-		if int(hoy) > era:
+		var era: float = float(Game.loyalty_by(str(id), antes.get("lealtad", {})))
+		if hoy > era:
 			suben.append(str(leg.tripulacion[id].name))
-		elif int(hoy) < era:
+		elif hoy < era:
 			bajan.append(str(leg.tripulacion[id].name))
 		else:
 			igual += 1
@@ -3885,6 +3903,16 @@ func _notas_de_lealtad(s: Dictionary) -> Array:
 	if not bajan.is_empty():
 		notas.append("Confían menos en el capitán: %s." % ("todos" if suben.is_empty() and igual == 0 else _enumerar(bajan)))
 	return notas
+
+
+# Una cantidad de lealtad: "3", "−0,5"; con_signo, también el más: "+1".
+static func con_medios(n: float) -> String:
+	var a := absf(n)
+	return ("−" if n < 0 else "") + (str(int(a)) if a == floorf(a) else ("%.1f" % a).replace(".", ","))
+
+
+static func con_signo(n: float) -> String:
+	return ("+" if n > 0 else "") + con_medios(n)
 
 
 # "Robles", "Robles y Dante", "Robles, Dante y Clara".

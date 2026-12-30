@@ -92,8 +92,9 @@ No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, D
 | Muere Nico o Dante | la del hermano se va a −3, tenga la que tenga |
 | Un capítulo sin comer | −1 a todos |
 | Greta calla lo de la tarjeta | −1 a Greta |
-| Greta le abre una compuerta a quien lleva la tarjeta | −1 a Greta por cada una (cerrarla no cuenta) |
+| Greta le abre una compuerta a quien lleva la tarjeta | −0,5 a Greta por cada una (cerrarla no cuenta) |
 | Alguien lee un registro del pasillo de servicio | −1 a quien lo leyó |
+| Quien se llevó la tarjeta vuelve a la mesa sin haber leído ninguno | +4 |
 | Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
 | Ver los cuerpos de los que se llevó el vacío (nivel 6) | −1 a todos |
 | Lo que el capitán contesta por la radio abierta (nivel 6) | depende de la respuesta y de cada uno |
@@ -104,6 +105,15 @@ dice quiénes confían más y quiénes menos. Dónde empieza cada uno y cuánto 
 está en `src/data/elenco.js` (`lealtad`); las reglas, en `game.gd` («la lealtad al capitán»).
 La campaña guarda cuánto se movió cada uno desde donde empezó (`lealtad` en el legado); a una
 partida guardada de antes del medidor se le rehace la cuenta con las salas y los muertos.
+
+Con 1 o más, alguien está del lado del capitán; con −1 o menos, en contra; en el medio, duda.
+
+**El historial.** Dentro de la ficha, la tecla F otra vez (△, con el mando) recorre los datos.
+Con el medidor señalado se ve todo lo que lo movió: una línea en escalones, de −5 a 5, con los
+capítulos separados, y debajo cada motivo con lo que sumó o restó, del último al primero. Lo que
+se repite seguido va en un solo renglón («Le abrió una compuerta a Ibarra (3 veces), −1,5»). Lo
+que no movió nada, porque ya estaba en un extremo, no figura: la suma da siempre lo que dice el
+medidor. Se guarda en el legado (`porques`) y pasa de un capítulo al siguiente.
 
 ### Los hermanos
 
@@ -1055,6 +1065,10 @@ del capitán.
 
 - **Dura 20 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
   dos (18 con una, 16 con dos).
+- **Si ya está todo hecho, termina en el momento**, sin esperar los turnos que falten: las ocho
+  cajas en el piso del comedor, las compuertas de la cubierta cerradas, quien se llevó la tarjeta
+  de vuelta en la mesa (o muerto, o nadie se la llevó) y ninguna conversación pendiente entre
+  quienes siguen vivos. Con enjambre adentro del comedor, primero hay que sacarlo.
 - **Cuenta lo que esté en el comedor** cuando termina: las cajas, y quién llegó a sentarse.
 - **No se pierde por tiempo.** Solo si cae toda la tripulación.
 
@@ -1188,6 +1202,8 @@ espalda.
 - **Tiene que volver antes del cambio de guardia.** Si sale por donde entró, vuelve a su
   silla y nadie pregunta. Si el descanso termina con él adentro, lo echan en falta y el
   capitán se entera. Si cae, cae solo.
+- **Al retirarse avisa solo de lo que quedó sin leer.** Con todo leído, no pregunta nada. Si
+  vuelve sin haber leído ninguno, prefirió no saber: suma 4 de lealtad al capitán.
 
 El tiempo alcanza para las cuatro terminales y la vuelta, pero va solo y el conducto no
 para: hay que elegir cuánto quiere saber y cuánto quiere arriesgar.

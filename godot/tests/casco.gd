@@ -588,7 +588,7 @@ func la_discusion() -> void:
 	ok(int(s.cambio.get("maidana", 0)) > 0, "decir que la misión tiene un fin le suma con Maidana")
 	# un capitán que hizo todo bien tiene a la mayoría
 	s = nueva(11, _legado(["radio", "cartas", "manifiesto", "orden"]))
-	for u in s.units: if u.team == "player" and u.id != "quiroga": s["lealtad"] = s.get("lealtad", {}).merged({u.id: 2}, true)
+	for u in s.units: if u.team == "player" and u.id != "quiroga": Game._sumar_lealtad(s, {u.id: 2}, "de antes")
 	for par in [["radio", "confiesa"], ["carga", "confiesa"], ["planeta", "mision"], ["antena", "juntos"]]: Game.decidir(s, c, par[0], par[1])
 	var l := Game.sides(s)
 	ok(l.capitan.size() > l.contra.size() * 2, "con todo bien hecho, la mayoría está con el capitán: %s" % l)
@@ -605,7 +605,7 @@ func los_cuerpos() -> void:
 	for u in s.units:
 		if u.team != "player" or u.id in ["quiroga", "nico"]: continue
 		var a = Game.unit_by_id(limpio, u.id)
-		if a != null and Game.loyalty(s, u) != null and int(Game.loyalty(s, u)) < int(Game.loyalty(limpio, a)): baja += 1
+		if a != null and Game.loyalty(s, u) != null and Game.loyalty(s, u) < Game.loyalty(limpio, a): baja += 1
 	ok(baja >= 5, "y verlo le baja la lealtad a los demás: %d" % baja)
 	s = nueva(12, _legado([], [{"id": "nico", "name": "Nico"}]))
 	ok(s.cuerpos.is_empty(), "quien murió adentro no está ahí")

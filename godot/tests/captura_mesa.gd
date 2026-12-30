@@ -73,6 +73,7 @@ func dice(parte: String) -> Callable:
 
 func llevar(id: String, x: int, y: int) -> Dictionary:
 	var u: Dictionary = Game.unit_by_id(main.s, id)
+	assert(Game.walkable(main.s, x, y), "%s no puede ir a (%d, %d): es un muro" % [id, x, y])
 	u.x = x
 	u.y = y
 	main.tablero.sync_views()

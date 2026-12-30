@@ -230,12 +230,26 @@ def mochila(t, vivo='acento'):
         t.bloque([(sx + dx, y, z) for dx in (-0.36, 0.36) for y in (5.45, 6.4) for z in (-2.6, -3.02)], 'gris', bisel=0.05)
 
 
+def tupido(contorno, paso=0.1):
+    """El mismo contorno con un punto cada tanto: un calco largo y fino necesita varios para
+    copiar la curva de la cara (con las esquinas solas le queda una muesca en el medio)."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(contorno, contorno[1:] + contorno[:1]):
+        n = max(1, round(math.hypot(x1 - x0, y1 - y0) / paso))
+        out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+    return out
+
+
+# Las cejas de Greta: del ancho del ojo y finas, en ángulo hacia la nariz, como en su retrato.
+CEJA_GRETA = tupido([(0.58, 8.84), (1.3, 9.0), (1.46, 9.08), (1.3, 9.12), (0.6, 8.99)])
+
+
 def cara(t, cab, ceja='calma', ojo=((0.6, 1.44), (7.84, 8.66)), nu=48, nv=30):
     """La cara de siempre (ojos grandes, una ceja, sin nariz ni boca), sin orejas: quedan
-    dentro del casco."""
+    dentro del casco. ceja es el nombre de una de las del elenco, o su contorno."""
     from elenco import CEJAS
     cab.tallar(t, nu=nu, nv=nv)
-    F.ojos(t, cab, x=ojo[0], y=ojo[1], ceja=CEJAS[ceja], radio=0.15, parpado=0.36)
+    F.ojos(t, cab, x=ojo[0], y=ojo[1], ceja=CEJAS[ceja] if isinstance(ceja, str) else ceja, radio=0.15, parpado=0.36)
 
 
 def mechon(t, cab, puntos):
@@ -375,7 +389,7 @@ def hollin(t, cab):
     for espejo in (False, True):
         with t.con(espejo=espejo):
             for y in (7.79, 7.57):
-                t.calco(cab.z, [(0.9, y), (1.48, y + 0.07), (1.48, y + 0.2), (0.9, y + 0.13)], 'hollin', alto=0.05, anillos=2, bisel=0.01)
+                t.calco(cab.z, tupido([(0.9, y), (1.48, y + 0.07), (1.48, y + 0.2), (0.9, y + 0.13)]), 'hollin', alto=0.05, anillos=2, bisel=0.01)
 
 
 # ---------- las armas ----------
@@ -493,7 +507,7 @@ def astronauta(t, quien):
                 cara(t, cab, ceja='firme')
                 mechon(t, cab, [(-1.4, 9.9), (-1.32, 9.52), (-0.85, 9.74), (-0.35, 9.44), (0.25, 9.72), (0.8, 9.5), (1.25, 9.74), (1.42, 9.56), (1.45, 9.9)])
             elif quien == 'greta':             # como en su lámina: seria, pelirroja y tiznada
-                cara(t, cab, ceja='firme', ojo=((0.6, 1.44), (8.04, 8.74)))
+                cara(t, cab, ceja=CEJA_GRETA, ojo=((0.6, 1.44), (8.04, 8.74)))
                 flequillo_greta(t, cab)
                 hollin(t, cab)
             elif quien == 'noemi':             # como en su lámina: melena castaña y cejas finas

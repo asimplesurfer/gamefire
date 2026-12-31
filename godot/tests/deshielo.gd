@@ -894,7 +894,7 @@ func apoyo() -> void:
 	ev = Game.act_bubble(s, cl, tira)
 	ok(not cl.acted and int(cl.get("resto", 0)) == int(cl.mov) - 1 and ev.any(func(e): return e.t == "again"), "Apoyo y sigue: después de cubrir se mueve lo que le quedaba")
 	ok(Game.commands_at(s, cl).burb.is_empty() and Game.commands_at(s, cl).cebo.is_empty() and Game.commands_at(s, cl).attack.is_empty(), "pero ya no hace otra cosa")
-	for k in ["largoAlcance", "enlace", "dobleCapa", "rebote", "apoyoYPaso", "vigor"]:
+	for k in ["largoAlcance", "enlace", "dobleCapa", "rebote", "apoyoYPaso", "reserva"]:
 		ok(Data.SKILLS.has(k) and Game.class_of(cl).skills.any(func(par): return par.has(k)), "la habilidad existe y es de su clase: %s" % k)
 	for par in Game.class_of(cl).skills:
 		for k in par:

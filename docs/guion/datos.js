@@ -5156,7 +5156,27 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Lo único que trae de vuelta es el cable."
+      "si": [
+       "!flag:solo"
+      ],
+      "text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes, por lejos que te manden. Si salen los dos, se pierden los dos."
+     },
+     {
+      "who": [
+       "robles",
+       "greta",
+       "maidana",
+       "dante",
+       "noemi",
+       "clara",
+       "nico",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "flag:solo"
+      ],
+      "text": "No queda nadie a quien atarse. Ato el cable a la esclusa. Tendrá que alcanzar."
      },
      {
       "who": "clara",
@@ -5232,7 +5252,7 @@ export const DATOS = {
       "elige": "parejas",
       "parejas": true,
       "titulo": "¿Quién va atado con quién?",
-      "nota": "Quien va en un cable no puede alejarse más de 5 casillas del otro. Si sale despedido, el otro lo trae de vuelta."
+      "nota": "Quien sale despedido no se pierde mientras su compañero siga en la nave, a cualquier distancia, y el compañero lo trae de vuelta."
      },
      {
       "fx": "mapa",
@@ -5253,7 +5273,7 @@ export const DATOS = {
        "robles",
        "maidana"
       ],
-      "text": "Ese hueco era la sala de agricultura."
+      "text": "Ese hueco era la sala de agricultura. Y esa zanja es el camino que hizo aquel bicho: abrió la nave de borde a borde antes de entrar."
      },
      {
       "who": [
@@ -5323,9 +5343,17 @@ export const DATOS = {
      {
       "fx": "cuerpos",
       "si": [
-       "cuerpos"
+       "cuerpos",
+       "!cuerpos_varios"
       ],
       "text": "A lo lejos, despacio, gira un traje. Tiene el número de esta nave en el hombro."
+     },
+     {
+      "fx": "cuerpos",
+      "si": [
+       "cuerpos_varios"
+      ],
+      "text": "A lo lejos, despacio, giran unos trajes. Todos tienen el número de esta nave en el hombro."
      },
      {
       "who": "dante",
@@ -5373,15 +5401,58 @@ export const DATOS = {
        "!cuerpo:dante",
        "sin:noemi"
       ],
-      "text": "{cuerpos}. Van al mismo paso que nosotros. Desde el primer día."
+      "text": "{cuerpos}. Van al mismo paso que nosotros. Todo este tiempo."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "clara"
+      ],
+      "si": [
+       "cuerpos_varios",
+       "cuerpo:nico"
+      ],
+      "text": "{cuerpos}. Todos los que se llevó el vacío. Nadie se quedó atrás."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "clara"
+      ],
+      "si": [
+       "cuerpos_varios",
+       "!cuerpo:nico",
+       "cuerpo:dante"
+      ],
+      "text": "{cuerpos}. Todos los que se llevó el vacío. Nadie se quedó atrás."
+     },
+     {
+      "who": [
+       "greta",
+       "maidana",
+       "robles",
+       "clara",
+       "noemi",
+       "nico",
+       "dante"
+      ],
+      "si": [
+       "vacio:sala"
+      ],
+      "text": "{barridos}. Del otro lado de la compuerta, cuando la sala verde se abrió al espacio. Yo escuché cerrarse esa compuerta."
      },
      {
       "who": "@contra",
       "si": [
-       "cuerpos",
-       "cuerpo:ibarra"
+       "vacio:lanzado"
       ],
-      "text": "Ibarra. Usted lo mandó ahí, capitán. Y ahí sigue."
+      "text": "{lanzado}. Eso fue una orden suya, capitán. Y ahí sigue."
      },
      {
       "who": "quiroga",
@@ -5443,6 +5514,37 @@ export const DATOS = {
      },
      {
       "who": [
+       "greta",
+       "clara",
+       "noemi",
+       "robles",
+       "dante",
+       "nico"
+      ],
+      "text": "Ahí hay más de los grandes. Como el que abrió esta zanja. Cuento cuatro. No, cinco. Y atrás vienen más."
+     },
+     {
+      "who": [
+       "maidana",
+       "dante",
+       "robles",
+       "nico",
+       "noemi"
+      ],
+      "text": "Uno. Uno solo casi parte la nave en dos."
+     },
+     {
+      "who": [
+       "noemi",
+       "nico",
+       "clara",
+       "dante",
+       "greta"
+      ],
+      "text": "Nos costó todo lo que teníamos. Y era uno."
+     },
+     {
+      "who": [
        "nico",
        "dante",
        "clara",
@@ -5474,35 +5576,52 @@ export const DATOS = {
      },
      {
       "fx": "planeta",
-      "text": "Del otro lado, a babor, hay un planeta. Tiene nubes."
+      "text": "Del otro lado hay un planeta, rojo y morado, cubierto de tormentas. Los relámpagos se ven desde aquí."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "clara",
+       "nico",
+       "dante"
+      ],
+      "text": "Eso no es un lugar. Es una tormenta con un suelo debajo."
      },
      {
       "who": "ibarra",
       "si": [
        "con:quiroga"
       ],
-      "text": "Eso no lo mencionó nunca, capitán."
+      "text": "Un suelo. Eso no lo mencionó nunca, capitán."
      },
      {
       "who": "quiroga",
       "si": [
        "con:ibarra"
       ],
-      "text": "No está en nuestro rumbo."
+      "text": "No está en nuestro rumbo. Y mírelo bien: ahí no se baja."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Lo miro. Y después miro lo que viene detrás."
      },
      {
       "who": [
-       "noemi",
        "clara",
        "greta",
        "dante",
-       "nico"
+       "nico",
+       "noemi"
       ],
       "si": [
        "sin:ibarra",
        "con:quiroga"
       ],
-      "text": "Tiene nubes, capitán."
+      "text": "Es horrible, capitán. Pero es un suelo."
      },
      {
       "fx": "mapa",
@@ -5517,7 +5636,21 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "La primera está a pocos pasos. La segunda, al final de la zanja que dejó aquel bicho. La tercera, casi en el borde."
+      "text": "Una grieta a la derecha de la esclusa. Las otras dos, del otro lado de la zanja, una en cada punta. Ninguna está cerca de la otra."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "dante",
+       "ibarra",
+       "nico",
+       "noemi",
+       "greta",
+       "clara",
+       "quiroga"
+      ],
+      "text": "Y ellos, por todo el casco. Miren cómo se mueven. No vienen a morder: rodean. Quieren sacarnos de la nave."
      },
      {
       "who": [
@@ -5531,7 +5664,27 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "Lejos del borde. En la zanja hay de dónde sujetarse. Y quien termine sin nada que hacer, que se afirme al casco: así no lo mueve ningún golpe."
+      "si": [
+       "!flag:solo"
+      ],
+      "text": "En la zanja hay de dónde sujetarse: ahí ningún golpe mueve a nadie. De cada cable, que uno se quede en la zanja mientras el otro trabaja. Si sale despedido, lo traemos."
+     },
+     {
+      "who": [
+       "robles",
+       "maidana",
+       "dante",
+       "nico",
+       "noemi",
+       "greta",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "flag:solo"
+      ],
+      "text": "En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa."
      },
      {
       "who": "vera",
@@ -5975,7 +6128,7 @@ export const DATOS = {
       "si": [
        "contra"
       ],
-      "text": "Ahora mire hacia atrás, capitán. Y después mire ese planeta. Con lo que queda de combustible, ahí se llega. Con eso detrás, a su colonia no llega nadie."
+      "text": "Ahora mire hacia atrás, capitán. Y después mire ese planeta. Es horrible, ya lo sé. Es lo que nos queda. Con el combustible que hay, ahí se llega. Con eso detrás, a su colonia no llega nadie."
      },
      {
       "who": "@contra",
@@ -6008,7 +6161,7 @@ export const DATOS = {
        "contra",
        "!prueba:orden"
       ],
-      "text": "No es una locura, capitán. Tiene nubes."
+      "text": "No es una locura, capitán. Es un infierno, pero un infierno con suelo."
      },
      {
       "elige": "planeta",
@@ -6218,7 +6371,7 @@ export const DATOS = {
        "atados"
       ],
       "titulo": "La antena de popa",
-      "nota": "Está en el borde de popa, del lado de la tercera grieta. Ir es optativo: para volver hay que llegar a la esclusa a tiempo.",
+      "nota": "Está en el borde de popa, a la derecha de los motores. Ir es optativo: para volver hay que llegar a la esclusa a tiempo.",
       "opciones": [
        {
         "v": "juntos",
@@ -6697,9 +6850,8 @@ export const DATOS = {
     }
    ],
    "casco": {
-    "turnos": 20,
+    "turnos": 32,
     "grietas": 3,
-    "cable": 5,
     "contra": [
      "ibarra",
      "clara",

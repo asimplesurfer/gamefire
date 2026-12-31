@@ -85,8 +85,18 @@ func niveles_y_formula() -> void:
 	nico.lvl = 9
 	ok(Game.xp_kill(nico, perforador) == 5, "con mucho nivel de más, el mínimo")
 	nico.lvl = 1
-	perforador.lvl = 12
+	perforador.lvl = Game.XP_TOPE_ENJAMBRE
 	ok(Game.xp_kill(nico, perforador) == 100, "y nunca más de 100")
+	# al enjambre que sube de nivel con la campaña se le saca cada vez menos
+	nico.lvl = 4
+	perforador.lvl = 6
+	ok(Game.xp_kill(nico, perforador) == 26, "nivel 4 contra un perforador de nivel 6: la tercera parte de 80")
+	cortador.lvl = 6
+	ok(Game.xp_kill(nico, cortador) == 26, "y contra un cortador del mismo nivel, igual")
+	perforador.lvl = 12
+	ok(Game.xp_kill(nico, perforador) == 11, "cuanto más nivel trae el bicho, entre más se reparte")
+	nico.lvl = 1
+	perforador.lvl = 12
 
 
 func lo_que_deja_cada_cosa() -> void:

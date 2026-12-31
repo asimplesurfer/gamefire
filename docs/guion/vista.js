@@ -35,8 +35,8 @@ const CUANDO = {
     relevos: { vivo: 'en la radio', asedio: 'cae en el descanso' }
   },
   casco: {
-    seis: { antes: 'cayó antes', vacio: 'quedó a la deriva', asedio: 'cae al salir', final: 'cae al volver' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'quedó a la deriva', asedio: 'cae al salir', final: 'cae al volver' },
+    seis: { antes: 'cayó antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', asedio: 'cae al salir', final: 'cae al volver' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', asedio: 'cae al salir', final: 'cae al volver' },
     relevos: { vivo: 'con la espuma', asedio: 'cae al salir', final: 'cae al volver' }
   }
 };
@@ -119,7 +119,7 @@ function ficha(cap, e, g, id, grupo) {
   const hch = g.hechos;
   // en el túnel solo puede caer quien va en el carro
   const enElCarro = cap.id !== 'tunel' || hch.suben.includes(id);
-  const estados = ESTADOS[cap.id][grupo].filter(x => x !== 'tunel' || enElCarro);
+  const estados = ESTADOS[cap.id][grupo].filter(x => (x !== 'tunel' || enElCarro) && (x !== 'lanzado' || id !== 'quiroga'));
   const est = estados.includes(e[grupo][id]) ? e[grupo][id] : 'sala';
   const enCuna = grupo === 'tropa' && !g.hechos.enTarima.includes(id);
   const dentro = est === estados[0] && !enCuna;

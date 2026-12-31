@@ -141,10 +141,11 @@ export const ESCENAS = {
 //                          descanso: está en la mesa de entrada y falta después)
 //   La tropa, capítulo 5:  despierta · dormida · muerta · asedio
 //   Los relevos, capítulo 5: quien tomó el puesto de otro (Vera, el de Clara). vivo · asedio
-//   Los seis, capítulo 6:  vivo · antes (cayó en una sala anterior) · vacio (también, pero al
-//                          vacío: su cuerpo sigue a la nave) · asedio (cae antes de cerrar la
-//                          primera grieta) · final (cae al volver a la esclusa)
-//   La tropa, capítulo 6:  despierta · dormida · muerta · vacio · asedio · final
+//   Los seis, capítulo 6:  vivo · antes (cayó en una sala anterior) · vacio (se lo llevó una
+//                          racha: su cuerpo sigue a la nave) · barrido (salió con la sala de
+//                          agricultura) · lanzado (lo mandó al vacío el capitán) · asedio (cae
+//                          antes de cerrar la primera grieta) · final (cae al volver a la esclusa)
+//   La tropa, capítulo 6:  despierta · dormida · muerta · vacio · barrido · asedio · final
 //   Los relevos, capítulo 6: vivo · asedio · final
 export const ESTADOS = {
   nave1: { seis: ['vivo', 'cae'] },
@@ -152,7 +153,7 @@ export const ESTADOS = {
   cosecha: { seis: ['vivo', 'antes', 'asedio', 'adentro'], tropa: ['despierta', 'dormida', 'muerta', 'asedio', 'adentro'] },
   tunel: { seis: ['vivo', 'antes', 'tunel', 'sala'], tropa: ['despierta', 'dormida', 'muerta', 'tunel', 'sala'], relevos: ['vivo', 'tunel', 'sala'] },
   nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta', 'asedio'], relevos: ['vivo', 'asedio'] },
-  casco: { seis: ['vivo', 'antes', 'vacio', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'muerta', 'vacio', 'asedio', 'final'], relevos: ['vivo', 'asedio', 'final'] }
+  casco: { seis: ['vivo', 'antes', 'vacio', 'barrido', 'lanzado', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'muerta', 'vacio', 'barrido', 'asedio', 'final'], relevos: ['vivo', 'asedio', 'final'] }
 };
 
 // Lo demás que se puede tocar en los capítulos 3 a 6, con los valores que admite.
@@ -447,9 +448,11 @@ function hechosDelCasco(datos, cap, e, h) {
   h.enTarima = tropa;                                   // en la página, ninguno queda «en su cuna»
   h.orden = tropa;
   const estado = id => id === sup.quien ? e.relevos[id] : e.seis[id] ?? e.tropa[id];
-  h.bajas = todos.filter(id => ['antes', 'muerta', 'vacio'].includes(estado(id)));
-  h.cuerpos = todos.filter(id => estado(id) === 'vacio');
-  h.aBordo = todos.filter(id => !['antes', 'muerta', 'vacio', 'dormida'].includes(estado(id)));
+  const afuera = { racha: 'vacio', sala: 'barrido', lanzado: 'lanzado' };       // cómo llegó cada uno al vacío
+  h.vacio = Object.fromEntries(Object.entries(afuera).map(([como, est]) => [como, todos.filter(id => estado(id) === est)]));
+  h.cuerpos = todos.filter(id => Object.values(afuera).includes(estado(id)));
+  h.bajas = todos.filter(id => ['antes', 'muerta'].includes(estado(id)) || h.cuerpos.includes(id));
+  h.aBordo = todos.filter(id => !h.bajas.includes(id) && estado(id) !== 'dormida');
   if (h.bajas.includes(sup.de)) h.aBordo.push(sup.quien);       // la operadora murió antes: su relevo sale con los demás
   h.salas = [e.popa && 'nave1', e.relevo && 'nave2'].filter(Boolean);
   h.sella = h.aBordo.includes('greta') || h.aBordo.includes('nico');
@@ -574,7 +577,8 @@ function parejas(aBordo, fija) {
   while (fuertes.length && otros.length) out.push([fuertes.shift(), otros.shift()]);
   const quedan = [...fuertes, ...otros];
   while (quedan.length > 1) out.push([quedan.shift(), quedan.shift()]);
-  if (quedan.length) out.push([quedan[0]]);
+  if (quedan.length && !out.length) out.push([quedan[0]]);
+  else if (quedan.length) out[out.length - 1] = [...out[out.length - 1], quedan[0]];      // son impares: el último va en el cable de otros dos
   return out;
 }
 
@@ -731,11 +735,12 @@ function contextoDelCasco(cap, e, h, momento) {
   return {
     cap, h, momento, presentes, muertos, contra,
     hablan: new Set([...presentes, ...cap.voces.filter(id => !muertos.has(id))]),
-    marcas: { descubierto: h.descubierto, antena: !!h.revisa && momento === 'final' },
+    marcas: { descubierto: h.descubierto, antena: !!h.revisa && momento === 'final', solo: h.aBordo.length === 1 },
     flags: {
       sella: h.sella,
       atados: h.atados && momento !== 'antes' && momento !== 'final',
       cuerpos: h.cuerpos.length > 0,
+      cuerpos_varios: h.cuerpos.length > 1,
       cayeron: h.cayeron.length > 0,
       con_capitan: presentes.has('quiroga'),
       con_contra: !!contra && presentes.has(contra),
@@ -792,6 +797,7 @@ function cumple(cond, c, p) {
     if (cond === 'contra' || cond.startsWith('contra:')) return !!c.contra && esta(c.contra, c) && esta('quiroga', c) && (cond === 'contra' || c.contra === cond.slice(7));
     if (cond.startsWith('prueba:')) return c.h.pruebas.includes(cond.slice(7));
     if (cond.startsWith('pilla:')) return pillado(c.cap, c.h, cond.slice(6));
+    if (cond.startsWith('vacio:')) return c.h.vacio[cond.slice(6)].length > 0;
     if (cond.startsWith('cuerpo:')) return c.h.cuerpos.includes(cond.slice(7));
     if (cond.startsWith('preso:')) return c.h.preso === cond.slice(6);
     if (cond.startsWith('cambio:')) return p.dicho === cond.slice(7) && Object.keys(c.h.cambios[p.dicho]).length > 0;
@@ -822,6 +828,10 @@ export function motivo(cond, datos) {
   }
   if (k.startsWith('pilla:')) return no ? 'solo si no hay registro que lo desmienta' : 'solo si quien discute tiene el registro que lo desmiente';
   if (k.startsWith('cuerpo:')) return no ? `solo si el cuerpo no es el de ${nombre(k.slice(7))}` : `solo si uno de los cuerpos es el de ${nombre(k.slice(7))}`;
+  if (k.startsWith('vacio:')) {
+    const que = { racha: 'a alguien se lo llevó una racha', sala: 'alguien salió al vacío con la sala de agricultura', lanzado: 'el capitán lanzó a alguien al espacio' }[k.slice(6)];
+    return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
+  }
   if (k.startsWith('preso:')) return no ? `solo si ${nombre(k.slice(6))} no está en el calabozo` : `solo si ${nombre(k.slice(6))} sale del calabozo`;
   if (k.startsWith('cambio:')) return no ? 'solo si la respuesta no le cambia la lealtad a nadie' : 'solo si la respuesta le cambia la lealtad a alguien';
   if (k.startsWith('antena:')) return no ? `solo si la antena no la revisa ${nombre(k.slice(7))}` : `solo si la antena la revisa ${nombre(k.slice(7))}`;
@@ -866,7 +876,8 @@ export function motivo(cond, datos) {
       refuerzos: ['solo si llegan refuerzos', 'solo si no llega nadie más'],
       desperto_robles: ['solo si alguien despertó a Robles', 'solo si nadie despertó a Robles'],
       desperto_dante: ['solo si alguien despertó a Dante', 'solo si nadie despertó a Dante'],
-      antena: ['solo si alguien revisó la antena', 'solo si nadie revisó la antena']
+      antena: ['solo si alguien revisó la antena', 'solo si nadie revisó la antena'],
+      solo: ['solo si sale uno solo', 'solo si salen dos o más']
     };
     if (!marcas[k.slice(5)]) throw new Error(`condición que el visor no conoce: ${cond}`);
     return marcas[k.slice(5)][no ? 1 : 0];
@@ -960,6 +971,7 @@ export function motivo(cond, datos) {
     contra: ['solo si el capitán y quien le discute siguen en pie', 'solo si falta el capitán, o quien le discuta'],
     atados: ['solo si siguen en el mismo cable', 'solo si ya no van en el mismo cable'],
     cuerpos: ['solo si hay cuerpos a la deriva', 'solo si no hay cuerpos a la deriva'],
+    cuerpos_varios: ['solo si hay más de un cuerpo a la deriva', 'solo si no hay más de un cuerpo a la deriva'],
     cayeron: ['solo si alguien cayó afuera', 'solo si volvieron todos'],
     con_capitan: ['solo si vuelve el capitán', 'solo sin el capitán'],
     con_contra: ['solo si vuelve quien le discute', 'solo si no vuelve quien le discute'],
@@ -1012,7 +1024,8 @@ function conDatos(texto, c, p, datos) {
     const nombres = ids => lista(ids.map(id => datos.elenco[id].nombre));
     texto = texto
       .replace('{contra}', c.contra ? datos.elenco[c.contra].nombre : '').replace('{cambio}', cambioDicho(datos, cap, c.h.cambios[p.dicho] || {}))
-      .replace('{cuerpos}', nombres(c.h.cuerpos)).replace('{cayeron}', `${c.h.cayeron.length === 1 ? 'Cayó' : 'Cayeron'} ${nombres(c.h.cayeron)}`)
+      .replace('{cuerpos}', nombres(c.h.cuerpos)).replace('{barridos}', nombres(c.h.vacio.sala)).replace('{lanzado}', nombres(c.h.vacio.lanzado))
+      .replace('{cayeron}', `${c.h.cayeron.length === 1 ? 'Cayó' : 'Cayeron'} ${nombres(c.h.cayeron)}`)
       .replace('{abiertas}', c.h.grietas === 1 ? 'una grieta' : `${NUMERAS[c.h.grietas]} ${c.h.grietas ? 'grietas' : 'grieta'}`);
   }
   const caidos = c.h.bajas.map(id => datos.elenco[id].nombre);

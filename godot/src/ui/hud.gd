@@ -1042,6 +1042,8 @@ func choose_pairs(titulo: String, nota: String, parejas: Array, gente: Dictionar
 	var out := []
 	for i in range(0, _suben_lista.size(), 2):
 		out.append(_suben_lista.slice(i, i + 2).map(func(u): return str(u.id)))
+	if out.size() > 1 and out[-1].size() == 1:                # son impares: el último va en el cable de la pareja de arriba
+		out[-2].append_array(out.pop_back())
 	return out
 
 
@@ -1121,6 +1123,12 @@ func _llenar_grilla() -> void:
 			cable.fijo = i < _suben_fijas * 2
 			cable.position = Vector2(ancho, 0)
 			cable.size = Vector2(34, 64)
+			b.add_child(cable)
+		elif _suben_parejas and i % 2 == 0 and i > 0:                   # el tercero: su cable sube hasta la pareja de arriba
+			var cable := Cable.new()
+			cable.parado = true
+			cable.position = Vector2(ancho * 0.5 - 12, -22)
+			cable.size = Vector2(24, 36)
 			b.add_child(cable)
 		_suben_grilla.add_child(b)
 	_marcar_pasajeros()
@@ -1516,7 +1524,7 @@ const TITULOS := {
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
-		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco. Afuera no hay peso, y cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."]]
+		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."]]
 }
 
 
@@ -2650,9 +2658,10 @@ func show_help() -> void:
 		_ayuda_txt.text = "\n".join([
 			"Afuera no hay peso ni paredes. Hay que soldar las tres grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
 			"",
-			"• El empujón: todo golpe que lastima corre una casilla a quien lo recibe, del enjambre o de la tripulación. El de un cortador corre dos. Si del otro lado hay vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. No mueve a quien está en la zanja, a quien no hizo nada en su turno (queda afirmado al casco), a quien está sujetando a otro ni a los perforadores.",
-			"• El cable: se sale de a dos, atados. Nadie puede terminar a más de 5 casillas de su pareja. Quien sale despedido queda flotando, y su pareja lo trae de vuelta con «Recoger el cable»: los dos gastan el turno. Mientras tanto, si el enjambre lastima dos veces a quien lo sujeta, el cable se corta. Quien va sin cable y sale despedido, se pierde.",
-			"• Las grietas llevan cuatro soldaduras cada una. Suelda la ingeniera desde al lado, una por turno, y cada carga de espuma cuenta como otra. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
+			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
+			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero de cable tenga los pies en la nave, a cualquier distancia. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos.",
+			"• Afuera, los golpes del enjambre lastiman la mitad: lo que busca es rodear a la tripulación y sacarla de la nave.",
+			"• Las grietas llevan cuatro soldaduras cada una, y cada grieta admite una sola por turno. Suelda la ingeniera desde al lado, y una carga de espuma cuenta como una soldadura. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
 			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
@@ -3216,7 +3225,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_lena.add_theme_color_override("font_color", TINTA)
 		_meta_vecinos.text = "· El enjambre cubre el casco %s" % ("al final de este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"))
 		_meta_vecinos.add_theme_color_override("font_color", ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA))
-		_meta_pie.text = "Un golpe que lastima empuja una casilla, el de un cortador dos, y hay vacío alrededor. En la zanja, o afirmado al casco, nada mueve a nadie. A quien sale despedido lo trae su pareja, si el enjambre no corta antes el cable."
+		_meta_pie.text = "Un golpe empuja cuatro casillas, el de un cortador seis, y hay vacío alrededor. En la zanja nada mueve a nadie. A quien sale despedido lo sostiene su compañero de cable, a cualquier distancia, mientras tenga los pies en la nave."
 		_meta_suelo.text = "Quien siga afuera cuando llegue el enjambre, muere."
 		_meta_suelo.add_theme_color_override("font_color", ROJO if llega <= 2 else TENUE)
 		return
@@ -4014,7 +4023,7 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
 	else:
-		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Para volver hay que contar los pasos desde la más lejana.")
+		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve. Para volver hay que contar los pasos desde la más lejana.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)

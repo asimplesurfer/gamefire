@@ -22,6 +22,8 @@ const SH_CASCO := preload("res://src/render/shaders/casco.gdshader")
 const SH_SOMBRA := preload("res://src/render/shaders/sombra.gdshader")
 const SH_ENJAMBRE := preload("res://src/render/shaders/enjambre.gdshader")
 const SH_MASA := preload("res://src/render/shaders/masa.gdshader")
+const SH_ENORME := preload("res://src/render/shaders/enorme.gdshader")
+const Perforador = preload("res://src/render/perforador.gd")
 const SH_PLANETA := preload("res://src/render/shaders/planeta.gdshader")
 const SH_ESTRELLAS := preload("res://src/render/shaders/estrellas.gdshader")
 const SH_CABLE := preload("res://src/render/shaders/cable.gdshader")
@@ -32,14 +34,26 @@ const MADEJAS := 11
 const LEJOS := 74.0                          # a cuánto está el frente al empezar el capítulo
 const CABLE := Color("e2a63c")
 const TIRANTE := Color("e8543a")
+const ESCLUSA := Vector3(14.5, 0.5, 21.2)     # de dónde sale el cable de quien va solo
 const ALTO_FLOTA := 0.55                     # a qué altura queda quien cuelga de su cable
 
 # Desde dónde se mira cada cosa: el ojo, adónde apunta y cuánto se abre la vista (grados).
 const VISTAS := {
 	"cuerpos": [Vector3(19, 9.5, 25), Vector3(-26.4, -11.4, -13), 11.0],
-	"estela": [Vector3(12, 14, 34), Vector3(12, -9, -60)],
-	"planeta": [Vector3(3, 9.5, 23), Vector3(150, -12, -78)]
+	"estela": [Vector3(15, 15, 37), Vector3(15, -9, -60)],
+	"planeta": [Vector3(4, 10.5, 26), Vector3(150, -12, -78)]
 }
+
+# Los que quedaron a la deriva, según cuántos sean: cuánto se abre la vista para que entren, y
+# dónde va cada uno (hacia la derecha, hacia arriba y hacia el fondo de lo que se mira).
+const ABRE_CUERPOS := [11.0, 11.0, 13.0, 16.0, 19.0, 21.0, 23.0]
+const DERIVA := [Vector3(0, 0, 0), Vector3(4.6, -1.5, 6), Vector3(-5.2, 1.3, 9), Vector3(8.8, 2.3, 14), Vector3(-9.6, -2.4, 4),
+	Vector3(1.6, 4.0, 22), Vector3(-2.4, -4.4, 12), Vector3(13.2, -2.6, 20), Vector3(-13.6, 2.6, 24), Vector3(5.6, 5.4, 32)]
+
+# Los perforadores enormes que vienen con el enjambre: a cuánto del frente, hacia qué costado y
+# a qué altura, cuánto más grandes que el que cruzó la nave, hacia dónde van y su compás.
+const ENORMES := [[10.0, -38.0, -12.0, 3.4, 0.5, 0.0], [34.0, 30.0, -17.0, 3.7, -0.4, 1.7], [78.0, -60.0, -26.0, 4.0, 0.6, 4.4], [104.0, 6.0, -50.0, 4.2, 0.2, 3.1],
+	[128.0, 74.0, -24.0, 4.4, -0.6, 0.9], [190.0, -46.0, -44.0, 4.8, 0.34, 5.2], [250.0, 74.0, -62.0, 5.0, -0.3, 2.3]]
 
 var t                                        # el tablero
 var s: Dictionary = {}
@@ -58,6 +72,7 @@ var _cuerpos: Array = []                     # los que están a la deriva
 var _enjambre: MultiMeshInstance3D
 var _mat_enjambre: ShaderMaterial
 var _masa: MeshInstance3D
+var _enormes: Array = []                     # de a uno por pieza: { malla (muchas veces la misma), partes: [[cuál, qué parte]] }
 var _mat_masa: ShaderMaterial
 var _mat_planeta: ShaderMaterial
 var _estrellas: MeshInstance3D
@@ -86,6 +101,7 @@ func soltar() -> void:
 	_cables.clear()
 	_sombras.clear()
 	_cuerpos.clear()
+	_enormes.clear()
 	_enjambre = null
 	_marca = null
 	_firma = 0
@@ -122,6 +138,9 @@ func _cargar() -> void:
 		return
 	for look in ["casco", "grietaCasco", "grietaSoldada", "boquete"]:
 		_piezas[look] = _leer("casco", look)
+	for look in ["mayor", "anilloMayor"]:
+		_piezas[look] = _leer("huerta", look)
+	_piezas["colaMayor"] = _leer("garganta", "colaMayor")
 	_piezas["espuma"] = _leer("garganta", "espuma")
 
 
@@ -186,13 +205,13 @@ func _el_cielo() -> void:
 	_estrellas = _suelta(m, _mat_estrellas)
 
 	var esfera := SphereMesh.new()
-	esfera.radius = 120.0
-	esfera.height = 240.0
+	esfera.radius = 150.0
+	esfera.height = 300.0
 	esfera.radial_segments = 96
 	esfera.rings = 48
 	_mat_planeta = ShaderMaterial.new()
 	_mat_planeta.shader = SH_PLANETA
-	_mat_planeta.set_shader_parameter("sol", SOL)
+	_mat_planeta.set_shader_parameter("sol", Vector3(-0.42, 0.72, -0.5))      # corrido, para que la mitad quede de noche y se le vean los relámpagos
 	_suelta(esfera, _mat_planeta).position = Vector3(560, -36, -250)
 
 
@@ -258,6 +277,7 @@ func _el_enjambre() -> void:
 	_enjambre.custom_aabb = AABB(Vector3(-900, -300, -900), Vector3(1800, 600, 1800))
 	add_child(_enjambre)
 	_la_masa()
+	_los_enormes()
 
 
 # Detrás de la corriente, lo demás: hasta donde alcanza la vista. Son madejas largas que se
@@ -307,7 +327,57 @@ func _la_masa() -> void:
 	_mat_masa.shader = SH_MASA
 	_mat_masa.render_priority = -8
 	_masa = _suelta(m, _mat_masa)
-	_masa.position = Vector3(12, -4, 0)
+	_masa.position = Vector3(15, -4, 0)
+
+
+# Todos los enormes con tres mallas repetidas: las cabezas, los anillos y las colas.
+func _los_enormes() -> void:
+	for look in ["mayor", "anilloMayor", "colaMayor"]:
+		var partes := []
+		for g in ENORMES.size():
+			for i in Perforador.PARTES.size():
+				if Perforador.PARTES[i][0] == look:
+					partes.append([g, i])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _piezas[look].mesh
+		mm.instance_count = partes.size()
+		var mat := ShaderMaterial.new()
+		mat.shader = SH_ENORME
+		mat.set_shader_parameter("papel", _piezas[look].tex)
+		mat.set_shader_parameter("sol", SOL)
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = mat
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.custom_aabb = AABB(Vector3(-900, -300, -900), Vector3(1800, 600, 1800))
+		add_child(n)
+		_enormes.append({"nodo": n, "partes": partes})
+
+
+# Por dónde pasa el cuerpo del enorme g, a cierta distancia de su cabeza: nada de lado a lado.
+func _en_el_enorme(g: Array, atras: float) -> Vector3:
+	var largo: float = g[3] * Perforador.LARGO
+	var c: float = _hora * 0.42 + g[5]
+	var de_lado: float = sin(c - atras * 5.2 / largo) * largo * 0.13 * (0.35 + atras / largo)
+	var baja: float = sin(c * 0.7 - atras * 3.6 / largo) * largo * 0.055
+	var hacia := Vector3(sin(g[4]), 0.0, cos(g[4]))
+	return Vector3(15.0 + g[1], g[2] + baja, _frente - g[0]) - hacia * atras + Vector3(hacia.z, 0.0, -hacia.x) * de_lado
+
+
+func _mover_enormes() -> void:
+	for e in _enormes:
+		e.nodo.visible = revelado
+		if not revelado:
+			continue
+		for k in e.partes.size():
+			var g: Array = ENORMES[e.partes[k][0]]
+			var i: int = e.partes[k][1]
+			var a: float = Perforador.atras(i) * g[3]
+			var delante := (_en_el_enorme(g, a - 0.6 * g[3]) - _en_el_enorme(g, a + 0.6 * g[3])).normalized()
+			var arriba := Perforador.lomo(delante, Vector3.UP)
+			var b := Basis(arriba.cross(delante), arriba, delante)
+			e.nodo.multimesh.set_instance_transform(k, Transform3D(b.scaled_local(Vector3.ONE * Perforador.grueso(i) * g[3]), _en_el_enorme(g, a)))
 
 
 # Hasta dónde llega la corriente en este turno: al último, está pegada a la popa.
@@ -316,10 +386,13 @@ func _frente_meta() -> float:
 	return -5.0 - (LEJOS - 5.0) * pow(falta, 1.25)
 
 
-# Los que se llevó la racha en la sala de popa: están ahí todo el capítulo, girando despacio.
+# Los que murieron en el espacio (se los llevó una racha, los barrió el perforador con la sala o
+# los mandó lanzar el capitán): están ahí todo el capítulo, girando despacio.
 func _a_la_deriva() -> void:
 	var i := 0
-	for c in s.get("cuerpos", []):
+	var mira: Vector3 = ((VISTAS.cuerpos[1] as Vector3) - (VISTAS.cuerpos[0] as Vector3)).normalized()
+	var lado := mira.cross(Vector3.UP).normalized()
+	for c in s.get("cuerpos", []).slice(0, DERIVA.size()):
 		var pieza = t._piezas.get(str(c.get("look", c.id)))
 		if pieza == null:
 			continue
@@ -331,8 +404,9 @@ func _a_la_deriva() -> void:
 		t._con_niebla.pop_back()
 		n.material_override = mat
 		add_child(n)
-		var donde := Vector3(-25, -7.4, -13) + Vector3(-i * 4.6, -1.3 * (i % 2) + 0.7 * i, i * 5.4 - 3.0 * (i % 3))
-		_cuerpos.append({"nodo": n, "mat": mat, "en": donde, "eje": Vector3(0.5 + i * 0.3, 1.0 - i * 0.4, 0.7).normalized(), "fase": i * 2.1 + 0.8, "alto": float(pieza.alto)})
+		var d: Vector3 = DERIVA[i]
+		var donde := Vector3(-25.6, -8.1, -13) + lado * d.x + lado.cross(mira) * d.y + mira * d.z
+		_cuerpos.append({"nodo": n, "mat": mat, "en": donde, "eje": Vector3(0.5 + 0.3 * (i % 4), 1.0 - 0.4 * (i % 5), 0.7).normalized(), "fase": i * 2.1 + 0.8, "alto": float(pieza.alto)})
 		i += 1
 
 
@@ -432,6 +506,7 @@ func poner(delta: float) -> void:
 			var b := Basis(Vector3.UP, 0.0).scaled(Vector3(1.0, maxf(0.05, p.k), 1.0))
 			p.n.nodo.transform = Transform3D(b, p.en)
 			p.n.mat.set_shader_parameter("luz", luz())
+	_mover_enormes()
 	_poner_cables()
 	_marcar()
 
@@ -500,35 +575,55 @@ func _punta(id: String) -> Vector3:
 	return c
 
 
+# Un tramo por cada par seguido de los que van atados juntos (si son tres, dos tramos). A quien
+# salió solo lo ata uno a la esclusa.
+func _tramos() -> Array:
+	var out := []
+	for c in s.cuerdas:
+		var ids: Array = c.ids.filter(func(id):
+			var u = Game.unit_by_id(s, id)
+			return u != null and u.alive and not u.escaped)
+		for i in range(1, ids.size()):
+			out.append([str(ids[i - 1]), str(ids[i])])
+	if s.flags.get("solo", false):
+		for u in s.units:
+			if u.team == "player" and Game.on_map(u):
+				out.append([str(u.id), ""])
+	return out
+
+
 func _poner_cables() -> void:
 	var quedan := {}
-	for c in s.cuerdas:
-		var a = Game.unit_by_id(s, c.a)
-		var b = Game.unit_by_id(s, c.b)
-		if a == null or b == null or not a.alive or not b.alive or a.escaped or b.escaped or solo_la_nave:
-			continue
-		var p := _punta(c.a)
-		var q := _punta(c.b)
+	for par in ([] if solo_la_nave else _tramos()):
+		var p := _punta(par[0])
+		var q := _punta(par[1]) if par[1] != "" else ESCLUSA
 		if p == Vector3.INF or q == Vector3.INF:
 			continue
-		var k := str(c.a)
+		var k: String = par[0] + "|" + par[1]
 		quedan[k] = true
 		if not _cables.has(k):
 			var mat := ShaderMaterial.new()
 			mat.shader = SH_CABLE
 			_cables[k] = {"nodo": _suelta(ArrayMesh.new(), mat), "tira": 0.0}
 		var o: Dictionary = _cables[k]
-		var sujeta: bool = a.get("flota", false) or b.get("flota", false)
-		var flojo := clampf(1.0 - p.distance_to(q) / (float(s.cable.largo) + 0.6), 0.0, 1.0)
+		var sujeta: bool = par.any(func(id): return id != "" and Game.unit_by_id(s, id).get("flota", false))
+		var flojo := clampf(1.0 - p.distance_to(q) / 7.5, 0.0, 1.0)
 		if sujeta:
 			flojo *= 0.2
 		o.tira = move_toward(o.tira, 0.0, get_process_delta_time() * 1.6)
-		var color := CABLE.lerp(TIRANTE, maxf(o.tira, (0.55 + 0.3 * sin(_hora * 6.0)) if sujeta and int(c.hp) < int(s.cable.aguanta) else 0.0))
+		var color := CABLE.lerp(TIRANTE, maxf(o.tira, (0.45 + 0.25 * sin(_hora * 4.0)) if sujeta else 0.0))
 		_tender(o.nodo.mesh, p, q, flojo, color, float(k.hash() % 60), o.tira)
 	for k in _cables.keys():
 		if not quedan.has(k):
 			_cables[k].nodo.queue_free()
 			_cables.erase(k)
+
+
+# Un tirón en los cables de u.
+func _tironear(id: String) -> void:
+	for k in _cables:
+		if id in str(k).split("|"):
+			_cables[k].tira = 1.0
 
 
 # Un cable de p a q. flojo: de 0 (tirante) a 1; sin peso no cuelga, se curva para cualquier lado.
@@ -643,6 +738,8 @@ func mirar(que: String) -> void:
 		revelado = true
 	var a: Array = VISTAS[que]
 	var abre: float = a[2] if a.size() > 2 else t.FOV
+	if que == "cuerpos":
+		abre = ABRE_CUERPOS[mini(_cuerpos.size(), ABRE_CUERPOS.size() - 1)]
 	if habia <= 0.0:
 		_abre = abre
 		_ojo = a[0]
@@ -676,8 +773,36 @@ func _saltan(en: Vector3, n: int, colores: Array, fuerza: float = 1.0) -> void:
 			"color": colores[i % colores.size()], "t0": t._ahora() + randf() * 60.0, "dur": 520.0 + randf() * 520.0, "size": 0.03 + randf() * 0.05, "spin": randf() * 5})
 
 
-# Un golpe lo saca de la nave. ev: { id, x, y, from, cable }. Con cable, queda flotando al
-# final del suyo; sin cable sigue de largo y se pierde.
+# Un golpe lo manda lejos y sigue sobre el casco: se despega, pasa por encima de lo que haya en
+# el camino y vuelve a tocar chapa. ev: { id, x, y, from }.
+func anim_corre(ev: Dictionary) -> void:
+	var v = t.views.get(ev.id)
+	if v == null:
+		return
+	var de := Vector2(ev.from[0], ev.from[1])
+	var a := Vector2(ev.x, ev.y)
+	var largo := maxf(1.0, de.distance_to(a))
+	var h0: float = v.hy
+	var h1: float = t.stand(int(ev.x), int(ev.y))
+	t._son("empuje", -3.0)
+	_saltan(Vector3(de.x + 0.5, h0 + 0.1, de.y + 0.5), 5, [Color("ffe2a8"), Color("ffffff")], 0.7)
+	v["vuela"] = 0.0
+	var paso := func(k: float) -> void:
+		var e := 1.0 - pow(1.0 - k, 2.0)
+		v.x = lerpf(de.x, a.x, e)
+		v.y = lerpf(de.y, a.y, e)
+		v.hy = lerpf(h0, h1, e) + sin(PI * k) * (0.18 + 0.12 * largo)
+		v.vuela = -0.35 * largo * sin(PI * k) * (1.0 - 0.4 * k) - 0.5 * (1.0 - k)
+	await t.tween(190.0 + 75.0 * largo, paso)
+	v.erase("vuela")
+	t.place(ev.id, int(ev.x), int(ev.y))
+	t._son("apoya", -5.0)
+	if largo > 2.0:
+		t.shake(70)
+
+
+# Un golpe lo saca de la nave. ev: { id, x, y, from, cable }. Con alguien que lo sostenga,
+# queda flotando adonde lo mandó el golpe; sin nadie sigue de largo y se pierde.
 func anim_despedido(ev: Dictionary) -> void:
 	var v = t.views.get(ev.id)
 	if v == null:
@@ -686,53 +811,45 @@ func anim_despedido(ev: Dictionary) -> void:
 	var de := Vector2(ev.from[0], ev.from[1])
 	var a := Vector2(ev.x, ev.y)
 	var d := (a - de).normalized()
+	var lejos := maxf(1.0, de.distance_to(a))
 	var h0: float = v.hy
 	v["vuela"] = 0.0
 	_saltan(Vector3(de.x + 0.5, h0 + 0.1, de.y + 0.5), 8, [Color("ffe2a8"), Color("ffffff")], 0.8)
 	if ev.cable:
 		var sale := func(k: float) -> void:
 			var e := 1.0 - pow(1.0 - k, 2.4)
-			v.x = de.x + d.x * e
-			v.y = de.y + d.y * e
-			v.ox = d.x * 0.55 * e
-			v.oz = d.y * 0.55 * e
-			v.hy = lerpf(h0, ALTO_FLOTA, e)
+			v.x = lerpf(de.x, a.x, e)
+			v.y = lerpf(de.y, a.y, e)
+			v.ox = d.x * 0.3 * e
+			v.oz = d.y * 0.3 * e
+			v.hy = lerpf(h0, ALTO_FLOTA, e) + 0.6 * sin(PI * k)
 			v.vuela = -1.4 * (1.0 - e)
-		await t.tween(720, sale)
-		var o = Game.rope_of(s, Game.unit_by_id(s, ev.id))
-		if o != null and _cables.has(str(o.a)):
-			_cables[str(o.a)].tira = 1.0
+		await t.tween(420.0 + 90.0 * lejos, sale)
+		_tironear(str(ev.id))
 		t._son("tiron")
 		t.shake(140)
 		v.erase("vuela")
-		await t.pause(260)
+		await t.pause(200)
 		return
 	var largo := func(k: float) -> void:
-		var e := k * 6.5
+		var e := k * (lejos + 5.5)
 		v.x = de.x + d.x * e
 		v.y = de.y + d.y * e
 		v.hy = h0 + k * 1.1 - k * k * 2.2
 		v.vuela = k * 5.0
 		v.alpha = clampf((1.0 - k) * 2.6, 0.0, 1.0)
-	await t.tween(1150, largo)
+	await t.tween(950, largo)
 	v.alpha = 0.0
 	v.erase("vuela")
 
 
-# El enjambre muerde a quien lo sujeta, y el cable lo siente. ev: { id, to, left }.
-func anim_tiron(ev: Dictionary) -> void:
-	var c = Game.rope_of(s, Game.unit_by_id(s, ev.id))
-	var clave := str(c.a) if c != null else ""
-	if _cables.has(clave):
-		_cables[clave].tira = 1.0
-	elif _cables.has(str(ev.id)):
-		_cables[str(ev.id)].tira = 1.0
-	t._son("tiron", 0.0, 1.25)
-	var p := _punta(str(ev.id))
-	if p != Vector3.INF:
-		_saltan(p, 14, [CABLE, Color("fff0c8"), TIRANTE], 1.2)
-	t.number(t.views[ev.id], "el cable cede" if int(ev.left) > 0 else "se corta", TIRANTE)
-	await t.pause(620)
+# Se quedó sin nadie en su cable y se engancha al de quien tiene al lado. ev: { id, to }.
+func anim_engancha(ev: Dictionary) -> void:
+	var u: Dictionary = Game.unit_by_id(s, ev.id)
+	await t.focus(int(u.x), int(u.y))
+	t._son("tiron", -6.0, 1.3)
+	t.number(t.views[ev.id], "se engancha", CABLE)
+	await t.pause(420)
 
 
 # Vuelve al casco quien colgaba. ev: { id, by, x, y }.
@@ -760,7 +877,7 @@ func anim_recoge(ev: Dictionary) -> void:
 	await t.pause(160)
 
 
-# Se le cortó el cable, o quedó debajo de todos: se aleja girando. ev: { id }.
+# Se perdió quien lo sujetaba, o quedó debajo de todos: se aleja girando. ev: { id }.
 func anim_se_pierde(ev: Dictionary) -> void:
 	var v = t.views.get(ev.id)
 	if v == null or v.alpha <= 0.0:
@@ -785,6 +902,21 @@ func anim_se_pierde(ev: Dictionary) -> void:
 	v.erase("vuela")
 
 
+# Suben varios por el mismo costado, casi a la vez.
+func anim_suben(grupo: Array) -> void:
+	t._son("enjambre", -3.0)
+	var van := []
+	for i in grupo.size():
+		van.append(false)
+		var sube := func(n: int) -> void:
+			await t.pause(70.0 * n)
+			await anim_sube(grupo[n])
+			van[n] = true
+		sube.call(i)
+	while van.has(false):
+		await t.get_tree().process_frame
+
+
 # Uno más que sube: por el borde, o por el boquete de una sala perdida.
 func anim_sube(ev: Dictionary) -> void:
 	var u = Game.unit_by_id(s, ev.id)
@@ -796,7 +928,7 @@ func anim_sube(ev: Dictionary) -> void:
 		for n in s.nidos:
 			if n.sala == ev.nido:
 				var c := _boquete(n)
-				de = Vector3(c.x - 0.5, -0.8, c.z - 0.5) if c != Vector3.INF else Vector3(4.5, -1.6, 12.0)
+				de = Vector3(c.x - 0.5, -0.8, c.z - 0.5) if c != Vector3.INF else Vector3(4.0, -1.6, 14.5)
 	else:                                                    # del vacío más cercano
 		var lejos := 99
 		for y in range(-1, int(s.h) + 1):
@@ -806,7 +938,6 @@ func anim_sube(ev: Dictionary) -> void:
 					lejos = d
 					de = Vector3(x, -2.4, y)
 	var h1: float = t.stand(int(ev.x), int(ev.y))
-	t._son("enjambre", -3.0)
 	var paso := func(k: float) -> void:
 		var e := smoothstep(0.0, 1.0, k)
 		v.x = lerpf(de.x, float(ev.x), smoothstep(0.25, 1.0, k))

@@ -491,9 +491,10 @@ deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 godot --headless --path godot --script res://tests/casco.gd -- medir 14
 ```
 
-Comprueba las reglas del casco, el capítulo 6 (3769 cosas: el mapa, las parejas y el largo del
-cable, el empujón de cada golpe, salir despedido con cable y sin él, recogerlo, cortarle el
-cable, la zanja y afirmarse, soldar y sellar con espuma, las paredes de espuma, las oleadas y su
+Comprueba las reglas del casco, el capítulo 6 (4126 cosas: el mapa, las parejas y el tercero del
+cable, el empujón de cada golpe, salir despedido y que el compañero lo sujete a cualquier
+distancia, recogerlo, perderse los dos, engancharse a otro, la zanja, por dónde rodea y empuja
+el enjambre, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, las oleadas y su
 nivel, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
 capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
 cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega
@@ -504,8 +505,8 @@ una partida, `parte=0/2` reparte los casos y `legado=/ruta.json` juega con esa c
 godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 55 cosas: el título, la comida, elegir las
-parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), mover con el cable,
+Juega ese capítulo por la interfaz y comprueba 61 cosas: el título, la comida, elegir las
+parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), alejarse de la pareja,
 el pronóstico con el empujón, quien sale despedido y vuelve, soldar, las tres respuestas del
 capitán y a quién le cambian la confianza, la antena, el aviso de Vera, los dos finales, guardar
 y continuar y lo que queda para la campaña. Con `-- entera` juega seis partidas enteras con el

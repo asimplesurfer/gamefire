@@ -355,11 +355,11 @@
 			"weapon": "garras",
 			"lvl": 1,
 			"crece": {
-				"hp": 180,
-				"str": 70,
-				"skl": 65,
-				"spd": 50,
-				"def": 45
+				"hp": 60,
+				"str": 20,
+				"skl": 20,
+				"spd": 10,
+				"def": 0
 			},
 			"note": "Enjambre común. Entra por las aberturas del casco mientras sigan abiertas."
 		},
@@ -393,11 +393,11 @@
 			"weapon": "dientes",
 			"lvl": 1,
 			"crece": {
-				"hp": 140,
-				"str": 70,
-				"skl": 60,
-				"spd": 40,
-				"def": 25
+				"hp": 20,
+				"str": 0,
+				"skl": 0,
+				"spd": 0,
+				"def": 0
 			},
 			"note": "Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos."
 		},
@@ -412,11 +412,11 @@
 			"weapon": "aguijon",
 			"lvl": 1,
 			"crece": {
-				"hp": 150,
-				"str": 65,
-				"skl": 65,
-				"spd": 45,
-				"def": 25
+				"hp": 20,
+				"str": 0,
+				"skl": 0,
+				"spd": 0,
+				"def": 0
 			},
 			"vuela": true,
 			"note": "Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada."
@@ -431,6 +431,7 @@
 			"mov": 0,
 			"weapon": null,
 			"lvl": 8,
+			"jefe": true,
 			"note": "Su coraza no deja pasar ningún golpe. Solo queda la garganta a la vista cuando se estrella contra algo y se aturde."
 		},
 		"teniente": {
@@ -520,7 +521,7 @@
 			"skills": [
 				[
 					"largoAlcance",
-					"enlace"
+					"reserva"
 				],
 				[
 					"dobleCapa",
@@ -528,7 +529,7 @@
 				],
 				[
 					"apoyoYPaso",
-					"vigor"
+					"enlace"
 				]
 			],
 			"note": "De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno."
@@ -556,7 +557,7 @@
 			"skills": [
 				[
 					"largoAlcance",
-					"enlace"
+					"reserva"
 				],
 				[
 					"dobleCapa",
@@ -564,7 +565,7 @@
 				],
 				[
 					"apoyoYPaso",
-					"vigor"
+					"enlace"
 				]
 			],
 			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos."
@@ -837,6 +838,10 @@
 		"largoAlcance": {
 			"name": "Largo alcance",
 			"text": "La burbuja y el señuelo llegan 2 casillas más lejos."
+		},
+		"reserva": {
+			"name": "Cargas extra",
+			"text": "Un uso más de la burbuja y uno más del señuelo en cada capítulo."
 		},
 		"enlace": {
 			"name": "Enlace",

@@ -132,7 +132,7 @@ class Chapista(T.Taller):
         d = Vector((SOL.x, -SOL.z, SOL.y))
         ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
         self.sc.collection.objects.link(ob)
-        self.cielo.inputs[0].default_value = (0.42, 0.6, 1.0, 1)      # lo que devuelve el planeta: poco y frío
+        self.cielo.inputs[0].default_value = (0.78, 0.5, 0.95, 1)     # lo que devuelve el planeta: poco, y morado
         self.cielo.inputs[1].default_value = 0.13
 
     def hornear(self, ruta_png, tam=1024, muestras=32, **_):
@@ -186,6 +186,12 @@ def filas_del_mapa():
 
 FILAS = filas_del_mapa()
 ANCHO, ALTO = len(FILAS[0]), len(FILAS)
+FRANJA = 17                                  # la fila de la franja pintada
+
+
+def casillas(cual):
+    """Las casillas (x, y) con esa letra."""
+    return [(x, y) for y, f in enumerate(FILAS) for x, c in enumerate(f) if c == cual]
 
 
 def en(x, y):
@@ -236,12 +242,12 @@ class Campo:
     """Una zona del mapa con el borde redondeado: en(x, z) > 0.5 adentro. Las medidas, en casillas."""
     Q, M = 10, 3
 
-    def __init__(self, cuales, suave, ruido=0.0, semilla=1, umbral=0.5, escala=0.8):
+    def __init__(self, cuales, suave, ruido=0.0, semilla=1, umbral=0.5, escala=0.8, mas=()):
         q, m = self.Q, self.M
         a = np.zeros(((ALTO + 2 * m) * q, (ANCHO + 2 * m) * q))
         for y in range(ALTO):
             for x in range(ANCHO):
-                if cuales(en(x, y)):
+                if cuales(en(x, y)) or (x, y) in mas:
                     a[(y + m) * q:(y + m + 1) * q, (x + m) * q:(x + m + 1) * q] = 1
         a = gaussian_filter(a, suave * q)
         if ruido:
@@ -281,6 +287,22 @@ class Campo:
             out.append((abs(area), pts if area > 0 else pts[::-1]))
         out.sort(key=lambda e: -e[0])
         return [p for _, p in out]
+
+
+class Juntos(Campo):
+    """Varias zonas en una."""
+
+    def __init__(self, *campos):
+        self.a = np.maximum.reduce([c.a / c.umbral for c in campos]) * 0.5
+        self.umbral = 0.5
+
+
+class Chapa(Campo):
+    """Lo que queda de la nave (entero) sin lo que falta (surco): la zanja abre el borde y termina en el hueco."""
+
+    def __init__(self, entero, surco):
+        self.a = np.minimum(entero.a / entero.umbral, (1 - surco.a) / (1 - surco.umbral)) * 0.5
+        self.umbral = 0.5
 
 
 def hacia_afuera(p):
@@ -349,17 +371,28 @@ def casco(t):
     entero = Campo(lambda c: c != '/', 0.62, umbral=0.34)
     zanja = Campo(lambda c: c == '-', 0.2, ruido=0.05, semilla=4, umbral=0.44)
     hueco = Campo(lambda c: c == 'í', 0.22, ruido=0.055, semilla=7, umbral=0.5)
+    # la zanja y el hueco juntos, y por donde el perforador entró: ahí la zanja se abre al vacío
+    boca = {(x + k, y) for x, y in casillas('-') for k in (0, 1, 2) if en(x + 1, y) == '/'}
+    surco = Juntos(zanja, hueco, Campo(lambda c: False, 0.2, umbral=0.46, mas=boca))
     borde = entero.bordes(0.3)[0]
     zanjas, huecos = zanja.bordes(0.22), hueco.bordes(0.22)
+    pisos = Chapa(entero, surco).bordes(0.22)
+    # donde la zanja llega al borde de la nave, el costado empieza más abajo
+    abre = np.array([surco.dentro(*(q - d * 0.3)) for q, d in zip(borde, hacia_afuera(borde))])
+    alto = lambda h: np.where(abre, min(h, -4.0), h)
 
     # el fondo de las juntas, y el costado de la nave, que se va para abajo y para adentro
-    losa(t, borde, zanjas + huecos, -0.9, 'junta')
-    faldon(t, borde, [(0, -0.9), (0.03, -0.3), (0.1, -0.2), (0.17, -0.5), (0.2, -1.6)], 'chapaB')
-    faldon(t, borde, [(0.2, -1.6), (0.06, -2.0), (0.06, -4.6), (0.22, -5.0)], 'oscura')
+    losa(t, pisos[0], pisos[1:], -0.9, 'junta')
+    losa(t, borde, huecos, -4.2, 'negro')
+    sigue = lambda q: surco.dentro(q[0], q[1], 0.12)
+    faldon(t, borde, [(0, alto(-0.9)), (0.03, alto(-0.3)), (0.1, alto(-0.2)), (0.17, alto(-0.5)), (0.2, alto(-1.6))], 'chapaB')
+    faldon(t, borde, [(0.2, alto(-1.6)), (0.06, alto(-2.0)), (0.06, -4.6), (0.22, -5.0)], 'oscura')
     faldon(t, borde, [(0.22, -5.0), (0.3, -6.0), (0.24, -11), (0.0, -19), (-0.45, -30), (-0.9, -40)], 'chapaD')
     n = hacia_afuera(borde)
     for i in range(0, len(borde), 4):                          # cuadernas del costado
         p, d = borde[i], n[i]
+        if abre[i]:
+            continue
         g = math.degrees(math.atan2(d[0], d[1]))
         with t.con(mover=(p[0] * 10, 0, p[1] * 10), girar=(0, g, 0)):
             caja(t, -0.5, -4.8, 0.4, 0.5, -1.8, 1.9, 'costilla')
@@ -395,7 +428,7 @@ def casco(t):
             continue
         alto = r.choice([-0.02, -0.12, 0.04, -0.2, -0.06])
         mat = r.choices(['chapaA', 'chapaB', 'chapaC', 'chapaD', 'chapaE'], [5, 5, 3, 3, 1.4])[0]
-        if en(x, y) == '_' and h == 1 and y == 14:          # la franja pintada que cruza la nave, ya gastada
+        if en(x, y) == '_' and h == 1 and y == FRANJA:          # la franja pintada que cruza la nave, ya gastada
             mat = 'banda' if r.random() < 0.8 else mat
         t.bloque([(a, yy, b) for a, b in pts for yy in (-1.2, alto)], mat, bisel=0.13)
         x0, z0, x1, z1 = min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
@@ -424,18 +457,19 @@ def casco(t):
             cilindro(t, (cx, alto + 0.72, z0 + 1.6), (cx, alto + 0.72, z1 - 1.6), 0.15, 'ambar', n=6, bisel=0)
 
     for p in zanjas:
-        _zanja(t, r, zanja, p)
+        _zanja(t, r, zanja, p, sigue)
     for p in huecos:
-        _huerta(t, r, hueco, p)
+        _huerta(t, r, hueco, p, sigue)
     _mangueras(t, r)
     _sobresalen(t, r)
     _esclusa(t)
     _antena(t)
 
 
-def _labio(t, r, p, alto, sale, semilla, mats=('chapaD', 'chapaB', 'quemado')):
+def _labio(t, r, p, alto, sale, semilla, mats=('chapaD', 'chapaB', 'quemado'), sigue=None):
     """La chapa rota de un borde: hojas de distinto largo, dobladas hacia afuera y hacia arriba,
-    con el filo irregular. El contorno es de un hueco: hacia afuera de él es hacia la chapa."""
+    con el filo irregular. El contorno es de un hueco: hacia afuera de él es hacia la chapa. sigue: dónde
+    no hay chapa que doblar, porque el hueco sigue del otro lado."""
     g = random.Random(semilla)
     n = hacia_afuera(p)
     m = len(p)
@@ -445,6 +479,9 @@ def _labio(t, r, p, alto, sale, semilla, mats=('chapaD', 'chapaB', 'quemado')):
         if largo < 2:
             break
         ab = g.uniform(0.35, 1.0)
+        if sigue and any(sigue(p[(i + k) % m] + n[(i + k) % m] * 0.15) for k in range(largo + 1)):
+            i += 1
+            continue
         filas = [[], [], []]
         for k in range(largo + 1):
             q, d = p[(i + k) % m], n[(i + k) % m]
@@ -457,12 +494,14 @@ def _labio(t, r, p, alto, sale, semilla, mats=('chapaD', 'chapaB', 'quemado')):
         i += largo
 
 
-def _zanja(t, r, campo, p):
+def _zanja(t, r, campo, p, sigue):
     """El surco del perforador mayor: la chapa levantada a los lados, y abajo costillas, caños y aislante."""
     losa(t, p, [], -3.9, 'negro')
-    faldon(t, p, [(0.0, -0.4), (0.03, -1.4), (0.0, -1.9)], 'filo')
-    faldon(t, p, [(0.0, -1.9), (0.07, -2.4), (0.04, -4.0)], 'aislante')
-    _labio(t, r, p, 1.1, 0.24, 11)
+    abierta = np.array([sigue(q + d * 0.15) for q, d in zip(p, hacia_afuera(p))])
+    h = lambda y: np.where(abierta, -4.3, y)
+    faldon(t, p, [(0.0, h(-0.4)), (0.03, h(-1.4)), (0.0, h(-1.9))], 'filo')
+    faldon(t, p, [(0.0, h(-1.9)), (0.07, h(-2.4)), (0.04, h(-4.0))], 'aislante')
+    _labio(t, r, p, 1.1, 0.24, 11, sigue=sigue)
     for y in range(ALTO):
         for x in range(ANCHO):
             if en(x, y) != '-':
@@ -477,8 +516,10 @@ def _zanja(t, r, campo, p):
                 a = r.uniform(2, 8)
                 caja(t, x * 10 + a - 1.6, -3.5, y * 10 + 3, x * 10 + a + 1.6, -3.2, y * 10 + 5.6, r.choice(['chapaD', 'quemado', 'oscura']), bisel=0.1)
     # los caños que quedaron al aire, de punta a punta
-    for z0, mat, rr in ((79.0, 'canio', 0.42), (72.6, 'canioFrio', 0.34), (87.4, 'canio', 0.36)):
-        for tramo in np.split(np.arange(0, 220, 2), range(10, 110, 10)):
+    y0 = min(y for _, y in casillas('-')) * 10
+    todo = np.arange(0, ANCHO * 10, 2)
+    for z0, mat, rr in ((y0 + 9.0, 'canio', 0.42), (y0 + 2.6, 'canioFrio', 0.34), (y0 + 17.4, 'canio', 0.36), (y0 + 25.0, 'canioFrio', 0.3)):
+        for tramo in np.split(todo, range(10, len(todo), 10)):
             pts = [(float(x), -3.0 + 0.25 * math.sin(x * 0.3 + z0), z0 + 0.8 * math.sin(x * 0.11 + z0)) for x in tramo]
             pts = [q for q in pts if campo.dentro(q[0] / 10, q[2] / 10, 0.06)]
             if len(pts) > 2:
@@ -500,13 +541,16 @@ def _planta(t, r, x, y, z, alto, mat):
                  [tuple(c + d * l), tuple(c + d * l + Vector((0, 0.04, 0))), tuple(c + d * l + Vector((0.02, 0, 0)))]], mat)
 
 
-def _huerta(t, r, campo, p):
+def _huerta(t, r, campo, p, sigue):
     """La sala de agricultura, abierta al vacío: los canteros y el árbol, helados en el fondo."""
     piso = -17.0
-    faldon(t, p, [(0.0, -0.4), (0.04, -1.2), (0.0, -1.7)], 'filo')
-    faldon(t, p, [(0.0, -1.7), (0.1, -2.0), (0.1, -3.4), (0.0, -3.7)], 'aislante')
-    faldon(t, p, [(0.0, -3.7), (0.02, -4.4), (0.3, -4.6), (0.3, piso)], 'chapaD')
-    _labio(t, r, p, 1.7, 0.3, 23)
+    # por donde entró el perforador, la pared empieza al fondo de su zanja
+    abierta = np.array([sigue(q + d * 0.15) for q, d in zip(p, hacia_afuera(p))])
+    h = lambda y: np.where(abierta, min(y, -3.9), y)
+    faldon(t, p, [(0.0, h(-0.4)), (0.04, h(-1.2)), (0.0, h(-1.7))], 'filo')
+    faldon(t, p, [(0.0, h(-1.7)), (0.1, h(-2.0)), (0.1, h(-3.4)), (0.0, h(-3.7))], 'aislante')
+    faldon(t, p, [(0.0, h(-3.7)), (0.02, -4.4), (0.3, -4.6), (0.3, piso)], 'chapaD')
+    _labio(t, r, p, 1.7, 0.3, 23, sigue=sigue)
     x0, z0, x1, z1 = p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()
     cx, cz = (x0 + x1) * 5, (z0 + z1) * 5
     caja(t, x0 * 10 - 6, piso - 0.6, z0 * 10 - 6, x1 * 10 + 6, piso, z1 * 10 + 6, 'oscura')
@@ -552,10 +596,11 @@ def entero_aca(c):
 def _mangueras(t, r):
     """Conductos que cruzan la chapa por las juntas."""
     for pts, mat, rr in (
-        ([(74, 0.25, 30.4), (74, 0.25, 40), (70.4, 0.25, 40.4), (70.2, 0.25, 49.6)], 'canioFrio', 0.32),
-        ([(170, 0.25, 30.2), (170, 0.25, 39.6), (176, 0.25, 40), (190, 0.25, 40.2)], 'canio', 0.3),
-        ([(130.2, 0.25, 140), (130.2, 0.25, 130), (150, 0.25, 129.8), (150.2, 0.25, 116)], 'canioFrio', 0.32),
-        ([(100, 0.25, 159.8), (120, 0.25, 160.2), (150, 0.25, 160)], 'canio', 0.26)):
+        ([(74, 0.25, 30.4), (74, 0.25, 40), (90.4, 0.25, 40.4), (90.2, 0.25, 79.6)], 'canioFrio', 0.32),
+        ([(220.2, 0.25, 30.2), (220.2, 0.25, 59.6), (236, 0.25, 60), (240.2, 0.25, 62), (240.2, 0.25, 89)], 'canio', 0.3),
+        ([(190, 0.25, 160.2), (226, 0.25, 160), (230.2, 0.25, 156), (230.2, 0.25, 142.5), (230.6, -1.6, 138.6)], 'canioFrio', 0.32),
+        ([(80, 0.25, 199.8), (110, 0.25, 200.2), (179.6, 0.25, 200)], 'canio', 0.26),
+        ([(156, 0.25, 30.2), (156, 0.25, 40), (150.2, 0.25, 42), (150.2, 0.25, 50)], 'canio', 0.26)):
         fino = []
         for a, b in zip(pts, pts[1:]):
             for k in range(6):
@@ -634,9 +679,14 @@ def _caseta(t, x, y):
 
 
 def _sobresalen(t, r):
-    _motor(t, [3, 4, 5], 2)
-    _motor(t, [17, 18, 19], 2)
-    hechos = {(3, 2), (4, 2), (5, 2), (4, 1), (17, 2), (18, 2), (19, 2), (17, 1), (18, 1), (10, 18), (11, 18), (12, 18)}
+    hechos = set()
+    for x, y in casillas('é'):                                 # tres en fila: arriba, un motor; abajo, la caseta de la esclusa
+        if en(x - 1, y) != 'é' or en(x + 1, y) != 'é':
+            continue
+        hechos |= {(x - 1, y), (x, y), (x + 1, y)}
+        if y < ALTO // 2:
+            hechos.add((x, y - 1))
+            _motor(t, [x - 1, x, x + 1], y)
     formas = [_radiador, _tanque, _respiradero, _caseta]
     i = 0
     for y in range(ALTO):
@@ -648,7 +698,9 @@ def _sobresalen(t, r):
 
 def _esclusa(t):
     """Tres casillas de plataforma y, detrás, la caseta con la puerta abierta y la luz de adentro."""
-    a, b, z = 100, 130, 170
+    puerta = casillas('á')
+    a, b, z = puerta[0][0] * 10, puerta[-1][0] * 10 + 10, puerta[0][1] * 10
+    medio = (a + b) / 2
     caja(t, a + 0.6, -0.1, z + 0.5, b - 0.6, 0.12, z + 1.0, 'ambar', bisel=0.03)
     for x in (a + 0.6, b - 1.1):
         caja(t, x, -0.1, z + 0.5, x + 0.5, 0.12, z + 9.6, 'ambar', bisel=0.03)
@@ -657,7 +709,7 @@ def _esclusa(t):
             caja(t, x - 0.35, 0, z + 2.4 + k * 2.4, x + 0.35, 0.2, z + 3.6 + k * 2.4, 'luzTibia', bisel=0.03)
     # la caseta: dos hombros y un dintel; en el medio, la puerta
     for x0, x1 in ((a + 0.4, a + 6.2), (b - 6.2, b - 0.4)):
-        t.placa([(x0, -0.6), (x1, -0.6), (x1, 8.4), (x0 + (0 if x0 > 110 else 1.6), 8.4), (x0, 6.8)] if x0 < 110 else [(x0, -0.6), (x1, -0.6), (x1, 6.8), (x1 - 1.6, 8.4), (x0, 8.4)], z + 10.4, z + 19.4, 'chapaB', bisel=0.3)
+        t.placa([(x0, -0.6), (x1, -0.6), (x1, 8.4), (x0 + (0 if x0 > medio else 1.6), 8.4), (x0, 6.8)] if x0 < medio else [(x0, -0.6), (x1, -0.6), (x1, 6.8), (x1 - 1.6, 8.4), (x0, 8.4)], z + 10.4, z + 19.4, 'chapaB', bisel=0.3)
     caja(t, a + 6, 6.4, z + 10.8, b - 6, 9.2, z + 19.2, 'chapaC', bisel=0.35)
     caja(t, a + 6.2, -0.4, z + 15.4, b - 6.2, 6.6, z + 16.2, 'claro', bisel=0.1)
     caja(t, a + 6.2, -0.5, z + 10.2, b - 6.2, 0.0, z + 15.6, 'chapaD', bisel=0.1)
@@ -670,7 +722,7 @@ def _esclusa(t):
 
 
 def _antena(t):
-    x, z = 195, 35
+    x, z = (c * 10 + 5 for c in casillas('ó')[0])
     caja(t, x - 4, -0.6, z - 4, x + 4, 1.4, z + 4, 'oscura', bisel=0.3)
     cilindro(t, (x, 1.2, z), (x, 4.2, z), 2.2, 'chapaB', n=12, r2=1.4)
     cilindro(t, (x, 4, z), (x, 17.5, z), 0.55, 'claro', n=8, r2=0.4)
@@ -770,7 +822,7 @@ def boquete(t):
 
 # look: qué lo arma, cuánta textura, y desde dónde se lo fotografía
 CASCO = {
-    'casco': (casco, 4096, (120, 0, 100), 560),
+    'casco': (casco, 4096, (150, 0, 120), 690),
     'grietaCasco': (grieta, 512, (0, 0, 0), 34),
     'grietaSoldada': (grieta_soldada, 512, (0, 0, 0), 34),
     'boquete': (boquete, 768, (0, 0, 0), 88)
@@ -790,9 +842,9 @@ def hacer(look):
         os.makedirs(carpeta, exist_ok=True)
         borrador = '--borrador' in sys.argv
         t.foto(os.path.join(carpeta, look + '.png'), giro=0, cabeceo=50, dist=dist, centro=centro, fov=30, muestras=6 if borrador else 24, tam=(1100, 800) if look == 'casco' else (500, 500))
-        if look == 'casco' and not borrador:
-            for nombre, c, d in (('huerta', (45, -4, 120), 190), ('popa', (120, 0, 40), 260), ('zanja', (110, 0, 85), 170), ('esclusa', (115, 0, 160), 170)):
-                t.foto(os.path.join(carpeta, 'casco-' + nombre + '.png'), giro=0, cabeceo=50, dist=d, centro=c, fov=30, muestras=16, tam=(1100, 800))
+        if look == 'casco':
+            for nombre, c, d in (('borde', (235, 0, 125), 120), ('huerta', (42, -4, 155), 190), ('popa', (150, 0, 45), 300), ('zanja', (125, 0, 115), 190), ('esclusa', (145, 0, 200), 170)):
+                t.foto(os.path.join(carpeta, 'casco-' + nombre + '.png'), giro=0, cabeceo=50, dist=d, centro=c, fov=30, muestras=6 if borrador else 16, tam=(1100, 800))
         return
     tmp = tempfile.mkdtemp()
     tam = int(sys.argv[sys.argv.index('--tam') + 1]) if '--tam' in sys.argv else tam

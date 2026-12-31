@@ -19,7 +19,7 @@ vec3 corriente(float d, vec4 r) {
 	float ancho = (3.4 + d * 0.17) * sqrt(r.w);
 	// se pliega sobre sí misma, como una bandada
 	float pliegue = sin(d * 0.045 + a * 2.0 + hora * 0.13);
-	vec3 c = vec3(12.0 + sin(d * 0.017 + 0.6) * d * 0.11, -4.2 - 60.0 * (1.0 - exp(-d / 96.0)), frente - d);
+	vec3 c = vec3(15.0 + sin(d * 0.017 + 0.6) * d * 0.11, -4.2 - 60.0 * (1.0 - exp(-d / 96.0)), frente - d);
 	return c + vec3(cos(a) * ancho * (1.5 + 0.7 * pliegue), sin(a) * ancho * (0.62 + 0.3 * pliegue), 0.0);
 }
 
@@ -32,8 +32,8 @@ void vertex() {
 	if (r.x < 0.17) {                     // los que ya van a la par, por debajo, a los lados y detrás de la popa
 		bool atras = fract(r.w * 5.3) < 0.36;
 		float lado = r.z < 0.5 ? -1.0 : 1.0;
-		p = vec3(12.0 + lado * (15.5 + 17.0 * r.w), -7.0 - 17.0 * fract(r.z * 7.3), mix(-62.0, 46.0, paso));
-		if (atras) p = vec3(12.0 + 34.0 * (r.z * 2.0 - 1.0), -5.0 - 19.0 * fract(r.z * 7.3), mix(-70.0, -5.0, paso));
+		p = vec3(15.0 + lado * (19.0 + 17.0 * r.w), -7.0 - 17.0 * fract(r.z * 7.3), mix(-62.0, 46.0, paso));
+		if (atras) p = vec3(15.0 + 38.0 * (r.z * 2.0 - 1.0), -5.0 - 19.0 * fract(r.z * 7.3), mix(-70.0, -5.0, paso));
 		p.x += sin(hora * 0.5 + r.w * 40.0) * 1.2;
 		talla *= step(fract(r.w * 17.0), cerca) * smoothstep(0.0, 0.1, paso) * smoothstep(1.0, 0.86, paso);
 		va = vec3(0.0, 0.0, 1.0);
@@ -48,7 +48,7 @@ void vertex() {
 	p += vec3(sin(t), cos(t * 1.31), sin(t * 0.7)) * 0.28;
 	// cuando llegan: cada uno cae sobre un punto del casco, de popa a proa
 	float turno = fract(r.y * 13.7);
-	vec3 encima = vec3(mix(-2.0, 26.0, fract(r.z * 31.7)), 0.35 + 1.5 * fract(r.w * 9.1), mix(-3.0, 23.0, turno));
+	vec3 encima = vec3(mix(-1.0, 31.0, fract(r.z * 31.7)), 0.35 + 1.5 * fract(r.w * 9.1), mix(-2.0, 25.0, turno));
 	float k = smoothstep(turno * 0.7, turno * 0.7 + 0.3, cubre * 1.02);
 	vec3 medio = mix(p, encima, k) + vec3(0.0, sin(k * 3.1416) * 5.0, 0.0);
 	va = normalize(mix(va, vec3(sin(t * 0.2), 0.0, 1.0), k) + vec3(sin(t * 0.9), cos(t * 0.8), 0.0) * 0.22);

@@ -66,22 +66,22 @@ export const CLASSES = {
   // El enjambre. Su nivel (lvl) es lo que cuenta para la experiencia que deja. crece: cuánto
   // sube cada número (en %) por cada nivel que lleve de más donde el mapa lo pida (level_up,
   // en game.gd): del capítulo 6 en adelante.
-  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1, crece: { hp: 180, str: 70, skl: 65, spd: 50, def: 45 },
+  cortador: { name: 'Cortador', hp: 14, str: 5, skl: 5, spd: 6, def: 2, mov: 5, weapon: 'garras', lvl: 1, crece: { hp: 60, str: 20, skl: 20, spd: 10, def: 0 },
     note: 'Enjambre común. Entra por las aberturas del casco mientras sigan abiertas.' },
   perforador: { name: 'Perforador', hp: 30, str: 8, skl: 4, spd: 2, def: 6, mov: 3, weapon: 'mandibula', lvl: 4, crece: { hp: 350, str: 90, skl: 70, spd: 35, def: 60 },
     note: 'El que abrió el casco. Lento y acorazado: su mandíbula le gana a las lanzas.' },
   // Chico y veloz: cae de un golpe. No pelea: va derecho a lo que esté caliente (ver "roe"
   // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
-  roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1, crece: { hp: 140, str: 70, skl: 60, spd: 40, def: 25 },
+  roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1, crece: { hp: 20, str: 0, skl: 0, spd: 0, def: 0 },
     note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos.' },
   // Vuela: ni los nuestros ni los desniveles le cierran el paso. Lo que muerde se lo lleva:
   // recupera de vida lo que hace de daño (drena, en su arma). Contra una burbuja no hace daño
   // y, entonces, no recupera nada.
-  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, crece: { hp: 150, str: 65, skl: 65, spd: 45, def: 25 }, vuela: true,
+  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, crece: { hp: 20, str: 0, skl: 0, spd: 0, def: 0 }, vuela: true,
     note: 'Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada.' },
   // La cabeza del perforador mayor (ver «la garganta» en godot/src/core/game.gd): lo único de
   // él a lo que se le puede pegar, y solo mientras está aturdido.
-  mayor: { name: 'Perforador mayor', hp: 150, str: 14, skl: 0, spd: 0, def: 4, mov: 0, weapon: null, lvl: 8,
+  mayor: { name: 'Perforador mayor', hp: 150, str: 14, skl: 0, spd: 0, def: 4, mov: 0, weapon: null, lvl: 8, jefe: true,
     note: 'Su coraza no deja pasar ningún golpe. Solo queda la garganta a la vista cuando se estrella contra algo y se aturde.' },
 
   // La tropa, que despierta en la sala de relevo.
@@ -98,7 +98,7 @@ export const CLASSES = {
   // «el apoyo» en game.gd). apoyo: hasta cuántas casillas llega.
   operadora: { name: 'Operadora de radio', hp: 18, str: 3, skl: 8, spd: 8, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 5,
     lvl: 2, grow: { hp: 45, str: 25, skl: 45, spd: 45, def: 25 },
-    skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
+    skills: [['largoAlcance', 'reserva'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'enlace']],
     note: 'De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno.' },
 
   // El relevo de la operadora: si Clara muere, Vera, que no peleaba, se hace cargo de su
@@ -107,7 +107,7 @@ export const CLASSES = {
   radista: { name: 'Operadora de relevo', hp: 18, str: 2, skl: 5, spd: 5, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 3, espuma: 1,      // espuma: cuántas casillas más lejos llega la de sellado
     lvl: 1, grow: { hp: 55, str: 25, skl: 50, spd: 40, def: 30 },
     primero: 'oficioRadio',
-    skills: [['largoAlcance', 'enlace'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'vigor']],
+    skills: [['largoAlcance', 'reserva'], ['dobleCapa', 'rebote'], ['apoyoYPaso', 'enlace']],
     note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos.' },
 
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
@@ -151,6 +151,7 @@ export const SKILLS = {
   fogonazo: { name: 'Fogonazo', text: 'Al golpear aturde al enemigo: pierde su próximo turno.' },
   // operadora
   largoAlcance: { name: 'Largo alcance', text: 'La burbuja y el señuelo llegan 2 casillas más lejos.' },
+  reserva: { name: 'Cargas extra', text: 'Un uso más de la burbuja y uno más del señuelo en cada capítulo.' },
   enlace: { name: 'Enlace', text: 'Los aliados a 2 casillas o menos tienen +10 de golpe.' },
   dobleCapa: { name: 'Doble capa', text: 'La burbuja aguanta dos ataques.' },
   rebote: { name: 'Rebote', text: 'Quien golpea una burbuja suya recibe 4 de daño.' },

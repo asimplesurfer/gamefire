@@ -86,36 +86,36 @@ func correr() -> void:
 	poner(legado({"caidos": [{"id": "nico", "name": "Nico", "vacio": true}, {"id": "robles", "name": "Robles", "vacio": true}], "salas": []}))
 	await esperar(10)
 	if "a" in cuales:
-		mirar_a(12, 13, 88)
+		mirar_a(14.5, 17, 84)
 		await esperar(4)
 		await foto("a1-esclusa")
-		mirar_a(12, 9.5, 52)
+		mirar_a(14.5, 12, 42)
 		await esperar(4)
 		await foto("a2-entero")
-		mirar_a(8, 9, 84)
+		mirar_a(7, 13.5, 78)
 		await esperar(4)
 		await foto("a3-zanja")
-		mirar_a(12, 3, 60)
-		main.s.turn = 14
+		mirar_a(14.5, 4, 56)
+		main.s.turn = 22
 		main.hud.sync(main.s)
 		await esperar(4)
-		await foto("a4-popa-turno14")
+		await foto("a4-popa-turno22")
 		main.s.turn = 1
 	if "b" in cuales:
 		for i in [1, 2, 3]:
-			mirar_a(12, 10, 62, i * PI / 2)
+			mirar_a(14.5, 12, 44, i * PI / 2)
 			await esperar(4)
 			await foto("b%d-girado" % i)
-	mirar_a(12, 13, 72)
+	mirar_a(14.5, 17, 72)
 	if "c" in cuales:
 		await t.casco.mirar("cuerpos")
 		await foto("c-cuerpos")
 	if "d" in cuales:
 		await t.casco.mirar("estela")
 		await foto("d-estela")
-		main.s.turn = 17
+		main.s.turn = 28
 		await esperar(4)
-		await foto("d-estela-turno17")
+		await foto("d-estela-turno28")
 		main.s.turn = 1
 	if "e" in cuales:
 		await t.casco.mirar("planeta")
@@ -123,7 +123,7 @@ func correr() -> void:
 	t.casco.bajar_la_vista()
 	if "f" in cuales:
 		var s: Dictionary = main.s
-		Game.decidir(s, main.chapter, "parejas", "quiroga+ibarra,maidana+noemi,greta+clara,dante")
+		Game.decidir(s, main.chapter, "parejas", "quiroga+ibarra,maidana+noemi,greta+clara+dante")
 		var pone := func(id: String, x: int, y: int) -> void:
 			var u: Dictionary = Game.unit_by_id(s, id)
 			assert(Game.walkable(s, x, y))
@@ -132,28 +132,29 @@ func correr() -> void:
 			t.views[id].x = float(x)
 			t.views[id].y = float(y)
 			t.views[id].hy = t.stand(x, y)
-		pone.call("maidana", 20, 8)
-		pone.call("noemi", 17, 9)
-		pone.call("greta", 14, 12)
-		pone.call("clara", 11, 12)
-		pone.call("quiroga", 15, 8)
-		pone.call("ibarra", 14, 9)
+		pone.call("maidana", 27, 9)
+		pone.call("noemi", 14, 10)
+		pone.call("greta", 24, 8)
+		pone.call("clara", 21, 9)
+		pone.call("dante", 19, 6)
+		pone.call("quiroga", 17, 12)
+		pone.call("ibarra", 16, 9)
 		var m: Dictionary = Game.unit_by_id(s, "maidana")
-		m.x = 23
+		m.x = 28
 		m["flota"] = true
-		await t.casco.anim_despedido({"id": "maidana", "x": 23, "y": 8, "from": [22, 8], "cable": true})
-		mirar_a(18.5, 9.5, 92)
+		await t.casco.anim_despedido({"id": "maidana", "x": 28, "y": 9, "from": [27, 9], "cable": true})
+		mirar_a(21, 9.5, 72)
 		await esperar(8)
 		await foto("f-cable")
 	if "h" in cuales:
 		poner(legado({"caidos": [], "salas": ["nave1", "nave2", "tunel"]}))
 		await esperar(4)
-		main.s.tiles[12][11] = "$"
-		main.s.tiles[12][12] = "$"
-		main.s.tiles[12][13] = "$"
-		main.s.tiles[13][10] = ")"
+		main.s.tiles[17][14] = "$"
+		main.s.tiles[17][15] = "$"
+		main.s.tiles[17][16] = "$"
+		main.s.tiles[18][11] = ")"
 		t.casco.sincronizar()
-		mirar_a(12, 8.5, 60)
+		mirar_a(14.5, 12, 46)
 		await esperar(6)
 		await foto("h-salas")
 	if "g" in cuales:
@@ -166,8 +167,8 @@ func correr() -> void:
 		await _jugando()
 	if "i" in cuales:
 		t.casco._mat_enjambre.set_shader_parameter("cubre", 1.0)
-		main.s.turn = 20
-		mirar_a(12, 10, 60)
+		main.s.turn = 31
+		mirar_a(14.5, 12, 44)
 		await esperar(4)
 		await foto("i-cubierto")
 	quit(0)
@@ -223,10 +224,10 @@ func _jugando() -> void:
 		await hasta(dice("viene el enjambre"))
 		await esperar(240)
 		await foto("l6-enjambre")
-		await hasta(dice("Tiene nubes"))
+		await hasta(dice("rojo y morado"))
 		await esperar(240)
 		await foto("l7-planeta")
-		await hasta(dice("La primera está a pocos pasos"))
+		await hasta(dice("Una grieta a la derecha"))
 		await esperar(160)
 		await foto("l8-las-grietas")
 	await hasta(func(): return main.mode == "idle" and not hud.talking() and not hud.asking())
@@ -239,38 +240,38 @@ func _jugando() -> void:
 		u.x = x
 		u.y = y
 	if "m" in cuales:
-		pone.call("greta", 10, 14)
-		pone.call("quiroga", 13, 11)
-		pone.call("ibarra", 12, 12)
+		pone.call("greta", 20, 19)
+		pone.call("quiroga", 17, 15)
+		pone.call("ibarra", 16, 17)
 		var bicho: Dictionary = s.units.filter(func(u): return u.cls == "cortador" and u.alive)[0]
-		bicho.x = 14
-		bicho.y = 11
+		bicho.x = 18
+		bicho.y = 15
 		s.breaches[0].done = 3
 		t.sync_views()
 		main.refresh()
-		main.click_tile(14, 11)                             # la ficha de un bicho, con su nivel
+		main.click_tile(18, 15)                             # la ficha de un bicho, con su nivel
 		await esperar(50)
 		await foto("m0-enemigo")
 		main.cancel()
 		await esperar(20)
-		main.click_tile(13, 11)
+		main.click_tile(17, 15)
 		await esperar(40)
 		await foto("m1-mover")
-		main.click_tile(13, 11)
+		main.click_tile(17, 15)
 		await hasta(func(): return hud.menu_open())
 		await esperar(40)
 		await foto("m2-menu")
 		main.pick_menu("attack")
 		await esperar(30)
-		if main.mode == "target": main.click_tile(14, 11)
+		if main.mode == "target": main.click_tile(18, 15)
 		await esperar(60)
 		await foto("m3-pronostico")
 		for i in 6:
 			if main.mode != "idle": main.cancel()
 			await esperar(20)
-		main.click_tile(10, 14)
+		main.click_tile(20, 19)
 		await esperar(30)
-		main.click_tile(10, 14)
+		main.click_tile(20, 19)
 		await hasta(func(): return hud.menu_open())
 		await esperar(30)
 		await foto("m4-soldar")
@@ -295,12 +296,12 @@ func _jugando() -> void:
 			if u.team == "enemy": u.alive = false
 		for u in s.units:
 			if u.team == "player" and u.alive and u.id != "robles": u.escaped = true
-		pone.call("robles", 11, 17)
+		pone.call("robles", 14, 21)
 		t.sync_views()
 		main.refresh()
-		main.click_tile(11, 17)
+		main.click_tile(14, 21)
 		await esperar(30)
-		main.click_tile(11, 17)
+		main.click_tile(14, 21)
 		await hasta(func(): return hud.menu_open())
 		await esperar(30)
 		await foto("o1-entrar")

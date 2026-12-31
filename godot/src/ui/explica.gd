@@ -43,6 +43,7 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.parrafos.append("Burbuja láser: el próximo ataque que reciba quien está adentro no le hace nada.")
 			e.parrafos.append("Señuelo: todo enemigo que tenga a su alcance a quien lo lleva lo ataca, y deja lo demás.")
 			e.parrafos.append("Una de las dos por turno, en alguien que esté a %d casillas o menos, o en sí mismo. Duran hasta el turno siguiente." % Game.apoyo_of(u))
+			e.parrafos.append("En cada capítulo hay %d burbujas y %d señuelos%s. Quedan %d y %d." % [Game.uses_total(u), Game.uses_total(u), " (uno más de cada uno por «Cargas extra»)" if Game._sabe(u, "reserva") else "", Game.uses_left(u, "burb"), Game.uses_left(u, "cebo")])
 		"espuma":
 			e.titulo = "Espuma de sellado"
 			e.valor = "a %d casillas" % Game.foam_of(s, u)

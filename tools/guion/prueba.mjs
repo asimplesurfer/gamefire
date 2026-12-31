@@ -543,10 +543,10 @@ for (const cap of DATOS.capitulos) {
   let e = nuevo();
   let g = de(e);
   let h6 = g.hechos;
-  ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["dante","greta"],["maidana","noemi"],["robles","clara"],["nico"]]', 'el capitán va atado con Ibarra; los demás, de a dos, y sobra uno');
+  ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["dante","greta"],["maidana","noemi"],["robles","clara","nico"]]', 'el capitán va atado con Ibarra; los demás, de a dos, y el que sobra va en el último cable');
   let intro = dichos(g, 'intro');
   ok(dijo(intro, 'Greta: Tres grietas en el casco de la bodega.') && dijo(intro, 'Quiroga: Ibarra, conmigo. El mismo cable.') && dijo(intro, 'Ibarra: Como en los viejos tiempos, capitán.'), 'salen atados');
-  ok(!dijo(intro, 'Hay alguien ahí') && !dijo(intro, 'A lo lejos, despacio') && dijo(intro, 'Detrás de la nave, hasta donde alcanza la vista, viene el enjambre.') && dijo(intro, 'hay un planeta'), 'sin nadie a la deriva no se ven cuerpos; el enjambre y el planeta, sí');
+  ok(!dijo(intro, 'Hay alguien ahí') && !dijo(intro, 'A lo lejos, despacio') && dijo(intro, 'Detrás de la nave, hasta donde alcanza la vista, viene el enjambre.') && dijo(intro, 'hay un planeta, rojo y morado') && dijo(intro, 'Uno solo casi parte la nave en dos.'), 'sin nadie a la deriva no se ven cuerpos; el enjambre y el planeta, sí');
   ok(dijo(dichos(g, 'charla1'), 'Ibarra: Capitán. Ya que estamos en el mismo cable y con el canal abierto') && dijo(dichos(g, 'charla1'), 'Quiroga: La apagué yo.') && dijo(dichos(g, 'charla1'), 'Noemí y Clara confían más en el capitán. Greta, menos.'), 'si confiesa, se cuenta a quién le gana la confianza');
   ok(h6.cambios.planeta.maidana === undefined && h6.lealtad.maidana === 5, 'y nadie pasa del tope: Maidana ya no puede confiar más');
   ok(dijo(dichos(g, 'charla3'), 'Quiroga: No les puedo contar todo. Les cuento esto: nuestra misión tiene un fin.') && dijo(dichos(g, 'antena'), 'Ibarra: Está encendida. Y no apunta a ninguna colonia.') && dijo(dichos(g, 'antena'), 'Ibarra: Ya nos encontraron, capitán.'), 'la misión tiene un fin, y la antena apunta hacia atrás');
@@ -567,6 +567,11 @@ for (const cap of DATOS.capitulos) {
   intro = dichos(g, 'intro');
   ok(dijo(intro, 'Dante: Es Nico.') && dijo(intro, 'Dante: Nos viene siguiendo.') && dijo(intro, 'Todos pierden un punto de lealtad al capitán.') && estrella(g, 'intro', 'Es Nico.'), 'si a Nico se lo llevó la racha, lo ve su hermano');
   ok(g.hechos.lados.contra.includes('dante'), 'y Dante no le perdona nada al capitán');
+  // dos, y uno salió con la sala verde
+  e.seis.maidana = 'barrido';
+  intro = dichos(de(e), 'intro');
+  ok(dijo(intro, 'A lo lejos, despacio, giran unos trajes.') && dijo(intro, 'Dante: Es Nico.') && dijo(intro, 'Todos los que se llevó el vacío.') && dijo(intro, 'Maidana. Del otro lado de la compuerta') && !dijo(intro, 'Eso fue una orden suya'), 'con más de uno, están todos, y se dice cómo llegó cada cual');
+  e.seis.maidana = 'vivo';
   e.seis.greta = 'vacio'; e.seis.nico = 'antes'; e.trato = 'sabe';
   intro = dichos(de(e), 'intro');
   ok(dijo(intro, 'Noemí: Greta. Los anoté como perdidos.') && dijo(intro, 'Quiroga: Ibarra, conmigo. Quiero saber siempre dónde está.'), 'si es otro, lo nombra Noemí');
@@ -576,9 +581,9 @@ for (const cap of DATOS.capitulos) {
 
   // Ibarra fue al espacio: discute otra
   e = nuevo();
-  e.seis.ibarra = 'vacio'; e.pruebas = 0;
+  e.seis.ibarra = 'lanzado'; e.pruebas = 0;
   g = de(e);
-  ok(g.hechos.contra.antes === 'clara' && dijo(dichos(g, 'intro'), 'Clara: Ese era el lugar de Ibarra, capitán.') && dijo(dichos(g, 'intro'), 'Clara: Ibarra. Usted lo mandó ahí, capitán.') && dijo(dichos(g, 'charla1'), 'Clara: Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta'), 'sin Ibarra discute Clara');
+  ok(g.hechos.contra.antes === 'clara' && dijo(dichos(g, 'intro'), 'Clara: Ese era el lugar de Ibarra, capitán.') && dijo(dichos(g, 'intro'), 'Clara: Ibarra. Eso fue una orden suya, capitán. Y ahí sigue.') && dijo(dichos(g, 'charla1'), 'Clara: Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta'), 'sin Ibarra discute Clara');
   // Ibarra cae al salir: otra toma la palabra, sin cable
   e = nuevo();
   e.seis.ibarra = 'asedio'; e.pruebas = 0;
@@ -605,10 +610,10 @@ for (const cap of DATOS.capitulos) {
 
   let armadas = 0;
   const A = AJUSTES.casco, E = ESTADOS.casco, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);
-  for (let m = 0; m < 5 ** 6 * 216; m += 1361) {
+  for (let m = 0; m < 7 ** 6 * 343; m += 9973) {
     const x = nuevo();
-    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 5 ** k) % 5]; });
-    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (5 ** 6 * 6 ** k)) % 6]; });
+    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 7 ** k) % 7]; });
+    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (7 ** 6 * 7 ** k)) % 7]; });
     x.relevos.vera = E.relevos[m % 3];
     Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5 + Math.floor(m / 7)) % A[k].length]; });
     try {

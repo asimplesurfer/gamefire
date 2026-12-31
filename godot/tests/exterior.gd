@@ -251,17 +251,21 @@ func _correr() -> void:
 	ok(tab.casco.vista == "" and tab.casco._cuerpos.size() == 1, "la vista vuelve al tablero, y el cuerpo sigue ahí")
 	ok(tab.casco._cables.size() >= 3, "los cables se ven: %s" % [tab.casco._cables.keys()])
 	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar: %s" % [dichos.filter(func(l): return l.contains("{") or l.contains("@"))])
-	ok(marcador().contains("Soldar las grietas 0/3") and marcador().contains("Llega el enjambre en 19 turnos"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Soldar las grietas 0/3") and marcador().contains("Llega el enjambre en 31 turnos"), "el marcador: %s" % marcador())
 	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
 
-	# --- el cable: hasta dónde se puede ir ---
+	ok(dijo("Y atrás vienen más.") and dijo("Uno solo casi parte la nave en dos."), "se ven los perforadores enormes, y se dice")
+	ok(dijo("hay un planeta, rojo y morado, cubierto de tormentas"), "y el planeta da miedo")
+	ok(not dijo("Todos tienen el número"), "con un solo cuerpo se habla de uno solo")
+
+	# --- el cable no frena a nadie, por lejos que se vaya ---
 	sin_enjambre()
-	var m: Dictionary = llevar("maidana", 14, 12)
+	var m: Dictionary = llevar("maidana", 20, 9)
 	var c: Dictionary = Game.partner_of(s, m)
-	llevar(c.id, 12, 12)
-	main.click_tile(14, 12)
+	llevar(c.id, 6, 9)
+	main.click_tile(20, 9)
 	await cuadros(20)
-	ok(main.mode == "move" and main.stops.size() > 3 and Reglas._paradas(s, m).all(func(n): return Game.cable_ok(s, m, n.x, n.y) and main.stops.has(Game.key(n.x, n.y))) and main.stops.size() == Reglas._paradas(s, m).size(), "solo se puede parar donde da el cable")
+	ok(main.mode == "move" and main.stops.has(Game.key(22, 9)) and main.stops.size() == Reglas._paradas(s, m).size(), "a catorce casillas de su pareja, igual se aleja más")
 	await soltar()
 
 	# --- un golpe lo saca de la nave ---
@@ -271,9 +275,9 @@ func _correr() -> void:
 	b.maxhp = 60
 	b.skl = 90
 	b.str = 24
-	llevar("maidana", 21, 10)
-	llevar(c.id, 18, 10)
-	llevar(b.id, 20, 10)
+	llevar("maidana", 25, 9)
+	llevar(c.id, 6, 9)
+	llevar(b.id, 24, 9)
 	m.maxhp = 90
 	m.hp = 90
 	c.maxhp = 90
@@ -281,7 +285,7 @@ func _correr() -> void:
 	tab.sync_views()
 	s.phase = "enemy"
 	var ev: Array = Game.act_attack(s, b, m)
-	ok(ev.any(func(e): return e.t == "fling" and e.cable), "el cortador la manda afuera")
+	ok(ev.any(func(e): return e.t == "fling" and e.cable), "el cortador lo manda afuera, y a diecinueve casillas su pareja lo sujeta")
 	main.set_mode("busy")
 	main.play(ev)
 	await cuadros(260)
@@ -294,16 +298,45 @@ func _correr() -> void:
 	ok(menu().has("recoger"), "su pareja puede recoger el cable: %s" % [menu()])
 	main.pick_menu("recoger")
 	await hasta("idle")
-	ok(not m.get("flota", false) and m.acted and en_su_lugar() == "", "y la trae de vuelta: %s" % en_su_lugar())
+	ok(not m.get("flota", false) and c.acted and absi(m.x - c.x) + absi(m.y - c.y) == 1 and en_su_lugar() == "", "y lo trae de vuelta a su lado: %s" % en_su_lugar())
 
-	# --- afirmarse ---
+	# --- un golpe que no lo saca lo corre cuatro casillas ---
+	s.phase = "enemy"
+	b.alive = true
+	b.hp = 60
+	b.cls = "roedor"
+	llevar("maidana", 15, 8)
+	llevar(b.id, 14, 8)
+	tab.sync_views()
+	ev = Game.act_attack(s, b, m)
+	ok(m.x == 19 and m.y == 8, "lo empujan cuatro casillas: %s" % [[m.x, m.y]])
+	main.set_mode("busy")
+	main.play(ev)
+	await cuadros(260)
+	s.phase = "player"
+	main.set_mode("idle")
+	ok(en_su_lugar() == "", "y la pieza queda donde lo dejó el golpe: %s" % en_su_lugar())
+	b.cls = "cortador"
+	sin_enjambre()
+
+	# --- afirmarse ya no existe ---
 	for u in Reglas.nuestros(s): u.acted = false
 	await menu_de("robles")
 	var esperar: Dictionary = hud._menu_items.filter(func(it): return it.id == "wait")[0]
-	ok(str(esperar).contains("Afirmarse"), "sin nada que hacer, se afirma al casco: %s" % str(esperar))
+	ok(not str(hud._menu_items).contains("Afirmarse") and str(esperar).contains("Esperar"), "sin nada que hacer, solo espera: %s" % str(esperar))
 	main.pick_menu("wait")
 	await hasta("idle")
-	ok(gente("robles").get("firme", false), "y ya no lo mueve un golpe")
+
+	# --- la burbuja y el señuelo tienen usos contados ---
+	var cl: Dictionary = gente("clara")
+	await menu_de("clara")
+	var lista: Array = hud._menu_items.filter(func(it): return it.id in ["burb", "cebo"])
+	ok(lista.size() == 2 and lista.all(func(it): return str(it).contains("quedan 3")), "el menú dice cuántos quedan: %s" % [lista])
+	await soltar()
+	cl["usos"] = {"burb": 3, "cebo": 3}
+	await menu_de("clara")
+	ok(str(hud._menu_items).contains("sin usos"), "y cuando se gastan: %s" % [hud._menu_items])
+	await soltar()
 
 	# --- la primera grieta: la radio ---
 	respuestas = {"¿Qué contesta el capitán?": 2}
@@ -331,7 +364,7 @@ func _correr() -> void:
 	sin_enjambre()
 	for u in Reglas.nuestros(s): u.acted = false
 	llevar("quiroga", 17, 5)
-	llevar("ibarra", 18, 3)
+	llevar("ibarra", 24, 3)
 	await menu_de("ibarra")
 	ok(menu().has("antena"), "Ibarra puede revisar la antena: %s" % [menu()])
 	dichos.clear()
@@ -345,8 +378,8 @@ func _correr() -> void:
 	for u in afuera:
 		sin_enjambre()
 		u.acted = false
-		llevar(u.id, 10 + i % 3, 17)
-		for o in Reglas.nuestros(s): if o.id != u.id: llevar(o.id, 8 + Reglas.nuestros(s).find(o), 15)
+		llevar(u.id, 13 + i % 3, 21)
+		for o in Reglas.nuestros(s): if o.id != u.id: llevar(o.id, 11 + Reglas.nuestros(s).find(o), 19)
 		await menu_de(u.id)
 		ok(menu().has("escape"), "%s puede entrar" % u.id)
 		main.pick_menu("escape")
@@ -366,7 +399,7 @@ func _correr() -> void:
 	ok(s.cuerpos.is_empty() and not miradas.has("cuerpos") and not dijo("gira un traje"), "sin muertos afuera, no hay cuerpos")
 	for u in Reglas.nuestros(s): if u.id != "robles": u.escaped = true
 	tab.sync_views()
-	llevar("robles", 11, 17)
+	llevar("robles", 14, 21)
 	await menu_de("robles")
 	main.pick_menu("escape")
 	await hasta_que(func(): return hud.asking())

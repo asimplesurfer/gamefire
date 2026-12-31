@@ -130,7 +130,7 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 
 
 # Daño esperado que recibiría u si termina su turno en (x, y).
-static func threat_at(_s: Dictionary, threat: Array, u: Dictionary, x: int, y: int) -> float:
+static func threat_at(s: Dictionary, threat: Array, u: Dictionary, x: int, y: int) -> float:
 	var sum := 0.0
 	var k := Game.key(x, y)
 	var wu = Game.weapon_of(u)
@@ -140,6 +140,8 @@ static func threat_at(_s: Dictionary, threat: Array, u: Dictionary, x: int, y: i
 		var w = Game.weapon_of(e)
 		var tri: int = Data.triangle(w, wu)
 		var dmg: int = maxi(0, e.str + w.mt + tri - u.def)
+		@warning_ignore("integer_division")
+		if s.has("empujon"): dmg /= int(s.empujon.get("flojo", 1))
 		var hit: int = maxi(0, mini(100, w.hit + e.skl * 2 + tri * 15 - u.spd * 2 - (25 if e.wet else 0)))
 		sum += float(dmg * hit) / 100.0
 	return sum
@@ -237,6 +239,7 @@ static func _plan_senuelo(s: Dictionary, e: Dictionary) -> Dictionary:
 # lair: lo mismo, pero sin alejarse de su guarida (leash casillas): si no tiene a quién
 # pegarle, vuelve a ella. A igual daño prefieren a quien sella las aberturas.
 static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
+	if s.has("empujon"): return _plan_casco(s, e)
 	var occ := Game.occupancy(s)
 	var es := _enemy_stops(s, e, occ)
 	var stops: Array = es.stops
@@ -250,7 +253,6 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 			var sc: float = Game.expected_damage(f.out)
 			if f.out.dmg * f.out.times >= t.hp: sc += float(30 * f.out.hit) / 100.0
 			if Game.class_of(t).get("seals", false): sc += 2.5
-			if s.has("empujon"): sc += _lo_que_empuja(s, e, t, f, p)
 			sc -= Game.expected_damage(f.back) * 0.3
 			sc -= p.cost * 0.05
 			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
@@ -275,16 +277,78 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 	return _acercarse(s, e, reach, stops, metas)
 
 
-# Afuera, en el casco, un golpe empuja: vale más si manda a t al vacío (sobre todo si nadie
-# lo sujeta) o si lastima a quien está sujetando a otro, y menos si la respuesta de t lo
-# manda al vacío a él.
-static func _lo_que_empuja(s: Dictionary, e: Dictionary, t: Dictionary, f: Dictionary, p: Dictionary) -> float:
+# Afuera, sobre el casco: un golpe empuja, y lo que buscan es sacar a la tripulación de la nave.
+# Cada uno mira desde qué lado pegarle a quien tenga a mano para que salga por el borde (sobre
+# todo si nadie lo sujeta, o si es él quien sujeta a otro) o para que quede más cerca de él.
+# Los chicos solo pegan si empujando ganan algo; si no, buscan otro lado. El que no llega a
+# nadie elige a uno que no tenga ya encima a medio enjambre y va a ponerse del
+# lado de adentro: así lo van rodeando.
+static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
+	var occ := Game.occupancy(s)
+	var es := _enemy_stops(s, e, occ)
+	var stops: Array = es.stops
+	var reach = es.reach
+	var chico: bool = e.cls in ["roedor", "mosquito"]
+	var best = null
+	for p in stops:
+		for t in Game.targets_from(s, e, p.x, p.y):
+			var f := Game.forecast(s, e, t, p.x, p.y)
+			if f.out == null: continue
+			var sc: float = Game.expected_damage(f.out)
+			var empuja := _lo_que_empuja(s, e, t, f, p, occ)
+			if f.out.dmg * f.out.times >= t.hp: sc += 30.0 * f.out.hit / 100.0
+			elif empuja <= 0.0 and chico: continue        # así no lo arrima a ningún borde: mejor buscarle el otro lado
+			if Game.class_of(t).get("seals", false): sc += 2.5
+			sc += empuja
+			sc -= Game.expected_damage(f.back) * 0.15 + p.cost * 0.05
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	if best != null and best.sc > 0.0:
+		return {"x": best.p.x, "y": best.p.y,
+			"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
+			"action": {"type": "attack", "target": best.t.id}}
+	if reach == null or stops.is_empty(): return _stay(e)
+	if e.ai == "lair":                             # espera cerca de su grieta hasta que alguien se arrima, y ahí sale a buscarlo
+		if not s.units.any(func(u): return u.team == "player" and Game.on_map(u) and absi(u.x - e.home[0]) + absi(u.y - e.home[1]) <= int(e.leash) + 2): return _acercarse(s, e, reach, stops, [e.home])
+		e.ai = "hunt"
+	var presa = null
+	var menos := 0.0
+	for t in s.units:
+		if t.team != "player" or not Game.on_map(t) or t.get("flota", false): continue
+		var lejos: float = absi(t.x - e.x) + absi(t.y - e.y)
+		for o in s.units:
+			if o.team == "enemy" and Game.on_map(o) and not is_same(o, e) and absi(o.x - t.x) + absi(o.y - t.y) <= 3: lejos += 1.5
+		if Game.has_grip(s, t.x, t.y): lejos += 4.0
+		if presa == null or lejos < menos:
+			presa = t
+			menos = lejos
+	if presa == null: return _stay(e)
+	var metas := []                               # al lado de la presa: primero, donde un golpe la saque de la nave
+	var cerca := []
+	for j in range(4):
+		var x: int = presa.x - Game.DIR_X[j]
+		var y: int = presa.y - Game.DIR_Y[j]
+		if not Game.can_step(s, presa.x, presa.y, x, y) or occ.has(Game.key(x, y)): continue
+		cerca.append([x, y])
+		if Game.to_void(s, presa.x, presa.y, Game.DIR_X[j], Game.DIR_Y[j]) <= 8: metas.append([x, y])
+	if metas.is_empty(): metas = cerca
+	if metas.is_empty(): metas = [[presa.x, presa.y]]
+	return _acercarse(s, e, reach, stops, metas)
+
+
+# Lo que vale el empujón de e a t desde p: mandarlo al vacío es casi todo; si alguien lo
+# sujeta, bastante; y si no llega al borde, cuánto lo arrima.
+static func _lo_que_empuja(s: Dictionary, e: Dictionary, t: Dictionary, f: Dictionary, p: Dictionary, occ: Dictionary) -> float:
 	var sc := 0.0
+	var hit: float = f.out.hit / 100.0
 	if int(f.out.get("burbuja", 0)) == 0:
-		var va := Game.push_plan(s, e, t, p.x, p.y, t.x, t.y)
-		if va.que == "fuera": sc += (4.0 if va.flota else 12.0) * f.out.hit / 100.0
-		if Game.holding(s, t) != null: sc += 3.0
-	if f.back != null and f.back.dmg > 0 and Game.push_plan(s, t, e, t.x, t.y, p.x, p.y).que == "fuera": sc -= 2.5 * f.back.hit / 100.0
+		var va := Game.push_plan(s, e, t, p.x, p.y, t.x, t.y, occ)
+		if va.que == "fuera":
+			sc += (15.0 if va.flota else 40.0) * hit
+			if not va.flota and Game.holding(s, t) != null: sc += 40.0 * hit      # y con él, el que colgaba de su cable
+		elif va.que == "corre": sc += (Game.void_near(s, t.x, t.y) - Game.void_near(s, va.x, va.y)) * hit
+		else: sc -= 1.0
+		if Game.holding(s, t) != null: sc += 4.0 * hit
+	if f.back != null and Game.push_plan(s, t, e, t.x, t.y, p.x, p.y, occ).que == "fuera": sc -= 3.0 * f.back.hit / 100.0
 	return sc
 
 
@@ -510,6 +574,11 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 		if u.team == team and Game.on_map(u) and not u.acted and not u.has("coraza"): list.append(u)
 	if team == "ally":
 		Game.stable_sort(list, func(a, b): return a.y - b.y if a.ai == b.ai else (-1 if a.ai == "milicia" else 1))
+	elif s.has("empujon"):                          # en el casco, primero los que ya están encima
+		var gente: Array = s.units.filter(func(u): return u.team == "player" and Game.on_map(u) and not u.get("flota", false))
+		var lejos := {}
+		for e in list: lejos[e.id] = gente.reduce(func(m, u): return mini(m, absi(u.x - e.x) + absi(u.y - e.y)), 99)
+		Game.stable_sort(list, func(a, b): return lejos[a.id] - lejos[b.id])
 	else:
 		Game.stable_sort(list, func(a, b): return b.y - a.y)
 	return list

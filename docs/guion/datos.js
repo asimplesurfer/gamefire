@@ -146,6 +146,114 @@ export const DATOS = {
     "greta"
    ],
    "guion": {
+    "intro": [
+     {
+      "fx": "telon",
+      "lugar": "Puente de mando"
+     },
+     {
+      "text": "Una nave de carga cruza el vacío, sola, lejos de cualquier puerto. Adentro, seis personas de guardia. Casi todos los demás duermen en el hielo hasta que les toque el relevo."
+     },
+     {
+      "who": "quiroga",
+      "text": "Bitácora del capitán. Faltan once semanas para la colonia. La bodega, sellada. La carga, intacta. Informe de los puestos."
+     },
+     {
+      "who": "ibarra",
+      "text": "Segundo de a bordo. Rumbo firme, sin novedad a proa. A popa, lo de siempre."
+     },
+     {
+      "who": "greta",
+      "text": "Ingeniería. El casco cruje, pero cruje entero."
+     },
+     {
+      "who": "noemi",
+      "cara": "alegre",
+      "text": "Enfermería vacía, que es como me gusta. Y los que duermen, duermen. Los tengo anotados en el cuaderno, uno por uno."
+     },
+     {
+      "who": "maidana",
+      "text": "Artillería lista. Y aburrida. Que dure, capitán."
+     },
+     {
+      "who": "nico",
+      "text": "Grumete. Limpié la sala de relevo. Mi hermano sigue dormido. Nunca lo vi tan callado."
+     },
+     {
+      "who": "quiroga",
+      "text": "Anotado. Segundo: ¿qué es «lo de siempre»?"
+     },
+     {
+      "who": "ibarra",
+      "text": "El enjambre, capitán. Nos sigue desde hace semanas. Cuatro veces tocó el casco, y las cuatro se soltó."
+     },
+     {
+      "who": "nico",
+      "text": "¿Y qué quiere de nosotros?"
+     },
+     {
+      "who": "maidana",
+      "text": "Comer, grumete. Un enjambre no quiere otra cosa."
+     },
+     {
+      "who": "quiroga",
+      "text": "Mientras siga afuera, no es asunto nuestro. Nuestro asunto es la bodega: suministros para una colonia. Se entregan cerrados y se entregan a tiempo. Esa es la orden."
+     },
+     {
+      "text": "Ibarra levanta la vista del tablero. Está por preguntar algo."
+     },
+     {
+      "sound": "alarma",
+      "text": "No llega. Un golpe sacude la nave de punta a punta y se enciende la alarma."
+     },
+     {
+      "who": "ibarra",
+      "text": "Cinco."
+     },
+     {
+      "who": "greta",
+      "text": "Este no se suelta. Está abriendo el casco en la sala de popa. Tengo cuatro agujeros y la presión baja."
+     },
+     {
+      "who": "noemi",
+      "text": "De popa a la sala de relevo hay un pasillo, capitán. Y ahí duerme gente."
+     },
+     {
+      "who": "quiroga",
+      "text": "Nos están abordando. Cascos, y todos a popa. Greta sella las aberturas y el resto le cubre la espalda. De esa sala no pasan."
+     },
+     {
+      "who": "maidana",
+      "text": "Dos abordajes llevo encima. Con este, tres."
+     },
+     {
+      "who": "nico",
+      "text": "¿Yo también voy, capitán?"
+     },
+     {
+      "who": "quiroga",
+      "text": "Usted también, grumete. Es una orden."
+     },
+     {
+      "text": "Nico descuelga la espada que adorna la pared del puente. Nadie le dice que la deje."
+     },
+     {
+      "fx": "mapa",
+      "text": "La sala de popa. El aire silba hacia afuera por cuatro aberturas, y por las mismas aberturas entran ellos."
+     },
+     {
+      "who": "greta",
+      "text": "Puedo soldarlas, una por una. La del fondo lleva más. Necesito tiempo, y que nadie me muerda."
+     },
+     {
+      "who": "maidana",
+      "text": "Detrás de mí, entonces."
+     },
+     {
+      "who": "quiroga",
+      "text": "Que nadie se separe. A sus puestos."
+     }
+    ],
     "racha": [
      {
       "who": "greta",
@@ -286,7 +394,28 @@ export const DATOS = {
        "quiroga"
       ],
       "si": [
-       "bajas"
+       "bajas",
+       "!solo"
+      ],
+      "text": "Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro."
+     },
+     {
+      "si": [
+       "solo"
+      ],
+      "text": "En el pasillo hay una sola persona. Se sienta contra la pared y enciende la bitácora, porque no queda nadie más a quien contárselo."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "solo"
       ],
       "text": "Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro."
      },
@@ -319,6 +448,20 @@ export const DATOS = {
        "relevo"
       ],
       "text": "El casco está cerrado, creo. Hice lo que le vi hacer a Greta."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "quiroga"
+      ],
+      "si": [
+       "!perdida",
+       "sin:greta",
+       "sin:nico"
+      ],
+      "text": "El casco está cerrado. La sala aguanta."
      },
      {
       "who": "maidana",
@@ -360,7 +503,7 @@ export const DATOS = {
       "si": [
        "con:quiroga"
       ],
-      "text": "Capitán… ¿cuánto falta para la colonia?"
+      "text": "Capitán… ¿seguimos igual? ¿Hasta la colonia?"
      },
      {
       "who": "noemi",
@@ -368,11 +511,34 @@ export const DATOS = {
        "con:quiroga",
        "sin:nico"
       ],
-      "text": "Capitán, ¿cuánto falta para la colonia? Necesito saber cuánto tiene que durar esta gente."
+      "text": "Capitán, ¿seguimos igual, hasta la colonia? Necesito saber cuánto tiene que durar esta gente."
+     },
+     {
+      "who": [
+       "ibarra",
+       "greta",
+       "maidana"
+      ],
+      "si": [
+       "con:quiroga",
+       "sin:nico",
+       "sin:noemi"
+      ],
+      "text": "¿Seguimos, capitán?"
      },
      {
       "who": "quiroga",
-      "text": "Once semanas. La orden no cambió: la carga llega a destino."
+      "si": [
+       "!solo"
+      ],
+      "text": "Faltan once semanas. La orden no cambió: la carga llega a destino."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "Faltan once semanas. La orden no cambió: la carga llega a destino. Que conste. No queda nadie que me lo discuta."
      },
      {
       "who": "ibarra",
@@ -399,27 +565,37 @@ export const DATOS = {
      {
       "si": [
        "con:quiroga",
-       "sin:ibarra"
+       "sin:ibarra",
+       "!solo"
       ],
       "text": "Nadie le contesta."
      },
      {
       "who": [
        "nico",
+       "greta",
        "noemi",
-       "greta"
+       "maidana",
+       "ibarra"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
-      "text": "¿Cuánto falta para la colonia?"
+      "text": "¿Y ahora? ¿Seguimos igual, hasta la colonia?"
      },
      {
-      "who": "ibarra",
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
       "si": [
        "sin:quiroga"
       ],
-      "text": "Once semanas, según la bitácora del capitán. Probé la radio de largo alcance: no responde nadie."
+      "text": "Faltan once semanas, según la bitácora del capitán. Probé la radio de largo alcance: no responde nadie."
      },
      {
       "who": "maidana",
@@ -431,7 +607,8 @@ export const DATOS = {
      {
       "who": "ibarra",
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "De la orden hablaremos después. Primero, los que quedan vivos."
      },
@@ -462,7 +639,7 @@ export const DATOS = {
       "si": [
        "!perdida"
       ],
-      "text": "Movimiento en los conductos. Los que se nos escaparon no se quedaron en popa: van hacia la sala de relevo."
+      "text": "Movimiento en los conductos. Los que escaparon no se quedaron en popa: van hacia la sala de relevo."
      },
      {
       "who": [
@@ -483,14 +660,17 @@ export const DATOS = {
        "noemi",
        "nico",
        "greta",
-       "maidana"
+       "maidana",
+       "ibarra",
+       "quiroga"
       ],
       "text": "Ahí duermen tres personas."
      },
      {
       "who": "quiroga",
       "si": [
-       "adrenalina"
+       "adrenalina",
+       "!solo"
       ],
       "text": "Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más."
      },
@@ -504,9 +684,25 @@ export const DATOS = {
       ],
       "si": [
        "adrenalina",
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "adrenalina",
+       "solo"
+      ],
+      "text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Me toca una dosis: para mí, o para sostener una cápsula. No hay más."
      },
      {
       "who": [
@@ -517,7 +713,8 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "varias_bajas"
+       "varias_bajas",
+       "!solo"
       ],
       "text": "La situación es desesperada. El protocolo despierta de a dos, pero no contaba con que quedáramos tan pocos. Quizás haya que saltárselo."
      },
@@ -531,29 +728,59 @@ export const DATOS = {
        "quiroga"
       ],
       "si": [
-       "varias_bajas"
+       "varias_bajas",
+       "!solo"
       ],
       "text": "La tarima tiene un tercer muelle. Tres cápsulas son tres pares de manos más… y tres cosas que cuidar a la vez."
      },
      {
       "who": [
        "maidana",
+       "quiroga",
        "noemi",
        "nico",
        "greta",
-       "ibarra",
-       "quiroga"
+       "ibarra"
       ],
       "si": [
-       "varias_bajas"
+       "varias_bajas",
+       "!solo"
       ],
       "text": "O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos."
      },
      {
       "who": [
+       "quiroga",
        "ibarra",
-       "greta",
        "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "El protocolo despierta de a dos. No contaba con que hubiera una sola persona para cuidarlos."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "La tarima tiene un tercer muelle: tres cápsulas serían tres pares de manos más, y tres cosas que cuidar a la vez. Una sola entibia menos la sala, y vendrían menos."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
        "nico"
       ],
       "si": [
@@ -562,48 +789,119 @@ export const DATOS = {
       "text": "Sin Noemí no queda nadie que sepa coser. Y en la sala de relevo no duerme ningún médico."
      },
      {
-      "who": "quiroga",
+      "who": [
+       "greta",
+       "nico",
+       "maidana",
+       "ibarra"
+      ],
       "si": [
        "murio:noemi"
       ],
-      "text": "Hay alguien más. No duerme en esa sala, y no figura en la lista. Se llama Amparo."
+      "text": "Dejó el botiquín en este pasillo, con el cuaderno adentro. Ella durmió a los que están en el hielo, y los anotaba uno por uno. Algo tiene que decir."
      },
      {
-      "who": "ibarra",
       "si": [
        "murio:noemi",
-       "con:quiroga"
+       "!solo"
       ],
-      "text": "¿No figura en la lista?"
+      "text": "Abren el cuaderno de Noemí. La letra es chica y pareja, un renglón por persona."
      },
      {
-      "who": "quiroga",
       "si": [
        "murio:noemi",
-       "con:ibarra"
+       "solo",
+       "sin:quiroga"
       ],
-      "text": "Es técnica de carga. Hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+      "text": "El cuaderno de Noemí. La letra es chica y pareja, un renglón por persona."
      },
      {
-      "who": "quiroga",
-      "si": [
-       "murio:noemi",
-       "sin:ibarra"
+      "who": [
+       "nico",
+       "greta",
+       "maidana",
+       "ibarra"
       ],
-      "text": "Es técnica de carga, e hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+      "si": [
+       "murio:noemi"
+      ],
+      "text": "Aquí hay una. «Amparo. Técnica de carga. Curso de primeros auxilios. Duerme en la cubierta de carga»."
      },
      {
       "who": [
        "ibarra",
-       "greta",
        "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "murio:noemi",
+       "con:quiroga"
+      ],
+      "text": "No la conozco. En el cuaderno de Noemí hay una persona más que en la lista de a bordo, capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "murio:noemi",
+       "!solo"
+      ],
+      "text": "No figura porque la saqué yo. Duerme abajo, con la carga. El riel puede subir su cápsula."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "murio:noemi",
+       "con:quiroga"
+      ],
+      "text": "¿Hay alguien más fuera de la lista?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "murio:noemi",
+       "!solo"
+      ],
+      "text": "No."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
        "nico"
       ],
       "si": [
        "murio:noemi",
        "sin:quiroga"
       ],
-      "text": "En la bitácora del capitán hay una cápsula más, fuera de la lista. Una técnica de carga, Amparo. Hizo el curso de primeros auxilios. Que el riel la suba."
+      "text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa."
+     },
+     {
+      "who": [
+       "greta",
+       "maidana",
+       "nico",
+       "ibarra"
+      ],
+      "si": [
+       "murio:noemi",
+       "sin:quiroga"
+      ],
+      "text": "Da lo mismo. Hizo el curso. El riel puede subir su cápsula."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "murio:noemi",
+       "solo"
+      ],
+      "text": "Sin Noemí no queda quien cure. En la sala de relevo no duerme ningún médico, pero abajo, con la carga, hay alguien que hizo el curso de primeros auxilios. Amparo. No está en la lista porque la saqué yo. El riel puede subir su cápsula."
      },
      {
       "si": [
@@ -775,12 +1073,31 @@ export const DATOS = {
      {
       "who": "nico",
       "si": [
-       "!trae:dante"
+       "!trae:dante",
+       "!solo"
       ],
       "text": "¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan."
      },
      {
+      "who": "nico",
+      "si": [
+       "!trae:dante",
+       "solo"
+      ],
+      "text": "Mi hermano se queda dormido. Mejor. Ahí adentro no lo tocan."
+     },
+     {
       "who": "noemi",
+      "si": [
+       "solo"
+      ],
+      "text": "Puedo cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad… pero a medias. Lo que el frío no devuelve a tiempo no lo devuelve nunca."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "!solo"
+      ],
       "text": "Una cosa más, antes de entrar. Puedo cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad… pero a medias. Lo que el frío no devuelve a tiempo no lo devuelve nunca."
      },
      {
@@ -845,7 +1162,8 @@ export const DATOS = {
      {
       "who": "noemi",
       "si": [
-       "dec:deshielo=corto"
+       "dec:deshielo=corto",
+       "!solo"
       ],
       "text": "Queda anotado que lo advertí."
      },
@@ -858,11 +1176,30 @@ export const DATOS = {
        "greta",
        "nico"
       ],
+      "si": [
+       "!solo"
+      ],
       "text": "Entonces ya se habló bastante. En marcha."
      },
      {
+      "si": [
+       "solo"
+      ],
+      "text": "Apaga la bitácora y se pone de pie."
+     },
+     {
       "fx": "mapa",
+      "si": [
+       "!solo"
+      ],
       "text": "Sala de relevo. Las luces están encendidas y las cunas, frías. La tripulación sube a la tarima de deshielo."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "solo"
+      ],
+      "text": "Sala de relevo. Las luces están encendidas y las cunas, frías. Una sola persona sube a la tarima de deshielo."
      },
      {
       "who": "quiroga",
@@ -874,7 +1211,8 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "sin:greta"
+       "sin:greta",
+       "!solo"
       ],
       "text": "Inicien el relevo. {capsulas}."
      },
@@ -887,7 +1225,8 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Hay que iniciar el relevo. {capsulas}."
      },
@@ -900,7 +1239,25 @@ export const DATOS = {
        "ibarra"
       ],
       "at": "capsula1",
+      "si": [
+       "!solo"
+      ],
       "text": "Iniciado. {minutos} minutos de deshielo."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "at": "capsula1",
+      "si": [
+       "solo"
+      ],
+      "text": "{capsulas}. {minutos} minutos de deshielo. Después voy a tener con quién hablar."
      },
      {
       "who": "ibarra",
@@ -1010,7 +1367,8 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "sin:ibarra"
+       "sin:ibarra",
+       "!solo"
       ],
       "text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos."
      },
@@ -1023,9 +1381,24 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Vienen por las dos puntas, y no puedo estar en las dos. Entonces me quedo en la luz. No se rompe ninguna cápsula."
      }
     ],
     "registro": [
@@ -1058,7 +1431,23 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
+      "si": [
+       "!solo"
+      ],
       "text": "¿Oyeron eso? Un golpe sordo. Vino de abajo."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "nico"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Un golpe sordo. Vino de abajo."
      }
     ],
     "despertar": [
@@ -1133,9 +1522,25 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "con:clara"
+       "con:clara",
+       "!queda_uno"
       ],
       "text": "Nadie. Hay enjambre a bordo."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "con:clara",
+       "queda_uno"
+      ],
+      "text": "Nadie. Hay enjambre a bordo. De los seis que estábamos de guardia quedo yo."
      },
      {
       "who": [
@@ -1179,20 +1584,61 @@ export const DATOS = {
       "si": [
        "con:amparo"
       ],
-      "text": "Eso, después. Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted."
+      "text": "La refrigeración de la carga. Sigue encendida."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "¿La refrige…? Ah. Sí. Eso. La refrigeración."
+     },
+     {
+      "si": [
+       "con:amparo",
+       "con:quiroga"
+      ],
+      "text": "El capitán le sostiene la mirada. Ella baja la suya."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Una máquina, en la bodega. Me dijeron que la dejara encendida. ¿No se lo contó el capitán?"
      },
      {
       "who": [
        "ibarra",
-       "greta",
        "maidana",
+       "greta",
        "nico"
       ],
       "si": [
        "con:amparo",
        "sin:quiroga"
       ],
-      "text": "Eso, después. Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso."
+      "text": "El capitán murió. Y no, no nos contó nada."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:amparo"
+      ],
+      "text": "Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "con:amparo",
+       "sin:quiroga"
+      ],
+      "text": "Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso."
      },
      {
       "who": "amparo",
@@ -1290,6 +1736,9 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Fuera todos. Sellen la puerta por fuera."
      },
      {
@@ -1301,9 +1750,24 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Fuera todos. Hay que sellar la puerta por fuera."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Una sola persona no puede con todos. Salgo, y sello la puerta por fuera."
      },
      {
       "who": [
@@ -1311,7 +1775,8 @@ export const DATOS = {
        "greta",
        "ibarra",
        "maidana",
-       "nico"
+       "nico",
+       "quiroga"
       ],
       "si": [
        "dormidos"
@@ -1321,9 +1786,25 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "dormidos"
+       "dormidos",
+       "!solo"
       ],
       "text": "Entonces vamos a volver. Hoy no."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "noemi",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "dormidos",
+       "solo"
+      ],
+      "text": "Voy a volver. Hoy no."
      },
      {
       "who": [
@@ -1354,17 +1835,19 @@ export const DATOS = {
       "lugar": "Sala de relevo"
      },
      {
+      "text": "La sala de relevo quedó en silencio. La tarima todavía gotea."
+     },
+     {
       "who": "greta",
       "text": "Las cápsulas ya están frías: no queda calor que los atraiga. ¿Por qué siguen rascando el piso?"
      },
      {
       "who": [
-       "ibarra",
        "robles",
        "dante",
-       "noemi",
+       "clara",
        "nico",
-       "clara"
+       "noemi"
       ],
       "si": [
        "con:greta"
@@ -1390,6 +1873,15 @@ export const DATOS = {
       "text": "La bodega. Carga para la colonia: eso decía el capitán."
      },
      {
+      "who": "greta",
+      "si": [
+       "sin:quiroga",
+       "sin:maidana",
+       "sin:ibarra"
+      ],
+      "text": "La bodega. Y el único que sabía qué hay ahí está muerto."
+     },
+     {
       "who": "clara",
       "si": [
        "senuelo"
@@ -1407,6 +1899,27 @@ export const DATOS = {
      {
       "who": "clara",
       "text": "La radio de largo alcance. Quiero verla."
+     },
+     {
+      "who": [
+       "ibarra",
+       "greta",
+       "maidana",
+       "noemi",
+       "nico"
+      ],
+      "si": [
+       "con:clara",
+       "sin:quiroga"
+      ],
+      "text": "No responde desde antes del abordaje. Nadie sabe por qué."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Las radios no dejan de responder solas."
      },
      {
       "who": "quiroga",
@@ -1460,6 +1973,23 @@ export const DATOS = {
        "murio:dante"
       ],
       "text": "La orden fue mía."
+     },
+     {
+      "who": [
+       "robles",
+       "dante",
+       "maidana",
+       "amparo",
+       "noemi",
+       "ibarra",
+       "nico",
+       "quiroga"
+      ],
+      "si": [
+       "sin:greta",
+       "sin:clara"
+      ],
+      "text": "Se fueron. Por hoy."
      }
     ]
    },
@@ -1571,10 +2101,13 @@ export const DATOS = {
        "con:quiroga",
        "sin:ibarra"
       ],
-      "text": "Capitán, Ibarra llevaba la cuenta de las alarmas. La seguí yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+      "text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Sé contar."
      },
      {
@@ -1602,6 +2135,9 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Anótelo en la bitácora."
      },
      {
@@ -1613,55 +2149,76 @@ export const DATOS = {
      },
      {
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "!solo"
       ],
       "text": "El capitán mira la pantalla apagada de la radio. No contesta."
      },
      {
-      "who": "ibarra",
+      "who": "quiroga",
       "si": [
-       "sin:quiroga"
+       "solo"
       ],
-      "text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Y cada vez más seguidas."
+      "text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas."
+     },
+     {
+      "si": [
+       "con:quiroga",
+       "solo"
+      ],
+      "text": "Al margen anota una palabra, la misma que escribió las otras veces. «Previsto»."
      },
      {
       "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
        "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas."
+     },
+     {
+      "who": [
+       "nico",
+       "dante",
+       "clara",
+       "greta",
+       "amparo",
        "noemi",
        "robles",
-       "clara",
        "maidana",
-       "dante",
-       "nico"
+       "ibarra"
       ],
       "si": [
        "sin:quiroga",
-       "con:ibarra"
+       "!solo"
       ],
       "text": "¿Dice por qué?"
      },
      {
-      "who": "ibarra",
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
+      ],
       "si": [
        "sin:quiroga"
       ],
-      "text": "Al margen de cada alarma escribió la misma palabra. «Previsto»."
-     },
-     {
-      "who": [
-       "greta",
-       "noemi",
-       "robles",
-       "clara",
-       "maidana",
-       "dante",
-       "nico"
-      ],
-      "si": [
-       "sin:quiroga",
-       "sin:ibarra"
-      ],
-      "text": "El enjambre entra cada vez más seguido. Y nadie de los que quedamos sabe por qué."
+      "text": "Al margen de cada una de esas cuatro, el capitán escribió la misma palabra. «Previsto»."
      },
      {
       "who": "greta",
@@ -1703,7 +2260,12 @@ export const DATOS = {
       "text": "Nunca durmió. Alguien tiene que cuidar lo que comemos. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
      },
      {
-      "who": "clara",
+      "who": [
+       "clara",
+       "dante",
+       "robles",
+       "amparo"
+      ],
       "si": [
        "sin:nico"
       ],
@@ -1718,10 +2280,21 @@ export const DATOS = {
        "quiroga"
       ],
       "si": [
-       "con:clara",
-       "sin:nico"
+       "sin:nico",
+       "!solo"
       ],
       "text": "La agrónoma. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "sin:noemi",
+       "sin:greta",
+       "sin:maidana",
+       "sin:ibarra",
+       "sin:quiroga"
+      ],
+      "text": "La agrónoma. Nunca dormí: alguien tiene que cuidar lo que se come en esta nave. Desde el abordaje no salgo de mi sala. Cerré la compuerta por dentro y me quedé con mis plantas."
      },
      {
       "who": "maidana",
@@ -1736,6 +2309,9 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Agricultura es prioridad. Vamos todos."
      },
      {
@@ -1751,9 +2327,28 @@ export const DATOS = {
        "amparo"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Sin esa sala no llega nadie. Vamos todos."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Sin esa sala no se llega a ninguna parte. Voy hacia allí, Vera. Soy el único refuerzo que hay."
      },
      {
       "who": "ibarra",
@@ -1809,7 +2404,8 @@ export const DATOS = {
       "at": "maiz",
       "text": "Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
       "si": [
-       "con:greta"
+       "con:greta",
+       "!solo"
       ]
      },
      {
@@ -1817,13 +2413,22 @@ export const DATOS = {
       "at": "maiz",
       "text": "Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
       "si": [
-       "sin:greta"
+       "sin:greta",
+       "!solo"
+      ]
+     },
+     {
+      "who": "vera",
+      "at": "maiz",
+      "text": "Tome una bengala y enciéndalo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
+      "si": [
+       "solo"
       ]
      },
      {
       "who": "vera",
       "at": "calabazas",
-      "text": "Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más me los cuiden, más comida hay."
+      "text": "Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más aguanten, más comida hay."
      },
      {
       "who": "vera",
@@ -1835,7 +2440,17 @@ export const DATOS = {
      },
      {
       "who": "maidana",
+      "si": [
+       "!solo"
+      ],
       "text": "Quien lleva una caja no pelea. Que nadie camine solo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "solo"
+      ],
+      "text": "Quien lleva una caja no pelea. Y hoy no hay quien me cubra."
      }
     ],
     "temblor": [
@@ -1914,10 +2529,32 @@ export const DATOS = {
      },
      {
       "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "sin:nico",
+       "sin:maidana"
+      ],
+      "text": "Un perforador. Los que matamos eran crías."
+     },
+     {
+      "who": [
        "robles",
        "ibarra",
        "quiroga",
        "noemi"
+      ],
+      "si": [
+       "!solo"
       ],
       "text": "¡Fuego!"
      },
@@ -1926,16 +2563,37 @@ export const DATOS = {
        11,
        2
       ],
-      "text": "Los disparos le rebotan. Ni siquiera gira la cabeza."
+      "text": "Todo le rebota. Ni siquiera gira la cabeza."
      },
      {
       "who": "vera",
       "at": "arbol",
       "fx": "marca",
-      "text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!"
+      "text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Fuera del medio!"
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Eso no se pelea. Lo que falte cosechar, ahora o nunca."
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca."
      },
      {
@@ -1951,7 +2609,8 @@ export const DATOS = {
        "amparo"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca."
      }
@@ -1967,7 +2626,7 @@ export const DATOS = {
      },
      {
       "who": "vera",
-      "text": "Cortó el riego y rajó el casco. No queda nada que cosechar. Vuelvan."
+      "text": "Cortó el riego y rajó el casco. No queda nada que cosechar."
      },
      {
       "who": "greta",
@@ -1981,7 +2640,17 @@ export const DATOS = {
       "text": "La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y desde aquí no puedo frenarla."
      },
      {
+      "who": "vera",
+      "si": [
+       "solo"
+      ],
+      "text": "Del arco para adentro, con lo que pueda cargar. Aquí espero."
+     },
+     {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
      },
      {
@@ -1997,7 +2666,8 @@ export const DATOS = {
        "amparo"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
      }
@@ -2073,7 +2743,9 @@ export const DATOS = {
        "clara",
        "dante",
        "nico",
-       "maidana"
+       "maidana",
+       "amparo",
+       "quiroga"
       ],
       "text": "¿Y después?"
      },
@@ -2097,7 +2769,8 @@ export const DATOS = {
        "greta",
        "dante",
        "nico",
-       "robles"
+       "robles",
+       "amparo"
       ],
       "si": [
        "murio:clara"
@@ -2131,11 +2804,39 @@ export const DATOS = {
        "noemi",
        "greta"
       ],
+      "si": [
+       "!solo"
+      ],
       "text": "Nos tuvo delante. Nos hizo a un lado y siguió de largo."
      },
      {
+      "who": [
+       "dante",
+       "nico",
+       "clara",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Me tuvo delante. Me hizo a un lado y siguió de largo."
+     },
+     {
       "who": "greta",
+      "si": [
+       "con:ibarra"
+      ],
       "text": "Siguió hacia abajo."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "sin:ibarra"
+      ],
+      "text": "Siguió hacia abajo. Debajo de esto está la bodega."
      },
      {
       "who": "ibarra",
@@ -2158,18 +2859,43 @@ export const DATOS = {
        "noemi",
        "maidana",
        "dante",
-       "nico"
+       "nico",
+       "amparo"
       ],
       "si": [
-       "sin:ibarra"
+       "sin:ibarra",
+       "sin:greta"
       ],
-      "text": "Debajo de esto está la bodega."
+      "text": "Siguió hacia abajo. Debajo de esto está la bodega."
      },
      {
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "!solo"
       ],
       "text": "Todos miran al capitán. El capitán mira el hoyo."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "con:quiroga",
+       "solo"
+      ],
+      "text": "Siguió hacia abajo. ¿Qué hay debajo de mi sala, capitán?"
+     },
+     {
+      "si": [
+       "con:quiroga",
+       "solo"
+      ],
+      "text": "El capitán mira el hoyo. Tarda en contestar."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "La bodega."
      },
      {
       "who": "vera",
@@ -2217,7 +2943,7 @@ export const DATOS = {
       "si": [
        "dec:rama=aire"
       ],
-      "text": "Aire, entonces. Van a notar la diferencia al correr."
+      "text": "Aire, entonces. Se va a notar la diferencia al correr."
      },
      {
       "who": "ibarra",
@@ -2289,7 +3015,11 @@ export const DATOS = {
       "lugar": "Sala de agricultura"
      },
      {
-      "text": "Sala de agricultura. Ya no hay aire. Con los cascos puestos, la tripulación se asoma al hoyo que quedó donde estaba el árbol."
+      "text": "Sala de agricultura. Ya no hay aire. Con los cascos puestos, los que siguen en pie se asoman al hoyo que quedó donde estaba el árbol."
+     },
+     {
+      "who": "vera",
+      "text": "¿Hasta dónde baja?"
      },
      {
       "who": [
@@ -2298,7 +3028,12 @@ export const DATOS = {
        "clara",
        "noemi",
        "robles",
-       "greta"
+       "greta",
+       "amparo"
+      ],
+      "si": [
+       "sin:vera",
+       "!solo"
       ],
       "text": "¿Hasta dónde baja?"
      },
@@ -2309,11 +3044,14 @@ export const DATOS = {
      {
       "who": [
        "maidana",
-       "noemi",
-       "robles",
-       "dante",
+       "quiroga",
+       "amparo",
        "greta",
-       "quiroga"
+       "robles",
+       "noemi",
+       "clara",
+       "dante",
+       "nico"
       ],
       "si": [
        "sin:ibarra"
@@ -2350,7 +3088,8 @@ export const DATOS = {
        "quiroga",
        "robles",
        "dante",
-       "clara"
+       "clara",
+       "amparo"
       ],
       "si": [
        "!sella"
@@ -2366,7 +3105,12 @@ export const DATOS = {
        "ibarra",
        "maidana",
        "robles",
-       "noemi"
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "greta",
+       "amparo"
       ],
       "si": [
        "sin:quiroga"
@@ -2400,7 +3144,7 @@ export const DATOS = {
       "si": [
        "despensa_min:1"
       ],
-      "text": "Coman algo antes. En la despensa hay {despensa}, y no se va a producir más."
+      "text": "Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más."
      },
      {
       "who": [
@@ -2419,7 +3163,7 @@ export const DATOS = {
        "sin:vera",
        "despensa_min:1"
       ],
-      "text": "Comamos algo antes. En la despensa hay {despensa}, y no se va a producir más."
+      "text": "Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más."
      },
      {
       "elige": "racion",
@@ -2490,6 +3234,9 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "suben_min:3"
+      ],
       "text": "{rocia} va en el carro. Y tres más."
      },
      {
@@ -2503,9 +3250,27 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "suben_min:3"
       ],
       "text": "{rocia} va en el carro. Y tres más."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico"
+      ],
+      "si": [
+       "!suben_min:3",
+       "!solo"
+      ],
+      "text": "{rocia} va en el carro. Lugar, hoy, sobra."
      },
      {
       "who": "ibarra",
@@ -2573,6 +3338,9 @@ export const DATOS = {
        "nico",
        "greta"
       ],
+      "si": [
+       "!solo"
+      ],
       "text": "Y que nadie se baje. Quien se baje, se queda."
      }
     ],
@@ -2580,7 +3348,18 @@ export const DATOS = {
      {
       "who": "@rescata",
       "radio": true,
+      "si": [
+       "!va_solo"
+      ],
       "text": "Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Llevo a los que quedaron."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "va_solo"
+      ],
+      "text": "Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Por ahí bajo yo."
      },
      {
       "who": "@rescata",
@@ -2749,7 +3528,18 @@ export const DATOS = {
      {
       "who": "@rescata",
       "radio": true,
+      "si": [
+       "!llega_solo"
+      ],
       "text": "Cuando el carro esté en la sala, entramos nosotros. No antes: por esa escalera se pasa de a uno."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "llega_solo"
+      ],
+      "text": "Cuando el carro esté en la sala, entro yo. No antes."
      },
      {
       "who": [
@@ -2763,7 +3553,27 @@ export const DATOS = {
        "robles",
        "vera"
       ],
+      "si": [
+       "!llega_solo"
+      ],
       "text": "Refuerzos. Solo falta la mitad del túnel."
+     },
+     {
+      "who": [
+       "maidana",
+       "dante",
+       "noemi",
+       "clara",
+       "nico",
+       "greta",
+       "quiroga",
+       "robles",
+       "vera"
+      ],
+      "si": [
+       "llega_solo"
+      ],
+      "text": "Una persona más. Solo falta la mitad del túnel."
      }
     ],
     "lejos": [
@@ -2793,7 +3603,17 @@ export const DATOS = {
      },
      {
       "who": "@rescata",
+      "si": [
+       "!llega_solo"
+      ],
       "text": "Dije que venía con gente."
+     },
+     {
+      "who": "@rescata",
+      "si": [
+       "llega_solo"
+      ],
+      "text": "Dije que venía."
      },
      {
       "si": [
@@ -2833,22 +3653,17 @@ export const DATOS = {
       "text": "Dante…"
      },
      {
-      "who": "maidana",
-      "text": "A eso no. Con la coraza cerrada, todo rebota."
-     },
-     {
       "who": [
+       "maidana",
        "noemi",
        "greta",
        "quiroga",
-       "dante",
        "nico",
-       "ibarra"
+       "ibarra",
+       "dante",
+       "robles"
       ],
-      "si": [
-       "sin:maidana"
-      ],
-      "text": "A eso no. Con la coraza cerrada, todo rebota."
+      "text": "A eso no se le dispara: con la coraza cerrada, todo rebota."
      },
      {
       "who": "noemi",
@@ -2878,19 +3693,8 @@ export const DATOS = {
       "text": "Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él."
      },
      {
-      "who": [
-       "dante",
-       "maidana",
-       "robles",
-       "quiroga",
-       "nico",
-       "ibarra"
-      ],
-      "text": "¿Y los demás bichos?"
-     },
-     {
       "who": "@rocia",
-      "text": "También. Todos detrás de la misma persona."
+      "text": "Y detrás va a ir el resto del enjambre. El señuelo no elige."
      },
      {
       "who": "greta",
@@ -2929,7 +3733,11 @@ export const DATOS = {
        "maidana",
        "noemi",
        "greta",
-       "dante"
+       "dante",
+       "nico",
+       "clara",
+       "vera",
+       "amparo"
       ],
       "si": [
        "con:quiroga",
@@ -2938,7 +3746,38 @@ export const DATOS = {
       "text": "Capitán, quiere algo que está ahí adentro. ¿Y si abrimos la bodega y lo sacamos antes?"
      },
      {
+      "who": "amparo",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Será la má… La refrigeración. Hace ruido. Digo yo que la oirá."
+     },
+     {
       "who": "quiroga",
+      "si": [
+       "con:amparo"
+      ],
+      "text": "Amparo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Sí. Perdón."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Ahí adentro está la máquina que me hicieron encender. La oigo desde aquí."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Esa puerta no se abre."
      },
      {
@@ -2970,7 +3809,10 @@ export const DATOS = {
        "maidana",
        "noemi",
        "greta",
-       "dante"
+       "dante",
+       "nico",
+       "clara",
+       "vera"
       ],
       "at": "puerta",
       "si": [
@@ -2981,7 +3823,17 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Que no la golpee una vez más de las necesarias. A sus puestos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "Esa puerta no se abre. Ni para él, ni para nadie."
      }
     ],
     "abierto": [
@@ -3124,6 +3976,20 @@ export const DATOS = {
       "text": "{grietas} sin sellar. Lo que entre por ahí va a buscar el resto de la nave."
      },
      {
+      "who": [
+       "greta",
+       "nico",
+       "noemi",
+       "ibarra",
+       "maidana",
+       "dante",
+       "clara",
+       "vera",
+       "quiroga"
+      ],
+      "text": "Al pasar partió el riel que va a la cubierta de carga. Por ahí ya no sube ni baja nada."
+     },
+     {
       "who": "quiroga",
       "si": [
        "flag:desperto_robles",
@@ -3185,7 +4051,7 @@ export const DATOS = {
        "nico",
        "vera"
       ],
-      "text": "Cruzó media nave. Nos tuvo al lado una y otra vez. Y murió mirando esa puerta."
+      "text": "Cruzó media nave, pasó de largo por todo lo que se come y murió mirando esa puerta."
      },
      {
       "who": [
@@ -3194,6 +4060,9 @@ export const DATOS = {
        "clara",
        "robles",
        "maidana"
+      ],
+      "si": [
+       "!solo"
       ],
       "text": "Quería salir. ¿No? Como cualquier animal."
      },
@@ -3205,9 +4074,13 @@ export const DATOS = {
       "who": [
        "greta",
        "noemi",
-       "robles",
+       "amparo",
+       "vera",
        "maidana",
-       "quiroga"
+       "robles",
+       "clara",
+       "dante",
+       "nico"
       ],
       "si": [
        "sin:ibarra",
@@ -3226,8 +4099,13 @@ export const DATOS = {
       "who": [
        "noemi",
        "greta",
+       "vera",
+       "maidana",
        "robles",
-       "maidana"
+       "clara",
+       "dante",
+       "nico",
+       "amparo"
       ],
       "si": [
        "con:quiroga",
@@ -3237,6 +4115,9 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
       "text": "Suministros para una colonia."
      },
      {
@@ -3248,7 +4129,24 @@ export const DATOS = {
      },
      {
       "who": "quiroga",
-      "text": "Turno franco. Todos al comedor, y que alguien caliente algo. Es una orden."
+      "si": [
+       "!solo"
+      ],
+      "text": "Turno franco. Al comedor, y que alguien caliente algo. Es una orden."
+     },
+     {
+      "si": [
+       "con:quiroga",
+       "solo"
+      ],
+      "text": "El capitán apoya una mano en la puerta de la bodega. Está abollada."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "Aguantó. Con eso alcanza."
      },
      {
       "si": [
@@ -3263,7 +4161,12 @@ export const DATOS = {
        "noemi",
        "robles",
        "maidana",
-       "greta"
+       "greta",
+       "dante",
+       "clara",
+       "nico",
+       "vera",
+       "amparo"
       ],
       "si": [
        "sin:quiroga"
@@ -3326,7 +4229,10 @@ export const DATOS = {
        "robles",
        "greta",
        "dante",
-       "nico"
+       "nico",
+       "clara",
+       "vera",
+       "amparo"
       ],
       "radio": true,
       "si": [
@@ -3343,7 +4249,10 @@ export const DATOS = {
        "robles",
        "greta",
        "dante",
-       "nico"
+       "nico",
+       "clara",
+       "vera",
+       "amparo"
       ],
       "radio": true,
       "si": [
@@ -3443,7 +4352,7 @@ export const DATOS = {
       "lugar": "Comedor"
      },
      {
-      "text": "Comedor de la cubierta central. La primera comida caliente en muchos días."
+      "text": "Comedor de la cubierta central. Es la primera vez en muchos días que alguien se sienta."
      },
      {
       "who": "maidana",
@@ -3542,15 +4451,21 @@ export const DATOS = {
       "text": "No tengo hambre."
      },
      {
-      "who": [
-       "noemi",
-       "maidana"
-      ],
+      "who": "noemi",
       "si": [
        "varias_bajas",
        "con:nico"
       ],
       "text": "Come igual. Es una orden médica."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "varias_bajas",
+       "con:nico",
+       "sin:noemi"
+      ],
+      "text": "Come igual, grumete. Ellos no te dejarían levantarte con el plato lleno."
      },
      {
       "who": "greta",
@@ -3582,7 +4497,12 @@ export const DATOS = {
        "nico",
        "maidana",
        "noemi",
-       "quiroga"
+       "quiroga",
+       "robles",
+       "ibarra",
+       "clara",
+       "dante",
+       "amparo"
       ],
       "si": [
        "sala:nave1",
@@ -3596,7 +4516,12 @@ export const DATOS = {
        "nico",
        "maidana",
        "noemi",
-       "quiroga"
+       "quiroga",
+       "robles",
+       "ibarra",
+       "clara",
+       "dante",
+       "amparo"
       ],
       "si": [
        "!sala:nave1",
@@ -3611,7 +4536,12 @@ export const DATOS = {
        "nico",
        "maidana",
        "noemi",
-       "quiroga"
+       "quiroga",
+       "robles",
+       "ibarra",
+       "clara",
+       "dante",
+       "amparo"
       ],
       "si": [
        "!sala:nave1",
@@ -3626,7 +4556,12 @@ export const DATOS = {
        "nico",
        "maidana",
        "noemi",
-       "quiroga"
+       "quiroga",
+       "robles",
+       "ibarra",
+       "clara",
+       "dante",
+       "amparo"
       ],
       "si": [
        "sala:nave1",
@@ -3689,7 +4624,13 @@ export const DATOS = {
        "noemi",
        "clara",
        "dante",
-       "nico"
+       "nico",
+       "greta",
+       "robles",
+       "maidana",
+       "amparo",
+       "ibarra",
+       "vera"
       ],
       "si": [
        "sala:nave2",
@@ -3706,14 +4647,38 @@ export const DATOS = {
       "text": "Cuando haya con qué. Hoy no."
      },
      {
-      "who": "vera",
+      "who": [
+       "vera",
+       "noemi",
+       "amparo",
+       "greta",
+       "maidana",
+       "robles",
+       "nico",
+       "dante",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
       "si": [
        "despensa_min:1"
       ],
       "text": "{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana."
      },
      {
-      "who": "vera",
+      "who": [
+       "vera",
+       "noemi",
+       "amparo",
+       "greta",
+       "maidana",
+       "robles",
+       "nico",
+       "dante",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
       "si": [
        "!despensa_min:1"
       ],
@@ -3777,10 +4742,13 @@ export const DATOS = {
        "greta",
        "nico",
        "robles",
+       "ibarra",
+       "amparo",
        "quiroga"
       ],
       "si": [
-       "murio:clara"
+       "murio:clara",
+       "con:vera"
       ],
       "text": "Vera. ¿Ya sabe usar el proyector de Clara?"
      },
@@ -3794,16 +4762,37 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "!flag:corto"
+       "!flag:corto",
+       "!solo"
       ],
-      "text": "Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
+      "text": "Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
      },
      {
       "who": "quiroga",
       "si": [
-       "flag:corto"
+       "flag:corto",
+       "!solo"
       ],
       "text": "Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Turno franco hasta el cambio de guardia. Me toca salir, y traer lo que pueda a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
      },
      {
       "who": [
@@ -3818,7 +4807,8 @@ export const DATOS = {
        "amparo"
       ],
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!solo"
       ],
       "text": "Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
      },
@@ -3848,7 +4838,9 @@ export const DATOS = {
        "robles",
        "quiroga",
        "clara",
-       "dante"
+       "dante",
+       "ibarra",
+       "amparo"
       ],
       "si": [
        "sin:greta",
@@ -3862,7 +4854,7 @@ export const DATOS = {
        "intruso:ibarra",
        "con:quiroga"
       ],
-      "text": "Con permiso, capitán. Voy a revisar las guardias de proa. Coman sin mí."
+      "text": "Con permiso, capitán. Voy a revisar las guardias de proa. Sigan sin mí."
      },
      {
       "who": "quiroga",
@@ -3877,7 +4869,7 @@ export const DATOS = {
        "intruso:ibarra",
        "sin:quiroga"
       ],
-      "text": "Coman sin mí. Hay puertas en esta nave que solo abría el capitán, y ahora la tarjeta la tengo yo. Quiero saber qué guardaba."
+      "text": "Sigan sin mí. Revisé el camarote del capitán, y ahí estaba su tarjeta. Quiero saber qué puertas abría."
      },
      {
       "who": "@intruso",
@@ -3891,7 +4883,7 @@ export const DATOS = {
       "si": [
        "intruso"
       ],
-      "text": "{intruso} deja el plato a medio terminar y sale del comedor."
+      "text": "{intruso} se levanta de la mesa y sale del comedor."
      },
      {
       "fx": "mapa",
@@ -3908,7 +4900,8 @@ export const DATOS = {
        "clara",
        "dante",
        "nico",
-       "amparo"
+       "amparo",
+       "vera"
       ],
       "text": "Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar."
      },
@@ -3920,6 +4913,9 @@ export const DATOS = {
        "greta",
        "nico",
        "quiroga"
+      ],
+      "si": [
+       "!solo"
       ],
       "text": "Quien carga una caja no puede pelear. Que nadie salga solo."
      }
@@ -4100,6 +5096,24 @@ export const DATOS = {
        "!intruso:noemi"
       ],
       "text": "Tú no. Mira qué silla está vacía."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:maidana",
+       "sin:robles",
+       "sin:noemi"
+      ],
+      "text": "Usted no. Mire qué silla está vacía."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:maidana",
+       "sin:robles",
+       "intruso:noemi"
+      ],
+      "text": "Usted no. Mire qué silla está vacía."
      }
     ],
     "tarjetaMando": [
@@ -4231,7 +5245,9 @@ export const DATOS = {
        "nico",
        "dante",
        "clara",
-       "greta"
+       "greta",
+       "amparo",
+       "vera"
       ],
       "si": [
        "con:quiroga"
@@ -4296,7 +5312,7 @@ export const DATOS = {
       "si": [
        "cajas:0"
       ],
-      "text": "No trajimos nada. Comimos, y nada más."
+      "text": "No trajimos nada. Ni una caja."
      },
      {
       "who": "vera",
@@ -4453,12 +5469,53 @@ export const DATOS = {
        "nico",
        "greta",
        "dante",
-       "clara"
+       "clara",
+       "amparo",
+       "vera"
       ],
       "si": [
-       "flag:cayo"
+       "flag:cayo",
+       "intruso:ibarra",
+       "con:quiroga"
       ],
       "text": "{intruso} no volvió. Dijo adónde iba, y ahí no está."
+     },
+     {
+      "who": [
+       "noemi",
+       "maidana",
+       "robles",
+       "nico",
+       "greta",
+       "dante",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:cayo",
+       "!intruso:ibarra"
+      ],
+      "text": "{intruso} no volvió. Dijo que iba a caminar un poco."
+     },
+     {
+      "who": [
+       "noemi",
+       "maidana",
+       "robles",
+       "nico",
+       "greta",
+       "dante",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:cayo",
+       "intruso:ibarra",
+       "sin:quiroga"
+      ],
+      "text": "{intruso} no volvió. Iba a abrir las puertas del capitán."
      },
      {
       "who": "quiroga",
@@ -4509,7 +5566,7 @@ export const DATOS = {
        "con:quiroga",
        "pruebas_min:2"
       ],
-      "text": "{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez."
+      "text": "{intruso} no dice una palabra. Mira al capitán como si lo viera por primera vez."
      },
      {
       "si": [
@@ -4518,7 +5575,7 @@ export const DATOS = {
        "con:quiroga",
        "pruebas:0"
       ],
-      "text": "{intruso} come con los demás. No hace preguntas."
+      "text": "{intruso} se queda con los demás. No hace preguntas."
      },
      {
       "si": [
@@ -4545,6 +5602,13 @@ export const DATOS = {
        "pruebas:0"
       ],
       "text": "Abrí las puertas del capitán y no llegué a leer nada. Hay que volver."
+     },
+     {
+      "who": "@intruso",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene."
      },
      {
       "who": "maidana",
@@ -4815,12 +5879,33 @@ export const DATOS = {
        "clara",
        "dante",
        "nico",
-       "amparo"
+       "amparo",
+       "vera"
       ],
       "si": [
-       "!dec:juicio=espacio"
+       "!dec:juicio=espacio",
+       "!solo"
       ],
       "text": "Se terminó el descanso. A sus puestos."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Se terminó el descanso."
      }
     ]
    },
@@ -5042,6 +6127,16 @@ export const DATOS = {
       },
       {
        "who": "noemi",
+       "si": [
+        "murio:quiroga"
+       ],
+       "text": "Once semanas, decía el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
+      },
+      {
+       "who": "noemi",
+       "si": [
+        "!murio:quiroga"
+       ],
        "text": "Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
       }
      ]
@@ -5071,7 +6166,17 @@ export const DATOS = {
       },
       {
        "who": "nico",
+       "si": [
+        "murio:greta"
+       ],
        "text": "Mi primera soldadura se abrió a la hora. La segunda, no."
+      },
+      {
+       "who": "nico",
+       "si": [
+        "!murio:greta"
+       ],
+       "text": "A mí tampoco me enseñaron a usar la espada. El primer día casi me corto solo."
       },
       {
        "who": "amparo",
@@ -5100,15 +6205,45 @@ export const DATOS = {
       },
       {
        "who": "maidana",
+       "si": [
+        "!murio:quiroga"
+       ],
        "text": "Al capitán. Mientras haya capitán, no hay más pregunta."
       },
       {
        "who": "robles",
+       "si": [
+        "!murio:quiroga"
+       ],
        "text": "El reglamento dice lo mismo. Pero el reglamento no dice nada de un enjambre."
       },
       {
        "who": "maidana",
+       "si": [
+        "!murio:quiroga"
+       ],
        "text": "El enjambre no cambia quién manda. Cambia cuánto dura."
+      },
+      {
+       "who": "maidana",
+       "si": [
+        "murio:quiroga"
+       ],
+       "text": "Al capitán. Está muerto, y la orden sigue en pie: la carga llega a destino."
+      },
+      {
+       "who": "robles",
+       "si": [
+        "murio:quiroga"
+       ],
+       "text": "El reglamento no dice nada de obedecer a un muerto."
+      },
+      {
+       "who": "maidana",
+       "si": [
+        "murio:quiroga"
+       ],
+       "text": "El reglamento tampoco dice nada de un enjambre."
       }
      ]
     },
@@ -5141,7 +6276,7 @@ export const DATOS = {
       },
       {
        "who": "dante",
-       "text": "Lo sé. Me lo contaron tres personas distintas. No lo cuentes más: se te va a notar que tuviste miedo."
+       "text": "Lo sé. Ya me lo contaron. No lo cuentes más: se te va a notar que tuviste miedo."
       },
       {
        "who": "nico",
@@ -5184,7 +6319,17 @@ export const DATOS = {
       },
       {
        "who": "noemi",
+       "si": [
+        "!murio:quiroga"
+       ],
        "text": "La radio de largo alcance no responde. Eso dice el capitán."
+      },
+      {
+       "who": "noemi",
+       "si": [
+        "murio:quiroga"
+       ],
+       "text": "La radio de largo alcance no responde. Eso decía el capitán."
       },
       {
        "who": "clara",
@@ -5255,14 +6400,23 @@ export const DATOS = {
       {
        "who": "quiroga",
        "si": [
-        "con:dante"
+        "!murio:dante",
+        "!murio:nico"
        ],
        "text": "La tropa son usted y el infante. Y un grumete con una espada."
       },
       {
        "who": "quiroga",
        "si": [
-        "sin:dante"
+        "!murio:dante",
+        "murio:nico"
+       ],
+       "text": "La tropa son usted y el infante."
+      },
+      {
+       "who": "quiroga",
+       "si": [
+        "murio:dante"
        ],
        "text": "La tropa es usted, teniente."
       },
@@ -5446,14 +6600,14 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
+      "text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
      },
      {
       "who": "nico",
       "si": [
        "sin:greta"
       ],
-      "text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
+      "text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
      },
      {
       "who": [
@@ -5462,17 +6616,62 @@ export const DATOS = {
        "noemi",
        "clara",
        "dante",
+       "amparo",
+       "vera",
+       "ibarra",
        "quiroga"
       ],
       "si": [
        "sin:greta",
-       "sin:nico"
+       "sin:nico",
+       "!flag:solo"
       ],
-      "text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
+      "text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "clara",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga",
+       "vera"
+      ],
+      "si": [
+       "sin:greta",
+       "sin:nico",
+       "flag:solo"
+      ],
+      "text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar. Llevo la espuma del traje, la de los pinchazos."
      },
      {
       "who": "quiroga",
+      "si": [
+       "!flag:solo"
+      ],
       "text": "Salimos, cerramos las dos y volvemos. Nadie se queda mirando el paisaje."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "sin:quiroga",
+       "!flag:solo"
+      ],
+      "text": "Salimos, cerramos las dos y volvemos."
      },
      {
       "who": "ibarra",
@@ -5487,7 +6686,7 @@ export const DATOS = {
       "si": [
        "preso:ibarra"
       ],
-      "text": "Traigan a Ibarra. Hacen falta manos."
+      "text": "Ibarra sale con nosotros. Hacen falta manos."
      },
      {
       "who": [
@@ -5518,14 +6717,38 @@ export const DATOS = {
       "text": "Del calabozo al vacío. Va mejorando el alojamiento."
      },
      {
-      "who": "vera",
+      "who": [
+       "vera",
+       "noemi",
+       "amparo",
+       "greta",
+       "maidana",
+       "robles",
+       "nico",
+       "dante",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
       "si": [
        "despensa_min:1"
       ],
       "text": "{despensa} en la despensa. Con el traje puesto se come antes, o no se come."
      },
      {
-      "who": "vera",
+      "who": [
+       "vera",
+       "noemi",
+       "amparo",
+       "greta",
+       "maidana",
+       "robles",
+       "nico",
+       "dante",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
       "si": [
        "!despensa_min:1"
       ],
@@ -5569,13 +6792,15 @@ export const DATOS = {
        "noemi",
        "clara",
        "nico",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
       "si": [
        "!flag:solo"
       ],
-      "text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes. Si salen los dos, se pierden los dos."
+      "text": "De a dos, y atados. Afuera no hay peso: un golpe levanta a cualquiera de la chapa y ya no hay con qué frenar. Mientras el otro tenga los pies en la nave, el cable aguanta. Si salen los dos, se pierden los dos."
      },
      {
       "who": [
@@ -5586,6 +6811,8 @@ export const DATOS = {
        "dante",
        "nico",
        "clara",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -5603,6 +6830,8 @@ export const DATOS = {
        "greta",
        "clara",
        "nico",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -5621,6 +6850,8 @@ export const DATOS = {
        "noemi",
        "clara",
        "nico",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -5693,11 +6924,23 @@ export const DATOS = {
       "text": "Ese era el lugar de Ibarra, capitán."
      },
      {
-      "who": "ibarra",
-      "si": [
-       "sin:quiroga"
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
-      "text": "El capitán no está, y el agujero sigue ahí. Lo cerramos igual. Cada uno con su pareja."
+      "si": [
+       "sin:quiroga",
+       "!flag:solo"
+      ],
+      "text": "El capitán no está, y las grietas siguen ahí. Las cerramos igual. Cada uno con su pareja."
      },
      {
       "elige": "parejas",
@@ -5722,7 +6965,11 @@ export const DATOS = {
        "greta",
        "noemi",
        "robles",
-       "maidana"
+       "maidana",
+       "dante",
+       "clara",
+       "amparo",
+       "vera"
       ],
       "text": "Ese hueco era la sala de agricultura. Y esa zanja es el camino que hizo aquel bicho: abrió la nave de borde a borde antes de entrar."
      },
@@ -5732,7 +6979,11 @@ export const DATOS = {
        "maidana",
        "nico",
        "noemi",
-       "robles"
+       "robles",
+       "dante",
+       "clara",
+       "amparo",
+       "vera"
       ],
       "si": [
        "sala:nave1"
@@ -5761,13 +7012,15 @@ export const DATOS = {
        "greta",
        "robles",
        "maidana",
+       "amparo",
+       "vera",
        "ibarra"
       ],
       "si": [
        "cuerpos",
        "!cuerpo:nico"
       ],
-      "text": "Esperen. Hay alguien ahí. Hay alguien afuera."
+      "text": "¿Y eso? Hay alguien ahí. Hay alguien afuera."
      },
      {
       "who": "dante",
@@ -5783,13 +7036,15 @@ export const DATOS = {
        "greta",
        "robles",
        "maidana",
+       "amparo",
+       "vera",
        "ibarra"
       ],
       "si": [
        "cuerpo:nico",
        "sin:dante"
       ],
-      "text": "Esperen. Hay alguien ahí. Hay alguien afuera."
+      "text": "¿Y eso? Hay alguien ahí. Hay alguien afuera."
      },
      {
       "fx": "cuerpos",
@@ -5844,7 +7099,10 @@ export const DATOS = {
        "robles",
        "clara",
        "nico",
-       "dante"
+       "dante",
+       "amparo",
+       "vera",
+       "ibarra"
       ],
       "si": [
        "cuerpos",
@@ -5891,7 +7149,9 @@ export const DATOS = {
        "clara",
        "noemi",
        "nico",
-       "dante"
+       "dante",
+       "amparo",
+       "vera"
       ],
       "si": [
        "vacio:sala"
@@ -5908,14 +7168,24 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
-       "cuerpos"
+       "cuerpos",
+       "!flag:solo"
       ],
       "text": "No miren. Miren la chapa."
      },
      {
+      "who": "quiroga",
       "si": [
        "cuerpos",
-       "con:quiroga"
+       "flag:solo"
+      ],
+      "text": "{cuerpos}. Primero las grietas."
+     },
+     {
+      "si": [
+       "cuerpos",
+       "con:quiroga",
+       "!flag:solo"
       ],
       "text": "Nadie contesta por la radio. Todos pierden un punto de lealtad al capitán."
      },
@@ -5928,6 +7198,8 @@ export const DATOS = {
        "dante",
        "greta",
        "noemi",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -5956,7 +7228,12 @@ export const DATOS = {
        "maidana",
        "robles",
        "greta",
-       "noemi"
+       "noemi",
+       "amparo",
+       "vera",
+       "clara",
+       "dante",
+       "nico"
       ],
       "si": [
        "sin:ibarra"
@@ -5980,8 +7257,10 @@ export const DATOS = {
        "dante",
        "robles",
        "nico",
-       "noemi"
+       "noemi",
+       "amparo"
       ],
+      "otro": true,
       "text": "Uno. Uno solo casi parte la nave en dos."
      },
      {
@@ -5990,8 +7269,11 @@ export const DATOS = {
        "nico",
        "clara",
        "dante",
-       "greta"
+       "greta",
+       "amparo",
+       "vera"
       ],
+      "otro": true,
       "text": "Nos costó todo lo que teníamos. Y era uno."
      },
      {
@@ -5999,7 +7281,11 @@ export const DATOS = {
        "nico",
        "dante",
        "clara",
-       "noemi"
+       "noemi",
+       "vera"
+      ],
+      "si": [
+       "!flag:solo"
       ],
       "text": "¿Y cuando lleguen esos?"
      },
@@ -6008,10 +7294,16 @@ export const DATOS = {
        "maidana",
        "robles",
        "greta",
-       "noemi",
        "ibarra",
-       "quiroga"
+       "quiroga",
+       "amparo",
+       "vera",
+       "noemi",
+       "clara",
+       "dante",
+       "nico"
       ],
+      "otro": true,
       "text": "Cuando lleguen, hay que estar adentro."
      },
      {
@@ -6066,7 +7358,11 @@ export const DATOS = {
        "greta",
        "dante",
        "nico",
-       "noemi"
+       "noemi",
+       "amparo",
+       "vera",
+       "robles",
+       "maidana"
       ],
       "si": [
        "sin:ibarra",
@@ -6084,6 +7380,8 @@ export const DATOS = {
        "noemi",
        "clara",
        "dante",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -6099,9 +7397,11 @@ export const DATOS = {
        "noemi",
        "greta",
        "clara",
+       "amparo",
+       "vera",
        "quiroga"
       ],
-      "text": "Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave."
+      "text": "Y ellos, por todo el casco. Ya se dieron vuelta: vienen todos. No buscan morder. Buscan sacar gente de la nave."
      },
      {
       "who": [
@@ -6112,6 +7412,8 @@ export const DATOS = {
        "clara",
        "maidana",
        "nico",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -6126,6 +7428,8 @@ export const DATOS = {
        "noemi",
        "greta",
        "clara",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -6143,6 +7447,8 @@ export const DATOS = {
        "noemi",
        "greta",
        "clara",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -6170,6 +7476,7 @@ export const DATOS = {
        "dante",
        "robles",
        "maidana",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
@@ -6200,7 +7507,7 @@ export const DATOS = {
        "!atados",
        "!prueba:radio"
       ],
-      "text": "Capitán, con el canal abierto: la radio de largo alcance no contesta desde que salimos. Los equipos están sanos. ¿Qué le pasó?"
+      "text": "Capitán, con el canal abierto: la radio de largo alcance no contesta desde antes del abordaje. Los equipos están sanos. ¿Qué le pasó?"
      },
      {
       "who": "@contra",
@@ -6209,7 +7516,7 @@ export const DATOS = {
        "atados",
        "!prueba:radio"
       ],
-      "text": "Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta desde que salimos. Los equipos están sanos. ¿Qué le pasó?"
+      "text": "Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta desde antes del abordaje. Los equipos están sanos. ¿Qué le pasó?"
      },
      {
       "who": "clara",
@@ -6258,9 +7565,19 @@ export const DATOS = {
       "who": "clara",
       "si": [
        "contra",
-       "dec:radio=confiesa"
+       "dec:radio=confiesa",
+       "!prueba:radio"
       ],
-      "text": "Llevo semanas hablándole a un micrófono apagado. Gracias por decírmelo, capitán. Aunque sea ahora."
+      "text": "Llevo días llamando por un micrófono apagado. Gracias por decírmelo, capitán. Aunque sea ahora."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "contra",
+       "dec:radio=confiesa",
+       "prueba:radio"
+      ],
+      "text": "Llevo días llamando por un micrófono apagado. Me lo podía haber dicho el primero, capitán."
      },
      {
       "who": [
@@ -6329,7 +7646,7 @@ export const DATOS = {
        "dec:radio=niega",
        "prueba:radio"
       ],
-      "text": "Pasé noches enteras buscando la falla, capitán."
+      "text": "Pasé noches enteras buscando la falla en los planos, capitán."
      },
      {
       "who": "@contra",
@@ -6349,9 +7666,18 @@ export const DATOS = {
      {
       "who": "ibarra",
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "prueba:radio"
       ],
-      "text": "La radio de largo alcance la apagó el capitán. Se murió sin decir por qué. Cuando volvamos adentro, la enciendo."
+      "text": "La radio de largo alcance la apagó el capitán, el día que salimos. Se murió sin decir por qué."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga",
+       "!prueba:radio"
+      ],
+      "text": "La radio de largo alcance no contesta desde antes del abordaje, y los equipos están sanos. El capitán se murió sin decir qué le pasó."
      },
      {
       "who": [
@@ -6362,7 +7688,26 @@ export const DATOS = {
        "sin:quiroga",
        "con:ibarra"
       ],
-      "text": "Si la apagó, tendría un motivo."
+      "text": "Si no lo dijo, tendría un motivo."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "sin:quiroga",
+       "sin:ibarra",
+       "!flag:solo"
+      ],
+      "text": "Ahora, la otra. Y a mirar dónde se pisa."
      }
     ],
     "mochilas": [
@@ -6373,6 +7718,7 @@ export const DATOS = {
        "noemi",
        "clara",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga",
        "vera"
@@ -6388,9 +7734,10 @@ export const DATOS = {
        "noemi",
        "dante",
        "clara",
+       "amparo",
        "vera"
       ],
-      "text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Úsenla toda."
+      "text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Hay que usarla toda."
      },
      {
       "who": [
@@ -6400,10 +7747,11 @@ export const DATOS = {
        "dante",
        "maidana",
        "robles",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
-      "text": "Se echa desde tres pasos y se pega sola. Entre todos alcanza para lo que falta. Para mucho más, no."
+      "text": "Se echa desde tres pasos y se pega sola. Alcanza para lo que falta. Para mucho más, no."
      }
     ],
     "tercera": [
@@ -6416,10 +7764,34 @@ export const DATOS = {
        "maidana",
        "clara",
        "greta",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
+      "si": [
+       "!flag:solo"
+      ],
       "text": "¿Sintieron eso? Fue toda la chapa."
+     },
+     {
+      "who": [
+       "nico",
+       "dante",
+       "noemi",
+       "robles",
+       "maidana",
+       "clara",
+       "greta",
+       "amparo",
+       "vera",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "flag:solo"
+      ],
+      "text": "Eso fue toda la chapa."
      },
      {
       "who": "greta",
@@ -6433,6 +7805,8 @@ export const DATOS = {
        "noemi",
        "dante",
        "nico",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -6446,7 +7820,18 @@ export const DATOS = {
       "text": "Entonces son tres. Esa también se cierra."
      },
      {
-      "who": "ibarra",
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
       "si": [
        "sin:quiroga"
       ],
@@ -6464,6 +7849,7 @@ export const DATOS = {
        "dante",
        "robles",
        "maidana",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
@@ -6516,6 +7902,7 @@ export const DATOS = {
       "si": [
        "contra"
       ],
+      "otro": true,
       "text": "A mí también me gustaría saberlo."
      },
      {
@@ -6574,6 +7961,14 @@ export const DATOS = {
       "text": "Encendido. Hay algo encendido ahí abajo, y yo soldando al lado."
      },
      {
+      "who": "amparo",
+      "si": [
+       "contra",
+       "dec:carga=confiesa"
+      ],
+      "text": "Entonces ya puedo decirlo. No era la refrigeración. La encendí yo."
+     },
+     {
       "who": "quiroga",
       "si": [
        "contra",
@@ -6604,6 +7999,14 @@ export const DATOS = {
       "text": "Suministros para una colonia. Como dije siempre."
      },
      {
+      "who": "amparo",
+      "si": [
+       "contra",
+       "dec:carga=niega"
+      ],
+      "text": "Y la refrigeración. Suministros y… la refrigeración. Sí."
+     },
+     {
       "who": "@contra",
       "si": [
        "contra",
@@ -6624,6 +8027,7 @@ export const DATOS = {
        "dec:carga=niega",
        "pilla:carga"
       ],
+      "otro": true,
       "text": "Capitán… ¿eso es cierto?"
      },
      {
@@ -6658,6 +8062,13 @@ export const DATOS = {
        "con:ibarra"
       ],
       "text": "Murió para que siguiera cerrada, Ibarra. No lo olvide."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Yo estuve ahí adentro. Vi una palanca y una luz verde. Nada más. Me gustaría haber visto algo más."
      }
     ],
     "charla3": [
@@ -6671,6 +8082,7 @@ export const DATOS = {
        "dante",
        "robles",
        "maidana",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
@@ -6701,6 +8113,7 @@ export const DATOS = {
        "contra",
        "prueba:orden"
       ],
+      "otro": true,
       "text": "¿Eso dice? ¿Con esas palabras?"
      },
      {
@@ -6714,6 +8127,7 @@ export const DATOS = {
        "contra",
        "!prueba:orden"
       ],
+      "otro": true,
       "text": "No es una locura, capitán. Es un infierno, pero un infierno con suelo."
      },
      {
@@ -6773,7 +8187,6 @@ export const DATOS = {
      {
       "who": [
        "greta",
-       "clara",
        "noemi"
       ],
       "si": [
@@ -6813,6 +8226,7 @@ export const DATOS = {
        "contra",
        "dec:planeta=seguir"
       ],
+      "otro": true,
       "text": "Lo oímos. Todos lo oímos."
      },
      {
@@ -7004,7 +8418,9 @@ export const DATOS = {
        "clara",
        "greta",
        "maidana",
-       "robles"
+       "robles",
+       "amparo",
+       "vera"
       ],
       "si": [
        "contra",
@@ -7066,12 +8482,17 @@ export const DATOS = {
        "greta",
        "noemi",
        "nico",
-       "dante"
+       "dante",
+       "amparo",
+       "vera",
+       "robles",
+       "maidana",
+       "ibarra"
       ],
       "si": [
        "sin:quiroga"
       ],
-      "text": "La antena de popa está encendida. ¿Alguien la encendió? Habría que verla antes de entrar."
+      "text": "La antena de popa está encendida, y no la encendió nadie de los que quedamos. Habría que verla antes de entrar."
      },
      {
       "elige": "antena",
@@ -7089,6 +8510,8 @@ export const DATOS = {
        "noemi",
        "greta",
        "clara",
+       "amparo",
+       "vera",
        "ibarra",
        "quiroga"
       ],
@@ -7147,11 +8570,14 @@ export const DATOS = {
        "greta",
        "dante",
        "nico",
-       "clara"
+       "clara",
+       "amparo",
+       "vera"
       ],
       "si": [
        "sin:quiroga"
       ],
+      "otro": true,
       "text": "Hacia atrás. Hacia ellos."
      }
     ],
@@ -7192,7 +8618,12 @@ export const DATOS = {
        "dante",
        "nico",
        "clara",
-       "maidana"
+       "maidana",
+       "amparo",
+       "vera",
+       "robles",
+       "ibarra",
+       "quiroga"
       ],
       "si": [
        "cayeron"
@@ -7287,7 +8718,16 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "mayoria"
+       "despiertos_max:2"
+      ],
+      "text": "El capitán sale por una puerta y {contra} por la otra."
+     },
+     {
+      "si": [
+       "con_capitan",
+       "con_contra",
+       "mayoria",
+       "!despiertos_max:2"
       ],
       "text": "Los que salen del compartimiento salen con el capitán. {contra} se queda mirando la puerta, casi a solas."
      },
@@ -7295,7 +8735,8 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "contra_mayoria"
+       "contra_mayoria",
+       "!despiertos_max:2"
       ],
       "text": "El capitán sale primero. Detrás de él, casi nadie se mueve. Esperan a {contra}."
      },
@@ -7304,9 +8745,37 @@ export const DATOS = {
        "con_capitan",
        "con_contra",
        "!mayoria",
-       "!contra_mayoria"
+       "!contra_mayoria",
+       "!despiertos_max:2"
       ],
       "text": "El capitán sale por una puerta y {contra} por la otra. Los demás tardan en elegir por cuál."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con_capitan",
+       "!con_contra"
+      ],
+      "text": "Las tres, cerradas. La bodega aguanta. Hoy no se le pide más a esta nave."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!con_capitan",
+       "sin:ibarra",
+       "!flag:solo"
+      ],
+      "text": "Mañana hay que decidir adónde va esta nave. Hoy, a dormir."
      },
      {
       "who": "ibarra",
@@ -7343,7 +8812,9 @@ export const DATOS = {
        "robles",
        "maidana",
        "clara",
-       "dante"
+       "dante",
+       "amparo",
+       "vera"
       ],
       "text": "Los oigo. Ya están entrando por ahí."
      },
@@ -7352,7 +8823,7 @@ export const DATOS = {
       "si": [
        "con_capitan"
       ],
-      "text": "Sellen la cubierta de la bodega. Se da por perdida."
+      "text": "Hay que sellar la cubierta de la bodega. Se da por perdida."
      },
      {
       "who": "@contra",
@@ -7373,6 +8844,24 @@ export const DATOS = {
        "cayeron"
       ],
       "text": "{cayeron}. Y las grietas siguen ahí."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!con_capitan",
+       "sin:ibarra"
+      ],
+      "text": "Hay que sellar la cubierta de la bodega. Que se la queden."
      },
      {
       "who": "ibarra",
@@ -7414,7 +8903,8 @@ export const DATOS = {
      "nico",
      "robles",
      "amparo",
-     "maidana"
+     "maidana",
+     "vera"
     ],
     "intruso": [
      "ibarra",
@@ -7623,6 +9113,56 @@ export const DATOS = {
       "text": "Puente. Debajo, del otro lado de la cubierta sellada, algo camina por la bodega. Toda la noche."
      },
      {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. En la cubierta de carga duermen tres, a un par de salas de la bodega. Dos no figuran en ninguna lista, porque los saqué yo. Hoy los necesito."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. El tablero marca gente dormida en la cubierta de carga, y la lista de a bordo nombra a uno solo. Hasta los dormidos nos escondía."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. El tablero marca cunas con corriente en la cubierta de carga. Ahí abajo hay gente. Voy a buscarla."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "El riel lo partió el perforador grande, así que se baja a pie. Y por donde se baja no se vuelve: con ese frío, la compuerta se traba. Hay un montacargas al fondo del depósito."
+     },
+     {
       "who": [
        "noemi",
        "greta",
@@ -7632,8 +9172,12 @@ export const DATOS = {
        "maidana",
        "nico",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga"
+      ],
+      "si": [
+       "!solo"
       ],
       "text": "No alcanzamos para dos guardias. El que duerme deja un pasillo sin cuidar."
      },
@@ -7644,8 +9188,17 @@ export const DATOS = {
        "dante",
        "nico",
        "noemi",
-       "greta"
+       "greta",
+       "ibarra",
+       "quiroga",
+       "clara",
+       "amparo",
+       "vera"
       ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
       "text": "Entonces hace falta gente."
      },
      {
@@ -7659,9 +9212,11 @@ export const DATOS = {
        "vera",
        "nico",
        "greta",
+       "amparo",
        "quiroga"
       ],
       "si": [
+       "!solo",
        "!dormidos",
        "!sala:nave2"
       ],
@@ -7678,9 +9233,11 @@ export const DATOS = {
        "vera",
        "nico",
        "greta",
+       "amparo",
        "quiroga"
       ],
       "si": [
+       "!solo",
        "!dormidos",
        "sala:nave2"
       ],
@@ -7697,12 +9254,36 @@ export const DATOS = {
        "vera",
        "nico",
        "greta",
+       "amparo",
        "quiroga"
       ],
       "si": [
-       "dormidos"
+       "!solo",
+       "dormidos",
+       "!sala:nave2"
       ],
-      "text": "En la sala de relevo ya no queda nadie. Se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas."
+      "text": "En la sala de relevo ya no queda nadie. Con los golpes del perforador grande se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas. Después se partió."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "vera",
+       "nico",
+       "greta",
+       "amparo",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "dormidos",
+       "sala:nave2"
+      ],
+      "text": "La sala de relevo la perdimos. Pero cuando se quedó sin corriente, el riel bajó solo las cunas ocupadas. Eso fue antes de que lo partiera el perforador grande."
      },
      {
       "who": [
@@ -7714,8 +9295,15 @@ export const DATOS = {
        "robles",
        "maidana",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "!dormidos",
+       "cuna:amparo",
+       "!cuaderno"
       ],
       "text": "Hay otro dormitorio. Abajo, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto."
      },
@@ -7729,10 +9317,76 @@ export const DATOS = {
        "robles",
        "maidana",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
       "si": [
+       "!solo",
+       "dormidos",
+       "cuna:amparo",
+       "!cuaderno"
+      ],
+      "text": "Las bajó a otro dormitorio, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "cuna:amparo",
+       "cuaderno"
+      ],
+      "text": "Queda el dormitorio de la cubierta de carga, el que figura en el cuaderno de Noemí. Está a un par de salas de la bodega."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "!cuna:amparo"
+      ],
+      "text": "Queda el dormitorio de la cubierta de carga, de donde subimos a Amparo. Está a un par de salas de la bodega."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "!dormidos",
        "cuna:amparo"
       ],
       "text": "El tablero marca tres cunas con corriente."
@@ -7747,63 +9401,255 @@ export const DATOS = {
        "robles",
        "maidana",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
       "si": [
-       "!cuna:amparo"
+       "!solo",
+       "dormidos",
+       "cuna:amparo"
       ],
-      "text": "De ahí subimos a Amparo. El tablero marca otras dos cunas con corriente."
+      "text": "Sin contar las que bajó el riel, el tablero marca tres cunas con corriente."
      },
      {
       "who": [
+       "greta",
+       "clara",
        "nico",
        "vera",
        "noemi",
-       "dante",
-       "maidana",
        "robles",
-       "clara"
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
       ],
       "si": [
-       "cuna:amparo"
+       "!solo",
+       "!dormidos",
+       "!cuna:amparo"
       ],
+      "text": "El tablero marca otras dos cunas con corriente."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "dormidos",
+       "!cuna:amparo"
+      ],
+      "text": "Sin contar las que bajó el riel, el tablero marca otras dos cunas con corriente."
+     },
+     {
+      "who": "amparo",
+      "text": "Yo no sabía que hubiera nadie más. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar."
+     },
+     {
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo",
+       "cuna:amparo",
+       "!cuaderno",
+       "sin:noemi"
+      ],
+      "otro": true,
       "text": "Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo."
      },
      {
       "who": [
-       "nico",
-       "vera",
-       "dante",
+       "ibarra",
+       "noemi",
+       "greta",
        "maidana",
        "robles",
-       "clara"
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
       "si": [
-       "!cuna:amparo"
+       "!solo",
+       "!cuna:amparo",
+       "!cuaderno"
       ],
+      "otro": true,
       "text": "Llevamos semanas aquí arriba. Nadie dijo que quedara más gente ahí abajo."
      },
      {
-      "who": "amparo",
-      "text": "Yo tampoco lo sabía. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar."
-     },
-     {
       "who": [
-       "noemi",
-       "vera",
-       "clara",
-       "robles",
-       "maidana",
        "nico",
+       "vera",
+       "noemi",
        "dante",
-       "greta"
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo"
       ],
       "text": "En la lista de a bordo hay uno solo. Duarte, el contramaestre de bodega."
      },
      {
+      "who": "noemi",
+      "si": [
+       "!solo",
+       "cuna:amparo"
+      ],
+      "text": "Yo dormí a otra persona ahí abajo. Amparo, técnica de carga. No estaba en la lista. Pregunté, y me dijeron que era un error."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!solo",
+       "cuna:amparo",
+       "con:noemi"
+      ],
+      "otro": true,
+      "text": "¿Y en la tercera?"
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "!solo",
+       "cuna:amparo"
+      ],
+      "text": "A quien esté en la tercera no lo dormí yo."
+     },
+     {
       "who": "quiroga",
       "si": [
+       "!solo",
+       "cuna:amparo",
+       "con:noemi"
+      ],
+      "text": "No fue un error. Los otros dos no figuran a propósito."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "!solo",
+       "cuaderno",
+       "cuna:amparo"
+      ],
+      "text": "En el cuaderno de Noemí hay otra: Amparo, la técnica de carga que dejamos ahí abajo. De la tercera cuna no dice nada."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "!solo",
+       "cuaderno",
+       "!cuna:amparo"
+      ],
+      "text": "Volví a mirar el cuaderno de Noemí. De esa última cuna no dice nada."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "!solo",
+       "mintio"
+      ],
+      "text": "Se lo preguntamos el primer día, capitán. Si había alguien más fuera de la lista. Nos dijo que no."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!solo",
+       "mintio"
+      ],
+      "text": "Les dije que no."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "greta",
+       "nico"
+      ],
+      "si": [
+       "!solo",
+       "mintio"
+      ],
+      "text": "¿Quién es?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!solo",
+       "mintio"
+      ],
+      "text": "Alguien que esperaba no necesitar. Subió a bordo ya dormido. Por eso Noemí no lo anotó."
+     },
+     {
+      "si": [
+       "!solo",
+       "mintio"
+      ],
+      "text": "Nadie vuelve a preguntar. Todos pierden medio punto de lealtad al capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!solo",
+       "!mintio",
+       "sin:noemi",
        "cuna:amparo"
       ],
       "text": "La lista está incompleta. Los otros dos no figuran a propósito."
@@ -7811,51 +9657,50 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
+       "!solo",
+       "!mintio",
        "!cuna:amparo"
       ],
       "text": "La lista está incompleta. El otro no figura a propósito."
      },
      {
-      "who": "ibarra",
-      "si": [
-       "con:quiroga",
-       "cuna:amparo"
-      ],
-      "text": "¿Quiénes son, capitán?"
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "con:quiroga",
-       "!cuna:amparo"
-      ],
-      "text": "¿Otro más? ¿Quién es, capitán?"
-     },
-     {
       "who": [
+       "ibarra",
        "noemi",
        "greta",
-       "clara",
+       "maidana",
        "robles",
-       "maidana"
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
       "si": [
+       "!solo",
+       "!mintio",
        "con:quiroga",
-       "sin:ibarra",
        "cuna:amparo"
       ],
       "text": "¿Quiénes son, capitán?"
      },
      {
       "who": [
+       "ibarra",
+       "noemi",
        "greta",
-       "clara",
+       "maidana",
        "robles",
-       "maidana"
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
       "si": [
+       "!solo",
+       "!mintio",
        "con:quiroga",
-       "sin:ibarra",
        "!cuna:amparo"
       ],
       "text": "¿Otro más? ¿Quién es, capitán?"
@@ -7863,6 +9708,8 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
+       "!solo",
+       "!mintio",
        "cuna:amparo"
       ],
       "text": "Gente que esperaba no necesitar."
@@ -7870,44 +9717,77 @@ export const DATOS = {
      {
       "who": "quiroga",
       "si": [
+       "!solo",
+       "!mintio",
        "!cuna:amparo"
       ],
       "text": "Alguien que esperaba no necesitar."
      },
      {
-      "who": "ibarra",
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
       "si": [
+       "!solo",
        "sin:quiroga",
        "cuna:amparo"
       ],
-      "text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía."
+      "text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía el capitán."
      },
      {
-      "who": "ibarra",
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
       "si": [
+       "!solo",
        "sin:quiroga",
        "!cuna:amparo"
       ],
-      "text": "Dos cunas y un solo nombre. Hasta los dormidos nos escondía."
+      "text": "Dos cunas y un solo nombre. Hasta los dormidos nos escondía el capitán."
      },
      {
       "who": [
        "nico",
+       "vera",
        "noemi",
-       "clara",
-       "maidana",
-       "greta",
-       "robles",
        "dante",
-       "vera"
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
       ],
       "si": [
+       "!solo",
        "dormidos"
       ],
       "text": "Y ahí abajo hay que buscar también a {dormidos}."
      },
      {
       "who": "greta",
+      "si": [
+       "!solo"
+      ],
       "text": "A esa cubierta le corté la calefacción para que las soldaduras del casco no se abrieran. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
      },
      {
@@ -7919,10 +9799,12 @@ export const DATOS = {
        "maidana",
        "vera",
        "dante",
+       "amparo",
        "ibarra",
        "quiroga"
       ],
       "si": [
+       "!solo",
        "sin:greta"
       ],
       "text": "A esa cubierta se le cortó la calefacción para que el casco no terminara de abrirse. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
@@ -7932,8 +9814,19 @@ export const DATOS = {
        "nico",
        "dante",
        "clara",
-       "vera"
+       "vera",
+       "amparo",
+       "maidana",
+       "ibarra",
+       "quiroga",
+       "noemi",
+       "robles",
+       "greta"
       ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
       "text": "¿Y qué les hizo el frío?"
      },
      {
@@ -7941,8 +9834,19 @@ export const DATOS = {
        "noemi",
        "greta",
        "robles",
-       "maidana"
+       "maidana",
+       "vera",
+       "clara",
+       "dante",
+       "ibarra",
+       "quiroga",
+       "nico",
+       "amparo"
       ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
       "text": "Los dejó quietos. Quietos no es muertos."
      },
      {
@@ -7951,9 +9855,41 @@ export const DATOS = {
        "clara",
        "vera",
        "dante",
-       "noemi"
+       "amparo",
+       "noemi",
+       "maidana",
+       "ibarra",
+       "quiroga",
+       "robles",
+       "greta"
       ],
-      "text": "¿Y para volver a subir?"
+      "si": [
+       "!solo",
+       "!dormidos"
+      ],
+      "otro": true,
+      "text": "¿Y se puede volver a subir? El riel de las cápsulas lo partió el perforador grande."
+     },
+     {
+      "who": [
+       "nico",
+       "clara",
+       "vera",
+       "dante",
+       "amparo",
+       "noemi",
+       "maidana",
+       "ibarra",
+       "quiroga",
+       "robles",
+       "greta"
+      ],
+      "si": [
+       "!solo",
+       "dormidos"
+      ],
+      "otro": true,
+      "text": "¿Y se puede volver a subir, sin riel?"
      },
      {
       "who": [
@@ -7962,42 +9898,72 @@ export const DATOS = {
        "maidana",
        "noemi",
        "ibarra",
-       "quiroga"
+       "quiroga",
+       "clara",
+       "dante",
+       "vera",
+       "nico",
+       "amparo"
       ],
-      "text": "Por donde se baja, no. Con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Se baja a pie, y por donde se baja no se vuelve: con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
      },
      {
       "who": "quiroga",
       "si": [
-       "con:ibarra"
+       "con:ibarra",
+       "!baja:ibarra"
       ],
       "text": "Bajo yo."
      },
      {
       "who": "ibarra",
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "!baja:ibarra"
       ],
       "text": "¿Y me deja el timón, capitán? ¿Después de lo de ayer?"
      },
      {
       "who": "quiroga",
       "si": [
-       "con:ibarra"
+       "con:ibarra",
+       "!baja:ibarra"
       ],
       "text": "No."
      },
      {
       "who": "ibarra",
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "!baja:ibarra"
       ],
       "text": "Yo tampoco se lo dejo a usted. Así que aquí nos quedamos los dos, mirándonos."
      },
      {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga",
+       "baja:ibarra"
+      ],
+      "text": "Somos dos, capitán. Uno baja y el otro cuida el timón. Bajo yo: usted ya sabe quiénes son, y yo quiero verles la cara."
+     },
+     {
       "who": "quiroga",
       "si": [
-       "encerrado:ibarra"
+       "con:ibarra",
+       "baja:ibarra"
+      ],
+      "text": "Vaya. El timón va a estar donde lo dejó."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "encerrado:ibarra",
+       "!baja:quiroga"
       ],
       "text": "Yo no puedo bajar. Alguien tiene que cuidar el timón, y a quien está en el calabozo."
      },
@@ -8005,22 +9971,43 @@ export const DATOS = {
       "who": "quiroga",
       "si": [
        "sin:ibarra",
-       "!encerrado:ibarra"
+       "!encerrado:ibarra",
+       "!baja:quiroga",
+       "!solo_uno"
       ],
       "text": "El timón no se queda solo. Yo me quedo. Lo de abajo es cosa suya."
      },
      {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra",
+       "!encerrado:ibarra",
+       "!baja:quiroga",
+       "solo_uno"
+      ],
+      "text": "El timón no se queda solo. Yo me quedo. Lo de abajo lo dejo en sus manos."
+     },
+     {
       "who": "ibarra",
       "si": [
-       "sin:quiroga"
+       "sin:quiroga",
+       "!baja:ibarra"
       ],
       "text": "Yo me quedo con el timón. Si alguien quiere venir a discutirme el rumbo, que sea después."
      },
      {
       "si": [
-       "nadie_arriba"
+       "nadie_arriba",
+       "!solo"
       ],
       "text": "Nadie se queda en el puente. No alcanzan. Traban el timón con una correa y apagan la luz."
+     },
+     {
+      "si": [
+       "nadie_arriba",
+       "solo"
+      ],
+      "text": "Nadie se queda en el puente. El timón queda trabado con una correa, y la luz, apagada."
      },
      {
       "who": [
@@ -8031,7 +10018,10 @@ export const DATOS = {
        "noemi",
        "robles",
        "maidana",
-       "dante"
+       "dante",
+       "amparo",
+       "quiroga",
+       "ibarra"
       ],
       "si": [
        "!nadie_arriba"
@@ -8041,37 +10031,82 @@ export const DATOS = {
      {
       "who": "ibarra",
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "!baja:ibarra"
       ],
       "text": "O sea que van a despertar a gente que no sabe nada, y lo que sepa lo va a saber por quien la despierte. Cuéntenles la verdad."
      },
      {
       "who": "quiroga",
       "si": [
-       "con:ibarra"
+       "con:ibarra",
+       "!baja:ibarra"
       ],
       "text": "Cuéntenles lo que saben. No lo que suponen."
      },
      {
       "who": "quiroga",
       "si": [
-       "sin:ibarra"
+       "con:ibarra",
+       "baja:ibarra"
       ],
-      "text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen."
+      "text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles lo que sabe, Ibarra. No lo que supone."
      },
      {
       "who": "ibarra",
       "si": [
-       "sin:quiroga"
+       "con:quiroga",
+       "baja:ibarra"
+      ],
+      "text": "Si supiera más, no tendría que suponer."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra",
+       "!baja:quiroga",
+       "!solo_uno"
+      ],
+      "text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra",
+       "!baja:quiroga",
+       "solo_uno"
+      ],
+      "text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles lo que sabe. No lo que supone."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga",
+       "!baja:ibarra",
+       "!solo_uno"
       ],
       "text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles todo. Que el capitán no está, y por qué."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga",
+       "!baja:ibarra",
+       "solo_uno"
+      ],
+      "text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles todo. Que el capitán no está, y por qué."
      },
      {
       "who": [
        "maidana",
        "robles",
        "noemi",
-       "greta"
+       "greta",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
       "si": [
        "elige_grupo"
@@ -8088,7 +10123,20 @@ export const DATOS = {
       "nota": "Bajan {bajan}. Los demás esperan arriba y no se pueden llamar. Quien saque a cada dormido de su cuna le va a contar lo que pasó a su manera: de eso depende en quién confíe."
      },
      {
-      "who": "vera",
+      "who": [
+       "vera",
+       "nico",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
       "si": [
        "despensa_min:1"
       ],
@@ -8100,6 +10148,26 @@ export const DATOS = {
        "!despensa_min:1"
       ],
       "text": "La despensa está vacía. Les doy agua caliente. Es lo que hay."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "sin:vera",
+       "!despensa_min:1"
+      ],
+      "text": "La despensa está vacía. Se baja con el estómago como esté."
      },
      {
       "elige": "racion",
@@ -8173,6 +10241,7 @@ export const DATOS = {
        "maidana",
        "robles"
       ],
+      "otro": true,
       "text": "Se rompen fácil, por lo menos."
      },
      {
@@ -8230,6 +10299,9 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
+      "si": [
+       "!solo_uno"
+      ],
       "text": "Se movió. Ese se movió."
      },
      {
@@ -8240,9 +10312,38 @@ export const DATOS = {
        "greta",
        "noemi",
        "lucio",
-       "duarte"
+       "duarte",
+       "clara",
+       "nico",
+       "vera",
+       "amparo",
+       "ibarra",
+       "quiroga"
       ],
+      "si": [
+       "!solo_uno"
+      ],
+      "otro": true,
       "text": "Somos nosotros. Lo estamos despertando nosotros."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "clara",
+       "greta",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "solo_uno"
+      ],
+      "text": "Se movió. Es el calor. Lo estoy despertando yo."
      }
     ],
     "galeria": [
@@ -8671,7 +10772,7 @@ export const DATOS = {
       "si": [
        "por:lucio"
       ],
-      "text": "No. Capitán Lucio. Usted firmó no haberme visto."
+      "text": "No. Soy el capitán Lucio. Usted habrá firmado que no me vio."
      },
      {
       "who": "duarte",
@@ -8868,7 +10969,7 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
      },
      {
       "who": "clara",
@@ -9133,9 +11234,21 @@ export const DATOS = {
        "por:amparo",
        "cuenta:contra",
        "!otra_vez",
-       "!cuna:amparo"
+       "!cuna:amparo",
+       "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez",
+       "!cuna:amparo",
+       "dicho:carga=confiesa"
+      ],
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
      },
      {
       "who": "amparo",
@@ -9145,7 +11258,7 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
      },
      {
       "who": "amparo",
@@ -9606,7 +11719,7 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
      },
      {
       "who": "clara",
@@ -9871,9 +11984,21 @@ export const DATOS = {
        "por:amparo",
        "cuenta:contra",
        "!otra_vez",
-       "!cuna:amparo"
+       "!cuna:amparo",
+       "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez",
+       "!cuna:amparo",
+       "dicho:carga=confiesa"
+      ],
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
      },
      {
       "who": "amparo",
@@ -9883,7 +12008,7 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
      },
      {
       "who": "amparo",
@@ -10157,6 +12282,20 @@ export const DATOS = {
      {
       "who": "noemi",
       "si": [
+       "por:noemi"
+      ],
+      "text": "A usted no lo dormí yo. Me acordaría."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:noemi"
+      ],
+      "text": "Me durmieron en puerto. Subí con la tapa cerrada, y se le pidió al capitán que no lo comentara."
+     },
+     {
+      "who": "noemi",
+      "si": [
        "por:noemi",
        "cuenta:capitan",
        "!otra_vez"
@@ -10314,7 +12453,7 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
      },
      {
       "who": "clara",
@@ -10579,9 +12718,21 @@ export const DATOS = {
        "por:amparo",
        "cuenta:contra",
        "!otra_vez",
-       "!cuna:amparo"
+       "!cuna:amparo",
+       "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez",
+       "!cuna:amparo",
+       "dicho:carga=confiesa"
+      ],
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
      },
      {
       "who": "amparo",
@@ -10591,7 +12742,7 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
      },
      {
       "who": "amparo",
@@ -10745,6 +12896,13 @@ export const DATOS = {
       "text": "Nadie. La agarré."
      },
      {
+      "who": "@por",
+      "si": [
+       "!por:nico"
+      ],
+      "text": "Muchos. Casi todos, congelados."
+     },
+     {
       "who": "dante",
       "si": [
        "!por:nico",
@@ -10756,9 +12914,17 @@ export const DATOS = {
       "who": "@por",
       "si": [
        "!por:nico",
-       "vive:nico"
+       "vive:nico",
+       "sin:nico"
       ],
       "text": "Vivo. Y crecido. Ya lo va a ver."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "!por:nico"
+      ],
+      "text": "Aquí, Dante."
      },
      {
       "who": "dante",
@@ -10812,9 +12978,17 @@ export const DATOS = {
      },
      {
       "si": [
-       "!cayeron"
+       "!cayeron",
+       "!bajas"
       ],
       "text": "Vuelven todos. En el comedor hay que traer sillas de otro lado."
+     },
+     {
+      "si": [
+       "!cayeron",
+       "bajas"
+      ],
+      "text": "Vuelven todos. En el comedor, algunas de las sillas vacías dejan de estarlo."
      },
      {
       "si": [
@@ -10831,7 +13005,11 @@ export const DATOS = {
        "robles",
        "dante",
        "clara",
-       "nico"
+       "nico",
+       "amparo",
+       "duarte",
+       "ibarra",
+       "quiroga"
       ],
       "si": [
        "cayeron"
@@ -10870,10 +13048,15 @@ export const DATOS = {
      },
      {
       "who": [
+       "noemi",
+       "greta",
        "maidana",
        "robles",
-       "noemi",
-       "greta"
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
       ],
       "si": [
        "con:quiroga",
@@ -10886,7 +13069,8 @@ export const DATOS = {
       "who": "quiroga",
       "si": [
        "con:lucio",
-       "sin:ibarra"
+       "sin:ibarra",
+       "!solo"
       ],
       "text": "No lo sabía nadie. Así funciona."
      },
@@ -10905,6 +13089,21 @@ export const DATOS = {
        "con:lucio"
       ],
       "text": "Estaba vacío. Y yo no dormía."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "sin:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "Esa era la silla del capitán. Por hoy la dejo vacía."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "El sobre se abre mañana, en esta mesa. Hoy nadie está para oír órdenes."
      },
      {
       "who": "amparo",
@@ -10955,6 +13154,36 @@ export const DATOS = {
       "text": "La máquina de la bodega sigue encendida, supongo. Lo digo porque el que sabía para qué era…"
      },
      {
+      "who": "amparo",
+      "si": [
+       "!cuna:amparo",
+       "con:quiroga",
+       "con:duarte",
+       "!dicho:carga=confiesa"
+      ],
+      "text": "Usted cargó la bodega, ¿no? Entonces la conoce. La refrigeración. La que yo encendí. La refrigeración."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "!cuna:amparo",
+       "con:quiroga",
+       "con:amparo",
+       "!dicho:carga=confiesa"
+      ],
+      "text": "Esa bodega no tiene refrigeración."
+     },
+     {
+      "si": [
+       "!cuna:amparo",
+       "con:quiroga",
+       "con:amparo",
+       "con:duarte",
+       "!dicho:carga=confiesa"
+      ],
+      "text": "Amparo mira al capitán. El capitán no levanta la vista del plato."
+     },
+     {
       "who": "duarte",
       "text": "Una pregunta. ¿Quién abrió la bodega?"
      },
@@ -10963,9 +13192,15 @@ export const DATOS = {
        "quiroga",
        "ibarra",
        "noemi",
-       "maidana",
        "greta",
-       "robles"
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
       ],
       "si": [
        "con:duarte"
@@ -11062,6 +13297,7 @@ export const DATOS = {
      "contra": -2,
      "duda": 0
     },
+    "mentira": -0.5,
     "cargas": 4
    },
    "suplente": {

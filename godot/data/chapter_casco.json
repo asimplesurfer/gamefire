@@ -25,14 +25,14 @@
 			},
 			{
 				"who": "greta",
-				"text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
+				"text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
 			},
 			{
 				"who": "nico",
 				"si": [
 					"sin:greta"
 				],
-				"text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
+				"text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
 			},
 			{
 				"who": [
@@ -41,17 +41,62 @@
 					"noemi",
 					"clara",
 					"dante",
+					"amparo",
+					"vera",
+					"ibarra",
 					"quiroga"
 				],
 				"si": [
 					"sin:greta",
-					"sin:nico"
+					"sin:nico",
+					"!flag:solo"
 				],
-				"text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
+				"text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"clara",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga",
+					"vera"
+				],
+				"si": [
+					"sin:greta",
+					"sin:nico",
+					"flag:solo"
+				],
+				"text": "Dos grietas nuevas en el casco de la bodega. Las están abriendo desde afuera, y desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar. Llevo la espuma del traje, la de los pinchazos."
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!flag:solo"
+				],
 				"text": "Salimos, cerramos las dos y volvemos. Nadie se queda mirando el paisaje."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"sin:quiroga",
+					"!flag:solo"
+				],
+				"text": "Salimos, cerramos las dos y volvemos."
 			},
 			{
 				"who": "ibarra",
@@ -66,7 +111,7 @@
 				"si": [
 					"preso:ibarra"
 				],
-				"text": "Traigan a Ibarra. Hacen falta manos."
+				"text": "Ibarra sale con nosotros. Hacen falta manos."
 			},
 			{
 				"who": [
@@ -97,14 +142,38 @@
 				"text": "Del calabozo al vacío. Va mejorando el alojamiento."
 			},
 			{
-				"who": "vera",
+				"who": [
+					"vera",
+					"noemi",
+					"amparo",
+					"greta",
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"ibarra",
+					"quiroga"
+				],
 				"si": [
 					"despensa_min:1"
 				],
 				"text": "{despensa} en la despensa. Con el traje puesto se come antes, o no se come."
 			},
 			{
-				"who": "vera",
+				"who": [
+					"vera",
+					"noemi",
+					"amparo",
+					"greta",
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"ibarra",
+					"quiroga"
+				],
 				"si": [
 					"!despensa_min:1"
 				],
@@ -148,13 +217,15 @@
 					"noemi",
 					"clara",
 					"nico",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
 				"si": [
 					"!flag:solo"
 				],
-				"text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes. Si salen los dos, se pierden los dos."
+				"text": "De a dos, y atados. Afuera no hay peso: un golpe levanta a cualquiera de la chapa y ya no hay con qué frenar. Mientras el otro tenga los pies en la nave, el cable aguanta. Si salen los dos, se pierden los dos."
 			},
 			{
 				"who": [
@@ -165,6 +236,8 @@
 					"dante",
 					"nico",
 					"clara",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -182,6 +255,8 @@
 					"greta",
 					"clara",
 					"nico",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -200,6 +275,8 @@
 					"noemi",
 					"clara",
 					"nico",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -272,11 +349,23 @@
 				"text": "Ese era el lugar de Ibarra, capitán."
 			},
 			{
-				"who": "ibarra",
-				"si": [
-					"sin:quiroga"
+				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
-				"text": "El capitán no está, y el agujero sigue ahí. Lo cerramos igual. Cada uno con su pareja."
+				"si": [
+					"sin:quiroga",
+					"!flag:solo"
+				],
+				"text": "El capitán no está, y las grietas siguen ahí. Las cerramos igual. Cada uno con su pareja."
 			},
 			{
 				"elige": "parejas",
@@ -301,7 +390,11 @@
 					"greta",
 					"noemi",
 					"robles",
-					"maidana"
+					"maidana",
+					"dante",
+					"clara",
+					"amparo",
+					"vera"
 				],
 				"text": "Ese hueco era la sala de agricultura. Y esa zanja es el camino que hizo aquel bicho: abrió la nave de borde a borde antes de entrar."
 			},
@@ -311,7 +404,11 @@
 					"maidana",
 					"nico",
 					"noemi",
-					"robles"
+					"robles",
+					"dante",
+					"clara",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"sala:nave1"
@@ -340,13 +437,15 @@
 					"greta",
 					"robles",
 					"maidana",
+					"amparo",
+					"vera",
 					"ibarra"
 				],
 				"si": [
 					"cuerpos",
 					"!cuerpo:nico"
 				],
-				"text": "Esperen. Hay alguien ahí. Hay alguien afuera."
+				"text": "¿Y eso? Hay alguien ahí. Hay alguien afuera."
 			},
 			{
 				"who": "dante",
@@ -362,13 +461,15 @@
 					"greta",
 					"robles",
 					"maidana",
+					"amparo",
+					"vera",
 					"ibarra"
 				],
 				"si": [
 					"cuerpo:nico",
 					"sin:dante"
 				],
-				"text": "Esperen. Hay alguien ahí. Hay alguien afuera."
+				"text": "¿Y eso? Hay alguien ahí. Hay alguien afuera."
 			},
 			{
 				"fx": "cuerpos",
@@ -423,7 +524,10 @@
 					"robles",
 					"clara",
 					"nico",
-					"dante"
+					"dante",
+					"amparo",
+					"vera",
+					"ibarra"
 				],
 				"si": [
 					"cuerpos",
@@ -470,7 +574,9 @@
 					"clara",
 					"noemi",
 					"nico",
-					"dante"
+					"dante",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"vacio:sala"
@@ -487,14 +593,24 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"cuerpos"
+					"cuerpos",
+					"!flag:solo"
 				],
 				"text": "No miren. Miren la chapa."
 			},
 			{
+				"who": "quiroga",
 				"si": [
 					"cuerpos",
-					"con:quiroga"
+					"flag:solo"
+				],
+				"text": "{cuerpos}. Primero las grietas."
+			},
+			{
+				"si": [
+					"cuerpos",
+					"con:quiroga",
+					"!flag:solo"
 				],
 				"text": "Nadie contesta por la radio. Todos pierden un punto de lealtad al capitán."
 			},
@@ -507,6 +623,8 @@
 					"dante",
 					"greta",
 					"noemi",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -535,7 +653,12 @@
 					"maidana",
 					"robles",
 					"greta",
-					"noemi"
+					"noemi",
+					"amparo",
+					"vera",
+					"clara",
+					"dante",
+					"nico"
 				],
 				"si": [
 					"sin:ibarra"
@@ -559,8 +682,10 @@
 					"dante",
 					"robles",
 					"nico",
-					"noemi"
+					"noemi",
+					"amparo"
 				],
+				"otro": true,
 				"text": "Uno. Uno solo casi parte la nave en dos."
 			},
 			{
@@ -569,8 +694,11 @@
 					"nico",
 					"clara",
 					"dante",
-					"greta"
+					"greta",
+					"amparo",
+					"vera"
 				],
+				"otro": true,
 				"text": "Nos costó todo lo que teníamos. Y era uno."
 			},
 			{
@@ -578,7 +706,11 @@
 					"nico",
 					"dante",
 					"clara",
-					"noemi"
+					"noemi",
+					"vera"
+				],
+				"si": [
+					"!flag:solo"
 				],
 				"text": "¿Y cuando lleguen esos?"
 			},
@@ -587,10 +719,16 @@
 					"maidana",
 					"robles",
 					"greta",
-					"noemi",
 					"ibarra",
-					"quiroga"
+					"quiroga",
+					"amparo",
+					"vera",
+					"noemi",
+					"clara",
+					"dante",
+					"nico"
 				],
+				"otro": true,
 				"text": "Cuando lleguen, hay que estar adentro."
 			},
 			{
@@ -645,7 +783,11 @@
 					"greta",
 					"dante",
 					"nico",
-					"noemi"
+					"noemi",
+					"amparo",
+					"vera",
+					"robles",
+					"maidana"
 				],
 				"si": [
 					"sin:ibarra",
@@ -663,6 +805,8 @@
 					"noemi",
 					"clara",
 					"dante",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -678,9 +822,11 @@
 					"noemi",
 					"greta",
 					"clara",
+					"amparo",
+					"vera",
 					"quiroga"
 				],
-				"text": "Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave."
+				"text": "Y ellos, por todo el casco. Ya se dieron vuelta: vienen todos. No buscan morder. Buscan sacar gente de la nave."
 			},
 			{
 				"who": [
@@ -691,6 +837,8 @@
 					"clara",
 					"maidana",
 					"nico",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -705,6 +853,8 @@
 					"noemi",
 					"greta",
 					"clara",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -722,6 +872,8 @@
 					"noemi",
 					"greta",
 					"clara",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -749,6 +901,7 @@
 					"dante",
 					"robles",
 					"maidana",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
@@ -779,7 +932,7 @@
 					"!atados",
 					"!prueba:radio"
 				],
-				"text": "Capitán, con el canal abierto: la radio de largo alcance no contesta desde que salimos. Los equipos están sanos. ¿Qué le pasó?"
+				"text": "Capitán, con el canal abierto: la radio de largo alcance no contesta desde antes del abordaje. Los equipos están sanos. ¿Qué le pasó?"
 			},
 			{
 				"who": "@contra",
@@ -788,7 +941,7 @@
 					"atados",
 					"!prueba:radio"
 				],
-				"text": "Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta desde que salimos. Los equipos están sanos. ¿Qué le pasó?"
+				"text": "Capitán, ya que estamos en el mismo cable: la radio de largo alcance no contesta desde antes del abordaje. Los equipos están sanos. ¿Qué le pasó?"
 			},
 			{
 				"who": "clara",
@@ -837,9 +990,19 @@
 				"who": "clara",
 				"si": [
 					"contra",
-					"dec:radio=confiesa"
+					"dec:radio=confiesa",
+					"!prueba:radio"
 				],
-				"text": "Llevo semanas hablándole a un micrófono apagado. Gracias por decírmelo, capitán. Aunque sea ahora."
+				"text": "Llevo días llamando por un micrófono apagado. Gracias por decírmelo, capitán. Aunque sea ahora."
+			},
+			{
+				"who": "clara",
+				"si": [
+					"contra",
+					"dec:radio=confiesa",
+					"prueba:radio"
+				],
+				"text": "Llevo días llamando por un micrófono apagado. Me lo podía haber dicho el primero, capitán."
 			},
 			{
 				"who": [
@@ -908,7 +1071,7 @@
 					"dec:radio=niega",
 					"prueba:radio"
 				],
-				"text": "Pasé noches enteras buscando la falla, capitán."
+				"text": "Pasé noches enteras buscando la falla en los planos, capitán."
 			},
 			{
 				"who": "@contra",
@@ -928,9 +1091,18 @@
 			{
 				"who": "ibarra",
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"prueba:radio"
 				],
-				"text": "La radio de largo alcance la apagó el capitán. Se murió sin decir por qué. Cuando volvamos adentro, la enciendo."
+				"text": "La radio de largo alcance la apagó el capitán, el día que salimos. Se murió sin decir por qué."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"sin:quiroga",
+					"!prueba:radio"
+				],
+				"text": "La radio de largo alcance no contesta desde antes del abordaje, y los equipos están sanos. El capitán se murió sin decir qué le pasó."
 			},
 			{
 				"who": [
@@ -941,7 +1113,26 @@
 					"sin:quiroga",
 					"con:ibarra"
 				],
-				"text": "Si la apagó, tendría un motivo."
+				"text": "Si no lo dijo, tendría un motivo."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"sin:quiroga",
+					"sin:ibarra",
+					"!flag:solo"
+				],
+				"text": "Ahora, la otra. Y a mirar dónde se pisa."
 			}
 		],
 		"mochilas": [
@@ -952,6 +1143,7 @@
 					"noemi",
 					"clara",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga",
 					"vera"
@@ -967,9 +1159,10 @@
 					"noemi",
 					"dante",
 					"clara",
+					"amparo",
 					"vera"
 				],
-				"text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Úsenla toda."
+				"text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Hay que usarla toda."
 			},
 			{
 				"who": [
@@ -979,10 +1172,11 @@
 					"dante",
 					"maidana",
 					"robles",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
-				"text": "Se echa desde tres pasos y se pega sola. Entre todos alcanza para lo que falta. Para mucho más, no."
+				"text": "Se echa desde tres pasos y se pega sola. Alcanza para lo que falta. Para mucho más, no."
 			}
 		],
 		"tercera": [
@@ -995,10 +1189,34 @@
 					"maidana",
 					"clara",
 					"greta",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
+				"si": [
+					"!flag:solo"
+				],
 				"text": "¿Sintieron eso? Fue toda la chapa."
+			},
+			{
+				"who": [
+					"nico",
+					"dante",
+					"noemi",
+					"robles",
+					"maidana",
+					"clara",
+					"greta",
+					"amparo",
+					"vera",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"flag:solo"
+				],
+				"text": "Eso fue toda la chapa."
 			},
 			{
 				"who": "greta",
@@ -1012,6 +1230,8 @@
 					"noemi",
 					"dante",
 					"nico",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -1025,7 +1245,18 @@
 				"text": "Entonces son tres. Esa también se cierra."
 			},
 			{
-				"who": "ibarra",
+				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
 				"si": [
 					"sin:quiroga"
 				],
@@ -1043,6 +1274,7 @@
 					"dante",
 					"robles",
 					"maidana",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
@@ -1095,6 +1327,7 @@
 				"si": [
 					"contra"
 				],
+				"otro": true,
 				"text": "A mí también me gustaría saberlo."
 			},
 			{
@@ -1153,6 +1386,14 @@
 				"text": "Encendido. Hay algo encendido ahí abajo, y yo soldando al lado."
 			},
 			{
+				"who": "amparo",
+				"si": [
+					"contra",
+					"dec:carga=confiesa"
+				],
+				"text": "Entonces ya puedo decirlo. No era la refrigeración. La encendí yo."
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"contra",
@@ -1183,6 +1424,14 @@
 				"text": "Suministros para una colonia. Como dije siempre."
 			},
 			{
+				"who": "amparo",
+				"si": [
+					"contra",
+					"dec:carga=niega"
+				],
+				"text": "Y la refrigeración. Suministros y… la refrigeración. Sí."
+			},
+			{
 				"who": "@contra",
 				"si": [
 					"contra",
@@ -1203,6 +1452,7 @@
 					"dec:carga=niega",
 					"pilla:carga"
 				],
+				"otro": true,
 				"text": "Capitán… ¿eso es cierto?"
 			},
 			{
@@ -1237,6 +1487,13 @@
 					"con:ibarra"
 				],
 				"text": "Murió para que siguiera cerrada, Ibarra. No lo olvide."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Yo estuve ahí adentro. Vi una palanca y una luz verde. Nada más. Me gustaría haber visto algo más."
 			}
 		],
 		"charla3": [
@@ -1250,6 +1507,7 @@
 					"dante",
 					"robles",
 					"maidana",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
@@ -1280,6 +1538,7 @@
 					"contra",
 					"prueba:orden"
 				],
+				"otro": true,
 				"text": "¿Eso dice? ¿Con esas palabras?"
 			},
 			{
@@ -1293,6 +1552,7 @@
 					"contra",
 					"!prueba:orden"
 				],
+				"otro": true,
 				"text": "No es una locura, capitán. Es un infierno, pero un infierno con suelo."
 			},
 			{
@@ -1352,7 +1612,6 @@
 			{
 				"who": [
 					"greta",
-					"clara",
 					"noemi"
 				],
 				"si": [
@@ -1392,6 +1651,7 @@
 					"contra",
 					"dec:planeta=seguir"
 				],
+				"otro": true,
 				"text": "Lo oímos. Todos lo oímos."
 			},
 			{
@@ -1583,7 +1843,9 @@
 					"clara",
 					"greta",
 					"maidana",
-					"robles"
+					"robles",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"contra",
@@ -1645,12 +1907,17 @@
 					"greta",
 					"noemi",
 					"nico",
-					"dante"
+					"dante",
+					"amparo",
+					"vera",
+					"robles",
+					"maidana",
+					"ibarra"
 				],
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "La antena de popa está encendida. ¿Alguien la encendió? Habría que verla antes de entrar."
+				"text": "La antena de popa está encendida, y no la encendió nadie de los que quedamos. Habría que verla antes de entrar."
 			},
 			{
 				"elige": "antena",
@@ -1668,6 +1935,8 @@
 					"noemi",
 					"greta",
 					"clara",
+					"amparo",
+					"vera",
 					"ibarra",
 					"quiroga"
 				],
@@ -1726,11 +1995,14 @@
 					"greta",
 					"dante",
 					"nico",
-					"clara"
+					"clara",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"sin:quiroga"
 				],
+				"otro": true,
 				"text": "Hacia atrás. Hacia ellos."
 			}
 		],
@@ -1771,7 +2043,12 @@
 					"dante",
 					"nico",
 					"clara",
-					"maidana"
+					"maidana",
+					"amparo",
+					"vera",
+					"robles",
+					"ibarra",
+					"quiroga"
 				],
 				"si": [
 					"cayeron"
@@ -1866,7 +2143,16 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"mayoria"
+					"despiertos_max:2"
+				],
+				"text": "El capitán sale por una puerta y {contra} por la otra."
+			},
+			{
+				"si": [
+					"con_capitan",
+					"con_contra",
+					"mayoria",
+					"!despiertos_max:2"
 				],
 				"text": "Los que salen del compartimiento salen con el capitán. {contra} se queda mirando la puerta, casi a solas."
 			},
@@ -1874,7 +2160,8 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"contra_mayoria"
+					"contra_mayoria",
+					"!despiertos_max:2"
 				],
 				"text": "El capitán sale primero. Detrás de él, casi nadie se mueve. Esperan a {contra}."
 			},
@@ -1883,9 +2170,37 @@
 					"con_capitan",
 					"con_contra",
 					"!mayoria",
-					"!contra_mayoria"
+					"!contra_mayoria",
+					"!despiertos_max:2"
 				],
 				"text": "El capitán sale por una puerta y {contra} por la otra. Los demás tardan en elegir por cuál."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"con_capitan",
+					"!con_contra"
+				],
+				"text": "Las tres, cerradas. La bodega aguanta. Hoy no se le pide más a esta nave."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"!con_capitan",
+					"sin:ibarra",
+					"!flag:solo"
+				],
+				"text": "Mañana hay que decidir adónde va esta nave. Hoy, a dormir."
 			},
 			{
 				"who": "ibarra",
@@ -1922,7 +2237,9 @@
 					"robles",
 					"maidana",
 					"clara",
-					"dante"
+					"dante",
+					"amparo",
+					"vera"
 				],
 				"text": "Los oigo. Ya están entrando por ahí."
 			},
@@ -1931,7 +2248,7 @@
 				"si": [
 					"con_capitan"
 				],
-				"text": "Sellen la cubierta de la bodega. Se da por perdida."
+				"text": "Hay que sellar la cubierta de la bodega. Se da por perdida."
 			},
 			{
 				"who": "@contra",
@@ -1952,6 +2269,24 @@
 					"cayeron"
 				],
 				"text": "{cayeron}. Y las grietas siguen ahí."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"!con_capitan",
+					"sin:ibarra"
+				],
+				"text": "Hay que sellar la cubierta de la bodega. Que se la queden."
 			},
 			{
 				"who": "ibarra",
@@ -2021,7 +2356,8 @@
 			"nico",
 			"robles",
 			"amparo",
-			"maidana"
+			"maidana",
+			"vera"
 		]
 	},
 	"push": {

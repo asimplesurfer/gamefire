@@ -108,7 +108,7 @@ function capitulo(c) {
       cupo: c.party.cupo, arriba: c.party.arriba, orden: c.party.orden,     // cuántos bajan, quiénes no y a quiénes propone
       cunas: c.berths.map(b => b.id),                 // los tres que hay que despertar, en el orden en que se los encuentra
       tropa: c.spare.quien,                           // y los que todavía durmieran, en las cunas que bajó el riel
-      versiones: { capitan: c.relay.capitan, contra: c.relay.contra, duda: c.relay.duda },
+      versiones: { capitan: c.relay.capitan, contra: c.relay.contra, duda: c.relay.duda }, mentira: c.lie.lealtad,
       cargas: CLASSES.tecnica.bomba.lleva
     };
     for (const b of c.berths) out.nombres[b.id] = b.name;

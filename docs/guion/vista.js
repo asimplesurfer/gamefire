@@ -33,17 +33,17 @@ const CUANDO = {
   nave3: {
     seis: { antes: 'cayó antes', asedio: 'cae en el descanso' },
     tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en el descanso' },
-    relevos: { vivo: 'en la radio', asedio: 'cae en el descanso' }
+    relevos: { vivo: 'en la radio', antes: 'cayó antes', asedio: 'cae en el descanso' }
   },
   casco: {
     seis: { antes: 'cayó antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', asedio: 'cae al salir', final: 'cae al volver' },
     tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', asedio: 'cae al salir', final: 'cae al volver' },
-    relevos: { vivo: 'con la espuma', asedio: 'cae al salir', final: 'cae al volver' }
+    relevos: { vivo: 'con la espuma', antes: 'cayó antes', asedio: 'cae al salir', final: 'cae al volver' }
   },
   helada: {
     seis: { antes: 'cayó antes', asedio: 'cae al bajar', final: 'cae en el depósito' },
     tropa: { despierta: 'a bordo', dormida: 'sigue dormida ahí', rescatada: 'despierta ahí', muerta: 'murió antes', asedio: 'cae al bajar', final: 'cae en el depósito' },
-    relevos: { vivo: 'con el proyector', asedio: 'cae al bajar', final: 'cae en el depósito' },
+    relevos: { vivo: 'con el proyector', antes: 'cayó antes', asedio: 'cae al bajar', final: 'cae en el depósito' },
     nuevos: { luego: 'despierta al final', final: 'cae en el depósito' }
   }
 };
@@ -323,7 +323,8 @@ function ajustesDeLaHelada(cap, e, hch) {
       segmento('La bodega, desde el casco', 'bodega', [[false, 'Asegurada'], [true, 'Perdida']], e.bodega, v => { e.bodega = v; }),
       segmento('Ibarra', 'preso', [[false, 'Libre'], [true, 'En el calabozo']], e.preso, v => { e.preso = v; }, e.seis.ibarra === 'antes' || e.seis.quiroga === 'antes'),
       segmento('Cómo llega la tripulación con el capitán', 'previa', [['alta', 'Confía'], ['media', 'Lo justo'], ['baja', 'Desconfía']], e.previa, v => { e.previa = v; }, !hch.capitan,
-        'Es lo que dejaron los capítulos anteriores.'))
+        hch.cuaderno && hch.capitan ? 'Es lo que dejaron los capítulos anteriores. Al saberse que mintió sobre la lista, todos pierden medio punto más.' : 'Es lo que dejaron los capítulos anteriores.'),
+      segmento('Qué dijo el capitán de la carga, en el casco', 'carga', [['confiesa', 'Lo que podía'], ['calla', 'Nada'], ['niega', 'Suministros']], e.carga, v => { e.carga = v; }, !hch.capitan))
   ];
 }
 
@@ -535,7 +536,7 @@ function resumen(cap, e, g) {
     const hch = g.hechos;
     const mesa = hch.aBordo.filter(id => id !== hch.intruso);
     filas.push(['En la mesa', `${lista(mesa.map(nombre)) || 'nadie'}${hch.bajas.length ? ` · ${hch.bajas.length === 1 ? 'una silla vacía' : `${hch.bajas.length} sillas vacías`}` : ''}`]);
-    if (hch.suplente) filas.push(['La radio', `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}${hch.suplente.desde === 'asedio' ? ', desde que cae' : ''}`]);
+    if (hch.suplente) filas.push(['La radio', hch.bajas.includes(hch.suplente.quien) ? 'nadie' : `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}${hch.suplente.desde === 'asedio' ? ', desde que cae' : ''}`]);
     filas.push(['El descanso', `${hch.turnos} turnos${hch.salas.length ? ` (${['', 'una sala perdida', 'dos salas perdidas', 'tres salas perdidas'][hch.salas.length]})` : ''}`]);
     filas.push(['La consola', hch.operador ? `${nombre(hch.operador)}, ${hch.operador === 'greta' ? 'dos órdenes' : 'una orden'} por turno` : 'nadie la sabe manejar: las compuertas, a mano']);
     if (hch.intruso) {
@@ -555,7 +556,7 @@ function resumen(cap, e, g) {
     if (!hch.afuera.includes('greta') && !hch.afuera.includes('nico')) filas.push(['Las grietas', 'nadie sabe soldar: se cierran con la espuma de los trajes']);
     if (hch.cuerpos.length) filas.push(['A la deriva', lista(hch.cuerpos.map(nombre))]);
     if (hch.cayeron.length) filas.push(['Caen afuera', lista(hch.cayeron.map(nombre))]);
-    filas.push(['La espuma', hch.suplente && hch.suplente.desde !== 'final' ? `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}` : !hch.sella ? 'todos llevan la suya' : hch.aBordo.includes('clara') ? 'Clara' : 'otro carga con la mochila']);
+    filas.push(['La espuma', hch.suplente && hch.suplente.desde !== 'final' && !hch.bajas.includes(hch.suplente.quien) ? `${nombre(hch.suplente.quien)}, en el puesto de ${nombre(hch.suplente.de)}` : !hch.sella ? 'todos llevan la suya' : hch.aBordo.includes('clara') ? 'Clara' : 'otro carga con la mochila']);
     filas.push(['La discusión', hch.contra.antes ? `${nombre(hch.contra.antes)}, en el mismo cable que el capitán${hch.contra.asedio !== hch.contra.antes ? (hch.contra.asedio ? ` · cuando cae, toma la palabra ${nombre(hch.contra.asedio)}` : '') : ''}` : hch.aBordo.includes('quiroga') ? 'no queda quien le discuta' : 'no hay: falta el capitán']);
     filas.push(['Cómo termina', !hch.quedan.length ? 'no vuelve nadie: la partida se pierde'
       : hch.grietas ? `vuelven con ${hch.grietas === 1 ? 'una grieta abierta' : `${hch.grietas} grietas abiertas`}: la bodega se pierde`

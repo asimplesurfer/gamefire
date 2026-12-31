@@ -45,10 +45,13 @@
 					"con:quiroga",
 					"sin:ibarra"
 				],
-				"text": "Capitán, Ibarra llevaba la cuenta de las alarmas. La seguí yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+				"text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Sé contar."
 			},
 			{
@@ -76,6 +79,9 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Anótelo en la bitácora."
 			},
 			{
@@ -87,55 +93,76 @@
 			},
 			{
 				"si": [
-					"con:quiroga"
+					"con:quiroga",
+					"!solo"
 				],
 				"text": "El capitán mira la pantalla apagada de la radio. No contesta."
 			},
 			{
-				"who": "ibarra",
+				"who": "quiroga",
 				"si": [
-					"sin:quiroga"
+					"solo"
 				],
-				"text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Y cada vez más seguidas."
+				"text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas."
+			},
+			{
+				"si": [
+					"con:quiroga",
+					"solo"
+				],
+				"text": "Al margen anota una palabra, la misma que escribió las otras veces. «Previsto»."
 			},
 			{
 				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
 					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
+				],
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas."
+			},
+			{
+				"who": [
+					"nico",
+					"dante",
+					"clara",
+					"greta",
+					"amparo",
 					"noemi",
 					"robles",
-					"clara",
 					"maidana",
-					"dante",
-					"nico"
+					"ibarra"
 				],
 				"si": [
 					"sin:quiroga",
-					"con:ibarra"
+					"!solo"
 				],
 				"text": "¿Dice por qué?"
 			},
 			{
-				"who": "ibarra",
+				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
+				],
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Al margen de cada alarma escribió la misma palabra. «Previsto»."
-			},
-			{
-				"who": [
-					"greta",
-					"noemi",
-					"robles",
-					"clara",
-					"maidana",
-					"dante",
-					"nico"
-				],
-				"si": [
-					"sin:quiroga",
-					"sin:ibarra"
-				],
-				"text": "El enjambre entra cada vez más seguido. Y nadie de los que quedamos sabe por qué."
+				"text": "Al margen de cada una de esas cuatro, el capitán escribió la misma palabra. «Previsto»."
 			},
 			{
 				"who": "greta",
@@ -177,7 +204,12 @@
 				"text": "Nunca durmió. Alguien tiene que cuidar lo que comemos. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
 			},
 			{
-				"who": "clara",
+				"who": [
+					"clara",
+					"dante",
+					"robles",
+					"amparo"
+				],
 				"si": [
 					"sin:nico"
 				],
@@ -192,10 +224,21 @@
 					"quiroga"
 				],
 				"si": [
-					"con:clara",
-					"sin:nico"
+					"sin:nico",
+					"!solo"
 				],
 				"text": "La agrónoma. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas."
+			},
+			{
+				"who": "vera",
+				"si": [
+					"sin:noemi",
+					"sin:greta",
+					"sin:maidana",
+					"sin:ibarra",
+					"sin:quiroga"
+				],
+				"text": "La agrónoma. Nunca dormí: alguien tiene que cuidar lo que se come en esta nave. Desde el abordaje no salgo de mi sala. Cerré la compuerta por dentro y me quedé con mis plantas."
 			},
 			{
 				"who": "maidana",
@@ -210,6 +253,9 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Agricultura es prioridad. Vamos todos."
 			},
 			{
@@ -225,9 +271,28 @@
 					"amparo"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Sin esa sala no llega nadie. Vamos todos."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Sin esa sala no se llega a ninguna parte. Voy hacia allí, Vera. Soy el único refuerzo que hay."
 			},
 			{
 				"who": "ibarra",
@@ -283,7 +348,8 @@
 				"at": "maiz",
 				"text": "Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
 				"si": [
-					"con:greta"
+					"con:greta",
+					"!solo"
 				]
 			},
 			{
@@ -291,13 +357,22 @@
 				"at": "maiz",
 				"text": "Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
 				"si": [
-					"sin:greta"
+					"sin:greta",
+					"!solo"
+				]
+			},
+			{
+				"who": "vera",
+				"at": "maiz",
+				"text": "Tome una bengala y enciéndalo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.",
+				"si": [
+					"solo"
 				]
 			},
 			{
 				"who": "vera",
 				"at": "calabazas",
-				"text": "Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más me los cuiden, más comida hay."
+				"text": "Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más aguanten, más comida hay."
 			},
 			{
 				"who": "vera",
@@ -309,7 +384,17 @@
 			},
 			{
 				"who": "maidana",
+				"si": [
+					"!solo"
+				],
 				"text": "Quien lleva una caja no pelea. Que nadie camine solo."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"solo"
+				],
+				"text": "Quien lleva una caja no pelea. Y hoy no hay quien me cubra."
 			}
 		],
 		"temblor": [
@@ -388,10 +473,32 @@
 			},
 			{
 				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
+				],
+				"si": [
+					"sin:nico",
+					"sin:maidana"
+				],
+				"text": "Un perforador. Los que matamos eran crías."
+			},
+			{
+				"who": [
 					"robles",
 					"ibarra",
 					"quiroga",
 					"noemi"
+				],
+				"si": [
+					"!solo"
 				],
 				"text": "¡Fuego!"
 			},
@@ -400,16 +507,37 @@
 					11,
 					2
 				],
-				"text": "Los disparos le rebotan. Ni siquiera gira la cabeza."
+				"text": "Todo le rebota. Ni siquiera gira la cabeza."
 			},
 			{
 				"who": "vera",
 				"at": "arbol",
 				"fx": "marca",
-				"text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!"
+				"text": "Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Fuera del medio!"
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Eso no se pelea. Lo que falte cosechar, ahora o nunca."
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca."
 			},
 			{
@@ -425,7 +553,8 @@
 					"amparo"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca."
 			}
@@ -441,7 +570,7 @@
 			},
 			{
 				"who": "vera",
-				"text": "Cortó el riego y rajó el casco. No queda nada que cosechar. Vuelvan."
+				"text": "Cortó el riego y rajó el casco. No queda nada que cosechar."
 			},
 			{
 				"who": "greta",
@@ -455,7 +584,17 @@
 				"text": "La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y desde aquí no puedo frenarla."
 			},
 			{
+				"who": "vera",
+				"si": [
+					"solo"
+				],
+				"text": "Del arco para adentro, con lo que pueda cargar. Aquí espero."
+			},
+			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
 			},
 			{
@@ -471,7 +610,8 @@
 					"amparo"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Todos a la antesala, del arco para adentro. Con lo que puedan cargar."
 			}
@@ -547,7 +687,9 @@
 					"clara",
 					"dante",
 					"nico",
-					"maidana"
+					"maidana",
+					"amparo",
+					"quiroga"
 				],
 				"text": "¿Y después?"
 			},
@@ -571,7 +713,8 @@
 					"greta",
 					"dante",
 					"nico",
-					"robles"
+					"robles",
+					"amparo"
 				],
 				"si": [
 					"murio:clara"
@@ -605,11 +748,39 @@
 					"noemi",
 					"greta"
 				],
+				"si": [
+					"!solo"
+				],
 				"text": "Nos tuvo delante. Nos hizo a un lado y siguió de largo."
 			},
 			{
+				"who": [
+					"dante",
+					"nico",
+					"clara",
+					"robles",
+					"maidana",
+					"noemi",
+					"greta"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Me tuvo delante. Me hizo a un lado y siguió de largo."
+			},
+			{
 				"who": "greta",
+				"si": [
+					"con:ibarra"
+				],
 				"text": "Siguió hacia abajo."
+			},
+			{
+				"who": "greta",
+				"si": [
+					"sin:ibarra"
+				],
+				"text": "Siguió hacia abajo. Debajo de esto está la bodega."
 			},
 			{
 				"who": "ibarra",
@@ -632,18 +803,43 @@
 					"noemi",
 					"maidana",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"si": [
-					"sin:ibarra"
+					"sin:ibarra",
+					"sin:greta"
 				],
-				"text": "Debajo de esto está la bodega."
+				"text": "Siguió hacia abajo. Debajo de esto está la bodega."
 			},
 			{
 				"si": [
-					"con:quiroga"
+					"con:quiroga",
+					"!solo"
 				],
 				"text": "Todos miran al capitán. El capitán mira el hoyo."
+			},
+			{
+				"who": "vera",
+				"si": [
+					"con:quiroga",
+					"solo"
+				],
+				"text": "Siguió hacia abajo. ¿Qué hay debajo de mi sala, capitán?"
+			},
+			{
+				"si": [
+					"con:quiroga",
+					"solo"
+				],
+				"text": "El capitán mira el hoyo. Tarda en contestar."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"solo"
+				],
+				"text": "La bodega."
 			},
 			{
 				"who": "vera",
@@ -691,7 +887,7 @@
 				"si": [
 					"dec:rama=aire"
 				],
-				"text": "Aire, entonces. Van a notar la diferencia al correr."
+				"text": "Aire, entonces. Se va a notar la diferencia al correr."
 			},
 			{
 				"who": "ibarra",

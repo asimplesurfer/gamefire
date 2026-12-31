@@ -411,7 +411,7 @@ func _correr() -> void:
 	await hasta_que(func(): return main.cap == 3 and main.mode == "busy")
 	await hasta("idle")
 	s = main.s
-	ok(main.chapter.id == "tunel" and preguntas.has(RACION) and dijo("Vera: Coman algo antes. En la despensa hay dos cajas"), "en el que sigue, Vera reparte: %s" % [preguntas])
+	ok(main.chapter.id == "tunel" and preguntas.has(RACION) and dijo("Vera: Antes hay que comer algo. En la despensa hay dos cajas"), "en el que sigue, Vera reparte: %s" % [preguntas])
 	var q: Dictionary = Game.unit_by_id(s, "quiroga")
 	ok(int(s.despensa) == 0 and q.hp == q.maxhp and int(q.get("comida", 0)) == Game.BIEN_COMIDO, "la ración entera gasta las dos y da vida de más")
 	ok(int(q.get("adre", 0)) == 1, "y la rama le da a cada uno su dosis")
@@ -419,7 +419,7 @@ func _correr() -> void:
 	# --- sin Greta: la charla es otra, y quema cualquiera ---
 	await empezar(5, Reglas.legado_con(["greta", "quiroga"]))
 	s = main.s
-	ok(dijo("Al margen de cada alarma escribió la misma palabra. «Previsto».") and dijo("Vera: Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.") and not dijo("Quiroga:") and not dijo("Greta:"), "sin el capitán ni Greta, la charla es otra")
+	ok(dijo("Al margen de cada una de esas cuatro, el capitán escribió la misma palabra. «Previsto».") and dijo("Vera: Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.") and not dijo("Quiroga:") and not dijo("Greta:"), "sin el capitán ni Greta, la charla es otra")
 	for b in s.canteros:
 		b.sale = 99
 	nico = llevar("nico", 5, 4)

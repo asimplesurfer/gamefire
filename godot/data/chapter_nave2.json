@@ -34,7 +34,28 @@
 					"quiroga"
 				],
 				"si": [
-					"bajas"
+					"bajas",
+					"!solo"
+				],
+				"text": "Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro."
+			},
+			{
+				"si": [
+					"solo"
+				],
+				"text": "En el pasillo hay una sola persona. Se sienta contra la pared y enciende la bitácora, porque no queda nadie más a quien contárselo."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"solo"
 				],
 				"text": "Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro."
 			},
@@ -67,6 +88,20 @@
 					"relevo"
 				],
 				"text": "El casco está cerrado, creo. Hice lo que le vi hacer a Greta."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"!perdida",
+					"sin:greta",
+					"sin:nico"
+				],
+				"text": "El casco está cerrado. La sala aguanta."
 			},
 			{
 				"who": "maidana",
@@ -108,7 +143,7 @@
 				"si": [
 					"con:quiroga"
 				],
-				"text": "Capitán… ¿cuánto falta para la colonia?"
+				"text": "Capitán… ¿seguimos igual? ¿Hasta la colonia?"
 			},
 			{
 				"who": "noemi",
@@ -116,11 +151,34 @@
 					"con:quiroga",
 					"sin:nico"
 				],
-				"text": "Capitán, ¿cuánto falta para la colonia? Necesito saber cuánto tiene que durar esta gente."
+				"text": "Capitán, ¿seguimos igual, hasta la colonia? Necesito saber cuánto tiene que durar esta gente."
+			},
+			{
+				"who": [
+					"ibarra",
+					"greta",
+					"maidana"
+				],
+				"si": [
+					"con:quiroga",
+					"sin:nico",
+					"sin:noemi"
+				],
+				"text": "¿Seguimos, capitán?"
 			},
 			{
 				"who": "quiroga",
-				"text": "Once semanas. La orden no cambió: la carga llega a destino."
+				"si": [
+					"!solo"
+				],
+				"text": "Faltan once semanas. La orden no cambió: la carga llega a destino."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"solo"
+				],
+				"text": "Faltan once semanas. La orden no cambió: la carga llega a destino. Que conste. No queda nadie que me lo discuta."
 			},
 			{
 				"who": "ibarra",
@@ -147,27 +205,37 @@
 			{
 				"si": [
 					"con:quiroga",
-					"sin:ibarra"
+					"sin:ibarra",
+					"!solo"
 				],
 				"text": "Nadie le contesta."
 			},
 			{
 				"who": [
 					"nico",
+					"greta",
 					"noemi",
-					"greta"
+					"maidana",
+					"ibarra"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
-				"text": "¿Cuánto falta para la colonia?"
+				"text": "¿Y ahora? ¿Seguimos igual, hasta la colonia?"
 			},
 			{
-				"who": "ibarra",
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Once semanas, según la bitácora del capitán. Probé la radio de largo alcance: no responde nadie."
+				"text": "Faltan once semanas, según la bitácora del capitán. Probé la radio de largo alcance: no responde nadie."
 			},
 			{
 				"who": "maidana",
@@ -179,7 +247,8 @@
 			{
 				"who": "ibarra",
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "De la orden hablaremos después. Primero, los que quedan vivos."
 			},
@@ -210,7 +279,7 @@
 				"si": [
 					"!perdida"
 				],
-				"text": "Movimiento en los conductos. Los que se nos escaparon no se quedaron en popa: van hacia la sala de relevo."
+				"text": "Movimiento en los conductos. Los que escaparon no se quedaron en popa: van hacia la sala de relevo."
 			},
 			{
 				"who": [
@@ -231,14 +300,17 @@
 					"noemi",
 					"nico",
 					"greta",
-					"maidana"
+					"maidana",
+					"ibarra",
+					"quiroga"
 				],
 				"text": "Ahí duermen tres personas."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"adrenalina"
+					"adrenalina",
+					"!solo"
 				],
 				"text": "Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más."
 			},
@@ -252,9 +324,25 @@
 				],
 				"si": [
 					"adrenalina",
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"adrenalina",
+					"solo"
+				],
+				"text": "Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Me toca una dosis: para mí, o para sostener una cápsula. No hay más."
 			},
 			{
 				"who": [
@@ -265,7 +353,8 @@
 					"nico"
 				],
 				"si": [
-					"varias_bajas"
+					"varias_bajas",
+					"!solo"
 				],
 				"text": "La situación es desesperada. El protocolo despierta de a dos, pero no contaba con que quedáramos tan pocos. Quizás haya que saltárselo."
 			},
@@ -279,29 +368,59 @@
 					"quiroga"
 				],
 				"si": [
-					"varias_bajas"
+					"varias_bajas",
+					"!solo"
 				],
 				"text": "La tarima tiene un tercer muelle. Tres cápsulas son tres pares de manos más… y tres cosas que cuidar a la vez."
 			},
 			{
 				"who": [
 					"maidana",
+					"quiroga",
 					"noemi",
 					"nico",
 					"greta",
-					"ibarra",
-					"quiroga"
+					"ibarra"
 				],
 				"si": [
-					"varias_bajas"
+					"varias_bajas",
+					"!solo"
 				],
 				"text": "O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos."
 			},
 			{
 				"who": [
+					"quiroga",
 					"ibarra",
-					"greta",
 					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "El protocolo despierta de a dos. No contaba con que hubiera una sola persona para cuidarlos."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "La tarima tiene un tercer muelle: tres cápsulas serían tres pares de manos más, y tres cosas que cuidar a la vez. Una sola entibia menos la sala, y vendrían menos."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
 					"nico"
 				],
 				"si": [
@@ -310,48 +429,119 @@
 				"text": "Sin Noemí no queda nadie que sepa coser. Y en la sala de relevo no duerme ningún médico."
 			},
 			{
-				"who": "quiroga",
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"ibarra"
+				],
 				"si": [
 					"murio:noemi"
 				],
-				"text": "Hay alguien más. No duerme en esa sala, y no figura en la lista. Se llama Amparo."
+				"text": "Dejó el botiquín en este pasillo, con el cuaderno adentro. Ella durmió a los que están en el hielo, y los anotaba uno por uno. Algo tiene que decir."
 			},
 			{
-				"who": "ibarra",
 				"si": [
 					"murio:noemi",
-					"con:quiroga"
+					"!solo"
 				],
-				"text": "¿No figura en la lista?"
+				"text": "Abren el cuaderno de Noemí. La letra es chica y pareja, un renglón por persona."
 			},
 			{
-				"who": "quiroga",
 				"si": [
 					"murio:noemi",
-					"con:ibarra"
+					"solo",
+					"sin:quiroga"
 				],
-				"text": "Es técnica de carga. Hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+				"text": "El cuaderno de Noemí. La letra es chica y pareja, un renglón por persona."
 			},
 			{
-				"who": "quiroga",
-				"si": [
-					"murio:noemi",
-					"sin:ibarra"
+				"who": [
+					"nico",
+					"greta",
+					"maidana",
+					"ibarra"
 				],
-				"text": "Es técnica de carga, e hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+				"si": [
+					"murio:noemi"
+				],
+				"text": "Aquí hay una. «Amparo. Técnica de carga. Curso de primeros auxilios. Duerme en la cubierta de carga»."
 			},
 			{
 				"who": [
 					"ibarra",
-					"greta",
 					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"murio:noemi",
+					"con:quiroga"
+				],
+				"text": "No la conozco. En el cuaderno de Noemí hay una persona más que en la lista de a bordo, capitán."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi",
+					"!solo"
+				],
+				"text": "No figura porque la saqué yo. Duerme abajo, con la carga. El riel puede subir su cápsula."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"murio:noemi",
+					"con:quiroga"
+				],
+				"text": "¿Hay alguien más fuera de la lista?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi",
+					"!solo"
+				],
+				"text": "No."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
 					"nico"
 				],
 				"si": [
 					"murio:noemi",
 					"sin:quiroga"
 				],
-				"text": "En la bitácora del capitán hay una cápsula más, fuera de la lista. Una técnica de carga, Amparo. Hizo el curso de primeros auxilios. Que el riel la suba."
+				"text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa."
+			},
+			{
+				"who": [
+					"greta",
+					"maidana",
+					"nico",
+					"ibarra"
+				],
+				"si": [
+					"murio:noemi",
+					"sin:quiroga"
+				],
+				"text": "Da lo mismo. Hizo el curso. El riel puede subir su cápsula."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi",
+					"solo"
+				],
+				"text": "Sin Noemí no queda quien cure. En la sala de relevo no duerme ningún médico, pero abajo, con la carga, hay alguien que hizo el curso de primeros auxilios. Amparo. No está en la lista porque la saqué yo. El riel puede subir su cápsula."
 			},
 			{
 				"si": [
@@ -523,12 +713,31 @@
 			{
 				"who": "nico",
 				"si": [
-					"!trae:dante"
+					"!trae:dante",
+					"!solo"
 				],
 				"text": "¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan."
 			},
 			{
+				"who": "nico",
+				"si": [
+					"!trae:dante",
+					"solo"
+				],
+				"text": "Mi hermano se queda dormido. Mejor. Ahí adentro no lo tocan."
+			},
+			{
 				"who": "noemi",
+				"si": [
+					"solo"
+				],
+				"text": "Puedo cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad… pero a medias. Lo que el frío no devuelve a tiempo no lo devuelve nunca."
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"!solo"
+				],
 				"text": "Una cosa más, antes de entrar. Puedo cortar el ciclo antes de tiempo: cinco minutos en lugar de ocho. Despertarían casi con seguridad… pero a medias. Lo que el frío no devuelve a tiempo no lo devuelve nunca."
 			},
 			{
@@ -593,7 +802,8 @@
 			{
 				"who": "noemi",
 				"si": [
-					"dec:deshielo=corto"
+					"dec:deshielo=corto",
+					"!solo"
 				],
 				"text": "Queda anotado que lo advertí."
 			},
@@ -606,11 +816,30 @@
 					"greta",
 					"nico"
 				],
+				"si": [
+					"!solo"
+				],
 				"text": "Entonces ya se habló bastante. En marcha."
 			},
 			{
+				"si": [
+					"solo"
+				],
+				"text": "Apaga la bitácora y se pone de pie."
+			},
+			{
 				"fx": "mapa",
+				"si": [
+					"!solo"
+				],
 				"text": "Sala de relevo. Las luces están encendidas y las cunas, frías. La tripulación sube a la tarima de deshielo."
+			},
+			{
+				"fx": "mapa",
+				"si": [
+					"solo"
+				],
+				"text": "Sala de relevo. Las luces están encendidas y las cunas, frías. Una sola persona sube a la tarima de deshielo."
 			},
 			{
 				"who": "quiroga",
@@ -622,7 +851,8 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"sin:greta"
+					"sin:greta",
+					"!solo"
 				],
 				"text": "Inicien el relevo. {capsulas}."
 			},
@@ -635,7 +865,8 @@
 					"nico"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Hay que iniciar el relevo. {capsulas}."
 			},
@@ -648,7 +879,25 @@
 					"ibarra"
 				],
 				"at": "capsula1",
+				"si": [
+					"!solo"
+				],
 				"text": "Iniciado. {minutos} minutos de deshielo."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"at": "capsula1",
+				"si": [
+					"solo"
+				],
+				"text": "{capsulas}. {minutos} minutos de deshielo. Después voy a tener con quién hablar."
 			},
 			{
 				"who": "ibarra",
@@ -758,7 +1007,8 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"sin:ibarra"
+					"sin:ibarra",
+					"!solo"
 				],
 				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa. A sus puestos."
 			},
@@ -771,9 +1021,24 @@
 					"nico"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Entonces no se rompe ninguna cápsula. Vienen por las dos puntas: un grupo a popa y otro a proa."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Vienen por las dos puntas, y no puedo estar en las dos. Entonces me quedo en la luz. No se rompe ninguna cápsula."
 			}
 		],
 		"registro": [
@@ -806,7 +1071,23 @@
 					"ibarra",
 					"quiroga"
 				],
+				"si": [
+					"!solo"
+				],
 				"text": "¿Oyeron eso? Un golpe sordo. Vino de abajo."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"nico"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Un golpe sordo. Vino de abajo."
 			}
 		],
 		"despertar": [
@@ -881,9 +1162,25 @@
 					"nico"
 				],
 				"si": [
-					"con:clara"
+					"con:clara",
+					"!queda_uno"
 				],
 				"text": "Nadie. Hay enjambre a bordo."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"con:clara",
+					"queda_uno"
+				],
+				"text": "Nadie. Hay enjambre a bordo. De los seis que estábamos de guardia quedo yo."
 			},
 			{
 				"who": [
@@ -927,20 +1224,61 @@
 				"si": [
 					"con:amparo"
 				],
-				"text": "Eso, después. Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted."
+				"text": "La refrigeración de la carga. Sigue encendida."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"con:quiroga"
+				],
+				"text": "¿La refrige…? Ah. Sí. Eso. La refrigeración."
+			},
+			{
+				"si": [
+					"con:amparo",
+					"con:quiroga"
+				],
+				"text": "El capitán le sostiene la mirada. Ella baja la suya."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Una máquina, en la bodega. Me dijeron que la dejara encendida. ¿No se lo contó el capitán?"
 			},
 			{
 				"who": [
 					"ibarra",
-					"greta",
 					"maidana",
+					"greta",
 					"nico"
 				],
 				"si": [
 					"con:amparo",
 					"sin:quiroga"
 				],
-				"text": "Eso, después. Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso."
+				"text": "El capitán murió. Y no, no nos contó nada."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"con:amparo"
+				],
+				"text": "Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"con:amparo",
+					"sin:quiroga"
+				],
+				"text": "Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso."
 			},
 			{
 				"who": "amparo",
@@ -1038,6 +1376,9 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Fuera todos. Sellen la puerta por fuera."
 			},
 			{
@@ -1049,9 +1390,24 @@
 					"nico"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Fuera todos. Hay que sellar la puerta por fuera."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Una sola persona no puede con todos. Salgo, y sello la puerta por fuera."
 			},
 			{
 				"who": [
@@ -1059,7 +1415,8 @@
 					"greta",
 					"ibarra",
 					"maidana",
-					"nico"
+					"nico",
+					"quiroga"
 				],
 				"si": [
 					"dormidos"
@@ -1069,9 +1426,25 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"dormidos"
+					"dormidos",
+					"!solo"
 				],
 				"text": "Entonces vamos a volver. Hoy no."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"dormidos",
+					"solo"
+				],
+				"text": "Voy a volver. Hoy no."
 			},
 			{
 				"who": [
@@ -1102,17 +1475,19 @@
 				"lugar": "Sala de relevo"
 			},
 			{
+				"text": "La sala de relevo quedó en silencio. La tarima todavía gotea."
+			},
+			{
 				"who": "greta",
 				"text": "Las cápsulas ya están frías: no queda calor que los atraiga. ¿Por qué siguen rascando el piso?"
 			},
 			{
 				"who": [
-					"ibarra",
 					"robles",
 					"dante",
-					"noemi",
+					"clara",
 					"nico",
-					"clara"
+					"noemi"
 				],
 				"si": [
 					"con:greta"
@@ -1138,6 +1513,15 @@
 				"text": "La bodega. Carga para la colonia: eso decía el capitán."
 			},
 			{
+				"who": "greta",
+				"si": [
+					"sin:quiroga",
+					"sin:maidana",
+					"sin:ibarra"
+				],
+				"text": "La bodega. Y el único que sabía qué hay ahí está muerto."
+			},
+			{
 				"who": "clara",
 				"si": [
 					"senuelo"
@@ -1155,6 +1539,27 @@
 			{
 				"who": "clara",
 				"text": "La radio de largo alcance. Quiero verla."
+			},
+			{
+				"who": [
+					"ibarra",
+					"greta",
+					"maidana",
+					"noemi",
+					"nico"
+				],
+				"si": [
+					"con:clara",
+					"sin:quiroga"
+				],
+				"text": "No responde desde antes del abordaje. Nadie sabe por qué."
+			},
+			{
+				"who": "clara",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Las radios no dejan de responder solas."
 			},
 			{
 				"who": "quiroga",
@@ -1208,6 +1613,23 @@
 					"murio:dante"
 				],
 				"text": "La orden fue mía."
+			},
+			{
+				"who": [
+					"robles",
+					"dante",
+					"maidana",
+					"amparo",
+					"noemi",
+					"ibarra",
+					"nico",
+					"quiroga"
+				],
+				"si": [
+					"sin:greta",
+					"sin:clara"
+				],
+				"text": "Se fueron. Por hoy."
 			}
 		]
 	},

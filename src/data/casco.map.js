@@ -56,7 +56,7 @@ export default {
   // despedido no se pierde mientras el otro siga con los pies en la nave. fijo: quienes van
   // siempre juntos (el capitán, y el primero de contra que esté vivo). Si son impares, uno va
   // sin cable.
-  cable: { largo: 7, fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'amparo', 'maidana'] },
+  cable: { largo: 7, fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'amparo', 'maidana', 'vera'] },
 
   // Afuera no hay peso: todo golpe que entra manda n casillas más allá a quien lo recibe, a los
   // de un bando y a los del otro; los de fuerte, más. No empuja a los de salvo ni a quien esté

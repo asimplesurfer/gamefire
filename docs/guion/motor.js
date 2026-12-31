@@ -16,6 +16,8 @@ export const MOMENTOS = ['antes', 'asedio', 'despertar', 'final'];
 // el guion sino en el flujo del juego (godot/src/main.gd).
 export const ESCENAS = {
   nave1: [
+    { id: 'intro', titulo: 'Lo de siempre', momento: 'antes',
+      cuando: 'Es lo primero de la campaña: el informe de los puestos en el puente, el abordaje y la llegada a la sala de popa. Están los seis.' },
     { id: 'racha', titulo: 'El aviso de la primera racha', momento: 'asedio',
       cuando: 'Al empezar el turno en que va a soplar la primera racha. Después se encienden los anclajes.',
       versiones: ['racha', 'rachaSinGreta', 'rachaSinCapitan', 'rachaSolo'] }
@@ -176,18 +178,19 @@ export const ESCENAS = {
 //   Los seis, capítulo 5:  vivo · antes (cayó en una sala anterior) · asedio (cae durante el
 //                          descanso: está en la mesa de entrada y falta después)
 //   La tropa, capítulo 5:  despierta · dormida · muerta · asedio
-//   Los relevos, capítulo 5: quien tomó el puesto de otro (Vera, el de Clara). vivo · asedio
+//   Los relevos, capítulo 5: quien tomó el puesto de otro (Vera, el de Clara). vivo ·
+//                          antes (lo tomó, y cayó en un capítulo anterior) · asedio
 //   Los seis, capítulo 6:  vivo · antes (cayó en una sala anterior) · vacio (se lo llevó una
 //                          racha: su cuerpo sigue a la nave) · barrido (salió con la sala de
 //                          agricultura) · lanzado (lo mandó al vacío el capitán) · asedio (cae
 //                          antes de cerrar la primera grieta) · final (cae al volver a la esclusa)
 //   La tropa, capítulo 6:  despierta · dormida · muerta · vacio · barrido · asedio · final
-//   Los relevos, capítulo 6: vivo · asedio · final
+//   Los relevos, capítulo 6: vivo · antes · asedio · final
 //   Los seis, capítulo 7:  vivo · antes · asedio (cae abajo, antes de despertar a nadie) ·
 //                          final (cae en el depósito). Solo cae quien baja.
 //   La tropa, capítulo 7:  despierta · dormida (sigue en su cuna) · rescatada (dormía, y
 //                          alguien abre su cuna abajo) · muerta · asedio · final
-//   Los relevos, capítulo 7: vivo · asedio · final
+//   Los relevos, capítulo 7: vivo · antes · asedio · final
 //   Los nuevos, capítulo 7: vivo · luego (lo despiertan al final, después de los demás) ·
 //                          final (cae en el depósito)
 //   Amparo es de los nuevos, salvo que Noemí haya muerto en la sala de popa: entonces la
@@ -198,9 +201,9 @@ export const ESTADOS = {
   nave2: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'rota', 'final'] },
   cosecha: { seis: ['vivo', 'antes', 'asedio', 'adentro'], tropa: ['despierta', 'dormida', 'muerta', 'asedio', 'adentro'] },
   tunel: { seis: ['vivo', 'antes', 'tunel', 'sala'], tropa: ['despierta', 'dormida', 'muerta', 'tunel', 'sala'], relevos: ['vivo', 'tunel', 'sala'] },
-  nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta', 'asedio'], relevos: ['vivo', 'asedio'] },
-  casco: { seis: ['vivo', 'antes', 'vacio', 'barrido', 'lanzado', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'muerta', 'vacio', 'barrido', 'asedio', 'final'], relevos: ['vivo', 'asedio', 'final'] },
-  helada: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'rescatada', 'muerta', 'asedio', 'final'], relevos: ['vivo', 'asedio', 'final'], nuevos: ['vivo', 'luego', 'final'] }
+  nave3: { seis: ['vivo', 'antes', 'asedio'], tropa: ['despierta', 'dormida', 'muerta', 'asedio'], relevos: ['vivo', 'antes', 'asedio'] },
+  casco: { seis: ['vivo', 'antes', 'vacio', 'barrido', 'lanzado', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'muerta', 'vacio', 'barrido', 'asedio', 'final'], relevos: ['vivo', 'antes', 'asedio', 'final'] },
+  helada: { seis: ['vivo', 'antes', 'asedio', 'final'], tropa: ['despierta', 'dormida', 'rescatada', 'muerta', 'asedio', 'final'], relevos: ['vivo', 'antes', 'asedio', 'final'], nuevos: ['vivo', 'luego', 'final'] }
 };
 
 // Lo demás que se puede tocar en los capítulos 3 a 7, con los valores que admite.
@@ -229,7 +232,8 @@ export const AJUSTES = {
   },
   helada: {
     despensa: [0, 1, 3, 6], racion: ['entera', 'media', 'ayuno'],
-    relevo: [false, true], antesala: [false, true], bodega: [false, true], preso: [false, true], previa: ['alta', 'media', 'baja']
+    relevo: [false, true], antesala: [false, true], bodega: [false, true], preso: [false, true], previa: ['alta', 'media', 'baja'],
+    carga: ['confiesa', 'calla', 'niega']
   }
 };
 
@@ -316,7 +320,7 @@ export function estadoInicial(datos) {
         tropa: tropaInicial(c),
         relevos: { [c.suplente.quien]: 'vivo' }, nuevos: Object.fromEntries(c.helada.cunas.map(id => [id, 'vivo'])),
         bajan: [], por: { duarte: 'maidana', amparo: 'nico', lucio: 'noemi' },
-        despensa: 3, racion: 'media', relevo: false, antesala: false, bodega: false, preso: false, previa: 'alta'
+        despensa: 3, racion: 'media', relevo: false, antesala: false, bodega: false, preso: false, previa: 'alta', carga: 'calla'
       });
     }
   }
@@ -500,6 +504,7 @@ function hechosDelDescanso(cap, e, h) {
   const cayoAhora = sup && (h.caen.includes(sup.de) || (h.intruso === sup.de && h.destino === 'cayo'));
   h.suplente = sup && (h.bajas.includes(sup.de) || cayoAhora) ? { ...sup, desde: cayoAhora ? 'asedio' : 'antes' } : null;
   h.suplenteCae = !!h.suplente && e.relevos?.[sup.quien] === 'asedio';
+  if (h.suplente?.desde === 'antes' && e.relevos?.[sup.quien] === 'antes') h.bajas.push(sup.quien);      // tomó el puesto, y cayó en un capítulo anterior
   h.descubierto = h.revocada || (h.destino === 'tarde' && h.capitan);
   h.prestigioAlto = -h.salas.length >= (cap.juicio.prestigio || 0);   // cada sala perdida le costó uno
   h.seJuzga = h.descubierto && h.capitan && h.destino !== 'cayo' && h.prestigioAlto;
@@ -533,7 +538,8 @@ function hechosDelCasco(datos, cap, e, h) {
   h.cuerpos = todos.filter(id => Object.values(afuera).includes(estado(id)));
   h.bajas = todos.filter(id => ['antes', 'muerta'].includes(estado(id)) || h.cuerpos.includes(id));
   h.aBordo = todos.filter(id => !h.bajas.includes(id) && estado(id) !== 'dormida');
-  if (h.bajas.includes(sup.de)) h.aBordo.push(sup.quien);       // la operadora murió antes: su relevo sale con los demás
+  // la operadora murió antes: su relevo sale con los demás, si no cayó también en un capítulo anterior
+  if (h.bajas.includes(sup.de)) (estado(sup.quien) === 'antes' ? h.bajas : h.aBordo).push(sup.quien);
   h.salas = [e.popa && 'nave1', e.relevo && 'nave2'].filter(Boolean);
   h.sella = h.aBordo.includes('greta') || h.aBordo.includes('nico');
   h.cerradas = e.cerradas;
@@ -661,7 +667,7 @@ function hechosDeLaHelada(datos, cap, e, h) {
   h.aBordo = todos.filter(id => !h.bajas.includes(id) && !['dormida', 'rescatada'].includes(estado(id)) && id !== h.preso);
   // Vera baja solo si tomó el puesto de Clara; si no, habla en el puente y en la mesa
   h.suplente = h.bajas.includes(sup.de) ? { ...sup, desde: 'antes' } : null;
-  if (h.suplente) h.aBordo.push(sup.quien);
+  if (h.suplente) (estado(sup.quien) === 'antes' ? h.bajas : h.aBordo).push(sup.quien);
   h.salas = [e.relevo && 'nave2', e.antesala && 'tunel', e.bodega && 'casco'].filter(Boolean);
   // quiénes pueden bajar, y quiénes bajan: los elegidos y, si faltan, los que propone el juego
   h.elegibles = H.orden.filter(id => h.aBordo.includes(id));
@@ -692,6 +698,10 @@ function hechosDeLaHelada(datos, cap, e, h) {
     if (d && 'queda' in d && nivel[d.who] > d.queda) nivel[d.who] = d.queda;
   };
   h.bajas.forEach(duelo);
+  // el cuaderno de Noemí: había alguien más fuera de la lista, y el capitán había dicho que no
+  h.cuaderno = faltoEnPopa(e, 'noemi');
+  h.carga = e.carga;
+  if (h.cuaderno && h.aBordo.includes(capitan) && h.aBordo.some(id => LEYERON.includes(id))) for (const id in nivel) nivel[id] = tope(nivel[id] + H.mentira);
   if (h.racion === 'ayuno') for (const id in nivel) nivel[id] = tope(nivel[id] + LEAL_AYUNO);
   for (const m of h.caen) {
     duelo(m);
@@ -769,6 +779,7 @@ export function contexto(datos, capId, e, momento, esc = null) {
   for (const id of cap.tripulacion) {
     const est = e.seis[id];
     if (est === 'vivo') presentes.add(id);
+    else if (est === 'cae' && momento === 'antes') presentes.add(id);      // cae en el capítulo 1: en el puente todavía está
     else if (est === 'cae' || est === 'antes') muertos.add(id);
     else if (antesDe(momento, est)) presentes.add(id);     // cae más adelante: todavía está
     else muertos.add(id);
@@ -852,7 +863,7 @@ function contextoDelTunel(cap, h, momento) {
 function contextoDelDescanso(cap, e, h, momento) {
   const presentes = new Set();
   const muertos = new Set(h.bajas);
-  const hablan = new Set(cap.voces);
+  const hablan = new Set(cap.voces.filter(id => !muertos.has(id)));
   if (momento === 'antes') {
     for (const id of h.aBordo) { hablan.add(id); if (id !== h.intruso) presentes.add(id); }
   } else {
@@ -868,7 +879,7 @@ function contextoDelDescanso(cap, e, h, momento) {
   if (h.suplente) {                                     // está en el tablero; si cae, cae sobre el final del descanso
     const id = h.suplente.quien;
     if (final && h.suplenteCae) { muertos.add(id); hablan.delete(id); }
-    else if (!antesDe(momento, h.suplente.desde)) presentes.add(id);
+    else if (!antesDe(momento, h.suplente.desde) && !muertos.has(id)) presentes.add(id);
   }
   const c = { cap, h, momento, presentes, muertos, hablan, flags: {}, elige: {}, decididas: {}, enTarima: 0 };
   c.flags = {
@@ -941,8 +952,8 @@ function contextoDeLaHelada(cap, h, momento, esc) {
     cap, h, momento, presentes, muertos, conTelon, enMapa: new Set(enMapa), hablan: presentes,
     vivos: new Set([...conTelon, h.preso].filter(Boolean)), ultimo: esc?.cuna || '',
     flags: {
-      elige_grupo: h.eligeGrupo, solo_uno: h.bajan.length === 1, nadie_arriba: h.arriba.length === 0,
-      con_capitan: h.capitan && !muertos.has('quiroga'), cayeron: momento === 'final' ? h.cayeron.length > 0 : muertos.size > h.bajas.length,
+      elige_grupo: h.eligeGrupo, solo_uno: (momento === 'antes' ? h.bajan : enMapa).length === 1, nadie_arriba: h.arriba.length === 0,
+      con_capitan: h.capitan && !muertos.has('quiroga'), bajas: h.bajas.length > 0, cayeron: momento === 'final' ? h.cayeron.length > 0 : muertos.size > h.bajas.length,
       otra_vez: !!h.otraVez[esc?.cuna]
     },
     elige: { racion: h.racion, bajan: h.elegidos }, decididas: { racion: h.racion }, enTarima: 0
@@ -954,10 +965,24 @@ function esta(id, c) {
   return c.presentes.has(id) || ((c.cap.voces || []).includes(id) && !!c.hablan?.has(id));
 }
 
+// Cuántos siguen despiertos y con vida, estén donde estén. Vera solo cuenta si es una pieza más.
+function despiertos(c) {
+  const quienes = new Set([...(c.conTelon || c.presentes), ...(c.cap.tunel ? c.vivos : [])]);
+  if (c.cap.descanso && c.h.intruso && c.hablan.has(c.h.intruso)) quienes.add(c.h.intruso);
+  if (c.cap.helada && !c.h.aBordo.includes('vera')) quienes.delete('vera');
+  return quienes;
+}
+
 // Cuántos siguen en sus cunas frías: los de la sala de relevo que no se trajeron a la tarima
 // (Amparo no cuenta: no duerme ahí).
 function frios(cap, p) {
   return cap.dormidos - p.tarima.filter(id => !cap.relevo[id]).length;
+}
+
+// ¿Sigue ahí alguien que leyó el cuaderno de Noemí en el capítulo 2? (notebook, en el juego)
+const LEYERON = ['ibarra', 'maidana', 'greta', 'nico'];
+function leyeron(c) {
+  return c.h.cuaderno && LEYERON.some(id => c.conTelon.has(id));
 }
 
 // Una condición de una línea (ver src/data/nave2.js, cosecha.js, tunel.js, nave3.js, casco.js y helada.js).
@@ -970,6 +995,8 @@ function cumple(cond, c, p) {
   if (cond.startsWith('vive:')) return c.vivos.has(cond.slice(5));
   if (cond === 'rescata') return !!c.h.rescata;
   if (cond.startsWith('rescata:')) return c.h.rescata === cond.slice(8);
+  if (cond === 'va_solo') return c.h.reserva.length <= 1;
+  if (cond === 'llega_solo') return c.h.reserva.length <= 1 && !c.h.despiertan.length;
   if (cond === 'despierta') return c.h.despiertan.length > 0;
   if (cond === 'despiertan_dos') return c.h.despiertan.length > 1;
   if (cond.startsWith('despierta:')) return c.h.despiertan.includes(cond.slice(10));
@@ -998,6 +1025,10 @@ function cumple(cond, c, p) {
   if (cond.startsWith('capsulas:')) return p.enTarima === Number(cond.slice(9));
   if (cond.startsWith('trae:')) return p.tarima.includes(cond.slice(5));
   if (cond === 'debiles') return p.dec.deshielo === 'corto';
+  if (cond === 'solo') return despiertos(c).size === 1;
+  if (cond === 'queda_uno') return c.cap.tripulacion.filter(id => c.presentes.has(id)).length === 1;
+  if (cond.startsWith('despiertos_max:')) return despiertos(c).size <= Number(cond.slice(15));
+  if (cond.startsWith('suben_min:')) return (c.h.elegibles || []).length >= Number(cond.slice(10));
   if (c.cap.casco) {
     // quien discute, si están los dos: el capitán y él
     if (cond === 'contra' || cond.startsWith('contra:')) return !!c.contra && esta(c.contra, c) && esta('quiroga', c) && (cond === 'contra' || c.contra === cond.slice(7));
@@ -1011,9 +1042,13 @@ function cumple(cond, c, p) {
     if (cond.startsWith('adentro:')) return c.presentes.has(cond.slice(8));
   }
   if (c.cap.helada) {
+    if (cond === 'cuaderno') return leyeron(c);
+    if (cond === 'mintio') return leyeron(c) && c.conTelon.has('quiroga');
+    if (cond.startsWith('dicho:carga=')) return c.h.carga === cond.slice(12);
     if (cond.startsWith('encerrado:')) return c.h.preso === cond.slice(10);
     if (cond.startsWith('por:')) return c.h.por[c.ultimo] === cond.slice(4);
     if (cond.startsWith('cuenta:')) return c.h.version[c.ultimo] === cond.slice(7);
+    if (cond.startsWith('baja:')) return c.h.bajan.includes(cond.slice(5));
     if (cond.startsWith('desperto:')) return c.h.despiertos.includes(cond.slice(9)) && (c.presentes.has(cond.slice(9)) || c.muertos.has(cond.slice(9)));      // en este capítulo
     if (cond.startsWith('cuna:')) return c.h.cunas.includes(cond.slice(5));
     if (cond.startsWith('cree:')) {
@@ -1054,6 +1089,7 @@ export function motivo(cond, datos) {
   if (k.startsWith('antena:')) return no ? `solo si la antena no la revisa ${nombre(k.slice(7))}` : `solo si la antena la revisa ${nombre(k.slice(7))}`;
   if (k.startsWith('adentro:')) return no ? `solo si ${nombre(k.slice(8))} no volvió` : `solo si ${nombre(k.slice(8))} volvió`;
   if (k.startsWith('encerrado:')) return no ? `solo si ${nombre(k.slice(10))} no está en el calabozo` : `solo si ${nombre(k.slice(10))} sigue en el calabozo`;
+  if (k.startsWith('baja:')) return no ? `solo si ${nombre(k.slice(5))} no baja` : `solo si baja ${nombre(k.slice(5))}`;
   if (k.startsWith('por:')) return no ? `solo si no lo despierta ${nombre(k.slice(4))}` : `solo si quien abre la cuna es ${nombre(k.slice(4))}`;
   if (k.startsWith('cuenta:')) {
     const que = { capitan: 'quien abre la cuna confía en el capitán', contra: 'quien abre la cuna desconfía del capitán', duda: 'quien abre la cuna no termina de confiar ni de desconfiar', sola: 'el capitán murió' }[k.slice(7)];
@@ -1063,6 +1099,18 @@ export function motivo(cond, datos) {
     const [id, cual] = k.slice(5).split('=');
     const que = { capitan: 'le contaron la versión del capitán', contra: 'le contaron la versión contraria', duda: 'le contaron las dos versiones', sola: 'se enteró de que el capitán murió' }[cual];
     return no ? `solo si no es cierto que a ${nombre(id)} ${que}` : `solo si a ${nombre(id)} ${que}`;
+  }
+  if (k.startsWith('despiertos_max:')) {
+    const n = Number(k.slice(15));
+    return no ? `solo si quedan más de ${NUMEROS[n]} con vida` : `solo si quedan ${NUMEROS[n]} con vida, o menos`;
+  }
+  if (k.startsWith('suben_min:')) {
+    const n = Number(k.slice(10));
+    return no ? `solo si quedan menos de ${NUMEROS[n]} para subir` : `solo si quedan ${NUMEROS[n]} o más para subir`;
+  }
+  if (k.startsWith('dicho:carga=')) {
+    const que = { confiesa: 'contó en el casco lo que podía decir de la carga', calla: 'no quiso hablar de la carga', niega: 'repitió que la carga son suministros' }[k.slice(12)];
+    return no ? `solo si el capitán no ${que}` : `solo si el capitán ${que}`;
   }
   if (k.startsWith('cuna:')) return no ? `solo si ${nombre(k.slice(5))} ya estaba a bordo` : `solo si ${nombre(k.slice(5))} todavía dormía abajo`;
   if (k.startsWith('desperto:')) return no ? `solo si ${nombre(k.slice(9))} todavía duerme` : `solo si ${nombre(k.slice(9))} ya despertó`;
@@ -1186,6 +1234,12 @@ export function motivo(cond, datos) {
     return no ? `solo si la cápsula de ${nombre(k.slice(5))} no se trae a la tarima` : `solo si se trae la cápsula de ${nombre(k.slice(5))}`;
   }
   const textos = {
+    solo: ['solo si queda una sola persona con vida', 'solo si queda alguien más con vida'],
+    queda_uno: ['solo si de los seis de guardia queda uno', 'solo si de los seis de guardia quedan dos o más'],
+    va_solo: ['solo si quien va por refuerzos no tiene a nadie más arriba', 'solo si arriba quedó alguien más'],
+    llega_solo: ['solo si quien va por refuerzos llega sin nadie', 'solo si quien va por refuerzos llega con alguien más'],
+    cuaderno: ['solo si sigue alguien que leyó el cuaderno de Noemí', 'solo si no queda nadie que leyera el cuaderno de Noemí'],
+    mintio: ['solo si el capitán dijo que no había nadie más fuera de la lista', 'solo si el capitán no le mintió a nadie que siga aquí'],
     perdida: ['solo si la sala de popa se perdió', 'solo si la sala de popa se aseguró'],
     bajas: ['solo con bajas anteriores', 'solo sin bajas anteriores'],
     una_baja: ['solo con una única baja anterior', 'solo si no hubo exactamente una baja'],
@@ -1362,12 +1416,15 @@ export function decir(datos, lineas, c, decidido = null) {
     const sola = typeof l.who === 'string';
     const papel = sola && l.who[0] === '@' ? { '@intruso': c.h.intruso, '@rescata': c.h.rescata, '@rocia': c.rocia, '@contra': c.contra, '@antena': c.h.revisa, '@por': c.h.por?.[c.ultimo] }[l.who] || '' : null;
     const candidatos = !l.who ? null : papel !== null ? (papel ? [papel] : []) : [].concat(l.who);
+    // otro: true, a lo que se acaba de decir contesta alguien más: nadie se contesta solo
+    const otro = l.otro ? c.hablo : '';
     const puede = l.radio && c.radio ? id => c.radio.has(id) : sola && c.hablan ? id => c.hablan.has(id) : id => esta(id, c);
-    const voz = candidatos ? candidatos.find(puede) || null : null;
+    const voz = candidatos ? candidatos.find(id => id !== otro && puede(id)) || null : null;
+    if (!falla && voz) c.hablo = voz;
     const sinVoz = !!candidatos && !voz;
     let porque = '';
     if (falla) porque = motivo(falla, datos);
-    else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo', '@contra': 'no queda quien le discuta', '@antena': 'nadie revisa la antena', '@por': 'nadie abre la cuna' }[l.who] : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
+    else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo', '@contra': 'no queda quien le discuta', '@antena': 'nadie revisa la antena', '@por': 'nadie abre la cuna' }[l.who] : l.otro && candidatos.some(puede) ? 'no queda otro que lo diga' : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
     out.push({
       i, tipo: l.text ? 'linea' : 'efecto', dicha: !falla && !sinVoz, motivo: porque,
       quien: voz || (candidatos ? candidatos[0] || null : null),
@@ -1592,12 +1649,14 @@ function sin(datos, cap, e, id, momento, intruso = null) {
   if (capId === 'nave3') {
     // sin quien se llevó la tarjeta, se la lleva otro: hay que sacarlo desde antes
     if (id in o.seis) o.seis[id] = momento === 'antes' || id === intruso ? 'antes' : 'asedio';
+    else if (id in o.relevos) o.relevos[id] = 'antes';
     else if (id in o.tropa) o.tropa[id] = 'dormida';
     return o;
   }
   if (capId === 'casco') {
     const como = momento === 'antes' ? 'antes' : momento === 'final' ? 'final' : 'asedio';
     if (id in o.seis) o.seis[id] = como;
+    else if (id in o.relevos) o.relevos[id] = como;
     else if (id in o.tropa) o.tropa[id] = como === 'antes' ? 'muerta' : como;
     return o;
   }
@@ -1733,8 +1792,9 @@ export function guion(datos, capId, e) {
     caen(h.caenFinal, 'final');
     bloques.push(de('final'));
   } else if (capId === 'nave1') {
+    bloques.push(de('intro'));
     for (const id of cap.tripulacion) if (e.seis[id] === 'cae') bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));
-    bloques.push(...escenas);
+    bloques.push(de('racha'));
   } else {
     bloques.push(de('intro'));
     for (const id of cap.tripulacion) if (e.seis[id] === 'asedio') bloques.push(caida(datos, capId, e, id, 'asedio', 'cae'));

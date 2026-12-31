@@ -20,7 +20,7 @@
 				"lugar": "Comedor"
 			},
 			{
-				"text": "Comedor de la cubierta central. La primera comida caliente en muchos días."
+				"text": "Comedor de la cubierta central. Es la primera vez en muchos días que alguien se sienta."
 			},
 			{
 				"who": "maidana",
@@ -119,15 +119,21 @@
 				"text": "No tengo hambre."
 			},
 			{
-				"who": [
-					"noemi",
-					"maidana"
-				],
+				"who": "noemi",
 				"si": [
 					"varias_bajas",
 					"con:nico"
 				],
 				"text": "Come igual. Es una orden médica."
+			},
+			{
+				"who": "maidana",
+				"si": [
+					"varias_bajas",
+					"con:nico",
+					"sin:noemi"
+				],
+				"text": "Come igual, grumete. Ellos no te dejarían levantarte con el plato lleno."
 			},
 			{
 				"who": "greta",
@@ -159,7 +165,12 @@
 					"nico",
 					"maidana",
 					"noemi",
-					"quiroga"
+					"quiroga",
+					"robles",
+					"ibarra",
+					"clara",
+					"dante",
+					"amparo"
 				],
 				"si": [
 					"sala:nave1",
@@ -173,7 +184,12 @@
 					"nico",
 					"maidana",
 					"noemi",
-					"quiroga"
+					"quiroga",
+					"robles",
+					"ibarra",
+					"clara",
+					"dante",
+					"amparo"
 				],
 				"si": [
 					"!sala:nave1",
@@ -188,7 +204,12 @@
 					"nico",
 					"maidana",
 					"noemi",
-					"quiroga"
+					"quiroga",
+					"robles",
+					"ibarra",
+					"clara",
+					"dante",
+					"amparo"
 				],
 				"si": [
 					"!sala:nave1",
@@ -203,7 +224,12 @@
 					"nico",
 					"maidana",
 					"noemi",
-					"quiroga"
+					"quiroga",
+					"robles",
+					"ibarra",
+					"clara",
+					"dante",
+					"amparo"
 				],
 				"si": [
 					"sala:nave1",
@@ -266,7 +292,13 @@
 					"noemi",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"greta",
+					"robles",
+					"maidana",
+					"amparo",
+					"ibarra",
+					"vera"
 				],
 				"si": [
 					"sala:nave2",
@@ -283,14 +315,38 @@
 				"text": "Cuando haya con qué. Hoy no."
 			},
 			{
-				"who": "vera",
+				"who": [
+					"vera",
+					"noemi",
+					"amparo",
+					"greta",
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"ibarra",
+					"quiroga"
+				],
 				"si": [
 					"despensa_min:1"
 				],
 				"text": "{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana."
 			},
 			{
-				"who": "vera",
+				"who": [
+					"vera",
+					"noemi",
+					"amparo",
+					"greta",
+					"maidana",
+					"robles",
+					"nico",
+					"dante",
+					"clara",
+					"ibarra",
+					"quiroga"
+				],
 				"si": [
 					"!despensa_min:1"
 				],
@@ -354,10 +410,13 @@
 					"greta",
 					"nico",
 					"robles",
+					"ibarra",
+					"amparo",
 					"quiroga"
 				],
 				"si": [
-					"murio:clara"
+					"murio:clara",
+					"con:vera"
 				],
 				"text": "Vera. ¿Ya sabe usar el proyector de Clara?"
 			},
@@ -371,16 +430,37 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"!flag:corto"
+					"!flag:corto",
+					"!solo"
 				],
-				"text": "Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
+				"text": "Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"flag:corto"
+					"flag:corto",
+					"!solo"
 				],
 				"text": "Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Turno franco hasta el cambio de guardia. Me toca salir, y traer lo que pueda a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
 			},
 			{
 				"who": [
@@ -395,7 +475,8 @@
 					"amparo"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!solo"
 				],
 				"text": "Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene."
 			},
@@ -425,7 +506,9 @@
 					"robles",
 					"quiroga",
 					"clara",
-					"dante"
+					"dante",
+					"ibarra",
+					"amparo"
 				],
 				"si": [
 					"sin:greta",
@@ -439,7 +522,7 @@
 					"intruso:ibarra",
 					"con:quiroga"
 				],
-				"text": "Con permiso, capitán. Voy a revisar las guardias de proa. Coman sin mí."
+				"text": "Con permiso, capitán. Voy a revisar las guardias de proa. Sigan sin mí."
 			},
 			{
 				"who": "quiroga",
@@ -454,7 +537,7 @@
 					"intruso:ibarra",
 					"sin:quiroga"
 				],
-				"text": "Coman sin mí. Hay puertas en esta nave que solo abría el capitán, y ahora la tarjeta la tengo yo. Quiero saber qué guardaba."
+				"text": "Sigan sin mí. Revisé el camarote del capitán, y ahí estaba su tarjeta. Quiero saber qué puertas abría."
 			},
 			{
 				"who": "@intruso",
@@ -468,7 +551,7 @@
 				"si": [
 					"intruso"
 				],
-				"text": "{intruso} deja el plato a medio terminar y sale del comedor."
+				"text": "{intruso} se levanta de la mesa y sale del comedor."
 			},
 			{
 				"fx": "mapa",
@@ -485,7 +568,8 @@
 					"clara",
 					"dante",
 					"nico",
-					"amparo"
+					"amparo",
+					"vera"
 				],
 				"text": "Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar."
 			},
@@ -497,6 +581,9 @@
 					"greta",
 					"nico",
 					"quiroga"
+				],
+				"si": [
+					"!solo"
 				],
 				"text": "Quien carga una caja no puede pelear. Que nadie salga solo."
 			}
@@ -677,6 +764,24 @@
 					"!intruso:noemi"
 				],
 				"text": "Tú no. Mira qué silla está vacía."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"sin:maidana",
+					"sin:robles",
+					"sin:noemi"
+				],
+				"text": "Usted no. Mire qué silla está vacía."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"sin:maidana",
+					"sin:robles",
+					"intruso:noemi"
+				],
+				"text": "Usted no. Mire qué silla está vacía."
 			}
 		],
 		"tarjetaMando": [
@@ -808,7 +913,9 @@
 					"nico",
 					"dante",
 					"clara",
-					"greta"
+					"greta",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"con:quiroga"
@@ -873,7 +980,7 @@
 				"si": [
 					"cajas:0"
 				],
-				"text": "No trajimos nada. Comimos, y nada más."
+				"text": "No trajimos nada. Ni una caja."
 			},
 			{
 				"who": "vera",
@@ -1030,12 +1137,53 @@
 					"nico",
 					"greta",
 					"dante",
-					"clara"
+					"clara",
+					"amparo",
+					"vera"
 				],
 				"si": [
-					"flag:cayo"
+					"flag:cayo",
+					"intruso:ibarra",
+					"con:quiroga"
 				],
 				"text": "{intruso} no volvió. Dijo adónde iba, y ahí no está."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"robles",
+					"nico",
+					"greta",
+					"dante",
+					"clara",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"flag:cayo",
+					"!intruso:ibarra"
+				],
+				"text": "{intruso} no volvió. Dijo que iba a caminar un poco."
+			},
+			{
+				"who": [
+					"noemi",
+					"maidana",
+					"robles",
+					"nico",
+					"greta",
+					"dante",
+					"clara",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"flag:cayo",
+					"intruso:ibarra",
+					"sin:quiroga"
+				],
+				"text": "{intruso} no volvió. Iba a abrir las puertas del capitán."
 			},
 			{
 				"who": "quiroga",
@@ -1086,7 +1234,7 @@
 					"con:quiroga",
 					"pruebas_min:2"
 				],
-				"text": "{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez."
+				"text": "{intruso} no dice una palabra. Mira al capitán como si lo viera por primera vez."
 			},
 			{
 				"si": [
@@ -1095,7 +1243,7 @@
 					"con:quiroga",
 					"pruebas:0"
 				],
-				"text": "{intruso} come con los demás. No hace preguntas."
+				"text": "{intruso} se queda con los demás. No hace preguntas."
 			},
 			{
 				"si": [
@@ -1122,6 +1270,13 @@
 					"pruebas:0"
 				],
 				"text": "Abrí las puertas del capitán y no llegué a leer nada. Hay que volver."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene."
 			},
 			{
 				"who": "maidana",
@@ -1392,12 +1547,33 @@
 					"clara",
 					"dante",
 					"nico",
-					"amparo"
+					"amparo",
+					"vera"
 				],
 				"si": [
-					"!dec:juicio=espacio"
+					"!dec:juicio=espacio",
+					"!solo"
 				],
 				"text": "Se terminó el descanso. A sus puestos."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"clara",
+					"dante",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Se terminó el descanso."
 			}
 		]
 	},
@@ -1600,6 +1776,16 @@
 				},
 				{
 					"who": "noemi",
+					"si": [
+						"murio:quiroga"
+					],
+					"text": "Once semanas, decía el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
+				},
+				{
+					"who": "noemi",
+					"si": [
+						"!murio:quiroga"
+					],
 					"text": "Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
 				}
 			]
@@ -1629,7 +1815,17 @@
 				},
 				{
 					"who": "nico",
+					"si": [
+						"murio:greta"
+					],
 					"text": "Mi primera soldadura se abrió a la hora. La segunda, no."
+				},
+				{
+					"who": "nico",
+					"si": [
+						"!murio:greta"
+					],
+					"text": "A mí tampoco me enseñaron a usar la espada. El primer día casi me corto solo."
 				},
 				{
 					"who": "amparo",
@@ -1658,15 +1854,45 @@
 				},
 				{
 					"who": "maidana",
+					"si": [
+						"!murio:quiroga"
+					],
 					"text": "Al capitán. Mientras haya capitán, no hay más pregunta."
 				},
 				{
 					"who": "robles",
+					"si": [
+						"!murio:quiroga"
+					],
 					"text": "El reglamento dice lo mismo. Pero el reglamento no dice nada de un enjambre."
 				},
 				{
 					"who": "maidana",
+					"si": [
+						"!murio:quiroga"
+					],
 					"text": "El enjambre no cambia quién manda. Cambia cuánto dura."
+				},
+				{
+					"who": "maidana",
+					"si": [
+						"murio:quiroga"
+					],
+					"text": "Al capitán. Está muerto, y la orden sigue en pie: la carga llega a destino."
+				},
+				{
+					"who": "robles",
+					"si": [
+						"murio:quiroga"
+					],
+					"text": "El reglamento no dice nada de obedecer a un muerto."
+				},
+				{
+					"who": "maidana",
+					"si": [
+						"murio:quiroga"
+					],
+					"text": "El reglamento tampoco dice nada de un enjambre."
 				}
 			]
 		},
@@ -1699,7 +1925,7 @@
 				},
 				{
 					"who": "dante",
-					"text": "Lo sé. Me lo contaron tres personas distintas. No lo cuentes más: se te va a notar que tuviste miedo."
+					"text": "Lo sé. Ya me lo contaron. No lo cuentes más: se te va a notar que tuviste miedo."
 				},
 				{
 					"who": "nico",
@@ -1742,7 +1968,17 @@
 				},
 				{
 					"who": "noemi",
+					"si": [
+						"!murio:quiroga"
+					],
 					"text": "La radio de largo alcance no responde. Eso dice el capitán."
+				},
+				{
+					"who": "noemi",
+					"si": [
+						"murio:quiroga"
+					],
+					"text": "La radio de largo alcance no responde. Eso decía el capitán."
 				},
 				{
 					"who": "clara",
@@ -1813,14 +2049,23 @@
 				{
 					"who": "quiroga",
 					"si": [
-						"con:dante"
+						"!murio:dante",
+						"!murio:nico"
 					],
 					"text": "La tropa son usted y el infante. Y un grumete con una espada."
 				},
 				{
 					"who": "quiroga",
 					"si": [
-						"sin:dante"
+						"!murio:dante",
+						"murio:nico"
+					],
+					"text": "La tropa son usted y el infante."
+				},
+				{
+					"who": "quiroga",
+					"si": [
+						"murio:dante"
 					],
 					"text": "La tropa es usted, teniente."
 				},

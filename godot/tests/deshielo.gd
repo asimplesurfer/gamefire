@@ -934,7 +934,7 @@ func voces() -> void:
 			for c in l.get("si", []):
 				var k: String = str(c).trim_prefix("!")
 				ok(["perdida", "dormidos", "bajas", "una_baja", "varias_bajas", "desprestigio", "relevo", "oficio", "adrenalina", "senuelo", "debiles",
-					"dec:capsulas=1", "dec:capsulas=2", "dec:capsulas=3", "dec:deshielo=normal", "dec:deshielo=corto", "capsulas:1", "capsulas:2", "capsulas:3"].has(k)
+					"dec:capsulas=1", "dec:capsulas=2", "dec:capsulas=3", "dec:deshielo=normal", "dec:deshielo=corto", "capsulas:1", "capsulas:2", "capsulas:3", "solo", "queda_uno"].has(k)
 					or ((k.begins_with("con:") or k.begins_with("sin:")) and ids.has(k.substr(4)))
 					or (k.begins_with("murio:") and ids.has(k.substr(6)))
 					or (k.begins_with("trae:") and ids.has(k.substr(5))), "condición conocida: %s" % c)
@@ -950,9 +950,9 @@ func voces() -> void:
 		if l.has("elige"): ok(antes_del_mapa, "se decide antes de que aparezca la sala: %s" % l.elige)
 	# hay cosas que solo percibe cierto personaje: lo del registro, y lo del calor, son de Greta
 	ok(cap.script.registro.filter(func(l): return l.has("who") and l.who is String and l.who == "greta").size() == 2 and cap.script.registro.all(func(l): return l.get("who") is String or not l.who.has("greta")), "del registro del piso avisa Greta, y nadie en su lugar")
-	ok(cap.script.has("ruido") and cap.script.ruido.size() == 1 and not cap.script.ruido[0].who.has("greta") and not str(cap.script.ruido[0].text).to_lower().contains("registro"), "sin ella, los demás oyen un ruido que viene de abajo y nada más")
-	ok(str(cap.script.final[1].get("who")) == "greta" and str(cap.script.final[1].text).contains("calor"), "lo del calor, al final, lo dice Greta y solo ella")
-	ok(cap.script.final.filter(func(l): return str(l.get("text", "")).contains("bodega") and not l.get("si", []).has("senuelo")).all(func(l): return l.get("si", []).has("con:greta")), "y sin Greta nadie pregunta qué hay debajo")
+	ok(cap.script.has("ruido") and cap.script.ruido.size() == 2 and cap.script.ruido.all(func(l): return not l.who.has("greta") and not str(l.text).to_lower().contains("registro")), "sin ella, los demás oyen un ruido que viene de abajo y nada más")
+	ok(cap.script.final.filter(func(l): return str(l.get("text", "")).contains("calor")).map(func(l): return l.get("who")) == ["greta"], "lo del calor, al final, lo dice Greta y solo ella")
+	ok(cap.script.final.filter(func(l): return str(l.get("text", "")).contains("bodega") and not l.get("si", []).has("senuelo")).all(func(l): return l.get("si", []).has("con:greta") or str(l.get("who")) == "greta"), "y sin Greta nadie pregunta qué hay debajo")
 	ok(lineas >= 40 and cap.script.has("intro") and cap.script.has("registro") and cap.script.has("despertar") and cap.script.has("final") and cap.script.has("capsulas"), "están las cinco escenas")
 	ok(cap.script.intro[0].get("fx") == "telon" and cap.script.final[0].get("fx") == "telon", "la charla del pasillo y la del final son de retrato a retrato, sin el mapa")
 	var orden: Array = cap.script.intro.map(func(l): return l.get("fx", ""))

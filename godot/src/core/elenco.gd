@@ -26,7 +26,7 @@ const DORMITORIO := 1                           # el capítulo donde despiertan 
 const TUNEL := 3                                # donde despierta quien haya quedado en sus cunas
 const CARGA := 6                                # y donde despiertan los del relevo (ver Game.RELEVO)
 # en qué capítulo aparece cada cosa del legado: antes de ese, todavía no pasó
-const DESDE := {"despensa": 2, "rama": 2, "grietas": 3, "pruebas": 4, "descubierto": 4, "tarjeta": 4, "juicio": 4,
+const DESDE := {"cuaderno": 1, "despensa": 2, "rama": 2, "grietas": 3, "pruebas": 4, "descubierto": 4, "tarjeta": 4, "juicio": 4,
 	"intruso": 4, "puertas_abiertas": 4, "presos": 4, "dichos": 5, "antena": 5, "bandos": 5, "relevos": 6, "heladas": 6}
 
 

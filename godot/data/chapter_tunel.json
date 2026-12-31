@@ -20,7 +20,11 @@
 				"lugar": "Sala de agricultura"
 			},
 			{
-				"text": "Sala de agricultura. Ya no hay aire. Con los cascos puestos, la tripulación se asoma al hoyo que quedó donde estaba el árbol."
+				"text": "Sala de agricultura. Ya no hay aire. Con los cascos puestos, los que siguen en pie se asoman al hoyo que quedó donde estaba el árbol."
+			},
+			{
+				"who": "vera",
+				"text": "¿Hasta dónde baja?"
 			},
 			{
 				"who": [
@@ -29,7 +33,12 @@
 					"clara",
 					"noemi",
 					"robles",
-					"greta"
+					"greta",
+					"amparo"
+				],
+				"si": [
+					"sin:vera",
+					"!solo"
 				],
 				"text": "¿Hasta dónde baja?"
 			},
@@ -40,11 +49,14 @@
 			{
 				"who": [
 					"maidana",
-					"noemi",
-					"robles",
-					"dante",
+					"quiroga",
+					"amparo",
 					"greta",
-					"quiroga"
+					"robles",
+					"noemi",
+					"clara",
+					"dante",
+					"nico"
 				],
 				"si": [
 					"sin:ibarra"
@@ -81,7 +93,8 @@
 					"quiroga",
 					"robles",
 					"dante",
-					"clara"
+					"clara",
+					"amparo"
 				],
 				"si": [
 					"!sella"
@@ -97,7 +110,12 @@
 					"ibarra",
 					"maidana",
 					"robles",
-					"noemi"
+					"noemi",
+					"dante",
+					"clara",
+					"nico",
+					"greta",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -131,7 +149,7 @@
 				"si": [
 					"despensa_min:1"
 				],
-				"text": "Coman algo antes. En la despensa hay {despensa}, y no se va a producir más."
+				"text": "Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más."
 			},
 			{
 				"who": [
@@ -150,7 +168,7 @@
 					"sin:vera",
 					"despensa_min:1"
 				],
-				"text": "Comamos algo antes. En la despensa hay {despensa}, y no se va a producir más."
+				"text": "Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más."
 			},
 			{
 				"elige": "racion",
@@ -221,6 +239,9 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"suben_min:3"
+				],
 				"text": "{rocia} va en el carro. Y tres más."
 			},
 			{
@@ -234,9 +255,27 @@
 					"nico"
 				],
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"suben_min:3"
 				],
 				"text": "{rocia} va en el carro. Y tres más."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"maidana",
+					"robles",
+					"greta",
+					"noemi",
+					"dante",
+					"nico"
+				],
+				"si": [
+					"!suben_min:3",
+					"!solo"
+				],
+				"text": "{rocia} va en el carro. Lugar, hoy, sobra."
 			},
 			{
 				"who": "ibarra",
@@ -304,6 +343,9 @@
 					"nico",
 					"greta"
 				],
+				"si": [
+					"!solo"
+				],
 				"text": "Y que nadie se baje. Quien se baje, se queda."
 			}
 		],
@@ -311,7 +353,18 @@
 			{
 				"who": "@rescata",
 				"radio": true,
+				"si": [
+					"!va_solo"
+				],
 				"text": "Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Llevo a los que quedaron."
+			},
+			{
+				"who": "@rescata",
+				"radio": true,
+				"si": [
+					"va_solo"
+				],
+				"text": "Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Por ahí bajo yo."
 			},
 			{
 				"who": "@rescata",
@@ -480,7 +533,18 @@
 			{
 				"who": "@rescata",
 				"radio": true,
+				"si": [
+					"!llega_solo"
+				],
 				"text": "Cuando el carro esté en la sala, entramos nosotros. No antes: por esa escalera se pasa de a uno."
+			},
+			{
+				"who": "@rescata",
+				"radio": true,
+				"si": [
+					"llega_solo"
+				],
+				"text": "Cuando el carro esté en la sala, entro yo. No antes."
 			},
 			{
 				"who": [
@@ -494,7 +558,27 @@
 					"robles",
 					"vera"
 				],
+				"si": [
+					"!llega_solo"
+				],
 				"text": "Refuerzos. Solo falta la mitad del túnel."
+			},
+			{
+				"who": [
+					"maidana",
+					"dante",
+					"noemi",
+					"clara",
+					"nico",
+					"greta",
+					"quiroga",
+					"robles",
+					"vera"
+				],
+				"si": [
+					"llega_solo"
+				],
+				"text": "Una persona más. Solo falta la mitad del túnel."
 			}
 		],
 		"lejos": [
@@ -524,7 +608,17 @@
 			},
 			{
 				"who": "@rescata",
+				"si": [
+					"!llega_solo"
+				],
 				"text": "Dije que venía con gente."
+			},
+			{
+				"who": "@rescata",
+				"si": [
+					"llega_solo"
+				],
+				"text": "Dije que venía."
 			},
 			{
 				"si": [
@@ -564,22 +658,17 @@
 				"text": "Dante…"
 			},
 			{
-				"who": "maidana",
-				"text": "A eso no. Con la coraza cerrada, todo rebota."
-			},
-			{
 				"who": [
+					"maidana",
 					"noemi",
 					"greta",
 					"quiroga",
-					"dante",
 					"nico",
-					"ibarra"
+					"ibarra",
+					"dante",
+					"robles"
 				],
-				"si": [
-					"sin:maidana"
-				],
-				"text": "A eso no. Con la coraza cerrada, todo rebota."
+				"text": "A eso no se le dispara: con la coraza cerrada, todo rebota."
 			},
 			{
 				"who": "noemi",
@@ -609,19 +698,8 @@
 				"text": "Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él."
 			},
 			{
-				"who": [
-					"dante",
-					"maidana",
-					"robles",
-					"quiroga",
-					"nico",
-					"ibarra"
-				],
-				"text": "¿Y los demás bichos?"
-			},
-			{
 				"who": "@rocia",
-				"text": "También. Todos detrás de la misma persona."
+				"text": "Y detrás va a ir el resto del enjambre. El señuelo no elige."
 			},
 			{
 				"who": "greta",
@@ -660,7 +738,11 @@
 					"maidana",
 					"noemi",
 					"greta",
-					"dante"
+					"dante",
+					"nico",
+					"clara",
+					"vera",
+					"amparo"
 				],
 				"si": [
 					"con:quiroga",
@@ -669,7 +751,38 @@
 				"text": "Capitán, quiere algo que está ahí adentro. ¿Y si abrimos la bodega y lo sacamos antes?"
 			},
 			{
+				"who": "amparo",
+				"si": [
+					"con:quiroga"
+				],
+				"text": "Será la má… La refrigeración. Hace ruido. Digo yo que la oirá."
+			},
+			{
 				"who": "quiroga",
+				"si": [
+					"con:amparo"
+				],
+				"text": "Amparo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"con:quiroga"
+				],
+				"text": "Sí. Perdón."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "Ahí adentro está la máquina que me hicieron encender. La oigo desde aquí."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Esa puerta no se abre."
 			},
 			{
@@ -701,7 +814,10 @@
 					"maidana",
 					"noemi",
 					"greta",
-					"dante"
+					"dante",
+					"nico",
+					"clara",
+					"vera"
 				],
 				"at": "puerta",
 				"si": [
@@ -712,7 +828,17 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Que no la golpee una vez más de las necesarias. A sus puestos."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"solo"
+				],
+				"text": "Esa puerta no se abre. Ni para él, ni para nadie."
 			}
 		],
 		"abierto": [
@@ -855,6 +981,20 @@
 				"text": "{grietas} sin sellar. Lo que entre por ahí va a buscar el resto de la nave."
 			},
 			{
+				"who": [
+					"greta",
+					"nico",
+					"noemi",
+					"ibarra",
+					"maidana",
+					"dante",
+					"clara",
+					"vera",
+					"quiroga"
+				],
+				"text": "Al pasar partió el riel que va a la cubierta de carga. Por ahí ya no sube ni baja nada."
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"flag:desperto_robles",
@@ -916,7 +1056,7 @@
 					"nico",
 					"vera"
 				],
-				"text": "Cruzó media nave. Nos tuvo al lado una y otra vez. Y murió mirando esa puerta."
+				"text": "Cruzó media nave, pasó de largo por todo lo que se come y murió mirando esa puerta."
 			},
 			{
 				"who": [
@@ -925,6 +1065,9 @@
 					"clara",
 					"robles",
 					"maidana"
+				],
+				"si": [
+					"!solo"
 				],
 				"text": "Quería salir. ¿No? Como cualquier animal."
 			},
@@ -936,9 +1079,13 @@
 				"who": [
 					"greta",
 					"noemi",
-					"robles",
+					"amparo",
+					"vera",
 					"maidana",
-					"quiroga"
+					"robles",
+					"clara",
+					"dante",
+					"nico"
 				],
 				"si": [
 					"sin:ibarra",
@@ -957,8 +1104,13 @@
 				"who": [
 					"noemi",
 					"greta",
+					"vera",
+					"maidana",
 					"robles",
-					"maidana"
+					"clara",
+					"dante",
+					"nico",
+					"amparo"
 				],
 				"si": [
 					"con:quiroga",
@@ -968,6 +1120,9 @@
 			},
 			{
 				"who": "quiroga",
+				"si": [
+					"!solo"
+				],
 				"text": "Suministros para una colonia."
 			},
 			{
@@ -979,7 +1134,24 @@
 			},
 			{
 				"who": "quiroga",
-				"text": "Turno franco. Todos al comedor, y que alguien caliente algo. Es una orden."
+				"si": [
+					"!solo"
+				],
+				"text": "Turno franco. Al comedor, y que alguien caliente algo. Es una orden."
+			},
+			{
+				"si": [
+					"con:quiroga",
+					"solo"
+				],
+				"text": "El capitán apoya una mano en la puerta de la bodega. Está abollada."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"solo"
+				],
+				"text": "Aguantó. Con eso alcanza."
 			},
 			{
 				"si": [
@@ -994,7 +1166,12 @@
 					"noemi",
 					"robles",
 					"maidana",
-					"greta"
+					"greta",
+					"dante",
+					"clara",
+					"nico",
+					"vera",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -1057,7 +1234,10 @@
 					"robles",
 					"greta",
 					"dante",
-					"nico"
+					"nico",
+					"clara",
+					"vera",
+					"amparo"
 				],
 				"radio": true,
 				"si": [
@@ -1074,7 +1254,10 @@
 					"robles",
 					"greta",
 					"dante",
-					"nico"
+					"nico",
+					"clara",
+					"vera",
+					"amparo"
 				],
 				"radio": true,
 				"si": [

@@ -27,6 +27,7 @@ import map from './cosecha.map.js';
 const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
 const RESTO = ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
 const JOVENES = ['nico', 'dante', 'clara', 'robles', 'noemi', 'greta'];
+const OTROS = ['nico', 'dante', 'clara', 'greta', 'amparo', 'noemi', 'robles', 'maidana', 'ibarra'];     // RESTO, al revés: quien pregunta, que nunca es quien responde
 
 export const cosecha = {
   id: 'cosecha',
@@ -48,19 +49,22 @@ export const cosecha = {
 
       // con el capitán: la pregunta queda sin respuesta
       { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve.' },
-      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, Ibarra llevaba la cuenta de las alarmas. La seguí yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve.' },
-      { who: 'quiroga', text: 'Sé contar.' },
+      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Sé contar.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Entonces habrá visto que cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura.' },
       { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura.' },
-      { who: 'quiroga', text: 'Anótelo en la bitácora.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Anótelo en la bitácora.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Ya está anotado. Le estoy preguntando por qué.' },
-      { si: ['con:quiroga'], text: 'El capitán mira la pantalla apagada de la radio. No contesta.' },
+      { si: ['con:quiroga', '!solo'], text: 'El capitán mira la pantalla apagada de la radio. No contesta.' },
+
+      // el capitán, solo: nadie se lo pregunta, y lo que calla queda escrito
+      { who: 'quiroga', si: ['solo'], text: 'Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas.' },
+      { si: ['con:quiroga', 'solo'], text: 'Al margen anota una palabra, la misma que escribió las otras veces. «Previsto».' },
 
       // sin el capitán: la bitácora dice menos de lo que debería
-      { who: 'ibarra', si: ['sin:quiroga'], text: 'Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Y cada vez más seguidas.' },
-      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['sin:quiroga', 'con:ibarra'], text: '¿Dice por qué?' },
-      { who: 'ibarra', si: ['sin:quiroga'], text: 'Al margen de cada alarma escribió la misma palabra. «Previsto».' },
-      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['sin:quiroga', 'sin:ibarra'], text: 'El enjambre entra cada vez más seguido. Y nadie de los que quedamos sabe por qué.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas.' },
+      { who: OTROS, si: ['sin:quiroga', '!solo'], text: '¿Dice por qué?' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Al margen de cada una de esas cuatro, el capitán escribió la misma palabra. «Previsto».' },
 
       // las cuentas que Greta prometió en la sala de popa
       { who: 'greta', si: ['con:ibarra'], text: 'Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once.' },
@@ -71,12 +75,15 @@ export const cosecha = {
       { who: 'vera', text: 'Puente, habla Vera, de agricultura. Tengo plaga en los cultivos. Y esta camina.' },
       { who: 'nico', text: '¿Vera está despierta? Creí que dormía con los demás.' },
       { who: ['noemi', 'greta', 'maidana', 'ibarra', 'quiroga'], si: ['con:nico'], text: 'Nunca durmió. Alguien tiene que cuidar lo que comemos. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas.' },
-      { who: 'clara', si: ['sin:nico'], text: '¿Quién es Vera?' },
-      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'quiroga'], si: ['con:clara', 'sin:nico'], text: 'La agrónoma. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas.' },
+      { who: ['clara', 'dante', 'robles', 'amparo'], si: ['sin:nico'], text: '¿Quién es Vera?' },
+      { who: ['noemi', 'greta', 'maidana', 'ibarra', 'quiroga'], si: ['sin:nico', '!solo'], text: 'La agrónoma. Desde el abordaje no sale de esa sala: cerró la compuerta por dentro y se quedó con sus plantas.' },
+      // si no queda ninguno de los que la conocen despierta, se presenta ella
+      { who: 'vera', si: ['sin:noemi', 'sin:greta', 'sin:maidana', 'sin:ibarra', 'sin:quiroga'], text: 'La agrónoma. Nunca dormí: alguien tiene que cuidar lo que se come en esta nave. Desde el abordaje no salgo de mi sala. Cerré la compuerta por dentro y me quedé con mis plantas.' },
       { who: 'maidana', text: '¿Una alarma principal por unas lechugas?' },
       { who: 'vera', si: ['con:maidana'], text: 'Por lo que usted come, artillero. Y por la mitad de lo que respira.' },
-      { who: 'quiroga', text: 'Agricultura es prioridad. Vamos todos.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Sin esa sala no llega nadie. Vamos todos.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Agricultura es prioridad. Vamos todos.' },
+      { who: RESTO, si: ['sin:quiroga', '!solo'], text: 'Sin esa sala no llega nadie. Vamos todos.' },
+      { who: MANDO, si: ['solo'], text: 'Sin esa sala no se llega a ninguna parte. Voy hacia allí, Vera. Soy el único refuerzo que hay.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'No terminamos de hablar, capitán.' },
       { who: 'quiroga', si: ['con:ibarra'], text: 'No. No terminamos.' },
 
@@ -87,11 +94,13 @@ export const cosecha = {
       { who: 'vera', at: 'maiz', text: 'El maíz y los frijoles ya no se salvan: de ahí nacen. Los más chicos buscan el cantero sano que tengan más cerca, se meten y muerden. Si nadie los saca, al turno siguiente ese cantero también está infestado.' },
       { who: 'vera', at: 'trigo', text: 'Con cada cantero hay que elegir. Defenderlo: con alguien parado adentro, la plaga no prende. Cosecharlo: da comida, pero queda vacío. Y si ya está infestado, quemarlo.' },
       { who: 'greta', text: 'Quemar es lo mío.' },
-      { who: 'vera', at: 'maiz', text: 'Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['con:greta'] },
-      { who: 'vera', at: 'maiz', text: 'Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['sin:greta'] },
-      { who: 'vera', at: 'calabazas', text: 'Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más me los cuiden, más comida hay.' },
+      { who: 'vera', at: 'maiz', text: 'Hoy es lo de todos. Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['con:greta', '!solo'] },
+      { who: 'vera', at: 'maiz', text: 'Tomen una bengala cada uno y enciéndanlo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['sin:greta', '!solo'] },
+      { who: 'vera', at: 'maiz', text: 'Tome una bengala y enciéndalo desde afuera. El fuego no distingue: si hay alguien sobre el cantero, también se quema.', si: ['solo'] },
+      { who: 'vera', at: 'calabazas', text: 'Lo que está maduro rinde el doble. El trigo ya está. Al resto le faltan unos turnos: cuanto más aguanten, más comida hay.' },
       { who: 'vera', at: [11, 15], text: 'No sé pelear, y no voy a fingir que sé. Me quedo en la antesala, mirando los canteros. El enjambre no cruza el arco: cada caja que llegue hasta aquí está a salvo.' },
-      { who: 'maidana', text: 'Quien lleva una caja no pelea. Que nadie camine solo.' }
+      { who: 'maidana', si: ['!solo'], text: 'Quien lleva una caja no pelea. Que nadie camine solo.' },
+      { who: 'maidana', si: ['solo'], text: 'Quien lleva una caja no pelea. Y hoy no hay quien me cubra.' }
     ],
 
     // Al empezar el turno en que avisa el perforador.
@@ -113,22 +122,25 @@ export const cosecha = {
       { who: 'nico', text: 'Es… es un perforador.' },
       { who: 'maidana', si: ['con:nico'], text: 'Los que matamos eran crías.' },
       { who: 'maidana', si: ['sin:nico'], text: 'Un perforador. Los que matamos eran crías.' },
-      { who: ['robles', 'ibarra', 'quiroga', 'noemi'], text: '¡Fuego!' },
-      { at: [11, 2], text: 'Los disparos le rebotan. Ni siquiera gira la cabeza.' },
-      { who: 'vera', at: 'arbol', fx: 'marca', text: 'Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Salgan del medio!' },
-      { who: 'quiroga', text: 'Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca.' }
+      { who: MANDO, si: ['sin:nico', 'sin:maidana'], text: 'Un perforador. Los que matamos eran crías.' },
+      { who: ['robles', 'ibarra', 'quiroga', 'noemi'], si: ['!solo'], text: '¡Fuego!' },
+      { at: [11, 2], text: 'Todo le rebota. Ni siquiera gira la cabeza.' },
+      { who: 'vera', at: 'arbol', fx: 'marca', text: 'Va hacia el árbol. Si lo golpea desde ahí, cae para el lado de las papas. ¡Fuera del medio!' },
+      { who: MANDO, si: ['solo'], text: 'Eso no se pelea. Lo que falte cosechar, ahora o nunca.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Eso no se pelea. Despejen el centro. Lo que falte cosechar, ahora o nunca.' },
+      { who: RESTO, si: ['sin:quiroga', '!solo'], text: 'Eso no se pelea. ¡Despejen el centro! Lo que falte cosechar, ahora o nunca.' }
     ],
 
     // Ya cruzó la sala: el árbol está caído.
     caida: [
       { at: 'arbol', text: 'El árbol tarda en caer. Después no se oye nada.' },
       { who: 'vera', text: 'No…' },
-      { who: 'vera', text: 'Cortó el riego y rajó el casco. No queda nada que cosechar. Vuelvan.' },
+      { who: 'vera', text: 'Cortó el riego y rajó el casco. No queda nada que cosechar.' },
       { who: 'greta', text: 'La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y no va a esperar a nadie.' },
       { who: 'vera', si: ['sin:greta'], text: 'La sala pierde aire. La compuerta se cierra sola en cuatro turnos, y desde aquí no puedo frenarla.' },
-      { who: 'quiroga', text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' }
+      { who: 'vera', si: ['solo'], text: 'Del arco para adentro, con lo que pueda cargar. Aquí espero.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' },
+      { who: RESTO, si: ['sin:quiroga', '!solo'], text: 'Todos a la antesala, del arco para adentro. Con lo que puedan cargar.' }
     ],
 
     // Con la compuerta cerrada, de retrato a retrato.
@@ -143,23 +155,28 @@ export const cosecha = {
       { who: 'vera', si: ['comida_min:1', '!comida_min:4'], text: '{comida}. No alcanza para todos los días. Habrá que elegir cuáles.' },
       { who: 'vera', si: ['comida_min:4', '!comida_min:7'], text: '{comida}. Con cuidado, alcanza para un tiempo. Con hambre, para un poco más.' },
       { who: 'vera', si: ['comida_min:7'], text: '{comida}. Es más de lo que esperaba. Y es menos de lo que hace falta.' },
-      { who: ['noemi', 'greta', 'ibarra', 'robles', 'clara', 'dante', 'nico', 'maidana'], text: '¿Y después?' },
+      { who: ['noemi', 'greta', 'ibarra', 'robles', 'clara', 'dante', 'nico', 'maidana', 'amparo', 'quiroga'], text: '¿Y después?' },
       { who: 'vera', text: 'Después no hay. En esta nave ya no crece nada. La reparto yo, antes de cada salida. No sé pelear, pero sé hacer que alcance.' },
 
       // si murió la operadora de radio, Vera toma su puesto (stand, en el mapa)
       { who: 'vera', si: ['murio:clara'], text: 'Y otra cosa. El proyector de la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo.' },
-      { who: ['quiroga', 'maidana', 'ibarra', 'noemi', 'greta', 'dante', 'nico', 'robles'], si: ['murio:clara'], text: 'Acaba de decir que no sabe pelear.' },
+      { who: ['quiroga', 'maidana', 'ibarra', 'noemi', 'greta', 'dante', 'nico', 'robles', 'amparo'], si: ['murio:clara'], text: 'Acaba de decir que no sabe pelear.' },
       { who: 'vera', si: ['murio:clara'], text: 'Y no sé. Pero llevo años calibrando lámparas. Un proyector es una lámpara con peor carácter.' },
       { si: ['murio:clara'], text: 'Vera se cuelga el proyector. La correa todavía tiene la medida de otra persona.' },
 
       // no vinieron por la comida
       { who: 'vera', text: 'Hay algo que no entiendo. Los chicos mordían. Pero ese… cruzó el trigo sin probarlo.' },
-      { who: ['dante', 'nico', 'clara', 'robles', 'maidana', 'noemi', 'greta'], text: 'Nos tuvo delante. Nos hizo a un lado y siguió de largo.' },
-      { who: 'greta', text: 'Siguió hacia abajo.' },
+      { who: ['dante', 'nico', 'clara', 'robles', 'maidana', 'noemi', 'greta'], si: ['!solo'], text: 'Nos tuvo delante. Nos hizo a un lado y siguió de largo.' },
+      { who: ['dante', 'nico', 'clara', 'robles', 'maidana', 'noemi', 'greta'], si: ['solo'], text: 'Me tuvo delante. Me hizo a un lado y siguió de largo.' },
+      { who: 'greta', si: ['con:ibarra'], text: 'Siguió hacia abajo.' },
+      { who: 'greta', si: ['sin:ibarra'], text: 'Siguió hacia abajo. Debajo de esto está la bodega.' },
       { who: 'ibarra', si: ['con:greta'], text: 'Debajo de esto está la bodega.' },
       { who: 'ibarra', si: ['sin:greta'], text: 'Siguió hacia abajo. Debajo de esto está la bodega.' },
-      { who: ['robles', 'clara', 'noemi', 'maidana', 'dante', 'nico'], si: ['sin:ibarra'], text: 'Debajo de esto está la bodega.' },
-      { si: ['con:quiroga'], text: 'Todos miran al capitán. El capitán mira el hoyo.' },
+      { who: ['robles', 'clara', 'noemi', 'maidana', 'dante', 'nico', 'amparo'], si: ['sin:ibarra', 'sin:greta'], text: 'Siguió hacia abajo. Debajo de esto está la bodega.' },
+      { si: ['con:quiroga', '!solo'], text: 'Todos miran al capitán. El capitán mira el hoyo.' },
+      { who: 'vera', si: ['con:quiroga', 'solo'], text: 'Siguió hacia abajo. ¿Qué hay debajo de mi sala, capitán?' },
+      { si: ['con:quiroga', 'solo'], text: 'El capitán mira el hoyo. Tarda en contestar.' },
+      { who: 'quiroga', si: ['solo'], text: 'La bodega.' },
 
       // la rama
       { who: 'vera', text: 'Del árbol salvé una rama. Con una bandeja, agua y una lámpara, prende. Pero es una sola, y hay que decidir para qué.' },
@@ -172,7 +189,7 @@ export const cosecha = {
         ] },
       { who: 'vera', si: ['dec:rama=comida'], text: 'Fruta, entonces. Una por semana, si nadie la mira demasiado.' },
       { who: 'vera', si: ['dec:rama=medicina'], text: 'Medicina, entonces. Sabe horrible. Funciona.' },
-      { who: 'vera', si: ['dec:rama=aire'], text: 'Aire, entonces. Van a notar la diferencia al correr.' },
+      { who: 'vera', si: ['dec:rama=aire'], text: 'Aire, entonces. Se va a notar la diferencia al correr.' },
 
       // y la pregunta sigue en pie
       { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán. Sigo esperando la respuesta.' },

@@ -1024,6 +1024,7 @@ func _escena(lineas: Array) -> void:
 	var tanda := []
 	var hubo := false
 	var saltada := false
+	var hablo := ""                                         # el último que habló: a eso contesta otro (otro: true)
 	_arriba_se_oye = false
 	for l in lineas:
 		if str(l.get("fx", "")) in ["telon", "mapa"]:       # las líneas se juntan antes de decirse: desde acá, dónde pasa lo que sigue
@@ -1052,7 +1053,10 @@ func _escena(lineas: Array) -> void:
 		if l.has("who"):
 			var por_radio: bool = l.get("radio", false)
 			if l.who is Array:
-				linea.who = _voz(l.who, por_radio)      # de varios candidatos, el primero que siga en el mapa
+				var quienes: Array = l.who
+				if l.get("otro", false):                    # nadie se contesta solo
+					quienes = l.who.filter(func(id): return str(id) != hablo)
+				linea.who = _voz(quienes, por_radio)    # de varios candidatos, el primero que siga en el mapa
 			elif str(l.who) == "@rescata":              # quien va por refuerzos, y quien lleva el señuelo
 				linea.who = str(s.get("rescate", {}).get("por", ""))
 			elif str(l.who) == "@rocia":
@@ -1070,6 +1074,7 @@ func _escena(lineas: Array) -> void:
 				continue
 			if quien == null or not quien.alive or (quien.get("reserva", false) and not por_radio):
 				continue
+			hablo = str(linea.who)
 		linea.text = _con_datos(str(l.get("text", ""))).replace("{vecinos}", gente).replace("{filas}", filas)
 		tanda.append(linea)
 	if not saltada and await _decir(tanda):
@@ -1349,7 +1354,7 @@ func _efecto(line: Dictionary) -> void:
 			tablero.ocultos = {"enemy": true}
 			if s.get("dark", false):
 				tablero.luces(true, true)
-			if _cosecha() or _tunel() or _helada():         # la plaga ya está a la vista: de eso se habla
+			if _cosecha() or _tunel() or _helada() or s.get("kind") == "brecha":         # la plaga ya está a la vista: de eso se habla
 				tablero.ocultos = {}
 			if _casco():                                    # lo primero que se ve es la nave; quién anda por ella, después
 				if hud.telon_open():
@@ -1438,6 +1443,10 @@ func _cumple(cond: String) -> bool:
 	if cond == "rescata" or cond.begins_with("rescata:"):   # quién fue por refuerzos, y a quién va a despertar
 		var por := str(s.get("rescate", {}).get("por", ""))
 		return por != "" and (cond == "rescata" or por == cond.substr(8))
+	if cond == "va_solo":                                   # quien va por refuerzos no tiene a nadie más arriba
+		return s.units.filter(func(u): return u.get("reserva", false) and u.alive).size() <= 1
+	if cond == "llega_solo":                                # y tampoco despierta a nadie
+		return bool(s.flags.get("llego_solo", false)) if s.flags.get("refuerzos", false) else _cumple("va_solo") and Game.to_wake(s).is_empty()
 	if cond == "despierta" or cond.begins_with("despierta:"):
 		return Game.to_wake(s).any(func(def): return cond == "despierta" or str(def.id) == cond.substr(10))
 	if cond == "dormidos":                                  # queda gente dormida: en esta sala de relevo, o en la que se perdió
@@ -1477,6 +1486,13 @@ func _cumple(cond: String) -> bool:
 		return str(s.get("racion", "")) == cond.substr(7)
 	if cond.begins_with("trajo:"):
 		return _descanso() and int(Game.supplies(s).get(cond.substr(6), 0)) > 0
+	if cond.begins_with("despiertos_max:"):                 # quedan como mucho tantos con vida y despiertos
+		return Game.awake(s) <= int(cond.substr(15))
+	if cond.begins_with("suben_min:"):                      # cuántos hay para subir al carro, además de quien va siempre
+		return s.has("rescate") and Game.riders(s).elige.size() >= int(cond.substr(10))
+	if cond.begins_with("dicho:"):                          # dicho:clave=valor: lo que el capitán contestó en el casco (capítulo 6)
+		var dicho := cond.substr(6).split("=")
+		return str(s.get("legado", {}).get("dichos", {}).get(dicho[0], "")) == (dicho[1] if dicho.size() > 1 else "")
 	if cond.begins_with("trae:"):                           # trae:id: su cápsula se trajo a la tarima (entera, rota o ya abierta)
 		var quien := cond.substr(5)
 		return s.units.any(func(o): return o.has("cosa") and o.has("wakes") and str(o.wakes.id) == quien)
@@ -1492,6 +1508,8 @@ func _cumple(cond: String) -> bool:
 		if cond.begins_with("cree:"):                           # cree:id=versión: con cuál se quedó
 			var cual := cond.substr(5).split("=")
 			return str(s.contado.get(cual[0], {}).get("version", "")) == (cual[1] if cual.size() > 1 else "")
+		if cond.begins_with("baja:"):                           # quién baja a la cubierta de carga
+			return s.units.any(func(o): return o.team == "player" and o.alive and str(o.id) == cond.substr(5))
 		if cond.begins_with("desperto:"):
 			return s.contado.has(cond.substr(9))
 		if cond.begins_with("cuna:"):                           # la suya está ocupada, o lo estaba al bajar
@@ -1558,6 +1576,14 @@ func _cumple(cond: String) -> bool:
 				return lados.contra.size() > lados.capitan.size()
 	var l: Dictionary = s.get("legado", {})
 	match cond:
+		"solo":                                             # no queda nadie más con vida: no hay con quién hablar
+			return Game.awake(s) == 1
+		"queda_uno":                                        # de los seis de guardia queda uno (los que despertaron no cuentan)
+			return chapter.get("crew", []).filter(func(id): return Game.alive_id(s, str(id))).size() == 1
+		"cuaderno":                                         # alguien que leyó el cuaderno de Noemí sigue ahí
+			return Game.notebook(s)
+		"mintio":                                           # y el capitán, que sigue ahí, le dijo que no había nadie más
+			return Game.lied_to(s)
 		"sella":                                            # queda alguien que sabe soldar
 			return s.units.any(func(o): return o.team == "player" and o.alive and Game.class_of(o).get("seals", false))
 		"perdida":

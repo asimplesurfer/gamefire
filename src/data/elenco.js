@@ -33,7 +33,7 @@ export const ELENCO = {
     lore: 'Veterano de dos abordajes. Para él una orden se cumple y después, si queda tiempo, se entiende.',
     cae: 'Anoten mi nombre… en la lista.' },
   nico: { cargo: 'Grumete', lealtad: { base: 2, frente: 1 },
-    lore: 'El más joven de a bordo: se embarcó detrás de su hermano Dante. Todavía verde, pero aprende más rápido que nadie.',
+    lore: 'El más joven de a bordo. Se embarcó aunque su hermano Dante le dijo que no, y Dante se embarcó detrás. Todavía verde, pero aprende más rápido que nadie.',
     cae: 'Que Dante sepa… que no me escondí.',
     duelo: { who: 'dante', queda: -3,
       cae: 'Lo sé, Nico. Lo sé.',

@@ -33,6 +33,56 @@
 				"text": "Puente. Debajo, del otro lado de la cubierta sellada, algo camina por la bodega. Toda la noche."
 			},
 			{
+				"who": "quiroga",
+				"si": [
+					"solo"
+				],
+				"text": "Bitácora. En la cubierta de carga duermen tres, a un par de salas de la bodega. Dos no figuran en ninguna lista, porque los saqué yo. Hoy los necesito."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"solo"
+				],
+				"text": "Bitácora. El tablero marca gente dormida en la cubierta de carga, y la lista de a bordo nombra a uno solo. Hasta los dormidos nos escondía."
+			},
+			{
+				"who": [
+					"noemi",
+					"greta",
+					"maidana",
+					"robles",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "Bitácora. El tablero marca cunas con corriente en la cubierta de carga. Ahí abajo hay gente. Voy a buscarla."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"solo"
+				],
+				"text": "El riel lo partió el perforador grande, así que se baja a pie. Y por donde se baja no se vuelve: con ese frío, la compuerta se traba. Hay un montacargas al fondo del depósito."
+			},
+			{
 				"who": [
 					"noemi",
 					"greta",
@@ -42,8 +92,12 @@
 					"maidana",
 					"nico",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga"
+				],
+				"si": [
+					"!solo"
 				],
 				"text": "No alcanzamos para dos guardias. El que duerme deja un pasillo sin cuidar."
 			},
@@ -54,8 +108,17 @@
 					"dante",
 					"nico",
 					"noemi",
-					"greta"
+					"greta",
+					"ibarra",
+					"quiroga",
+					"clara",
+					"amparo",
+					"vera"
 				],
+				"si": [
+					"!solo"
+				],
+				"otro": true,
 				"text": "Entonces hace falta gente."
 			},
 			{
@@ -69,9 +132,11 @@
 					"vera",
 					"nico",
 					"greta",
+					"amparo",
 					"quiroga"
 				],
 				"si": [
+					"!solo",
 					"!dormidos",
 					"!sala:nave2"
 				],
@@ -88,9 +153,11 @@
 					"vera",
 					"nico",
 					"greta",
+					"amparo",
 					"quiroga"
 				],
 				"si": [
+					"!solo",
 					"!dormidos",
 					"sala:nave2"
 				],
@@ -107,12 +174,36 @@
 					"vera",
 					"nico",
 					"greta",
+					"amparo",
 					"quiroga"
 				],
 				"si": [
-					"dormidos"
+					"!solo",
+					"dormidos",
+					"!sala:nave2"
 				],
-				"text": "En la sala de relevo ya no queda nadie. Se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas."
+				"text": "En la sala de relevo ya no queda nadie. Con los golpes del perforador grande se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas. Después se partió."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"robles",
+					"noemi",
+					"dante",
+					"clara",
+					"vera",
+					"nico",
+					"greta",
+					"amparo",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"dormidos",
+					"sala:nave2"
+				],
+				"text": "La sala de relevo la perdimos. Pero cuando se quedó sin corriente, el riel bajó solo las cunas ocupadas. Eso fue antes de que lo partiera el perforador grande."
 			},
 			{
 				"who": [
@@ -124,8 +215,15 @@
 					"robles",
 					"maidana",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"!dormidos",
+					"cuna:amparo",
+					"!cuaderno"
 				],
 				"text": "Hay otro dormitorio. Abajo, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto."
 			},
@@ -139,10 +237,76 @@
 					"robles",
 					"maidana",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
 				"si": [
+					"!solo",
+					"dormidos",
+					"cuna:amparo",
+					"!cuaderno"
+				],
+				"text": "Las bajó a otro dormitorio, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"cuna:amparo",
+					"cuaderno"
+				],
+				"text": "Queda el dormitorio de la cubierta de carga, el que figura en el cuaderno de Noemí. Está a un par de salas de la bodega."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"!cuna:amparo"
+				],
+				"text": "Queda el dormitorio de la cubierta de carga, de donde subimos a Amparo. Está a un par de salas de la bodega."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"!dormidos",
 					"cuna:amparo"
 				],
 				"text": "El tablero marca tres cunas con corriente."
@@ -157,63 +321,255 @@
 					"robles",
 					"maidana",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
 				"si": [
-					"!cuna:amparo"
+					"!solo",
+					"dormidos",
+					"cuna:amparo"
 				],
-				"text": "De ahí subimos a Amparo. El tablero marca otras dos cunas con corriente."
+				"text": "Sin contar las que bajó el riel, el tablero marca tres cunas con corriente."
 			},
 			{
 				"who": [
+					"greta",
+					"clara",
 					"nico",
 					"vera",
 					"noemi",
-					"dante",
-					"maidana",
 					"robles",
-					"clara"
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
 				],
 				"si": [
-					"cuna:amparo"
+					"!solo",
+					"!dormidos",
+					"!cuna:amparo"
 				],
+				"text": "El tablero marca otras dos cunas con corriente."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"dormidos",
+					"!cuna:amparo"
+				],
+				"text": "Sin contar las que bajó el riel, el tablero marca otras dos cunas con corriente."
+			},
+			{
+				"who": "amparo",
+				"text": "Yo no sabía que hubiera nadie más. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar."
+			},
+			{
+				"who": [
+					"ibarra",
+					"noemi",
+					"greta",
+					"maidana",
+					"robles",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
+				"si": [
+					"!solo",
+					"cuna:amparo",
+					"!cuaderno",
+					"sin:noemi"
+				],
+				"otro": true,
 				"text": "Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo."
 			},
 			{
 				"who": [
-					"nico",
-					"vera",
-					"dante",
+					"ibarra",
+					"noemi",
+					"greta",
 					"maidana",
 					"robles",
-					"clara"
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
 				"si": [
-					"!cuna:amparo"
+					"!solo",
+					"!cuna:amparo",
+					"!cuaderno"
 				],
+				"otro": true,
 				"text": "Llevamos semanas aquí arriba. Nadie dijo que quedara más gente ahí abajo."
 			},
 			{
-				"who": "amparo",
-				"text": "Yo tampoco lo sabía. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar."
-			},
-			{
 				"who": [
-					"noemi",
-					"vera",
-					"clara",
-					"robles",
-					"maidana",
 					"nico",
+					"vera",
+					"noemi",
 					"dante",
-					"greta"
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo"
 				],
 				"text": "En la lista de a bordo hay uno solo. Duarte, el contramaestre de bodega."
 			},
 			{
+				"who": "noemi",
+				"si": [
+					"!solo",
+					"cuna:amparo"
+				],
+				"text": "Yo dormí a otra persona ahí abajo. Amparo, técnica de carga. No estaba en la lista. Pregunté, y me dijeron que era un error."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo",
+					"cuna:amparo",
+					"con:noemi"
+				],
+				"otro": true,
+				"text": "¿Y en la tercera?"
+			},
+			{
+				"who": "noemi",
+				"si": [
+					"!solo",
+					"cuna:amparo"
+				],
+				"text": "A quien esté en la tercera no lo dormí yo."
+			},
+			{
 				"who": "quiroga",
 				"si": [
+					"!solo",
+					"cuna:amparo",
+					"con:noemi"
+				],
+				"text": "No fue un error. Los otros dos no figuran a propósito."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!solo",
+					"cuaderno",
+					"cuna:amparo"
+				],
+				"text": "En el cuaderno de Noemí hay otra: Amparo, la técnica de carga que dejamos ahí abajo. De la tercera cuna no dice nada."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!solo",
+					"cuaderno",
+					"!cuna:amparo"
+				],
+				"text": "Volví a mirar el cuaderno de Noemí. De esa última cuna no dice nada."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!solo",
+					"mintio"
+				],
+				"text": "Se lo preguntamos el primer día, capitán. Si había alguien más fuera de la lista. Nos dijo que no."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"!solo",
+					"mintio"
+				],
+				"text": "Les dije que no."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"!solo",
+					"mintio"
+				],
+				"text": "¿Quién es?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"!solo",
+					"mintio"
+				],
+				"text": "Alguien que esperaba no necesitar. Subió a bordo ya dormido. Por eso Noemí no lo anotó."
+			},
+			{
+				"si": [
+					"!solo",
+					"mintio"
+				],
+				"text": "Nadie vuelve a preguntar. Todos pierden medio punto de lealtad al capitán."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"!solo",
+					"!mintio",
+					"sin:noemi",
 					"cuna:amparo"
 				],
 				"text": "La lista está incompleta. Los otros dos no figuran a propósito."
@@ -221,51 +577,50 @@
 			{
 				"who": "quiroga",
 				"si": [
+					"!solo",
+					"!mintio",
 					"!cuna:amparo"
 				],
 				"text": "La lista está incompleta. El otro no figura a propósito."
 			},
 			{
-				"who": "ibarra",
-				"si": [
-					"con:quiroga",
-					"cuna:amparo"
-				],
-				"text": "¿Quiénes son, capitán?"
-			},
-			{
-				"who": "ibarra",
-				"si": [
-					"con:quiroga",
-					"!cuna:amparo"
-				],
-				"text": "¿Otro más? ¿Quién es, capitán?"
-			},
-			{
 				"who": [
+					"ibarra",
 					"noemi",
 					"greta",
-					"clara",
+					"maidana",
 					"robles",
-					"maidana"
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
 				"si": [
+					"!solo",
+					"!mintio",
 					"con:quiroga",
-					"sin:ibarra",
 					"cuna:amparo"
 				],
 				"text": "¿Quiénes son, capitán?"
 			},
 			{
 				"who": [
+					"ibarra",
+					"noemi",
 					"greta",
-					"clara",
+					"maidana",
 					"robles",
-					"maidana"
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
 				"si": [
+					"!solo",
+					"!mintio",
 					"con:quiroga",
-					"sin:ibarra",
 					"!cuna:amparo"
 				],
 				"text": "¿Otro más? ¿Quién es, capitán?"
@@ -273,6 +628,8 @@
 			{
 				"who": "quiroga",
 				"si": [
+					"!solo",
+					"!mintio",
 					"cuna:amparo"
 				],
 				"text": "Gente que esperaba no necesitar."
@@ -280,44 +637,77 @@
 			{
 				"who": "quiroga",
 				"si": [
+					"!solo",
+					"!mintio",
 					"!cuna:amparo"
 				],
 				"text": "Alguien que esperaba no necesitar."
 			},
 			{
-				"who": "ibarra",
+				"who": [
+					"ibarra",
+					"noemi",
+					"greta",
+					"maidana",
+					"robles",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
 				"si": [
+					"!solo",
 					"sin:quiroga",
 					"cuna:amparo"
 				],
-				"text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía."
+				"text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía el capitán."
 			},
 			{
-				"who": "ibarra",
+				"who": [
+					"ibarra",
+					"noemi",
+					"greta",
+					"maidana",
+					"robles",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
+				],
 				"si": [
+					"!solo",
 					"sin:quiroga",
 					"!cuna:amparo"
 				],
-				"text": "Dos cunas y un solo nombre. Hasta los dormidos nos escondía."
+				"text": "Dos cunas y un solo nombre. Hasta los dormidos nos escondía el capitán."
 			},
 			{
 				"who": [
 					"nico",
+					"vera",
 					"noemi",
-					"clara",
-					"maidana",
-					"greta",
-					"robles",
 					"dante",
-					"vera"
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
 				],
 				"si": [
+					"!solo",
 					"dormidos"
 				],
 				"text": "Y ahí abajo hay que buscar también a {dormidos}."
 			},
 			{
 				"who": "greta",
+				"si": [
+					"!solo"
+				],
 				"text": "A esa cubierta le corté la calefacción para que las soldaduras del casco no se abrieran. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
 			},
 			{
@@ -329,10 +719,12 @@
 					"maidana",
 					"vera",
 					"dante",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
 				"si": [
+					"!solo",
 					"sin:greta"
 				],
 				"text": "A esa cubierta se le cortó la calefacción para que el casco no terminara de abrirse. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
@@ -342,8 +734,19 @@
 					"nico",
 					"dante",
 					"clara",
-					"vera"
+					"vera",
+					"amparo",
+					"maidana",
+					"ibarra",
+					"quiroga",
+					"noemi",
+					"robles",
+					"greta"
 				],
+				"si": [
+					"!solo"
+				],
+				"otro": true,
 				"text": "¿Y qué les hizo el frío?"
 			},
 			{
@@ -351,8 +754,19 @@
 					"noemi",
 					"greta",
 					"robles",
-					"maidana"
+					"maidana",
+					"vera",
+					"clara",
+					"dante",
+					"ibarra",
+					"quiroga",
+					"nico",
+					"amparo"
 				],
+				"si": [
+					"!solo"
+				],
+				"otro": true,
 				"text": "Los dejó quietos. Quietos no es muertos."
 			},
 			{
@@ -361,9 +775,41 @@
 					"clara",
 					"vera",
 					"dante",
-					"noemi"
+					"amparo",
+					"noemi",
+					"maidana",
+					"ibarra",
+					"quiroga",
+					"robles",
+					"greta"
 				],
-				"text": "¿Y para volver a subir?"
+				"si": [
+					"!solo",
+					"!dormidos"
+				],
+				"otro": true,
+				"text": "¿Y se puede volver a subir? El riel de las cápsulas lo partió el perforador grande."
+			},
+			{
+				"who": [
+					"nico",
+					"clara",
+					"vera",
+					"dante",
+					"amparo",
+					"noemi",
+					"maidana",
+					"ibarra",
+					"quiroga",
+					"robles",
+					"greta"
+				],
+				"si": [
+					"!solo",
+					"dormidos"
+				],
+				"otro": true,
+				"text": "¿Y se puede volver a subir, sin riel?"
 			},
 			{
 				"who": [
@@ -372,42 +818,72 @@
 					"maidana",
 					"noemi",
 					"ibarra",
-					"quiroga"
+					"quiroga",
+					"clara",
+					"dante",
+					"vera",
+					"nico",
+					"amparo"
 				],
-				"text": "Por donde se baja, no. Con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
+				"si": [
+					"!solo"
+				],
+				"otro": true,
+				"text": "Se baja a pie, y por donde se baja no se vuelve: con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"con:ibarra"
+					"con:ibarra",
+					"!baja:ibarra"
 				],
 				"text": "Bajo yo."
 			},
 			{
 				"who": "ibarra",
 				"si": [
-					"con:quiroga"
+					"con:quiroga",
+					"!baja:ibarra"
 				],
 				"text": "¿Y me deja el timón, capitán? ¿Después de lo de ayer?"
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"con:ibarra"
+					"con:ibarra",
+					"!baja:ibarra"
 				],
 				"text": "No."
 			},
 			{
 				"who": "ibarra",
 				"si": [
-					"con:quiroga"
+					"con:quiroga",
+					"!baja:ibarra"
 				],
 				"text": "Yo tampoco se lo dejo a usted. Así que aquí nos quedamos los dos, mirándonos."
 			},
 			{
+				"who": "ibarra",
+				"si": [
+					"con:quiroga",
+					"baja:ibarra"
+				],
+				"text": "Somos dos, capitán. Uno baja y el otro cuida el timón. Bajo yo: usted ya sabe quiénes son, y yo quiero verles la cara."
+			},
+			{
 				"who": "quiroga",
 				"si": [
-					"encerrado:ibarra"
+					"con:ibarra",
+					"baja:ibarra"
+				],
+				"text": "Vaya. El timón va a estar donde lo dejó."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"encerrado:ibarra",
+					"!baja:quiroga"
 				],
 				"text": "Yo no puedo bajar. Alguien tiene que cuidar el timón, y a quien está en el calabozo."
 			},
@@ -415,22 +891,43 @@
 				"who": "quiroga",
 				"si": [
 					"sin:ibarra",
-					"!encerrado:ibarra"
+					"!encerrado:ibarra",
+					"!baja:quiroga",
+					"!solo_uno"
 				],
 				"text": "El timón no se queda solo. Yo me quedo. Lo de abajo es cosa suya."
 			},
 			{
+				"who": "quiroga",
+				"si": [
+					"sin:ibarra",
+					"!encerrado:ibarra",
+					"!baja:quiroga",
+					"solo_uno"
+				],
+				"text": "El timón no se queda solo. Yo me quedo. Lo de abajo lo dejo en sus manos."
+			},
+			{
 				"who": "ibarra",
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"!baja:ibarra"
 				],
 				"text": "Yo me quedo con el timón. Si alguien quiere venir a discutirme el rumbo, que sea después."
 			},
 			{
 				"si": [
-					"nadie_arriba"
+					"nadie_arriba",
+					"!solo"
 				],
 				"text": "Nadie se queda en el puente. No alcanzan. Traban el timón con una correa y apagan la luz."
+			},
+			{
+				"si": [
+					"nadie_arriba",
+					"solo"
+				],
+				"text": "Nadie se queda en el puente. El timón queda trabado con una correa, y la luz, apagada."
 			},
 			{
 				"who": [
@@ -441,7 +938,10 @@
 					"noemi",
 					"robles",
 					"maidana",
-					"dante"
+					"dante",
+					"amparo",
+					"quiroga",
+					"ibarra"
 				],
 				"si": [
 					"!nadie_arriba"
@@ -451,37 +951,82 @@
 			{
 				"who": "ibarra",
 				"si": [
-					"con:quiroga"
+					"con:quiroga",
+					"!baja:ibarra"
 				],
 				"text": "O sea que van a despertar a gente que no sabe nada, y lo que sepa lo va a saber por quien la despierte. Cuéntenles la verdad."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"con:ibarra"
+					"con:ibarra",
+					"!baja:ibarra"
 				],
 				"text": "Cuéntenles lo que saben. No lo que suponen."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"sin:ibarra"
+					"con:ibarra",
+					"baja:ibarra"
 				],
-				"text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen."
+				"text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles lo que sabe, Ibarra. No lo que supone."
 			},
 			{
 				"who": "ibarra",
 				"si": [
-					"sin:quiroga"
+					"con:quiroga",
+					"baja:ibarra"
+				],
+				"text": "Si supiera más, no tendría que suponer."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"sin:ibarra",
+					"!baja:quiroga",
+					"!solo_uno"
+				],
+				"text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"sin:ibarra",
+					"!baja:quiroga",
+					"solo_uno"
+				],
+				"text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles lo que sabe. No lo que supone."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"sin:quiroga",
+					"!baja:ibarra",
+					"!solo_uno"
 				],
 				"text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles todo. Que el capitán no está, y por qué."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"sin:quiroga",
+					"!baja:ibarra",
+					"solo_uno"
+				],
+				"text": "Va a despertar gente que no sabe nada de lo que pasó. Cuénteles todo. Que el capitán no está, y por qué."
 			},
 			{
 				"who": [
 					"maidana",
 					"robles",
 					"noemi",
-					"greta"
+					"greta",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"elige_grupo"
@@ -498,7 +1043,20 @@
 				"nota": "Bajan {bajan}. Los demás esperan arriba y no se pueden llamar. Quien saque a cada dormido de su cuna le va a contar lo que pasó a su manera: de eso depende en quién confíe."
 			},
 			{
-				"who": "vera",
+				"who": [
+					"vera",
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
 				"si": [
 					"despensa_min:1"
 				],
@@ -510,6 +1068,26 @@
 					"!despensa_min:1"
 				],
 				"text": "La despensa está vacía. Les doy agua caliente. Es lo que hay."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:vera",
+					"!despensa_min:1"
+				],
+				"text": "La despensa está vacía. Se baja con el estómago como esté."
 			},
 			{
 				"elige": "racion",
@@ -583,6 +1161,7 @@
 					"maidana",
 					"robles"
 				],
+				"otro": true,
 				"text": "Se rompen fácil, por lo menos."
 			},
 			{
@@ -640,6 +1219,9 @@
 					"ibarra",
 					"quiroga"
 				],
+				"si": [
+					"!solo_uno"
+				],
 				"text": "Se movió. Ese se movió."
 			},
 			{
@@ -650,9 +1232,38 @@
 					"greta",
 					"noemi",
 					"lucio",
-					"duarte"
+					"duarte",
+					"clara",
+					"nico",
+					"vera",
+					"amparo",
+					"ibarra",
+					"quiroga"
 				],
+				"si": [
+					"!solo_uno"
+				],
+				"otro": true,
 				"text": "Somos nosotros. Lo estamos despertando nosotros."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"solo_uno"
+				],
+				"text": "Se movió. Es el calor. Lo estoy despertando yo."
 			}
 		],
 		"galeria": [
@@ -1081,7 +1692,7 @@
 				"si": [
 					"por:lucio"
 				],
-				"text": "No. Capitán Lucio. Usted firmó no haberme visto."
+				"text": "No. Soy el capitán Lucio. Usted habrá firmado que no me vio."
 			},
 			{
 				"who": "duarte",
@@ -1278,7 +1889,7 @@
 					"cuenta:contra",
 					"!otra_vez"
 				],
-				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
 			},
 			{
 				"who": "clara",
@@ -1543,9 +2154,21 @@
 					"por:amparo",
 					"cuenta:contra",
 					"!otra_vez",
-					"!cuna:amparo"
+					"!cuna:amparo",
+					"!dicho:carga=confiesa"
 				],
-				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo",
+					"dicho:carga=confiesa"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
 			},
 			{
 				"who": "amparo",
@@ -1555,7 +2178,7 @@
 					"!otra_vez",
 					"!cuna:amparo"
 				],
-				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
 			},
 			{
 				"who": "amparo",
@@ -2016,7 +2639,7 @@
 					"cuenta:contra",
 					"!otra_vez"
 				],
-				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
 			},
 			{
 				"who": "clara",
@@ -2281,9 +2904,21 @@
 					"por:amparo",
 					"cuenta:contra",
 					"!otra_vez",
-					"!cuna:amparo"
+					"!cuna:amparo",
+					"!dicho:carga=confiesa"
 				],
-				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo",
+					"dicho:carga=confiesa"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
 			},
 			{
 				"who": "amparo",
@@ -2293,7 +2928,7 @@
 					"!otra_vez",
 					"!cuna:amparo"
 				],
-				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
 			},
 			{
 				"who": "amparo",
@@ -2567,6 +3202,20 @@
 			{
 				"who": "noemi",
 				"si": [
+					"por:noemi"
+				],
+				"text": "A usted no lo dormí yo. Me acordaría."
+			},
+			{
+				"who": "lucio",
+				"si": [
+					"por:noemi"
+				],
+				"text": "Me durmieron en puerto. Subí con la tapa cerrada, y se le pidió al capitán que no lo comentara."
+			},
+			{
+				"who": "noemi",
+				"si": [
 					"por:noemi",
 					"cuenta:capitan",
 					"!otra_vez"
@@ -2724,7 +3373,7 @@
 					"cuenta:contra",
 					"!otra_vez"
 				],
-				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+				"text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
 			},
 			{
 				"who": "clara",
@@ -2989,9 +3638,21 @@
 					"por:amparo",
 					"cuenta:contra",
 					"!otra_vez",
-					"!cuna:amparo"
+					"!cuna:amparo",
+					"!dicho:carga=confiesa"
 				],
-				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo",
+					"dicho:carga=confiesa"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
 			},
 			{
 				"who": "amparo",
@@ -3001,7 +3662,7 @@
 					"!otra_vez",
 					"!cuna:amparo"
 				],
-				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
 			},
 			{
 				"who": "amparo",
@@ -3155,6 +3816,13 @@
 				"text": "Nadie. La agarré."
 			},
 			{
+				"who": "@por",
+				"si": [
+					"!por:nico"
+				],
+				"text": "Muchos. Casi todos, congelados."
+			},
+			{
 				"who": "dante",
 				"si": [
 					"!por:nico",
@@ -3166,9 +3834,17 @@
 				"who": "@por",
 				"si": [
 					"!por:nico",
-					"vive:nico"
+					"vive:nico",
+					"sin:nico"
 				],
 				"text": "Vivo. Y crecido. Ya lo va a ver."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"!por:nico"
+				],
+				"text": "Aquí, Dante."
 			},
 			{
 				"who": "dante",
@@ -3222,9 +3898,17 @@
 			},
 			{
 				"si": [
-					"!cayeron"
+					"!cayeron",
+					"!bajas"
 				],
 				"text": "Vuelven todos. En el comedor hay que traer sillas de otro lado."
+			},
+			{
+				"si": [
+					"!cayeron",
+					"bajas"
+				],
+				"text": "Vuelven todos. En el comedor, algunas de las sillas vacías dejan de estarlo."
 			},
 			{
 				"si": [
@@ -3241,7 +3925,11 @@
 					"robles",
 					"dante",
 					"clara",
-					"nico"
+					"nico",
+					"amparo",
+					"duarte",
+					"ibarra",
+					"quiroga"
 				],
 				"si": [
 					"cayeron"
@@ -3280,10 +3968,15 @@
 			},
 			{
 				"who": [
+					"noemi",
+					"greta",
 					"maidana",
 					"robles",
-					"noemi",
-					"greta"
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera"
 				],
 				"si": [
 					"con:quiroga",
@@ -3296,7 +3989,8 @@
 				"who": "quiroga",
 				"si": [
 					"con:lucio",
-					"sin:ibarra"
+					"sin:ibarra",
+					"!solo"
 				],
 				"text": "No lo sabía nadie. Así funciona."
 			},
@@ -3315,6 +4009,21 @@
 					"con:lucio"
 				],
 				"text": "Estaba vacío. Y yo no dormía."
+			},
+			{
+				"who": "lucio",
+				"si": [
+					"sin:quiroga",
+					"sin:ibarra"
+				],
+				"text": "Esa era la silla del capitán. Por hoy la dejo vacía."
+			},
+			{
+				"who": "lucio",
+				"si": [
+					"sin:quiroga"
+				],
+				"text": "El sobre se abre mañana, en esta mesa. Hoy nadie está para oír órdenes."
 			},
 			{
 				"who": "amparo",
@@ -3365,6 +4074,36 @@
 				"text": "La máquina de la bodega sigue encendida, supongo. Lo digo porque el que sabía para qué era…"
 			},
 			{
+				"who": "amparo",
+				"si": [
+					"!cuna:amparo",
+					"con:quiroga",
+					"con:duarte",
+					"!dicho:carga=confiesa"
+				],
+				"text": "Usted cargó la bodega, ¿no? Entonces la conoce. La refrigeración. La que yo encendí. La refrigeración."
+			},
+			{
+				"who": "duarte",
+				"si": [
+					"!cuna:amparo",
+					"con:quiroga",
+					"con:amparo",
+					"!dicho:carga=confiesa"
+				],
+				"text": "Esa bodega no tiene refrigeración."
+			},
+			{
+				"si": [
+					"!cuna:amparo",
+					"con:quiroga",
+					"con:amparo",
+					"con:duarte",
+					"!dicho:carga=confiesa"
+				],
+				"text": "Amparo mira al capitán. El capitán no levanta la vista del plato."
+			},
+			{
 				"who": "duarte",
 				"text": "Una pregunta. ¿Quién abrió la bodega?"
 			},
@@ -3373,9 +4112,15 @@
 					"quiroga",
 					"ibarra",
 					"noemi",
-					"maidana",
 					"greta",
-					"robles"
+					"maidana",
+					"robles",
+					"dante",
+					"clara",
+					"nico",
+					"amparo",
+					"vera",
+					"lucio"
 				],
 				"si": [
 					"con:duarte"
@@ -3553,6 +4298,10 @@
 		"capitan": 2,
 		"contra": -2,
 		"duda": 0
+	},
+	"lie": {
+		"lealtad": -0.5,
+		"por": "El capitán había dicho que no quedaba nadie más fuera de la lista"
 	},
 	"zones": [
 		{

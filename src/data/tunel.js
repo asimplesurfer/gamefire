@@ -37,7 +37,7 @@
 import map from './tunel.map.js';
 
 const TODOS = ['greta', 'nico', 'noemi', 'dante', 'clara', 'maidana', 'robles', 'ibarra', 'quiroga', 'amparo'];
-const JOVENES = ['nico', 'dante', 'clara', 'noemi', 'robles', 'greta'];
+const JOVENES = ['nico', 'dante', 'clara', 'noemi', 'robles', 'greta', 'amparo'];
 const FUSILES = ['maidana', 'robles', 'dante', 'quiroga', 'ibarra', 'nico', 'greta', 'noemi'];
 
 export const tunel = {
@@ -54,23 +54,24 @@ export const tunel = {
     // Antes del nivel, al borde del hoyo que dejó el perforador en la sala de agricultura.
     intro: [
       { fx: 'telon', lugar: 'Sala de agricultura' },
-      { text: 'Sala de agricultura. Ya no hay aire. Con los cascos puestos, la tripulación se asoma al hoyo que quedó donde estaba el árbol.' },
-      { who: JOVENES, text: '¿Hasta dónde baja?' },
+      { text: 'Sala de agricultura. Ya no hay aire. Con los cascos puestos, los que siguen en pie se asoman al hoyo que quedó donde estaba el árbol.' },
+      { who: 'vera', text: '¿Hasta dónde baja?' },
+      { who: JOVENES, si: ['sin:vera', '!solo'], text: '¿Hasta dónde baja?' },
       { who: 'ibarra', text: 'Dos cubiertas. Después dobla hacia la bodega. Derecho, como si supiera el camino.' },
-      { who: ['maidana', 'noemi', 'robles', 'dante', 'greta', 'quiroga'], si: ['sin:ibarra'], text: 'Dos cubiertas. Después dobla hacia la bodega. Derecho, como si supiera el camino.' },
+      { who: ['maidana', 'quiroga', ...[...JOVENES].reverse()], si: ['sin:ibarra'], text: 'Dos cubiertas. Después dobla hacia la bodega. Derecho, como si supiera el camino.' },
       { si: ['con:quiroga'], text: 'El capitán ya está calculando la distancia.' },
       { who: 'greta', text: 'Lo que mastica no es el piso. Son las cuadernas, lo que mantiene la nave de una pieza. Por donde pasa, el casco se raja. Con {casco} grietas abiertas a la vez nos partimos en dos.' },
       { who: 'greta', text: 'Las puedo soldar a la carrera, si alguien me lleva cerca.' },
       { who: 'nico', si: ['sin:greta', 'relevo'], text: 'Está masticando las cuadernas. Greta decía que son los huesos de la nave. Con {casco} grietas abiertas a la vez se parte en dos. Puedo soldarlas a la carrera, si alguien me lleva cerca.' },
-      { who: ['ibarra', 'maidana', 'noemi', 'quiroga', 'robles', 'dante', 'clara'], si: ['!sella'], text: 'Por donde pasa, el casco se raja. Y no queda nadie que sepa soldarlo. Con {casco} grietas abiertas a la vez nos partimos en dos.' },
+      { who: ['ibarra', 'maidana', 'noemi', 'quiroga', 'robles', 'dante', 'clara', 'amparo'], si: ['!sella'], text: 'Por donde pasa, el casco se raja. Y no queda nadie que sepa soldarlo. Con {casco} grietas abiertas a la vez nos partimos en dos.' },
       { who: 'quiroga', text: 'A pie no lo alcanza nadie.' },
-      { who: ['ibarra', 'maidana', 'robles', 'noemi'], si: ['sin:quiroga'], text: 'A pie no lo alcanza nadie.' },
+      { who: ['ibarra', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'nico', 'greta', 'amparo'], si: ['sin:quiroga'], text: 'A pie no lo alcanza nadie.' },
       { who: 'vera', text: 'El carro de la cosecha entra en ese túnel. Lo usaba para el trigo. Lleva a cuatro, y a toda velocidad casi no dobla.' },
       { who: TODOS, si: ['sin:vera'], text: 'El carro de la cosecha entra en ese túnel. Lleva a cuatro, y a toda velocidad casi no dobla.' },
 
       // la despensa: se decide cuánto se sirve antes de salir
-      { who: 'vera', si: ['despensa_min:1'], text: 'Coman algo antes. En la despensa hay {despensa}, y no se va a producir más.' },
-      { who: TODOS, si: ['sin:vera', 'despensa_min:1'], text: 'Comamos algo antes. En la despensa hay {despensa}, y no se va a producir más.' },
+      { who: 'vera', si: ['despensa_min:1'], text: 'Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más.' },
+      { who: TODOS, si: ['sin:vera', 'despensa_min:1'], text: 'Antes hay que comer algo. En la despensa hay {despensa}, y no se va a producir más.' },
       { elige: 'racion', titulo: '¿Cuánta comida se reparte?', nota: 'Quedan en la despensa: {despensa}. No se produce más.', si: ['despensa_min:1'],
         opciones: [
           { v: 'entera', name: 'Ración entera', si: ['despensa_min:2'], text: 'Gasta dos cajas. Todos juegan este capítulo con 3 más de vida.' },
@@ -87,8 +88,9 @@ export const tunel = {
       { who: '@rocia', si: ['rocia:aerosol'], text: 'El señuelo llama a todo lo que muerde hacia quien lo lleve encima. Mejor que sea alguien que aguante.' },
 
       // quién va
-      { who: 'quiroga', text: '{rocia} va en el carro. Y tres más.' },
-      { who: ['ibarra', 'maidana', 'robles', 'greta', 'noemi', 'dante', 'nico'], si: ['sin:quiroga'], text: '{rocia} va en el carro. Y tres más.' },
+      { who: 'quiroga', si: ['suben_min:3'], text: '{rocia} va en el carro. Y tres más.' },
+      { who: ['ibarra', 'maidana', 'robles', 'greta', 'noemi', 'dante', 'nico'], si: ['sin:quiroga', 'suben_min:3'], text: '{rocia} va en el carro. Y tres más.' },
+      { who: ['quiroga', 'ibarra', 'maidana', 'robles', 'greta', 'noemi', 'dante', 'nico'], si: ['!suben_min:3', '!solo'], text: '{rocia} va en el carro. Lugar, hoy, sobra.' },
       { who: 'ibarra', si: ['rescata:ibarra'], text: 'Yo no subo. Tiene que haber otra forma de llegar abajo, y voy a buscarla.' },
       { who: 'quiroga', si: ['rescata:ibarra'], text: '¿Cuál?' },
       { who: 'ibarra', si: ['rescata:ibarra', 'con:quiroga'], text: 'Se lo digo cuando la encuentre.' },
@@ -98,12 +100,13 @@ export const tunel = {
       // el túnel
       { fx: 'mapa', at: 'presa', text: 'El túnel. Adelante, algo del ancho de la cubierta arrastra la cola y no se da vuelta.' },
       { who: ['greta', 'nico', 'maidana', 'dante', 'quiroga', 'noemi', 'robles', 'clara', 'vera'], text: 'Rápido, el carro dobla un carril. Despacio, dos. A los chicos se los puede pisar. A un escombro o a uno de los grandes, no: el carro se clava.' },
-      { who: ['maidana', 'quiroga', 'robles', 'dante', 'noemi', 'clara', 'vera', 'nico', 'greta'], text: 'Y que nadie se baje. Quien se baje, se queda.' }
+      { who: ['maidana', 'quiroga', 'robles', 'dante', 'noemi', 'clara', 'vera', 'nico', 'greta'], si: ['!solo'], text: 'Y que nadie se baje. Quien se baje, se queda.' }
     ],
 
     // A mitad del túnel: quien se quedó afuera avisa que lleva refuerzos.
     radio: [
-      { who: '@rescata', radio: true, text: 'Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Llevo a los que quedaron.' },
+      { who: '@rescata', radio: true, si: ['!va_solo'], text: 'Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Llevo a los que quedaron.' },
+      { who: '@rescata', radio: true, si: ['va_solo'], text: 'Carro, aquí {rescata}. Encontré por dónde bajar: la escalera de servicio sale a la antesala de la bodega. Por ahí bajo yo.' },
       // con un capitán que no perdió salas ni gente, lo pide; si no, solo avisa
       { who: '@rescata', radio: true, si: ['permiso', 'despierta:robles', '!despierta:dante'], text: 'Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo. Pido autorización para despertarlo.' },
       { who: '@rescata', radio: true, si: ['permiso', 'despierta:dante', '!despierta:robles'], text: 'Pero con los que somos no alcanza. Capitán, Dante sigue dormido en la sala de relevo. Pido autorización para despertarlo.' },
@@ -121,8 +124,10 @@ export const tunel = {
       { who: 'ibarra', radio: true, si: ['rescata:ibarra', '!permiso', 'despierta', 'vive:quiroga', '!sala:nave1', 'varias_bajas'], text: 'Con la mía. Con la suya ya perdimos a demasiada gente.' },
       { who: 'ibarra', radio: true, si: ['rescata:ibarra', '!permiso', 'despierta', 'vive:quiroga', 'sala:nave1', 'varias_bajas'], text: 'Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente.' },
       { who: 'maidana', radio: true, si: ['rescata:maidana', '!permiso', 'despierta', 'vive:quiroga'], text: 'Póngalo a mi nombre, capitán. Ya tengo una lista.' },
-      { who: '@rescata', radio: true, text: 'Cuando el carro esté en la sala, entramos nosotros. No antes: por esa escalera se pasa de a uno.' },
-      { who: ['maidana', 'dante', 'noemi', 'clara', 'nico', 'greta', 'quiroga', 'robles', 'vera'], text: 'Refuerzos. Solo falta la mitad del túnel.' }
+      { who: '@rescata', radio: true, si: ['!llega_solo'], text: 'Cuando el carro esté en la sala, entramos nosotros. No antes: por esa escalera se pasa de a uno.' },
+      { who: '@rescata', radio: true, si: ['llega_solo'], text: 'Cuando el carro esté en la sala, entro yo. No antes.' },
+      { who: ['maidana', 'dante', 'noemi', 'clara', 'nico', 'greta', 'quiroga', 'robles', 'vera'], si: ['!llega_solo'], text: 'Refuerzos. Solo falta la mitad del túnel.' },
+      { who: ['maidana', 'dante', 'noemi', 'clara', 'nico', 'greta', 'quiroga', 'robles', 'vera'], si: ['llega_solo'], text: 'Una persona más. Solo falta la mitad del túnel.' }
     ],
 
     // La primera vez que se lo oye golpear la puerta, con el carro todavía en el túnel.
@@ -134,33 +139,38 @@ export const tunel = {
     // La sala grande, con todos adentro.
     sala: [
       { fx: 'mapa', at: 'mayor', text: 'La antesala de la bodega. El perforador embiste la puerta, retrocede y vuelve a embestir. No mira a nadie.' },
-      { who: '@rescata', text: 'Dije que venía con gente.' },
+      { who: '@rescata', si: ['!llega_solo'], text: 'Dije que venía con gente.' },
+      { who: '@rescata', si: ['llega_solo'], text: 'Dije que venía.' },
       { si: ['!rescata', 'flag:refuerzos'], text: 'Por la compuerta de servicio, de a uno, llegan los que habían quedado arriba.' },
       { who: 'robles', si: ['flag:desperto_robles'], text: 'Teniente Robles. Salí del hielo hace media hora. ¿A qué se le dispara?' },
       { who: 'dante', si: ['flag:desperto_dante', '!flag:desperto_robles'], text: 'Infante Dante. Todavía no siento los pies. ¿A qué se le dispara?' },
       { who: 'dante', si: ['flag:desperto_dante', 'flag:desperto_robles'], text: 'Infante Dante. Todavía no siento los pies.' },
       { who: 'nico', si: ['flag:desperto_dante'], text: 'Dante…' },
-      { who: 'maidana', text: 'A eso no. Con la coraza cerrada, todo rebota.' },
-      { who: ['noemi', 'greta', 'quiroga', 'dante', 'nico', 'ibarra'], si: ['sin:maidana'], text: 'A eso no. Con la coraza cerrada, todo rebota.' },
+      { who: ['maidana', 'noemi', 'greta', 'quiroga', 'nico', 'ibarra', 'dante', 'robles'], text: 'A eso no se le dispara: con la coraza cerrada, todo rebota.' },
       { who: 'noemi', text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
       { who: 'amparo', text: 'Respira. ¿Lo ven? Respira. Si le dan un golpe de verdad, tiene que abrirla para tomar aire. Perdón. Es lo único que sé mirar: si alguien respira.' },
       { who: ['clara', 'vera', 'greta', 'nico', 'ibarra', 'robles'], si: ['sin:noemi', 'sin:amparo'], text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
       { who: '@rocia', text: 'Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él.' },
-      { who: ['dante', 'maidana', 'robles', 'quiroga', 'nico', 'ibarra'], text: '¿Y los demás bichos?' },
-      { who: '@rocia', text: 'También. Todos detrás de la misma persona.' },
+      { who: '@rocia', text: 'Y detrás va a ir el resto del enjambre. El señuelo no elige.' },
       { who: 'greta', text: 'Son seis columnas, y cada una sostiene un tramo del casco. Aguanta un choque, no dos. Y al caer abre una grieta que alguien va a tener que soldar.' },
       { who: ['nico', 'ibarra', 'robles', 'maidana', 'quiroga'], si: ['sin:greta'], text: 'Son seis columnas, y cada una sostiene un tramo del casco. Aguanta un choque, no dos. Y al caer abre una grieta.' },
       { who: '@rocia', si: ['!espuma:0'], text: 'Una pared de espuma también lo frena. Le duele menos, pero se puede poner donde haga falta.' },
 
       // la bodega
       { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán, quiere algo que está ahí adentro. Abra la bodega y saquémoslo antes de que entre a buscarlo.' },
-      { who: ['robles', 'maidana', 'noemi', 'greta', 'dante'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, quiere algo que está ahí adentro. ¿Y si abrimos la bodega y lo sacamos antes?' },
-      { who: 'quiroga', text: 'Esa puerta no se abre.' },
+      { who: ['robles', 'maidana', 'noemi', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, quiere algo que está ahí adentro. ¿Y si abrimos la bodega y lo sacamos antes?' },
+      // a Amparo, si ya la despertaron, casi se le escapa (ver el despertar, en nave2.js)
+      { who: 'amparo', si: ['con:quiroga'], text: 'Será la má… La refrigeración. Hace ruido. Digo yo que la oirá.' },
+      { who: 'quiroga', si: ['con:amparo'], text: 'Amparo.' },
+      { who: 'amparo', si: ['con:quiroga'], text: 'Sí. Perdón.' },
+      { who: 'amparo', si: ['sin:quiroga'], text: 'Ahí adentro está la máquina que me hicieron encender. La oigo desde aquí.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Esa puerta no se abre.' },
       { who: 'ibarra', at: 'puerta', si: ['con:quiroga'], text: 'El panel pide una tarjeta. Una sola. No acepta la mía.' },
       { who: 'quiroga', si: ['con:ibarra'], text: 'No. Pide la mía.' },
       { who: 'ibarra', at: 'puerta', si: ['sin:quiroga'], text: 'Quiere algo que está ahí adentro. Y el panel de la puerta pide una sola tarjeta: la del capitán. La mía no la acepta.' },
-      { who: ['robles', 'maidana', 'noemi', 'greta', 'dante'], at: 'puerta', si: ['sin:quiroga', 'sin:ibarra'], text: 'Quiere algo que está ahí adentro. Y el panel de la puerta pide una sola tarjeta: la del capitán.' },
-      { who: 'quiroga', text: 'Que no la golpee una vez más de las necesarias. A sus puestos.' }
+      { who: ['robles', 'maidana', 'noemi', 'greta', 'dante', 'nico', 'clara', 'vera'], at: 'puerta', si: ['sin:quiroga', 'sin:ibarra'], text: 'Quiere algo que está ahí adentro. Y el panel de la puerta pide una sola tarjeta: la del capitán.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Que no la golpee una vez más de las necesarias. A sus puestos.' },
+      { who: 'quiroga', si: ['solo'], text: 'Esa puerta no se abre. Ni para él, ni para nadie.' }
     ],
 
     // La primera vez que se estrella y queda con la garganta a la vista.
@@ -207,6 +217,9 @@ export const tunel = {
       { who: 'greta', si: ['grietas_min:1'], text: '{grietas} sin sellar. Desde aquí no llego a todo. Lo que entre por ahí va a buscar el resto de la nave.' },
       { who: ['nico', 'ibarra', 'noemi', 'robles', 'maidana', 'quiroga'], si: ['sin:greta', 'grietas_min:1'], text: '{grietas} sin sellar. Lo que entre por ahí va a buscar el resto de la nave.' },
 
+      // por ahí bajaban las cunas: desde hoy, a la cubierta de carga se llega caminando (capítulo 7)
+      { who: ['greta', 'nico', 'noemi', 'ibarra', 'maidana', 'dante', 'clara', 'vera', 'quiroga'], text: 'Al pasar partió el riel que va a la cubierta de carga. Por ahí ya no sube ni baja nada.' },
+
       // Robles
       { who: 'quiroga', si: ['flag:desperto_robles', 'permiso'], text: 'Teniente. Lamento haberlo despertado para esto.' },
       { who: 'robles', si: ['flag:desperto_robles', 'permiso', 'con:quiroga'], text: 'Me dijeron que la orden era suya, capitán. Con eso me basta. Dígame qué hace falta.' },
@@ -216,17 +229,19 @@ export const tunel = {
       { who: 'ibarra', si: ['flag:desperto_robles', '!permiso', 'con:quiroga', 'rescata:ibarra'], text: 'Hacía falta. Ya lo vio.' },
 
       // adónde iba
-      { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], text: 'Cruzó media nave. Nos tuvo al lado una y otra vez. Y murió mirando esa puerta.' },
-      { who: ['nico', 'dante', 'clara', 'robles', 'maidana'], text: 'Quería salir. ¿No? Como cualquier animal.' },
+      { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], text: 'Cruzó media nave, pasó de largo por todo lo que se come y murió mirando esa puerta.' },
+      { who: ['nico', 'dante', 'clara', 'robles', 'maidana'], si: ['!solo'], text: 'Quería salir. ¿No? Como cualquier animal.' },
       { who: 'ibarra', text: 'Tenía el casco abierto detrás. No quería salir. Quería entrar.' },
-      { who: ['greta', 'noemi', 'robles', 'maidana', 'quiroga'], si: ['sin:ibarra', 'sin:quiroga'], text: 'Tenía el casco abierto detrás. No quería salir. Quería entrar.' },
+      { who: ['greta', 'noemi', 'amparo', 'vera', 'maidana', 'robles', 'clara', 'dante', 'nico'], si: ['sin:ibarra', 'sin:quiroga'], text: 'Tenía el casco abierto detrás. No quería salir. Quería entrar.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán. ¿Qué llevamos en la bodega?' },
-      { who: ['noemi', 'greta', 'robles', 'maidana'], si: ['con:quiroga', 'sin:ibarra'], text: 'Tenía el casco abierto detrás, y quería entrar. Capitán, ¿qué llevamos en la bodega?' },
-      { who: 'quiroga', text: 'Suministros para una colonia.' },
+      { who: ['noemi', 'greta', 'vera', 'maidana', 'robles', 'clara', 'dante', 'nico', 'amparo'], si: ['con:quiroga', 'sin:ibarra'], text: 'Tenía el casco abierto detrás, y quería entrar. Capitán, ¿qué llevamos en la bodega?' },
+      { who: 'quiroga', si: ['!solo'], text: 'Suministros para una colonia.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Entonces no le molestará que los veamos.' },
-      { who: 'quiroga', text: 'Turno franco. Todos al comedor, y que alguien caliente algo. Es una orden.' },
+      { who: 'quiroga', si: ['!solo'], text: 'Turno franco. Al comedor, y que alguien caliente algo. Es una orden.' },
+      { si: ['con:quiroga', 'solo'], text: 'El capitán apoya una mano en la puerta de la bodega. Está abollada.' },
+      { who: 'quiroga', si: ['solo'], text: 'Aguantó. Con eso alcanza.' },
       { si: ['con:ibarra', 'con:quiroga'], text: 'Ibarra es el último en salir. Antes de irse, mira el panel de la puerta.' },
-      { who: ['ibarra', 'noemi', 'robles', 'maidana', 'greta'], si: ['sin:quiroga'], text: 'Esa puerta se va a abrir. Pero hoy no. Hoy se come.' }
+      { who: ['ibarra', 'noemi', 'robles', 'maidana', 'greta', 'dante', 'clara', 'nico', 'vera', 'amparo'], si: ['sin:quiroga'], text: 'Esa puerta se va a abrir. Pero hoy no. Hoy se come.' }
     ],
 
     // Cedió la puerta, o cayeron los que iban en el carro: la antesala se suelta al vacío.
@@ -239,8 +254,8 @@ export const tunel = {
       { who: 'ibarra', radio: true, si: ['vive:quiroga'], text: 'Media cubierta, capitán. Para que no se acercara a esa puerta.' },
       { who: 'ibarra', radio: true, si: ['vive:quiroga'], text: 'Y la secuencia ya estaba cargada. ¿Desde cuándo?' },
       { si: ['vive:quiroga', 'vive:ibarra'], text: 'El capitán no contesta. Al otro lado del mamparo, la bodega sigue cerrada.' },
-      { who: ['noemi', 'maidana', 'robles', 'greta', 'dante', 'nico'], radio: true, si: ['!vive:ibarra', 'vive:quiroga'], text: 'Media cubierta. Para que no se acercara a una puerta.' },
-      { who: ['ibarra', 'noemi', 'maidana', 'robles', 'greta', 'dante', 'nico'], radio: true, si: ['!vive:quiroga'], text: 'La antesala se soltó sola. Alguien dejó esa orden cargada antes de salir. Para que no llegaran a la bodega, ni ellos ni nosotros.' },
+      { who: ['noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:ibarra', 'vive:quiroga'], text: 'Media cubierta. Para que no se acercara a una puerta.' },
+      { who: ['ibarra', 'noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:quiroga'], text: 'La antesala se soltó sola. Alguien dejó esa orden cargada antes de salir. Para que no llegaran a la bodega, ni ellos ni nosotros.' },
       { who: ['noemi', 'greta', 'maidana', 'robles', 'dante', 'nico', 'clara'], radio: true, text: 'Vamos al comedor. Hoy ya no hay nada más que cerrar.' }
     ]
   },

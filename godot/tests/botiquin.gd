@@ -145,7 +145,8 @@ func _correr() -> void:
 	main.new_game(13)
 	await hasta("idle")
 	var s: Dictionary = main.s
-	ok(dijo("Sin Noemí no queda nadie que sepa coser.") and dijo("Quiroga: Hay alguien más. No duerme en esa sala") and dijo("Quiroga: Es técnica de carga."), "se habla de Amparo")
+	ok(dijo("Abren el cuaderno de Noemí.") and dijo("«Amparo. Técnica de carga. Curso de primeros auxilios. Duerme en la cubierta de carga».") and dijo("En el cuaderno de Noemí hay una persona más que en la lista de a bordo, capitán."), "a Amparo la descubre el cuaderno de Noemí")
+	ok(dijo("Quiroga: No figura porque la saqué yo.") and dijo("¿Hay alguien más fuera de la lista?") and dichos.has("Quiroga: No."), "y el capitán dice que no hay nadie más")
 	ok(dijo("Cápsulas uno y dos: la operadora de radio y la técnica de carga.") and dijo("quien cubre y, hoy, quien cura"), "y se dice a quiénes se despierta: %s" % [dichos.filter(func(x): return x.contains("ápsula"))])
 	ok(dijo("Nico: ¿Mi hermano se queda dormido?") and sin_completar().is_empty(), "Dante espera: %s" % [sin_completar()])
 	ok(tab.views.has("capsula2") and en_su_lugar() == "", "su cápsula está en la tarima, con ella adentro: %s" % en_su_lugar())
@@ -155,7 +156,7 @@ func _correr() -> void:
 	dichos.clear()
 	main.end_turn()
 	await hasta("over")
-	ok(s.result == "victory" and dijo("Amparo: ¿Ya está? ¿Llegamos?") and dijo("Este es el botiquín de Noemí, la médica.") and dijo("El segundo día falté."), "despierta y toma el botiquín: %s" % [dichos])
+	ok(s.result == "victory" and dijo("Amparo: ¿Ya está? ¿Llegamos?") and dijo("Este es el botiquín de Noemí, la médica.") and dijo("La refrigeración de la carga") and dijo("El segundo día falté."), "despierta y toma el botiquín: %s" % [dichos])
 	ok(not dijo("Y ya no hay médica a bordo.") and sin_completar().is_empty(), "nadie dice que no hay quien cure")
 	ok(hud._fin_txt.text.contains("Amparo") and hud._fin_eleccion.text.contains("Dante"), "el final la nombra: %s · %s" % [hud._fin_txt.text, hud._fin_eleccion.text])
 	ok(tab.views.has("amparo") and Game.unit_by_id(s, "amparo") != null, "y tiene su pieza")
@@ -177,7 +178,8 @@ func _correr() -> void:
 	await empezar(3, seguir(6))
 	s = main.s
 	ok(vistos.gente.has("amparo") and Frio.nombres(s).has("amparo"), "se la puede elegir: %s" % [vistos.gente])
-	ok(dijo("De ahí subimos a Amparo. El tablero marca otras dos cunas con corriente.") and dijo("Amparo: Yo tampoco lo sabía.") and not dijo("tres cunas"), "la charla cuenta dos cunas")
+	ok(dijo("de donde subimos a Amparo.") and dijo("El tablero marca otras dos cunas con corriente.") and dijo("Amparo: Yo no sabía que hubiera nadie más.") and not dijo("tres cunas"), "la charla cuenta dos cunas")
+	ok(dijo("Se lo preguntamos el primer día, capitán.") and dijo("Quiroga: Les dije que no.") and Game.lied_to(s), "y se descubre que el capitán mintió")
 	ok(marcador().contains("0/2") and sin_completar().is_empty() and en_su_lugar() == "", "y el marcador también: %s · %s" % [marcador(), en_su_lugar()])
 	Frio.sin_enjambre(s)
 	tab.sync_views()

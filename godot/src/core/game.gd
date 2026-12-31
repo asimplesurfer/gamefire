@@ -2264,6 +2264,43 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	for u in s.units:
 		if u.team == "player": u.dir = miran.get(u.id, [0, -1])
 	_revisar_soplete(s)
+	_abrir_cuaderno(s)
+
+
+# ---------- el cuaderno de Noemí ----------
+#
+# La médica durmió a casi todos los que están en el hielo, y anotaba a cada uno. Si muere en la
+# sala de popa, los que quedan abren su cuaderno y encuentran a Amparo, que no está en la lista
+# de a bordo. Si el capitán vive, le preguntan si hay alguien más fuera de la lista, y contesta
+# que no: en el capítulo 7 aparece Lucio, y todos se enteran de que mintió (s.cuaderno pasa al
+# legado). Solo cuenta mientras siga vivo alguno de los que lo leyeron.
+
+const LEYERON := ["ibarra", "maidana", "greta", "nico"]
+
+static func _abrir_cuaderno(s: Dictionary) -> void:
+	if murio(s, "noemi") and LEYERON.any(func(id): return alive_id(s, id)): s["cuaderno"] = {"mintio": alive_id(s, CAPITAN)}
+
+
+# ¿Sigue ahí alguien que leyó el cuaderno? (Una partida guardada de antes no lo anotó: se sabe
+# porque Amparo ya anda con el botiquín.)
+static func notebook(s: Dictionary) -> bool:
+	if not LEYERON.any(func(id): return alive_id(s, id)): return false
+	var l: Dictionary = s.get("legado", {})
+	return l.has("cuaderno") or l.get("tripulacion", {}).get("amparo", {}).get("cls", "") == "socorrista"
+
+
+static func lied_to(s: Dictionary) -> bool:
+	return notebook(s) and s.get("legado", {}).get("cuaderno", {}).get("mintio", false) and alive_id(s, CAPITAN)
+
+
+# ¿id está despierto y vivo, en el mapa o en el puente? Y cuántos son. Quien habla sin ser una
+# pieza (Vera) no cuenta.
+static func alive_id(s: Dictionary, id: String) -> bool:
+	return (s.units + s.get("arriba", [])).any(func(u): return u.team == "player" and u.alive and not u.has("cosa") and str(u.id) == id)
+
+
+static func awake(s: Dictionary) -> int:
+	return (s.units + s.get("arriba", [])).filter(func(u): return u.team == "player" and u.alive and not u.has("cosa")).size()
 
 
 # ---------- las decisiones ----------
@@ -4678,6 +4715,7 @@ static func _llegan_los_refuerzos(s: Dictionary, ev: Array) -> void:
 		s.stand["x"] = int(d.suplente[0])
 		s.stand["y"] = int(d.suplente[1])
 	if not llegan.is_empty(): s.flags["refuerzos"] = true
+	if llegan.size() == 1: s.flags["llego_solo"] = true
 	ev.append({"t": "reinforce", "ids": llegan.map(func(u): return u.id), "por": str(por.id) if por != null and por.alive else "", "despiertan": despiertan})
 	_suplir(s, ev)
 	_pasar_aerosol(s, ev)
@@ -6170,6 +6208,8 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 	# quiénes bajan
 	s["arriba"] = []
 	set_down(s, default_down(s))
+	# en las cunas hay alguien más, y el capitán había dicho que no
+	if lied_to(s): _sumar_lealtad(s, {"resto": chapter.lie.lealtad}, str(chapter.lie.por))
 
 
 # --- quiénes bajan ---
@@ -7066,7 +7106,7 @@ static func _rehacer_lealtad(legado: Dictionary) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas", "cuaderno"]
 
 # Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
 static func _ficha(u: Dictionary) -> Dictionary:
@@ -7136,6 +7176,7 @@ static func legado(s: Dictionary) -> Dictionary:
 		"prestigio": int(antes.get("prestigio", 0)) - (1 if retirada else 0)}
 	for k in LEGADO_QUE_SIGUE:                    # lo que viene de antes y sigue valiendo
 		if antes.has(k): out[k] = _copia(antes[k])
+	if s.has("cuaderno"): out["cuaderno"] = s.cuaderno.duplicate()
 	if s.has("despensa"): out["despensa"] = int(s.despensa)
 	if s.get("kind") == "descanso": _legar_descanso(s, out)
 	elif s.get("kind") == "cosecha": _legar_cosecha(s, out)

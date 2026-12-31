@@ -24,6 +24,29 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
   posibilidades.
 - Cualquiera puede morir y la historia sigue. Si no queda oposición, no hay motín.
 
+### Lo que el capitán no dice, y cuándo se descubre
+
+- **Quiénes duermen abajo.** Además de Duarte, que figura en la lista de a bordo, en la cubierta
+  de carga duermen dos que el capitán borró de ella: Amparo, que encendió la baliza, y Lucio, su
+  reemplazo.
+- **El cuaderno de Noemí** (nivel 2). Ella durmió a la tripulación y anotó a cada uno. Si muere en
+  el nivel 1, los demás abren el cuaderno buscando quién pueda curar, y ahí figura una persona
+  más que en la lista: Amparo. El capitán admite que la sacó él. Le preguntan si hay alguien
+  más y dice que no. (Si es el único que queda, lo anota en la bitácora.)
+- **«La refrigeración de la carga»** (niveles 2 a 7). Amparo despierta preguntando si sigue
+  encendida. El capitán contesta por ella que es la refrigeración, y ella lo repite mal cada vez
+  que se pone nerviosa. En el nivel 6, si él confiesa lo que puede decir de la carga, ella
+  deja de fingir. En la mesa del 7, Duarte lo desmiente: esa bodega no tiene refrigeración.
+- **El riel** que sube y baja las cápsulas lo parte el perforador mayor en el nivel 4. Por eso en el 7
+  hay que bajar a pie.
+- **La mentira** (nivel 7). El tablero marca una cuna que no está en la lista ni en el cuaderno: Lucio
+  subió a bordo ya dormido. Si quien preguntó sigue ahí, y el capitán también, se lo dice en la cara,
+  y todos pierden medio punto de lealtad (`lie`, en `helada.map.js`). Si Noemí vive, es ella quien cuenta que
+  durmió a alguien que no estaba en la lista, y que le dijeron que era un error. Si el capitán
+  murió, queda el cuaderno, y nadie que lo explique.
+- **La tarjeta y la llave.** Si el capitán murió, Ibarra encuentra su tarjeta en el camarote (nivel 5) y la
+  prueba en la bodega: pide además una llave. Es la de Duarte.
+
 ## Elenco
 
 Once tripulantes: siete están despiertos al empezar (los seis de la tabla y Vera, que no
@@ -358,6 +381,13 @@ ser el centro de la pelea (ver el nivel 4).
 
 ## Nivel 1: La sala de popa
 
+**La campaña empieza en el puente** (retratos, sin mapa): el capitán dicta la bitácora y cada uno da
+el informe de su puesto. Ahí se presentan los seis y queda dicho lo que hace falta saber: que
+faltan once semanas para la colonia, que la carga va sellada, que hay gente durmiendo en el hielo y
+que un enjambre los sigue desde hace semanas. Ibarra está por preguntar algo cuando llega el
+golpe. Al bajar, Nico se lleva la espada que adornaba la pared. Es `script.intro`, en
+`src/data/nave1.js`.
+
 Un estruendo en la popa. La tripulación abre la puerta: el enjambre perforó el casco en
 cuatro puntos y ya está adentro.
 
@@ -679,6 +709,13 @@ de quién cayó: eso lo cuenta la última línea de cada uno.
 
 Toda la tripulación habla en español neutro: `godot/tests/deshielo.gd` revisa palabra por
 palabra que no se cuele ningún voseo.
+
+**Con pocos vivos.** Los siete niveles se pueden jugar con cualquiera que quede, aunque sea uno
+solo. Una línea no se dice si no hay a quién decírsela: `solo` (no queda nadie más despierto),
+`queda_uno`, `despiertos_max:n` y `otro: true` (a lo que se acaba de decir contesta alguien que no
+sea quien habló). Quien se queda solo no da órdenes ni hace preguntas: anota en la bitácora.
+`tools/guion/prueba.mjs` arma miles de elencos al azar y revisa que nadie se conteste solo ni le
+hable a quien ya no está, y `godot/tests/solo.gd` juega la campaña con el capitán y nadie más.
 
 ### Dificultad medida
 
@@ -1549,7 +1586,9 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), 
 ## Nivel 7: Todos arriba
 
 Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía
-aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado.
+aparte: abajo, en la cubierta de carga, sin calefacción. Se baja a pie, porque el riel de las cápsulas lo
+partió el perforador mayor. Que ahí duerma alguien que no estaba en ninguna lista descubre la mentira del capitán (ver «Lo que el
+capitán no dice», al principio). El enjambre también está ahí, congelado.
 Es un nivel de cuidado: casi todo lo que hay que matar está quieto, y lo que lo despierta es el
 calor de quien se acerca.
 
@@ -1634,7 +1673,7 @@ Se gana con todos los nuevos despiertos, el montacargas en marcha, el depósito 
 (tampoco congelado) y nadie del enjambre despierto. Lo que quede congelado por el camino se anota para el capítulo siguiente. Se
 pierde si caen todos los que están abajo.
 
-En la mesa, Duarte pregunta quién abrió la bodega: el sello de la cerradura está cortado con
+En la mesa, si Amparo despertó en el nivel 2, Duarte desmiente lo de la refrigeración. Después pregunta quién abrió la bodega: el sello de la cerradura está cortado con
 herramienta. Ni el capitán ni Ibarra saben quién fue.
 
 ### Dificultad medida
@@ -1738,5 +1777,5 @@ cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
 casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd`, `casco.gd`, `helada.gd` y `botiquin.gd` diga lo mismo que el
-juego. Los retratos chicos salen de
+juego. En los capítulos 5, 6 y 7, si Clara murió, Vera también puede faltar desde antes. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

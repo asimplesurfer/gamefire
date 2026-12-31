@@ -550,8 +550,15 @@ reglas.
 godot --headless --path godot --script res://tests/botiquin.gd
 ```
 
-Comprueba que, si Noemí muere en el capítulo 1, Amparo tome su puesto (66 cosas): cuándo
+Comprueba que, si Noemí muere en el capítulo 1, Amparo tome su puesto (68 cosas): cuándo
 despierta, cuánto cura antes y después de aprender el oficio, y cómo pasa por todos los capítulos.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/solo.gd
+```
+
+Recorre el guion en sus dos extremos (26 cosas): la escena que abre la campaña, con los seis, y los
+siete capítulos con el capitán y nadie más. Con `-- leer` imprime lo que se dice en cada uno.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd

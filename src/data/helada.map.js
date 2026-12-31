@@ -91,6 +91,10 @@ export default {
   // menos, la contraria; en el medio, las dos).
   relay: { capitan: 2, contra: -2, duda: 0 },
 
+  // Si Noemí murió en la sala de popa, en el capítulo 2 le preguntaron al capitán si había alguien
+  // más fuera de la lista, y dijo que no (ver «el cuaderno de Noemí» en game.gd). Acá se enteran.
+  lie: { lealtad: -0.5, por: 'El capitán había dicho que no quedaba nadie más fuera de la lista' },
+
   // Las partes del recorrido. La primera vez que alguien de la tripulación pisa una pasa lo suyo:
   // aparece la cuna que tenía escondida (ve) y se cuenta su escena.
   zones: [

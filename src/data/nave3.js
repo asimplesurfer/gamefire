@@ -40,9 +40,11 @@
 import map from './nave3.map.js';
 
 const MESA = ['quiroga', 'maidana', 'noemi', 'robles', 'clara', 'dante', 'nico', 'greta', 'ibarra', 'amparo'];
-const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
+const CUENTAN = ['vera', 'noemi', 'amparo', 'greta', 'maidana', 'robles', 'nico', 'dante', 'clara', 'ibarra', 'quiroga'];      // quién dice cuánta comida queda
+const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo', 'vera'];
 const RESTO = ['maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'ibarra', 'amparo'];
 const CONSOLA = ['greta', 'nico'];
+const SALAS = ['greta', 'nico', 'maidana', 'noemi', 'quiroga', 'robles', 'ibarra', 'clara', 'dante', 'amparo'];
 
 export const nave3 = {
   id: 'nave3',
@@ -60,7 +62,7 @@ export const nave3 = {
     // perdidas. Quien robó la tarjeta se levanta y se va antes de que empiece el turno.
     intro: [
       { fx: 'telon', lugar: 'Comedor' },
-      { text: 'Comedor de la cubierta central. La primera comida caliente en muchos días.' },
+      { text: 'Comedor de la cubierta central. Es la primera vez en muchos días que alguien se sienta.' },
 
       // sin bajas: la mesa completa
       { who: 'maidana', si: ['!bajas'], text: 'Sopa de sobre. Y la mesa completa. He salido de abordajes peores con mucho menos.' },
@@ -76,25 +78,26 @@ export const nave3 = {
       { who: 'maidana', si: ['varias_bajas'], text: 'Anotados. Todos.' },
       { who: ['robles', 'dante', 'clara'], si: ['bajas'], text: 'Me dormí con esa gente a bordo. Nadie me dijo que no iba a volver a verla.' },
       { who: 'nico', si: ['varias_bajas'], text: 'No tengo hambre.' },
-      { who: ['noemi', 'maidana'], si: ['varias_bajas', 'con:nico'], text: 'Come igual. Es una orden médica.' },
+      { who: 'noemi', si: ['varias_bajas', 'con:nico'], text: 'Come igual. Es una orden médica.' },
+      { who: 'maidana', si: ['varias_bajas', 'con:nico', 'sin:noemi'], text: 'Come igual, grumete. Ellos no te dejarían levantarte con el plato lleno.' },
 
       // las salas
       { who: 'greta', si: ['!sala:nave1', '!sala:nave2', '!sala:tunel'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora.' },
       { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', '!sala:tunel', 'sin:greta'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera.' },
-      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
-      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2', 'dormidos'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
-      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2', '!dormidos'], text: 'Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra.' },
-      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
+      { who: SALAS, si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
+      { who: SALAS, si: ['!sala:nave1', 'sala:nave2', 'dormidos'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
+      { who: SALAS, si: ['!sala:nave1', 'sala:nave2', '!dormidos'], text: 'Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra.' },
+      { who: SALAS, si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
       { who: 'maidana', si: ['sala:nave1', 'sala:nave2'], text: 'Dos salas cedidas. En mi lista eso también se anota.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'robles'], si: ['sala:tunel'], text: 'De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:2', '!grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró uno de los conductos de esta cubierta.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró los conductos de esta cubierta, los de las dos bandas.' },
-      { who: ['noemi', 'clara', 'dante', 'nico'], si: ['sala:nave2', 'dormidos'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
+      { who: ['noemi', 'clara', 'dante', 'nico', 'greta', 'robles', 'maidana', 'amparo', 'ibarra', 'vera'], si: ['sala:nave2', 'dormidos'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
       { who: 'quiroga', si: ['sala:nave2', 'dormidos'], text: 'Cuando haya con qué. Hoy no.' },
 
       // la despensa: se decide cuánto se sirve
-      { who: 'vera', si: ['despensa_min:1'], text: '{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana.' },
-      { who: 'vera', si: ['!despensa_min:1'], text: 'La despensa está vacía. Hay agua caliente, y no mucho más.' },
+      { who: CUENTAN, si: ['despensa_min:1'], text: '{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana.' },
+      { who: CUENTAN, si: ['!despensa_min:1'], text: 'La despensa está vacía. Hay agua caliente, y no mucho más.' },
       { elige: 'racion', titulo: '¿Cuánta comida se reparte?', nota: 'Quedan en la despensa: {despensa}. No se produce más.', si: ['despensa_min:1'],
         opciones: [
           { v: 'entera', name: 'Ración entera', si: ['despensa_min:2'], text: 'Gasta dos cajas. Todos juegan este capítulo con 3 más de vida.' },
@@ -104,31 +107,32 @@ export const nave3 = {
       { who: 'vera', si: ['sirvio:entera'], text: 'Platos llenos, entonces. Coman despacio.' },
       { who: 'vera', si: ['sirvio:media'], text: 'Media ración. Alcanza para estar de pie.' },
       { who: 'vera', si: ['sirvio:ayuno'], text: 'Hoy no se come. No lo hagamos costumbre.' },
-      { who: ['maidana', 'noemi', 'dante', 'greta', 'nico', 'robles', 'quiroga'], si: ['murio:clara'], text: 'Vera. ¿Ya sabe usar el proyector de Clara?' },
+      { who: ['maidana', 'noemi', 'dante', 'greta', 'nico', 'robles', 'ibarra', 'amparo', 'quiroga'], si: ['murio:clara', 'con:vera'], text: 'Vera. ¿Ya sabe usar el proyector de Clara?' },
       { who: 'vera', si: ['murio:clara'], text: 'Ayer alumbré la pared. Hoy, casi siempre, a quien apunto.' },
 
       // el turno franco
-      { who: 'quiroga', si: ['!flag:corto'], text: 'Turno franco hasta el cambio de guardia. Coman. Y quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
-      { who: 'quiroga', si: ['flag:corto'], text: 'Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas.' },
-      { who: RESTO, si: ['sin:quiroga'], text: 'Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
+      { who: 'quiroga', si: ['!flag:corto', '!solo'], text: 'Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
+      { who: 'quiroga', si: ['flag:corto', '!solo'], text: 'Turno franco, y más corto de lo que quisiera: con lo que perdimos, no hay tiempo para más. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas.' },
+      { who: MANDO, si: ['solo'], text: 'Turno franco hasta el cambio de guardia. Me toca salir, y traer lo que pueda a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
+      { who: RESTO, si: ['sin:quiroga', '!solo'], text: 'Turno franco hasta el cambio de guardia. Quien salga, que traiga algo a esta mesa: raciones, botiquín, células, chapas. Lo que no esté en el comedor cuando termine el turno no cuenta para lo que viene.' },
       { who: 'noemi', text: 'Raciones, primero. En esta nave ya no crece nada: lo que no se junte hoy, no está.' },
 
       // la consola
       { who: 'greta', text: 'El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno. Un mamparo cerrado no lo pasa nadie: ni nosotros, ni ellos. Y la consola no me dice qué hay detrás: eso se sabe al abrir.' },
       { who: 'greta', text: 'Y los que queden abiertos cuando termine el turno, abiertos se quedan. Por ahí va a seguir entrando lo que ande suelto.' },
       { who: 'nico', si: ['sin:greta'], text: 'Greta me enseñó la consola de compuertas. No soy ella: una orden por turno. Los cortes de los dos pasillos largos quedaron abiertos. Un mamparo cerrado no lo pasa nadie, ni nosotros ni ellos. Y no se sabe qué hay detrás hasta abrirlo.' },
-      { who: ['maidana', 'noemi', 'robles', 'quiroga', 'clara', 'dante'], si: ['sin:greta', 'sin:nico'], text: 'Nadie sabe manejar la consola. Cada compuerta habrá que moverla a mano, desde al lado.' },
+      { who: ['maidana', 'noemi', 'robles', 'quiroga', 'clara', 'dante', 'ibarra', 'amparo'], si: ['sin:greta', 'sin:nico'], text: 'Nadie sabe manejar la consola. Cada compuerta habrá que moverla a mano, desde al lado.' },
 
       // quien robó la tarjeta se va
-      { who: 'ibarra', si: ['intruso:ibarra', 'con:quiroga'], text: 'Con permiso, capitán. Voy a revisar las guardias de proa. Coman sin mí.' },
+      { who: 'ibarra', si: ['intruso:ibarra', 'con:quiroga'], text: 'Con permiso, capitán. Voy a revisar las guardias de proa. Sigan sin mí.' },
       { who: 'quiroga', si: ['intruso:ibarra'], text: 'No tarde, Ibarra.' },
-      { who: 'ibarra', si: ['intruso:ibarra', 'sin:quiroga'], text: 'Coman sin mí. Hay puertas en esta nave que solo abría el capitán, y ahora la tarjeta la tengo yo. Quiero saber qué guardaba.' },
+      { who: 'ibarra', si: ['intruso:ibarra', 'sin:quiroga'], text: 'Sigan sin mí. Revisé el camarote del capitán, y ahí estaba su tarjeta. Quiero saber qué puertas abría.' },
       { who: '@intruso', si: ['intruso', '!intruso:ibarra'], text: 'No tengo hambre. Voy a caminar un poco.' },
-      { si: ['intruso'], text: '{intruso} deja el plato a medio terminar y sale del comedor.' },
+      { si: ['intruso'], text: '{intruso} se levanta de la mesa y sale del comedor.' },
 
       { fx: 'mapa', text: 'La cubierta central. El comedor está cerrado. En los dos pasillos largos, con los cortes abiertos, se oye rascar.' },
       { who: MANDO, text: 'Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar.' },
-      { who: ['maidana', 'robles', 'noemi', 'greta', 'nico', 'quiroga'], text: 'Quien carga una caja no puede pelear. Que nadie salga solo.' }
+      { who: ['maidana', 'robles', 'noemi', 'greta', 'nico', 'quiroga'], si: ['!solo'], text: 'Quien carga una caja no puede pelear. Que nadie salga solo.' }
     ],
 
     // Turno llega: quien robó la tarjeta aparece en el pasillo de servicio.
@@ -168,7 +172,9 @@ export const nave3 = {
       { who: 'quiroga', text: '…Anule esa tarjeta, grumete. Ahora.' },
       { who: 'nico', text: 'Anulada. ¿Hice algo mal?' },
       { who: ['maidana', 'robles'], text: 'Tú no. Mira qué silla está vacía.' },
-      { who: 'noemi', si: ['sin:maidana', 'sin:robles', '!intruso:noemi'], text: 'Tú no. Mira qué silla está vacía.' }
+      { who: 'noemi', si: ['sin:maidana', 'sin:robles', '!intruso:noemi'], text: 'Tú no. Mira qué silla está vacía.' },
+      { who: 'quiroga', si: ['sin:maidana', 'sin:robles', 'sin:noemi'], text: 'Usted no. Mire qué silla está vacía.' },
+      { who: 'quiroga', si: ['sin:maidana', 'sin:robles', 'intruso:noemi'], text: 'Usted no. Mire qué silla está vacía.' }
     ],
     // Sin capitán no hay a quién avisarle: quien maneja la consola lo sigue.
     tarjetaMando: [
@@ -212,7 +218,7 @@ export const nave3 = {
 
     // Termina el descanso con él todavía adentro: lo echan en falta.
     tarde: [
-      { who: ['maidana', 'robles', 'noemi', 'nico', 'dante', 'clara', 'greta'], si: ['con:quiroga'], text: 'Cambio de guardia. Falta {intruso}.' },
+      { who: ['maidana', 'robles', 'noemi', 'nico', 'dante', 'clara', 'greta', 'amparo', 'vera'], si: ['con:quiroga'], text: 'Cambio de guardia. Falta {intruso}.' },
       { who: 'quiroga', text: '…Y falta mi tarjeta.' }
     ],
 
@@ -227,7 +233,7 @@ export const nave3 = {
       { si: ['!flag:temprano'], text: 'Cambio de guardia. Termina el turno franco.' },
       { si: ['flag:temprano'], text: 'Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes.' },
       { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['!cajas:0'], text: '{cajas} en el comedor.' },
-      { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['cajas:0'], text: 'No trajimos nada. Comimos, y nada más.' },
+      { who: ['noemi', 'maidana', 'robles', 'greta', 'nico', 'dante', 'clara', 'quiroga'], si: ['cajas:0'], text: 'No trajimos nada. Ni una caja.' },
       { who: 'vera', si: ['trajo:raciones'], text: 'Las raciones, a la despensa. Con esto tenemos {despensa}.' },
       { who: 'vera', si: ['!trajo:raciones', 'despensa_min:1'], text: 'Nadie trajo raciones. En la despensa hay {despensa}.' },
       { who: 'vera', si: ['!trajo:raciones', '!despensa_min:1'], text: 'Nadie trajo raciones. Y la despensa está vacía.' },
@@ -243,7 +249,9 @@ export const nave3 = {
       { who: ['maidana', 'robles', 'noemi', 'quiroga'], si: ['abiertas', 'sin:greta', 'sin:nico'], text: 'Quedaron {abiertas} sin cerrar. Por ahí va a seguir entrando lo que ande suelto.' },
 
       // quien robó la tarjeta no volvió
-      { who: ['noemi', 'maidana', 'robles', 'nico', 'greta', 'dante', 'clara'], si: ['flag:cayo'], text: '{intruso} no volvió. Dijo adónde iba, y ahí no está.' },
+      { who: ['noemi', 'maidana', 'robles', 'nico', 'greta', 'dante', 'clara', 'amparo', 'vera'], si: ['flag:cayo', 'intruso:ibarra', 'con:quiroga'], text: '{intruso} no volvió. Dijo adónde iba, y ahí no está.' },
+      { who: ['noemi', 'maidana', 'robles', 'nico', 'greta', 'dante', 'clara', 'amparo', 'vera'], si: ['flag:cayo', '!intruso:ibarra'], text: '{intruso} no volvió. Dijo que iba a caminar un poco.' },
+      { who: ['noemi', 'maidana', 'robles', 'nico', 'greta', 'dante', 'clara', 'amparo', 'vera'], si: ['flag:cayo', 'intruso:ibarra', 'sin:quiroga'], text: '{intruso} no volvió. Iba a abrir las puertas del capitán.' },
       { who: 'quiroga', si: ['flag:cayo', '!flag:descubierto'], text: 'Mañana se revisa la nave. Hoy, a sus puestos.' },
       { who: 'quiroga', si: ['flag:cayo', 'flag:descubierto'], text: 'Sé dónde está. Y sé con qué tarjeta entró.' },
 
@@ -251,13 +259,15 @@ export const nave3 = {
       { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga'], text: '{intruso} vuelve a su silla. Nadie pregunta.' },
       { who: 'quiroga', si: ['flag:retirado', '!flag:descubierto', 'intruso:ibarra'], text: 'Llega tarde, Ibarra.' },
       { who: 'ibarra', si: ['flag:retirado', '!flag:descubierto', 'con:quiroga'], text: 'Las guardias de proa, capitán. Sin novedad.' },
-      { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas_min:2'], text: '{intruso} no toca el plato. Mira al capitán como si lo viera por primera vez.' },
-      { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas:0'], text: '{intruso} come con los demás. No hace preguntas.' },
+      { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas_min:2'], text: '{intruso} no dice una palabra. Mira al capitán como si lo viera por primera vez.' },
+      { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas:0'], text: '{intruso} se queda con los demás. No hace preguntas.' },
       { si: ['flag:retirado', '!flag:descubierto', 'con:quiroga', 'pruebas_min:1', 'dec:tarjeta=calla'], text: 'Desde la consola, Greta lo mira a él. Los dos saben.' },
 
       // sin capitán: lo cuenta a todos
       { who: '@intruso', si: ['sin:quiroga', 'pruebas_min:1'], text: 'Abrí las puertas del capitán. Leí {npruebas}. Lo que dicen lo tienen que leer todos.' },
       { who: '@intruso', si: ['sin:quiroga', 'pruebas:0'], text: 'Abrí las puertas del capitán y no llegué a leer nada. Hay que volver.' },
+      // (con la tarjeta no alcanza: la llave que falta la tiene Duarte, que duerme; capítulo 7)
+      { who: '@intruso', si: ['sin:quiroga'], text: 'También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene.' },
       { who: 'maidana', si: ['sin:quiroga', 'intruso', 'pruebas_min:1'], text: 'El capitán tenía sus razones. Las tenía.' },
 
       // descubierto: el capitán lo enfrenta
@@ -299,7 +309,8 @@ export const nave3 = {
       { who: 'greta', si: ['dec:juicio=espacio', 'dec:tarjeta=avisa'], text: 'Yo di el aviso. No pensé que…' },
       { who: 'quiroga', si: ['dec:juicio=espacio'], text: 'Ahora lo saben. A sus puestos.' },
 
-      { who: MANDO, si: ['!dec:juicio=espacio'], text: 'Se terminó el descanso. A sus puestos.' }
+      { who: MANDO, si: ['!dec:juicio=espacio', '!solo'], text: 'Se terminó el descanso. A sus puestos.' },
+      { who: MANDO, si: ['solo'], text: 'Se terminó el descanso.' }
     ]
   },
 
@@ -343,7 +354,8 @@ export const nave3 = {
         { who: 'nico', text: 'No fue suerte. Me moví rápido.' },
         { who: 'noemi', text: 'Entonces muévete así siempre. No quiero aprender cuánto pesas.' },
         { who: 'nico', text: '¿Cuánto falta para la colonia? De verdad.' },
-        { who: 'noemi', text: 'Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas.' }
+        { who: 'noemi', si: ['murio:quiroga'], text: 'Once semanas, decía el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas.' },
+        { who: 'noemi', si: ['!murio:quiroga'], text: 'Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas.' }
       ] },
     { id: 'amparo_nico', entre: ['amparo', 'nico'], name: 'La del botiquín y el grumete',
       efecto: { xp: 15 },
@@ -351,16 +363,20 @@ export const nave3 = {
         { who: 'amparo', text: 'Muéstrame esa mano. A ver. …Esto lo sé. Esto lo dieron el primer día.' },
         { who: 'nico', text: '¿Y el segundo día qué daban?' },
         { who: 'amparo', text: 'Huesos, creo. No te rompas ninguno hasta que lleguemos.' },
-        { who: 'nico', text: 'Mi primera soldadura se abrió a la hora. La segunda, no.' },
+        { who: 'nico', si: ['murio:greta'], text: 'Mi primera soldadura se abrió a la hora. La segunda, no.' },
+        { who: 'nico', si: ['!murio:greta'], text: 'A mí tampoco me enseñaron a usar la espada. El primer día casi me corto solo.' },
         { who: 'amparo', text: '¿Me estás dando ánimos? Gracias. Me tiemblan las manos, pero después. Mientras coso, no.' }
       ] },
     { id: 'maidana_robles', entre: ['maidana', 'robles'], name: 'El artillero y el teniente',
       efecto: { xp: 15, lealtad: { robles: 1 }, por: 'Maidana le dijo a quién se obedece en esta nave' },
       lines: [
         { who: 'robles', text: 'Artillero. Me dormí con una tripulación y desperté con otra. ¿A quién se obedece en esta nave?' },
-        { who: 'maidana', text: 'Al capitán. Mientras haya capitán, no hay más pregunta.' },
-        { who: 'robles', text: 'El reglamento dice lo mismo. Pero el reglamento no dice nada de un enjambre.' },
-        { who: 'maidana', text: 'El enjambre no cambia quién manda. Cambia cuánto dura.' }
+        { who: 'maidana', si: ['!murio:quiroga'], text: 'Al capitán. Mientras haya capitán, no hay más pregunta.' },
+        { who: 'robles', si: ['!murio:quiroga'], text: 'El reglamento dice lo mismo. Pero el reglamento no dice nada de un enjambre.' },
+        { who: 'maidana', si: ['!murio:quiroga'], text: 'El enjambre no cambia quién manda. Cambia cuánto dura.' },
+        { who: 'maidana', si: ['murio:quiroga'], text: 'Al capitán. Está muerto, y la orden sigue en pie: la carga llega a destino.' },
+        { who: 'robles', si: ['murio:quiroga'], text: 'El reglamento no dice nada de obedecer a un muerto.' },
+        { who: 'maidana', si: ['murio:quiroga'], text: 'El reglamento tampoco dice nada de un enjambre.' }
       ] },
     { id: 'dante_nico', entre: ['dante', 'nico'], name: 'Los hermanos',
       efecto: { xp: 20 },
@@ -369,7 +385,7 @@ export const nave3 = {
         { who: 'nico', text: 'Y tú te subiste igual.' },
         { who: 'dante', text: 'Yo me subí porque tú te subiste. …Come. Estás más flaco.' },
         { who: 'nico', text: 'Maté a uno, Dante. Con la espada.' },
-        { who: 'dante', text: 'Lo sé. Me lo contaron tres personas distintas. No lo cuentes más: se te va a notar que tuviste miedo.' },
+        { who: 'dante', text: 'Lo sé. Ya me lo contaron. No lo cuentes más: se te va a notar que tuviste miedo.' },
         { who: 'nico', text: 'Tuve miedo.' },
         { who: 'dante', text: 'Bien. Yo también.' }
       ] },
@@ -378,7 +394,8 @@ export const nave3 = {
       lines: [
         { who: 'clara', si: ['bajas'], text: 'Doctora. ¿La lista de bajas se transmitió a algún puerto?' },
         { who: 'clara', si: ['!bajas'], text: 'Doctora. ¿Alguien avisó a algún puerto de que nos abordaron?' },
-        { who: 'noemi', text: 'La radio de largo alcance no responde. Eso dice el capitán.' },
+        { who: 'noemi', si: ['!murio:quiroga'], text: 'La radio de largo alcance no responde. Eso dice el capitán.' },
+        { who: 'noemi', si: ['murio:quiroga'], text: 'La radio de largo alcance no responde. Eso decía el capitán.' },
         { who: 'clara', text: 'Yo me dormí con esa radio encendida. Funcionaba.' },
         { who: 'noemi', text: '…¿Qué estás diciendo?' },
         { who: 'clara', text: 'Todavía nada. Que quiero verla.' }
@@ -395,8 +412,9 @@ export const nave3 = {
       efecto: { xp: 15, lealtad: { robles: 1 }, por: 'El capitán le habló claro de la tropa y de la misión' },
       lines: [
         { who: 'robles', text: 'Capitán. Teniente Robles, a sus órdenes. Solicito el estado de la tropa.' },
-        { who: 'quiroga', si: ['con:dante'], text: 'La tropa son usted y el infante. Y un grumete con una espada.' },
-        { who: 'quiroga', si: ['sin:dante'], text: 'La tropa es usted, teniente.' },
+        { who: 'quiroga', si: ['!murio:dante', '!murio:nico'], text: 'La tropa son usted y el infante. Y un grumete con una espada.' },
+        { who: 'quiroga', si: ['!murio:dante', 'murio:nico'], text: 'La tropa son usted y el infante.' },
+        { who: 'quiroga', si: ['murio:dante'], text: 'La tropa es usted, teniente.' },
         { who: 'robles', text: 'Entendido. ¿Y la misión?' },
         { who: 'quiroga', text: 'Entregar la carga. No cambió.' },
         { who: 'robles', text: 'Entonces yo tampoco.' }

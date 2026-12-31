@@ -232,7 +232,7 @@ func _correr() -> void:
 	ok(dijo("Maidana: Sopa de sobre. Y la mesa completa.") and dijo("Nico: ¿Siempre se come así después de pelear?"), "sin bajas, la mesa está completa: %s" % [dichos.slice(0, 3)])
 	ok(dijo("Greta: Popa sellada y la sala de relevo en pie.") and dijo("Quiroga: Turno franco hasta el cambio de guardia."), "con la nave entera, el turno franco dura lo que tiene que durar")
 	ok(dijo("Greta: El comedor y los depósitos están en cierre de emergencia desde el abordaje. Los cortes de los dos pasillos largos quedaron abiertos, y por ahí corren. Desde esta consola abro y cierro dos por turno."), "Greta explica la consola")
-	ok(dijo("Ibarra: Con permiso, capitán. Voy a revisar las guardias de proa.") and dijo("Quiroga: No tarde, Ibarra.") and dichos.has("Ibarra deja el plato a medio terminar y sale del comedor."), "e Ibarra se levanta de la mesa")
+	ok(dijo("Ibarra: Con permiso, capitán. Voy a revisar las guardias de proa.") and dijo("Quiroga: No tarde, Ibarra.") and dichos.has("Ibarra se levanta de la mesa y sale del comedor."), "e Ibarra se levanta de la mesa")
 	ok(preguntas == [RACION] and ofrecido[RACION].has("Ración entera") and ofrecido[RACION].has("Media ración") and ofrecido[RACION].has("Nada"), "Vera pregunta cuánta comida se reparte: %s" % [ofrecido.get(RACION)])
 	ok(dijo("Vera: Cuatro cajas de comida: es lo que queda en la despensa.") and dijo("Vera: Media ración. Alcanza para estar de pie.") and s.racion == "media" and int(s.despensa) == 3, "y la media ración, que es la señalada, gasta una caja")
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
@@ -720,7 +720,7 @@ func todo_hecho() -> void:
 	await hasta("over")
 	ok(s.result == "victory" and s.reason == "descanso" and s.turn == en_turno and en_turno < int(s.rest.turns), "al dejar la última caja el capítulo termina ahí, en el turno %d de %d" % [s.turn, s.rest.turns])
 	ok(dijo("Está todo en su lugar, y todavía queda tiempo. El turno franco termina antes.") and not dijo("Cambio de guardia. Termina el turno franco."), "y se dice por qué: %s" % [dichos.slice(0, 3)])
-	ok(dijo("Ibarra come con los demás. No hace preguntas."), "Ibarra, que no leyó nada, come con los demás")
+	ok(dijo("Ibarra se queda con los demás. No hace preguntas."), "Ibarra, que no leyó nada, se queda con los demás")
 
 
 func _textos(n: Node) -> Array:

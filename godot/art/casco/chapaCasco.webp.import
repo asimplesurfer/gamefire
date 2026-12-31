@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bomo23f74yhi8"
+path="res://.godot/imported/chapaCasco.webp-0f28c8feb92ac0771d9fd511ae507a15.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/casco/chapaCasco.webp"
+dest_files=["res://.godot/imported/chapaCasco.webp-0f28c8feb92ac0771d9fd511ae507a15.image"]
+
+[params]
+

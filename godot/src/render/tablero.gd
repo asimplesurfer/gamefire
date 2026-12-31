@@ -21,6 +21,7 @@ const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 const Casco = preload("res://src/render/casco.gd")
+const Sellos = preload("res://src/render/sellos.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_MAMPARO = preload("res://src/render/shaders/mamparo.gdshader")
@@ -90,7 +91,8 @@ var _uvw := {}
 var _hoja := [0.0, 0.0, 1.0, 1.0]
 var _figuras := {}
 var _tex_figuras := {}
-var _piezas := {}                           # look -> { mesh, tex, alto }
+var _piezas := {}                           # look -> { mesh, tex, alto }: las de este mapa (ver pieza_de)
+var _hay_piezas := {}                       # look -> sus medidas: todas las que hay
 var _tex_muros: ImageTexture
 var _tex_mapa: ImageTexture
 var _tex_grietas: ImageTexture
@@ -120,6 +122,8 @@ var tunel: Tunel                            # el carro, el perforador y lo de la
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
+var _estampas: Control                  # los iconos sobre las piezas, ya pintados (ver sellos.gd)
+var sellos: Sellos
 var _mat_tops: ShaderMaterial
 var _mat_walls: ShaderMaterial
 var _mat_mamparos: ShaderMaterial
@@ -202,6 +206,10 @@ func _ready() -> void:
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
 	add_child(lienzo)
+	sellos = Sellos.new()
+	add_child(sellos)
+	_estampas = Sellos.capa()                               # los iconos de las piezas, debajo de las barras
+	lienzo.add_child(_estampas)
 	_carteles = Control.new()
 	_carteles.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_carteles.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -263,19 +271,21 @@ static func leer_json(ruta: String):
 	return JSON.parse_string(FileAccess.get_file_as_string(ruta))
 
 
-# La imagen de una textura importada, sin comprimir.
-static func imagen(ruta: String) -> Image:
-	var img: Image = (load(ruta) as Texture2D).get_image()
-	if img.is_compressed():
-		img.decompress()
-	if img.get_format() != Image.FORMAT_RGBA8:
+# Una imagen del arte. Las del tablero se importan como Image, no como textura (ver su
+# .import): viaja el webp tal cual, que pesa la mitad, y no hay que subirla a la placa para
+# volver a leerla. Si es para pegar pedazos de otras, todas en el mismo formato.
+static func imagen(ruta: String, pareja: bool = true) -> Image:
+	var img: Image = ResourceLoader.load(ruta, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if img.get_format() == Image.FORMAT_RGBA8:
+		img.fix_alpha_edges()
+	elif pareja:
 		img.convert(Image.FORMAT_RGBA8)
 	return img
 
 
 # Una textura para el tablero: con sus reducciones, para que no titile de lejos.
 static func textura3d(ruta: String) -> ImageTexture:
-	var img := imagen(ruta)
+	var img := imagen(ruta, false)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -325,16 +335,45 @@ func _cargar_arte() -> void:
 	var dv: float = (h.v1 - h.v0) * 0.2
 	_hoja = [h.u0 + du, h.v0 + dv, h.u1 - du, h.v0 + dv + (h.v1 - h.v0) * 0.35]
 	_figuras = leer_json("res://art/figuras/figuras.json")
-	for look in _figuras:
-		_tex_figuras[look] = textura3d("res://art/figuras/%s.webp" % look)
-	var piezas: Dictionary = leer_json("res://art/piezas/piezas.json")
-	for look in piezas:
-		var escena: PackedScene = load("res://art/piezas/%s.glb" % look)
-		var raiz := escena.instantiate()
-		var malla := _buscar_malla(raiz)
-		if malla:
-			_piezas[look] = {"mesh": malla.mesh, "tex": textura3d("res://art/piezas/%s.webp" % look), "alto": float(piezas[look].alto) * TALLA}
+	_hay_piezas = leer_json("res://art/piezas/piezas.json")
+
+
+# La pieza tallada de un aspecto, o null si no tiene. Se lee la primera vez que hace falta:
+# cada una ocupa unos 6 MB en la placa, y en un mapa entra una parte del elenco.
+func pieza_de(look: String):
+	if not _hay_piezas.has(look):
+		return null
+	if not _piezas.has(look):
+		var raiz: Node = (load("res://art/piezas/%s.glb" % look) as PackedScene).instantiate()
+		_piezas[look] = {"mesh": _buscar_malla(raiz).mesh, "tex": textura3d("res://art/piezas/%s.webp" % look), "alto": float(_hay_piezas[look].alto) * TALLA}
 		raiz.free()
+	return _piezas[look]
+
+
+# Al entrar a un mapa: suelta las piezas que no están en él y deja listas las que pueden
+# llegar más tarde (los refuerzos), para que el juego no se trabe cuando aparecen.
+const DEL_ENJAMBRE := ["cortador", "perforador", "roedor", "mosquito"]
+
+func _repartir_piezas() -> void:
+	var usa := {}
+	for u in s.units:
+		usa[u.look] = true
+	if _en_nave:
+		for look in DEL_ENJAMBRE:
+			usa[look] = true
+	if s.tiles.any(func(fila): return fila.has("C") if fila is Array else str(fila).contains("C")):
+		usa["capsulaFria"] = true
+	for look in _piezas.keys():
+		if not usa.has(look):
+			_piezas.erase(look)
+	for look in usa:
+		pieza_de(look)
+
+
+func _figura_de(look: String) -> Texture2D:
+	if not _tex_figuras.has(look):
+		_tex_figuras[look] = textura3d("res://art/figuras/%s.webp" % look)
+	return _tex_figuras[look]
 
 
 func _buscar_malla(n: Node) -> MeshInstance3D:
@@ -731,6 +770,7 @@ func set_state(state: Dictionary) -> void:
 		_muros_casco_de = Vector2i(-1, -1)
 		_ambientar(s.has("kind"))
 		_preparar_penumbra()
+		_repartir_piezas()
 	else:
 		_pen_meta = 1.0 if s.get("dark", false) and s.flags.get("thawed", false) else 0.0
 		_pen_nivel = _pen_meta
@@ -758,12 +798,11 @@ func rebuild() -> void:
 # son de ningún bando ni se tocan; están para cubrirse detrás.
 func _armar_adornos() -> void:
 	var sitios := []
-	var pieza = _piezas.get("capsulaFria")
-	if pieza != null:
-		for y in filas():
-			for x in int(s.w):
-				if s.tiles[y][x] == "C":
-					sitios.append(Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5))
+	for y in filas():
+		for x in int(s.w):
+			if s.tiles[y][x] == "C":
+				sitios.append(Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5))
+	var pieza = pieza_de("capsulaFria") if not sitios.is_empty() else null
 	if sitios.size() == _adornos.size():
 		var iguales := true
 		for i in sitios.size():
@@ -1237,7 +1276,7 @@ func anim_rebote(id: String, dmg: int, hp: int, color: Color = Color("c9b8ff")) 
 
 # Los nodos de una unidad: la ficha del suelo y, encima, su pieza 3D o su figura de papel.
 func _armar_ficha(u: Dictionary, v: Dictionary) -> void:
-	var pieza = _piezas.get(u.look)
+	var pieza = pieza_de(u.look)
 	if u.has("coraza"):                                     # el perforador mayor lo dibuja tunel.gd
 		pieza = tunel.pieza_del_mayor()
 	v["aparte"] = u.has("coraza")
@@ -1260,7 +1299,7 @@ func _armar_ficha(u: Dictionary, v: Dictionary) -> void:
 		var look := _look(u)
 		var f: Dictionary = _figuras[look]
 		cuerpo.mesh = _malla_figura(f)
-		v.mat = _material(SH_FIGURA, _tex_figuras[look], 4)
+		v.mat = _material(SH_FIGURA, _figura_de(look), 4)
 		v.pieza = null
 	cuerpo.material_override = v.mat
 	_nodo_fichas.add_child(cuerpo)
@@ -1338,6 +1377,12 @@ func resize() -> void:
 	_css = get_viewport().get_visible_rect().size
 	_css = Vector2(maxf(1, _css.x), maxf(1, _css.y))
 	_focal = _css.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)     # unidades de pantalla por casilla a distancia 1
+	sellos.escalar(get_viewport().get_final_transform().get_scale().x)
+	# Con la pantalla muy fina, o en un celular, alcanza con dos muestras por punto para suavizar
+	# los bordes, y las otras dos ocupan más de 100 MB.
+	var puntos: Vector2i = get_window().size
+	var liviana: bool = puntos.x * puntos.y > 4000000 or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	get_viewport().msaa_3d = Viewport.MSAA_2X if liviana else Viewport.MSAA_4X
 	if s.is_empty():
 		return
 	# por defecto: unas 11 casillas a lo ancho, sin que queden diminutas
@@ -2148,7 +2193,7 @@ func _soltar_sueltas() -> void:
 # ---------- la pieza en la mano ----------
 
 func is_piece(u: Dictionary) -> bool:
-	return _piezas.has(u.look)
+	return _hay_piezas.has(u.look)
 
 
 func is_held(id: String) -> bool:
@@ -2225,7 +2270,7 @@ func _step_pieces() -> void:
 	var f := minf(3, (now - (_last_step if _last_step > 0 else now)) / 16.7)
 	_last_step = now
 	for u in s.units:
-		if not _piezas.has(u.look):
+		if not _hay_piezas.has(u.look):
 			continue
 		var v = views.get(u.id)
 		if v == null:
@@ -2724,8 +2769,29 @@ func _esquinas(b, x: int, y: int, inset: float, c: Color) -> void:
 
 # ---------- carteles 2D ----------
 
+# Un triángulo o un cuadrilátero, de un color o de uno por punta. Lo que se dibuja en cada
+# cuadro va con esto, con rectángulos, líneas o letras: un polígono de los otros le cuesta a la
+# placa una malla nueva cada vez (ver sellos.gd).
+static func _plano(g: CanvasItem, pts, colores: Array) -> void:
+	g.draw_primitive(PackedVector2Array(pts), PackedColorArray(colores), PackedVector2Array())
+
+
+# El icono del arma de una pieza, sobre su chapita del color del bando; r es medio lado.
+static func _pintar_icono(g: CanvasItem, c: Vector2, icono: String, tinta: Color, r: float) -> void:
+	Arma.chapa(g, c, r + 1.5, Color(0.063, 0.075, 0.133, 0.82))
+	Arma.chapa(g, c, r, Color(tinta.r * 0.34, tinta.g * 0.34, tinta.b * 0.34, 0.9))
+	Arma.dibujar(g, icono, c, r * 0.68, tinta.lerp(Color.WHITE, 0.72))
+
+
+static func _pintar_charla(g: CanvasItem, c: Vector2, puede: bool) -> void:
+	Arma.chapa(g, c, 23.0, Color(0.03, 0.05, 0.1, 0.9))
+	Arma.chapa(g, c, 21.0, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
+	IconoMenu.dibujar(g, "charla", c, 21.0 * 0.56, Color(0.02, 0.06, 0.12) if puede else Color(0.86, 0.89, 0.95))
+
+
 func _dibujar_carteles() -> void:
 	var g := _carteles
+	Sellos.limpiar(_estampas)
 	globos = {}
 	var soplo := _racha_k()
 	if soplo > 0.0:                                           # la racha: el aire se enfría y se lleva la luz hacia los bordes
@@ -2733,8 +2799,8 @@ func _dibujar_carteles() -> void:
 		var borde := _css.y * 0.2
 		var claro := Color(0.86, 0.96, 1.0, 0.0)
 		var lleno := Color(0.86, 0.96, 1.0, 0.2 * soplo)
-		g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)]), PackedColorArray([lleno, lleno, claro, claro]))
-		g.draw_polygon(PackedVector2Array([Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)]), PackedColorArray([claro, claro, lleno, lleno]))
+		_plano(g, [Vector2(0, 0), Vector2(_css.x, 0), Vector2(_css.x, borde), Vector2(0, borde)], [lleno, lleno, claro, claro])
+		_plano(g, [Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)], [claro, claro, lleno, lleno])
 	huerta.dibujar(g)
 	tunel.dibujar(g)
 	for it in _visibles:
@@ -2771,16 +2837,14 @@ func _dibujar_carteles() -> void:
 			if con_barra:
 				bx -= ir + 1.5                                     # la barra le hace lugar
 			var ic := Vector2(bx + bw + ir + 3.5, by + bh / 2) if con_barra else Vector2(q.x, by + bh / 2 - ir * 0.3)
-			var tinta: Color = TEAM_CSS[u.team]
-			Arma.chapa(g, ic, ir + 1.5, Color(0.063, 0.075, 0.133, 0.82 * it.alpha))
-			Arma.chapa(g, ic, ir, Color(tinta.r * 0.34, tinta.g * 0.34, tinta.b * 0.34, 0.9 * it.alpha))
-			Arma.dibujar(g, icono, ic, ir * 0.68, Color(tinta.lerp(Color.WHITE, 0.72), it.alpha))
+			var base := 7.5 if ir < 9.0 else 11.0                  # pintado en dos tamaños: de lejos, con el trazo más grueso
+			sellos.estampar(_estampas, "%s|%s|%s" % [icono, u.team, base], ic, ir / base, it.alpha, base + 1.5, _pintar_icono.bind(icono, TEAM_CSS[u.team], base))
 		if u.id != con_ficha and con_barra:
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
 			if r > 0:
 				g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
-			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)]), TEAM_CSS[u.team])
+			_plano(g, [Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)], [TEAM_CSS[u.team]])
 		if xp != null and u.id != con_ficha:                   # del mismo tamaño que la de vida, y se llena ahí mismo
 			var ey := by - bh - 4.5
 			var af: float = xp.alfa
@@ -2803,16 +2867,14 @@ func _dibujar_carteles() -> void:
 				hy = tapa.end.y + hr + 7.0 if tapa.end.y + hr < q.y else tapa.position.y - hr - 7.0
 			var hc := Vector2(q.x, hy - (2.5 * sin(now / 260.0) if puede else 0.0))
 			globos[str(u.id)] = Rect2(hc - Vector2(hr, hr), Vector2(hr, hr) * 2.0)
-			Arma.chapa(g, hc, hr + 2.0, Color(0.03, 0.05, 0.1, 0.9))
-			Arma.chapa(g, hc, hr, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
-			IconoMenu.dibujar(g, "charla", hc, hr * 0.56, Color(0.02, 0.06, 0.12) if puede else Color(0.86, 0.89, 0.95))
+			sellos.estampar(_estampas, "charla|%s" % puede, hc, hr / 21.0, 1.0, 23.0, _pintar_charla.bind(puede))
 		if aturdida(u) and Game.on_map(u):                     # aturdido: estrellitas de papel
 			for i in 3:
 				var a := now / 260.0 + (i * TAU) / 3
 				var sx := q.x + cos(a) * 0.24 * ppu
 				var sy := by - 0.12 * ppu + sin(a) * 0.07 * ppu
 				var k := 0.055 * ppu
-				g.draw_colored_polygon(PackedVector2Array([Vector2(sx, sy - k), Vector2(sx + k, sy), Vector2(sx, sy + k), Vector2(sx - k, sy)]), Color("ffe07a"))
+				_plano(g, [Vector2(sx, sy - k), Vector2(sx + k, sy), Vector2(sx, sy + k), Vector2(sx - k, sy)], [Color("ffe07a")])
 
 	var vivos := []
 	for f in _fx:
@@ -2862,7 +2924,7 @@ func _dibujar_carteles() -> void:
 				var g2: float = capa[0] * (1.0 - 0.5 * t) * _focal / qa.z
 				var medio := pb.lerp(pa, 0.62)
 				if (pa - pb).length() > 2.0 and g2 > 0.2:
-					g.draw_colored_polygon(PackedVector2Array([pb, medio + costado * g2, pa, medio - costado * g2]), Color(f.color.r, f.color.g, f.color.b, capa[1] * alfa))
+					_plano(g, [pb, medio + costado * g2, pa, medio - costado * g2], [Color(f.color.r, f.color.g, f.color.b, capa[1] * alfa)])
 		elif f.type == "trozo":                                # algo suelto que el aire se lleva dando tumbos
 			var e := t * t
 			var p3: Vector3 = f.de.lerp(f.a, e)
@@ -2876,7 +2938,7 @@ func _dibujar_carteles() -> void:
 			for i in 4:
 				var ang := giro + i * PI / 2
 				pts.append(Vector2(q.x + cos(ang) * lado, q.y + sin(ang) * lado * (0.35 + 0.65 * absf(sin(giro * 0.7)))))
-			g.draw_colored_polygon(pts, Color(f.color.r, f.color.g, f.color.b, minf(1.0, t * 6.0) * (1.0 - e * e)))
+			_plano(g, pts, [Color(f.color.r, f.color.g, f.color.b, minf(1.0, t * 6.0) * (1.0 - e * e))])
 		elif f.type == "anillo":                               # el aire que se cierra sobre una abertura
 			var e := 1.0 - (1.0 - t) * (1.0 - t)
 			var r: float = lerpf(f.r0, f.r1, e)

@@ -724,18 +724,27 @@ static func forecast(s: Dictionary, a: Dictionary, d: Dictionary, ax = null, ay 
 	var en := aim_at(s, a, d, ax, ay)
 	var out = _strike(s, a, d, ax, ay, en[0], en[1])
 	var back = null if d.stun > 0 or d.has("carga") else _strike(s, d, a, d.x, d.y, ax, ay)
-	if back != null and _sabe(d, "anticipo"):
-		return {"out": out, "back": back, "first": true}     # d se anticipa: golpea primero
-	return {"out": out, "back": back}
+	var f := {"out": out, "back": back}
+	if back != null and weapon_of(d).get("pierce", false):
+		# contesta con la lanza que atraviesa: también le da a quien esté en la línea (behind: a
+		# quiénes, del más cercano al más lejano, con a en su lugar)
+		var veces: int = back.times
+		f["behind"] = pierce_hits(s, d, a, d.x, d.y, [ax, ay])
+		for g in f.behind:
+			g.st.times = veces
+			if is_same(g.u, a): f.back = g.st
+	if back != null and _sabe(d, "anticipo"): f["first"] = true     # d se anticipa: golpea primero
+	return f
 
 
 # La lanza que atraviesa: a quiénes golpea a si ataca hacia t desde (ax, ay), del más
 # cercano al más lejano, sean del bando que sean. Cada uno es { u, st }, con st como lo
-# que devuelve _strike. Al segundo le llega la mitad del daño.
-static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay: int) -> Array:
+# que devuelve _strike. Al segundo le llega la mitad del daño. Con parado, t se cuenta en esa
+# casilla y no en la suya (un pronóstico, antes de que camine).
+static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay: int, parado: Array = []) -> Array:
 	var out := []
 	var w = weapon_of(a)
-	var en := aim_at(s, a, t, ax, ay)
+	var en := aim_at(s, a, t, ax, ay) if parado.is_empty() else parado
 	var sx := _sign(en[0] - ax)
 	var sy := _sign(en[1] - ay)
 	if w == null or (sx != 0 and sy != 0) or (sx == 0 and sy == 0): return out
@@ -749,6 +758,9 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 		if Data.OPAQUE.has(ch) or absf(h1 - h0) > Data.MAX_STEP: break
 		h0 = h1
 		var o = unit_at(s, x, y)
+		if not parado.is_empty():
+			if x == parado[0] and y == parado[1]: o = t
+			elif o != null and is_same(o, t): o = null
 		if o == null or is_same(o, a) or out.any(func(g): return is_same(g.u, o)): continue      # la boca del perforador ocupa varias
 		if friendly(o, a) and _sabe(a, "tiroLimpio"): continue      # pasa de largo a los suyos
 		var st := _golpe(s, a, o, w, ax, ay, x, y)
@@ -887,11 +899,16 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	var toco := {}                                # quién lastimó al otro, y quién lo derribó
 	var bajo := {}
 	var capas := {}                               # a quién le paró el ataque su burbuja
+	var tras := []                                # a quién más alcanzó la respuesta, si atraviesa: [a quién, lo lastimó, lo derribó]
+	var linea := []                               # y todos los que tocó, del más cercano al más lejano
 	for o in order:
 		var x: Dictionary = o[0]
 		var y: Dictionary = o[1]
 		var st: Dictionary = o[2]
 		if not x.alive or not y.alive: break
+		if f.has("behind") and is_same(x, d):
+			_lanzazo_de_vuelta(s, d, a, f.behind, dio, toco, bajo, capas, tras, linea, ev)
+			continue
 		if _para_la_burbuja(s, x, y, capas, ev): continue
 		var hit: bool = Rng.next_random(s) * 100 < st.hit
 		var dmg: int = st.dmg if hit else 0
@@ -909,12 +926,44 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 		elif hit and _sabe(x, "fogonazo"): _aturdir(s, y, ev)
 	_gastar_burbujas(s, capas, ev)
 	a.acted = true
-	if s.has("empujon"): _sacudir(s, a, [d] if dio.has(a.id) else [], d if dio.has(d.id) else null, bajo, ev)
+	if s.has("empujon"):
+		_sacudir(s, a, [d] if dio.has(a.id) else [], d if dio.has(d.id) else null, bajo, ev, linea)
+		if f.has("behind"):                          # a quien sacaron del casco, también lo derribó
+			for h in tras: h[2] = not h[0].alive
+			if a.alive: bajo.erase(d.id)
 	elif a.alive and d.alive and toco.has(a.id) and _sabe(a, "empuje"): _empujar(s, a, d, ev)
 	if f.out != null: _premiar(s, a, [[d, toco.has(a.id), bajo.has(a.id)]], ev)
-	if f.back != null: _premiar(s, d, [[a, toco.has(d.id), bajo.has(d.id)]], ev)
+	if f.back != null: _premiar(s, d, [[a, toco.has(d.id), bajo.has(d.id)]] + tras, ev)
 	_seguir(s, a, bajo.has(a.id), ev)
 	return ev
+
+
+# La respuesta de d con la lanza que atraviesa: el mismo lanzazo que cuando ataca, con todo lo
+# que haya en la línea de a, amigos incluidos. Anota lo suyo donde lo lleva act_attack.
+static func _lanzazo_de_vuelta(s: Dictionary, d: Dictionary, a: Dictionary, golpes: Array, dio: Dictionary, toco: Dictionary, bajo: Dictionary, capas: Dictionary, tras: Array, linea: Array, ev: Array) -> void:
+	for g in golpes:
+		var o: Dictionary = g.u
+		if not o.alive or _para_la_burbuja(s, d, o, capas, ev): continue
+		var hit: bool = Rng.next_random(s) * 100 < g.st.hit
+		var dmg: int = g.st.dmg if hit else 0
+		o.hp = maxi(0, o.hp - dmg)
+		ev.append({"t": "strike", "from": d.id, "to": o.id, "hit": hit, "dmg": dmg, "hp": o.hp})
+		if hit:
+			dio[d.id] = true
+			if not linea.any(func(l): return is_same(l, o)): linea.append(o)
+		if is_same(o, a):
+			if dmg > 0: toco[d.id] = true
+			if o.hp == 0: bajo[d.id] = true
+		else:
+			var h = null
+			for t in tras:
+				if is_same(t[0], o): h = t
+			if h == null:
+				h = [o, false, false]
+				tras.append(h)
+			h[1] = h[1] or dmg > 0
+			h[2] = h[2] or o.hp == 0
+		if o.hp == 0: _kill(s, o, ev, "combat")
 
 
 # Un lanzazo que atraviesa: golpea a todo lo que haya en la línea, y después contesta d.
@@ -1903,6 +1952,7 @@ static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 		b["sealed"] = true
 		s.tiles[b.y][b.x] = b.get("shut", "b")
 	var ev := [{"t": "seal", "id": b.id, "x": b.x, "y": b.y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open}]
+	_cede_la_chapa(s, b, ev)
 	_check_result(s, ev)
 	gain_xp(s, u, XP_OBJETIVO, ev)
 	return ev
@@ -4399,6 +4449,7 @@ static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int, eje: String =
 		if b.has("turno"): b.turno = int(s.turn)
 		ev.append({"t": "foam", "id": u.id, "tiles": [[x, y]], "breach": b.id, "left": s.espuma})
 		ev.append({"t": "seal", "id": b.id, "x": x, "y": y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open, "espuma": true})
+		_cede_la_chapa(s, b, ev)
 		if s.has("cuerdas"): _check_result(s, ev)
 	else:
 		var tiles := foam_tiles(s, u, x, y, eje)
@@ -5181,7 +5232,8 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 #               se puede alejar. Si a este también lo sacan de la nave, se pierden los dos. Si
 #               muere de un golpe, el que flotaba trepa por el cable hasta donde cayó. El que
 #               se queda sin compañero, o se suelta, no se vuelve a atar a nadie.
-#   las grietas (s.breaches) son tres y llevan cuatro turnos de soldadura cada una. Suelda la
+#   las grietas (s.breaches) son tres y llevan cuatro turnos de soldadura cada una. Al salir hay
+#               dos: la otra (s.tardias) se abre al cerrar la que tiene por delante. Suelda la
 #               ingeniera (o su relevo) desde al lado, o la espuma de la operadora; en cada
 #               grieta entra una sola soldadura por turno, la haga quien la haga (b.turno).
 #   el grueso   (s.marea) al terminar el turno marea.llega el enjambre cubre el casco: quien
@@ -5199,6 +5251,32 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 const VACIO := {"/": true, "í": true}
 const LARGO_CABLE := 7
 const BOCAS := 8                                  # por cuántos lados, los más lejanos, suben los que reemplazan a los que caen
+
+
+static func _hacer_grieta(s: Dictionary, b: Dictionary) -> Dictionary:
+	var g := {"id": s.breaches.size(), "x": int(b.x), "y": int(b.y), "need": int(b.need), "cargas": int(b.need), "done": 0, "turno": 0, "open": true, "shut": ")"}
+	s.breaches.append(g)
+	return g
+
+
+# Se cerró la grieta b: la chapa cede donde esperaba la que tiene esa por delante (tras). Quien
+# esté parado ahí queda al lado, y si había una pared de espuma se la lleva.
+static func _cede_la_chapa(s: Dictionary, b: Dictionary, ev: Array) -> void:
+	if b.open: return
+	for t in s.get("tardias", []).duplicate():
+		if int(t.tras[0]) != int(b.x) or int(t.tras[1]) != int(b.y): continue
+		s.tardias.erase(t)
+		if s.tiles[t.y][t.x] == "$": ev.append({"t": "foam_end", "tiles": _quitar_chicle(s, t.x, t.y)})
+		s.tiles[t.y][t.x] = "("
+		var g := _hacer_grieta(s, t)
+		ev.append({"t": "cede", "id": g.id, "x": g.x, "y": g.y})
+		var u = unit_at(s, g.x, g.y)
+		if u == null: continue
+		var p = _libre_junto_a(s, g.x, g.y, 6)
+		if p == null: continue
+		u.x = p[0]
+		u.y = p[1]
+		ev.append({"t": "shove", "id": u.id, "x": u.x, "y": u.y, "from": [g.x, g.y]})
 
 
 static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
@@ -5219,8 +5297,12 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	s["gomas"] = Data.ints(chapter.foam.duplicate(true))
 	s["aerosol"] = Data.ints(chapter.spray.duplicate(true))
 	s["breaches"] = []
+	s["tardias"] = []                             # las que todavía no se abrieron, y tras cuál se abre cada una
 	for b in chapter.breaches:
-		s.breaches.append({"id": s.breaches.size(), "x": int(b.x), "y": int(b.y), "need": int(b.need), "cargas": int(b.need), "done": 0, "turno": 0, "open": true, "shut": ")"})
+		if b.has("tras"):
+			s.tardias.append(Data.ints(b.duplicate(true)))
+			s.tiles[int(b.y)][int(b.x)] = "_"
+		else: _hacer_grieta(s, b)
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
 	var l: Dictionary = s.get("legado", {})
 	if not s.has("legado"): _hacer_veteranos(s, chapter.get("veterans", {}))
@@ -5543,12 +5625,16 @@ static func _a_la_deriva(s: Dictionary, d: Dictionary, x: int, y: int, vx: int, 
 
 
 # Después de un ataque de a: manda lejos a los que tocó (del más lejano al más cercano) y, si la
-# respuesta de contesta lo tocó a él, también a a. bajo: a quién derribó cada uno.
-static func _sacudir(s: Dictionary, a: Dictionary, tocados: Array, contesta, bajo: Dictionary, ev: Array) -> void:
+# respuesta de contesta lo tocó a él, también a a. bajo: a quién derribó cada uno. linea: a
+# quiénes tocó la respuesta, del más cercano al más lejano, si fue de una lanza que atraviesa.
+static func _sacudir(s: Dictionary, a: Dictionary, tocados: Array, contesta, bajo: Dictionary, ev: Array, linea: Array = []) -> void:
 	var golpes := []                              # a quién, de quién, y desde dónde
 	for d in tocados: golpes.append([d, a, a.x, a.y])
 	golpes.reverse()
-	if contesta != null: golpes.append([a, contesta, contesta.x, contesta.y])
+	if contesta != null:
+		var de_vuelta: Array = linea.duplicate() if not linea.is_empty() else [a]
+		de_vuelta.reverse()
+		for u in de_vuelta: golpes.append([u, contesta, contesta.x, contesta.y])
 	for g in golpes:
 		var u: Dictionary = g[0]
 		if s.result != null or not u.alive or u.get("flota", false): continue

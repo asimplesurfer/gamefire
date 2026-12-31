@@ -111,6 +111,42 @@ func reglas() -> void:
 	f = Game.forecast(s, maidana, par[0])
 	ok(f.also.size() == 1 and is_same(f.also[0].u, nico) and f.also[0].st.dmg > 0, "un compañero en medio recibe el lanzazo")
 	ok(f.out.dmg == 7, "y al bicho de atrás le llega la mitad")
+	# al contraatacar, el mismo lanzazo: a quien lo ataca y a quien esté detrás, sea quien sea
+	s = nueva()
+	par = solo(s, [[8, 5], [9, 5]])
+	maidana = poner(s, "maidana", 7, 5)
+	poner(s, "nico", 3, 12)
+	f = Game.forecast(s, par[0], maidana)
+	ok(f.back.dmg == 14 and f.behind.size() == 2 and is_same(f.behind[1].u, par[1]) and f.behind[1].st.dmg == 7, "la respuesta le da al que ataca y, a la mitad, al de atrás: %s" % [f.behind.map(func(g): return [g.u.id, g.st.dmg])])
+	f = Game.forecast(s, par[0], maidana, 7, 4)
+	ok(f.behind.size() == 1 and is_same(f.behind[0].u, par[0]), "el pronóstico lo cuenta desde donde va a atacar")
+	var xp0: int = int(maidana.xp) + 100 * int(maidana.lvl)
+	for i in 60:                                    # con distinta suerte, hasta que entren los dos golpes
+		for u in [par[0], par[1], maidana]:
+			u.hp = u.maxhp
+		ev = Game.act_attack(s, par[0], maidana)
+		if ev.filter(func(e): return e.t == "strike" and e.from == "maidana" and e.hit).size() == 2: break
+	var suyos: Array = ev.filter(func(e): return e.t == "strike" and e.from == "maidana").map(func(e): return e.to)
+	ok(suyos.slice(0, 2) == [par[0].id, par[1].id], "contesta y les da a los dos: %s" % [suyos])
+	ok(par[0].hp < par[0].maxhp and par[1].hp < par[1].maxhp, "y los lastima")
+	ok(int(maidana.xp) + 100 * int(maidana.lvl) > xp0, "y junta experiencia")
+	s = nueva()
+	par = solo(s, [[8, 5]])
+	maidana = poner(s, "maidana", 7, 5)
+	nico = poner(s, "nico", 9, 5)
+	var herido := false
+	for i in 60:
+		for u in [par[0], nico, maidana]:
+			u.hp = u.maxhp
+		Game.act_attack(s, par[0], maidana)
+		if nico.hp < nico.maxhp: herido = true
+	ok(herido, "si detrás hay un compañero, también lo golpea")
+	maidana.skills = ["linea3"]
+	nico.x = 10
+	ok(Game.forecast(s, par[0], maidana).behind.size() == 2, "con Línea de tres, contesta a tres casillas")
+	maidana.skills = ["tiroLimpio"]
+	nico.x = 9
+	ok(Game.forecast(s, par[0], maidana).behind.size() == 1, "y con Tiro limpio, a los suyos no los toca")
 	# un mamparo o un escalón cortan la línea
 	s = nueva()
 	par = solo(s, [[6, 4]])

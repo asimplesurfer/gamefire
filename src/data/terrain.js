@@ -122,7 +122,7 @@ export const TERRAIN = {
   '/': { name: 'Vacío', group: 'Nave', nave: true, vacio: true, h: -9, hint: 'Nada, hasta donde se ve. Un golpe junto al borde manda ahí a cualquiera, y solo el cable trae de vuelta.' },
   _: { name: 'Casco', group: 'Nave', nave: true, walk: true, h: 0, hint: 'La chapa de la nave, por fuera. Las botas magnéticas sujetan, pero no contra un golpe.' },
   '-': { name: 'Zanja', group: 'Nave', nave: true, walk: true, grip: true, h: -0.34, hint: 'El surco que dejó el perforador mayor. A quien está adentro, ningún golpe lo empuja.' },
-  '(': { name: 'Grieta del casco', group: 'Nave', nave: true, h: 0, hint: 'Una de las tres grietas de la bodega. Se suelda desde la casilla de al lado, con el soplete o con espuma.' },
+  '(': { name: 'Grieta del casco', group: 'Nave', nave: true, h: 0, hint: 'Una grieta del casco de la bodega. Se suelda desde la casilla de al lado, con el soplete o con espuma.' },
   ')': { name: 'Grieta soldada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una grieta que ya se soldó.' },
   á: { name: 'Esclusa', group: 'Nave', nave: true, walk: true, exit: true, h: 0, hint: 'La única entrada. Quien entra ya no vuelve a salir. El enjambre no la pisa.' },
   é: { name: 'Superestructura', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Toberas, depósitos y respiraderos. No se pisa, tapa los disparos y frena a quien sale empujado.' },

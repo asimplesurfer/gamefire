@@ -143,6 +143,7 @@ un mapa editado).
 | `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros de la campaña (`logros.gd`), los elencos guardados (`elenco.gd`) y el azar (`rng.gd`), sin nada de pantalla |
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
+| `src/render/sellos.gd` | La lámina donde se pinta una sola vez cada icono que se repite sobre las piezas, para estamparlo en cada cuadro sin crear mallas |
 | `src/render/relieve.gd`, `terreno.gd` | La geometría: alturas de cada casilla, paredes, techos y lo que va encima |
 | `src/render/huerta.gd` | La sala de agricultura: los cultivos, las torres, el árbol, los carteles de los canteros, el fuego y el perforador que la cruza. Muestra una copia de cada cantero, que va cambiando a medida que se anima lo que pasó. La copa del árbol son casi mil ramitas en un MultiMesh: tapa media sala, así que se abre donde haya una pieza, el cursor (con su cantero), casillas marcadas o el camino del perforador. `huerta.gd` anota eso en una textura chica del piso y `copa.gdshader` encoge cada ramita que tape un punto anotado |
 | `src/render/perforador.gd` | Las medidas del perforador mayor: la cabeza, los anillos y la cola, uno solo para la sala de agricultura, el túnel y la sala grande |
@@ -266,6 +267,11 @@ Hacen falta las plantillas de exportación Web de la misma versión de Godot (en
 *Proyecto → Exportar*, con el preajuste Web, a `docs/jugar/index.html`. Después se suben los
 archivos de `docs/jugar/` y GitHub Pages los publica solo en un minuto o dos.
 
+- `web.sh` corrige lo exportado con `tools/godot/parche-web.mjs`: hace que el motor reutilice los
+  números de lo que borra de la placa (sin eso, sus tablas crecen toda la partida hasta agotar la
+  memoria de la pestaña) y cambia el aviso en inglés de cuando el navegador corta la imagen por
+  una pantalla que vuelve a cargar el juego sola. Al exportar a mano, hay que correrlo después:
+  `node tools/godot/parche-web.mjs docs/jugar`.
 - `docs/index.html` solo redirige a `docs/jugar/`.
 - El preajuste incluye los `.json` de `data/` y `art/` (no son recursos importados) y deja
   afuera `tests/`.
@@ -498,7 +504,7 @@ godot --headless --path godot --script res://tests/casco.gd -- medir 14
 Comprueba las reglas del casco, el capítulo 6 (4317 cosas: el mapa, las parejas y el que sale
 sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
 sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
-zanja, que el enjambre persiga y ataque siempre, que suban tantos como caen, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, el nivel con que
+zanja, la tercera grieta que se abre al cerrar la de babor, que el enjambre persiga y ataque siempre, que suban tantos como caen, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, el nivel con que
 llegan, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
 capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
 cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega
@@ -603,8 +609,15 @@ Cimbel). Necesita una ventana de verdad: con `--headless` el ratón no le llega 
   máquina y es el que se probó. Los materiales trabajan los colores tal como están
   pintados; con otro renderizador `tablero.gd` activa la conversión que hace falta, pero
   eso no está probado.
-- Las texturas del tablero se cargan como imágenes y se suben a la placa al arrancar
-  (`tablero.gd`, `textura3d`), así que no dependen de cómo las importe el editor.
+- El arte del tablero (todo `art/` menos los retratos) se importa como **Image**, no como textura
+  (`importer="image"` en su `.import`; `tools/godot/arte.mjs` lo deja así en lo nuevo). El juego
+  viaja con el `.webp` tal cual, que pesa la mitad, y sube a la placa solo las piezas del capítulo
+  que se juega (`tablero.gd`: `imagen`, `textura3d`, `pieza_de`).
+- **Nada que se dibuje en cada cuadro puede armar polígonos.** Cada `draw_colored_polygon`,
+  `draw_polyline` o `draw_circle` crea y borra mallas en la placa, y en el navegador eso llena la
+  memoria de la pestaña hasta que se cierra. Los iconos de arma y los globos de charla se pintan
+  una vez en una lámina y se estampan (`src/render/sellos.gd`); lo que no puede ir en la lámina
+  usa `draw_primitive`, `draw_rect` o `draw_style_box`.
 - Las medidas, los tiempos y las fórmulas de las animaciones son los de
   `src/render/renderer.js`: si se ajusta algo en un lado, conviene copiarlo en el otro
   mientras existan las dos versiones.

@@ -73,7 +73,14 @@ const guardar = (rel, datos) => {
   fs.mkdirSync(path.dirname(archivo), { recursive: true });
   fs.writeFileSync(archivo, datos);
 };
-const imagen = (rel, url) => guardar(rel, Buffer.from(url.split(',')[1], 'base64'));
+// Lo del tablero se importa como Image y no como textura: así va en el .pck tal cual (un .webp
+// chico), y se carga en la placa solo lo que el capítulo usa (ver imagen() en tablero.gd). Sin
+// esto, Godot importa lo nuevo como textura, y el tablero no lo puede leer.
+const imagen = (rel, url) => {
+  guardar(rel, Buffer.from(url.split(',')[1], 'base64'));
+  const receta = path.join(salida, rel + '.import');
+  if (!rel.startsWith('retratos/') && !fs.existsSync(receta)) fs.writeFileSync(receta, '[remap]\n\nimporter="image"\ntype="Image"\n');
+};
 const json = (rel, datos) => guardar(rel, JSON.stringify(datos, null, '\t') + '\n');
 
 /* ---------- los muros ---------- */

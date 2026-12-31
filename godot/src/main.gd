@@ -1643,11 +1643,13 @@ func _golpes_juntos(events: Array, i: int) -> int:
 	var ultimo := i
 	if arma == null or not arma.get("pierce", false):
 		return ultimo
+	var dados := [events[i].to]
 	for j in range(i + 1, events.size()):
-		if events[j].t == "xp" or (events[j].t == "strike" and events[j].from != events[i].from):
-			break
+		if events[j].t == "xp" or (events[j].t == "strike" and (events[j].from != events[i].from or events[j].to in dados)):
+			break                                             # golpea otro, o él por segunda vez
 		if events[j].t == "strike":
 			ultimo = j
+			dados.append(events[j].to)
 	return ultimo
 
 
@@ -1663,6 +1665,8 @@ func _todavia_no(events: Array) -> void:
 				tablero.todavia["flota:" + str(ev.id)] = false
 			"haul":
 				tablero.todavia["flota:" + str(ev.id)] = true
+			"cede":
+				tablero.casco.tapada = [int(ev.x), int(ev.y)]
 			"stun":
 				var u = Game.unit_by_id(s, ev.id)
 				if u != null and not tablero.views.get(ev.id, {}).get("down", false):      # si ya venía aturdida, sigue viéndose así
@@ -1999,6 +2003,12 @@ func play(events: Array) -> void:
 					rastro.append(events[i])
 				await tablero.focus(int(rastro[-1].x), clampi(int(rastro[-1].y), 2, int(s.h) - 3))
 				await tablero.tunel.anim_rastro(rastro)
+			"cede":                                                 # en el casco: se abre la grieta que faltaba
+				hud.toast("")
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				await tablero.casco.anim_cede(ev)
+				hud.sync(s)
+				await scene("tercera")
 			"foam":
 				await tablero.focus(int(ev.tiles[0][0]), clampi(int(ev.tiles[0][1]), 1, int(s.h) - 2))
 				await (tablero.casco if _casco() else tablero.tunel).anim_espuma(ev)

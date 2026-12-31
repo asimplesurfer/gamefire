@@ -11,6 +11,7 @@ godot="${1:-${GODOT:-godot}}"
 mkdir -p "$raiz/docs/jugar"
 "$godot" --headless --path "$raiz/godot" --import
 "$godot" --headless --path "$raiz/godot" --export-release "Web" "$raiz/docs/jugar/index.html"
+node "$raiz/tools/godot/parche-web.mjs" "$raiz/docs/jugar"
 ls -la "$raiz/docs/jugar"
 # GitHub no recibe archivos de más de 100 MB: mejor enterarse ahora que al subir.
 if [ "$(stat -c %s "$raiz/docs/jugar/index.pck" 2>/dev/null || stat -f %z "$raiz/docs/jugar/index.pck")" -gt 95000000 ]; then

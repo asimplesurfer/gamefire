@@ -721,7 +721,7 @@
 			"group": "Nave",
 			"nave": true,
 			"h": 0,
-			"hint": "Una de las tres grietas de la bodega. Se suelda desde la casilla de al lado, con el soplete o con espuma."
+			"hint": "Una grieta del casco de la bodega. Se suelda desde la casilla de al lado, con el soplete o con espuma."
 		},
 		")": {
 			"name": "Grieta soldada",

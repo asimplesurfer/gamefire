@@ -158,7 +158,7 @@ func poner_estado(estado: Dictionary) -> void:
 			if ch == "+":
 				_suelta("torre", Transform3D(Basis(Vector3.UP, Relieve.azar(x, y, 404) * TAU), Vector3(x + 0.5, 0.0, y + 0.5)))
 			elif ch == "&":
-				var pieza = t._piezas.get("vera")
+				var pieza = t.pieza_de("vera")
 				if pieza != null:
 					_vera_en = [x, y]
 					_vera = _nodo(pieza, t.pose(Vector3(x + 0.5, 0.012, y + 0.5), 0.5, 0.0, t.TALLA))
@@ -770,13 +770,10 @@ func dibujar(g: Control) -> void:
 		var w3: float = 2.0 * (lado + 3.0) if rinde > 0 else 0.0
 		var ancho: float = w1 + (w2 + 7.0 if w2 > 0 else 0.0) + (w3 + 6.0 if w3 > 0 else 0.0) + 14.0
 		var caja := Rect2(roundf(q.x - ancho / 2), roundf(q.y - 1.0), ancho, alto + 7.0)
-		var fondo := StyleBoxFlat.new()
-		fondo.bg_color = Color(0.05, 0.08, 0.09, 0.78)
-		fondo.set_corner_radius_all(4)
+		var filo := Color.TRANSPARENT
 		if v.mordido or v.estado == "infestado":
-			fondo.set_border_width_all(1)
-			fondo.border_color = Color(tono, 0.45 + (0.4 * sin(t.now / 260.0) if v.mordido else 0.2))
-		g.draw_style_box(fondo, caja)
+			filo = Color(tono, 0.45 + (0.4 * sin(t.now / 260.0) if v.mordido else 0.2))
+		_placa(g, caja, Color(0.05, 0.08, 0.09, 0.78), filo)
 		var x: float = caja.position.x + 7.0
 		var y: float = caja.position.y + alto + 1.5
 		g.draw_string(letra, Vector2(x, y), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, alto, Color(0.93, 0.96, 0.92))
@@ -792,6 +789,20 @@ func dibujar(g: Control) -> void:
 			x += 4.0
 		if nota != "":
 			g.draw_string(letra, Vector2(x, y), nota, HORIZONTAL_ALIGNMENT_LEFT, -1, alto, tono)
+
+
+# Una chapita con las puntas cortadas y, si hace falta, un filo.
+func _placa(g: Control, r: Rect2, color: Color, filo: Color) -> void:
+	const Q := 2.5
+	var a := r.position
+	var b := r.end
+	g.draw_rect(Rect2(a.x, a.y + Q, r.size.x, r.size.y - Q * 2.0), color)
+	t._plano(g, [Vector2(a.x + Q, a.y), Vector2(b.x - Q, a.y), Vector2(b.x, a.y + Q), Vector2(a.x, a.y + Q)], [color])
+	t._plano(g, [Vector2(a.x, b.y - Q), Vector2(b.x, b.y - Q), Vector2(b.x - Q, b.y), Vector2(a.x + Q, b.y)], [color])
+	if filo.a > 0.0:
+		var pts := [Vector2(a.x + Q, a.y), Vector2(b.x - Q, a.y), Vector2(b.x, a.y + Q), Vector2(b.x, b.y - Q), Vector2(b.x - Q, b.y), Vector2(a.x + Q, b.y), Vector2(a.x, b.y - Q), Vector2(a.x, a.y + Q)]
+		for i in pts.size():
+			g.draw_line(pts[i], pts[(i + 1) % pts.size()], filo, 1.0)
 
 
 # ---------- cada cuadro ----------

@@ -59,6 +59,7 @@ var t                                        # el tablero
 var s: Dictionary = {}
 var vista := ""                              # qué se está mirando a lo lejos, o "" si es el tablero
 var revelado := true                         # ¿ya vieron lo que viene detrás? Al salir, todavía no
+var tapada: Array = []                       # la casilla donde se acaba de abrir una grieta, hasta que se la muestra
 var solo_la_nave := false                    # la primera imagen: el casco vacío, sin nadie encima
 var _abre := 0.0                             # cuánto se abre la vista a lo lejos
 var _k := 0.0                                # cuánto se levantó la vista
@@ -136,7 +137,7 @@ func poner_estado(estado: Dictionary) -> void:
 func _cargar() -> void:
 	if not _piezas.is_empty():
 		return
-	for look in ["casco", "grietaCasco", "grietaSoldada", "boquete"]:
+	for look in ["casco", "grietaCasco", "grietaSoldada", "chapaCasco", "boquete"]:
 		_piezas[look] = _leer("casco", look)
 	for look in ["mayor", "anilloMayor"]:
 		_piezas[look] = _leer("huerta", look)
@@ -393,7 +394,7 @@ func _a_la_deriva() -> void:
 	var mira: Vector3 = ((VISTAS.cuerpos[1] as Vector3) - (VISTAS.cuerpos[0] as Vector3)).normalized()
 	var lado := mira.cross(Vector3.UP).normalized()
 	for c in s.get("cuerpos", []).slice(0, DERIVA.size()):
-		var pieza = t._piezas.get(str(c.get("look", c.id)))
+		var pieza = t.pieza_de(str(c.get("look", c.id)))
 		if pieza == null:
 			continue
 		var n := MeshInstance3D.new()
@@ -429,8 +430,13 @@ func sincronizar() -> void:
 	for y in int(s.h):
 		for x in int(s.w):
 			var look: String = {"(": "grietaCasco", ")": "grietaSoldada", "$": "espuma"}.get(str(s.tiles[y][x]), "")
+			if tapada == [x, y]:
+				look = "chapaCasco"
 			if look != "":
 				_puesta(quedan, str(Game.key(x, y)), look, Vector3(x + 0.5, 0, y + 0.5), 0.0 if (x + y) % 2 else PI)
+	for g in s.get("tardias", []):                          # donde se va a abrir una, la chapa entera (la malla ahí no trae ninguna)
+		if str(s.tiles[int(g.y)][int(g.x)]) != "$":
+			_puesta(quedan, str(Game.key(int(g.x), int(g.y))), "chapaCasco", Vector3(int(g.x) + 0.5, 0, int(g.y) + 0.5), 0.0)
 	for n in s.nidos:
 		var b := _boquete(n)
 		if b != Vector3.INF:
@@ -628,12 +634,14 @@ func _tironear(id: String) -> void:
 			_cables[k].tira = 1.0
 
 
+const SOMBRA := 0xff241c1a              # Color(0.1, 0.11, 0.14), en abgr
+
 # Un cable de p a q. flojo: de 0 (tirante) a 1; sin peso no cuelga, se curva para cualquier lado.
 func _tender(malla: ArrayMesh, p: Vector3, q: Vector3, flojo: float, color: Color, fase: float, tira: float) -> void:
-	malla.clear_surfaces()
 	var d := q - p
 	var largo := d.length()
 	if largo < 0.05:
+		malla.clear_surfaces()
 		return
 	d /= largo
 	var lado := d.cross(Vector3.UP)
@@ -650,7 +658,7 @@ func _tender(malla: ArrayMesh, p: Vector3, q: Vector3, flojo: float, color: Colo
 			+ lado * (sin(k * TAU * 1.5 + fase + _hora * 0.5) * ancho * sobre * 0.7 + sin(k * 40.0 + _hora * 50.0) * 0.05 * tira * sobre)
 			+ arriba * ((0.24 * flojo + 0.1 * sin(_hora * 0.8 + fase)) * sobre * (0.4 + flojo) + sin(k * TAU + fase) * ancho * 0.25 * sobre))
 	var v := PackedVector3Array()
-	var c := PackedColorArray()
+	var c := PackedInt32Array()
 	var sol := SOL.normalized()
 	const R := 0.027
 	for i in N:
@@ -664,24 +672,33 @@ func _tender(malla: ArrayMesh, p: Vector3, q: Vector3, flojo: float, color: Colo
 			var tono := color * (0.34 + 0.8 * maxf(0.0, (n0 + n1).normalized().dot(sol)))
 			if i % 5 == 0:
 				tono = tono.lerp(Color("5c3f16"), 0.45)                 # las vueltas del trenzado
+			var tinta := tono.to_abgr32()
 			for x in [a + n0 * R, a + n1 * R, b + n1 * R, a + n0 * R, b + n1 * R, b + n0 * R]:
 				v.append(x)
-				c.append(tono)
+				c.append(tinta)
 		# su sombra en el casco
 		var sa := a - SOL / SOL.y * maxf(0.0, a.y)
 		var sb := b - SOL / SOL.y * maxf(0.0, b.y)
 		sa.y = 0.022
 		sb.y = 0.022
-		if _hay_piso(sa) and _hay_piso(sb):
-			var w := (sb - sa).cross(Vector3.UP).normalized() * R
-			for x in [sa - w, sa + w, sb + w, sa - w, sb + w, sb - w]:
-				v.append(x)
-				c.append(Color(0.1, 0.11, 0.14))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_COLOR] = c
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var w := (sb - sa).cross(Vector3.UP).normalized() * R if _hay_piso(sa) and _hay_piso(sb) else Vector3.ZERO
+		if w == Vector3.ZERO:                                      # sin piso no hay sombra: triángulos sin superficie
+			sb = sa
+		for x in [sa - w, sa + w, sb + w, sa - w, sb + w, sb - w]:
+			v.append(x)
+			c.append(SOMBRA)
+	# Siempre son los mismos puntos: la malla se hace una vez, y después se le corren.
+	if malla.get_surface_count() == 0:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		var colores := PackedColorArray()
+		colores.resize(v.size())
+		arr[Mesh.ARRAY_COLOR] = colores
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+	else:
+		malla.surface_update_vertex_region(0, 0, v.to_byte_array())
+	malla.surface_update_attribute_region(0, 0, c.to_byte_array())
 
 
 func _hay_piso(p: Vector3) -> bool:
@@ -1038,6 +1055,28 @@ func anim_espuma(ev: Dictionary) -> void:
 	for p in crecen:
 		p.k = 1.0
 	await t.pause(160)
+
+
+# La chapa cede y se abre una grieta más.
+func anim_cede(ev: Dictionary) -> void:
+	var c := Vector3(ev.x + 0.5, 0.1, ev.y + 0.5)
+	t._son("temblor")
+	t.shake(700)
+	for i in 5:
+		t.puff(c.x + (randf() - 0.5) * 1.4, 0.1, c.z + (randf() - 0.5) * 1.4, 2, 0.6, Color("aab0bb"))
+		await t.pause(130)
+	t._son("revienta")
+	t.shake(420)
+	tapada = []
+	sincronizar()
+	for i in 34:                                            # el aire de adentro sale con chispas
+		var a := randf() * TAU
+		var sp := 0.0008 + randf() * 0.0026
+		t._fx.append({"type": "dot", "x": c.x + (randf() - 0.5) * 0.7, "y": c.y, "z": c.z + (randf() - 0.5) * 0.3,
+			"vx": cos(a) * sp, "vy": 0.002 + randf() * 0.0035, "vz": sin(a) * sp,
+			"color": Color("ffd98a") if i % 3 else Color("ffffff"), "t0": t._ahora(), "dur": 420.0 + randf() * 380.0, "size": 0.05, "spin": randf() * 3})
+	t.puff(c.x, 0.3, c.z, 10, 1.6, Color("d5dbe6"))
+	await t.pause(620)
 
 
 func anim_deshace(tiles: Array) -> void:

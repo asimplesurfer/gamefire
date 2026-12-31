@@ -35,7 +35,7 @@ pelea) y el resto va despertando.
 | Ibarra | Segundo al mando | Lanza láser |
 | Noemí | Médica | Pistola láser (dispara sin que importe el desnivel) |
 | Greta | Ingeniera: la que sella aberturas | Soplete de plasma |
-| Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea |
+| Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea, al atacar y al contraatacar, y también hiere a los compañeros |
 | Nico | Grumete: el más flojo al empezar (fuerza 2, velocidad 7) y el que más crece. Si Greta cae, la releva | Espada (el único) |
 
 Los dos primeros en despertar, en el nivel 2 (si su cápsula llega entera):
@@ -1341,7 +1341,7 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: el descanso»
 
 ## Nivel 6: El mismo cable
 
-La bodega tiene tres grietas que desde adentro no hay cómo cerrar. Hay que soldarlas por
+La bodega tiene grietas que desde adentro no hay cómo cerrar. Hay que soldarlas por
 afuera, sobre el casco, y volver. Es la antesala del motín: el capitán y quien le discute van
 atados con el mismo cable, y toda la tripulación los oye por la radio.
 
@@ -1386,8 +1386,13 @@ nave desde el borde hasta el hueco de la sala de agricultura, que es por donde e
 las plantas congeladas. Las salas que se perdieron son otro hueco, y por todos ellos también
 pueden subir los bichos.
 
-Las tres grietas están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se
-puede soldar desde el único lugar seguro.
+Son tres grietas, pero **al salir hay dos**: la de la derecha de la esclusa y la de arriba a la
+izquierda. Al cerrar esta última, la chapa cede en la otra punta y **se abre la tercera**, junto a la
+antena de popa. Así se llega ahí al final, que es cuando toca revisar la antena. El marcador cuenta
+las que se conocen: 0/2 y, desde que se abre, sobre tres.
+
+Están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se puede soldar desde el
+único lugar seguro. En el mapa de arriba, la de la derecha, cerca de la antena, es la que se abre después.
 
 ### El empujón y el cable
 
@@ -1481,7 +1486,7 @@ registros que haya leído.
 
 ### Cómo termina
 
-- **Las tres cerradas y la esclusa también:** se gana, con los que hayan entrado.
+- **Las tres cerradas (la que se abre después también) y la esclusa también:** se gana, con los que hayan entrado.
 - **Se vuelve con alguna abierta:** la bodega se da por perdida, el capitán pierde prestigio y
   la campaña sigue.
 - **Nadie llega a la esclusa:** se pierde.
@@ -1498,7 +1503,7 @@ que deja cada campaña:
 | --- | --- | --- | --- | --- |
 | Los nueve casos, de nueve tripulantes a uno solo | 35, 21 o 7 (y las salas perdidas) | 0 % | 0 % | 100 % |
 
-Pierde siempre, en el turno 13 de media, y con cuatro soldaduras o menos de las doce que hacen
+Pierde siempre, en el turno 12 de media, y con unas cuatro soldaduras como mucho de las doce que hacen
 falta. **Es a propósito:** la dificultad de este capítulo se ajusta jugándolo, no con el bot, que suelda donde
 puede, no usa la espuma para hacer paredes ni busca tirar bichos afuera. Para comparar: con 15
 bichos en nivel 5 que hacen la tercera parte del daño (`waves` y `push`, en

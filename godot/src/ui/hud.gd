@@ -2664,7 +2664,7 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 5:
 		_ayuda_txt.text = "\n".join([
-			"Afuera no hay peso ni paredes. Hay que soldar las tres grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
+			"Afuera no hay peso ni paredes. Hay que soldar las grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
 			"",
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
 			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
@@ -3437,6 +3437,7 @@ var mando := "teclado"                      # con qué se juega: una clave de Ma
 var _foco: Button = null
 var _anillo: Control
 var _anillo_caja: StyleBoxFlat
+var _anillo_en := Rect2()
 
 func _armar_foco() -> void:
 	_anillo = Control.new()
@@ -3549,14 +3550,22 @@ func _ver_foco() -> void:
 	var p := _con_foco()
 	if p != null and mando != "teclado" and (_foco == null or not _botones_de(p).has(_foco)):
 		_foco = _principal_de(p, _botones_de(p))           # con el mando siempre hay uno marcado
-	_anillo.queue_redraw()
+	var donde := _lugar_del_foco()
+	if donde != _anillo_en:                                 # solo cuando se mueve: rehacerlo en cada cuadro le cuesta caro a la placa
+		_anillo_en = donde
+		_anillo.queue_redraw()
+
+
+func _lugar_del_foco() -> Rect2:
+	var p := _con_foco()
+	if p == null or _foco == null or not is_instance_valid(_foco) or not p.is_ancestor_of(_foco) or not _foco.is_visible_in_tree():
+		return Rect2()
+	return _foco.get_global_rect().grow(4)
 
 
 func _dibujar_foco() -> void:
-	var p := _con_foco()
-	if p == null or _foco == null or not is_instance_valid(_foco) or not p.is_ancestor_of(_foco) or not _foco.is_visible_in_tree():
-		return
-	_anillo.draw_style_box(_anillo_caja, _foco.get_global_rect().grow(4))
+	if _anillo_en.has_area():
+		_anillo.draw_style_box(_anillo_caja, _anillo_en)
 
 
 # Con las flechas, en una pantalla de solo texto: lo desliza.
@@ -4031,7 +4040,7 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
 	else:
-		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro. Para volver hay que contar los pasos desde la más lejana.")
+		notas.append("Los turnos hasta que llega el enjambre alcanzan para todas las grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro. Para volver hay que contar los pasos desde la más lejana.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)

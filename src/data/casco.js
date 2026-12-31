@@ -37,8 +37,8 @@
 //   "Cayeron Nico y Greta"), {cambio} ("Maidana confía más en el capitán. Greta, menos.") y
 //   {abiertas} ("dos grietas").
 //
-// Escenas: intro; charla1, charla2 y charla3, al cerrar la primera, la segunda y la tercera
-// grieta (sea cual sea); antena, al revisarla; cerca, cuando faltan cuatro turnos para que
+// Escenas: intro; tercera, al abrirse la que falta (cuando se cierra la de babor); charla1,
+// charla2 y charla3, al cerrar la primera, la segunda y la tercera grieta (sea cual sea); antena, al revisarla; cerca, cuando faltan cuatro turnos para que
 // llegue el enjambre, y ultimo, en el turno en que se cierra la esclusa; final y retirada.
 
 import map from './casco.map.js';
@@ -62,10 +62,10 @@ export const casco = {
     intro: [
       { fx: 'telon', lugar: 'Esclusa de servicio' },
       { text: 'Esclusa de servicio. Detrás de esa puerta no hay aire, ni peso, ni paredes.' },
-      { who: 'greta', text: 'Tres grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera.' },
-      { who: 'nico', si: ['sin:greta'], text: 'Tres grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera.' },
-      { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'quiroga'], si: ['sin:greta', 'sin:nico'], text: 'Tres grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma.' },
-      { who: 'quiroga', text: 'Salimos, cerramos las tres y volvemos. Nadie se queda mirando el paisaje.' },
+      { who: 'greta', text: 'Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera.' },
+      { who: 'nico', si: ['sin:greta'], text: 'Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera.' },
+      { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'quiroga'], si: ['sin:greta', 'sin:nico'], text: 'Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma.' },
+      { who: 'quiroga', text: 'Salimos, cerramos las dos y volvemos. Nadie se queda mirando el paisaje.' },
       { who: 'ibarra', si: ['con:quiroga', '!preso:ibarra'], text: 'La bodega. Siempre la bodega, capitán.' },
 
       // quien está preso
@@ -136,8 +136,8 @@ export const casco = {
       { who: ['noemi', 'nico', 'clara', 'dante', 'greta'], text: 'Nos costó todo lo que teníamos. Y era uno.' },
       { who: ['nico', 'dante', 'clara', 'noemi'], text: '¿Y cuando lleguen esos?' },
       { who: ['maidana', 'robles', 'greta', 'noemi', 'ibarra', 'quiroga'], text: 'Cuando lleguen, hay que estar adentro.' },
-      { who: 'greta', text: 'Tres grietas. Todo esto por tres grietas. Y ahí atrás hay…' },
-      { who: 'quiroga', text: 'Las tres grietas, Greta. Eso es lo que se puede hacer hoy.', si: ['con:greta'] },
+      { who: 'greta', text: 'Dos grietas. Todo esto por dos grietas. Y ahí atrás hay…' },
+      { who: 'quiroga', text: 'Las dos grietas, Greta. Eso es lo que se puede hacer hoy.', si: ['con:greta'] },
       { fx: 'planeta', text: 'Del otro lado hay un planeta, rojo y morado, cubierto de tormentas. Los relámpagos se ven desde aquí.' },
       { who: ['noemi', 'greta', 'clara', 'nico', 'dante'], text: 'Eso no es un lugar. Es una tormenta con un suelo debajo.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Un suelo. Eso no lo mencionó nunca, capitán.' },
@@ -146,7 +146,7 @@ export const casco = {
       { who: ['clara', 'greta', 'dante', 'nico', 'noemi'], si: ['sin:ibarra', 'con:quiroga'], text: 'Es horrible, capitán. Pero es un suelo.' },
 
       // cómo se pelea aquí
-      { fx: 'mapa', who: ['greta', 'nico', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'ibarra', 'quiroga'], text: 'Una grieta a la derecha de la esclusa. Las otras dos, del otro lado de la zanja, una en cada punta. Ninguna está cerca de la otra.' },
+      { fx: 'mapa', who: ['greta', 'nico', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'ibarra', 'quiroga'], text: 'Una grieta a la derecha de la esclusa. La otra, del otro lado de la zanja, a la izquierda. No podían estar más lejos una de otra.' },
       { who: ['maidana', 'robles', 'dante', 'ibarra', 'nico', 'noemi', 'greta', 'clara', 'quiroga'], text: 'Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave.' },
       { who: ['robles', 'dante', 'noemi', 'greta', 'clara', 'maidana', 'nico', 'ibarra', 'quiroga'], text: 'Y por cada uno que cae sube otro, por la otra punta. A estos no se les gana. Se sueldan las grietas y se vuelve.' },
       { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'En la zanja hay de dónde sujetarse: ahí ningún golpe mueve a nadie. De cada cable, que uno se quede en la zanja mientras el otro trabaja. Si sale despedido, lo traemos.' },
@@ -156,7 +156,7 @@ export const casco = {
 
     // Se cerró la primera: la radio de largo alcance.
     charla1: [
-      { who: ['greta', 'nico', 'clara', 'vera', 'noemi', 'dante', 'robles', 'maidana', 'ibarra', 'quiroga'], text: 'Una cerrada. Quedan dos.' },
+      { who: ['greta', 'nico', 'clara', 'vera', 'noemi', 'dante', 'robles', 'maidana', 'ibarra', 'quiroga'], text: 'Una cerrada. Esa aguanta.' },
       { who: '@contra', si: ['contra', 'atados', 'prueba:radio'], text: 'Capitán. Ya que estamos en el mismo cable y con el canal abierto: la radio de largo alcance no se rompió. La apagaron desde el puente. El día que salimos.' },
       { who: '@contra', si: ['contra', '!atados', 'prueba:radio'], text: 'Capitán. Que lo oigan todos, ya que el canal está abierto: la radio de largo alcance no se rompió. La apagaron desde el puente. El día que salimos.' },
       { who: '@contra', si: ['contra', '!atados', '!prueba:radio'], text: 'Capitán, con el canal abierto: la radio de largo alcance no contesta desde que salimos. Los equipos están sanos. ¿Qué le pasó?' },
@@ -181,6 +181,15 @@ export const casco = {
       { si: ['cambio:radio'], text: '{cambio}' },
       { who: 'ibarra', si: ['sin:quiroga'], text: 'La radio de largo alcance la apagó el capitán. Se murió sin decir por qué. Cuando volvamos adentro, la enciendo.' },
       { who: ['maidana', 'robles'], si: ['sin:quiroga', 'con:ibarra'], text: 'Si la apagó, tendría un motivo.' }
+    ],
+
+    // Se cerró la de babor, y la chapa cede por la otra punta: aparece la tercera.
+    tercera: [
+      { who: ['nico', 'dante', 'noemi', 'robles', 'maidana', 'clara', 'greta', 'ibarra', 'quiroga'], text: '¿Sintieron eso? Fue toda la chapa.' },
+      { who: 'greta', text: 'Cerramos esta y la fuerza se fue a la otra punta. Se abrió una más, junto a la antena de popa.' },
+      { who: ['clara', 'maidana', 'robles', 'noemi', 'dante', 'nico', 'ibarra', 'quiroga'], si: ['sin:greta'], text: 'Se abrió una más. En la otra punta, junto a la antena de popa.' },
+      { who: 'quiroga', text: 'Entonces son tres. Esa también se cierra.' },
+      { who: 'ibarra', si: ['sin:quiroga'], text: 'Entonces son tres. Vamos.' }
     ],
 
     // La segunda: qué llevan y adónde.
@@ -315,7 +324,7 @@ export const casco = {
 
     retirada: [
       { fx: 'telon', lugar: 'Esclusa de servicio' },
-      { text: 'La esclusa se cierra. En el casco de la bodega quedan {abiertas} sin cerrar.' },
+      { text: 'La esclusa se cierra. En el casco de la bodega hay {abiertas} sin cerrar.' },
       { who: ['greta', 'nico', 'noemi', 'robles', 'maidana', 'clara', 'dante'], text: 'Los oigo. Ya están entrando por ahí.' },
       { who: 'quiroga', si: ['con_capitan'], text: 'Sellen la cubierta de la bodega. Se da por perdida.' },
       { who: '@contra', si: ['con_capitan', 'con_contra'], text: 'Lo único que le importaba de esta nave, capitán. Y ni eso.' },

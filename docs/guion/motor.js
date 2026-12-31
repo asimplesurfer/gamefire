@@ -106,6 +106,8 @@ export const ESCENAS = {
       cuando: 'Antes del nivel: la esclusa, quién va atado con quién y lo que se ve al salir. Los cuerpos, si los hay; después, el enjambre entero; después, el planeta.' },
     { id: 'charla1', titulo: 'Primera grieta: la radio', momento: 'asedio', grieta: 1,
       cuando: 'Al cerrar la primera grieta, sea cual sea. Con el canal abierto: lo que se dice lo oyen todos.' },
+    { id: 'tercera', titulo: 'Se abre la tercera', momento: 'asedio', grieta: 2,
+      cuando: 'Al salir hay dos grietas a la vista. Al cerrar la de arriba a la izquierda, sea la primera o la segunda, se abre otra junto a la antena.' },
     { id: 'charla2', titulo: 'Segunda grieta: la carga', momento: 'asedio', grieta: 2,
       cuando: 'Al cerrar la segunda.' },
     { id: 'charla3', titulo: 'Tercera grieta: el planeta', momento: 'despertar', grieta: 3,
@@ -119,7 +121,7 @@ export const ESCENAS = {
     { id: 'final', titulo: 'Los que entran', momento: 'final',
       cuando: 'Con las tres grietas cerradas y la esclusa también: quién sale con el capitán y quién espera a quien le discute.' },
     { id: 'retirada', titulo: 'Quedan grietas abiertas', momento: 'final',
-      cuando: 'Si se vuelve a la esclusa sin cerrar las tres. La bodega se pierde y la campaña sigue.' }
+      cuando: 'Si se vuelve a la esclusa con alguna sin cerrar. La bodega se pierde y la campaña sigue.' }
   ]
 };
 
@@ -457,7 +459,7 @@ function hechosDelCasco(datos, cap, e, h) {
   h.salas = [e.popa && 'nave1', e.relevo && 'nave2'].filter(Boolean);
   h.sella = h.aBordo.includes('greta') || h.aBordo.includes('nico');
   h.cerradas = e.cerradas;
-  h.grietas = C.grietas - e.cerradas;
+  h.grietas = Math.max(C.grietas - C.tardias, e.cerradas > 1 ? C.grietas : 0) - e.cerradas;      // la tercera se abre después
   // quién cae afuera, y cuándo; Vera entra cuando cae Clara, así que solo puede caer después
   h.caen = h.aBordo.filter(id => estado(id) === 'asedio');
   const deClara = h.caen.includes(sup.de) ? 'asedio' : h.aBordo.includes(sup.de) && estado(sup.de) === 'final' ? 'final' : '';

@@ -653,6 +653,33 @@ func quien_sujeta_cae() -> void:
 	ok(not r.alive and r.get("vacio", false), "a quien va sin cable no lo sostiene nadie")
 
 
+# Maidana contesta con la lanza que atraviesa: empuja a quien la ataca y a quien esté detrás.
+func la_lanza_contesta() -> void:
+	var s := _solos(23, ["maidana", "robles"])
+	s.cuerdas = []
+	var m := poner(s, "maidana", 12, 9)
+	var r := poner(s, "robles", 14, 9)
+	m.skills = []                                  # sin Tiro limpio, que pasa de largo a los suyos
+	var b := _bicho(s, "roedor", 13, 9)
+	b.str = 0
+	var los_dos := false
+	for i in 60:
+		for u in [m, r, b]: u.hp = u.maxhp
+		m.x = 12
+		m.y = 9
+		b.x = 13
+		b.y = 9
+		r.x = 14
+		r.y = 9
+		b.acted = false
+		var ev := Game.act_attack(s, b, m)
+		if not [r, b].all(func(o): return ev.any(func(e): return e.t == "strike" and e.from == "maidana" and e.to == o.id and e.hit)): continue
+		los_dos = r.x > 14 and (not b.alive or b.x > 13) and ev.filter(func(e): return e.t == "shove").size() >= (2 if b.alive else 1)
+		ok([r.x, r.y] != [b.x, b.y] or not b.alive, "y no caen en la misma casilla")
+		break
+	ok(los_dos, "al contestar, Maidana empuja a los dos de la línea, también al compañero: %s" % [[r.x, b.x, b.alive]])
+
+
 func las_grietas() -> void:
 	var s := nueva(8)
 	sin_enjambre(s)
@@ -663,7 +690,7 @@ func las_grietas() -> void:
 		var a_la_zanja := 99
 		for t in Game.exit_tiles(s, "-"): a_la_zanja = mini(a_la_zanja, absi(t[0] - x.x) + absi(t[1] - x.y))
 		ok(a_la_zanja >= 6, "y queda lejos de la zanja: a %d" % a_la_zanja)
-		for y in s.breaches: ok(x == y or absi(x.x - y.x) + absi(x.y - y.y) >= 14, "y de las otras dos")
+		for y in s.breaches: ok(x == y or absi(x.x - y.x) + absi(x.y - y.y) >= 14, "y de las otras")
 	poner(s, "greta", b.x, b.y - 1)
 	Game.act_seal(s, g, b)
 	g.acted = false
@@ -683,6 +710,24 @@ func las_grietas() -> void:
 	ok(not b.open and Game.tile_at(s, b.x, b.y) == ")" and s.espuma == carga - 1, "una carga de espuma cuenta por una, y la cierra")
 	ok(evento(ev, "seal") != null and evento(ev, "seal").closed, "se cuenta en la pantalla")
 	ok(Game.walkable(s, b.x, b.y), "soldada, se puede pisar")
+	# la tercera: se abre al cerrar la de arriba a la izquierda, junto a la antena
+	ok(s.breaches.size() == 2 and evento(ev, "cede") == null, "al salir hay dos, y cerrar la de la derecha no abre otra")
+	var c: Dictionary = s.breaches[1]
+	ok(c.x < 10 and c.y < 8 and Game.tile_at(s, 25, 7) == "_" and Game.walkable(s, 25, 7), "la otra es la de arriba a la izquierda; donde irá la tercera, el casco está sano")
+	poner(s, "greta", c.x, c.y - 1)
+	poner(s, "nico", 25, 7)
+	s.tiles[8][25] = "$"                           # y una pared de espuma al lado
+	s.chicle = [{"tiles": [[25, 8]], "bajo": ["_"], "hasta": 99}]
+	c.done = 3
+	g.acted = false
+	ev = Game.act_seal(s, g, c)
+	ok(not c.open and evento(ev, "cede") != null and evento(ev, "welded") == null, "al cerrarla se abre la que faltaba: no terminó")
+	ok(s.breaches.size() == 3 and Game.open_breaches(s).size() == 1 and s.tardias.is_empty(), "son tres en total, y queda una")
+	var u3: Dictionary = s.breaches[2]
+	ok(Game.tile_at(s, u3.x, u3.y) == "(" and int(u3.need) == 4 and absi(u3.x - int(s.antena.x)) + absi(u3.y - int(s.antena.y)) <= 5, "está cerca de la antena, y lleva cuatro como las demás")
+	var n: Dictionary = Game.unit_by_id(s, "nico")
+	ok([n.x, n.y] != [u3.x, u3.y] and Game.walkable(s, n.x, n.y) and evento(ev, "shove") != null, "quien estaba parado ahí queda al lado: %s" % [[n.x, n.y]])
+	for x in s.breaches: ok(x == u3 or absi(x.x - u3.x) + absi(x.y - u3.y) >= 14, "también queda lejos de las otras")
 	for x in s.breaches: x.open = false
 	ev = []
 	Game._check_result(s, ev)
@@ -690,6 +735,17 @@ func las_grietas() -> void:
 	for u in nuestros(s): u.escaped = true
 	Game._check_result(s, ev)
 	ok(s.result == "victory" and s.reason == "soldado", "y adentro todos, está hecho")
+	# en el otro orden, y con espuma: la tercera se abre igual, aunque quede otra sin cerrar
+	s = nueva(9)
+	sin_enjambre(s)
+	c = s.breaches[1]
+	c.done = 3
+	cl = poner(s, "clara", c.x + 1, c.y)
+	s.tiles[7][25] = "$"
+	s.chicle = [{"tiles": [[25, 7], [26, 7]], "bajo": ["_", "_"], "hasta": 99}]
+	ev = Game.act_foam(s, cl, c.x, c.y)
+	ok(evento(ev, "cede") != null and Game.open_breaches(s).size() == 2, "si se empieza por ella, quedan dos")
+	ok(Game.tile_at(s, 25, 7) == "(" and s.chicle.is_empty() and evento(ev, "foam_end") != null, "y si había una pared de espuma encima, se cae")
 	# irse antes
 	s = nueva(8)
 	sin_enjambre(s)
@@ -982,6 +1038,7 @@ func _init() -> void:
 	el_tiron()
 	quien_sujeta_cae()
 	las_grietas()
+	la_lanza_contesta()
 	los_rodean()
 	con_pocos()
 	la_marea()

@@ -12,7 +12,7 @@
 //
 //     /  el vacío: quien va a parar ahí sale despedido
 //     _  el casco                   -  la zanja que dejó el perforador mayor: sujeta
-//     (  )  una grieta, abierta o soldada
+//     (  )  una grieta, abierta o soldada (la que se abre después también está marcada aquí)
 //     á  la esclusa                 é  lo que sobresale del casco (toberas, depósitos)
 //     í  un hueco: la sala de agricultura, abierta al vacío, y las salas que se perdieron
 //     ó  la antena de popa
@@ -44,9 +44,11 @@ export default {
     '//////////___ééé____//////////',
     '//////////////////////////////'
   ],
-  // Las tres grietas: need soldaduras cada una, y no entra más de una por turno.
+  // Las tres grietas: need soldaduras cada una, y no entra más de una por turno. Al salir hay
+  // dos; la que tiene tras no está todavía, y se abre al cerrar la de esa casilla. Es la que
+  // queda junto a la antena, para que se llegue ahí al final, cuando toca revisarla.
   breaches: [
-    { x: 21, y: 19, need: 4 }, { x: 25, y: 7, need: 4 }, { x: 8, y: 5, need: 4 }
+    { x: 21, y: 19, need: 4 }, { x: 8, y: 5, need: 4 }, { x: 25, y: 7, need: 4, tras: [8, 5] }
   ],
 
   // El cable que lleva cada pareja da largo casillas, contadas en pasos: ninguno de los dos se

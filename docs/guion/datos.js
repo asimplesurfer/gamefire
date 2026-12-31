@@ -5030,14 +5030,14 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Tres grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
+      "text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera."
      },
      {
       "who": "nico",
       "si": [
        "sin:greta"
       ],
-      "text": "Tres grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
+      "text": "Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera."
      },
      {
       "who": [
@@ -5052,11 +5052,11 @@ export const DATOS = {
        "sin:greta",
        "sin:nico"
       ],
-      "text": "Tres grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma."
+      "text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma."
      },
      {
       "who": "quiroga",
-      "text": "Salimos, cerramos las tres y volvemos. Nadie se queda mirando el paisaje."
+      "text": "Salimos, cerramos las dos y volvemos. Nadie se queda mirando el paisaje."
      },
      {
       "who": "ibarra",
@@ -5600,11 +5600,11 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Tres grietas. Todo esto por tres grietas. Y ahí atrás hay…"
+      "text": "Dos grietas. Todo esto por dos grietas. Y ahí atrás hay…"
      },
      {
       "who": "quiroga",
-      "text": "Las tres grietas, Greta. Eso es lo que se puede hacer hoy.",
+      "text": "Las dos grietas, Greta. Eso es lo que se puede hacer hoy.",
       "si": [
        "con:greta"
       ]
@@ -5671,7 +5671,7 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "Una grieta a la derecha de la esclusa. Las otras dos, del otro lado de la zanja, una en cada punta. Ninguna está cerca de la otra."
+      "text": "Una grieta a la derecha de la esclusa. La otra, del otro lado de la zanja, a la izquierda. No podían estar más lejos una de otra."
      },
      {
       "who": [
@@ -5757,7 +5757,7 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "Una cerrada. Quedan dos."
+      "text": "Una cerrada. Esa aguanta."
      },
      {
       "who": "@contra",
@@ -5947,6 +5947,53 @@ export const DATOS = {
        "con:ibarra"
       ],
       "text": "Si la apagó, tendría un motivo."
+     }
+    ],
+    "tercera": [
+     {
+      "who": [
+       "nico",
+       "dante",
+       "noemi",
+       "robles",
+       "maidana",
+       "clara",
+       "greta",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "¿Sintieron eso? Fue toda la chapa."
+     },
+     {
+      "who": "greta",
+      "text": "Cerramos esta y la fuerza se fue a la otra punta. Se abrió una más, junto a la antena de popa."
+     },
+     {
+      "who": [
+       "clara",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "nico",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "sin:greta"
+      ],
+      "text": "Se abrió una más. En la otra punta, junto a la antena de popa."
+     },
+     {
+      "who": "quiroga",
+      "text": "Entonces son tres. Esa también se cierra."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Entonces son tres. Vamos."
      }
     ],
     "charla2": [
@@ -6880,7 +6927,7 @@ export const DATOS = {
       "lugar": "Esclusa de servicio"
      },
      {
-      "text": "La esclusa se cierra. En el casco de la bodega quedan {abiertas} sin cerrar."
+      "text": "La esclusa se cierra. En el casco de la bodega hay {abiertas} sin cerrar."
      },
      {
       "who": [
@@ -6947,6 +6994,7 @@ export const DATOS = {
    "casco": {
     "turnos": 32,
     "grietas": 3,
+    "tardias": 1,
     "contra": [
      "ibarra",
      "clara",

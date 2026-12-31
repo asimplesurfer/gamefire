@@ -14,6 +14,11 @@
 		"vertices": 1346,
 		"triangulos": 1050
 	},
+	"chapaCasco": {
+		"alto": 0.01,
+		"vertices": 200,
+		"triangulos": 172
+	},
 	"boquete": {
 		"alto": 0.29075,
 		"vertices": 2649,

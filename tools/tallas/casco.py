@@ -5,7 +5,7 @@ A diferencia de las demás piezas, aquí la luz va horneada: afuera hay un solo 
 aire que lo ablande, y las sombras largas del casco son siempre las mismas. La forma sale del
 mapa (src/data/casco.map.js): si cambia el mapa, se vuelve a hacer.
 
-    python3 tools/tallas/casco.py casco grietaCasco grietaSoldada boquete
+    python3 tools/tallas/casco.py casco grietaCasco grietaSoldada chapaCasco boquete
     python3 tools/tallas/casco.py casco --textura <png>      con lo que ya se horneó (tarda diez minutos)
     python3 tools/tallas/casco.py casco --fotos <carpeta> [--borrador]
 """
@@ -777,6 +777,15 @@ def grieta(t):
             t.bloque([(-1.3, 0, 0), (0, 0, 0.1), (1.5, 0, 0), (0.2, 0, -0.12), (0, 0.03, 0)], 'negro', bisel=0)
 
 
+def chapa_entera(t):
+    """La misma placa antes de partirse: es la que se ve donde todavía no se abrió la tercera grieta."""
+    m = 4.65
+    caja(t, -m, -1.0, -m, m, 0.0, m, 'chapaB', bisel=0.13)
+    for a in (-m + 0.7, m - 0.7):
+        for b in (-m + 0.7, m - 0.7):
+            cilindro(t, (a, -0.1, b), (a, 0.1, b), 0.2, 'oscura', n=6, bisel=0)
+
+
 def grieta_soldada(t):
     p = _fisura('grieta')
     m = 4.65
@@ -825,6 +834,7 @@ CASCO = {
     'casco': (casco, 4096, (150, 0, 120), 690),
     'grietaCasco': (grieta, 512, (0, 0, 0), 34),
     'grietaSoldada': (grieta_soldada, 512, (0, 0, 0), 34),
+    'chapaCasco': (chapa_entera, 512, (0, 0, 0), 34),
     'boquete': (boquete, 768, (0, 0, 0), 88)
 }
 

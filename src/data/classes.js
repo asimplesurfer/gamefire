@@ -47,7 +47,7 @@ export const CLASSES = {
   artillero: { name: 'Artillero', hp: 24, str: 8, skl: 6, spd: 4, def: 6, mov: 4, weapon: 'lanzaAbordaje',
     lvl: 3, grow: { hp: 55, str: 45, skl: 30, spd: 15, def: 35 },
     skills: [['tiroLimpio', 'perforante'], ['linea3', 'plantado'], ['blindaje', 'punteria']],
-    note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero.' },
+    note: 'Su lanza atraviesa dos casillas en línea recta y golpea a todo lo que haya, también a un compañero, al atacar y al contraatacar.' },
   // Nico arranca en nivel 1, flojo de fuerza, y crece cerca del doble que el resto.
   grumete: { name: 'Grumete', hp: 15, str: 2, skl: 6, spd: 7, def: 2, mov: 6, weapon: 'espada', consola: 1,
     lvl: 1, grow: { hp: 100, str: 95, skl: 90, spd: 95, def: 80 },

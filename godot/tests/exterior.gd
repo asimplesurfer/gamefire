@@ -251,7 +251,7 @@ func _correr() -> void:
 	ok(tab.casco.vista == "" and tab.casco._cuerpos.size() == 1, "la vista vuelve al tablero, y el cuerpo sigue ahí")
 	ok(tab.casco._cables.size() >= 3, "los cables se ven: %s" % [tab.casco._cables.keys()])
 	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar: %s" % [dichos.filter(func(l): return l.contains("{") or l.contains("@"))])
-	ok(marcador().contains("Soldar las grietas 0/3") and marcador().contains("Llega el enjambre en 31 turnos"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Soldar las grietas 0/2") and marcador().contains("Llega el enjambre en 31 turnos"), "el marcador: %s" % marcador())
 	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
 
 	ok(dijo("Y atrás vienen más.") and dijo("Uno solo casi parte la nave en dos."), "se ven los perforadores enormes, y se dice")
@@ -350,7 +350,7 @@ func _correr() -> void:
 	dichos.clear()
 	preguntas.clear()
 	await cerrar(0)
-	ok(marcador().contains("Soldar las grietas 1/3"), "una cerrada: %s" % marcador())
+	ok(marcador().contains("Soldar las grietas 1/2"), "una cerrada: %s" % marcador())
 	ok(preguntas == ["¿Qué contesta el capitán?"] and s.decisiones.radio == "niega", "se discute por la radio abierta: %s" % [preguntas])
 	ok(dijo("Quiroga: Se rompió. Yo mismo firmé el parte.") and dijo("Ibarra: El parte lo leí."), "si niega lo que Ibarra leyó, lo desmienten")
 	ok(dijo("pierde") or dijo("menos"), "y se cuenta lo que le cuesta: %s" % [dichos.slice(-2)])
@@ -359,6 +359,10 @@ func _correr() -> void:
 	dichos.clear()
 	await cerrar(1)
 	ok(s.decisiones.carga == "confiesa" and dijo("Quiroga: Es un solo bulto."), "en la segunda, confiesa")
+	# al cerrarla se abrió la tercera, junto a la antena
+	ok(dijo("junto a la antena de popa") and dijo("Quiroga: Entonces son tres."), "se abre la tercera, y se dice: %s" % [dichos.slice(0, 5)])
+	ok(marcador().contains("Soldar las grietas 2/3") and not s.flags.get("soldadas", false), "falta una: %s" % marcador())
+	ok(tab.casco.tapada.is_empty() and tab.casco._puestas[str(Game.key(25, 7))].look == "grietaCasco", "y se la ve")
 	# --- la tercera, y la antena ---
 	respuestas = {"La antena de popa": 0}
 	dichos.clear()

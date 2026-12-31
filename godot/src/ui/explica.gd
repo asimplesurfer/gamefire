@@ -175,7 +175,7 @@ static func _arma(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	var w = Game.weapon_of(u)
 	if w == null: return
 	e.titulo = str(w.name)
-	if w.get("pierce", false): e.parrafos.append("Atraviesa: en el mismo golpe le da a todo lo que haya en la línea, también a un compañero.")
+	if w.get("pierce", false): e.parrafos.append("Atraviesa: en el mismo golpe le da a todo lo que haya en la línea, también a un compañero. Al contraatacar, igual.")
 	if w.get("tiro", false): e.parrafos.append("Dispara sin que importe el desnivel.")
 	if w.min > 1: e.parrafos.append("No sirve contra quien esté pegado.")
 	if w.get("drena", false): e.parrafos.append("Recupera de vida lo que hace de daño.")

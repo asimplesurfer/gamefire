@@ -546,7 +546,7 @@ for (const cap of DATOS.capitulos) {
   ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["maidana","greta"],["robles","noemi"],["nico","clara"],["dante"]]', `el capitán va atado con Ibarra; los demás, de a dos, y al que sobra no lo ata nadie: ${JSON.stringify(h6.parejas)}`);
   let intro = dichos(g, 'intro');
   ok(dijo(intro, 'Y el cable da para siete pasos, no más.') && dijo(intro, 'Somos impares: uno sale sin cable.') && dijo(intro, 'Y por cada uno que cae sube otro'), 'se dice cuánto da el cable, que uno va suelto y que el enjambre no se termina');
-  ok(dijo(intro, 'Greta: Tres grietas en el casco de la bodega.') && dijo(intro, 'Quiroga: Ibarra, conmigo. El mismo cable.') && dijo(intro, 'Ibarra: Como en los viejos tiempos, capitán.'), 'salen atados');
+  ok(dijo(intro, 'Greta: Dos grietas en el casco de la bodega.') && dijo(intro, 'Quiroga: Ibarra, conmigo. El mismo cable.') && dijo(intro, 'Ibarra: Como en los viejos tiempos, capitán.'), 'salen atados');
   ok(!dijo(intro, 'Hay alguien ahí') && !dijo(intro, 'A lo lejos, despacio') && dijo(intro, 'Detrás de la nave, hasta donde alcanza la vista, viene el enjambre.') && dijo(intro, 'hay un planeta, rojo y morado') && dijo(intro, 'Uno solo casi parte la nave en dos.'), 'sin nadie a la deriva no se ven cuerpos; el enjambre y el planeta, sí');
   ok(dijo(dichos(g, 'charla1'), 'Ibarra: Capitán. Ya que estamos en el mismo cable y con el canal abierto') && dijo(dichos(g, 'charla1'), 'Quiroga: La apagué yo.') && dijo(dichos(g, 'charla1'), 'Noemí y Clara confían más en el capitán. Greta, menos.'), 'si confiesa, se cuenta a quién le gana la confianza');
   ok(h6.cambios.planeta.maidana === undefined && h6.lealtad.maidana === 5, 'y nadie pasa del tope: Maidana ya no puede confiar más');
@@ -620,7 +620,7 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   e.cerradas = 1; e.seis.maidana = 'final';
   g = de(e);
-  ok(dichos(g, 'charla2') === null && dichos(g, 'charla3') === null && dichos(g, 'antena') === null && dichos(g, 'final') === null && dijo(dichos(g, 'retirada'), 'quedan dos grietas sin cerrar') && dijo(dichos(g, 'retirada'), 'Cayó Maidana. Y las grietas siguen ahí.'), 'si se vuelve antes, la bodega se pierde');
+  ok(dichos(g, 'charla2') === null && dichos(g, 'charla3') === null && dichos(g, 'antena') === null && dichos(g, 'final') === null && dichos(g, 'tercera') === null && dijo(dichos(g, 'retirada'), 'hay una grieta sin cerrar') && dijo(dichos(g, 'retirada'), 'Cayó Maidana. Y las grietas siguen ahí.'), 'si se vuelve antes, la bodega se pierde');
 
   // Clara murió antes: la espuma la lleva Vera, que sale con los demás
   e = nuevo();

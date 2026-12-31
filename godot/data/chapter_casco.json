@@ -171,7 +171,7 @@
 				"si": [
 					"!flag:solo"
 				],
-				"text": "Y el cable da para siete pasos, no más. Adonde va uno, va el otro."
+				"text": "Y el cable da para siete pasos, no más. Adonde va uno, va el otro: si a uno lo sacan de la nave, el tirón arrastra al que queda. Que no esté parado en el borde."
 			},
 			{
 				"who": [
@@ -1990,13 +1990,13 @@
 		"salvo": [
 			"perforador"
 		],
-		"flojo": 3
+		"flojo": 2
 	},
 	"tide": {
 		"llega": 32
 	},
 	"waves": {
-		"nivel": 5,
+		"nivel": 6,
 		"sube": 10,
 		"sala": 1,
 		"final": 0,
@@ -2004,12 +2004,14 @@
 			"perforador",
 			"cortador",
 			"mosquito",
-			"perforador",
 			"roedor",
-			"cortador",
 			"perforador",
-			"mosquito",
 			"cortador",
+			"roedor",
+			"mosquito",
+			"perforador",
+			"cortador",
+			"roedor",
 			"perforador"
 		],
 		"bordes": [
@@ -2480,19 +2482,43 @@
 			"protocolo": true
 		},
 		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 17,
+			"y": 13,
+			"ai": "hunt"
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 21,
+			"y": 17,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 13,
+			"y": 12,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 10,
+			"y": 22,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
 			"cls": "perforador",
 			"team": "enemy",
 			"x": 7,
 			"y": 17,
 			"ai": "hunt",
-			"con": 2
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 17,
-			"y": 9,
-			"ai": "hunt"
+			"con": 4
 		},
 		{
 			"cls": "roedor",
@@ -2502,10 +2528,151 @@
 			"ai": "hunt"
 		},
 		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 21,
+			"y": 21,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 7,
+			"y": 21,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 13,
+			"y": 8,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 17,
+			"y": 9,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
 			"cls": "mosquito",
 			"team": "enemy",
 			"x": 11,
 			"y": 10,
+			"ai": "hunt"
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 26,
+			"y": 19,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 3,
+			"y": 19,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 8,
+			"y": 12,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 20,
+			"y": 11,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 16,
+			"y": 5,
+			"ai": "hunt"
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 26,
+			"y": 15,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 5,
+			"y": 13,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 24,
+			"y": 12,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 1,
+			"y": 16,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 14,
+			"y": 2,
+			"ai": "hunt"
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 20,
+			"y": 6,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 8,
+			"y": 7,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 11,
+			"y": 4,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 1,
+			"y": 13,
 			"ai": "hunt",
 			"con": 4
 		},
@@ -2514,88 +2681,78 @@
 			"team": "enemy",
 			"x": 4,
 			"y": 10,
-			"ai": "hunt",
-			"con": 3
+			"ai": "hunt"
 		},
 		{
-			"cls": "perforador",
+			"cls": "roedor",
 			"team": "enemy",
-			"x": 24,
-			"y": 12,
+			"x": 23,
+			"y": 8,
 			"ai": "hunt",
-			"con": 5
+			"con": 7
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 21,
-			"y": 17,
+			"x": 19,
+			"y": 2,
 			"ai": "hunt",
 			"con": 4
 		},
 		{
 			"cls": "perforador",
 			"team": "enemy",
-			"x": 10,
-			"y": 9,
-			"ai": "hunt",
-			"con": 5
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 26,
-			"y": 18,
-			"ai": "hunt",
-			"con": 5
-		},
-		{
-			"cls": "perforador",
-			"team": "enemy",
-			"x": 17,
-			"y": 13,
+			"x": 27,
+			"y": 10,
 			"ai": "hunt",
 			"con": 7
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 3,
-			"y": 19,
-			"ai": "hunt",
-			"con": 7
-		},
-		{
-			"cls": "perforador",
-			"team": "enemy",
-			"x": 26,
-			"y": 15,
-			"ai": "hunt",
-			"con": 9
-		},
-		{
-			"cls": "perforador",
-			"team": "enemy",
-			"x": 5,
-			"y": 13,
-			"ai": "hunt",
-			"con": 9
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 23,
-			"y": 8,
-			"ai": "hunt",
-			"con": 9
 		},
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 20,
+			"x": 1,
+			"y": 10,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 5,
+			"y": 5,
+			"ai": "hunt"
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 7,
+			"y": 2,
+			"ai": "hunt",
+			"con": 7
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 23,
+			"y": 3,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 27,
 			"y": 6,
 			"ai": "hunt",
-			"con": 9
+			"con": 7
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 2,
+			"y": 6,
+			"ai": "hunt",
+			"con": 4
 		}
 	]
 }

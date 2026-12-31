@@ -60,7 +60,7 @@ export default {
   // de un bando y a los del otro; los de fuerte, más. No empuja a los de salvo ni a quien esté
   // en la zanja. flojo: por cuánto se divide el daño del enjambre: aquí el peligro es salir
   // despedido.
-  push: { n: 4, fuerte: { cortador: 6 }, salvo: ['perforador'], flojo: 3 },
+  push: { n: 4, fuerte: { cortador: 6 }, salvo: ['perforador'], flojo: 2 },
 
   // El grueso del enjambre: al terminar el turno llega cubre el casco, la esclusa se cierra
   // y quien quede afuera se queda afuera.
@@ -73,8 +73,8 @@ export default {
   // perdió. final: cuántos más desde que se cierra la última grieta: hay que volver con todos
   // encima.
   waves: {
-    nivel: 5, sube: 10, sala: 1, final: 0,
-    cls: ['perforador', 'cortador', 'mosquito', 'perforador', 'roedor', 'cortador', 'perforador', 'mosquito', 'cortador', 'perforador'],
+    nivel: 6, sube: 10, sala: 1, final: 0,
+    cls: ['perforador', 'cortador', 'mosquito', 'roedor', 'perforador', 'cortador', 'roedor', 'mosquito', 'perforador', 'cortador', 'roedor', 'perforador'],
     bordes: [
       [6, 3], [24, 4], [3, 9], [26, 15], [15, 2], [27, 9], [1, 11], [22, 20], [20, 2], [2, 17],
       [26, 18], [3, 5], [27, 11], [4, 19], [24, 14], [8, 20], [26, 6], [1, 14], [18, 21], [11, 21]
@@ -156,20 +156,40 @@ export default {
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 17, y: 19, look: 'dante', despierto: true, protocolo: true },
     { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 14, y: 18, look: 'clara', despierto: true, protocolo: true },
     // la avanzada, que llegó antes que nadie. con: está solo si salen tantos de los nuestros, o más
-    { cls: 'perforador', team: 'enemy', x: 7, y: 17, ai: 'hunt', con: 2 },
-    { cls: 'cortador', team: 'enemy', x: 17, y: 9, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 17, y: 13, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 21, y: 17, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 13, y: 12, ai: 'hunt', con: 4 },
+    { cls: 'cortador', team: 'enemy', x: 10, y: 22, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 7, y: 17, ai: 'hunt', con: 4 },
     { cls: 'roedor', team: 'enemy', x: 10, y: 14, ai: 'hunt' },
-    { cls: 'mosquito', team: 'enemy', x: 11, y: 10, ai: 'hunt', con: 4 },
-    { cls: 'cortador', team: 'enemy', x: 4, y: 10, ai: 'hunt', con: 3 },
-    { cls: 'perforador', team: 'enemy', x: 24, y: 12, ai: 'hunt', con: 5 },
-    { cls: 'cortador', team: 'enemy', x: 21, y: 17, ai: 'hunt', con: 4 },
-    { cls: 'perforador', team: 'enemy', x: 10, y: 9, ai: 'hunt', con: 5 },
-    { cls: 'mosquito', team: 'enemy', x: 26, y: 18, ai: 'hunt', con: 5 },
-    { cls: 'perforador', team: 'enemy', x: 17, y: 13, ai: 'hunt', con: 7 },
-    { cls: 'cortador', team: 'enemy', x: 3, y: 19, ai: 'hunt', con: 7 },
-    { cls: 'perforador', team: 'enemy', x: 26, y: 15, ai: 'hunt', con: 9 },
-    { cls: 'perforador', team: 'enemy', x: 5, y: 13, ai: 'hunt', con: 9 },
-    { cls: 'mosquito', team: 'enemy', x: 23, y: 8, ai: 'hunt', con: 9 },
-    { cls: 'roedor', team: 'enemy', x: 20, y: 6, ai: 'hunt', con: 9 }
+    { cls: 'perforador', team: 'enemy', x: 21, y: 21, ai: 'hunt', con: 7 },
+    { cls: 'mosquito', team: 'enemy', x: 7, y: 21, ai: 'hunt', con: 4 },
+    { cls: 'roedor', team: 'enemy', x: 13, y: 8, ai: 'hunt', con: 7 },
+    { cls: 'cortador', team: 'enemy', x: 17, y: 9, ai: 'hunt', con: 4 },
+    { cls: 'mosquito', team: 'enemy', x: 11, y: 10, ai: 'hunt' },
+    { cls: 'perforador', team: 'enemy', x: 26, y: 19, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 3, y: 19, ai: 'hunt', con: 4 },
+    { cls: 'cortador', team: 'enemy', x: 8, y: 12, ai: 'hunt', con: 7 },
+    { cls: 'roedor', team: 'enemy', x: 20, y: 11, ai: 'hunt', con: 4 },
+    { cls: 'perforador', team: 'enemy', x: 16, y: 5, ai: 'hunt' },
+    { cls: 'perforador', team: 'enemy', x: 26, y: 15, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 5, y: 13, ai: 'hunt', con: 4 },
+    { cls: 'mosquito', team: 'enemy', x: 24, y: 12, ai: 'hunt', con: 7 },
+    { cls: 'mosquito', team: 'enemy', x: 1, y: 16, ai: 'hunt', con: 4 },
+    { cls: 'roedor', team: 'enemy', x: 14, y: 2, ai: 'hunt' },
+    { cls: 'perforador', team: 'enemy', x: 20, y: 6, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 8, y: 7, ai: 'hunt', con: 4 },
+    { cls: 'perforador', team: 'enemy', x: 11, y: 4, ai: 'hunt', con: 7 },
+    { cls: 'cortador', team: 'enemy', x: 1, y: 13, ai: 'hunt', con: 4 },
+    { cls: 'cortador', team: 'enemy', x: 4, y: 10, ai: 'hunt' },
+    { cls: 'roedor', team: 'enemy', x: 23, y: 8, ai: 'hunt', con: 7 },
+    { cls: 'cortador', team: 'enemy', x: 19, y: 2, ai: 'hunt', con: 4 },
+    { cls: 'perforador', team: 'enemy', x: 27, y: 10, ai: 'hunt', con: 7 },
+    { cls: 'roedor', team: 'enemy', x: 1, y: 10, ai: 'hunt', con: 4 },
+    { cls: 'mosquito', team: 'enemy', x: 5, y: 5, ai: 'hunt' },
+    { cls: 'mosquito', team: 'enemy', x: 7, y: 2, ai: 'hunt', con: 7 },
+    { cls: 'roedor', team: 'enemy', x: 23, y: 3, ai: 'hunt', con: 4 },
+    { cls: 'cortador', team: 'enemy', x: 27, y: 6, ai: 'hunt', con: 7 },
+    { cls: 'mosquito', team: 'enemy', x: 2, y: 6, ai: 'hunt', con: 4 }
   ]
 };

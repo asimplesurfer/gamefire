@@ -712,7 +712,7 @@ func las_grietas() -> void:
 func los_rodean() -> void:
 	var s := nueva(21)
 	var hay: int = enjambre(s).size()
-	ok(hay == 15 and enjambre(s).filter(func(e): return e.cls == "perforador").size() >= 5, "de entrada hay %d, y cinco son perforadores" % hay)
+	ok(hay == 35 and enjambre(s).filter(func(e): return e.cls == "perforador").size() >= 10, "de entrada hay %d, y diez o más son perforadores" % hay)
 	ok(enjambre(s).all(func(e): return e.ai == "hunt" and e.leash == null), "y todos salen a cazar")
 	var lados := {}
 	for e in enjambre(s): lados["%d,%d" % [1 if e.x > 14 else 0, 1 if e.y > 11 else 0]] = lados.get("%d,%d" % [1 if e.x > 14 else 0, 1 if e.y > 11 else 0], 0) + 1
@@ -765,7 +765,7 @@ func con_pocos() -> void:
 	var todos: int = hay.call([])
 	var seis: int = hay.call(["nico", "maidana", "greta"])
 	var dos: int = hay.call(["nico", "clara", "greta", "dante", "robles", "noemi", "maidana"])
-	ok(todos == 15 and seis < todos and dos < seis and dos > 0, "con todos, %d; con seis, %d; con dos, %d" % [todos, seis, dos])
+	ok(todos == 35 and seis < todos and dos < seis and dos > 0, "con todos, %d; con seis, %d; con dos, %d" % [todos, seis, dos])
 
 
 func la_marea() -> void:
@@ -787,13 +787,13 @@ func mas_fuertes() -> void:
 	for cls in ["cortador"]:
 		var a: Dictionary = s.units.filter(func(u): return u.cls == cls)[0]
 		var otros: Array = tun.units.filter(func(u): return u.cls == cls)
-		ok(int(a.lvl) == 5, "el %s llega en nivel 5" % cls)
+		ok(int(a.lvl) == 6, "el %s llega en nivel 6" % cls)
 		if not otros.is_empty(): ok(a.maxhp >= otros[0].maxhp and a.str >= otros[0].str and a.lvl > otros[0].lvl, "y es más fuerte que el del capítulo anterior")
 	s.turn = 20
 	var ev := []
 	sin_enjambre(s)
 	Game._suben_al_casco(s, ev)
-	ok(ev.size() > 0 and int(s.units[-1].lvl) == 7, "los que suben más tarde vienen con más nivel")
+	ok(ev.size() > 0 and int(s.units[-1].lvl) == 8, "los que suben más tarde vienen con más nivel")
 
 
 static func _legado(pruebas_de: Array, caidos: Array = [], salas: Array = []) -> Dictionary:

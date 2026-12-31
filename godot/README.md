@@ -492,7 +492,7 @@ deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 godot --headless --path godot --script res://tests/casco.gd -- medir 14
 ```
 
-Comprueba las reglas del casco, el capítulo 6 (4277 cosas: el mapa, las parejas y el que sale
+Comprueba las reglas del casco, el capítulo 6 (4317 cosas: el mapa, las parejas y el que sale
 sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
 sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
 zanja, que el enjambre persiga y ataque siempre, que suban tantos como caen, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, el nivel con que

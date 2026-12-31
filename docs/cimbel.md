@@ -1392,7 +1392,7 @@ puede soldar desde el único lugar seguro.
 - **Afuera no hay peso.** Todo golpe que acierta, aunque no lastime, corre **cuatro casillas** a
   quien lo recibe, sea de quien sea; el del cortador, **seis**. El perforador no se mueve con
   nada, y una pared, un aparato u otra pieza frenan a quien va volando.
-- **El enjambre empuja más de lo que lastima**: aquí hace la tercera parte del daño.
+- **El enjambre empuja más de lo que lastima**: aquí hace la mitad del daño.
 - **Quien va a parar al vacío sale despedido.** Un bicho se pierde, y es la manera más rápida
   de sacárselo de encima. Uno de la tripulación queda flotando de la punta de su cable.
 - **El compañero lo sostiene.** Mientras el otro de su cable siga con los pies en la nave, quien
@@ -1432,20 +1432,18 @@ puede soldar desde el único lugar seguro.
 
 ### El enjambre
 
-Con los nueve afuera hay **15 bichos**, seis de ellos perforadores, y **van todos hacia la
+Con siete afuera, o más, hay **35 bichos**, doce de ellos perforadores, y **van todos hacia la
 tripulación, todo el tiempo**: nadie se queda esperando. El que llega a alguien, ataca siempre. Los
 cortadores y los perforadores eligen además desde qué lado pegar para que el golpe termine en el
 vacío; los chicos muerden donde más duele.
 
 **Siempre son los mismos.** Al final de cada turno, por cada uno que cayó sube otro, y todos a la
 vez, por los bordes o los huecos que más lejos le queden a la tripulación. No se vacía el casco ni se llena.
-Con menos tripulantes son menos (11 con siete u ocho, 9 con cinco o seis, 6 con cuatro, 4 con tres, 3 con dos),
-y uno más por cada sala perdida. Antes eran 35, pero muchos no se movían de su lugar: con 33
-encima desde el primer turno, el jugador automático perdía todas las partidas.
+Con cuatro, cinco o seis tripulantes son 21, y con tres o menos, 7; y uno más por cada sala perdida.
 
-Llegan en **nivel 5**, y desde el turno 10 uno más cada diez. Lo
-que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador llega con 16 de
-vida en lugar de 14, y un perforador, con 33 en lugar de 30. Detrás, en el fondo, está el resto: miles, y se los ve venir
+Llegan en **nivel 6**, y desde el turno 10 uno más cada diez. Lo
+que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador llega con 17 de
+vida y 6 de fuerza en lugar de 14 y 5, y un perforador, con 37 y 9 en lugar de 30 y 8. Detrás, en el fondo, está el resto: miles, y se los ve venir
 durante todo el capítulo.
 
 ### La discusión
@@ -1494,20 +1492,15 @@ antena, las grietas que quedaron y de qué lado está cada uno.
 Un jugador automático sencillo (`godot/tests/casco.gd -- medir 7`), siete partidas por caso, con lo
 que deja cada campaña:
 
-| Con qué se llega | Bichos | Gana | Vuelve con grietas abiertas | Pierde | Caen, de media |
-| --- | --- | --- | --- | --- | --- |
-| Nueve, sin partida anterior (en los niveles que ya tendrían) | 15 | 100 % | 0 % | 0 % | 3,7 |
-| Nueve, de una campaña sin bajas | 15 | 71 % | 14 % | 14 % | 5,9 |
-| Ocho (dos casos) | 11 | 71 y 86 % | 0 % | 29 y 14 % | 5,4 |
-| Seis (dos casos) | 9 | 86 y 100 % | 14 y 0 % | 0 % | 4,0 y 2,1 |
-| Cinco | 9 | 43 % | 29 % | 29 % | 3,6 |
-| Tres, con tres salas perdidas | 4 | 57 % | 0 % | 43 % | 2,3 |
-| Uno solo, con tres salas perdidas | 2 | 0 % | 0 % | 100 % | 1 |
+| Con qué se llega | Bichos | Gana | Vuelve con grietas abiertas | Pierde |
+| --- | --- | --- | --- | --- |
+| Los nueve casos, de nueve tripulantes a uno solo | 35, 21 o 7 (y las salas perdidas) | 0 % | 0 % | 100 % |
 
-Con ocho o más, la mayoría se pierde en el vacío; con cinco o menos, peleando. El bot suelda donde
-puede, no usa la espuma para hacer paredes ni busca tirar bichos afuera. Son pocas partidas: los
-números son una referencia. Un capítulo así deja, en experiencia, entre uno y dos niveles a la
-mayoría.
+Pierde siempre, en el turno 13 de media, y con cuatro soldaduras o menos de las doce que hacen
+falta. **Es a propósito:** la dificultad de este capítulo se ajusta jugándolo, no con el bot, que suelda donde
+puede, no usa la espuma para hacer paredes ni busca tirar bichos afuera. Para comparar: con 15
+bichos en nivel 5 que hacen la tercera parte del daño (`waves` y `push`, en
+`src/data/casco.map.js`), el mismo bot gana de 43 a 100 % con cinco tripulantes o más.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), el mapa en
 `src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con

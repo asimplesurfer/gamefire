@@ -1381,8 +1381,8 @@ horrible, y es lo que hay.
 No hay ni una pared: es una isla de chapa en medio del vacío, de 30 casillas por 24. En el casco
 se ven las marcas de los niveles anteriores: la zanja que abrió el perforador mayor cruza la
 nave desde el borde hasta el hueco de la sala de agricultura, que es por donde entró; ahí siguen
-las plantas congeladas. Las salas que se perdieron son otro hueco, infestado, y de cada uno sale
-un bicho cada dos turnos; del hueco de agricultura, uno cada tres.
+las plantas congeladas. Las salas que se perdieron son otro hueco, y por todos ellos también
+pueden subir los bichos.
 
 Las tres grietas están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se
 puede soldar desde el único lugar seguro.
@@ -1438,14 +1438,14 @@ cortadores y los perforadores eligen además desde qué lado pegar para que el g
 vacío; los chicos muerden donde más duele.
 
 **Siempre son los mismos.** Al final de cada turno, por cada uno que cayó sube otro, y todos a la
-vez, por los bordes que más lejos le queden a la tripulación. No se vacía el casco ni se llena.
-Con menos tripulantes son menos (11 con siete, 9 con cinco, 6 con cuatro, 4 con tres, 3 con dos),
-y uno más por cada sala perdida. Antes eran 35, pero la mitad no se movía de su lugar: con treinta
-encima desde el primer turno no se podía ganar.
+vez, por los bordes o los huecos que más lejos le queden a la tripulación. No se vacía el casco ni se llena.
+Con menos tripulantes son menos (11 con siete u ocho, 9 con cinco o seis, 6 con cuatro, 4 con tres, 3 con dos),
+y uno más por cada sala perdida. Antes eran 35, pero muchos no se movían de su lugar: con 33
+encima desde el primer turno, el jugador automático perdía todas las partidas.
 
 Llegan en **nivel 5**, y desde el turno 10 uno más cada diez. Lo
-que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador pasa de 14
-a 23 de vida y de 5 a 8 de fuerza. Detrás, en el fondo, está el resto: miles, y se los ve venir
+que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador llega con 16 de
+vida en lugar de 14, y un perforador, con 33 en lugar de 30. Detrás, en el fondo, está el resto: miles, y se los ve venir
 durante todo el capítulo.
 
 ### La discusión
@@ -1469,7 +1469,7 @@ registros que haya leído.
 | La antena | Van los dos | Noemí, Clara, Ibarra | |
 | | Suelta el cable | | Nico, Noemí |
 | | No (y se suelta) | | Ibarra, Clara, Noemí |
-| | Ni espera la respuesta | | quien le discute (dos) |
+| | Ni espera la respuesta | | Nico, Noemí |
 
 - La nave **no se desvía** en ningún caso: se elige cómo decirlo.
 - **Lo que hizo el capitán antes pesa más** que una respuesta. Sin salas perdidas ni muertos,
@@ -1491,21 +1491,23 @@ antena, las grietas que quedaron y de qué lado está cada uno.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/casco.gd -- medir 8`), de 6 a 8 partidas por caso, con lo que
-deja cada campaña:
+Un jugador automático sencillo (`godot/tests/casco.gd -- medir 7`), siete partidas por caso, con lo
+que deja cada campaña:
 
-| Con qué se llega | Gana | Vuelve con grietas abiertas | Pierde |
-| --- | --- | --- | --- |
-| Sin partida anterior (los nueve, en los niveles que ya tendrían) | 100 % | 0 % | 0 % |
-| Con la tripulación casi entera (tres casos) | 71 a 86 % | hasta 14 % | 14 a 29 % |
-| Con varias bajas (tres casos) | 43 a 100 % | hasta 29 % | hasta 29 % |
-| Tres, con todas las salas perdidas | 57 % | 0 % | 43 % |
-| Un solo sobreviviente | 0 % | 0 % | 100 % |
+| Con qué se llega | Bichos | Gana | Vuelve con grietas abiertas | Pierde | Caen, de media |
+| --- | --- | --- | --- | --- | --- |
+| Nueve, sin partida anterior (en los niveles que ya tendrían) | 15 | 100 % | 0 % | 0 % | 3,7 |
+| Nueve, de una campaña sin bajas | 15 | 71 % | 14 % | 14 % | 5,9 |
+| Ocho (dos casos) | 11 | 71 y 86 % | 0 % | 29 y 14 % | 5,4 |
+| Seis (dos casos) | 9 | 86 y 100 % | 14 y 0 % | 0 % | 4,0 y 2,1 |
+| Cinco | 9 | 43 % | 29 % | 29 % | 3,6 |
+| Tres, con tres salas perdidas | 4 | 57 % | 0 % | 43 % | 2,3 |
+| Uno solo, con tres salas perdidas | 2 | 0 % | 0 % | 100 % | 1 |
 
-Pierde de dos a seis piezas por partida, casi todas en el vacío: suelda donde puede, no usa la
-espuma para hacer paredes ni busca tirar bichos afuera. Los números son una referencia. Con un
-solo sobreviviente solo queda volver a entrar. Un capítulo así deja, en experiencia, de uno a tres
-niveles a cada uno.
+Con ocho o más, la mayoría se pierde en el vacío; con cinco o menos, peleando. El bot suelda donde
+puede, no usa la espuma para hacer paredes ni busca tirar bichos afuera. Son pocas partidas: los
+números son una referencia. Un capítulo así deja, en experiencia, entre uno y dos niveles a la
+mayoría.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), el mapa en
 `src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con

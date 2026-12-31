@@ -507,6 +507,14 @@ func _correr() -> void:
 	ok(main.sel != null and is_same(main.sel, nico) and nico.get("resto") == nico.mov - pasos and not nico.acted, "golpe y fuga: queda elegido, con los %d pasos que le sobraban" % (nico.mov - pasos))
 	ok(tab._fx.any(func(f): return f.type == "num" and f.text == "sigue") and not hud.toast_open(), "y lo dice un rótulo sobre la pieza, no un cartel arriba")
 	ok(tab.hl.attack == null or tab.hl.attack.is_empty(), "ya no se marca a quién atacar")
+	if not Game.on_map(perforador):
+		perforador = presa("presa2b", "perforador", 8, 8)
+	var vida: int = perforador.hp
+	main.click_tile(8, 8)                                    # tocar al enemigo no puede ser otro ataque
+	await cuadros(30)
+	ok(main.mode == "idle" and perforador.hp == vida and [nico.x, nico.y] != [5, 8] and nico.has("resto") and not nico.acted, "tocar a un enemigo ya no lo ataca: solo muestra su ficha (%s)" % main.mode)
+	main.click_tile(nico.x, nico.y)
+	await hasta("move")
 	main.click_tile(5, 8)
 	await hasta("menu")
 	ok(ids_del_menu() == ["wait", "cancel"], "el menú solo deja esperar (%s)" % [ids_del_menu()])

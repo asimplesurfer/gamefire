@@ -1661,7 +1661,7 @@ static func _seguir(s: Dictionary, a: Dictionary, derribo: bool, ev: Array) -> v
 # u ya actuó, pero se puede seguir moviendo con lo que le quedaba: su movimiento menos el
 # camino más corto desde donde empezó el turno.
 static func _con_resto(s: Dictionary, u: Dictionary, ev: Array) -> void:
-	if not u.alive or s.result != null or not u.has("sx"): return
+	if not u.alive or s.result != null or not u.has("sx") or u.has("resto"): return      # una sola vez por turno
 	var x: int = u.x
 	var y: int = u.y
 	u.x = u.sx

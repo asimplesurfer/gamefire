@@ -3976,11 +3976,16 @@ func click_move(x: int, y: int, u) -> void:
 		open_menu()
 		return
 
-	if u != null and not Game.friendly(u, me) and Game.weapon_of(me) != null:
+	# Los atajos: tocar a quien se quiere atacar o curar, o lo que se quiere usar. Lo mismo que deja
+	# el menú (commands_at): quien ya actuó y sigue con lo que le quedaba de movimiento, nada; quien
+	# remató, solo atacar otra vez.
+	var solo_mueve: bool = me.has("resto")
+	var actuo: bool = solo_mueve or me.get("fijo", false)
+	if u != null and not solo_mueve and not Game.friendly(u, me) and Game.weapon_of(me) != null:
 		var spot = best_spot(
 			func(p: Dictionary) -> bool:
 				var en: Array = Game.aim_at(s, me, u, p.x, p.y)
-				return Game.can_hit(s, me, p.x, p.y, en[0], en[1]),
+				return Game.can_hit(s, me, p.x, p.y, en[0], en[1]) and Game.commands_at(s, me, p.x, p.y).attack.any(func(o): return is_same(o, u)),
 			func(p: Dictionary) -> float:
 				var f: Dictionary = Game.forecast(s, me, u, p.x, p.y)
 				return float(f.out.dmg * f.out.times) if f.out != null else 0.0)
@@ -3988,20 +3993,20 @@ func click_move(x: int, y: int, u) -> void:
 			await move_sel(spot.x, spot.y)
 			show_forecast(u)
 			return
-	if u != null and not is_same(u, me) and Game.friendly(u, me) and cls.get("heal", 0) and u.hp < u.maxhp and not me.has("resto"):
+	if u != null and not actuo and not is_same(u, me) and Game.friendly(u, me) and cls.get("heal", 0) and u.hp < u.maxhp:
 		var spot = best_spot(_al_lado(x, y))
 		if spot != null:
 			await move_sel(spot.x, spot.y)
 			show_cure(u, "heal")
 			return
-	var t: String = Game.tile_at(s, x, y)
+	var t: String = Game.tile_at(s, x, y) if not actuo else ""
 	if t == "D" and cls.get("opens", false):
 		var spot = best_spot(_al_lado(x, y))
 		if spot != null:
 			await move_sel(spot.x, spot.y)
 			act(func(): return Game.act_open(s, me, x, y))
 			return
-	if _descanso() and u == null and Game.in_map(s, x, y):
+	if _descanso() and u == null and not actuo:
 		var compuerta = Game.door_at(s, x, y)
 		if compuerta != null:                               # una compuerta: se la mueve a mano, desde al lado
 			var spot = best_spot(func(p: Dictionary) -> bool: return Game.hand_doors(s, me, p.x, p.y).any(func(d): return d.id == compuerta.id))
@@ -4025,10 +4030,9 @@ func click_move(x: int, y: int, u) -> void:
 				var terminal = Game.terminals_at(s, me, me.x, me.y).filter(func(term): return int(term.x) == x and int(term.y) == y)[0]
 				act(func(): return Game.act_search(s, me, terminal))
 				return
-	var abertura = Game.breach_at(s, x, y) if _nave() else null
+	var abertura = Game.breach_at(s, x, y) if _nave() and not actuo else null
 	if abertura != null and abertura.open and cls.get("seals", false):
-		var alcanza: int = int(s.carro.alcance) if _en_el_tunel() else 1
-		var spot = best_spot(func(p: Dictionary) -> bool: return absi(p.x - x) + absi(p.y - y) <= alcanza)
+		var spot = best_spot(func(p: Dictionary) -> bool: return Game.commands_at(s, me, p.x, p.y).seal.any(func(b): return is_same(b, abertura)))
 		if spot != null:
 			await move_sel(spot.x, spot.y)
 			act(func(): return Game.act_seal(s, me, abertura))

@@ -161,6 +161,35 @@ func menu_de(id: String) -> void:
 	await hasta_que(func(): return main.hud.menu_open())
 
 
+# Con el menú abierto de quien lleva una caja: tocar a un bicho que tiene al lado tampoco lo
+# ataca. Deja el menú abierto otra vez.
+func _con_la_caja_no_pega() -> void:
+	var u: Dictionary = main.sel
+	var bicho = null
+	for o in main.s.units:
+		if o.team == "enemy": bicho = o
+	var antes := [bicho.x, bicho.y, bicho.alive, bicho.hp]
+	for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+		if Game.walkable(main.s, u.x + d[0], u.y + d[1]) and Game.unit_at(main.s, u.x + d[0], u.y + d[1]) == null:
+			bicho.x = u.x + d[0]
+			bicho.y = u.y + d[1]
+			break
+	bicho.alive = true
+	bicho.hp = bicho.maxhp
+	main.tablero.sync_views()
+	main.undo_move()                                        # del menú se vuelve a elegir adónde ir
+	await hasta("move")
+	main.click_tile(bicho.x, bicho.y)
+	await cuadros(30)
+	ok(main.mode == "idle" and bicho.hp == bicho.maxhp and not u.acted, "con la caja en brazos, tocar a un bicho no lo ataca (%s)" % main.mode)
+	bicho.x = antes[0]
+	bicho.y = antes[1]
+	bicho.alive = antes[2]
+	bicho.hp = antes[3]
+	main.tablero.sync_views()
+	await menu_de(u.id)
+
+
 # Una partida nueva del capítulo 5, ya pasada la mesa y sin enjambre suelto.
 func empezar(semilla: int, legado = null) -> void:
 	main.hud.hide_end()
@@ -420,6 +449,7 @@ func _correr() -> void:
 	await hasta_que(func(): return hud.menu_open())
 	ok(menu().has("soltar") and rotulo("soltar") == "Dejar la caja en el comedor" and not menu().has("attack") and not menu().has("cargar"), "con la caja en el comedor, el menú ofrece dejarla: %s" % [hud._menu_items.map(func(it): return it.texto)])
 	ok(cabecera().any(func(x): return x.contains("Lleva una caja")), "y recuerda que quien carga no pelea: %s" % [cabecera()])
+	await _con_la_caja_no_pega()
 	main.pick_menu("soltar")
 	await hasta("idle")
 	ok(Game.crate_of(s, nico) == null and Game.supplies_total(s) == 1 and int(Game.supplies(s).get("botiquin", 0)) == 1, "la caja queda en el comedor y cuenta")

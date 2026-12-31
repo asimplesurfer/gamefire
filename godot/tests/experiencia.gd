@@ -464,6 +464,14 @@ func habilidades_de_movimiento() -> void:
 	var ev: Array = Game.act_attack(s, nico, e)
 	ok(not nico.acted and nico.get("resto") == nico.mov - 2, "golpe y fuga: después de atacar le quedan %d pasos" % (nico.mov - 2))
 	ok(de(ev, "again").size() == 1 and de(ev, "again")[0].how == "resto", "y lo avisa")
+	ok(Game.commands_at(s, nico).attack.is_empty() and Game.commands_at(s, nico, nico.sx, nico.sy).attack.is_empty(), "y ya no puede atacar, ni ahí ni desde otra casilla")
+	var otra: Dictionary = s.duplicate(true)
+	var n2: Dictionary = Game.unit_by_id(otra, "nico")
+	Game._con_resto(otra, n2, [])
+	n2.acted = true
+	var ev2 := []
+	Game._con_resto(otra, n2, ev2)
+	ok(n2.acted and ev2.is_empty(), "seguir moviéndose es una sola vez por turno")
 	var c: Dictionary = Game.commands_at(s, nico)
 	ok(c.attack.is_empty(), "no puede atacar otra vez")
 	var lejos := 0

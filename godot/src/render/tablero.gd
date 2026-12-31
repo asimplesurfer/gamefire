@@ -63,7 +63,7 @@ var tapa := Rect2()                         # lo que tapa la mini ficha: los glo
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
-var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "tinte": null, "puertas": null}
+var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "tinte": null, "tiro": null, "puertas": null}
 var speed := 1.0
 var reduced := false
 var plain := false                          # sin carteles (pantalla de título)
@@ -2407,6 +2407,7 @@ func _process(delta: float) -> void:
 	_poner_agua()
 	_mat_derrumbe.set_shader_parameter("alfa", 0.2 + 0.1 * sin(now / 260.0))
 	_poner_resaltes()
+	_poner_ensayo(delta)
 	_poner_nave()
 	_poner_alerta(delta)
 	_poner_penumbra(delta)
@@ -2682,7 +2683,7 @@ func _claves(lista) -> Array:
 func _poner_resaltes() -> void:
 	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
 	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1], str(hl.get("tinte"))]
-	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas"]:
+	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas", "tiro"]:
 		var val = hl[k]
 		firma.append(val)
 		firma.append(-1 if val == null else val.size())
@@ -2743,6 +2744,8 @@ func _poner_resaltes() -> void:
 				_casilla_llena(b, t[0], t[1], hl.tinte, fase)
 				continue
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
+	if hl.tiro != null:
+		_flecha_del_tiro(b, hl.tiro)
 	if hl.cursor != null:
 		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
 	_mat_resaltes.shader = SH_ENCIMA if hl.puertas != null else SH_SOBRE      # lo que muestra la consola se ve aunque lo tape un muro
@@ -2775,6 +2778,81 @@ func _casilla_llena(b, x: int, y: int, c: Color, fase: int) -> void:
 	var borde := Color(c.lerp(Color.WHITE, 0.3), 1.0)
 	for r in [[0.0, 0.0, 1.0, w], [0.0, 1.0 - w, 1.0, 1.0], [0.0, w, w, 1.0 - w], [1.0 - w, w, 1.0, 1.0 - w]]:
 		_rect(b, x, y, r[0], r[1], r[2], r[3], 0.022, borde)
+
+
+# Lo que va a mover el gancho (hl.tiro: { id, de, a, hoyo, alza }): una flecha desde donde está hasta
+# donde va a parar, y esa casilla enmarcada; en rojo si se cae por un hueco. Va a la altura del piso
+# de donde sale, porque en el medio puede no haber piso.
+const TIRO := Color("ffa040")
+
+func _flecha_del_tiro(b, tiro: Dictionary) -> void:
+	var c := TIRO if not tiro.hoyo else Color("ff5a3c")
+	var alto: float = surf(tiro.de[0], tiro.de[1]) + 0.045
+	var de := Vector3(tiro.de[0] + 0.5, alto, tiro.de[1] + 0.5)
+	var a := Vector3(tiro.a[0] + 0.5, alto if tiro.hoyo else surf(tiro.a[0], tiro.a[1]) + 0.045, tiro.a[1] + 0.5)
+	var va := Vector3(a.x - de.x, 0, a.z - de.z).normalized()
+	var al := Vector3(-va.z, 0, va.x)
+	var x: float = tiro.a[0]
+	var z: float = tiro.a[1]
+	var cuadro := func(x0: float, z0: float, x1: float, z1: float, sube: float, col: Color) -> void:
+		var y: float = a.y + sube
+		_quad(b, Vector3(x + x0, y, z + z0), Vector3(x + x1, y, z + z0), Vector3(x + x1, y, z + z1), Vector3(x + x0, y, z + z1), col)
+	cuadro.call(0.04, 0.04, 0.96, 0.96, -0.02, Color(c, 0.3))
+	for r in [[0.04, 0.04, 0.96, 0.11], [0.04, 0.89, 0.96, 0.96], [0.04, 0.11, 0.11, 0.89], [0.89, 0.11, 0.96, 0.89]]:
+		cuadro.call(r[0], r[1], r[2], r[3], -0.015, c)
+	var nace := de + va * 0.36
+	var cuello := a - va * 0.62
+	var punta := a - va * 0.3
+	for capa in [[Color(0.05, 0.04, 0.03, 0.75), 0.03, 0.0], [Color(c.lerp(Color.WHITE, 0.25), 1.0), 0.0, 0.006]]:
+		var g: float = capa[1]
+		var sube := Vector3(0, capa[2], 0)
+		var w := al * (0.075 + g)
+		var p0 := nace - va * g + sube
+		var p1 := cuello + sube
+		if (p1 - p0).dot(va) > 0.0:
+			_quad(b, p0 - w, p1 - w, p1 + w, p0 + w, capa[0])
+		_tri(b, cuello - va * g - al * (0.21 + g * 1.7) + sube, punta + va * g * 1.6 + sube, cuello - va * g + al * (0.21 + g * 1.7) + sube, capa[0])
+
+
+# La misma pieza, tenue, haciendo el recorrido una y otra vez mientras se decide.
+var _ensayo: MeshInstance3D
+var _ensayo_de = null                                       # la hl.tiro que se está mostrando
+var _ensayo_t := 0.0
+
+func _poner_ensayo(delta: float) -> void:
+	var tiro = hl.tiro
+	var v = null if tiro == null else views.get(tiro.id)
+	if v == null or v.pieza == null or not v.cuerpo.visible:
+		if _ensayo != null:
+			_ensayo.queue_free()
+			_ensayo = null
+			_ensayo_de = null
+		return
+	if _ensayo == null or not is_same(_ensayo_de, tiro):
+		if _ensayo != null:
+			_ensayo.queue_free()
+		_ensayo = MeshInstance3D.new()
+		_ensayo.mesh = v.cuerpo.mesh
+		_ensayo.material_override = _material(SH_PIEZA_TENUE, v.pieza.tex, 4)
+		_ensayo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ensayo)
+		_ensayo_de = tiro
+		_ensayo_t = 0.0
+	_ensayo_t = fmod(_ensayo_t + delta, 2.6)
+	var q := _smooth(clampf((_ensayo_t - 0.15) / 0.75, 0.0, 1.0)) if not reduced else 1.0
+	var alfa := 0.62 * (1.0 if reduced else minf(clampf(_ensayo_t / 0.3, 0.0, 1.0), clampf((2.6 - _ensayo_t) / 0.3, 0.0, 1.0)))
+	var h0: float = stand(tiro.de[0], tiro.de[1])
+	var h1: float = h0 if tiro.hoyo else stand(tiro.a[0], tiro.a[1])
+	var p := Vector3(lerpf(tiro.de[0], tiro.a[0], q) + 0.5, lerpf(h0, h1, q) + (0.22 * sin(PI * q) if tiro.alza else 0.0) + 0.012, lerpf(tiro.de[1], tiro.a[1], q) + 0.5)
+	if tiro.hoyo:                                              # llega al hueco, y se va
+		var cae := clampf((_ensayo_t - 0.9) / 0.6, 0.0, 1.0) if not reduced else 0.0
+		p.y -= 2.0 * cae * cae
+		alfa *= 1.0 - cae
+	var tr := pose(p, v.yaw if v.yaw != null else 0.0, 0.0, TALLA)
+	_ensayo.transform = tr
+	var mat: ShaderMaterial = _ensayo.material_override
+	mat.set_shader_parameter("luz", tr.basis.orthonormalized().transposed() * _luz_de_la_camara())
+	mat.set_shader_parameter("alfa", alfa)
 
 
 # Cuatro esquineros finos alrededor de una casilla: el cursor y los blancos. Una línea

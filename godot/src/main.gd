@@ -718,7 +718,7 @@ func _poner_en_detalle(u: Dictionary) -> void:
 	# mientras se la mira de cerca, la pieza gira hacia la cámara y el tablero queda sin marcas
 	if _marcas_antes == null:
 		_marcas_antes = {}
-		for k in ["danger", "attack", "move", "heal", "path", "cursor", "targets"]:
+		for k in ["danger", "attack", "move", "heal", "path", "cursor", "targets", "tiro"]:
 			_marcas_antes[k] = tablero.hl[k]
 			tablero.hl[k] = null
 	var v = tablero.views.get(u.id)
@@ -2468,7 +2468,7 @@ func begin_player_phase(first: bool) -> void:
 		set_mode("idle")
 		if _helada():
 			if s.turn == 1:
-				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Al terminar el turno se lo quita el calor de cada uno que esté despierto a cuatro casillas o menos, y cada turno seguido le quita más. Sin hielo, despierta.", 14000.0)
+				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Al terminar el turno se lo quita el calor de cada tripulante a cuatro casillas o menos, y cada turno seguido le quita más. Sin hielo, despierta.", 14000.0)
 		elif _casco():
 			if s.turn == 1:
 				if s.flags.get("solo", false):
@@ -2715,7 +2715,7 @@ func refresh() -> void:
 
 
 func _limpiar_resaltes() -> void:
-	for k in ["move", "attack", "heal", "path", "targets", "tinte"]:
+	for k in ["move", "attack", "heal", "path", "targets", "tinte", "tiro"]:
 		tablero.hl[k] = null
 	tablero.casco.atado = null
 
@@ -3230,14 +3230,14 @@ func pick_menu(id: String) -> void:
 # Lo que se le hace a un compañero pinta su casilla entera, cada cosa de su color: se tiene
 # que ver de un vistazo a quiénes les llega.
 const TINTES := {"burb": Color("7d4dff"), "cebo": Color("ff7a1a"), "heal": Color("1fc873"), "adre": Color("1fc873"), "charla": Color("22a6f2"),
-	"pasar": Color("22a6f2"), "tomar": Color("22a6f2"), "traer": Color("22a6f2"), "mina": Color("e2791f")}
+	"pasar": Color("22a6f2"), "tomar": Color("22a6f2"), "traer": Color("ff8a1f"), "mina": Color("e2791f")}
 
 
 func run_target(k: String, t: Dictionary) -> void:
 	var u: Dictionary = sel
 	if k == "attack":
 		show_forecast(t.unit)
-	elif k in ["heal", "adre", "burb", "cebo"]:             # se confirma siempre, aunque haya un solo compañero a mano
+	elif k in ["heal", "adre", "burb", "cebo", "traer"]:    # se confirma siempre, aunque haya un solo compañero a mano
 		show_cure(t.unit, k)
 	elif k == "seal":
 		act(func(): return Game.act_seal(s, u, t.breach))
@@ -3255,8 +3255,6 @@ func run_target(k: String, t: Dictionary) -> void:
 		act(func(): return Game.act_search(s, u, t.term))
 	elif k == "despertar":
 		act(func(): return Game.act_wake(s, u, t.cuna))
-	elif k == "traer":
-		act(func(): return Game.act_fetch(s, u, t.unit))
 	elif k == "mina":
 		act(func(): return Game.act_mine(s, u, t.x, t.y))
 	else:
@@ -3275,7 +3273,7 @@ func _quemar(u: Dictionary, b: Dictionary) -> void:
 	act(func(): return Game.act_burn(s, u, b))
 
 
-var _cura := ""                             # qué espera confirmación en el panel: "" un ataque, "heal" una cura, "adre" una dosis
+var _cura := ""                             # qué espera confirmación en el panel: "" un ataque, "heal" una cura, "adre" una dosis, "burb", "cebo" y "traer" lo que dicen
 
 # Antes de curar (o de gastar una dosis): a quién, cuánto y cómo queda. Igual que el
 # pronóstico de un combate, y se confirma igual.
@@ -3301,6 +3299,12 @@ func show_cure(t: Dictionary, k: String) -> void:
 	if k == "cebo":
 		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo enemigo con %s a su alcance ataca a %s y a nadie más%s" % [t.name, t.name, ". Se rocía a sí misma" if is_same(t, u) else ""], _confirmar, back_to_menu)
 		return
+	if k == "traer":
+		var va: Dictionary = Game.pull_plan(s, u, t, u.x, u.y)
+		_ver_el_tiro(u, t)
+		_ver_el_calor(int(u.x), int(u.y), null, [], {t.id: [int(va.x), int(va.y)]})      # el calor va con quien se mueve
+		hud.show_apoyo(u, t, "traer", _dicho_del_gancho(u, t, va), _confirmar, back_to_menu, Hud._plural(absi(va.x - t.x) + absi(va.y - t.y), "casilla", "casillas"))
+		return
 	var n: int = Game.adrenaline_of(t) if k == "adre" else mini(Game.heal_of(u), int(t.maxhp) - int(t.hp))
 	var nota := ""
 	if k == "adre":
@@ -3311,6 +3315,25 @@ func show_cure(t: Dictionary, k: String) -> void:
 	elif t.has("cosa"):
 		nota = "Repara la cápsula donde duerme %s" % t.wakes.name
 	hud.show_cure(u, t, n, "adre" if k == "adre" else "heal", nota, _confirmar, back_to_menu)
+
+
+# Lo que va a hacer el gancho con un compañero, en palabras. va: Game.pull_plan.
+func _dicho_del_gancho(u: Dictionary, t: Dictionary, va: Dictionary) -> String:
+	var n: int = absi(va.x - t.x) + absi(va.y - t.y)
+	var hueco := false
+	for i in range(1, n):
+		if Game.HUECO.has(Game.tile_at(s, t.x + signi(va.x - t.x) * i, t.y + signi(va.y - t.y) * i)):
+			hueco = true
+	var lejos: int = absi(va.x - u.x) + absi(va.y - u.y)
+	return "El gancho trae a %s %s%s: queda %s, sin daño. %s" % [t.name, Hud._plural(n, "casilla", "casillas"), ", por encima del hueco" if hueco else "",
+		"al lado de %s" % u.name if lejos == 1 else "a %d casillas de %s" % [lejos, u.name],
+		"Este turno ya actuó" if t.acted else "Conserva su turno"]
+
+
+# El recorrido de quien se trae con el gancho, sobre el tablero (ver hl.tiro, en tablero.gd).
+func _ver_el_tiro(u: Dictionary, t) -> void:
+	var va = null if t == null else Game.pull_plan(s, u, t, u.x, u.y)
+	tablero.hl.tiro = null if va == null else {"id": t.id, "de": [int(t.x), int(t.y)], "a": [int(va.x), int(va.y)], "hoyo": va.hoyo, "alza": Game.friendly(u, t)}
 
 
 # Lo que el panel tiene a la espera: el ataque, la cura o la dosis.
@@ -3331,6 +3354,8 @@ func _confirmar() -> void:
 		act(func(): return Game.act_bubble(s, a, d))
 	elif k == "cebo":
 		act(func(): return Game.act_lure(s, a, d))
+	elif k == "traer":
+		act(func(): return Game.act_fetch(s, a, d))
 	else:
 		act(func(): return Game.act_heal(s, a, d))
 
@@ -3384,6 +3409,7 @@ func _notas_del_frio(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
 	var mata: bool = f.out != null and int(f.out.dmg) * int(f.out.times) >= int(t.hp) and int(f.out.hit) >= 100
 	if f.out != null and not mata and Game.class_of(u).has("gancho"):
 		var va = Game.pull_plan(s, u, t, u.x, u.y)
+		_ver_el_tiro(u, t)
 		if va != null and va.hoyo:
 			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco")
 		elif va != null:
@@ -3443,6 +3469,7 @@ func _atacar() -> void:
 
 func back_to_menu() -> void:
 	tablero.hl.targets = null
+	tablero.hl.tiro = null
 	open_menu()
 
 
@@ -3455,6 +3482,7 @@ func act(fn: Callable) -> void:
 	hud.toast("")
 	tablero.hl.targets = null
 	tablero.hl.path = null
+	tablero.hl.tiro = null
 	var ev: Array = fn.call()
 	if not ev.any(func(e): return e.t == "strike"):
 		_alejar()                                           # con un combate, el zoom lo lleva la pelea
@@ -4476,6 +4504,9 @@ func point_at(x: int, y: int) -> void:
 		_senalar_manejo(_manejo_en(x, y))
 	elif mode == "espuma" and inside and _donde_espuma == null:
 		tablero.tunel.pared = _espuma_en(x, y)
+	elif mode == "target" and kind == "traer":                  # pasar por encima de uno ya muestra adónde iría
+		var este = targets.filter(func(t): return t.x == x and t.y == y)
+		_ver_el_tiro(sel, null if este.is_empty() else este[0].unit)
 	if mode == "move":
 		var path = Game.path_to(reach, x, y) if inside and stops.has(Game.key(x, y)) else null
 		if _helada():
@@ -4491,15 +4522,15 @@ func point_at(x: int, y: int) -> void:
 
 # Lo que el calor va a hacer al terminar este turno, sobre cada congelado (ver helada.gd): con
 # cada uno donde está y, si hay alguien en la mano, como si quedara en (x, y). mas: el calor de un
-# golpe que todavía no se dio, y desde dónde ({ x, y, n }).
-func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = []) -> void:
+# golpe que todavía no se dio, y desde dónde ({ x, y, n }). con: dónde van a quedar otros.
+func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = [], con: Dictionary = {}) -> void:
 	if not _helada():
 		return
-	var clave := [x, y, mas, salvo, s.turn, s.phase]
+	var clave := [x, y, mas, salvo, con, s.turn, s.phase]
 	if x != null and tablero.helada.clave == clave:
 		return
 	tablero.helada.clave = clave
-	var mapa: Dictionary = Game.heat_map(s, {} if x == null or sel == null else {sel.id: [x, y]}, salvo) if s.phase == "player" and s.result == null else {}
+	var mapa: Dictionary = Game.heat_map(s, {} if x == null or sel == null else con.merged({sel.id: [x, y]}), salvo) if s.phase == "player" and s.result == null else {}
 	if mas != null:
 		var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
 		for u in Game.statues(s):

@@ -172,9 +172,29 @@ func _correr() -> void:
 	ok(menu().has("traer"), "Duarte puede traer a alguien: %s" % [menu()])
 	main.pick_menu("traer")
 	await cuadros(20)
+	ok(tab.hl.tinte == main.TINTES.traer and tab.hl.targets.has([8, 4]), "la casilla entera de quien puede traer, de su color: %s" % [tab.hl.targets])
+	if main.mode == "target":
+		main.point_at(8, 4)
+		ok(tab.hl.tiro != null and tab.hl.tiro.a == [6, 4], "al señalarlo ya se ve adónde va: %s" % [tab.hl.tiro])
+		main.point_at(5, 4)
+		ok(tab.hl.tiro == null, "y sobre otra casilla, nada")
+		main.click_tile(8, 4)
+	await cuadros(20)
+	var nota: String = main.hud._pron_nota.text
+	ok(main.mode == "forecast" and gente("nico").x == 8 and nota.contains("trae a Nico 2 casillas") and nota.contains("al lado de Duarte") and nota.contains("Conserva su turno"), "antes de traerlo dice qué va a pasar: %s" % nota)
+	ok(tab.hl.tiro != null and tab.hl.tiro.de == [8, 4] and tab.hl.tiro.a == [6, 4] and tab._ensayo != null, "y muestra el recorrido: %s" % [tab.hl.tiro])
+	ok(main.hud._pron_ok.text == "Traer" and main.hud._pron_caras[1].golpe.text == "2 casillas", "con su botón: %s" % main.hud._pron_ok.text)
+	main.cancel()
+	await cuadros(10)
+	ok(main.mode == "menu" and tab.hl.tiro == null and tab._ensayo == null and gente("nico").x == 8 and not gente("duarte").acted, "volver no hace nada")
+	main.pick_menu("traer")
+	await cuadros(10)
 	if main.mode == "target":
 		main.click_tile(8, 4)
+	await cuadros(10)
+	main._confirmar()
 	await hasta("idle")
+	ok(tab.hl.tiro == null, "al confirmar se borra el recorrido")
 	ok(gente("nico").x == 6 and gente("nico").y == 4 and en_su_lugar() == "", "y lo deja a su lado: %s %s" % [[gente("nico").x, gente("nico").y], en_su_lugar()])
 
 	# --- Amparo y sus minas ---

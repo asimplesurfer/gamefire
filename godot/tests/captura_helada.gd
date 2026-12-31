@@ -7,6 +7,7 @@ extends "res://tests/captura_casco.gd"
 #   c  las cunas: cerrada, encendida y vacía       d  el calor antes de mover, y al terminar el turno
 #   e  un hielo que se parte     f  el gancho, el hueco y una mina     g  elegir a los cuatro
 
+const Frio = preload("res://tests/helada.gd")
 const GRUPO := ["maidana", "noemi", "greta", "clara"]
 
 
@@ -63,4 +64,65 @@ func correr() -> void:
 			mirar_a(z[1], z[2], 84)
 			await esperar(30)
 			await foto("b-" + z[0])
+	if "f" in cuales:
+		await gancho()
 	quit()
+
+
+# El gancho de Duarte: a quiénes les llega, el recorrido antes de confirmar, y un bicho hacia el hueco.
+func gancho() -> void:
+	var s: Dictionary = main.s
+	Frio.despertar(s, "duarte", "greta")
+	Frio.sin_enjambre(s)
+	for u in Frio.nuestros(s):
+		u.acted = false
+		u.erase("mareado")
+	s.turn += 3
+	main.tablero.rebuild()
+	main.tablero.sync_views()
+	var d: Dictionary = Game.unit_by_id(s, "duarte")
+	var salta := {}                                          # un lugar desde donde el que viene pasa por encima de un hueco
+	for y in int(s.h):
+		for x in range(11, 26):
+			if salta.is_empty() and Game.walkable(s, x, y) and Game.walkable(s, x + 1, y) and Game.HUECO.has(Game.tile_at(s, x + 2, y)) and Game.walkable(s, x + 3, y) and Game.walkable(s, x, y + 2) and Game.walkable(s, x, y + 1):
+				salta = {"x": x, "y": y}
+	print("lugar ", salta)
+	llevar("duarte", salta.x, salta.y)
+	llevar("noemi", salta.x + 3, salta.y)
+	llevar("maidana", salta.x, salta.y + 2)
+	llevar("greta", salta.x - 1, salta.y)
+	main.refresh()
+	mirar_a(salta.x + 1.5, salta.y + 1.0, 105, 0.5)
+	main.click_tile(d.x, d.y)
+	await esperar(30)
+	main.click_tile(d.x, d.y)
+	await esperar(60)
+	mirar_a(salta.x + 1.5, salta.y + 1.0, 105, 0.5)
+	main.pick_menu("traer")
+	await esperar(40)
+	await foto("f1-a-quien")
+	main.point_at(int(salta.x), int(salta.y) + 2)
+	await esperar(50)
+	await foto("f2-encima")
+	main.click_tile(int(salta.x) + 3, int(salta.y))
+	await esperar(60)
+	await foto("f3-tarjeta")
+	main.cancel()
+	await esperar(20)
+	main.cancel()
+	await esperar(40)
+	llevar("noemi", salta.x - 1, salta.y + 1)
+	var b := Frio.bicho(s, "cortador", salta.x + 3, salta.y)
+	b.hp = 40
+	b.maxhp = 40
+	main.tablero.sync_views()
+	main.refresh()
+	await esperar(20)
+	main.click_tile(d.x, d.y)
+	await esperar(30)
+	main.click_tile(d.x, d.y)
+	await esperar(40)
+	mirar_a(salta.x + 1.5, salta.y + 1.0, 105, 0.5)
+	main.pick_menu("attack")
+	await esperar(75)
+	await foto("f4-hueco")

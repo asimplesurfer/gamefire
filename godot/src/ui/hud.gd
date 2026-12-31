@@ -2177,13 +2177,16 @@ func show_cure(a: Dictionary, d: Dictionary, amount: int, como: String, note: St
 		_aparecer(_pron)
 
 
-# Lo mismo, para el apoyo de la operadora: la burbuja láser ("burb") o el señuelo ("cebo").
-# No cambia la vida de nadie: lo que hace lo dice la nota.
-func show_apoyo(a: Dictionary, d: Dictionary, como: String, note: String, on_ok: Callable, on_back: Callable) -> void:
-	var burbuja := como == "burb"
-	_pron_contra.text = ("se cubre" if burbuja else "se rocía") if is_same(a, d) else ("cubre a" if burbuja else "rocía a")
-	_pron_ok.text = "Cubrir" if burbuja else "Rociar"
-	_pron_filas.golpe[1].text = "Burbuja" if burbuja else "Señuelo"
+# Lo mismo, para lo que no cambia la vida de nadie: la burbuja láser de la operadora ("burb"), el
+# señuelo ("cebo") y el gancho del contramaestre ("traer"). Lo que hace lo dice la nota.
+const APOYOS := {"burb": ["cubre a", "se cubre", "Cubrir", "Burbuja", Color("c9b8ff")], "cebo": ["rocía a", "se rocía", "Rociar", "Señuelo", AMBAR],
+	"traer": ["trae a", "", "Traer", "Gancho", Color("ffa24d")]}
+
+func show_apoyo(a: Dictionary, d: Dictionary, como: String, note: String, on_ok: Callable, on_back: Callable, valor: String = "1 turno") -> void:
+	var dichos: Array = APOYOS[como]
+	_pron_contra.text = dichos[1 if is_same(a, d) else 0]
+	_pron_ok.text = dichos[2]
+	_pron_filas.golpe[1].text = dichos[3]
 	for c in _pron_filas.acierto:
 		c.visible = false
 	_lado(0, a, null, null)
@@ -2194,8 +2197,8 @@ func show_apoyo(a: Dictionary, d: Dictionary, como: String, note: String, on_ok:
 	ca.pv.text = str(a.hp)
 	cd.pv.text = str(d.hp)
 	cd.pv.add_theme_color_override("font_color", TINTA)
-	cd.golpe.text = "1 turno"
-	cd.golpe.add_theme_color_override("font_color", Color("c9b8ff") if burbuja else AMBAR)
+	cd.golpe.text = valor
+	cd.golpe.add_theme_color_override("font_color", dichos[4])
 	_pron_nota.text = note
 	_pron_nota.visible = note != ""
 	_al_ok = on_ok
@@ -2815,7 +2818,7 @@ func show_help() -> void:
 			"• Las cunas: cualquiera las enciende desde al lado, y en otro turno cualquiera saca a quien duerme. Una misma persona puede despertar a todos. Nadie muere adentro de una cuna. Quien despierta no pelea ese turno, y en el siguiente solo camina.",
 			"• Quien lo saca le cuenta lo que pasó. Si confía en el capitán, el nuevo empieza con 2 más de lealtad; si desconfía, con 2 menos.",
 			"• Por los huecos del piso no se pasa: hay una sola plancha sana en cada corte. Se dispara por encima.",
-			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima. Amparo pone minas que estallan cuando las pisa un bicho y hieren a todo el que esté al lado. Lucio recibe los golpes dirigidos a quien tenga pegado.",
+			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima: antes de confirmar se ve hasta dónde. Amparo pone minas que estallan cuando las pisa un bicho y hieren a todo el que esté al lado. Lucio recibe los golpes dirigidos a quien tenga pegado.",
 			"• El capitán y el segundo no bajan. Los que se quedan arriba no se pueden llamar.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",

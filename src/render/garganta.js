@@ -363,6 +363,23 @@ function compuertaServicio(g, px, py, x, y, s) {
   plano(g, px, py, papel('menta', 0.6), caja(letra(s, x - 1, y) === '}' ? 0 : 8, 18.8, letra(s, x + 1, y) === '}' ? T : 32, 21.2));
 }
 
+// La misma compuerta, abierta mientras dura la cuenta para que la antesala se abra al vacío: el
+// riel de las hojas, y tres flechas de luz verde hacia afuera (el sur).
+function compuertaAbierta(g, px, py, x, y, s) {
+  const izq = letra(s, x - 1, y) === 'Ë', der = letra(s, x + 1, y) === 'Ë';
+  cara(g, px, py, 'grafito', 0.4, caja(0, 0, T, T), { dif: 0, filo: 0 });
+  plano(g, px, py, papel('grafito', 1.4), caja(izq ? 0 : 2.5, 0, der ? T : T - 2.5, T));
+  plano(g, px, py, papel('grafito', 0.2), caja(0, 3, T, 5.4));
+  plano(g, px, py, 'rgba(200,222,240,.16)', caja(0, 5.4, T, 6));
+  for (let i = 0; i < 3; i++) {
+    const cy = 8.5 + i * 9.5;
+    g.globalAlpha = 0.55 + i * 0.22;
+    plano(g, px, py, papel('menta', 0.4), [9, cy, 20, cy + 7, 31, cy, 31, cy + 4.2, 20, cy + 11.2, 9, cy + 4.2]);
+    plano(g, px, py, papel('menta', 1.9), [9, cy, 20, cy + 7, 31, cy, 31, cy + 1, 20, cy + 8, 9, cy + 1]);
+    g.globalAlpha = 1;
+  }
+}
+
 export function pintarGarganta(g, px, py, x, y, ch, s) {
   if (ch === '~' || ch === '%' || (ch === '!' && !deSala(s))) pisoTunel(g, px, py, x, y, s);
   else if (ch === '=') paredTunel(g, px, py, x, y, s);
@@ -372,6 +389,7 @@ export function pintarGarganta(g, px, py, x, y, ch, s) {
   else if (ch === '[' || ch === ']') { cara(g, px, py, 'hierro', -1.8, caja(0, 0, T, T), { dif: 0, filo: 0 }); plano(g, px, py, 'rgba(150,54,36,.16)', caja(0, 0, T, T)); }
   else if (ch === ':') bocaDelTunel(g, px, py, x, y, s);
   else if (ch === '}') compuertaServicio(g, px, py, x, y, s);
+  else if (ch === 'Ë') compuertaAbierta(g, px, py, x, y, s);
   else return false;
   return true;
 }

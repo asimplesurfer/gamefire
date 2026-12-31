@@ -186,8 +186,8 @@ export const helada = {
 
     fondo: [
       { who: ['clara', 'greta', 'vera', 'nico', 'noemi', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['cuna:amparo'], text: 'Detrás de la carga hay luz. Es otra cuna. La taparon con cajas.' },
-      { who: 'amparo', si: ['!cuna:amparo'], text: 'Esa es la mía. ¿Estuvo siempre detrás de las cajas? Desde adentro no se nota que a una la están escondiendo.' },
-      { who: ['clara', 'greta', 'vera', 'nico', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['!cuna:amparo', 'sin:amparo'], text: 'La cuna de Amparo. La habían tapado con cajas.' },
+      { who: 'amparo', si: ['!cuna:amparo'], text: 'Aquí estaba la mía. ¿Siempre tuvo esas cajas delante? Desde adentro no se nota que a una la están escondiendo.' },
+      { who: ['clara', 'greta', 'vera', 'nico', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['!cuna:amparo', 'sin:amparo'], text: 'Un hueco con la forma de una cápsula. De aquí subió el riel la de Amparo. La habían tapado con cajas.' },
       { who: 'duarte', text: 'Yo cargué esta cubierta. Esas cajas no las puse yo ahí.' }
     ],
 
@@ -388,7 +388,10 @@ export const helada = {
       // quién tocó la puerta
       { who: 'duarte', text: 'Una pregunta. ¿Quién abrió la bodega?' },
       { who: ['quiroga', 'ibarra', ...GENTE, 'lucio'], si: ['con:duarte'], text: 'Nadie. Hace falta la llave, y la tiene usted.' },
-      { who: 'duarte', si: ['!sala:tunel'], text: 'Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
+      // en el capítulo 2, al subir a Amparo, le preguntaron por él
+      { who: LEYERON, si: ['mintio', 'con:duarte'], text: 'Por eso no quiso subirlo aquel día, capitán. «Duarte se queda con la carga».' },
+      { who: 'duarte', si: ['puerta_rota'], text: 'Por eso pregunto. Al subir pasé por la antesala. La puerta de afuera está partida al medio, y eso lo hizo aquel bicho grande. Pero el sello de la de adentro está cortado. Con herramienta, y con paciencia.' },
+      { who: 'duarte', si: ['!sala:tunel', '!puerta_rota'], text: 'Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
       { who: 'duarte', si: ['sala:tunel'], text: 'Por eso pregunto. Lo que quedó de la puerta se ve por el vidrio del pasillo. Los golpes de ese bicho grande son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
       { si: ['con:duarte', 'con:quiroga', 'con:ibarra'], text: 'El capitán mira a Ibarra. Ibarra mira al capitán. Es la primera vez en semanas que se miran sin saber.' },
       { si: ['con:duarte', 'con:quiroga', 'sin:ibarra'], text: 'El capitán deja el vaso en la mesa. No contesta, y esta vez no parece que lo esté callando.' },

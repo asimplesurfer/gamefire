@@ -55,7 +55,7 @@ function capitulo(c) {
     out.tripulacion = c.crew;
     out.tropa = despiertos(c.units.filter(u => u.team === 'player'));
     out.charlas = c.charlas.map(ch => ({ id: ch.id, entre: ch.entre, titulo: ch.name, efecto: ch.efecto, lineas: ch.lines }));
-    out.descanso = { turnos: c.rest.turns, menos: c.rest.menos, min: c.rest.min };
+    out.descanso = { turnos: c.rest.turns, menos: c.rest.menos, min: c.rest.min, tunel: c.rest.tunel };
     out.consola = c.console.quien;                    // quién la maneja: el primero que esté
     out.intruso = { quien: c.intruder.quien, llega: c.intruder.llega };
     out.capitan = c.captain;
@@ -81,7 +81,8 @@ function capitulo(c) {
       rescata: c.rescue.por,                          // quién va por refuerzos: el primero que esté vivo
       despierta: c.rescue.despierta,                  // y a quiénes despierta: a todos los que sigan dormidos
       bajas: c.rescue.bajas,                          // desde cuántos muertos ya no le pide autorización al capitán
-      aerosol: c.spray.quien                          // sin operadora ni relevo, quién carga con su mochila
+      aerosol: c.spray.quien,                         // sin operadora ni relevo, quién carga con su mochila
+      apertura: { turnos: c.sala.apertura.turnos, pared: c.sala.apertura.pared }      // la cuenta para salir, y la de la segunda puerta
     };
     out.despensa = c.pantry;
   }

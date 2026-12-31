@@ -141,13 +141,18 @@ export const nave2 = {
       { si: ['murio:noemi', 'solo', 'sin:quiroga'], text: 'El cuaderno de Noemí. La letra es chica y pareja, un renglón por persona.' },
       { who: ['nico', 'greta', 'maidana', 'ibarra'], si: ['murio:noemi'], text: 'Aquí hay una. «Amparo. Técnica de carga. Curso de primeros auxilios. Duerme en la cubierta de carga».' },
       { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: 'No la conozco. En el cuaderno de Noemí hay una persona más que en la lista de a bordo, capitán.' },
-      { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'No figura porque la saqué yo. Duerme abajo, con la carga. El riel puede subir su cápsula.' },
+      { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'No figura porque la saqué yo. Duerme abajo, con la carga. No hace falta que baje nadie: el riel sube la cápsula que se le pida.' },
       { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: '¿Hay alguien más fuera de la lista?' },
       { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'No.' },
+      // Duarte sí figura, y duerme al lado: por qué no lo sube se entiende en el capítulo 7 (la llave)
+      { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: 'Duarte, el contramaestre, también duerme abajo. ¿Lo subimos a él?' },
+      { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'Duarte se queda con la carga.' },
       { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa.' },
-      { who: ['greta', 'maidana', 'nico', 'ibarra'], si: ['murio:noemi', 'sin:quiroga'], text: 'Da lo mismo. Hizo el curso. El riel puede subir su cápsula.' },
+      { who: ['greta', 'maidana', 'nico', 'ibarra'], si: ['murio:noemi', 'sin:quiroga'], text: 'Da lo mismo. Hizo el curso. Y no hace falta que baje nadie: el riel sube la cápsula que se le pida.' },
+      { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'Abajo también duerme Duarte, el contramaestre. Pero Duarte no cura a nadie, y los muelles son tres.' },
       // el capitán, solo: no hay a quién mentirle
       { who: 'quiroga', si: ['murio:noemi', 'solo'], text: 'Sin Noemí no queda quien cure. En la sala de relevo no duerme ningún médico, pero abajo, con la carga, hay alguien que hizo el curso de primeros auxilios. Amparo. No está en la lista porque la saqué yo. El riel puede subir su cápsula.' },
+      { who: 'quiroga', si: ['murio:noemi', 'solo'], text: 'Abajo también duerme Duarte. Duarte se queda con la carga.' },
 
       { si: ['varias_bajas', '!murio:noemi'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
         nota: NOTA_CAPSULAS,

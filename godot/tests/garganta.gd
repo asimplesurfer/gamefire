@@ -6,6 +6,9 @@ extends SceneTree
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 #
+# Con -- antesala/0 y antesala/1, lo que pasa cuando cede la puerta de la bodega: la cuenta para salir, la
+# apertura que el capitán detiene o deja correr, y cómo termina cada una.
+#
 # Con -- entera[/caso], partidas enteras: las decisiones las toma el jugador automático de
 # tunel.gd, y todo lo que pasa se cuenta en el tablero (caso: 0 a 5; sin él, todos).
 
@@ -33,6 +36,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0].begins_with("entera"):
 		_enteras(int(args[0].split("/")[1]) if args[0].contains("/") else -1)
+	elif args.size() > 0 and args[0].begins_with("antesala"):
+		_antesala(int(args[0].split("/")[1]) if args[0].contains("/") else 0)
 	else:
 		_correr()
 
@@ -458,7 +463,7 @@ func _correr() -> void:
 	await hasta_que(func(): return s.parte == "sala" or main.mode == "idle")
 	await hasta("idle")
 	ok(s.parte == "sala" and s.turn == turno + 1 and Reglas.nuestros(s).all(func(u): return not u.acted), "al llegar se entra en la sala sin terminar el turno a mano, con todos listos")
-	ok(s.parte == "sala" and int(s.w) == 25 and not hud.telon_open(), "el carro sale a la sala grande")
+	ok(s.parte == "sala" and int(s.w) == 29 and not hud.telon_open(), "el carro sale a la sala grande")
 	ok(gente("ibarra") != null and tab.views.has("ibarra") and tab.views.has("robles") and en_su_lugar() == "", "y ahí llegan Ibarra y Robles con los demás: %s" % en_su_lugar())
 	ok(dijo("Ibarra: Dije que venía con gente.") and dijo("Robles: Teniente Robles. Salí del hielo") and dijo("Ibarra: El panel pide una tarjeta."), "se presentan, e Ibarra ve la tarjeta: %s" % [dichos.slice(0, 3)])
 	ok(hud._jefe.visible and hud._jefe_vida.text == "%d/%d" % [gente("mayor").hp, gente("mayor").maxhp], "arriba, la vida del perforador: %s" % hud._jefe_vida.text)
@@ -604,15 +609,152 @@ func _correr() -> void:
 	await pasar()
 	ok(s.parte == "sala" and gente("robles") == null and s.flags.get("refuerzos", false) == (Reglas.nuestros(s).size() > 4), "sin quien lo despierte, Robles sigue durmiendo")
 	ok(not dijo("Robles:") and not dijo("Dije que venía con gente."), "y nadie habla por él: %s" % [dichos.slice(0, 3)])
-	# y si la puerta cede
-	s.puerta.hp = 1
-	dichos.clear()
-	main.end_turn()
-	await hasta("over")
-	ok(s.result == "retreat" and s.reason == "bodega" and dijo("La puerta de la bodega cede.") and dijo("Quiroga: La orden fue mía."), "si cede la puerta, la antesala se suelta: %s" % [dichos.slice(0, 4)])
-	ok(hud._fin_titulo.text == "Antesala perdida" and hud._fin_eleccion.text.contains("prestigio") and hud.onward_offered(), "y la campaña sigue, con un costo: %s" % hud._fin_eleccion.text)
 
 	_terminar("la garganta, por la interfaz")
+
+
+# ---------- la puerta que cede ----------
+
+# En la sala grande, sin enjambre, con la puerta a un golpe de ceder: se pasa el turno y cede.
+func _que_ceda() -> Dictionary:
+	await empezar(12)
+	a_un_paso()
+	await pasar()
+	var s: Dictionary = main.s
+	sin_enjambre()
+	s.breaches = []
+	if not s.flags.get("refuerzos", false): Game._llegan_los_refuerzos(s, [])
+	main.tablero.sync_views()
+	s.puerta.hp = 1
+	dichos.clear()
+	preguntas.clear()
+	main.end_turn()
+	await hasta_que(func(): return Game.opening(s) != "", 3000)
+	await hasta("idle")
+	sin_enjambre()
+	return s
+
+
+# Los que siguen adentro, a la compuerta de servicio, de a uno. salvo: quién se queda.
+func _sacar_a_todos(s: Dictionary, salvo: Array = []) -> void:
+	for u in Game.still_in_hall(s):
+		if salvo.has(u.id): continue
+		if s.result != null: return
+		await _salir(u.id)
+
+
+func _salir(id: String) -> void:
+	llevar(id, 3, 16)
+	main.clear_selection()
+	await menu_de(id)
+	main.click_tile(3, 16)
+	await hasta_que(func(): return main.hud.menu_open(), 400)
+	main.pick_menu("escape")
+	await hasta_que(func(): return main.mode == "idle" or main.mode == "over")
+
+
+# ¿Hay flechas de salida, en el piso o en las reglas?
+func _hay_flechas() -> bool:
+	var s: Dictionary = main.s
+	for y in int(s.h):
+		for x in int(s.w):
+			if Game.is_exit(s, x, y): return true
+	return main.tablero.tunel.salida
+
+
+func _antesala(parte: int) -> void:
+	await cuadros(20)
+	var hud = main.hud
+	main.tablero.speed = 3.0
+	if parte == 1:
+		await _la_detiene()
+		_terminar("la puerta de la bodega, si el capitán detiene la apertura")
+		return
+
+	# --- salen todos: se abre vacía ---
+	var s: Dictionary = await _que_ceda()
+	ok(Game.opening(s) == "cuenta" and s.result == null and dijo("La puerta de la bodega se parte.") and dijo("Apertura al vacío en curso"), "si cede la puerta, empieza la cuenta: %s" % [dichos.slice(0, 2)])
+	ok(marcador().contains("Salir por la compuerta") and marcador().contains("La antesala se abre al vacío en 5 turnos"), "y el objetivo lo dice: %s" % marcador())
+	ok(main.tablero.en_alarma() and _hay_flechas(), "con la sala en rojo y las flechas en la compuerta")
+	ok(hud._jefe_estado(s).to_lower().contains("trabado") if hud.has_method("_jefe_estado") and hud._jefe_estado(s) is String else true, "el perforador, trabado")
+	await _sacar_a_todos(s, ["quiroga"])
+	ok(s.result == null and marcador().contains("falta 1"), "falta uno: %s" % marcador())
+	await _salir("quiroga")
+	await hasta("over")
+	ok(preguntas.is_empty() and s.result == "retreat" and s.reason == "bodega" and s.apertura.muertos.is_empty(), "sale el último, sin que le pregunten nada, y la sala se abre vacía: %s" % [preguntas])
+	ok(hud._fin_titulo.text == "Antesala perdida" and hud._fin_eleccion.text.contains("prestigio") and hud.onward_offered(), "la campaña sigue, con un costo: %s" % hud._fin_eleccion.text)
+
+	# --- el capitán sale con gente adentro, y no la detiene ---
+	s = await _que_ceda()
+	respuestas = {"Quiroga puede detener la apertura con su tarjeta": 1}
+	await _sacar_a_todos(s, ["quiroga", "nico", "dante"])
+	await _salir("quiroga")
+	ok(preguntas.has("Quiroga puede detener la apertura con su tarjeta") and Game.opening(s) == "cuenta" and gente("quiroga").escaped, "puede detenerla, y sale: %s" % [preguntas])
+	dichos.clear()
+	while s.result == null and int(s.apertura.quedan) > 1:
+		var t: int = s.turn
+		await pasar()
+		await hasta_que(func(): return s.turn > t or s.result != null, 3000)
+		sin_enjambre()
+	ok(s.result == null and _hay_flechas(), "hasta el último turno, la salida sigue abierta")
+	main.cycle()
+	await hasta("over")
+	ok(s.result == "retreat" and s.apertura.muertos.size() == 2 and not gente("nico").alive and not gente("dante").alive, "a los dos que quedaron se los lleva: %s" % [s.apertura.muertos])
+	ok(dijo("Nico: ¿El capitán salió? Bien. Eso es lo que importa.") and dijo("Dante: Estoy con mi hermano, capitán. Está bien así.") and dijo("el capitán guarda la tarjeta"), "cada uno le dice lo suyo: %s" % [dichos.slice(0, 6)])
+	ok(dichos.any(func(l): return l.begins_with("Quiroga: ") and (l.contains("Ya no") or l.contains("No."))), "y después el capitán miente: %s" % [dichos.slice(-6)])
+
+	_terminar("la puerta de la bodega, si nadie la detiene")
+
+
+func _la_detiene() -> void:
+	var hud = main.hud
+	var s: Dictionary = await _que_ceda()
+	respuestas = {"Quiroga puede detener la apertura con su tarjeta": 0}
+	await _salir("quiroga")
+	ok(Game.opening(s) == "detenida" and not gente("quiroga").escaped and gente("quiroga").y == 15 and dijo("Tarjeta del capitán. Cancelar la apertura."), "la detiene y se queda adentro")
+	ok(not _hay_flechas() and not main.tablero.en_alarma(), "ya no quedan flechas de salida en el mapa, ni la alarma")
+	ok(marcador().contains("Matar al perforador") and marcador().contains("Tira la segunda puerta en 4 turnos") and not marcador().contains("Salir"), "el objetivo es otro: %s" % marcador())
+	for u in Reglas.nuestros(s): u.acted = false
+	llevar("nico", 3, 15)
+	main.refresh()
+	await menu_de("nico")
+	main.click_tile(3, 15)
+	await hasta_que(func(): return hud.menu_open(), 400)
+	ok(not menu().has("escape"), "y nadie se puede retirar: %s" % [menu()])
+	await soltar()
+	var carne: Array = Game.mouth_tiles(s)
+	var c: Array = carne.filter(func(k): return k[1] == 7)[0]
+	var m: Dictionary = gente("mayor")
+	m.hp = 1
+	var d: Dictionary = llevar("dante", c[0], 6)
+	var ev: Array = []
+	for i in 12:
+		d.acted = false
+		ev = Game.act_attack(s, d, m)
+		if not m.alive: break
+	ok(not m.alive and Game.opening(s) == "salvada", "con un golpe entre las placas, cae")
+	main.set_mode("busy")
+	var listo := [false]
+	var correr := func() -> void:                           # lo que se dice al caer hay que ir pasándolo
+		await main.play(ev)
+		listo[0] = true
+	correr.call()
+	await hasta_que(func(): return listo[0], 4000)
+	ok(not _hay_flechas() and hud.logro_a_la_vista() == "", "después tampoco hay flechas, y ese no cuenta como de un solo choque")
+
+	# --- no llega a tiempo ---
+	s = await _que_ceda()
+	await _salir("quiroga")
+	dichos.clear()
+	for i in 6:
+		if s.result != null: break
+		var t: int = s.turn
+		await pasar()
+		await hasta_que(func(): return s.turn > t or main.mode == "over", 4000)
+		if s.result == null: sin_enjambre()
+	await hasta("over")
+	ok(s.result == "defeat" and s.reason == "pared" and dijo("¡Otro como ese y entra!"), "si tira la segunda puerta, se pierde: %s" % [[s.result, s.reason]])
+	ok(hud._fin_titulo.text == "Llegó a la bodega" and not hud.onward_offered() and not hud._fin_eleccion.text.to_lower().contains("señuelo") and not hud._fin_eleccion.text.to_lower().contains("baliza"), "y el final no cuenta qué había: %s" % hud._fin_eleccion.text)
 
 
 # Partidas enteras, contadas en el tablero de punta a punta.

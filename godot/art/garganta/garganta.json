@@ -34,6 +34,11 @@
 		"vertices": 6360,
 		"triangulos": 6892
 	},
+	"puertaVencida": {
+		"alto": 2.62342,
+		"vertices": 6140,
+		"triangulos": 6664
+	},
 	"colaMayor": {
 		"alto": 1.66462,
 		"vertices": 3034,

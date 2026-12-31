@@ -13,6 +13,7 @@ const Cable = preload("res://src/ui/cable.gd")
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
+const AvisoLogro = preload("res://src/ui/aviso_logro.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Insignia = preload("res://src/ui/insignia.gd")
@@ -109,6 +110,9 @@ var _menu_margen: MarginContainer
 var _menu_cab: HFlowContainer
 var _menu_sangria: MarginContainer
 var _menu_caja: Container               # el riel con las fichas
+var _marcador_margen: MarginContainer
+var _logro: AvisoLogro                      # el aviso de un logro, arriba a la derecha; y los que esperan
+var _logros_por_avisar: Array = []
 var _marcador: Control                  # el objetivo, siempre a la vista arriba a la derecha
 var _marcador_dos: Control              # y debajo, el de quien anda aparte de los demás con el suyo
 var _menu_velo: StyleBoxFlat
@@ -564,7 +568,7 @@ func _armar_marcador() -> void:
 		m.fuente_fuerte = _fuente_fuerte
 		m.size_flags_horizontal = Control.SIZE_SHRINK_END
 		v.add_child(m)
-	_colgar(v, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
+	_marcador_margen = _colgar(v, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 
 
 # Lo que dice el marcador. En la nave: sellar, limpiar, la salida que queda siempre a mano y,
@@ -745,6 +749,16 @@ func _filas_del_tunel(s: Dictionary) -> Array:
 		if Game.fell(s):                                    # ya cayó: lo único que importa es lo que queda en pie
 			filas.append({"marca": "hecho", "texto": "Perforador mayor", "valor": "muerto", "valor_color": VERDE})
 			filas.append({"icono": "peligro", "color": ROJO, "texto": "Limpiar la sala", "valor": "quedan %d" % Game._bichos_en_pie(s) if Game._bichos_en_pie(s) != 1 else "queda 1", "valor_color": ROJO})
+			return filas
+		if s.has("apertura"):                               # la puerta cedió: o se sale a tiempo, o se lo mata
+			var quedan: int = int(s.apertura.quedan)
+			var adentro: int = Game.still_in_hall(s).size()
+			if Game.opening(s) == "detenida":
+				filas.append({"marca": "pend", "texto": "Matar al perforador"})
+				filas.append({"icono": "compuerta", "color": ROJO, "texto": "Tira la segunda puerta", "valor": "este turno" if quedan <= 1 else "en %d turnos" % quedan, "valor_color": ROJO})
+			else:
+				filas.append({"marca": "hecho" if adentro == 0 else "pend", "texto": "Salir por la compuerta", "valor": "faltan %d" % adentro if adentro != 1 else "falta 1", "valor_color": VERDE if adentro == 0 else AMBAR})
+				filas.append({"icono": "salida", "color": ROJO, "texto": "La antesala se abre al vacío", "valor": "este turno" if quedan <= 1 else "en %d turnos" % quedan, "valor_color": ROJO})
 			return filas
 		var abierto: bool = m != null and not m.get("coraza", true)
 		filas.append({"marca": "pend", "texto": "Garganta a la vista: atacar ya" if abierto else "Hacer que se estrelle", "color": VERDE if abierto else TINTA})
@@ -1038,7 +1052,7 @@ func _ver_jefe() -> void:
 	_jefe_barra.value = m.hp
 	_jefe_vida.text = "%d/%d" % [int(m.hp), int(m.maxhp)]
 	var abierto: bool = not m.get("coraza", true)
-	_jefe_estado.text = "aturdido: garganta a la vista" if abierto else ("furioso" if state.flags.get("furia", false) else "coraza cerrada")
+	_jefe_estado.text = "trabado: placas separadas" if Game.opening(state) == "detenida" else "trabado en la puerta" if Game.opening(state) == "cuenta" else "aturdido: garganta a la vista" if abierto else ("furioso" if state.flags.get("furia", false) else "coraza cerrada")
 	_jefe_estado.add_theme_color_override("font_color", VERDE if abierto else (AMBAR if state.flags.get("furia", false) else TENUE))
 	_jefe_estado.visible = _raiz.size.x >= 700
 
@@ -1137,7 +1151,7 @@ func _llenar_grilla() -> void:
 		b.add_child(f)
 		var cara := _retratera(48, 48)
 		cara.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		cara.texture = retrato(u.look)
+		cara.texture = retrato(cara_de(u))
 		f.add_child(cara)
 		var c := _columna(1)
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1736,6 +1750,15 @@ func _afinar_ayuda() -> void:
 
 # ---------- retratos ----------
 
+# De quién es la cara: la de una cápsula es la de quien duerme adentro.
+static func cara_de(u: Dictionary) -> String:
+	if u.get("cosa", false) and u.has("wakes") and str(u.look) == "capsula":
+		return "capsula_" + str(u.wakes.id)
+	if u.has("coraza"):                                     # el perforador mayor: la misma cara, que es el mismo bicho
+		return "perforador"
+	return str(u.look)
+
+
 # El retrato de un personaje: la lámina de origami de quien la tenga, o el busto de su miniatura.
 # gesto: otra cara del mismo personaje ("alegre"), si la tiene; si no, la de siempre.
 func retrato(look: String, gesto := "") -> Texture2D:
@@ -1778,7 +1801,7 @@ func show_unit(s: Dictionary, u) -> void:
 	shown = u
 	var w = Game.weapon_of(u)
 	var color: Color = TEAM_COLOR[u.team]
-	_retrato.texture = retrato(u.look)
+	_retrato.texture = retrato(cara_de(u))
 	_marco.add_theme_stylebox_override("panel", _caja(Color(color, 0.1), Color(color, 0.55), 3, 2))
 	_nombre.text = u.name
 	_nombre.add_theme_color_override("font_color", color)
@@ -2128,7 +2151,7 @@ func show_forecast(a: Dictionary, d: Dictionary, f: Dictionary, note: String, on
 # Un lado del pronóstico: lo que hace (st) y lo que recibe (otro).
 func _lado(lado: int, u: Dictionary, st, otro) -> void:
 	var c: Dictionary = _pron_caras[lado]
-	c.retrato.texture = retrato(u.look)
+	c.retrato.texture = retrato(cara_de(u))
 	c.nombre.text = "Cápsula" if u.has("cosa") else u.name      # de quién es lo dice la nota: el nombre entero no entra
 	c.nombre.add_theme_color_override("font_color", TEAM_COLOR[u.team])
 	c.arma.icono = Arma.de(Game.weapon_of(u))
@@ -2606,7 +2629,7 @@ func talking() -> bool:
 
 # La barra de u que se llena: de `desde` a lo que ganó. Se puede esperar con await.
 func show_xp(u: Dictionary, desde: int, gana: int, nivel: int) -> void:
-	_exp_retrato.texture = retrato(u.look)
+	_exp_retrato.texture = retrato(cara_de(u))
 	_exp_nombre.text = u.name
 	_exp_nivel.text = "Nv %d" % nivel
 	_exp_gana.text = "+%d exp" % gana
@@ -2626,7 +2649,7 @@ const NUMEROS := [["hp", "Vida"], ["str", "Fuerza"], ["skl", "Precisión"], ["sp
 # u acaba de subir de nivel: sus números, con lo que subió cada uno. Espera a que el
 # jugador siga (un toque, Enter o el botón).
 func show_level(u: Dictionary, sube: Dictionary, nivel: int, queda: Dictionary = {}) -> void:
-	_sube_retrato.texture = retrato(u.look)
+	_sube_retrato.texture = retrato(cara_de(u))
 	_sube_nombre.text = u.name
 	_sube_titulo.text = "Sube a nivel %d" % nivel
 	for viejo in _sube_numeros.get_children():
@@ -2763,7 +2786,7 @@ func mover_eleccion(paso: int, renglon: bool = false) -> void:
 
 
 func elegir_habilidad(i: int = -1) -> void:
-	if not _elec.visible:
+	if not _elec.visible or _elegida != null:               # ya se eligió en este mismo cuadro
 		return
 	if i < 0:
 		i = _elec_i
@@ -2923,7 +2946,7 @@ func show_help() -> void:
 			"• El camino que va a hacer se ve en ámbar en el piso, y el estallido marca contra qué choca. Necesita tres casillas de carrera; más cerca, el choque no lo aturde. A quien alcance, y a quien se le cruce, lo golpea.",
 			"• Todo el enjambre va también detrás de quien lleva el señuelo.",
 			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar, salvo que el choque mate al perforador. Una pared de espuma también lo frena, con menos daño, y dura tres turnos; antes de echarla se la puede girar. El carro sirve una vez.",
-			"• Sin nadie rociado, vuelve a la puerta de la bodega y la golpea. Los golpes que le quedan están en el cartel de la puerta.",
+			"• Sin nadie rociado, vuelve a la puerta de la bodega y la golpea. Los golpes que le quedan están en el cartel de la puerta. Si la puerta cede, la atraviesa con la cabeza y queda trabado, y la antesala entera se abre al vacío a los cinco turnos: hay que salir por la compuerta de servicio, la de las flechas verdes. A quien quede adentro se lo lleva.",
 			"• Los mosquitos caen de un golpe pero son rápidos y se curan con lo que pican. Contra una burbuja no sacan nada.",
 			"• En cada turno, Clara elige una sola cosa: señuelo, burbuja o espuma.",
 			"• Por la boca del túnel entra enjambre en todos los turnos, y con media vida el perforador se enfurece y entra más. Una pared de espuma en la boca lo frena un rato.",
@@ -2947,7 +2970,7 @@ func show_help() -> void:
 			"• Lo que hay detrás de una compuerta cerrada no se ve. Al abrirla aparece todo lo que queda comunicado; al cerrarla se vuelve a tapar, salvo que alguien de la tripulación haya quedado de ese lado.",
 			"• Cada pasillo largo tiene dos cortes que arrancan abiertos: por ahí corre el enjambre de punta a punta. Cerrados, cada tramo se queda con lo suyo. Lo más seguro es cerrar el corte, salir por el costado del comedor y doblar por el mamparo de la esquina.",
 			"• Quien se sienta a la consola del comedor las maneja desde ahí, sin moverse: Greta da dos órdenes por turno; Nico, una. Para dar una orden se toca la consola (o Compuertas, en el menú) y después la compuerta. La consola marca todas, las cerradas en ámbar y las abiertas en verde, pero no dice qué hay detrás. Quien toma la consola ya no hace otra cosa ese turno. Una compuerta con alguien en el paso no cierra.",
-			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso.",
+			"• Por los conductos abiertos (los que respiran rojo) sale enjambre. Hay tres en el pasillo de popa y tres en el de proa: entre los seis sueltan dos bichos por turno, que se amontonan contra las compuertas cerradas. Quien lleve el soplete puede soldar un conducto desde al lado. Cada sala perdida antes dejó un mamparo trabado, que ya no cierra, un conducto más abierto y dos turnos menos de descanso; sin la antesala de la bodega, el descanso dura diez turnos.",
 			"• Dos que están sentados a la mesa pueden conversar. Al elegir a alguien, un globo marca con quiénes tiene algo pendiente: encendido si puede ser ahora, apagado si falta que alguno vuelva a la mesa. Gasta el turno solo de quien la empieza: se puede conversar con alguien que ya actuó, y una misma persona puede tener varias en un turno. Da experiencia a los dos y mueve lo que piensan del capitán. Cada conversación se tiene una sola vez.",
 			"• En el turno 3 alguien aparece en el pasillo de servicio, abajo, con la tarjeta del capitán. Hasta entonces ese pasillo no se ve. Con ella abre a mano las compuertas de ese pasillo y registra las terminales desde al lado: cada una es una prueba, y le resta confianza en el capitán; si vuelve sin leer ninguna, confía bastante más. Por el conducto del fondo le llega enjambre mientras siga ahí. Sale por la flecha por donde entró; si el descanso termina y no volvió, lo echan en falta.",
 			"• Quien esté en la consola ve la tarjeta en el registro. Greta decide si avisa o calla; si calla, puede abrirle y cerrarle compuertas desde arriba, y cada una que le abre le resta medio punto de lealtad al capitán. Nico lo dice en voz alta. Si el capitán se entera, anula la tarjeta y, al terminar el descanso, decide qué hacer con quien se la llevó: con prestigio, puede encerrarlo o lanzarlo al espacio.",
@@ -3020,6 +3043,68 @@ func close_help() -> void:
 
 
 # ---------- los logros ----------
+
+# Avisa que se consiguió un logro, sin frenar la partida. Si ya hay uno en pantalla, espera.
+func avisar_logro(l: Dictionary) -> void:
+	_logros_por_avisar.append(l)
+	if _logros_por_avisar.size() > 1:
+		return
+	while not _logros_por_avisar.is_empty():
+		await _poner_logro(_logros_por_avisar[0])
+		_logros_por_avisar.pop_front()
+
+
+func _poner_logro(l: Dictionary) -> void:
+	var dif := clampi(int(l.get("dificultad", 1)), 1, 4)
+	var chico := _raiz.size.x < 600 or _raiz.size.y < 520
+	_logro = AvisoLogro.new()
+	var caja := _caja(Color(0.043, 0.052, 0.078, 0.97), Color(ORO, 0.55), 5, 0)
+	caja.border_width_left = 3
+	caja.content_margin_left = 12
+	caja.content_margin_right = 20
+	caja.content_margin_top = 9
+	caja.content_margin_bottom = 9
+	caja.shadow_color = Color(0, 0, 0, 0.4)
+	caja.shadow_size = 14
+	_logro.add_theme_stylebox_override("panel", caja)
+	var h := _fila(12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_logro.add_child(h)
+	_logro.chapa = _chapa_de_logro(l, 34.0 if chico else 42.0, true)
+	_logro.chapa.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(_logro.chapa)
+	var t := _columna(1)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(t)
+	t.add_child(_texto("LOGRO DESBLOQUEADO", 11, ORO))
+	t.add_child(_texto(str(l.name), 16 if chico else 18, Color("f6ead0")))
+	for c in [h, t] + t.get_children():
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_raiz.add_child(_logro)
+	_logro.reset_size()
+	var lado := _logro.get_combined_minimum_size()
+	_logro.size = lado
+	_logro.position = Vector2(_raiz.size.x - MARGEN - lado.x, MARGEN)
+	_correr_marcador(lado.y + 10.0, AvisoLogro.ENTRA)
+	_son("logro%d" % dif)
+	await _logro.mostrar(dif, lado.x + MARGEN + 20.0, reduced)
+	_logro.queue_free()
+	_logro = null
+	if _logros_por_avisar.size() <= 1:
+		_correr_marcador(0.0, 0.3)
+
+
+# El objetivo baja para dejarle el lugar al aviso, y después vuelve.
+func _correr_marcador(cuanto: float, segundos: float) -> void:
+	var baja := func(px: float) -> void: _marcador_margen.add_theme_constant_override("margin_top", roundi(px))
+	var de := float(_marcador_margen.get_theme_constant("margin_top"))
+	create_tween().tween_method(baja, de, MARGEN + cuanto, segundos).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+# El logro que se está avisando, o "" si ninguno (lo miran las pruebas).
+func logro_a_la_vista() -> String:
+	return str(_logros_por_avisar[0].id) if _logro != null else ""
+
 
 func _armar_logros() -> void:
 	var r := _pantalla(560)
@@ -3189,6 +3274,8 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 	if not listo:
 		if e.cuenta != null:                                  # se decide en un solo capítulo: se puede volver a jugar
 			nota = "En la partida en curso se salvaron %d de %d cajas. Se puede volver a jugar ese capítulo desde el título." % e.cuenta
+		elif e.get("deriva") != null:
+			nota = "En la partida en curso hay %d de %d a la deriva." % e.deriva
 		elif e.choques != null:
 			nota = "En la partida en curso %s Se puede volver a jugar ese capítulo desde el título." % ("se estrelló %d veces antes de caer." % e.choques if e.choques > 0 else "el perforador no cayó.")
 		elif e.perdido:
@@ -3441,6 +3528,20 @@ func _llenar_objetivo(s: Dictionary) -> void:
 			_meta_vecinos.text = "· Que siga alguien en pie"
 			_meta_pie.text = "Muerto el perforador, ya no llega más enjambre, ni por el túnel ni por las grietas."
 			_meta_suelo.text = ""
+		elif Game.opening(s) == "cuenta":
+			var quedan: int = int(s.apertura.quedan)
+			_meta_cayo.text = "· Salir todos por la compuerta de servicio (adentro: %d)" % Game.still_in_hall(s).size()
+			_meta_lena.text = "· Antes de que la antesala se abra al vacío (%s)" % ("este turno" if quedan <= 1 else "quedan %d turnos" % quedan)
+			_meta_vecinos.text = "· Que salga alguien con vida"
+			_meta_pie.text = "La puerta de la bodega cedió, y el perforador quedó trabado con la cabeza del otro lado: ya no corre ni golpea. El enjambre sí."
+			_meta_suelo.text = "A quien quede adentro cuando se termine la cuenta se lo lleva el vacío. El enjambre no pisa la compuerta."
+		elif Game.opening(s) == "detenida":
+			var quedan: int = int(s.apertura.quedan)
+			_meta_cayo.text = "· Derribar al perforador mayor, y después limpiar la sala"
+			_meta_lena.text = "· Antes de que tire la segunda puerta (%s)" % ("este turno" if quedan <= 1 else "quedan %d turnos" % quedan)
+			_meta_vecinos.text = "· Que siga alguien en pie"
+			_meta_pie.text = "Al hacer fuerza se le separan las placas: se le puede pegar en las casillas marcadas, a los dos costados y en la cola, todos los turnos. No responde."
+			_meta_suelo.text = "Si la tira, llega a la bodega y se pierde la partida."
 		else:
 			_meta_cayo.text = "· Derribar al perforador mayor, y después limpiar la sala"
 			_meta_lena.text = "· Que la puerta de la bodega aguante (%s)" % _plural(int(s.puerta.hp), "golpe", "golpes")
@@ -3448,7 +3549,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 			_meta_pie.text = "Con la coraza cerrada nada lo lastima. Corre en línea recta hacia quien lleve el señuelo: si se estrella contra una columna, abre la coraza."
 			_meta_suelo.text = "Cada columna aguanta un solo choque, y al caer abre una grieta (si el choque lo mata, no)."
 		_meta_cayo.add_theme_color_override("font_color", TINTA)
-		_meta_lena.add_theme_color_override("font_color", ROJO if s.parte == "sala" and int(s.puerta.hp) <= 3 else TINTA)
+		_meta_lena.add_theme_color_override("font_color", ROJO if s.parte == "sala" and int(s.puerta.hp) <= 3 and not Game.fell(s) else TINTA)
 		_meta_vecinos.add_theme_color_override("font_color", ROJO if s.parte == "sala" and abiertas >= Game.hull_max(s) - 1 else TINTA)
 		return
 	if s.get("kind") == "cosecha":
@@ -4064,7 +4165,7 @@ func _fin_del_tunel(s: Dictionary, _sigue: bool) -> void:
 	var win: bool = s.result == "victory"
 	var retirada: bool = s.result == "retreat"
 	_fin_antetitulo.text = "CIMBEL · LA GARGANTA"
-	_fin_titulo.text = "Cayó el perforador" if win else ("Antesala perdida" if retirada else ("La nave se partió" if s.reason == "casco" else "Sin sobrevivientes"))
+	_fin_titulo.text = "Cayó el perforador" if win else ("Antesala perdida" if retirada else ("La nave se partió" if s.reason == "casco" else ("Llegó a la bodega" if s.reason == "pared" else "Sin sobrevivientes")))
 	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
 	var caidos := []
 	var bichos := 0
@@ -4076,12 +4177,21 @@ func _fin_del_tunel(s: Dictionary, _sigue: bool) -> void:
 			caidos.append(str(u.name))
 	var abiertas: int = Game.open_breaches(s).size()
 	var hp: int = int(s.puerta.hp) if s.has("puerta") else int(s.sala.puerta.hp)
-	if win:
+	var adentro: Array = Game.left_in_hall(s)
+	if win and s.has("apertura"):
+		_fin_txt.text = "Quiroga detuvo la apertura, y el perforador mayor murió con la cabeza metida en la puerta. La antesala sigue en pie, y la segunda puerta aguantó."
+	elif win:
 		_fin_txt.text = "El perforador mayor murió a pasos de la puerta de la bodega, y en la sala no quedó enjambre. La puerta sigue cerrada, y solo hay una tarjeta que la abre."
 	elif retirada and s.reason == "carro":
 		_fin_txt.text = "Nadie volvió del carro. La antesala se soltó al vacío con el perforador adentro, y la bodega sigue cerrada."
+	elif retirada and not adentro.is_empty():
+		_fin_txt.text = "La puerta cedió, y la antesala entera se abrió al vacío con el perforador y con %s adentro. La bodega sigue cerrada." % ("una persona" if adentro.size() == 1 else "%d personas" % adentro.size())
+	elif retirada and s.has("apertura"):
+		_fin_txt.text = "La puerta cedió, y la antesala entera se abrió al vacío con el perforador adentro. Salieron todos los que seguían en pie. La bodega sigue cerrada."
 	elif retirada:
 		_fin_txt.text = "La puerta cedió, y la antesala entera se soltó al vacío con el perforador adentro. La bodega sigue cerrada."
+	elif s.reason == "pared":
+		_fin_txt.text = "El perforador tiró la segunda puerta y entró. Lo que pasó después no está en ningún registro."
 	elif s.reason == "casco":
 		_fin_txt.text = "Demasiadas grietas abiertas a la vez. El casco cedió de punta a punta."
 	else:
@@ -4103,8 +4213,11 @@ func _fin_del_tunel(s: Dictionary, _sigue: bool) -> void:
 			notas.append("%s: por ahí va a seguir entrando el enjambre." % ("Quedó una grieta abierta" if abiertas == 1 else "Quedaron %d grietas abiertas" % abiertas))
 	if retirada:
 		notas.append("El capitán pierde prestigio para el resto del viaje: soltó media cubierta para que nada llegara a esa puerta.")
+		notas.append("En el próximo capítulo el descanso dura diez turnos.")
 	if win or retirada:
 		notas.append_array(_notas_de_lealtad(s))
+	elif s.reason == "pared":
+		notas.append("Con las placas separadas se le puede pegar a los dos costados y en la cola, y no responde: conviene que quien pega fuerte ya esté al lado cuando se detiene la apertura.")
 	elif s.reason == "casco":
 		notas.append("Las grietas se sueldan desde el carro, a dos casillas, y la espuma las tapa desde más lejos. Cada columna que cae abre una más.")
 	else:

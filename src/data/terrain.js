@@ -113,6 +113,7 @@ export const TERRAIN = {
   ']': { name: 'Puerta vencida', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta de la bodega, vencida.' },
   ':': { name: 'Boca del túnel', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Por aquí entró el perforador, y por aquí sigue entrando enjambre.' },
   '}': { name: 'Compuerta de servicio', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'Por aquí llegan los que no iban en el carro.' },
+  Ë: { name: 'Compuerta de servicio, abierta', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0, hint: 'La salida, mientras dure la cuenta. El enjambre no la pisa.' },
   '@': { name: 'El carro', group: 'Nave', nave: true, wall: true, h: 0, hint: 'El carro de carga, donde quedó. No se pisa, pero deja pasar los disparos. El perforador también puede estrellarse contra él, una vez.' },
   '$': { name: 'Pared de espuma', group: 'Nave', nave: true, h: 0, hint: 'Espuma de sellado, dura y pegajosa. Nadie la pasa mientras dure, y al perforador lo frena como una columna.' },
 

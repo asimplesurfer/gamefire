@@ -780,9 +780,12 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 		var y: int = ay + sy * i
 		var ch := tile_at(s, x, y)
 		var h1: float = alt.get(ch, 0.0)
-		if Data.OPAQUE.has(ch) or absf(h1 - h0) > Data.MAX_STEP: break
-		h0 = h1
 		var o = unit_at(s, x, y)
+		# el cuerpo del perforador es una pared, salvo donde se le ve la carne (ver ring_tiles):
+		# ahí la lanza entra, y no sigue de largo
+		var carne: bool = ch == "!" and o != null and o.has("coraza")
+		if not carne and (Data.OPAQUE.has(ch) or absf(h1 - h0) > Data.MAX_STEP): break
+		h0 = h1
 		if not parado.is_empty():
 			if x == parado[0] and y == parado[1]: o = t
 			elif o != null and is_same(o, t): o = null
@@ -794,6 +797,7 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 			@warning_ignore("integer_division")
 			st.dmg = st.dmg / 2 + (2 if _sabe(a, "perforante") else 0)
 		out.append({"u": o, "st": st})
+		if carne: break
 	return out
 
 
@@ -1268,6 +1272,7 @@ static func act_escape(s: Dictionary, u: Dictionary) -> Array:
 	u.acted = true
 	if u.team == "ally": s.escapedNpc += 1
 	if u.id == "lena" and not s.leverPulled: s.flags["lenaFled"] = true
+	if opening(s) == "cuenta" and str(u.id) == CAPITAN: s.apertura["salio"] = true
 	var ev := []
 	if s.get("kind") == "descanso":               # volvió del pasillo de servicio
 		s.flags["retirado"] = true
@@ -1320,9 +1325,9 @@ static func act_lever(s: Dictionary, u: Dictionary) -> Array:
 static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> void:
 	u.alive = false
 	u.hp = 0
-	if cause in ["void", "space", "room"]:                  # quedó a la deriva, afuera: se lo llevó la racha, salió despedido o quedó del otro lado de la compuerta
+	if cause in ["void", "space", "room", "hall"]:          # quedó a la deriva, afuera: se lo llevó la racha, salió despedido, o estaba en la sala verde o en la antesala cuando se abrieron
 		u["vacio"] = true
-		u["como"] = "sala" if cause == "room" else "racha"
+		u["como"] = {"room": "sala", "hall": "antesala"}.get(cause, "racha")
 	_anotar_muerte(s, u)
 	if u.team == "ally": s.lostNpc += 1
 	ev.append({"t": "die", "id": u.id, "cause": cause})
@@ -2672,6 +2677,7 @@ static func _crear_descanso(s: Dictionary, chapter: Dictionary, legado) -> void:
 	var perdidas: Array = legado.get("salas", []) if legado != null else []
 	var r: Dictionary = Data.ints(chapter.get("rest", {"turns": 10}).duplicate(true))
 	s["rest"] = {"turns": maxi(int(r.get("min", 1)), int(r.turns) - int(r.get("menos", 0)) * perdidas.size())}
+	if perdidas.has("tunel") and r.has("tunel"): s.rest.turns = mini(int(s.rest.turns), int(r.tunel))      # sin la antesala, entre el vacío y la cubierta no queda casi nada
 	if not perdidas.is_empty(): s.flags["corto"] = true
 	s["captain"] = str(chapter.get("captain", "quiroga"))
 	if chapter.has("servicio"): s["servicio"] = int(chapter.servicio)
@@ -3238,6 +3244,9 @@ static func act_search(s: Dictionary, u: Dictionary, t: Dictionary) -> Array:
 	u.acted = true
 	var ev := [{"t": "proof", "id": t.id, "by": u.id, "n": s.pruebas.size()}]
 	if captain_alive(s): _sumar_lealtad(s, {str(u.id): LEAL_PRUEBA}, "Leyó «%s» en el pasillo de servicio" % t.name, ev)      # lo firmó el capitán
+	if str(t.id) == "radio" and could_stop(s):    # y lo que quedó anotado al final (ver «la puerta vencida»)
+		s.flags["leyo_antesala"] = true
+		if captain_alive(s): _sumar_lealtad(s, {str(u.id): LEAL_ANTESALA[left_in_hall(s).is_empty()]}, "Leyó que la apertura de la antesala se cancelaba con la tarjeta del capitán", ev)
 	gain_xp(s, u, XP_OBJETIVO, ev)
 	return ev
 
@@ -3391,6 +3400,7 @@ static func _legar_descanso(s: Dictionary, out: Dictionary) -> void:
 	for k in ["tarjeta", "juicio"]:
 		if s.get("decisiones", {}).has(k): out[k] = s.decisiones[k]
 	if it != null: out["intruso"] = it.id
+	if s.flags.get("leyo_antesala", false) and not perdio: out.antesala["leyo"] = str(it.id)
 	var prestigio: int = int(s.get("prestigio", 0))
 	if pending_trial(s) and not s.get("decisiones", {}).has("juicio"):
 		prestigio += int(s.get("trial", {}).get("nada", {}).get("prestigio", 0))    # lo vieron todos, y no pudo hacer nada
@@ -3455,7 +3465,7 @@ static func _repartir_suministros(s: Dictionary, sum: Dictionary) -> void:
 # La antesala es lo único que está a salvo. El arco (9) es el umbral donde baja la compuerta:
 # el enjambre no lo cruza, pero ahí no se deja comida, y quien quede en él no se salva.
 const SALVO := {"8": true}
-const VEDADO := {"8": true, "9": true, "á": true}            # lo que el enjambre no pisa
+const VEDADO := {"8": true, "9": true, "á": true, "Ë": true}            # lo que el enjambre no pisa
 
 
 static func _crear_cosecha(s: Dictionary, chapter: Dictionary) -> void:
@@ -3988,9 +3998,12 @@ static func _check_cosecha(s: Dictionary, ev: Array) -> void:
 #
 # Cuando cae el perforador deja de llegar enjambre, y falta limpiar la sala.
 #
-# Termina con result "victory" si cayó el perforador y no queda enjambre; "retreat" si vence
-# la puerta o si no queda nadie en el carro (la antesala se suelta al vacío, y la sala se da
-# por perdida); y "defeat" si la nave se parte o no queda nadie.
+# Si vence la puerta (s.apertura; ver «la puerta vencida») se queda trabado en el vano, y la
+# antesala se va a abrir al vacío: hay unos turnos para salir por la compuerta de servicio.
+#
+# Termina con result "victory" si cayó el perforador y no queda enjambre; "retreat" si se abre
+# la antesala o si no queda nadie en el carro (la sala se da por perdida); y "defeat" si la
+# nave se parte, si el perforador llega a la bodega o si no queda nadie.
 
 const PIEDRA := {"^": true, "=": true, "{": true, "<": true, ">": true, "[": true, "]": true, "}": true}
 
@@ -4909,6 +4922,7 @@ static func mouth_reached(s: Dictionary, w: Dictionary, x: int, y: int) -> Array
 # Hacia dónde queda mirando si llega a (cx, cy) yendo hacia dir: hacia ahí o, si adelante no
 # hay dónde (una pared), hacia donde sí.
 static func _mira_hacia(s: Dictionary, cx: int, cy: int, dir: Array, choque: Array = []) -> Array:
+	if s.has("apertura"): return [int(dir[0]), int(dir[1])]      # trabado en la puerta, no la da vuelta
 	var lados := [dir]
 	for d in DIRS:
 		if d != dir: lados.append([d[0], d[1]])
@@ -5042,7 +5056,7 @@ static func charge_plan(s: Dictionary, u: Dictionary, tx = null, ty = null) -> D
 # A quién va a perseguir al terminar este turno: el rociado que tenga más cerca. null si a
 # nadie, o si está aturdido.
 static func prey_of_mayor(s: Dictionary) -> Variant:
-	if s.get("parte") != "sala" or s.result != null: return null
+	if s.get("parte") != "sala" or s.result != null or s.has("apertura"): return null
 	var m = unit_by_id(s, "mayor")
 	if m == null or not m.alive or not m.coraza: return null
 	var mejor = null
@@ -5058,6 +5072,9 @@ static func prey_of_mayor(s: Dictionary) -> Variant:
 
 # Lo que hace al terminar el turno de la tripulación.
 static func _turno_del_mayor(s: Dictionary, ev: Array) -> void:
+	if s.has("apertura"):
+		_corre_la_cuenta(s, ev)
+		return
 	var m = unit_by_id(s, "mayor")
 	if m == null or not m.alive: return
 	if not m.coraza:                              # se le pasa el golpe
@@ -5255,10 +5272,165 @@ static func _golpea_la_puerta(s: Dictionary, ev: Array, lejos: bool) -> void:
 	if not s.has("puerta"): _hacer_puerta(s)
 	s.puerta.hp = maxi(0, int(s.puerta.hp) - 1)
 	ev.append({"t": "ram_door", "hp": int(s.puerta.hp), "max": int(s.puerta.max), "lejos": lejos})
-	if int(s.puerta.hp) == 0 and s.parte == "sala":
-		for y in range(s.h):
-			for x in range(s.w):
-				if s.tiles[y][x] == "[": s.tiles[y][x] = "]"
+	if int(s.puerta.hp) == 0 and s.parte == "sala": _cede_la_puerta(s, ev)
+	_check_result(s, ev)
+
+
+# --- la puerta vencida ---
+#
+# La puerta cede y el perforador se queda trabado en el vano: ya no corre ni golpea a nadie.
+# Detrás hay otra pared, la última antes de la bodega. El capitán había dejado una orden
+# cargada para cuando pasara esto: abrir la antesala al vacío. s.apertura:
+#   estado  "cuenta"    faltan quedan turnos para que se abra. La compuerta de servicio queda
+#                       abierta (Ë) y por ahí se sale (act_escape); el enjambre no la pisa. Al
+#                       terminar la cuenta, a quien siga adentro se lo lleva el vacío (causa
+#                       "hall"), con todo lo demás. Si salen todos antes, se abre enseguida
+#           "detenida"  el capitán la frenó con su tarjeta (act_stop_opening): la sala no se
+#                       abre y la compuerta se cierra. Al hacer fuerza, al perforador se le
+#                       separan las placas del lomo: se le puede pegar, todos los turnos y sin
+#                       aturdirlo, en las casillas donde asoma la carne (ring_tiles). Quedan
+#                       quedan turnos antes de que tire la segunda puerta, y ahí se pierde
+#           "salvada"   cayó antes de eso
+#           "abierta"   se abrió, con muertos (los ids de quienes quedaron adentro)
+#   salio   el capitán salió por la compuerta con la cuenta corriendo
+#
+# Frenarla es decisión suya, y solo suya: se le pregunta al salir, si queda alguien adentro
+# (can_stop_opening).
+
+const APERTURA := {"turnos": 5, "pared": 4, "compuerta": [[3, 16], [4, 16]], "entra": 1, "esclusa": [1, 1, 0, 0], "ultima": [1, 1, 0, 0]}      # si la sala no lo dice (partidas guardadas de antes)
+
+
+static func opening(s: Dictionary) -> String:
+	return str(s.apertura.estado) if s.has("apertura") else ""
+
+
+static func _dato_de_apertura(s: Dictionary, que: String) -> Variant:
+	return s.sala.get("apertura", {}).get(que, APERTURA[que])
+
+
+static func _cede_la_puerta(s: Dictionary, ev: Array) -> void:
+	s["apertura"] = {"estado": "cuenta", "quedan": int(_dato_de_apertura(s, "turnos"))}
+	var m = unit_by_id(s, "mayor")
+	var de := [int(s.mayor.x), int(s.mayor.y)]
+	_abrir_la_esclusa(s)
+	var camino := [de]
+	for i in int(_dato_de_apertura(s, "entra")): camino.append([camino[-1][0] + int(s.mayor.dir[0]), camino[-1][1] + int(s.mayor.dir[1])])
+	_poner_mayor(s, camino[-1][0], camino[-1][1], s.mayor.dir, camino)
+	s.mayor["boca"] = []                          # quedó del otro lado: no hay cómo llegarle
+	for o in _bajo_el_cuerpo(s, m): _correr_de_lugar(s, o, ev)
+	for u in s.units: u.erase("senuelo")          # ya no sirve de nada
+	_poner_la_compuerta(s, "Ë")
+	ev.append({"t": "opening", "id": m.id, "quedan": int(s.apertura.quedan), "from": de, "head": [m.x, m.y], "cola": s.mayor.cola.duplicate(true)})
+
+
+# Donde estaba la puerta queda el paso, y detrás, la esclusa y la puerta del fondo.
+static func _abrir_la_esclusa(s: Dictionary) -> void:
+	for c in [["esclusa", ","], ["ultima", "["]]:
+		var r: Array = _dato_de_apertura(s, c[0])
+		for y in range(int(r[1]), int(r[3]) + 1):
+			for x in range(int(r[0]), int(r[2]) + 1): s.tiles[y][x] = c[1]
+
+
+static func _poner_la_compuerta(s: Dictionary, letra: String) -> void:
+	for c in _dato_de_apertura(s, "compuerta"): s.tiles[int(c[1])][int(c[0])] = letra
+
+
+# Los que siguen en la antesala. salvo: sin contar a este.
+static func still_in_hall(s: Dictionary, salvo = null) -> Array:
+	return s.units.filter(func(u): return u.team == "player" and on_map(u) and not (salvo != null and is_same(u, salvo)))
+
+
+# ¿Se le pregunta a u, al salir, si frena la apertura?
+static func can_stop_opening(s: Dictionary, u: Dictionary) -> bool:
+	return opening(s) == "cuenta" and str(u.id) == CAPITAN and not still_in_hall(s, u).is_empty()
+
+
+# El capitán pasa la tarjeta desde el umbral y se queda. La compuerta se cierra: quien esté
+# parado ahí vuelve a entrar.
+static func act_stop_opening(s: Dictionary, u: Dictionary) -> Array:
+	s.apertura.estado = "detenida"
+	s.apertura.quedan = int(_dato_de_apertura(s, "pared"))
+	s.apertura["recien"] = true                   # lo que queda de este turno no cuenta
+	var mueve := []
+	_poner_la_compuerta(s, "}")
+	for o in s.units:
+		if not on_map(o) or tile_at(s, o.x, o.y) != "}": continue
+		var de := [o.x, o.y]
+		var p = _afuera_del_mayor(s, o)
+		if p == null: continue
+		o.x = p[0]
+		o.y = p[1]
+		o["sx"] = o.x
+		o["sy"] = o.y
+		mueve.append({"id": o.id, "from": de, "to": [o.x, o.y]})
+	u.acted = true
+	var m = unit_by_id(s, "mayor")
+	m.coraza = false
+	m.stun = 1                                    # con la cabeza en el vano no puede devolver ningún golpe
+	s.mayor["boca"] = ring_tiles(s)
+	var ev := [{"t": "opening_stop", "by": u.id, "mueve": mueve, "quedan": int(s.apertura.quedan), "id": m.id, "carne": s.mayor.boca.duplicate(true)}]
+	_check_result(s, ev)
+	return ev
+
+
+# Dónde se le ve la carne cuando se le separan las placas: a los dos costados del cuerpo, entre
+# un anillo y otro, y en la cola, que se alcanza desde cualquier lado. Solo cuentan las casillas
+# a las que alguien se puede arrimar.
+const CARNE := [2.0, 4.0, 6.0, 8.0]
+
+static func ring_tiles(s: Dictionary) -> Array:
+	var out := []
+	var cola: Array = s.mayor.cola
+	for hondo in CARNE:
+		var d := 0.0
+		for i in range(1, cola.size()):
+			d += _tramo(cola[i - 1], cola[i])
+			if d < hondo - 0.45: continue
+			var va := [signi(int(cola[i - 1][0]) - int(cola[i][0])), signi(int(cola[i - 1][1]) - int(cola[i][1]))]
+			var lados := [[0, 0]]
+			if d <= CUERPO_ANCHO: lados = [[-va[1], va[0]], [va[1], -va[0]]]
+			for l in lados:
+				var c := [int(cola[i][0]) + int(l[0]), int(cola[i][1]) + int(l[1])]
+				if out.has(c) or tile_at(s, c[0], c[1]) != "!": continue
+				if range(4).any(func(j): return Data.WALKABLE.has(tile_at(s, c[0] + DIR_X[j], c[1] + DIR_Y[j]))): out.append(c)
+			break
+	return out
+
+
+# Al terminar cada turno de la tripulación.
+static func _corre_la_cuenta(s: Dictionary, ev: Array) -> void:
+	match opening(s):
+		"cuenta":
+			s.apertura.quedan = int(s.apertura.quedan) - 1
+			if int(s.apertura.quedan) <= 0: _se_abre_la_antesala(s, ev)
+			else: ev.append({"t": "opening_tick", "quedan": int(s.apertura.quedan)})
+		"detenida":
+			if s.apertura.has("recien"):
+				s.apertura.erase("recien")
+				return
+			s.apertura.quedan = int(s.apertura.quedan) - 1
+			ev.append({"t": "strain", "id": "mayor", "quedan": int(s.apertura.quedan)})
+			_check_result(s, ev)
+
+
+# La orden del capitán se cumple: la compuerta se cierra sola y la sala entera se abre al
+# vacío, con el perforador, el enjambre y quien siga adentro.
+static func _se_abre_la_antesala(s: Dictionary, ev: Array) -> void:
+	if opening(s) == "abierta": return
+	var quedan := still_in_hall(s)
+	s.apertura.estado = "abierta"
+	s.apertura.quedan = 0
+	s.apertura["muertos"] = quedan.map(func(u): return str(u.id))
+	if not quedan.any(func(u): return tile_at(s, u.x, u.y) == "Ë"): _poner_la_compuerta(s, "}")
+	s.apertura["barre"] = true                    # hasta que no estén todos, el resultado espera
+	ev.append({"t": "hall_open", "ids": s.apertura.muertos.duplicate()})
+	for u in quedan: _kill(s, u, ev, "hall")
+	for u in s.units:                             # al enjambre no lo mató nadie: no suma
+		if u.team != "enemy" or not on_map(u): continue
+		u.alive = false
+		u.hp = 0
+	_levantar_mayor(s)
+	s.apertura.erase("barre")
 	_check_result(s, ev)
 
 
@@ -5309,33 +5481,47 @@ static func _empieza_otro_turno(s: Dictionary, ev: Array) -> void:
 
 
 static func _check_tunel(s: Dictionary, ev: Array) -> void:
+	if opening(s) == "abierta":
+		if s.apertura.has("barre"): return
+		var alguien: bool = s.units.any(func(u): return u.team == "player" and u.alive)
+		s.result = "retreat" if alguien else "defeat"
+		s.reason = "bodega" if alguien else "todos"
+		ev.append({"t": "result", "result": s.result, "reason": s.reason})
+		return
 	var en_pie := 0                               # en el mapa
-	var afuera := 0                               # en la reserva
+	var afuera := 0                               # en la reserva, o ya del otro lado de la compuerta
 	var ingeniera := false
 	for u in s.units:
 		if u.team != "player" or not u.alive: continue
 		if on_map(u): en_pie += 1
-		elif u.get("reserva", false): afuera += 1
+		elif u.get("reserva", false) or s.has("apertura"): afuera += 1
 		if class_of(u).get("seals", false): ingeniera = true
 	if not ingeniera: _relevar(s, ev)
 	var m = unit_by_id(s, "mayor")
-	if s.parte == "sala" and _suplir(s, ev) != null: en_pie += 1
+	if s.parte == "sala" and not s.has("apertura") and _suplir(s, ev) != null: en_pie += 1      # a una sala que se va a abrir no entra nadie
 	if en_pie > 0: _pasar_aerosol(s, ev)
 	if m != null: _enfurecer(s, m, ev)
 	var result = null
 	var reason = null
 	var cayo := fell(s)
 	if cayo and not s.mayor.bajo.is_empty(): _levantar_mayor(s)      # su cuerpo ya no ocupa lugar
+	if cayo and opening(s) == "detenida": s.apertura.estado = "salvada"
 	if cayo and _bichos_en_pie(s) == 0:
 		result = "victory"
 		reason = "mayor"
 	elif open_breaches(s).size() >= hull_max(s):
 		result = "defeat"
 		reason = "casco"
+	elif en_pie == 0 and opening(s) == "cuenta" and afuera > 0:       # ya salieron todos: no hay a quién esperar
+		_se_abre_la_antesala(s, ev)
+		return
+	elif opening(s) == "detenida" and (en_pie == 0 or int(s.apertura.quedan) <= 0):
+		result = "defeat"                         # llegó a la bodega, y ahí se termina
+		reason = "pared"
 	elif en_pie == 0:
 		result = "retreat" if afuera > 0 else "defeat"
 		reason = "carro" if afuera > 0 else "todos"
-	elif s.has("puerta") and int(s.puerta.hp) <= 0:
+	elif s.has("puerta") and int(s.puerta.hp) <= 0 and not s.has("apertura"):      # cedió con el carro todavía en el túnel: en la sala no había nadie
 		result = "retreat"
 		reason = "bodega"
 	if result == null:
@@ -5348,11 +5534,28 @@ static func _check_tunel(s: Dictionary, ev: Array) -> void:
 	ev.append({"t": "result", "result": result, "reason": reason})
 
 
-# Lo que el túnel suma al legado: las grietas que quedaron abiertas, y si se perdió la
-# antesala.
+# Lo que el túnel suma al legado: las grietas que quedaron abiertas y qué pasó con la antesala
+# (antesala; ver «la puerta vencida»):
+#   rota      la puerta cedió, y el perforador cayó antes de tirar la pared de atrás
+#   abierta   se abrió al vacío por la orden del capitán, con muertos (los que quedaron adentro);
+#             pudo: el capitán salió vivo y no la frenó. Queda anotado en los registros de la
+#             nave: quien lea la radio en el capítulo que sigue se entera (leyo, quién)
+static func could_stop(s: Dictionary) -> bool:
+	return s.get("legado", {}).get("antesala", {}).get("pudo", false)
+
+
+# Quiénes quedaron en la antesala cuando se abrió, en este capítulo o en el que ya pasó: ids.
+static func left_in_hall(s: Dictionary) -> Array:
+	return s.apertura.get("muertos", []) if s.has("apertura") else s.get("legado", {}).get("antesala", {}).get("muertos", [])
+
+
 static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 	out["grietas"] = open_breaches(s).size()
-	if fell(s): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
+	if fell(s) and not s.has("apertura"): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
+	if opening(s) == "salvada": out["antesala"] = {"rota": true}
+	elif s.result == "retreat" and s.reason == "bodega":
+		var a: Dictionary = s.get("apertura", {})     # si la puerta cedió con el carro todavía en el túnel, no hubo cuenta que frenar
+		out["antesala"] = {"abierta": true, "muertos": a.get("muertos", []).duplicate(), "pudo": a.get("salio", false) and alive_id(s, CAPITAN)}
 
 
 # ---------- la nave: el casco ----------
@@ -6182,8 +6385,8 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 	# las cunas: las tres de la bodega, y las de la tropa que siga durmiendo (cuando la sala de
 	# relevo se quedó sin corriente, el riel las bajó solo hasta acá)
 	for d in chapter.berths:
-		if unit_by_id(s, str(d.id)) != null or murio(s, str(d.id)):      # ya la habían despertado (ver pod_defs): su cuna quedó vacía
-			s.tiles[int(d.y)][int(d.x)] = "Ü"
+		if unit_by_id(s, str(d.id)) != null or murio(s, str(d.id)):      # ya la habían despertado (ver pod_defs): el riel se llevó la cápsula
+			s.tiles[int(d.y)][int(d.x)] = "ñ"
 			continue
 		var c := {"id": str(d.id), "x": int(d.x), "y": int(d.y), "fase": 0, "turno": 0, "por": "", "hace_falta": true,
 			"def": {"id": d.id, "cls": d.cls, "name": d.name, "look": d.look}}
@@ -6895,7 +7098,8 @@ static func _legar_cosecha(s: Dictionary, out: Dictionary) -> void:
 # demás sale de cómo terminó la partida. Con eso, _cuenta_de_lealtad() lleva la cuenta:
 #   una muerte            quien la llora (duelo) no queda por encima de lo que dice queda; y
 #                         lealtad.baja a quien lleve la cuenta de los muertos (la médica)
-#   una sala perdida      LEAL_SALA a todos
+#   una sala perdida      LEAL_SALA a todos (la antesala de la bodega, solo si se abrió con
+#                         alguien adentro; ver «la puerta vencida»)
 #   una sala defendida sin muertos    lealtad.limpio (uno, si no dice) a todos
 #   el capitán al frente  si al terminar nadie derribó más que él (y fueron LEAL_FRENTE o más),
 #                         lealtad.frente a los que pelean a su lado
@@ -6911,6 +7115,7 @@ const LEAL_SIN_LEER := 4                          # y si vuelve a la mesa sin ha
 const LEAL_ABRIR := -0.5                          # quien está en la consola, por cada compuerta que le abre a quien lleva la tarjeta
 const LEAL_AYUNO := -1                            # un capítulo sin comer
 const LEAL_FRENTE := 4
+const LEAL_ANTESALA := {false: -2, true: -0.5}    # enterarse de que el capitán pudo frenar la apertura de la antesala: con muertos adentro, o si salieron todos
 # lo que se perdió, según el capítulo
 const LEAL_PERDIDA := {"cosecha": "Se perdió la sala de agricultura con el perforador adentro", "tunel": "No se pudo defender la bodega",
 	"casco": "El casco quedó con grietas abiertas"}
@@ -6984,7 +7189,9 @@ static func _cuenta_de_lealtad(s: Dictionary) -> Dictionary:
 	for id in aca:
 		if not _lleva_lealtad(id): continue
 		var de: Dictionary = Data.ELENCO[id].lealtad
-		if s.result == "retreat": _mover_lealtad(c, id, LEAL_SALA, LEAL_PERDIDA.get(s.get("kind", ""), "Se perdió la sala"))
+		if s.result == "retreat":
+			if s.reason != "bodega": _mover_lealtad(c, id, LEAL_SALA, LEAL_PERDIDA.get(s.get("kind", ""), "Se perdió la sala"))
+			elif not s.get("apertura", {}).get("muertos", []).is_empty(): _mover_lealtad(c, id, LEAL_SALA, "La antesala se abrió al vacío con gente adentro")
 		elif s.result == "victory" and s.get("kind", "") != "descanso":
 			if muertos == 0: _mover_lealtad(c, id, float(de.get("limpio", 1)), "El capítulo terminó sin muertos")
 			if _capitan_al_frente(s): _mover_lealtad(c, id, float(de.get("frente", 0)), "Nadie derribó más enemigos que el capitán")
@@ -7106,7 +7313,7 @@ static func _rehacer_lealtad(legado: Dictionary) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas", "cuaderno"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas", "cuaderno", "antesala"]
 
 # Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
 static func _ficha(u: Dictionary) -> Dictionary:

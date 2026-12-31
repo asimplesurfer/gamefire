@@ -1332,7 +1332,7 @@
 				"si": [
 					"!cuna:amparo"
 				],
-				"text": "Esa es la mía. ¿Estuvo siempre detrás de las cajas? Desde adentro no se nota que a una la están escondiendo."
+				"text": "Aquí estaba la mía. ¿Siempre tuvo esas cajas delante? Desde adentro no se nota que a una la están escondiendo."
 			},
 			{
 				"who": [
@@ -1352,7 +1352,7 @@
 					"!cuna:amparo",
 					"sin:amparo"
 				],
-				"text": "La cuna de Amparo. La habían tapado con cajas."
+				"text": "Un hueco con la forma de una cápsula. De aquí subió el riel la de Amparo. La habían tapado con cajas."
 			},
 			{
 				"who": "duarte",
@@ -4128,9 +4128,30 @@
 				"text": "Nadie. Hace falta la llave, y la tiene usted."
 			},
 			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"mintio",
+					"con:duarte"
+				],
+				"text": "Por eso no quiso subirlo aquel día, capitán. «Duarte se queda con la carga»."
+			},
+			{
 				"who": "duarte",
 				"si": [
-					"!sala:tunel"
+					"puerta_rota"
+				],
+				"text": "Por eso pregunto. Al subir pasé por la antesala. La puerta de afuera está partida al medio, y eso lo hizo aquel bicho grande. Pero el sello de la de adentro está cortado. Con herramienta, y con paciencia."
+			},
+			{
+				"who": "duarte",
+				"si": [
+					"!sala:tunel",
+					"!puerta_rota"
 				],
 				"text": "Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
 			},

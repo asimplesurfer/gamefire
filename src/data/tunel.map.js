@@ -97,24 +97,26 @@ export default {
   rescue: { por: ['ibarra', 'maidana'], despierta: ['robles', 'dante'], radio: 18, bajas: 2 },
 
   sala: {
+    // Detrás de la puerta, a la derecha, hay una esclusa y otra puerta: no se ven (macizas) hasta
+    // que la primera cede (apertura.esclusa).
     rows: [
-      '{{{{{{{{{{{{{{{{{{{{{{{{{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,|,,,,,,,,,,|,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,,,,,,,|,,,,,,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      ':@@@,,,,,,,,,,,,,,,,,,,,[',
-      ':@@@,,,,,,,,,,,,,,,,,,,,[',
-      ':,,,,,,,,,,,,,,,,,,,,,,,[',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,,,,,,,|,,,,,,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,|,,,,,,,,,,|,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{,,,,,,,,,,,,,,,,,,,,,,,{',
-      '{{{}}{{{{{{{{{{{{{{{{{{{{'
+      '{{{{{{{{{{{{{{{{{{{{{{{{{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{,,,,,|,,,,,,,,,,|,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{,,,,,,,,,,,|,,,,,,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{{{{{',
+      ':@@@,,,,,,,,,,,,,,,,,,,,[{{{{',
+      ':@@@,,,,,,,,,,,,,,,,,,,,[{{{{',
+      ':,,,,,,,,,,,,,,,,,,,,,,,[{{{{',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{{{{{',
+      '{,,,,,,,,,,,|,,,,,,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{,,,,,|,,,,,,,,,,|,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{,,,,,,,,,,,,,,,,,,,,,,,{    ',
+      '{{{}}{{{{{{{{{{{{{{{{{{{{    '
     ],
     // Las columnas. Cada una aguanta un solo golpe: se derrumba y raja el casco en grieta.
     columnas: [
@@ -126,6 +128,12 @@ export default {
     arrastre: [[3, 0], [9, 0], [10, 16], [15, 0], [15, 16]],
     // La puerta de la bodega: cuántos golpes aguanta.
     puerta: { hp: 7, x: 24, y: 8 },
+    // Si cede, el perforador queda trabado en el vano y la antesala se abre al vacío al cabo de
+    // turnos turnos: hasta entonces se puede salir por la compuerta. Si el capitán frena la
+    // apertura, quedan pared turnos para matarlo antes de que llegue a la bodega.
+    //   entra    cuántas casillas se mete: la cabeza entera queda en la esclusa
+    //   esclusa  lo que se abre detrás de la puerta [x0, y0, x1, y1]; ultima, la puerta del fondo
+    apertura: { turnos: 5, pared: 4, compuerta: [[3, 16], [4, 16]], entra: 4, esclusa: [24, 7, 27, 9], ultima: [28, 7, 28, 9] },
     // El perforador mayor en la sala. La cabeza ocupa tres por tres (x, y es su centro), el
     // resto del cuerpo, unas nueve casillas más, se arrastra detrás, y, delante, la boca ocupa otras tres casillas: son las únicas donde se le puede pegar, y solo mientras
     // está aturdido. Al terminar cada turno de la tripulación:

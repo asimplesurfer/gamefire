@@ -54,7 +54,8 @@ export default {
 
   // El descanso dura turns turnos, y cada sala que se haya perdido antes le quita menos.
   // Al terminar el último, lo que esté en el comedor es lo que la tripulación se lleva.
-  rest: { turns: 20, menos: 2, min: 10 },
+  // Si se perdió la antesala de la bodega (tunel), la mitad.
+  rest: { turns: 20, menos: 2, min: 10, tunel: 10 },
 
   // Las compuertas. Cada una es una o dos casillas (hojas) que se abren y se cierran
   // juntas. sector 'cubierta': las maneja la consola, y cualquiera las mueve a mano desde

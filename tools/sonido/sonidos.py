@@ -501,6 +501,82 @@ def nivel(rng):
     return poner(y, campana(1760.0, 0.4), 0.3, 0.1)
 
 
+# Un logro que se consigue: más largo y con más voces cuanto más difícil (ver src/data/logros.js).
+
+def _viento(f, dur, brillo=1.0):
+    """Una nota sostenida, con cuerpo de bronce suave: armónicos que se abren al entrar."""
+    tt = t(dur)
+    y = np.zeros_like(tt)
+    vib = 1 + 0.0022 * np.sin(2 * np.pi * 5.1 * tt) * np.clip((tt - 0.18) / 0.3, 0, 1)
+    fase = 2 * np.pi * np.cumsum(f * vib) / SR
+    for k in range(1, 9):
+        if f * k < SR * 0.4:
+            entra = 1 - np.exp(-tt / (0.018 + 0.014 * k))
+            y += np.sin(k * fase) * entra * brillo ** (k - 1) * 0.62 ** (k - 1)
+    n = min(len(y), int(0.09 * SR))
+    y[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    return y * (0.75 + 0.25 * np.exp(-tt / 0.25))
+
+
+def logro1(rng):
+    """El más fácil: dos notas cortas."""
+    y = np.zeros(1)
+    for i, f in enumerate([659.26, 987.77]):
+        y = poner(y, marimba(rng, f, 0.16 + 0.1 * i), i * 0.13, 0.9)
+        y = poner(y, campana(f * 2, 0.3), i * 0.13, 0.16)
+    return y
+
+
+def logro2(rng):
+    """Cuatro notas que suben y una quinta abierta."""
+    y = np.zeros(1)
+    for i, f in enumerate([440.0, 587.33, 739.99, 880.0]):
+        y = poner(y, marimba(rng, f, 0.16), i * 0.11, 0.85)
+    for f, g in [(293.66, 0.5), (587.33, 0.55), (880.0, 0.6), (1174.66, 0.75)]:
+        y = poner(y, marimba(rng, f, 0.5), 0.46, g)
+    y = poner(y, campana(2349.3, 0.5), 0.46, 0.1)
+    return poner(y, tambor(0.4, 120, 74, 0.12), 0.46, 0.45)
+
+
+def logro3(rng):
+    """Una frase fría, en menor: campanas sobre una nota tenida, que recién al final se abre."""
+    y = _viento(146.83, 1.75, 0.5) * 0.2
+    y = poner(y, _viento(220.0, 1.75, 0.45), 0.0, 0.12)
+    for i, (f, en, g) in enumerate([(587.33, 0.0, 0.8), (698.46, 0.2, 0.8), (880.0, 0.4, 0.85), (1318.51, 0.6, 0.9), (1174.66, 1.0, 0.7), (1108.73, 1.3, 0.75)]):
+        y = poner(y, campana(f, 0.5), en, g * 0.62)
+        y = poner(y, marimba(rng, f / 2, 0.24), en, g * 0.5)
+    for f, g in [(146.83, 0.24), (293.66, 0.16), (440.0, 0.12)]:
+        y = poner(y, _viento(f, 1.15, 0.55), 1.66, g)
+    for f, g in [(587.33, 0.5), (880.0, 0.5), (1174.66, 0.75), (1760.0, 0.3)]:
+        y = poner(y, campana(f, 0.75), 1.66, g * 0.62)
+    y = poner(y, soplo(rng, 1.0, (900, 2600), (3000, 8000), 0.6), 0.7, 0.05)
+    return poner(y, tambor(0.8, 92, 55, 0.24), 1.66, 0.6)
+
+
+def logro4(rng):
+    """El más difícil: una melodía entera, con sus acordes, su bajo y los timbales."""
+    negra = 0.4
+    y = np.zeros(1)
+    # (nota, cuándo entra y cuánto dura, en negras)
+    canto = [(293.66, 0, 0.5), (369.99, 0.5, 0.5), (440.0, 1, 1.5), (493.88, 2.5, 0.5), (440.0, 3, 1),
+             (587.33, 4, 1.5), (554.37, 5.5, 0.5), (493.88, 6, 1), (659.26, 7, 1),
+             (739.99, 8, 0.75), (659.26, 8.75, 0.25), (587.33, 9, 1), (659.26, 10, 1), (880.0, 11, 3)]
+    for f, en, dura in canto:
+        y = poner(y, _viento(f, dura * negra + 0.07, 0.95), en * negra, 0.36)
+        y = poner(y, marimba(rng, f * 2, 0.16), en * negra, 0.26)
+    acordes = [((146.83, 220.0, 369.99), 0, 2.5), ((196.0, 293.66, 392.0), 2.5, 1.5), ((123.47, 246.94, 369.99), 4, 2),
+               ((196.0, 246.94, 392.0), 6, 1), ((110.0, 220.0, 329.63), 7, 1), ((146.83, 293.66, 440.0), 8, 2), ((110.0, 277.18, 440.0), 10, 1),
+               ((146.83, 220.0, 293.66, 369.99, 587.33), 11, 3)]
+    for notas, en, dura in acordes:
+        for f in notas:
+            y = poner(y, _viento(f, dura * negra + 0.05, 0.6), en * negra, 0.13)
+    for en, g in [(0, 0.8), (2.5, 0.5), (4, 0.7), (6, 0.5), (7, 0.6), (8, 0.7), (10, 0.5), (10.5, 0.5), (10.75, 0.55), (11, 1.0)]:
+        y = poner(y, tambor(0.6, 104, 66, 0.17), en * negra, g * 0.62)
+    for i, f in enumerate([1174.66, 1479.98, 1760.0, 2349.3]):
+        y = poner(y, campana(f, 0.6), (11 + 0.25 * i) * negra, 0.2)
+    return y
+
+
 def burbuja(rng):
     # el campo que se cierra: un zumbido que sube y queda vibrando
     tt = t(0.42)
@@ -738,6 +814,7 @@ SONIDOS = {
     'turno': (turno, -10), 'turno_vecinos': (turno_vecinos, -14), 'turno_guardia': (turno_guardia, -9),
     'victoria': (victoria, -9), 'derrota': (derrota, -10),
     'exp': (experiencia, -17), 'nivel': (nivel, -10),
+    'logro1': (logro1, -11), 'logro2': (logro2, -9), 'logro3': (logro3, -8), 'logro4': (logro4, -7),
     'deshielo': (deshielo, -9), 'revienta': (revienta, -5), 'apagon': (apagon, -7),
     'burbuja': (burbuja, -13), 'burbuja_rota': (burbuja_rota, -10), 'senuelo': (senuelo, -15),
 }

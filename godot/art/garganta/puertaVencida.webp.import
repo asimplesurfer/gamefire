@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://clrluiga64usc"
+path="res://.godot/imported/puertaVencida.webp-b484352ae19a980657c5120fdff9f5a0.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/garganta/puertaVencida.webp"
+dest_files=["res://.godot/imported/puertaVencida.webp-b484352ae19a980657c5120fdff9f5a0.image"]
+
+[params]
+

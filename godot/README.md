@@ -141,7 +141,7 @@ un mapa editado).
 | Ruta | Qué es |
 |---|---|
 | `main.tscn`, `src/main.gd` | Arranque, entrada del jugador y flujo de turnos |
-| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros de la campaña (`logros.gd`), los elencos guardados (`elenco.gd`) y el azar (`rng.gd`), sin nada de pantalla |
+| `src/core/` | Las reglas (`game.gd`), la IA (`ai.gd`), los logros (`logros.gd`), los elencos guardados (`elenco.gd`) y el azar (`rng.gd`), sin nada de pantalla |
 | `src/data/data.gd` | Lee clases, armas, casillas y capítulos de `data/*.json` |
 | `src/render/tablero.gd` | El tablero: cámara, casillas con altura, figuras, piezas 3D, resaltados, agua, derrumbe y animaciones |
 | `src/render/sellos.gd` | La lámina donde se pinta una sola vez cada icono que se repite sobre las piezas, para estamparlo en cada cuadro sin crear mallas |
@@ -161,6 +161,7 @@ un mapa editado).
 | `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
 | `src/ui/cable.gd` | El cable dibujado entre las dos fichas de cada pareja, al elegir quién va atado con quién |
+| `src/ui/aviso_logro.gd` | El aviso de un logro durante la partida, arriba a la derecha |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
 | `src/ui/arma.gd`, `icono_arma.gd` | Los iconos de las armas, dibujados con trazos: el que va junto a la vida de cada pieza |
@@ -191,6 +192,10 @@ bustos y las piezas 3D de madera (`piezas/<look>.glb`, una por cada talla regist
 `src/art/tallas.js`). Usa el mismo código que pinta la web, en
 un navegador sin ventana, así que necesita Playwright (`npm i -D playwright`). Hay que
 correrla cuando cambia el mapa o el arte.
+
+Los modelos se importan sin textura adentro (`embedded_image_handling=0`, que es lo que toman por
+defecto los nuevos: está en `project.godot`), porque el juego la carga aparte, de su `.webp`. Con el
+valor de fábrica, cada uno trae una copia sin comprimir que nadie usa.
 
 ```bash
 python3 tools/arte/retrato.py lena
@@ -444,11 +449,11 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (478 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (548 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
 aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, el cuerpo del perforador (siempre entero, sin nadie debajo y con la boca libre), la carnada y
 cómo termina cada carrera, las columnas (y que no quede grieta si el choque lo mata), las tres casillas de la boca, lo que persigue al carro, los mosquitos, la furia, la
-puerta de la bodega, limpiar la sala después de que cae, quién toma el equipo de la operadora si cae, las tres maneras de
+puerta de la bodega, la antesala que se abre al vacío cuando cede (la cuenta, la compuerta de servicio, quién queda adentro, detener la apertura, dónde se le pega entonces y la segunda puerta), limpiar la sala después de que cae, quién toma el equipo de la operadora si cae, las tres maneras de
 terminar, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y
 juega 20 partidas por caso con un bot. Con `-- 0` solo comprueba las reglas; `parte=0/4` a
 `parte=3/4` reparten los casos para medirlos a la vez, `con=` prueba otros números y `suben=`
@@ -458,14 +463,15 @@ otra gente en el carro.
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 104 cosas: el título, el borde del hoyo, la
+Juega ese capítulo por la interfaz y comprueba 105 cosas: el título, el borde del hoyo, la
 comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
 desde el carro, la espuma (y girar la pared), la radio, el paso a la sala con los refuerzos, el señuelo con el
 camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
 continuar, los dos finales y lo que queda para la campaña. Con `-- entera` juega seis partidas
 enteras con el bot de `tunel.gd` y compara en cada paso lo que muestra el tablero con lo que
-dicen las reglas (`-- entera/0` a `-- entera/5`, una sola). Borra lo que Cimbel deja
-guardado, como `nave.gd`.
+dicen las reglas (`-- entera/0` a `-- entera/5`, una sola). Con `-- antesala/0` cede la puerta,
+el capitán sale sin detener la apertura y la sala se abre con gente adentro; con `-- antesala/1`
+la detiene, y se prueban los dos finales. Borra lo que Cimbel deja guardado, como `nave.gd`.
 
 ```bash
 godot --headless --path godot --script res://tests/descanso.gd -- 30
@@ -606,12 +612,20 @@ solo esas). `tests/captura_helada.gd`, las del 7.
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (257 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (345 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
 completa» y «De un solo choque»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
 del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/logros.gd
+```
+
+Recorre el camino de «Mente fría» del primer capítulo al sexto (y lo que lo arruina), y comprueba
+el aviso de arriba a la derecha: que salga una sola vez, con el sonido que le toca por su
+dificultad, que el panel de objetivos le haga lugar y vuelva, y que dos seguidos esperen su turno.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/elencos.gd

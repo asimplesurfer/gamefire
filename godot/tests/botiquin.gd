@@ -71,7 +71,7 @@ func las_reglas() -> void:
 		ok(not esta(s, "amparo") and s.flags.get("adrenalina", false), "con una sola cápsula, tampoco, y sí hay adrenalina")
 	# --- en el 7 ---
 	s = Game.create_game(datos[6], 1, seguir(6))
-	ok(esta(s, "amparo") and s.cunas.filter(func(c): return c.get("hace_falta", false)).map(func(c): return c.id) == ["duarte", "lucio"] and s.tiles[2][26] == "Ü", "en el 7 su cuna está vacía, y faltan dos")
+	ok(esta(s, "amparo") and s.cunas.filter(func(c): return c.get("hace_falta", false)).map(func(c): return c.id) == ["duarte", "lucio"] and s.tiles[2][26] == "ñ", "en el 7 su cápsula no está (la subió el riel), y faltan dos")
 	Game.set_down(s, ["amparo", "nico", "greta", "maidana"])
 	ok(not s.flags.adrenalina and Game.unit_by_id(s, "amparo") != null, "si baja ella, no hace falta la adrenalina")
 	Game.set_down(s, ["robles", "nico", "greta", "maidana"])
@@ -80,12 +80,15 @@ func las_reglas() -> void:
 	ok(s.cunas.any(func(c): return c.id == "amparo") and not esta(s, "amparo"), "con Noemí viva duerme en su cuna, como siempre")
 	s = Game.create_game(datos[6], 1, seguir(6, ["noemi"], 1))
 	ok(s.cunas.any(func(c): return c.id == "amparo") and str(s.cunas.filter(func(c): return c.id == "amparo")[0].def.cls) == "tecnica", "y si no se la trajo en el 2, también: con sus cargas")
+	# sin Noemí ni Maidana, con las tres cápsulas en el 2 y Robles despierto en el 4: llegan los ocho, y abajo solo faltan dos
+	s = Game.create_game(datos[6], 1, seguir(6, ["noemi", "maidana"], 3))
+	ok(["quiroga", "ibarra", "greta", "nico", "clara", "dante", "robles", "amparo"].all(func(id): return esta(s, id)) and s.cunas.map(func(c): return c.id) == ["duarte", "lucio"], "con tres cápsulas y Robles despierto, abajo quedan dos cunas: %s" % [s.cunas.map(func(c): return c.id)])
 	# muerta despierta, no vuelve a dormir
 	var l := seguir(6)
 	l.caidos.append({"id": "amparo", "name": "Amparo", "relevo": true})
 	l.tripulacion.erase("amparo")
 	s = Game.create_game(datos[6], 1, l)
-	ok(not s.cunas.any(func(c): return c.id == "amparo") and s.tiles[2][26] == "Ü", "si murió, su cuna está vacía")
+	ok(not s.cunas.any(func(c): return c.id == "amparo") and s.tiles[2][26] == "ñ", "si murió, su cápsula tampoco está")
 
 
 func los_elencos() -> void:
@@ -191,7 +194,7 @@ func _correr() -> void:
 	await soltar()
 	llevar("amparo", 23, 3)
 	await contar(Game.look_around(s))
-	ok(dijo("Amparo: Esa es la mía.") and not dijo("Es otra cuna."), "al llegar a su cuna, la reconoce: %s" % [dichos])
+	ok(dijo("Amparo: Aquí estaba la mía.") and not dijo("Es otra cuna."), "al llegar a su cuna, la reconoce: %s" % [dichos])
 	# ella despierta a Duarte y le cuenta lo suyo
 	dichos.clear()
 	var c: Dictionary = s.cunas.filter(func(x): return x.id == "duarte")[0]

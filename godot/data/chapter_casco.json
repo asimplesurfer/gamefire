@@ -584,6 +584,24 @@
 				"text": "{barridos}. Del otro lado de la compuerta, cuando la sala verde se abrió al espacio. Yo escuché cerrarse esa compuerta."
 			},
 			{
+				"who": [
+					"maidana",
+					"greta",
+					"robles",
+					"clara",
+					"noemi",
+					"nico",
+					"dante",
+					"amparo",
+					"vera",
+					"ibarra"
+				],
+				"si": [
+					"vacio:antesala"
+				],
+				"text": "{de_la_antesala}. De cuando se abrió la antesala. Esa alarma se oyó en toda la nave."
+			},
+			{
 				"who": "@contra",
 				"si": [
 					"vacio:lanzado"
@@ -1081,6 +1099,14 @@
 					"!prueba:radio"
 				],
 				"text": "Se habrá roto, entonces."
+			},
+			{
+				"who": "@contra",
+				"si": [
+					"contra",
+					"leyo_antesala"
+				],
+				"text": "Y eso no es lo único que leí, capitán. Lo otro lo hablamos adentro."
 			},
 			{
 				"si": [

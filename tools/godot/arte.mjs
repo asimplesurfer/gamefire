@@ -27,6 +27,8 @@
 //
 //   node tools/godot/arte.mjs                    (necesita Playwright; los datos van con datos.mjs)
 //   node tools/godot/arte.mjs tunel tunel_sala   solo los muros y esos mapas
+//   node tools/godot/arte.mjs piezas             solo lo tallado: las piezas del tablero y lo de bulto
+//   node tools/godot/arte.mjs piezas --mirar     no escribe: dice si el juego tiene lo último que se talló
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +49,8 @@ const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
 // tunel_sala es el segundo tablero del capítulo tunel (Game lo pone en juego a mitad de camino)
 const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada'];
-const SOLO = process.argv.slice(2);
+const MIRAR = process.argv.includes('--mirar');
+const SOLO = process.argv.slice(2).filter(a => a !== '--mirar');
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
 
@@ -72,8 +75,13 @@ const pagina = await navegador.newPage();
 pagina.on('pageerror', e => { console.error(String(e)); process.exitCode = 1; });
 await pagina.goto(`http://127.0.0.1:${servidor.address().port}/__arte`);
 
+const viejos = [];                         // con --mirar: lo que el juego tiene distinto de lo que se talló
 const guardar = (rel, datos) => {
   const archivo = path.join(salida, rel);
+  if (MIRAR) {
+    if (!fs.existsSync(archivo) || !fs.readFileSync(archivo).equals(Buffer.from(datos))) viejos.push(rel);
+    return;
+  }
   fs.mkdirSync(path.dirname(archivo), { recursive: true });
   fs.writeFileSync(archivo, datos);
 };
@@ -83,7 +91,7 @@ const guardar = (rel, datos) => {
 const imagen = (rel, url) => {
   guardar(rel, Buffer.from(url.split(',')[1], 'base64'));
   const receta = path.join(salida, rel + '.import');
-  if (!rel.startsWith('retratos/') && !fs.existsSync(receta)) fs.writeFileSync(receta, '[remap]\n\nimporter="image"\ntype="Image"\n');
+  if (!MIRAR && !rel.startsWith('retratos/') && !fs.existsSync(receta)) fs.writeFileSync(receta, '[remap]\n\nimporter="image"\ntype="Image"\n');
 };
 const json = (rel, datos) => guardar(rel, JSON.stringify(datos, null, '\t') + '\n');
 
@@ -232,6 +240,20 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
         sg.tiles[y][x] = letra;
         lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra }, [x, y]));
       }
+      // y lo que cambia de una sola vez cuando cede la puerta de la bodega: la compuerta de
+      // servicio, abierta, y la esclusa de atrás, con su otra puerta
+      if (sala) {
+        const { compuerta, esclusa, ultima } = entero.sala.apertura;
+        const sg = nuevo();
+        for (const [x, y] of compuerta) sg.tiles[y][x] = 'Ë';
+        const cs = pintar(sg);
+        for (const [x, y] of compuerta) lista.push(...parches(cs, { cuando: 'casilla', x, y, letra: 'Ë' }, [x, y]));
+        const se = nuevo();
+        for (const [x, y] of rect(esclusa)) se.tiles[y][x] = ',';
+        for (const [x, y] of rect(ultima)) se.tiles[y][x] = '[';
+        const [x, y] = esclusa;
+        lista.push(...parches(pintar(se), { cuando: 'casilla', x, y, letra: ',' }));
+      }
     }
     if (capitulo.colossus) {
       const c = capitulo.colossus, sr = nuevo(), sa = nuevo();
@@ -300,7 +322,15 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
 }
 
-if (SOLO.length) { de_bulto(); await navegador.close(); servidor.close(); process.exit(); }
+if (SOLO.length) {
+  if (MIRAR) viejos.length = 0;            // los muros se pintan en el navegador: no se comparan
+  if (SOLO.includes('piezas')) de_tablero();
+  de_bulto();
+  await navegador.close();
+  servidor.close();
+  if (MIRAR) console.log(viejos.length ? 'El juego tiene viejo: ' + viejos.join(' ') : 'El juego tiene lo último que se talló.');
+  process.exit(viejos.length ? 1 : 0);
+}
 
 /* ---------- las figuras de origami y sus bustos ---------- */
 
@@ -411,19 +441,23 @@ function glb(nombre, vert, idx, pintada = true) {
   return Buffer.concat([cab, c1, texto, c2, bin]);
 }
 
-const piezas = {};
-for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
-  const { vert, idx, alto } = desempacar(mod.malla);
-  guardar(`piezas/${look}.glb`, glb(look, vert, idx));
-  imagen(`piezas/${look}.webp`, mod.textura);            // la textura ya viene en webp: va tal cual
-  // La gente de la nave no tiene figura de origami: su retrato es la foto de la pieza,
-  // salvo quien ya tiene su lámina (ese lo recorta tools/arte/retrato.py).
-  if (TALLAS_NAVE[look] && !conLamina(look)) imagen(`retratos/${look}.webp`, mod.retrato);
-  piezas[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+// Las piezas del tablero: la tripulación, el enjambre y las cápsulas en deshielo.
+function de_tablero() {
+  const piezas = {};
+  for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
+    const { vert, idx, alto } = desempacar(mod.malla);
+    guardar(`piezas/${look}.glb`, glb(look, vert, idx));
+    imagen(`piezas/${look}.webp`, mod.textura);            // la textura ya viene en webp: va tal cual
+    // La gente de la nave no tiene figura de origami: su retrato es la foto de la pieza,
+    // salvo quien ya tiene su lámina (ese lo recorta tools/arte/retrato.py).
+    if (TALLAS_NAVE[look] && !conLamina(look)) imagen(`retratos/${look}.webp`, mod.retrato);
+    piezas[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+  }
+  json('piezas/piezas.json', piezas);
+  console.log('piezas', JSON.stringify(piezas));
 }
-json('piezas/piezas.json', piezas);
-console.log('piezas', JSON.stringify(piezas));
 
+de_tablero();
 de_bulto();
 
 await navegador.close();

@@ -90,9 +90,12 @@ export const nave3 = {
       { who: SALAS, si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
       { who: 'maidana', si: ['sala:nave1', 'sala:nave2'], text: 'Dos salas cedidas. En mi lista eso también se anota.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'robles'], si: ['sala:tunel'], text: 'De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo.' },
+      { who: ['noemi', 'maidana', 'greta', 'robles', 'nico', 'clara', 'dante', 'vera', 'amparo', 'ibarra'], si: ['antesala_muertos'], text: '{adentro}. Del otro lado del vidrio.' },
+      { who: 'quiroga', si: ['antesala_muertos', 'pudo', '!solo'], text: 'Lo sé. Estaba ahí.' },
+      { who: SALAS, si: ['puerta_rota', '!solo'], text: 'La puerta de la bodega quedó partida. La segunda aguanta. Nadie sabía que había una segunda.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:2', '!grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró uno de los conductos de esta cubierta.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró los conductos de esta cubierta, los de las dos bandas.' },
-      { who: ['noemi', 'clara', 'dante', 'nico', 'greta', 'robles', 'maidana', 'amparo', 'ibarra', 'vera'], si: ['sala:nave2', 'dormidos'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
+      { who: ['noemi', 'clara', 'dante', 'nico', 'greta', 'robles', 'maidana', 'amparo', 'ibarra'], si: ['sala:nave2', 'dormidos'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
       { who: 'quiroga', si: ['sala:nave2', 'dormidos'], text: 'Cuando haya con qué. Hoy no.' },
 
       // la despensa: se decide cuánto se sirve
@@ -190,7 +193,12 @@ export const nave3 = {
     // Las cuatro terminales. Cada una es una prueba.
     prueba_radio: [
       { text: 'Registro de la radio de largo alcance. Último estado: «transmisor apagado desde el puente». La fecha es la del día de la salida.' },
-      { who: '@intruso', text: 'No se rompió en el abordaje. La apagaron antes de zarpar. Y al puente llega una sola tarjeta: esta.' }
+      { who: '@intruso', text: 'No se rompió en el abordaje. La apagaron antes de zarpar. Y al puente llega una sola tarjeta: esta.' },
+      // la nave anotó también lo de la antesala, y que el capitán la pudo parar (capítulo 4)
+      { si: ['pudo'], text: 'Más abajo, la última entrada: «Antesala de la bodega. Apertura al vacío ordenada desde el puente. Se cancela con la tarjeta del capitán. En espera… en espera… Sin respuesta».' },
+      { who: '@intruso', si: ['pudo', 'antesala_muertos'], text: 'Esperó hasta el final. Esperaba esta tarjeta.' },
+      { who: '@intruso', si: ['pudo', 'antesala_muertos'], text: '{adentro}. Del otro lado del vidrio. Y él la tenía en el bolsillo.' },
+      { who: '@intruso', si: ['pudo', '!antesala_muertos'], text: 'Dijo que no se podía parar. Salimos todos, sí. Pero dijo que no se podía.' }
     ],
     prueba_cartas: [
       { text: 'Carta de navegación. El rumbo termina en un punto sin nombre: ni colonia, ni estación, ni baliza de puerto.' },

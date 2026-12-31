@@ -3,18 +3,51 @@
 // partida (ver godot/src/core/logros.gd).
 //
 //   campaign   en qué campaña
+//   dificultad de 1 a 4: van en ese orden, y cuanto más alta, más larga es la música con que
+//              se avisa durante la partida (logro1 a logro4 en tools/sonido/sonidos.py)
 //   icons      los símbolos de su chapa (src/ui/arma.gd)
 //   steps      los pasos, en orden:
 //     kind 'puesto'  who terminó el capítulo chapter siendo de la clase cls
 //     kind 'comida'  el capítulo chapter terminó con n cajas de comida a salvo
 //     kind 'choque'  en el capítulo chapter, el perforador mayor cayó habiéndose estrellado n
 //                    veces como mucho
+//     kind 'deriva'  el capítulo chapter empieza con who como único sobreviviente y con n
+//                    cuerpos a la deriva
 //     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
 //     text           lo que hay que hacer          done   lo que se dice al cumplirlo
 
 export const LOGROS = [
   {
-    id: 'nuevoOficio', campaign: 'cimbel', name: 'Nuevo oficio', icons: ['soplete', 'cruz', 'pistola'],
+    // n: dos cajas por cada cantero que no empieza infestado (ver cosecha.map.js)
+    id: 'cosechaCompleta', campaign: 'cimbel', dificultad: 1, name: 'Cosecha completa', icons: ['caja'],
+    text: 'Salvar toda la comida posible en «La última cosecha».',
+    steps: [
+      { kind: 'comida', chapter: 'cosecha', n: 12,
+        text: 'Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.',
+        done: 'Las doce cajas de comida están a salvo.' }
+    ]
+  },
+  {
+    id: 'unSoloChoque', campaign: 'cimbel', dificultad: 2, name: 'De un solo choque', icons: ['choque'],
+    text: 'Matar al perforador mayor la primera vez que abre la garganta.',
+    steps: [
+      { kind: 'choque', chapter: 'tunel', n: 1,
+        text: 'En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.',
+        done: 'El perforador mayor cayó la primera vez que abrió la garganta.' }
+    ]
+  },
+  {
+    // n: los diez que pueden despertar en la campaña antes de salir al casco, además del capitán
+    id: 'menteFria', campaign: 'cimbel', dificultad: 3, name: 'Mente fría', icons: ['copo'],
+    text: 'Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.',
+    steps: [
+      { kind: 'deriva', who: 'quiroga', chapter: 'casco', n: 10,
+        text: 'Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.',
+        done: 'Quiroga sale solo al casco. Los otros diez están a la deriva.' }
+    ]
+  },
+  {
+    id: 'nuevoOficio', campaign: 'cimbel', dificultad: 4, name: 'Nuevo oficio', icons: ['soplete', 'cruz', 'pistola'],
     text: 'Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.',
     steps: [
       { kind: 'puesto', who: 'nico', cls: 'relevo', chapter: 'nave1',
@@ -29,25 +62,6 @@ export const LOGROS = [
       { kind: 'final',
         text: 'Nico, Amparo y Vera llegan vivos a un final de la campaña.',
         done: 'Nico, Amparo y Vera llegan vivos al final.' }
-    ]
-  },
-  {
-    // n: dos cajas por cada cantero que no empieza infestado (ver cosecha.map.js)
-    id: 'cosechaCompleta', campaign: 'cimbel', name: 'Cosecha completa', icons: ['caja'],
-    text: 'Salvar toda la comida posible en «La última cosecha».',
-    steps: [
-      { kind: 'comida', chapter: 'cosecha', n: 12,
-        text: 'Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.',
-        done: 'Las doce cajas de comida están a salvo.' }
-    ]
-  },
-  {
-    id: 'unSoloChoque', campaign: 'cimbel', name: 'De un solo choque', icons: ['choque'],
-    text: 'Matar al perforador mayor la primera vez que abre la garganta.',
-    steps: [
-      { kind: 'choque', chapter: 'tunel', n: 1,
-        text: 'En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.',
-        done: 'El perforador mayor cayó la primera vez que abrió la garganta.' }
     ]
   }
 ];

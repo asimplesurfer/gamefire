@@ -162,6 +162,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"cruz":                                             # el botiquín (para los logros)
 			_linea(ci, c, r, [[0, -0.72], [0, 0.72]], color, w * 1.5)
 			_linea(ci, c, r, [[-0.72, 0], [0.72, 0]], color, w * 1.5)
+		"copo":                                             # un cristal de hielo (para los logros)
+			for k in 6:
+				var a := deg_to_rad(30.0 + 60.0 * k)
+				var en := func(largo: float, gira: float) -> Array: return [cos(a + gira) * largo, sin(a + gira) * largo]
+				_linea(ci, c, r, [[0.0, 0.0], en.call(0.96, 0.0)], color, fino * 1.25)
+				_linea(ci, c, r, [en.call(0.84, 0.36), en.call(0.52, 0.0), en.call(0.84, -0.36)], color, fino)
 		"choque":                                           # una columna partida al medio, y el golpe
 			_forma(ci, c, r, [[-0.36, -0.94], [0.36, -0.94], [0.36, -0.3], [0.1, -0.12], [-0.08, -0.34], [-0.36, -0.16]], color)
 			_forma(ci, c, r, [[-0.36, 0.94], [0.36, 0.94], [0.36, 0.14], [0.1, 0.3], [-0.08, 0.1], [-0.36, 0.28]], color)

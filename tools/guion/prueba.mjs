@@ -4,6 +4,7 @@
 //   node tools/guion/prueba.mjs
 
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATOS } from '../../docs/guion/datos.js';
 import { ESCENAS, ESTADOS, AJUSTES, estadoInicial, guion, exclusivas, hechos, motivo } from '../../docs/guion/motor.js';
@@ -33,6 +34,7 @@ try {
 for (const cap of DATOS.capitulos) {
   const conocidas = new Set(ESCENAS[cap.id].flatMap(e => e.versiones || [e.id]));
   ok(new Set(ESCENAS[cap.id].map(e => e.id)).size === ESCENAS[cap.id].length, `cada escena de ${cap.id} tiene su nombre`);
+  const EFECTOS = readFileSync(new URL('../../docs/guion/vista.js', import.meta.url), 'utf8').match(/const EFECTOS = \{[^}]*\}/)[0];
   for (const [nombre, lineas] of Object.entries(cap.guion)) {
     ok(conocidas.has(nombre), `el visor muestra la escena ${cap.id}.${nombre}`);
     for (const l of lineas) {
@@ -41,6 +43,7 @@ for (const cap of DATOS.capitulos) {
         try { texto = motivo(cond, DATOS); } catch (e) { texto = ''; }
         ok(texto !== '', `condición conocida: ${cond}`);
       }
+      if (l.fx) ok(new RegExp(`\\b${l.fx}: '`).test(EFECTOS), `el visor sabe nombrar el efecto ${l.fx}`);
       // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
       // va por refuerzos, y '@rocia', quien lleva el señuelo; '@contra', quien le discute al
       // capitán, y '@antena', quien la revisa
@@ -358,8 +361,38 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   Object.assign(e, { fin: 'bodega', grietas: 4, lejos: true, espuma: 0 });
   g = de(e);
-  ok(dichos(g, 'final') === null && dijo(dichos(g, 'retirada'), 'La puerta de la bodega cede.') && dijo(dichos(g, 'retirada'), 'Quiroga: La orden fue mía.') && dijo(dichos(g, 'retirada'), '¿Desde cuándo?') && dichos(g, 'puerta') !== null && dichos(g, 'lejos') !== null && !dijo(dichos(g, 'sala'), 'Una pared de espuma'), 'si cede la bodega, la antesala se suelta');
-  e.fin = 'mayor';
+  ok(dichos(g, 'final') === null && !dijo(dichos(g, 'retirada'), 'La puerta de la bodega cede.') && dijo(dichos(g, 'vencida'), 'está trabado') && dijo(dichos(g, 'retirada'), 'Quiroga: La orden fue mía.') && dijo(dichos(g, 'retirada'), '¿Desde cuándo?') && dichos(g, 'puerta') !== null && dichos(g, 'lejos') !== null && !dijo(dichos(g, 'sala'), 'Una pared de espuma'), 'si cede la bodega, la antesala se abre al vacío');
+  // salen todos: nadie pregunta por la tarjeta, y el capitán miente igual
+  ok(g.hechos.pudo && dichos(g, 'tarjeta') === null && dichos(g, 'adentro') === null && dijo(dichos(g, 'retirada'), '¿No había manera de pararla?') && dichos(g, 'retirada').includes('Quiroga: No.') && dijo(dichos(g, 'retirada'), 'Se lleva las columnas, el carro, la cubierta y al perforador.'), `si salen todos, el capitán dice que no se podía: ${dichos(g, 'retirada')}`);
+  // quedan dos adentro
+  e.seis.noemi = 'adentro'; e.seis.maidana = 'adentro';
+  g = de(e);
+  const apertura = g.bloques.find(b => b.id === 'tarjeta').lineas.find(l => l.clave === 'apertura');
+  ok(apertura.dicha && apertura.elegida === 'dejar' && apertura.nota === 'Quedan adentro: Maidana y Noemí.' && apertura.opciones.length === 2, `se le pregunta al capitán: ${apertura.nota}`);
+  ok(dijo(dichos(g, 'adentro'), 'Noemí: Esta noche va a querer repasarlo, capitán.') && dijo(dichos(g, 'adentro'), 'Maidana: Anóteme en la lista') && !dijo(dichos(g, 'adentro'), 'Greta:') && dijo(dichos(g, 'adentro'), 'el capitán guarda la tarjeta') && dichos(g, 'frenada') === null, 'hablan solo los que quedan adentro, y el capitán guarda la tarjeta');
+  ok(dijo(dichos(g, 'retirada'), 'Y a Maidana y Noemí.') && dijo(dichos(g, 'retirada'), 'Media cubierta y dos personas, capitán.') && dijo(dichos(g, 'retirada'), 'Quiroga: Ya no.') && !dijo(dichos(g, 'retirada'), 'Noemí:'), 'y afuera pregunta alguien, y el capitán contesta «Ya no»');
+  // sale el capitán muerto, o se queda: nadie pudo
+  e.seis.quiroga = 'adentro';
+  g = de(e);
+  ok(!g.hechos.pudo && dichos(g, 'tarjeta') === null && dijo(dichos(g, 'adentro'), 'Quiroga: Que la bodega siga cerrada.') && !dijo(dichos(g, 'adentro'), 'guarda la tarjeta') && dijo(dichos(g, 'retirada'), 'La antesala se soltó sola.'), 'si el capitán tampoco sale, nadie la pudo detener');
+  for (const id of g.hechos.quedan) for (const k of ['seis', 'tropa']) if (id in e[k]) e[k][id] = 'adentro';
+  g = de(e);
+  ok(dichos(g, 'retirada') === null && g.bloques.find(b => b.id === 'retirada').porque === 'no sale nadie: la partida se pierde', 'y si no sale nadie, se pierde');
+  // la detiene
+  e = nuevo();
+  e.fin = 'detenida';
+  g = de(e);
+  ok(g.bloques.find(b => b.id === 'tarjeta').lineas[0].elegida === 'detener' && dijo(dichos(g, 'frenada'), 'Quiroga: Tarjeta del capitán. Cancelar la apertura.') && dichos(g, 'pared') !== null && dichos(g, 'adentro') === null && dichos(g, 'retirada') === null && dijo(dichos(g, 'final'), 'La de adentro es más gruesa. Y pide lo mismo: su tarjeta.') && dijo(dichos(g, 'final'), 'La paró, capitán.'), 'si la detiene, matan al perforador contra la segunda puerta');
+  e.seis.quiroga = 'sala';
+  ok(de(e).hechos.fin === 'bodega', 'sin el capitán en pie no se puede detener');
+  // la puerta se parte antes de que el carro llegue a la sala
+  e = nuevo();
+  e.fin = 'temprano';
+  g = de(e);
+  ok(dichos(g, 'vencida') === null && dichos(g, 'sala') === null && dichos(g, 'lejos') !== null && dijo(dichos(g, 'retirada'), 'La puerta de la bodega cede.') && !dijo(dichos(g, 'retirada'), '¿No había manera de pararla?') && dijo(dichos(g, 'retirada'), 'El capitán no contesta.'), 'si la puerta cede con el carro en el túnel, no hay cuenta');
+  e = nuevo();
+  e = nuevo();
+  Object.assign(e, { grietas: 4, lejos: true, espuma: 0 });
   ok(dijo(dichos(de(e), 'final'), 'Greta: Cuatro grietas sin sellar.'), 'las grietas que quedan');
   e.fin = 'carro'; e.carro = ['greta', 'nico', 'maidana'];
   g = de(e);
@@ -384,10 +417,10 @@ for (const cap of DATOS.capitulos) {
   let armadas = 0;
   const A = AJUSTES.tunel, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);
   const E = ESTADOS.tunel;
-  for (let m = 0; m < 4 ** 6 * 125 * 3; m += 977) {
+  for (let m = 0; m < 5 ** 6 * 216; m += 977) {
     const x = nuevo();
-    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 4 ** k) % 4]; });
-    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (4 ** 6 * 5 ** k)) % 5]; });
+    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 5 ** k) % 5]; });
+    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (5 ** 6 * 6 ** k)) % 6]; });
     x.relevos.vera = E.relevos[m % E.relevos.length];
     x.carro = [seis[m % 6], tropa[m % 3], seis[(m + 2) % 6]];
     Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5) % A[k].length]; });
@@ -542,19 +575,33 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'ya encontró uno de los conductos de esta cubierta.'), 'con dos grietas, el enjambre encontró un conducto');
   e6.grietas = 4;
   ok(dijo(dichos(guion(DATOS, 'nave3', e6), 'intro'), 'los de las dos bandas.'), 'con cuatro, los de las dos bandas');
-  e6.antesala = true;
+  e6.antesala = 'perdida';
   g = guion(DATOS, 'nave3', e6);
-  ok(g.hechos.turnos === 18 && dijo(dichos(g, 'intro'), 'De la antesala de la bodega no quedó nada.') && dijo(dichos(g, 'intro'), 'Turno franco, y más corto de lo que quisiera') && !dijo(dichos(g, 'intro'), 'grietas sin sellar'), 'si se perdió la antesala, el descanso es más corto');
+  ok(g.hechos.turnos === 10 && dijo(dichos(g, 'intro'), 'De la antesala de la bodega no quedó nada.') && dijo(dichos(g, 'intro'), 'Turno franco, y más corto de lo que quisiera') && !dijo(dichos(g, 'intro'), 'grietas sin sellar'), 'si se perdió la antesala, el descanso dura la mitad');
+  ok(!dijo(dichos(g, 'prueba_radio'), 'Se cancela con la tarjeta del capitán'), 'si nadie llegó a ella, no hay nada que leer');
+  // se abrió, y el capitán había salido: queda escrito en la primera terminal
+  e6.antesala = 'abierta';
+  g = guion(DATOS, 'nave3', e6);
+  ok(g.hechos.pudo && dijo(dichos(g, 'prueba_radio'), 'Se cancela con la tarjeta del capitán') && dijo(dichos(g, 'prueba_radio'), 'Ibarra: Dijo que no se podía parar. Salimos todos, sí.') && !dijo(dichos(g, 'intro'), 'Del otro lado del vidrio'), 'quien se lleva la tarjeta lo lee en la primera terminal');
+  e6.seis.noemi = 'antesala'; e6.tropa.dante = 'antesala';
+  g = guion(DATOS, 'nave3', e6);
+  ok(dijo(dichos(g, 'intro'), 'Noemí y Dante. Del otro lado del vidrio.') && dijo(dichos(g, 'intro'), 'Quiroga: Lo sé. Estaba ahí.') && dijo(dichos(g, 'prueba_radio'), 'Ibarra: Noemí y Dante. Del otro lado del vidrio. Y él la tenía en el bolsillo.') && g.hechos.bajas.length === 2, 'con muertos, pesa más');
+  e6.seis.quiroga = 'antes';
+  ok(!dijo(dichos(guion(DATOS, 'nave3', e6), 'prueba_radio'), 'Se cancela con la tarjeta del capitán'), 'si el capitán no había salido, no hay a quién reprochárselo');
+  const rota = estadoInicial(DATOS).nave3;
+  rota.antesala = 'rota';
+  g = guion(DATOS, 'nave3', rota);
+  ok(g.hechos.turnos === 20 && dijo(dichos(g, 'intro'), 'La puerta de la bodega quedó partida.') && !dijo(dichos(g, 'intro'), 'no quedó nada'), 'si la detuvo, la sala sigue en pie y el descanso dura lo de siempre');
 
   // todas las combinaciones se pueden armar sin que nada reviente
   let armadas = 0;
   const seis = DATOS.capitulos[4].tripulacion;
   const A = AJUSTES.nave3;
-  for (let m = 0; m < 3 ** seis.length * 64; m += 23) {
+  for (let m = 0; m < 4 ** seis.length * 125; m += 191) {
     const x = estadoInicial(DATOS).nave3;
-    seis.forEach((id, k) => { x.seis[id] = ESTADOS.nave3.seis[Math.floor(m / 3 ** k) % 3]; });
-    ['robles', 'dante', 'clara'].forEach((id, k) => { x.tropa[id] = ESTADOS.nave3.tropa[Math.floor(m / (3 ** seis.length * 4 ** k)) % 4]; });
-    x.relevos.vera = ESTADOS.nave3.relevos[m % 3];
+    seis.forEach((id, k) => { x.seis[id] = ESTADOS.nave3.seis[Math.floor(m / 4 ** k) % 4]; });
+    ['robles', 'dante', 'clara'].forEach((id, k) => { x.tropa[id] = ESTADOS.nave3.tropa[Math.floor(m / (4 ** seis.length * 5 ** k)) % 5]; });
+    x.relevos.vera = ESTADOS.nave3.relevos[m % 4];
     Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5) % A[k].length]; });
     try {
       const gx = guion(DATOS, 'nave3', x);
@@ -669,12 +716,24 @@ for (const cap of DATOS.capitulos) {
   g = de(e);
   ok(dijo(dichos(g, 'intro'), 'que cada uno lleve la espuma de su traje') && dichos(g, 'mochilas') === null, 'y si murieron antes, se dice al salir');
 
+  // la antesala se abrió con gente adentro: sus cuerpos también están ahí afuera
+  e = nuevo();
+  e.antesala = true; e.seis.maidana = 'antesala'; e.tropa.clara = 'muerta'; e.relevos.vera = 'antesala';
+  g = de(e);
+  ok(String(g.hechos.cuerpos) === 'maidana,vera' && dijo(dichos(g, 'intro'), 'Maidana y Vera. De cuando se abrió la antesala.') && !g.hechos.aBordo.includes('vera'), 'los que quedaron en la antesala siguen a la nave');
+  // y quien discute, si leyó en la terminal de la radio que se podía detener
+  e = nuevo();
+  e.antesala = true; e.cerradas = 3; e.radio = 'niega';
+  ok(de(e).hechos.leyo === 'ibarra' && g.bloques.length > 0 && dijo(dichos(de(e), 'charla1'), 'Y eso no es lo único que leí, capitán. Lo otro lo hablamos adentro.'), 'quien discute deja lo de la antesala para después');
+  e.pruebas = 0;
+  ok(!dijo(dichos(de(e), 'charla1'), 'Y eso no es lo único que leí'), 'si no lo leyó, no lo dice');
+
   let armadas = 0;
   const A = AJUSTES.casco, E = ESTADOS.casco, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);
-  for (let m = 0; m < 7 ** 6 * 343; m += 9973) {
+  for (let m = 0; m < 8 ** 6 * 512; m += 32771) {
     const x = nuevo();
-    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 7 ** k) % 7]; });
-    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (7 ** 6 * 7 ** k)) % 7]; });
+    seis.forEach((id, k) => { x.seis[id] = E.seis[Math.floor(m / 8 ** k) % 8]; });
+    tropa.forEach((id, k) => { x.tropa[id] = E.tropa[Math.floor(m / (8 ** 6 * 8 ** k)) % 8]; });
     x.relevos.vera = E.relevos[m % E.relevos.length];
     Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5 + Math.floor(m / 7)) % A[k].length]; });
     try {
@@ -748,7 +807,7 @@ for (const cap of DATOS.capitulos) {
   // en el capítulo 2 el capitán dijo que no había nadie más fuera de la lista: aquí se descubre
   ok(dijo(intro, 'Se lo preguntamos el primer día, capitán.') && dijo(intro, 'Quiroga: Les dije que no.') && dijo(intro, 'Subió a bordo ya dormido.') && dijo(intro, 'Todos pierden medio punto de lealtad al capitán.') && !dijo(intro, '¿Otro más?'), 'y el capitán mintió');
   ok(dijo(dichos(g, 'final'), 'Duarte: Esa bodega no tiene refrigeración.') && dijo(dichos(g, 'final'), 'El capitán no levanta la vista del plato.'), 'y Duarte desmiente la refrigeración');
-  ok(dijo(dichos(g, 'fondo'), 'Amparo: Esa es la mía.') && dichos(g, 'despierta_amparo') === null && !dijo(dichos(g, 'pasillo'), 'Amparo: Un pasillo. Bien.') && dijo(dichos(g, 'final'), 'Amparo: Hay caldo.'), 'al fondo de la galería está su cuna, vacía');
+  ok(dijo(dichos(g, 'fondo'), 'Amparo: Aquí estaba la mía.') && dichos(g, 'despierta_amparo') === null && !dijo(dichos(g, 'pasillo'), 'Amparo: Un pasillo. Bien.') && dijo(dichos(g, 'final'), 'Amparo: Hay caldo.'), 'al fondo de la galería está el hueco de su cuna: la subió el riel');
   e.por = { duarte: 'amparo', lucio: 'duarte' };
   ok(dijo(dichos(de(e), 'despierta_duarte'), 'Amparo: Nos abordaron. Yo curo, que no es lo mío'), 'y cuenta lo que vio ella, no lo que le contaron');
   e.tropa.amparo = 'dormida';
@@ -759,7 +818,9 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   g = de(e);
   ok(dijo(dichos(g, 'deposito'), 'Duarte: Entraron por este lado y llegaron hasta donde pudieron.') && !dijo(dichos(g, 'deposito'), 'puerta') && dijo(dichos(g, 'final'), 'Al subir pasé por la antesala.'), 'el enjambre llegó hasta una pared que no pudo tirar');
-  e.antesala = true;
+  e.antesala = 'rota';
+  ok(dijo(dichos(de(e), 'final'), 'La puerta de afuera está partida al medio'), 'si el capitán detuvo la apertura, Duarte vio las dos puertas');
+  e.antesala = 'perdida';
   ok(dijo(dichos(de(e), 'final'), 'Lo que quedó de la puerta se ve por el vidrio del pasillo.'), 'si la antesala se perdió, la ve desde afuera');
   // quien despierta al final falta en el camino
   e = nuevo(); e.nuevos.duarte = 'luego';

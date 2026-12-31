@@ -128,6 +128,7 @@ export const casco = {
       { who: ['noemi', 'greta', 'maidana', 'robles', 'clara'], si: ['cuerpos_varios', 'cuerpo:nico'], text: '{cuerpos}. Todos los que se llevó el vacío. Nadie se quedó atrás.' },
       { who: ['noemi', 'greta', 'maidana', 'robles', 'clara'], si: ['cuerpos_varios', '!cuerpo:nico', 'cuerpo:dante'], text: '{cuerpos}. Todos los que se llevó el vacío. Nadie se quedó atrás.' },
       { who: ['greta', 'maidana', 'robles', 'clara', 'noemi', 'nico', 'dante', 'amparo', 'vera'], si: ['vacio:sala'], text: '{barridos}. Del otro lado de la compuerta, cuando la sala verde se abrió al espacio. Yo escuché cerrarse esa compuerta.' },
+      { who: ['maidana', 'greta', 'robles', 'clara', 'noemi', 'nico', 'dante', 'amparo', 'vera', 'ibarra'], si: ['vacio:antesala'], text: '{de_la_antesala}. De cuando se abrió la antesala. Esa alarma se oyó en toda la nave.' },
       { who: '@contra', si: ['vacio:lanzado'], text: '{lanzado}. Eso fue una orden suya, capitán. Y ahí sigue.' },
       { who: 'quiroga', si: ['cuerpos', '!flag:solo'], text: 'No miren. Miren la chapa.' },
       { who: 'quiroga', si: ['cuerpos', 'flag:solo'], text: '{cuerpos}. Primero las grietas.' },
@@ -187,6 +188,8 @@ export const casco = {
       { who: '@contra', si: ['contra', 'dec:radio=niega', 'prueba:radio'], text: 'El parte lo leí. Dice «apagado desde el puente». Lleva su firma, eso sí.' },
       { who: 'clara', si: ['contra', '!contra:clara', 'dec:radio=niega', 'prueba:radio'], text: 'Pasé noches enteras buscando la falla en los planos, capitán.' },
       { who: '@contra', si: ['contra', 'dec:radio=niega', '!prueba:radio'], text: 'Se habrá roto, entonces.' },
+      // y si en el mismo registro leyó lo de la antesala
+      { who: '@contra', si: ['contra', 'leyo_antesala'], text: 'Y eso no es lo único que leí, capitán. Lo otro lo hablamos adentro.' },
       { si: ['cambio:radio'], text: '{cambio}' },
       { who: 'ibarra', si: ['sin:quiroga', 'prueba:radio'], text: 'La radio de largo alcance la apagó el capitán, el día que salimos. Se murió sin decir por qué.' },
       { who: 'ibarra', si: ['sin:quiroga', '!prueba:radio'], text: 'La radio de largo alcance no contesta desde antes del abordaje, y los equipos están sanos. El capitán se murió sin decir qué le pasó.' },

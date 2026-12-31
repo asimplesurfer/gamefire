@@ -1,5 +1,5 @@
 {
-	"ancho": 25,
+	"ancho": 29,
 	"alto": 17,
 	"casilla": 40,
 	"q": 2,
@@ -368,6 +368,45 @@
 				80
 			],
 			"archivo": "tunel_sala_casilla_17_13_27.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 3,
+			"y": 16,
+			"letra": "Ë",
+			"rect": [
+				226,
+				1279,
+				188,
+				81
+			],
+			"archivo": "tunel_sala_casilla_3_16_28.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 4,
+			"y": 16,
+			"letra": "Ë",
+			"rect": [
+				226,
+				1279,
+				188,
+				81
+			],
+			"archivo": "tunel_sala_casilla_4_16_29.webp"
+		},
+		{
+			"cuando": "casilla",
+			"x": 24,
+			"y": 7,
+			"letra": ",",
+			"rect": [
+				1900,
+				546,
+				420,
+				268
+			],
+			"archivo": "tunel_sala_casilla_24_7_30.webp"
 		}
 	]
 }

@@ -1,7 +1,66 @@
 [
 	{
+		"id": "cosechaCompleta",
+		"campaign": "cimbel",
+		"dificultad": 1,
+		"name": "Cosecha completa",
+		"icons": [
+			"caja"
+		],
+		"text": "Salvar toda la comida posible en «La última cosecha».",
+		"steps": [
+			{
+				"kind": "comida",
+				"chapter": "cosecha",
+				"n": 12,
+				"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
+				"done": "Las doce cajas de comida están a salvo."
+			}
+		]
+	},
+	{
+		"id": "unSoloChoque",
+		"campaign": "cimbel",
+		"dificultad": 2,
+		"name": "De un solo choque",
+		"icons": [
+			"choque"
+		],
+		"text": "Matar al perforador mayor la primera vez que abre la garganta.",
+		"steps": [
+			{
+				"kind": "choque",
+				"chapter": "tunel",
+				"n": 1,
+				"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
+				"done": "El perforador mayor cayó la primera vez que abrió la garganta."
+			}
+		]
+	},
+	{
+		"id": "menteFria",
+		"campaign": "cimbel",
+		"dificultad": 3,
+		"name": "Mente fría",
+		"icons": [
+			"copo"
+		],
+		"text": "Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.",
+		"steps": [
+			{
+				"kind": "deriva",
+				"who": "quiroga",
+				"chapter": "casco",
+				"n": 10,
+				"text": "Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.",
+				"done": "Quiroga sale solo al casco. Los otros diez están a la deriva."
+			}
+		]
+	},
+	{
 		"id": "nuevoOficio",
 		"campaign": "cimbel",
+		"dificultad": 4,
 		"name": "Nuevo oficio",
 		"icons": [
 			"soplete",
@@ -38,42 +97,6 @@
 				"kind": "final",
 				"text": "Nico, Amparo y Vera llegan vivos a un final de la campaña.",
 				"done": "Nico, Amparo y Vera llegan vivos al final."
-			}
-		]
-	},
-	{
-		"id": "cosechaCompleta",
-		"campaign": "cimbel",
-		"name": "Cosecha completa",
-		"icons": [
-			"caja"
-		],
-		"text": "Salvar toda la comida posible en «La última cosecha».",
-		"steps": [
-			{
-				"kind": "comida",
-				"chapter": "cosecha",
-				"n": 12,
-				"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
-				"done": "Las doce cajas de comida están a salvo."
-			}
-		]
-	},
-	{
-		"id": "unSoloChoque",
-		"campaign": "cimbel",
-		"name": "De un solo choque",
-		"icons": [
-			"choque"
-		],
-		"text": "Matar al perforador mayor la primera vez que abre la garganta.",
-		"steps": [
-			{
-				"kind": "choque",
-				"chapter": "tunel",
-				"n": 1,
-				"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
-				"done": "El perforador mayor cayó la primera vez que abrió la garganta."
 			}
 		]
 	}

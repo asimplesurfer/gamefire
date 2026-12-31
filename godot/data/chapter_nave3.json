@@ -260,6 +260,52 @@
 			},
 			{
 				"who": [
+					"noemi",
+					"maidana",
+					"greta",
+					"robles",
+					"nico",
+					"clara",
+					"dante",
+					"vera",
+					"amparo",
+					"ibarra"
+				],
+				"si": [
+					"antesala_muertos"
+				],
+				"text": "{adentro}. Del otro lado del vidrio."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"antesala_muertos",
+					"pudo",
+					"!solo"
+				],
+				"text": "Lo sé. Estaba ahí."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga",
+					"robles",
+					"ibarra",
+					"clara",
+					"dante",
+					"amparo"
+				],
+				"si": [
+					"puerta_rota",
+					"!solo"
+				],
+				"text": "La puerta de la bodega quedó partida. La segunda aguanta. Nadie sabía que había una segunda."
+			},
+			{
+				"who": [
 					"greta",
 					"nico",
 					"maidana",
@@ -297,8 +343,7 @@
 					"robles",
 					"maidana",
 					"amparo",
-					"ibarra",
-					"vera"
+					"ibarra"
 				],
 				"si": [
 					"sala:nave2",
@@ -820,6 +865,36 @@
 			{
 				"who": "@intruso",
 				"text": "No se rompió en el abordaje. La apagaron antes de zarpar. Y al puente llega una sola tarjeta: esta."
+			},
+			{
+				"si": [
+					"pudo"
+				],
+				"text": "Más abajo, la última entrada: «Antesala de la bodega. Apertura al vacío ordenada desde el puente. Se cancela con la tarjeta del capitán. En espera… en espera… Sin respuesta»."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"pudo",
+					"antesala_muertos"
+				],
+				"text": "Esperó hasta el final. Esperaba esta tarjeta."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"pudo",
+					"antesala_muertos"
+				],
+				"text": "{adentro}. Del otro lado del vidrio. Y él la tenía en el bolsillo."
+			},
+			{
+				"who": "@intruso",
+				"si": [
+					"pudo",
+					"!antesala_muertos"
+				],
+				"text": "Dijo que no se podía parar. Salimos todos, sí. Pero dijo que no se podía."
 			}
 		],
 		"prueba_cartas": [
@@ -2158,7 +2233,8 @@
 	"rest": {
 		"turns": 20,
 		"menos": 2,
-		"min": 10
+		"min": 10,
+		"tunel": 10
 	},
 	"doors": [
 		{

@@ -676,6 +676,16 @@
 			"h": 0.7,
 			"hint": "Por aquí llegan los que no iban en el carro."
 		},
+		"Ë": {
+			"name": "Compuerta de servicio, abierta",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"exit": true,
+			"grip": true,
+			"h": 0,
+			"hint": "La salida, mientras dure la cuenta. El enjambre no la pisa."
+		},
 		"@": {
 			"name": "El carro",
 			"group": "Nave",

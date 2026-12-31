@@ -26,19 +26,19 @@ const CUANDO = {
     tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en la sala', adentro: 'queda adentro' }
   },
   tunel: {
-    seis: { antes: 'cayó antes', tunel: 'cae en el túnel', sala: 'cae en la sala' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', tunel: 'cae en el túnel', sala: 'cae en la sala' },
-    relevos: { vivo: 'con el proyector', tunel: 'cae en el túnel', sala: 'cae en la sala' }
+    seis: { antes: 'cayó antes', tunel: 'cae en el túnel', sala: 'cae en la sala', adentro: 'no sale a tiempo' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', tunel: 'cae en el túnel', sala: 'cae en la sala', adentro: 'no sale a tiempo' },
+    relevos: { vivo: 'con el proyector', tunel: 'cae en el túnel', sala: 'cae en la sala', adentro: 'no sale a tiempo' }
   },
   nave3: {
-    seis: { antes: 'cayó antes', asedio: 'cae en el descanso' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en el descanso' },
-    relevos: { vivo: 'en la radio', antes: 'cayó antes', asedio: 'cae en el descanso' }
+    seis: { antes: 'cayó antes', asedio: 'cae en el descanso', antesala: 'quedó en la antesala' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', asedio: 'cae en el descanso', antesala: 'quedó en la antesala' },
+    relevos: { vivo: 'en la radio', antes: 'cayó antes', asedio: 'cae en el descanso', antesala: 'quedó en la antesala' }
   },
   casco: {
-    seis: { antes: 'cayó antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', asedio: 'cae al salir', final: 'cae al volver' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', asedio: 'cae al salir', final: 'cae al volver' },
-    relevos: { vivo: 'con la espuma', antes: 'cayó antes', asedio: 'cae al salir', final: 'cae al volver' }
+    seis: { antes: 'cayó antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
+    relevos: { vivo: 'con la espuma', antes: 'cayó antes', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' }
   },
   helada: {
     seis: { antes: 'cayó antes', asedio: 'cae al bajar', final: 'cae en el depósito' },
@@ -56,7 +56,7 @@ const MOMENTO_DE_CAIDA = {
   casco: { asedio: 'antes de cerrar la primera grieta', final: 'al volver a la esclusa' },
   helada: { asedio: 'antes de despertar a nadie', final: 'en el depósito, con los tres despiertos' }
 };
-const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol',
+const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', alarma: 'Suena la alarma', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol',
   cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón' };
 
 let estado = null;
@@ -130,8 +130,10 @@ function ficha(cap, e, g, id, grupo) {
   const enElCarro = cap.id !== 'tunel' || hch.suben.includes(id);
   // y en la cubierta de carga, quien baja
   const abajo = cap.id !== 'helada' || grupo === 'nuevos' || hch.bajan.includes(id);
-  const estados = ESTADOS[cap.id][grupo].filter(x => (x !== 'tunel' || enElCarro) && (x !== 'lanzado' || id !== 'quiroga') && (abajo || !['asedio', 'final'].includes(x)) && (x !== 'rescatada' || !cap.helada?.cunas.includes(id)));
-  const est = estados.includes(e[grupo][id]) ? e[grupo][id] : abajo ? 'sala' : estados[0];
+  // quedar en la antesala, solo si se abrió al vacío
+  const seAbre = cap.id === 'tunel' ? hch.fin === 'bodega' : cap.id === 'nave3' ? e.antesala === 'abierta' : !!e.antesala;
+  const estados = ESTADOS[cap.id][grupo].filter(x => (x !== 'tunel' || enElCarro) && (seAbre || !['adentro', 'antesala'].includes(x)) && (x !== 'lanzado' || id !== 'quiroga') && (abajo || !['asedio', 'final'].includes(x)) && (x !== 'rescatada' || !cap.helada?.cunas.includes(id)));
+  const est = estados.includes(e[grupo][id]) ? e[grupo][id] : e[grupo][id] === 'adentro' ? estados[0] : e[grupo][id] === 'antesala' ? grupo === 'tropa' ? 'muerta' : 'antes' : abajo ? 'sala' : estados[0];
   const enCuna = grupo === 'tropa' && !g.hechos.enTarima.includes(id);
   const dentro = est === estados[0] && !enCuna;
   const fuera = estados.slice(1);
@@ -219,6 +221,7 @@ function ajustesDelTunel(cap, e, hch) {
     hch.rescata ? `${nombre(hch.rescata)} no sube: va por refuerzos${hch.despiertan.length ? ` y despierta a ${aQuienes(hch)}${pidePermiso(hch)}` : ''}.`
       : 'Sin Ibarra ni Maidana nadie va por refuerzos: quien duerme sigue dormido.'].join(' ');
   const caben = hch.elegibles.length <= hch.elegidos.length;
+  const cede = ['bodega', 'detenida', 'temprano'].includes(hch.fin);
   return [
     h('section', { class: 'bloque' },
       h('h2', {}, 'El carro'),
@@ -241,11 +244,14 @@ function ajustesDelTunel(cap, e, hch) {
           : `Con una sala perdida o dos bajas, ${nombre(hch.rescata)} despierta a ${aQuienes(hch)} por su cuenta.`)),
     h('section', { class: 'bloque' },
       h('h2', {}, 'La sala grande'),
-      segmento('Cómo termina', 'fin', [['mayor', 'Cae el monstruo'], ['bodega', 'Cede la puerta'], ['carro', 'Se pierde el carro']], hch.fin, v => { e.fin = v; }, !hch.vanEnCarro.length,
-        !hch.vanEnCarro.length ? 'Cayeron todos los que iban en el carro.' : hch.fin === 'mayor' ? '' : 'La sala se pierde y el capitán pierde prestigio. La campaña sigue.'),
+      segmento('Cómo termina', 'fin', [['mayor', 'Cae el monstruo'], ['puerta', 'Cede la puerta'], ['carro', 'Se pierde el carro']], cede ? 'puerta' : hch.fin, v => { e.fin = v === 'puerta' ? 'bodega' : v; }, !hch.vanEnCarro.length,
+        !hch.vanEnCarro.length ? 'Cayeron todos los que iban en el carro.' : hch.fin === 'carro' ? 'La sala se pierde y el capitán pierde prestigio. La campaña sigue.' : ''),
+      cede && segmento('La apertura al vacío', 'apertura', [['bodega', 'Nadie la detiene'], ['detenida', 'La detiene el capitán'], ['temprano', 'Cede antes de que lleguen']], hch.fin, v => { e.fin = v; }, false,
+        hch.fin === 'detenida' ? 'La sala se salva: matan al perforador contra la segunda puerta.'
+          : `${e.fin === 'detenida' ? 'Sin el capitán, o sin nadie más adentro, no se puede detener. ' : hch.fin === 'bodega' ? 'Debajo de cada retrato se elige quién no llega a salir. ' : ''}La sala se pierde y el capitán pierde prestigio. La campaña sigue.`),
       segmento('Cargas de espuma al llegar', 'espuma', [0, 1, 2, 4].map(n => [n, String(n)]), e.espuma, v => { e.espuma = v; }, !hch.sala),
-      segmento('Grietas abiertas al terminar', 'grietas', [0, 1, 2, 4].map(n => [n, String(n)]), e.grietas, v => { e.grietas = v; }, hch.fin !== 'mayor',
-        hch.fin === 'mayor' && e.grietas >= 2 ? 'En el capítulo que sigue, por ahí entra más enjambre.' : ''),
+      segmento('Grietas abiertas al terminar', 'grietas', [0, 1, 2, 4].map(n => [n, String(n)]), e.grietas, v => { e.grietas = v; }, !['mayor', 'detenida'].includes(hch.fin),
+        ['mayor', 'detenida'].includes(hch.fin) && e.grietas >= 2 ? 'En el capítulo que sigue, por ahí entra más enjambre.' : ''),
       h('div', { class: 'ajuste' }, casilla('apuro', 'A la puerta de la bodega le quedan tres golpes o menos', hch.apuro, v => { e.apuro = v; }, hch.fin !== 'mayor')))
   ];
 }
@@ -266,6 +272,8 @@ function ajustesDelCasco(cap, e, hch) {
       ajustesDeLaComida(e, hch),
       segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }),
+      segmento('La antesala de la bodega', 'antesala', [[false, 'Asegurada'], [true, 'Se abrió al vacío']], e.antesala, v => { e.antesala = v; }, false,
+        !e.antesala ? '' : hch.leyo ? `${nombre(hch.leyo)} leyó, en la terminal de la radio, que la apertura se cancelaba con la tarjeta del capitán.` : 'A quien quedó adentro se lo elige debajo de su retrato.'),
       segmento('Registros que leyó quien se llevó la tarjeta', 'pruebas', [0, 1, 2, 3, 4].map(n => [n, String(n)]), e.pruebas, v => { e.pruebas = v; }, false,
         'En orden: la radio, las cartas, el manifiesto y la orden de zarpe. Con el registro en la mano, negarlo cuesta más.'),
       segmento('El capitán, sobre la tarjeta', 'trato', [['nada', 'No lo sabe'], ['sabe', 'Lo sabe'], ['preso', 'Encerró a Ibarra']], e.trato, v => { e.trato = v; }, !hch.aBordo.includes('ibarra'),
@@ -319,7 +327,7 @@ function ajustesDeLaHelada(cap, e, hch) {
       ajustesDeLaComida(e, hch),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }, false,
         e.relevo ? 'Lo que la tomó siguió bajando: hay cuatro congelados más.' : ''),
-      segmento('La antesala de la bodega', 'antesala', [[false, 'Asegurada'], [true, 'Perdida']], e.antesala, v => { e.antesala = v; }),
+      segmento('La antesala de la bodega', 'antesala', [['no', 'Asegurada'], ['rota', 'Puerta rota'], ['perdida', 'Perdida']], e.antesala, v => { e.antesala = v; }),
       segmento('La bodega, desde el casco', 'bodega', [[false, 'Asegurada'], [true, 'Perdida']], e.bodega, v => { e.bodega = v; }),
       segmento('Ibarra', 'preso', [[false, 'Libre'], [true, 'En el calabozo']], e.preso, v => { e.preso = v; }, e.seis.ibarra === 'antes' || e.seis.quiroga === 'antes'),
       segmento('Cómo llega la tripulación con el capitán', 'previa', [['alta', 'Confía'], ['media', 'Lo justo'], ['baja', 'Desconfía']], e.previa, v => { e.previa = v; }, !hch.capitan,
@@ -349,10 +357,10 @@ function ajustesDelDescanso(cap, e, hch) {
       ajustesDeLaComida(e, hch),
       segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }),
-      segmento('Grietas sin sellar en la antesala de la bodega', 'grietas', [0, 1, 2, 4].map(n => [n, String(n)]), e.antesala ? null : e.grietas, v => { e.grietas = v; }, e.antesala,
+      segmento('Grietas sin sellar en la antesala de la bodega', 'grietas', [0, 1, 2, 4].map(n => [n, String(n)]), hch.salas.includes('tunel') ? null : e.grietas, v => { e.grietas = v; }, hch.salas.includes('tunel'),
         hch.grietas >= 4 ? 'Por ellas entra enjambre a la cubierta, por las dos bandas.' : hch.grietas >= 2 ? 'Por ellas entra enjambre a la cubierta.' : ''),
-      segmento('La antesala de la bodega', 'antesala', [[false, 'Asegurada'], [true, 'Perdida']], e.antesala, v => { e.antesala = v; }, false,
-        `El descanso dura ${hch.turnos} turnos.${hch.salas.length ? ' Cada sala perdida le quita dos turnos y le cuesta prestigio al capitán.' : ''}`)),
+      segmento('La antesala de la bodega', 'antesala', [['no', 'Asegurada'], ['rota', 'Puerta rota'], ['abierta', 'Se abrió'], ['perdida', 'Perdida']], e.antesala, v => { e.antesala = v; }, false,
+        `${{ rota: 'El capitán detuvo la apertura, y la sala sigue en pie. ', perdida: 'Se perdió sin que nadie llegara a ella. ', abierta: hch.pudo ? `El capitán salió y no la detuvo: queda escrito en la primera terminal${hch.adentro.length ? '' : ', aunque hayan salido todos'}. A quien quedó adentro se lo elige debajo de su retrato. ` : '' }[e.antesala] || ''}El descanso dura ${hch.turnos} turnos.${hch.salas.includes('tunel') ? ' Sin la antesala, dura la mitad.' : hch.salas.length ? ' Cada sala perdida le quita dos turnos y le cuesta prestigio al capitán.' : ''}`)),
     h('section', { class: 'bloque' },
       h('h2', {}, 'La tarjeta del capitán'),
       h('p', { class: 'pista' }, sinTarjeta ? 'Nadie se la lleva.'
@@ -460,6 +468,18 @@ function linea(l, verTodo) {
       h('p', {}, l.texto)));
 }
 
+// Detener la apertura de la antesala, o no: si la sala se abre, la nota de la decisión ya dice
+// quiénes seguían adentro, y son los que no salen.
+function abrirOFrenar(e, que) {
+  if (que === 'dejar') {
+    for (const id of guion(DATOS, estado.cap, e).hechos.siguenAdentro) {
+      const grupo = ['seis', 'tropa', 'relevos'].find(k => id in e[k]);
+      if (!['sala', 'tunel'].includes(e[grupo][id])) e[grupo][id] = 'adentro';
+    }
+  }
+  e.fin = que === 'detener' ? 'detenida' : 'bodega';
+}
+
 function decision(l) {
   const e = estado.partida[estado.cap];
   return h('div', { class: `decision${l.dicha ? '' : ' muda'}` },
@@ -471,7 +491,7 @@ function decision(l) {
     l.parejas && l.dicha && h('p', { class: 'nota' }, 'Son las que propone el juego. Cambiarlas no cambia lo que se dice.'),
     h('div', { class: 'opciones' }, l.opciones.map(o => h('button', {
       class: 'opcion', type: 'button', 'data-k': `opcion-${l.clave}-${o.v}`, 'aria-pressed': String(l.varios ? l.elegida.includes(o.v) : l.dicha && o.v === l.elegida), disabled: !l.dicha,
-      onclick: () => cambiar(() => { if (l.varios) subir(e, guion(DATOS, estado.cap, e).hechos, o.v, l.clave); else e[l.clave] = o.v; })
+      onclick: () => cambiar(() => { if (l.varios) subir(e, guion(DATOS, estado.cap, e).hechos, o.v, l.clave); else if (l.clave === 'apertura') abrirOFrenar(e, o.v); else e[l.clave] = o.v; })
     }, h('strong', {}, o.name), h('span', {}, o.text), o.marca && h('em', {}, 'La que el juego deja señalada')))));
 }
 
@@ -527,10 +547,12 @@ function resumen(cap, e, g) {
       if (hch.caenSala.length) filas.push(['Caen en la sala', lista(hch.caenSala.map(nombre))]);
       const manos = [...new Set([hch.fijo, hch.rociaTunel, hch.sala && hch.rociaSala, hch.sala && hch.suplente?.desde === 'sala' && hch.suplente.quien, hch.sala && hch.rociaFinal].filter(Boolean))];
       filas.push(['El señuelo y la espuma', manos.map(nombre).join(', después ')]);
-      filas.push(['Cómo termina', hch.fin === 'mayor'
-        ? (hch.quedan.length ? `cae el perforador · ${hch.grietas === 0 ? 'ninguna grieta abierta' : hch.grietas === 1 ? 'una grieta abierta' : `${hch.grietas} grietas abiertas`}` : 'no queda nadie en la sala: la partida se pierde')
-        : !hch.hayRetirada || (hch.sala && !hch.quedan.length) ? 'no queda nadie arriba: la partida se pierde'
-          : `${hch.fin === 'bodega' ? 'cede la puerta de la bodega' : 'se pierde el carro'}: la antesala se suelta al vacío y la campaña sigue`]);
+      if (hch.adentro.length) filas.push(['No salen a tiempo', lista(hch.adentro.map(nombre))]);
+      filas.push(['Cómo termina', ['mayor', 'detenida'].includes(hch.fin)
+        ? (hch.quedan.length ? `${hch.fin === 'detenida' ? 'el capitán detiene la apertura y cae el perforador, con la puerta de la bodega rota' : 'cae el perforador'} · ${hch.grietas === 0 ? 'ninguna grieta abierta' : hch.grietas === 1 ? 'una grieta abierta' : `${hch.grietas} grietas abiertas`}` : 'no queda nadie en la sala: la partida se pierde')
+        : !hch.hayRetirada ? (hch.fin === 'bodega' ? 'no sale nadie: la partida se pierde' : 'no queda nadie arriba: la partida se pierde')
+          : `${hch.fin === 'carro' ? 'se pierde el carro' : 'se parte la puerta de la bodega'}: la antesala se abre al vacío y la campaña sigue`]);
+      if (hch.pudo) filas.push(['El capitán', hch.adentro.length ? 'pudo detener la apertura, y no lo hizo' : 'sale con todos los demás, y no la detiene']);
     }
   } else if (cap.id === 'nave3') {
     const hch = g.hechos;
@@ -619,7 +641,7 @@ function pintarGuion(cap, e, g) {
   partes.push(h('p', { class: 'pie' }, 'Los textos salen del guion del juego y las condiciones son las mismas que usa la partida.'
     + (cap.id === 'nave2' ? ' Quien cae «en el asedio» cae apenas empieza: está en la charla de entrada y falta en todo lo que sigue. Quien cae «al final» llega a ver abrirse las cápsulas y falta en la última escena.' : '')
     + (cap.id === 'cosecha' ? ' Quien «cae en la sala» cae antes de que tiemble el piso y falta en todo lo que sigue. Quien «queda adentro» no llega a la antesala: muere cuando se cierra la compuerta y falta en la última escena. Vera habla siempre: no pelea, y por eso no puede faltar.' : '')
-    + (cap.id === 'tunel' ? ' Quien «cae en el túnel» cae antes de la mitad de la persecución y falta en todo lo que sigue; solo puede pasarle a quien va en el carro. Quien «cae en la sala» está en las escenas de la pelea y falta en la última. Nadie que duerma aparece si no lo despertó alguien.' : '')
+    + (cap.id === 'tunel' ? ' Quien «cae en el túnel» cae antes de la mitad de la persecución y falta en todo lo que sigue; solo puede pasarle a quien va en el carro. Quien «cae en la sala» está en las escenas de la pelea y falta en la última. Quien «no sale a tiempo» sigue en la antesala cuando se abre al vacío: solo puede pasar si nadie detiene la apertura. Nadie que duerma aparece si no lo despertó alguien.' : '')
     + (cap.id === 'nave3' ? ' Quien cae «en el descanso» está en la mesa de entrada y falta en todo lo que sigue; si es quien se llevó la tarjeta, cae en el pasillo de servicio. Las conversaciones de la mesa son optativas: cada una ocurre si el jugador sienta a los dos a conversar.' : '')
     + (cap.id === 'casco' ? ' Quien «quedó a la deriva» murió en un capítulo anterior y salió al vacío: se lo llevó la racha o lo mandó lanzar el capitán, y es a quien ven afuera. Quien «cae al salir» falta desde la primera grieta; quien «cae al volver», solo en la última escena. De qué lado queda cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.' : '')
     + (cap.id === 'helada' ? ' Quien «cae al bajar» falta desde la primera cuna; quien «cae en el depósito», solo en la última escena. Solo puede caer quien baja. Quien «despierta al final» falta en las partes del recorrido que se cruzan antes. Qué versión cuenta cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.' : '')));

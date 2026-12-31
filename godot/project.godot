@@ -23,6 +23,12 @@ window/size/viewport_height=800
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[importer_defaults]
+
+scene={
+"gltf/embedded_image_handling": 0
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

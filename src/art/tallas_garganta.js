@@ -10,7 +10,8 @@ import * as escombro from './tallas/escombro.js';
 import * as espuma from './tallas/espuma.js';
 import * as puerta from './tallas/puerta.js';
 import * as puertaRota from './tallas/puertaRota.js';
+import * as puertaVencida from './tallas/puertaVencida.js';
 import * as colaMayor from './tallas/colaMayor.js';
 import * as mayorAbierto from './tallas/mayorAbierto.js';
 
-export const TALLAS_GARGANTA = { carro, columna, columnaRota, escombro, espuma, puerta, puertaRota, colaMayor, mayorAbierto };
+export const TALLAS_GARGANTA = { carro, columna, columnaRota, escombro, espuma, puerta, puertaRota, puertaVencida, colaMayor, mayorAbierto };

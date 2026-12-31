@@ -3249,8 +3249,11 @@ func anclajes() -> Array:
 	return out
 
 
-# ¿este turno sopla la racha? Si ya no queda por dónde se vaya el aire, no.
+# ¿este turno sopla la racha? Si ya no queda por dónde se vaya el aire, no. En la antesala de
+# la bodega, mientras corre la cuenta para que se abra al vacío.
 func en_alarma() -> bool:
+	if not plain and (Game.opening(s) == "cuenta" or tunel.se_vacia > 0.0):
+		return true
 	return aviso_racha and _en_nave and not plain and not Game.open_breaches(s).is_empty()
 
 
@@ -3279,7 +3282,7 @@ func _poner_nave() -> void:
 	var destello: float = (now - _haz_t0) / 1000.0            # segundos desde que arrancó
 	var con_destello: bool = destello >= 0.0 and destello < 3.2
 	var soplo := _racha_k()
-	if not _en_nave or plain or not (aviso_racha or con_destello or soplo > 0.0) or Game.open_breaches(s).is_empty():
+	if not _en_nave or plain or tunel.visible or not (aviso_racha or con_destello or soplo > 0.0) or Game.open_breaches(s).is_empty():
 		if _nave_puesta:
 			_poner(_capa_nave, null)
 			_nave_puesta = false

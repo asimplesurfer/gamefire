@@ -14,7 +14,7 @@ const Reglas = preload("res://tests/descanso.gd")
 const Tunel = preload("res://tests/tunel.gd")
 
 const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.cap3.v1.json", "user://logros.json"]
-const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3"]
+const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada"]
 # lo que no se dice en la nave: la tripulación habla en español neutro
 const RIOPLATENSE := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 
@@ -155,8 +155,8 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int, noemi_cae: bool
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 3 and Logros.de("cimbel").size() == 3 and Logros.de("lastre").is_empty(), "por ahora hay tres logros, y son de Cimbel")
-	var n: Dictionary = Logros.de("cimbel")[0]
+	ok(Data.LOGROS.size() == 4 and Logros.de("cimbel").size() == 4 and Logros.de("lastre").is_empty(), "por ahora hay cuatro logros, y son de Cimbel")
+	var n: Dictionary = Logros.de("cimbel")[3]
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
 		for t in [l.text] + l.steps.map(func(x): return x.text) + l.steps.map(func(x): return x.done):
@@ -193,7 +193,7 @@ func el_logro() -> void:
 	ok(Logros.conseguidos().is_empty() and Logros.conseguir("nuevoOficio") and Logros.conseguidos().has("nuevoOficio") and not Logros.conseguir("nuevoOficio"), "un logro se consigue una vez y queda guardado")
 	limpiar()
 	# la cosecha completa: dos cajas por cada cantero que no empieza infestado
-	var c: Dictionary = Logros.de("cimbel")[1]
+	var c: Dictionary = Logros.de("cimbel")[0]
 	var sala: Dictionary = Game.create_game(Data.chapter("chapter_cosecha"), 1)
 	ok(int(c.steps[0].n) == 2 * Game.beds_in(sala, "sano") and Game.beds_in(sala, "sano") == 6, "pide todas las que se pueden salvar: %d" % c.steps[0].n)
 	for b in sala.canteros:
@@ -209,7 +209,7 @@ func el_logro() -> void:
 	e = Logros.estado(c, a, IDS)
 	ok(e.pasos == ["perdido"] and e.cuenta == [11, 12], "con once, no: %s" % [e])
 	# de un solo choque: el perforador mayor cae la primera vez que abre la garganta
-	c = Logros.de("cimbel")[2]
+	c = Logros.de("cimbel")[1]
 	a = avance(false, false, 4)
 	a["4"].erase("choques")
 	e = Logros.estado(c, a, IDS)

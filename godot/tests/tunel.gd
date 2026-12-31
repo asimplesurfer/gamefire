@@ -423,8 +423,28 @@ static func turno_sala(s: Dictionary) -> void:
 		Game.act_wait(s, u)
 
 
+# Con la cuenta corriendo: todos a la compuerta, y quien llega, sale. El capitán la frena desde
+# el umbral si se le pide (frena).
+static var frena := false
+
+static func turno_salida(s: Dictionary) -> void:
+	var threat := AI.build_threat(s)
+	for u in nuestros(s):
+		if u.acted or not Game.on_map(u) or s.result != null or Game.opening(s) != "cuenta": continue
+		if frena and u.id != Game.CAPITAN and Game.alive_id(s, Game.CAPITAN):      # él va a frenarla: los demás, a esperar al costado del perforador
+			if not _pegar(s, u, threat):
+				_acercar(s, u, [[19, 5], [18, 5], [16, 5], [19, 11], [18, 11], [16, 11], [12, 8]], threat, 0.4)
+				Game.act_wait(s, u)
+			continue
+		_acercar(s, u, [[3, 16], [4, 16]], threat, 0.1)
+		if frena and Game.is_exit(s, u.x, u.y) and Game.can_stop_opening(s, u): Game.act_stop_opening(s, u)
+		elif Game.commands_at(s, u).escape: Game.act_escape(s, u)
+		elif not _pegar(s, u, threat): Game.act_wait(s, u)
+
+
 static func turno(s: Dictionary) -> void:
 	if s.parte == "tunel": turno_tunel(s)
+	elif Game.opening(s) == "cuenta": turno_salida(s)
 	else: turno_sala(s)
 
 
@@ -812,7 +832,8 @@ func revisar_parches() -> void:
 		var lado: float = info.casilla * info.q
 		ok(not info.parches.is_empty(), mapa + ": tiene sus parches")
 		for p in info.parches:
-			ok(p.rect[2] <= lado * 3 and p.rect[3] <= lado * 3, "%s: el parche de %d,%d (%s) es chico: %s" % [mapa, p.x, p.y, p.letra, p.rect])
+			var tope: Array = [7, 5] if int(p.x) == 24 else [3, 3]      # la esclusa de atrás de la puerta se abre toda junta
+			ok(p.rect[2] <= lado * tope[0] and p.rect[3] <= lado * tope[1], "%s: el parche de %d,%d (%s) es chico: %s" % [mapa, p.x, p.y, p.letra, p.rect])
 			ok(absf(p.rect[0] / lado - p.x) <= 2 and absf(p.rect[1] / lado - p.y) <= 2, "y está en su lugar")
 
 
@@ -869,7 +890,7 @@ func revisar_la_sala() -> void:
 	var s := nueva()
 	Game._abrir_grieta(s, 11, 0, [])
 	var ev := a_la_sala(s)
-	ok(s.parte == "sala" and s.w == 25 and s.h == 17, "al llegar cambia el mapa")
+	ok(s.parte == "sala" and s.w == 29 and s.h == 17, "al llegar cambia el mapa")
 	ok(evento(ev, "hall") != null and evento(ev, "hall").bajan.size() == 4, "bajan los cuatro")
 	var r = evento(ev, "reinforce")
 	ok(r != null and r.por == "ibarra" and r.despiertan == ["robles"], "y llega Ibarra con Robles, a quien despertó")
@@ -1113,15 +1134,168 @@ func revisar_perforador() -> void:
 	ok(s.result == null, "limpiar la sala no alcanza")
 	Game._kill(s, Game.unit_by_id(s, "mayor"), [], "combat")
 	ok(s.result == "victory", "y si cae último, se gana ahí mismo")
-	s = nueva()
-	Game._abrir_grieta(s, 11, 0, [])
+
+
+# La puerta de la bodega acaba de ceder, con todos adentro y sin enjambre.
+static func puerta_vencida(ev: Array = [], legado = null) -> Dictionary:
+	var s := nueva(1, legado)
 	a_la_sala(s)
+	sin_enjambre(s)
+	s.breaches = []
+	for u in s.units:
+		if u.get("reserva", false):              # quien fue por refuerzos ya volvió, con quien fue a buscar
+			Game._llegan_los_refuerzos(s, [])
+			break
 	s.puerta.hp = 1
+	ev.append_array(Game.end_phase(s))
 	Game.end_phase(s)
-	ok(s.result == "retreat" and s.reason == "bodega" and s.tiles[8][24] == "]", "si cede la puerta, se suelta la antesala")
-	var l: Dictionary = Game.legado(s)
-	ok(l.grietas == 2 and l.de == "tunel" and str(l.resultado if l.has("resultado") else "retreat") == "retreat", "y el legado dice cuántas grietas quedaron")
-	ok(Data.chapter("chapter_nave3") != null and Game.create_game(Data.chapter("chapter_nave3"), 1, l) != null, "con el que se puede seguir")
+	sin_enjambre(s)
+	return s
+
+
+static func sacar(s: Dictionary, u: Dictionary) -> Array:
+	poner(s, u.id, 3, 16)
+	return Game.act_escape(s, u)
+
+
+# La puerta vencida: la cuenta para salir, quién queda adentro, y el capitán que la frena.
+func revisar_antesala() -> void:
+	var ev := []
+	var s := puerta_vencida(ev)
+	var m: Dictionary = Game.unit_by_id(s, "mayor")
+	ok(s.result == null and Game.opening(s) == "cuenta" and int(s.apertura.quedan) == 5 and evento(ev, "opening") != null, "si cede la puerta, empieza una cuenta de cinco turnos")
+	ok(Game.floor_at(s, 24, 8) == "," and s.tiles[8][28] == "[" and s.mayor.x == 25 and s.mayor.y == 8 and m.x == 27 and s.mayor.dir == [1, 0], "el perforador atraviesa la puerta con la cabeza y queda trabado: %s" % [[m.x, m.y, s.mayor.x, s.mayor.dir]])
+	ok(Game.mouth_tiles(s).is_empty() and Game.prey_of_mayor(s) == null, "sin boca a la que pegarle, y sin seguir a nadie")
+	ok(s.tiles[16][3] == "Ë" and s.tiles[16][4] == "Ë" and Game.walkable(s, 3, 16) and Game.is_exit(s, 3, 16), "la compuerta de servicio queda abierta")
+	var bicho: Dictionary = Game.unit_by_id(s, "dante").duplicate(true)
+	bicho.merge({"id": "bicho", "team": "enemy", "x": 3, "y": 15, "sx": 3, "sy": 15}, true)
+	bicho.erase("moved")
+	s.units.append(bicho)
+	ok(not Game.reachable(s, bicho).values().any(func(n): return s.tiles[n.y][n.x] == "Ë"), "el enjambre no la pisa")
+	s.units.erase(bicho)
+	var adentro := nuestros(s)
+	ok(adentro.size() >= 6 and Game.still_in_hall(s).size() == adentro.size(), "están todos adentro: %d" % adentro.size())
+	var d: Dictionary = poner(s, "dante", 3, 16)
+	ok(Game.commands_at(s, d).escape and not Game.can_stop_opening(s, d), "desde ahí cualquiera sale, y solo el capitán la frena")
+	var c: Dictionary = poner(s, "quiroga", 4, 16)
+	ok(Game.can_stop_opening(s, c), "él sí, si queda alguien adentro")
+
+	# salen todos: se abre enseguida, sin muertos
+	var t: Dictionary = s.duplicate(true)
+	for u in nuestros(t): ev = sacar(t, u)
+	ok(t.result == "retreat" and t.reason == "bodega" and Game.opening(t) == "abierta" and evento(ev, "hall_open") != null and t.apertura.muertos.is_empty(), "si salen todos, se abre sin nadie adentro")
+	var l: Dictionary = Game.legado(t)
+	ok(l.antesala == {"abierta": true, "muertos": [], "pudo": true} and l.salas.has("tunel") and l.caidos.is_empty(), "y queda anotado que el capitán la pudo frenar: %s" % [l.antesala])
+	ok(not l.has("choques"), "sin contar choques")
+	ok(not str(l.porques).contains("antesala"), "nadie pierde lealtad por la sala")
+
+	# queda gente adentro
+	t = s.duplicate(true)
+	sacar(t, Game.unit_by_id(t, "quiroga"))
+	sacar(t, Game.unit_by_id(t, "ibarra"))
+	ok(t.result == null and t.apertura.get("salio", false), "el capitán salió, y la cuenta sigue")
+	for i in 4:
+		sin_enjambre(t)
+		ok(int(t.apertura.quedan) == 5 - i and t.result == null, "faltan %d" % int(t.apertura.quedan))
+		pasar(t)
+	sin_enjambre(t)
+	var quedaban := Game.still_in_hall(t).map(func(u): return u.id)
+	ev = Game.end_phase(t)
+	ok(t.result == "retreat" and t.reason == "bodega" and evento(ev, "hall_open").ids == quedaban and quedaban.size() == adentro.size() - 2, "al quinto turno se abre, con %d adentro" % quedaban.size())
+	ok(quedaban.all(func(id): return not Game.unit_by_id(t, id).alive and Game.unit_by_id(t, id).get("vacio", false)), "y se los lleva el vacío")
+	ok(ev.filter(func(e): return e.t == "result").size() == 1 and ev[-1].t == "result", "el final llega después de todos")
+	l = Game.legado(t)
+	ok(l.antesala.pudo and l.antesala.muertos == quedaban and l.caidos.filter(func(x): return str(x.get("como", "")) == "antesala").size() == quedaban.size(), "queda anotado quiénes: %s" % [l.antesala])
+	ok(int(l.prestigio) == -1, "el capitán pierde prestigio por la sala")
+	ok(str(l.porques.ibarra).contains("antesala"), "y a quien queda le baja la lealtad: %s" % [l.porques.ibarra])
+
+	# el enjambre que quedaba no le suma a nadie, y el perforador tampoco
+	ok(ev.all(func(e): return e.t != "xp") and not Game.unit_by_id(t, "mayor").alive, "nadie gana experiencia por lo que se llevó el vacío")
+
+	# el capitán también puede quedar adentro
+	t = s.duplicate(true)
+	sacar(t, Game.unit_by_id(t, "ibarra"))
+	Game._se_abre_la_antesala(t, [])
+	ok(t.result == "retreat" and not Game.legado(t).antesala.pudo and not Game.unit_by_id(t, "quiroga").alive, "si queda él, la campaña sigue sin capitán, y no hay nada que reprocharle")
+	t = s.duplicate(true)
+	Game._se_abre_la_antesala(t, [])
+	ok(t.result == "defeat" and t.reason == "todos", "si no salió nadie, se pierde")
+	t = s.duplicate(true)
+	Game._kill(t, Game.unit_by_id(t, "quiroga"), [], "combat")
+	ok(not nuestros(t).any(func(u): return Game.can_stop_opening(t, u)), "muerto el capitán, no la frena nadie")
+	t = s.duplicate(true)
+	for u in nuestros(t):
+		if u.id != "quiroga": sacar(t, u)
+	ok(t.result == null and not Game.can_stop_opening(t, Game.unit_by_id(t, "quiroga")), "ni se le pregunta si sale último")
+
+	# la frena
+	t = s.duplicate(true)
+	poner(t, "dante", 3, 16)
+	c = Game.unit_by_id(t, "quiroga")
+	ev = Game.act_stop_opening(t, c)
+	m = Game.unit_by_id(t, "mayor")
+	ok(Game.opening(t) == "detenida" and int(t.apertura.quedan) == 4 and c.acted and t.tiles[16][3] == "}" and t.tiles[16][4] == "}", "la frena: la compuerta se cierra")
+	ok(evento(ev, "opening_stop").mueve.size() == 2 and c.y == 15 and Game.unit_by_id(t, "dante").y == 15, "y quien estaba en el umbral vuelve a entrar: %s" % [evento(ev, "opening_stop").mueve])
+	var carne: Array = Game.mouth_tiles(t)
+	ok(carne.size() >= 5 and carne.all(func(k): return t.tiles[k[1]][k[0]] == "!") and carne.any(func(k): return k[1] == 7) and carne.any(func(k): return k[1] == 9), "se le ve la carne a los dos costados: %s" % [carne])
+	ok(not m.coraza, "y se le puede pegar")
+	var g: Dictionary = poner(t, "dante", carne[0][0], 6)
+	ok(Game.targets_from(t, g, g.x, g.y).any(func(o): return o.id == "mayor"), "desde el costado")
+	var hp: int = m.hp
+	ev = Game.act_attack(t, g, m)
+	ok(not ev.any(func(e): return e.t == "attack" and str(e.get("by", "")) == "mayor"), "sin que devuelva el golpe")
+	# cada quien con su arma, desde cada casilla en que se lo ofrecen: el pronóstico tiene que decir
+	# cuánto daño le hace, y cuando pega, sacárselo. La lanza de Maidana, además, no sigue de largo
+	for quien in nuestros(t):
+		var r := t.duplicate(true)
+		var v: Dictionary = Game.unit_by_id(r, quien.id)
+		if Game.weapon_of(v) == null: continue
+		var desde := []
+		for y in range(1, 16):
+			for x in range(1, 24):
+				if Game.walkable(r, x, y) and (Game.unit_at(r, x, y) == null or Game.unit_at(r, x, y).id == v.id) and Game.targets_from(r, v, x, y).any(func(o): return o.id == "mayor"): desde.append([x, y])
+		var mm: Dictionary = Game.unit_by_id(r, "mayor")
+		var mal := desde.filter(func(k): return Game.forecast(r, v, mm, k[0], k[1]).out == null or Game.forecast(r, v, mm, k[0], k[1]).out.dmg <= 0)
+		ok(desde.size() >= 4 and mal.is_empty(), "%s le hace daño desde las %d casillas en que lo alcanza%s" % [v.name, desde.size(), "" if mal.is_empty() else ", menos desde %s" % [mal]])
+		v.x = desde[0][0]
+		v.y = desde[0][1]
+		var antes: int = mm.hp
+		for i in 12:                                    # con doce golpes, alguno acierta
+			v.acted = false
+			Game.act_attack(r, v, mm)
+		ok(mm.hp < antes, "y al pegarle se lo saca: de %d a %d" % [antes, mm.hp])
+	for i in 5:
+		sin_enjambre(t)
+		if t.result != null: break
+		ok(not Game.unit_by_id(t, "mayor").coraza and int(t.apertura.quedan) == (4 if i == 0 else 5 - i), "turno %d: sigue abierto, y a la pared le quedan %d" % [i, int(t.apertura.quedan)])
+		pasar(t)
+	ok(t.result == "defeat" and t.reason == "pared", "si tira la pared, se pierde: %s" % [t.reason])
+	t = s.duplicate(true)
+	Game.act_stop_opening(t, Game.unit_by_id(t, "quiroga"))
+	t.units.append(bicho.duplicate(true))
+	Game._kill(t, Game.unit_by_id(t, "mayor"), [], "combat")
+	ok(t.result == null and Game.opening(t) == "salvada", "si lo matan antes, falta limpiar la sala")
+	Game.end_phase(t)
+	ok(t.result == null, "sin más cuenta")
+	Game._kill(t, Game.unit_by_id(t, "bicho"), [], "combat")
+	l = Game.legado(t)
+	ok(t.result == "victory" and l.antesala == {"rota": true} and not l.salas.has("tunel") and not l.has("choques"), "y la sala se salva, con la puerta rota: %s" % [l.antesala])
+	ok(hp > 0, "")
+
+	# guardar y seguir en medio de la cuenta
+	t = JSON.parse_string(JSON.stringify(s))
+	t = Data.ints(t)
+	Game._se_abre_la_antesala(t, [])
+	ok(t.apertura.muertos.size() == adentro.size(), "se puede guardar en medio de la cuenta")
+
+	# si cede con el carro todavía en el túnel, no había nadie en la sala
+	s = nueva()
+	s["puerta"] = {"hp": 0, "max": 7, "x": 24, "y": 8}
+	Game._check_result(s, [])
+	l = Game.legado(s)
+	ok(s.result == "retreat" and s.reason == "bodega" and l.antesala == {"abierta": true, "muertos": [], "pudo": false} and l.caidos.is_empty(), "si cede antes de llegar, se abre vacía, y no hubo nada que frenar: %s" % [l.antesala])
+	ok(l.grietas == 1 and l.de == "tunel", "y el legado dice cuántas grietas quedaron")
+	ok(Game.create_game(Data.chapter("chapter_nave3"), 1, l) != null, "con el que se puede seguir")
 
 
 # Más enjambre, aunque se sellen todas las grietas: lo que persigue al carro y lo que entra
@@ -1304,6 +1478,7 @@ func _init() -> void:
 		revisar_espuma()
 		revisar_la_sala()
 		revisar_perforador()
+		revisar_antesala()
 		revisar_cuerpo()
 		revisar_acoso()
 		revisar_mosquitos()

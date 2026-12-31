@@ -46,7 +46,7 @@ const VISTAS := {
 
 # Los que quedaron a la deriva, según cuántos sean: cuánto se abre la vista para que entren, y
 # dónde va cada uno (hacia la derecha, hacia arriba y hacia el fondo de lo que se mira).
-const ABRE_CUERPOS := [11.0, 11.0, 13.0, 16.0, 19.0, 21.0, 23.0]
+const ABRE_CUERPOS := [11.0, 11.0, 13.0, 16.0, 19.0, 21.0, 23.0, 24.0, 26.0, 27.0, 27.0]
 const DERIVA := [Vector3(0, 0, 0), Vector3(4.6, -1.5, 6), Vector3(-5.2, 1.3, 9), Vector3(8.8, 2.3, 14), Vector3(-9.6, -2.4, 4),
 	Vector3(1.6, 4.0, 22), Vector3(-2.4, -4.4, 12), Vector3(13.2, -2.6, 20), Vector3(-13.6, 2.6, 24), Vector3(5.6, 5.4, 32)]
 
@@ -396,7 +396,7 @@ func _a_la_deriva() -> void:
 	var mira: Vector3 = ((VISTAS.cuerpos[1] as Vector3) - (VISTAS.cuerpos[0] as Vector3)).normalized()
 	var lado := mira.cross(Vector3.UP).normalized()
 	for c in s.get("cuerpos", []).slice(0, DERIVA.size()):
-		var pieza = t.pieza_de(str(c.get("look", c.id)))
+		var pieza = t.pieza_de("veraCasco" if str(c.id) == "vera" else str(c.id))      # fuera de su sala, ella también lleva casco
 		if pieza == null:
 			continue
 		var n := MeshInstance3D.new()

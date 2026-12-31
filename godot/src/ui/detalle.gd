@@ -150,7 +150,7 @@ func mostrar(s: Dictionary, u: Dictionary) -> void:
 	_cara.visible = not chica
 	_velo.visible = not chica
 	_izq.visible = not chica and mira == ""
-	_cara.texture = _recorte(str(u.look))
+	_cara.texture = _recorte(hud.cara_de(u))
 	if chica:
 		_cabecera_angosta(u)
 	else:
@@ -205,7 +205,7 @@ func _cabecera_angosta(u: Dictionary) -> void:
 	var f: HBoxContainer = hud._fila(14)
 	datos.add_child(f)
 	var cara: TextureRect = hud._retratera(92, 92)
-	cara.texture = _recorte(str(u.look))
+	cara.texture = _recorte(hud.cara_de(u))
 	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	cara.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f.add_child(cara)

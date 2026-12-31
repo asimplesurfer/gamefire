@@ -75,7 +75,7 @@ export default {
   // Las cunas con alguien adentro. Despertar lleva dos acciones, en dos turnos distintos (las
   // puede hacer cualquiera, y cuantas quiera), y quien hace la segunda le cuenta lo que pasó (ver
   // relay). oculta: no está en la lista, y no se la ve hasta llegar a esa parte (zones). Si a Amparo
-  // la despertaron antes (ver pods_sin en nave2.map.js), su cuna está vacía y no hace falta.
+  // la despertaron antes (ver pods_sin en nave2.map.js), el riel subió su cápsula: queda el hueco.
   berths: [
     { id: 'duarte', x: 9, y: 2, cls: 'contramaestre', name: 'Duarte', look: 'duarte' },
     { id: 'amparo', x: 26, y: 2, cls: 'tecnica', name: 'Amparo', look: 'amparo', oculta: true },

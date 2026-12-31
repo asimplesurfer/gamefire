@@ -269,6 +269,64 @@ def puerta(t, golpes=0.0):
     caja(t, 13.65, 7.3, 4.4, 14.55, 8.3, 4.62, 'alarma' if golpes else 'luz', bisel=0.03)
 
 
+def puerta_vencida(t):
+    """La misma puerta, atravesada: el marco reventado, las hojas rajadas por el medio y dobladas
+    hacia adentro (-z) alrededor del cuerpo que pasó, y la cerradura tirada en el piso."""
+    A = ALTO_PUERTA
+    r = azar('vencida')
+    eje, R = 10.7, 13.3                            # por dónde pasó el perforador, y lo que ocupa
+    for x in (-1, 1):                              # las jambas, vencidas hacia adentro
+        y0 = [0, 3.6, 7.4, 11.2, A + 0.6]
+        for i in range(4):
+            a, b = y0[i], y0[i + 1]
+            da, db = 0.014 * a * a * 0.5, 0.014 * b * b * 0.5
+            t.bloque([(x * (13.3 + da * 0.5), a, -2.0 - da), (x * (15.2 + da * 0.3), a, -2.0 - da), (x * (13.3 + db * 0.5), b, -2.0 - db), (x * (15.2 + db * 0.3), b, -2.0 - db),
+                      (x * (13.3 + da * 0.5), a, 3.8 - da), (x * (15.2 + da * 0.3), a, 3.8 - da), (x * (13.3 + db * 0.5), b, 3.8 - db), (x * (15.2 + db * 0.3), b, 3.8 - db)], 'nervio', bisel=0.14)
+        for i in range(2):
+            caja(t, x * 14.3 - 0.35, 3.4 + i * 4.4, 3.5 - 0.2 * i, x * 14.3 + 0.35, 5.6 + i * 4.4, 3.95 - 0.2 * i, 'alarma', bisel=0.05)
+        # el dintel, partido: cada punta quedó levantada por donde pasó el lomo
+        tramos = 4 if x < 0 else 3
+        pts = []
+        for i in range(tramos + 1):
+            a = math.radians(24 + (58 if x < 0 else 44) * i / tramos)
+            pts.append((x * (R + 1.0) * math.cos(a) * 1.02, eje + (R + 1.0) * math.sin(a), -0.9 * i))
+        for i in range(tramos):
+            (xa, ya, za), (xb, yb, zb) = pts[i], pts[i + 1]
+            g = 1.9 - 0.12 * i
+            h = 1.9 - 0.12 * (i + 1)
+            na, nb = Vector((xa, ya - eje, 0)).normalized(), Vector((xb, yb - eje, 0)).normalized()
+            t.bloque([(xa, ya, za - 2.4), (xa + na.x * g, ya + na.y * g, za - 2.4), (xb, yb, zb - 2.4), (xb + nb.x * h, yb + nb.y * h, zb - 2.4),
+                      (xa, ya, za + 2.6), (xa + na.x * g, ya + na.y * g, za + 2.6), (xb, yb, zb + 2.6), (xb + nb.x * h, yb + nb.y * h, zb + 2.6)], 'nervio', bisel=0.14)
+        # la hoja: arranca de la jamba, dobla y sigue el cuerpo hacia adentro; el borde, rasgado
+        nx, ny = 9, 13
+        hondo = [9.8 + 1.5 * math.sin(j * 1.05 + x) + r.uniform(-0.45, 0.45) for j in range(ny + 1)]
+        def punto(i, j, sale=0.0):
+            y = 0.3 + (A - 0.6) * j / ny
+            q = i / nx
+            pared = math.sqrt(max(0.0, R * R - (y - eje) ** 2))         # hasta dónde llega el cuerpo a esa altura
+            dobla = min(1.0, q * 2.6)
+            fx = 13.4 + (min(13.6, pared + 0.5) - 13.4) * (1 - (1 - dobla) ** 2)
+            z = 1.2 - hondo[j] * max(0.0, q - 0.06) ** 1.15
+            return (x * (fx + 0.5 * math.sin(j * 0.9) * q - sale), y + 0.35 * math.sin(j * 2.1) * q, z)
+        G = [[punto(i, j) for i in range(nx + 1)] for j in range(ny + 1)]
+        t.malla(G, 'hoja', cerrada=False, grosor=1.1, ref=(x * 40, A / 2, -6), bisel=0.0)
+        for j in (3, 7, 11):                       # los travesaños, doblados con ella
+            for i in range(0, 6):
+                a0, a1 = punto(i, j, 0.75), punto(i + 1, j, 0.75)
+                b0, b1 = punto(i, j, -0.1), punto(i + 1, j, -0.1)
+                t.bloque([(b0[0], b0[1] - 0.6, b0[2]), (b1[0], b1[1] - 0.6, b1[2]), (b0[0], b0[1] + 0.6, b0[2]), (b1[0], b1[1] + 0.6, b1[2]),
+                          (a0[0], a0[1] - 0.45, a0[2]), (a1[0], a1[1] - 0.45, a1[2]), (a0[0], a0[1] + 0.45, a0[2]), (a1[0], a1[1] + 0.45, a1[2])], 'hojaOsc', bisel=0.04)
+    # el umbral, con la franja de advertencia raspada
+    caja(t, -13.3, 0, -1.8, 13.3, 0.5, 2.8, 'nervio', bisel=0.1)
+    # la cerradura y un pedazo de hoja, tirados del lado de la sala
+    with t.con(mover=(11.2, 0.75, 10.4), girar=(6, 24, 4)):
+        t.torno([(3.5, -0.6), (3.5, 0.5), (3.1, 0.95), (0, 0.95)], 12, 'nervio', bisel=0.1)
+        t.torno([(2.5, 0.7), (2.5, 1.2), (2.05, 1.2), (2.05, 0.7)], 12, 'corte', bisel=0.04)
+        t.torno([(1.6, 0.7), (1.6, 1.5), (1.2, 1.75), (0, 1.75)], 6, 'corte', bisel=0.08)
+    with t.con(mover=(-11.6, 0.5, 9.2), girar=(4, -18, 3)):
+        t.malla([[(-3.2, 0, -2.4), (0, 0.5, -2.8), (3.0, 0.2, -2.0)], [(-3.8, 0.4, 0), (0, 1.0, 0.2), (3.6, 0.5, 0.3)], [(-2.4, 0.1, 2.6), (0.4, 0.6, 3.0), (2.8, 0.0, 2.2)]], 'hoja', cerrada=False, grosor=0.9, ref=(0, -20, 0), bisel=0.0)
+
+
 # ---------- la espuma ----------
 
 def masa(t, bolas, mat, fino=0.42, alisa=9, queda=0.5):
@@ -387,6 +445,7 @@ GARGANTA = {
     'columna': (columna, 512, (0, 9, 0), 86), 'columnaRota': (columna_rota, 512, (0, 5, 0), 62),
     'escombro': (escombro, 256, (0, 3, 0), 46),
     'puerta': (lambda t: puerta(t, 0.0), 512, (0, 8, 0), 120), 'puertaRota': (lambda t: puerta(t, 1.0), 512, (0, 8, 0), 120),
+    'puertaVencida': (puerta_vencida, 512, (0, 8, 0), 140),
     'espuma': (espuma, 256, (0, 4, 0), 44),
     'colaMayor': (cola_mayor, 512, (0, 0, -10), 130), 'mayorAbierto': (mayor_abierto, 512, (0, 0, 4), 170),
 }

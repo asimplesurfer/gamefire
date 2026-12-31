@@ -9,7 +9,12 @@
 // campaña nadie que duerma aparece solo: si Robles llega, es porque alguien fue a
 // despertarlo.
 //
-// Se gana cuando cae el perforador y no queda enjambre en la sala.
+// Se gana cuando cae el perforador y no queda enjambre en la sala. Si antes cede la puerta de
+// la bodega, se cumple una orden que el capitán había dejado cargada: la antesala se va a
+// abrir al vacío, y hay unos turnos para salir. Él la puede frenar con su tarjeta, y no se lo
+// dice a nadie: se lo pregunta el juego cuando va a salir y queda gente adentro (la escena
+// tarjeta). Si no la frena, quienes quedan adentro se despiden de él convencidos de que no
+// podía hacer nada (la escena adentro).
 //
 // Es también donde la desconfianza de Ibarra da su segundo paso: ve que la bodega solo
 // responde a la tarjeta del capitán. Todavía no hace nada con eso.
@@ -28,6 +33,10 @@
 //                           hizo cargo de su mochila (aerosol)
 //           sella           queda alguien que sabe soldar
 //           grietas:n       cuántas quedan abiertas (grietas_min:n, al menos n)
+//           cuenta          la puerta cedió con la tripulación en la sala, y hubo cuenta
+//           antesala_muertos  se abrió con alguien adentro ({adentro}, quiénes)
+//           pudo            el capitán salió y no la frenó
+//           puerta_rota     la frenó, y mataron al perforador con la puerta ya partida
 //           razon:cual      por qué terminó (mayor, bodega, carro)
 //   at      'presa', el perforador, en el túnel; 'mayor', el perforador, en la sala;
 //           'puerta', la de la bodega
@@ -199,6 +208,66 @@ export const tunel = {
       { who: 'ibarra', si: ['con:quiroga'], text: 'Cueste lo que cueste. Lo tendré en cuenta.' }
     ],
 
+    // La puerta cedió: el perforador quedó trabado en el vano y corre la cuenta para salir.
+    vencida: [
+      { at: 'puerta', text: 'La puerta de la bodega se parte. El perforador la atraviesa con la cabeza y choca contra otra, más adentro. El resto del cuerpo no le pasa: está trabado.' },
+      { fx: 'alarma', at: 'puerta', text: 'Suena una alarma que nadie había oído en esta nave. Después, una voz grabada: «Antesala de la bodega. Apertura al vacío en curso. Evacuar la sala».' },
+      { who: ['greta', 'nico', 'clara', 'vera', 'noemi', 'dante', 'robles', 'maidana', 'amparo', 'ibarra'], si: ['!solo'], text: '¿Al vacío? ¿Con nosotros adentro?' },
+      { who: 'quiroga', at: 'salida', si: ['!solo'], text: 'Es el protocolo de la bodega. Por la compuerta de servicio. Todos afuera, y rápido.' },
+      { who: 'quiroga', at: 'salida', si: ['solo'], text: 'El protocolo de la bodega. Por la compuerta de servicio.' },
+      { who: ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], at: 'salida', otro: true, si: ['sin:quiroga', '!solo'], text: '¡A la compuerta de servicio! ¡Todos afuera!' },
+      { who: ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], at: 'salida', si: ['sin:quiroga', 'solo'], text: 'La compuerta de servicio. Ahora.' }
+    ],
+
+    // El capitán llegó a la compuerta, y queda gente adentro.
+    tarjeta: [
+      { elige: 'apertura', titulo: 'Quiroga puede detener la apertura con su tarjeta', nota: 'Quedan adentro: {adentro}.',
+        opciones: [
+          { v: 'detener', name: 'Detener la apertura', text: 'La sala no se abre y la compuerta se cierra, con él adentro. Quedan cuatro turnos para matar al perforador antes de que tire la segunda puerta. Si la tira, se pierde la partida.' },
+          { v: 'dejar', name: 'Dejar que la sala se abra', text: 'Sale, y la cuenta sigue corriendo. A quien no llegue a salir se lo lleva el vacío.' }
+        ] }
+    ],
+
+    // La frenó.
+    frenada: [
+      { who: 'quiroga', text: 'Tarjeta del capitán. Cancelar la apertura.' },
+      { at: 'salida', text: 'La voz grabada se corta a mitad de una palabra. La compuerta de servicio se cierra, con el capitán de este lado.' },
+      { who: ['ibarra', 'greta', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'nico', 'vera', 'amparo'], text: '¿Eso se podía parar?' },
+      { who: 'quiroga', text: 'Una vez. Ahora hay que matarlo.' },
+      { at: 'mayor', text: 'El perforador empuja contra la segunda puerta. Con cada envión se le separan las placas del lomo, y entre una y otra asoma la carne.' },
+      { who: FUSILES, text: '¡Entre las placas! ¡Por los costados!' }
+    ],
+
+    // Le falta un envión.
+    pared: [
+      { at: 'puerta', text: 'La segunda puerta se raja de lado a lado.' },
+      { who: ['greta', 'nico', 'maidana', 'robles', 'noemi', 'ibarra', 'dante', 'clara', 'vera', 'amparo'], text: '¡Otro como ese y entra!' },
+      { who: 'quiroga', text: 'No puede entrar. Ahora, con todo.' }
+    ],
+
+    // Se terminó la cuenta: los que no llegaron a salir. Si el capitán está del otro lado, le
+    // hablan a él. Ninguno lo culpa: creen que no podía hacer nada.
+    adentro: [
+      { fx: 'alarma', at: 'salida', text: 'La compuerta de servicio se cierra sola.' },
+      { si: ['pudo'], at: 'salida', text: 'Por el vidrio se ve al capitán, del otro lado.' },
+      { who: 'nico', si: ['pudo'], text: '¿El capitán salió? Bien. Eso es lo que importa.' },
+      { who: 'maidana', si: ['pudo'], text: 'Anóteme en la lista, capitán, con buena letra. Y no ponga nada más. Usted hizo lo que pudo.' },
+      { who: 'noemi', si: ['pudo'], text: 'Esta noche va a querer repasarlo, capitán. No lo haga. No había nada que hacer.' },
+      { who: 'greta', si: ['pudo'], text: 'Es buena compuerta, esa. No le va a entrar nada, capitán. La revisé yo.' },
+      { who: 'dante', si: ['pudo', 'vive:nico', 'sin:nico'], text: 'Dígale a Nico que no tuve miedo. A usted le va a creer.' },
+      { who: 'dante', si: ['pudo', '!vive:nico'], text: 'Me tocó despertar con usted, capitán. Tuve suerte.' },
+      { who: 'dante', si: ['pudo', 'con:nico'], text: 'Estoy con mi hermano, capitán. Está bien así.' },
+      { who: 'clara', si: ['pudo'], text: 'Lo oigo respirar por la radio, capitán. No tiene que decir nada. Puede cortar.' },
+      { who: 'amparo', si: ['pudo'], text: 'Ya busqué, capitán. Esta alarma no tiene botón. No es culpa suya.' },
+      { who: 'robles', si: ['pudo'], text: 'Usted habría hecho cualquier cosa por sacarnos, capitán. Eso lo sabemos todos.' },
+      { who: 'vera', si: ['pudo'], text: 'No se quede mirando, capitán. Usted no podía hacer nada.' },
+      { who: 'ibarra', si: ['pudo'], text: 'Discutimos por todo, capitán. Por esto no. Si hubiera una manera, ya la habría usado.' },
+      { si: ['pudo'], at: 'salida', text: 'Del otro lado del vidrio, el capitán guarda la tarjeta.' },
+      // con él adentro, o muerto antes
+      { who: 'quiroga', si: ['!pudo'], text: 'Que la bodega siga cerrada. Lo demás ya no es asunto mío.' },
+      { who: ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'dante', 'clara', 'nico', 'vera', 'amparo'], si: ['!pudo'], text: 'Por lo menos ese tampoco llega.' }
+    ],
+
     // Cayó la operadora: quien reparte la comida llega con los refuerzos y toma su proyector.
     proyector: [
       { who: 'vera', text: 'Su proyector quedó en el carro, todavía encendido. Alguien tiene que sostenerlo.' }
@@ -229,32 +298,48 @@ export const tunel = {
       { who: 'ibarra', si: ['flag:desperto_robles', '!permiso', 'con:quiroga', 'rescata:ibarra'], text: 'Hacía falta. Ya lo vio.' },
 
       // adónde iba
-      { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], text: 'Cruzó media nave, pasó de largo por todo lo que se come y murió mirando esa puerta.' },
+      { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], si: ['!puerta_rota'], text: 'Cruzó media nave, pasó de largo por todo lo que se come y murió mirando esa puerta.' },
+      { who: ['noemi', 'dante', 'clara', 'nico', 'vera'], si: ['puerta_rota'], text: 'Cruzó media nave, pasó de largo por todo lo que se come y murió con la cabeza metida en esa puerta.' },
       { who: ['nico', 'dante', 'clara', 'robles', 'maidana'], si: ['!solo'], text: 'Quería salir. ¿No? Como cualquier animal.' },
       { who: 'ibarra', text: 'Tenía el casco abierto detrás. No quería salir. Quería entrar.' },
       { who: ['greta', 'noemi', 'amparo', 'vera', 'maidana', 'robles', 'clara', 'dante', 'nico'], si: ['sin:ibarra', 'sin:quiroga'], text: 'Tenía el casco abierto detrás. No quería salir. Quería entrar.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán. ¿Qué llevamos en la bodega?' },
       { who: ['noemi', 'greta', 'vera', 'maidana', 'robles', 'clara', 'dante', 'nico', 'amparo'], si: ['con:quiroga', 'sin:ibarra'], text: 'Tenía el casco abierto detrás, y quería entrar. Capitán, ¿qué llevamos en la bodega?' },
       { who: 'quiroga', si: ['!solo'], text: 'Suministros para una colonia.' },
-      { who: 'ibarra', si: ['con:quiroga'], text: 'Entonces no le molestará que los veamos.' },
+      { who: 'ibarra', si: ['con:quiroga', '!puerta_rota'], text: 'Entonces no le molestará que los veamos.' },
+      // la frenó: la puerta quedó partida, pero no era la única
+      { who: ['greta', 'maidana', 'nico', 'robles', 'noemi', 'dante', 'clara', 'vera', 'amparo', 'ibarra'], si: ['puerta_rota', '!solo'], at: 'puerta', text: 'La de adentro es más gruesa. Y pide lo mismo: su tarjeta.' },
+      { who: 'ibarra', si: ['con:quiroga', 'puerta_rota'], text: 'Dos puertas, una alarma y una sala que se tira al vacío. Para cuidar suministros.' },
+      { who: ['robles', 'maidana', 'noemi', 'greta', 'clara', 'dante', 'nico', 'vera', 'amparo'], si: ['con:quiroga', 'puerta_rota'], text: 'La paró, capitán. Pudo dejarnos aquí, y se quedó. Eso también se anota.' },
       { who: 'quiroga', si: ['!solo'], text: 'Turno franco. Al comedor, y que alguien caliente algo. Es una orden.' },
-      { si: ['con:quiroga', 'solo'], text: 'El capitán apoya una mano en la puerta de la bodega. Está abollada.' },
+      { si: ['con:quiroga', 'solo', 'puerta_rota'], text: 'El capitán pasa por encima de la puerta rota y apoya una mano en la de adentro. Está entera.' },
+      { si: ['con:quiroga', 'solo', '!puerta_rota'], text: 'El capitán apoya una mano en la puerta de la bodega. Está abollada.' },
       { who: 'quiroga', si: ['solo'], text: 'Aguantó. Con eso alcanza.' },
       { si: ['con:ibarra', 'con:quiroga'], text: 'Ibarra es el último en salir. Antes de irse, mira el panel de la puerta.' },
       { who: ['ibarra', 'noemi', 'robles', 'maidana', 'greta', 'dante', 'clara', 'nico', 'vera', 'amparo'], si: ['sin:quiroga'], text: 'Esa puerta se va a abrir. Pero hoy no. Hoy se come.' }
     ],
 
-    // Cedió la puerta, o cayeron los que iban en el carro: la antesala se suelta al vacío.
+    // Cayeron los que iban en el carro, o la puerta cedió y nadie frenó la apertura: la
+    // antesala se perdió. Si el capitán salió, siempre hay quien le pregunta si no se podía
+    // parar, y él siempre dice que no.
     retirada: [
       { fx: 'telon', lugar: 'Pasillo de servicio' },
       { si: ['razon:carro'], text: 'Desde el carro ya no contesta nadie.' },
-      { si: ['razon:bodega'], text: 'La puerta de la bodega cede. El perforador mete la cabeza, y no llega a meter el resto.' },
-      { text: 'La antesala entera se abre al vacío. Se lleva las columnas, el carro, la cubierta y a él.' },
-      { who: 'quiroga', radio: true, text: 'La orden fue mía.' },
-      { who: 'ibarra', radio: true, si: ['vive:quiroga'], text: 'Media cubierta, capitán. Para que no se acercara a esa puerta.' },
+      { si: ['razon:bodega', '!cuenta'], text: 'La puerta de la bodega cede. El perforador mete la cabeza, y no llega a meter el resto.' },
+      { si: ['!antesala_muertos'], text: 'La antesala entera se abre al vacío. Se lleva las columnas, el carro, la cubierta y al perforador.' },
+      { si: ['antesala_muertos'], text: 'La antesala entera se abre al vacío. Se lleva las columnas, el carro, la cubierta y al perforador. Y a {adentro}.' },
+      { who: 'quiroga', radio: true, si: ['!solo'], text: 'La orden fue mía.' },
+      { who: 'ibarra', radio: true, si: ['vive:quiroga', '!antesala_muertos'], text: 'Media cubierta, capitán. Para que no se acercara a esa puerta.' },
+      { who: 'ibarra', radio: true, si: ['vive:quiroga', 'antesala_muertos'], text: 'Media cubierta y {cuantos_adentro}, capitán. Para que no se acercara a esa puerta.' },
       { who: 'ibarra', radio: true, si: ['vive:quiroga'], text: 'Y la secuencia ya estaba cargada. ¿Desde cuándo?' },
-      { si: ['vive:quiroga', 'vive:ibarra'], text: 'El capitán no contesta. Al otro lado del mamparo, la bodega sigue cerrada.' },
-      { who: ['noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:ibarra', 'vive:quiroga'], text: 'Media cubierta. Para que no se acercara a una puerta.' },
+      { who: ['noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:ibarra', 'vive:quiroga', '!antesala_muertos'], text: 'Media cubierta. Para que no se acercara a una puerta.' },
+      { who: ['noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:ibarra', 'vive:quiroga', 'antesala_muertos'], text: 'Media cubierta y {cuantos_adentro}. Para que no se acercara a una puerta.' },
+      { who: ['maidana', 'greta', 'robles', 'noemi', 'clara', 'dante', 'nico', 'vera', 'amparo', 'ibarra'], radio: true, si: ['pudo'], text: '¿No había manera de pararla?' },
+      { who: 'quiroga', si: ['pudo', '!solo', 'antesala_muertos'], text: 'Ya no.' },
+      { who: 'quiroga', si: ['pudo', '!solo', '!antesala_muertos'], text: 'No.' },
+      { si: ['pudo', '!solo'], text: 'Nadie pregunta nada más. Al otro lado del mamparo, la bodega sigue cerrada.' },
+      { si: ['pudo', 'solo'], text: 'El capitán espera un rato en el pasillo de servicio, por si acaso. Después apaga la luz.' },
+      { si: ['!pudo', 'vive:quiroga', 'vive:ibarra'], text: 'El capitán no contesta. Al otro lado del mamparo, la bodega sigue cerrada.' },
       { who: ['ibarra', 'noemi', 'maidana', 'robles', 'greta', 'dante', 'nico', 'clara', 'vera', 'amparo'], radio: true, si: ['!vive:quiroga'], text: 'La antesala se soltó sola. Alguien dejó esa orden cargada antes de salir. Para que no llegaran a la bodega, ni ellos ni nosotros.' },
       { who: ['noemi', 'greta', 'maidana', 'robles', 'dante', 'nico', 'clara'], radio: true, text: 'Vamos al comedor. Hoy ya no hay nada más que cerrar.' }
     ]

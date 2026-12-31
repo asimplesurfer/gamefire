@@ -29,10 +29,16 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
 - **Quiénes duermen abajo.** Además de Duarte, que figura en la lista de a bordo, en la cubierta
   de carga duermen dos que el capitán borró de ella: Amparo, que encendió la baliza, y Lucio, su
   reemplazo.
+- **Que la antesala de la bodega se abre al vacío, y que él puede pararla** (niveles 4 y 5). La
+  orden estaba cargada desde antes de zarpar. Si deja que se abra dice que no se podía detener, y
+  queda escrito en la terminal de la radio.
 - **El cuaderno de Noemí** (nivel 2). Ella durmió a la tripulación y anotó a cada uno. Si muere en
   el nivel 1, los demás abren el cuaderno buscando quién pueda curar, y ahí figura una persona
   más que en la lista: Amparo. El capitán admite que la sacó él. Le preguntan si hay alguien
-  más y dice que no. (Si es el único que queda, lo anota en la bitácora.)
+  más y dice que no. (Si es el único que queda, lo anota en la bitácora.) Nadie baja a buscarla: el
+  riel sube la cápsula entera, y por eso nadie ve quién más duerme ahí. De Duarte sí saben, porque
+  figura en la lista; preguntan si lo suben, y el capitán contesta que se queda con la carga. En
+  el 7 se entiende por qué: tiene la otra llave de la bodega.
 - **«La refrigeración de la carga»** (niveles 2 a 7). Amparo despierta preguntando si sigue
   encendida. El capitán contesta por ella que es la refrigeración, y ella lo repite mal cada vez
   que se pone nerviosa. En el nivel 6, si él confiesa lo que puede decir de la carga, ella
@@ -120,6 +126,8 @@ No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, D
 | Greta calla lo de la tarjeta | −1 a Greta |
 | Greta le abre una compuerta a quien lleva la tarjeta | −0,5 a Greta por cada una (cerrarla no cuenta) |
 | Alguien lee un registro del pasillo de servicio | −1 a quien lo leyó |
+| La antesala de la bodega se abre al vacío con gente adentro (nivel 4) | −1 a todos |
+| Alguien lee que esa apertura se cancelaba con la tarjeta del capitán (nivel 5) | −2 a quien lo leyó; −0,5 si no había muerto nadie |
 | Quien se llevó la tarjeta vuelve a la mesa sin haber leído ninguno | +4 |
 | Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
 | Ver los cuerpos de los que se llevó el vacío (nivel 6) | −1 a todos |
@@ -303,14 +311,13 @@ en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o
 en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
 se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
-Por ahora hay tres:
+**Al conseguir uno, se avisa en plena partida:** una chapa entra por arriba a la derecha con el
+símbolo y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una música según lo
+difícil que sea (`dificultad`, de 1 a 4): la del más fácil dura menos de dos segundos, la del más
+difícil, seis. Cada uno se avisa una sola vez.
 
-- **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
-  oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
-  termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
-  toma su botiquín; y los tres llegan vivos a un final. El último paso **todavía no se puede
-  cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
-  la campaña).
+Son cuatro, del más fácil al más difícil:
+
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
   las cajas en la antesala. Se decide en ese capítulo, así que se puede volver a intentar.
@@ -319,7 +326,21 @@ Por ahora hay tres:
   150 de vida y el choque le saca 14, así que hay que hacer 136 de daño en un turno. Una
   tripulación entera recién subida al carro hace unos 107, y 116 si sale todo bien: se llega
   con la gente crecida (unos dos puntos más en cada cosa) y casi todos al lado de la boca. Con
-  seis o menos en total tiene un 25% menos de vida. También se puede volver a intentar.
+  seis o menos en total tiene un 25% menos de vida. También se puede volver a intentar. Si ya
+  partió la puerta de la bodega, no cuenta.
+- **Mente fría.** Llegar a «El mismo cable» con Quiroga como único sobreviviente, y con los otros
+  diez a la deriva: a todos se los tiene que llevar el vacío, y ninguno puede morir de otra cosa.
+  El camino es este: en «La sala de popa», la primera racha se lleva a Noemí y a Maidana; en
+  «Deshielo» se despiertan las tres cápsulas (Clara, Amparo y Dante); en «La última cosecha»,
+  Clara queda del otro lado de la compuerta, y Vera toma su puesto; en «La garganta», Ibarra
+  despierta a Robles, y todos menos el capitán siguen en la antesala cuando se abre; y Quiroga
+  hace solo el descanso de «Puertas adentro». Se consigue al salir al casco.
+- **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
+  oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
+  termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
+  toma su botiquín; y los tres llegan vivos a un final. El último paso **todavía no se puede
+  cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
+  la campaña).
 
 Están en `src/data/logros.js`, la cuenta en `godot/src/core/logros.gd`, y lo conseguido se
 guarda en `user://logros.json`.
@@ -1011,17 +1032,17 @@ sellado y el señuelo. Después se decide **quiénes suben**.
 ### Parte 2: la sala grande
 
 ```
-{ { { { { { { { { { { { { { { { { { { { { { { { {     {  mamparos     |  columna (seis)
-{ , , , , , , , , , , , , , , , , , , , , , , , {     :  la boca del túnel
-{ , , , , , , , , , , , , , , , , , , , , , , , {     [  la puerta de la bodega
-{ , , , , , | , , , , , , , , , , | , , , , , , {     C  donde queda el carro
-{ , , , , , , , , , , , , , , , , , , , , , , , {     P  el perforador (3 por 3)
-{ , , , , , , , , , , , | , , , , , , , , , , , {     }  la compuerta de servicio
-{ , , , , , , , , , , , , , , , , , , , , , , , {
-: C C C , , , , , , , , , , , , , , , , P P P , [
-: C C C , , , , , , , , , , , , , , , , P P P , [
-: , , , , , , , , , , , , , , , , , , , P P P , [
-{ , , , , , , , , , , , , , , , , , , , , , , , {
+{ { { { { { { { { { { { { { { { { { { { { { { { {             {  mamparos     |  columna (seis)
+{ , , , , , , , , , , , , , , , , , , , , , , , {             :  la boca del túnel
+{ , , , , , , , , , , , , , , , , , , , , , , , {             [  la puerta de la bodega
+{ , , , , , | , , , , , , , , , , | , , , , , , {             C  donde queda el carro
+{ , , , , , , , , , , , , , , , , , , , , , , , {             P  el perforador (3 por 3)
+{ , , , , , , , , , , , | , , , , , , , , , , , {             }  la compuerta de servicio
+{ , , , , , , , , , , , , , , , , , , , , , , , { { { { {     e  la esclusa, y s la segunda
+: C C C , , , , , , , , , , , , , , , , P P P , [ e e e s        puerta: no se ven hasta que
+: C C C , , , , , , , , , , , , , , , , P P P , [ e e e s        cede la primera
+: , , , , , , , , , , , , , , , , , , , P P P , [ e e e s
+{ , , , , , , , , , , , , , , , , , , , , , , , { { { { {
 { , , , , , , , , , , , | , , , , , , , , , , , {
 { , , , , , , , , , , , , , , , , , , , , , , , {
 { , , , , , | , , , , , , , , , , | , , , , , , {
@@ -1066,6 +1087,33 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
   boca del túnel entra uno por turno, y cada dos turnos uno más, hasta trece a la vez.
 - **Con media vida se enfurece**, y por la boca del túnel entra otro más por turno.
 
+### Si cede la puerta
+
+Al séptimo golpe el perforador **atraviesa la puerta con la cabeza**, choca contra otra, más
+adentro, y el cuerpo no le pasa: queda trabado, y ya no corre ni golpea a nadie. En ese momento
+suena una alarma que nadie conocía y se cumple una orden que el capitán tenía cargada: **la
+antesala se abre al vacío a los cinco turnos**.
+
+- **Hay que salir por la compuerta de servicio**, abajo a la izquierda, marcada con flechas
+  verdes. El objetivo dice cuántos turnos quedan y cuántos faltan salir. El enjambre sigue
+  entrando.
+- **Quien quede adentro sale con la sala**, y en «El mismo cable» su cuerpo sigue a la nave.
+  Antes, cada uno dice lo suyo por la radio. Nadie culpa al capitán: creen que no se podía parar.
+- **Se podía.** Si Quiroga va a salir y todavía queda gente adentro, el juego lo pregunta:
+  «Quiroga puede detener la apertura con su tarjeta». Dice quiénes quedan.
+  - **Dejar que la sala se abra.** Sale, y la cuenta sigue. Cuando le preguntan si no había
+    manera de pararla, contesta «Ya no»; si salieron todos, «No».
+  - **Detener la apertura.** La compuerta se cierra con él adentro, las flechas y la alarma se
+    apagan, y ya no hay retirada. Quedan **cuatro turnos** para matar al perforador antes de que
+    tire la segunda puerta. Empuja, y al hacerlo se le separan las placas: se le puede pegar en
+    todos los turnos, a los dos costados del cuerpo y en la cola, en las casillas marcadas. Vale el
+    daño que ya tenía. Si tira la segunda puerta, **se pierde la partida**, y no se cuenta qué
+    había en la bodega. Si muere, la sala se salva.
+- **Sin el capitán en la compuerta no hay pregunta.** Si murió, nadie sabe que se puede. Si no
+  llega a salir, lo que tenga adentro la sala se va con él, y la campaña sigue con quien haya
+  salido.
+- Si la puerta cede **con el carro todavía en el túnel**, no hay cuenta: no hay nadie en la sala.
+
 ### Cómo termina
 
 - **Cae el perforador, y no queda enjambre en la sala.** Con él muerto ya no llega nadie más,
@@ -1073,10 +1121,10 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
   a ser «Limpiar la sala». Cruzó media nave, los tuvo al lado una y otra vez, y murió mirando
   esa puerta. «Tenía el casco abierto detrás. No quería salir. Quería entrar.» Ibarra
   pregunta qué hay en la bodega: «Suministros para una colonia».
-- **Cede la puerta, o caen todos los del carro**: la antesala entera se suelta al vacío, con
-  una orden que el capitán ya tenía cargada. La sala se da por perdida, el capitán pierde
-  prestigio y la campaña sigue.
-- **La nave se parte, o no queda nadie**: se pierde la partida.
+- **La antesala se abre al vacío**, porque cedió la puerta y nadie lo detuvo, o porque cayeron
+  todos los del carro. La sala se da por perdida, el capitán pierde prestigio y la campaña sigue.
+- **La nave se parte, el perforador tira la segunda puerta, o no queda nadie**: se pierde la
+  partida.
 
 **La desconfianza de Ibarra** da aquí su segundo paso. Pide abrir la bodega para sacar lo que
 el perforador busca; el capitán se niega, y el panel de la puerta no acepta la tarjeta de
@@ -1087,8 +1135,13 @@ en salir, y antes de irse mira el panel.
 
 Quién sigue vivo (con Robles, si lo despertaron), la despensa, el prestigio, y **las grietas
 que quedaron abiertas**: con dos o más, en «Puertas adentro» entra enjambre por el conducto
-de popa; con cuatro o más, por los de las dos bandas. Con la antesala perdida, el descanso
-dura dos turnos menos.
+de popa; con cuatro o más, por los de las dos bandas.
+
+Con la antesala perdida, el descanso dura **diez turnos en vez de veinte**, y en el casco hay un
+hueco más por donde sube enjambre. Si se abrió con gente adentro, todos pierden un punto de
+lealtad al capitán. Y si el capitán había salido, queda escrito que no la detuvo: en «Puertas
+adentro» lo lee quien se lleve su tarjeta, en la primera terminal. Queda en el legado (`antesala`)
+para el motín.
 
 ### Dificultad medida
 
@@ -1170,7 +1223,7 @@ del capitán.
 ### El turno franco
 
 - **Dura 20 turnos** y termina solo, al final del último. Cada sala perdida antes le quita
-  dos (18 con una, 16 con dos).
+  dos (18 con una, 16 con dos). **Sin la antesala de la bodega son 10.**
 - **Si ya está todo hecho, termina en el momento**, sin esperar los turnos que falten: las ocho
   cajas en el piso del comedor, las compuertas de la cubierta cerradas, quien se llevó la tarjeta
   de vuelta en la mesa (o muerto, o nadie se la llevó) y ninguna conversación pendiente entre
@@ -1286,7 +1339,8 @@ arriba, ni al revés.
   turnos menos de descanso, y al capitán con menos prestigio.
 - **Las grietas** que quedaron abiertas en la antesala de la bodega: con dos o más, el
   enjambre encontró el conducto de popa; con cuatro o más, también el de la otra banda.
-- **La antesala perdida** (nivel 4) no traba ningún mamparo: quita dos turnos y prestigio.
+- **La antesala perdida** (nivel 4) no traba ningún mamparo: deja el descanso en diez turnos y
+  quita prestigio.
 - **Quien despertó** en la sala de relevo se sienta a la mesa, y Robles si alguien fue a
   buscarlo. Sin partida anterior están Clara, Dante y Robles.
 - **Si Clara murió**, en su silla está Vera, con el proyector. Si cae durante el descanso,
@@ -1305,6 +1359,10 @@ espalda.
 - **En cada cuarto hay una terminal**, y registrarla es una prueba: la radio apagada desde
   el puente, la carta con un rumbo que no termina en ninguna colonia, el manifiesto con
   una sola línea, la orden de zarpe. Cuatro en total.
+- **La primera guarda algo más** si la antesala de la bodega se abrió al vacío y el capitán había
+  salido sin detenerla: «Se cancela con la tarjeta del capitán. En espera… en espera… Sin
+  respuesta». Quien lo lee es quien le discute después: en el casco le avisa que eso lo van a
+  hablar adentro.
 - **En el pasillo también hay enjambre**, y desde el turno 4 el conducto del fondo suelta
   más mientras él esté adentro.
 - **Tiene que volver antes del cambio de guardia.** Si sale por donde entró, vuelve a su
@@ -1417,8 +1475,8 @@ atados con el mismo cable, y toda la tripulación los oye por la radio.
 **Cómo empieza.** En la esclusa se reparte la comida y se decide quién va atado con quién.
 Después se abre la puerta, y hay tres golpes seguidos: los cuerpos de **todos** los que
 terminaron en el vacío, que siguen a la nave (los que se llevó una racha, los que quedaron en la
-sala de agricultura cuando se abrió al espacio y el que el capitán haya mandado lanzar, y se
-dice cómo llegó cada uno); detrás, el enjambre entero, con varios perforadores mayores como el
+sala de agricultura o en la antesala de la bodega cuando se abrieron al espacio y el que el
+capitán haya mandado lanzar, y se dice cómo llegó cada uno); detrás, el enjambre entero, con varios perforadores mayores como el
 que atravesó la nave; y a babor, un planeta rojo y morado, cubierto de tormentas eléctricas. Es
 horrible, y es lo que hay.
 
@@ -1636,7 +1694,7 @@ despertar al siguiente, y cuentan lo que les contaron.
 | Quién | Dónde duerme | Qué hace |
 |---|---|---|
 | Duarte, contramaestre de bodega | En el dormitorio de carga | Su gancho llega a 3 casillas en línea y trae 2 a quien engancha, enemigo o compañero. Si a un bicho le queda un hueco en el camino, se cae |
-| Amparo, técnica de carga | Al fondo de la galería, tapada con cajas (si no la despertaron antes: ver «Los relevos») | Cuatro cargas, que lanza a 4 casillas o menos y estallan en el acto: 15 a quien esté en el centro, y 8 a los de alrededor, que además salen empujados |
+| Amparo, técnica de carga | Al fondo de la galería, tapada con cajas (si la despertaron antes, ver «Los relevos», ahí queda solo el hueco: el riel subió la cápsula) | Cuatro cargas, que lanza a 4 casillas o menos y estallan en el acto: 15 a quien esté en el centro, y 8 a los de alrededor, que además salen empujados |
 | Lucio, capitán de reemplazo | En el pasillo, contra la pared, sin número | Recibe con su escudo los golpes dirigidos a quien tenga al lado. Trae un sobre sellado, que no abre mientras el capitán viva |
 
 Antes de traer a alguien, el gancho lo anuncia: un panel dice cuántas casillas lo mueve y dónde
@@ -1753,6 +1811,9 @@ tiempo, no vuelve o cae), qué hace el capitán con él y qué queda en el comed
 deduce sola quién se lleva la tarjeta, quién está en la consola y si Vera tomó el puesto de
 Clara (y ahí también se elige si cae). Las conversaciones de
 la mesa aparecen como escenas optativas, con lo que deja cada una.
+
+En el capítulo 4, si la puerta cede, se elige si el capitán detiene la apertura y, debajo de cada
+retrato, quién no llega a salir.
 
 En el capítulo 6 se elige con qué se llega (comida, salas perdidas, registros leídos, cómo está
 la tripulación con el capitán), quién quedó a la deriva, qué contesta el capitán cada vez y cómo

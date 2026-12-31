@@ -61,8 +61,8 @@
 	},
 	"quiroga": {
 		"alto": 1.15993,
-		"vertices": 10043,
-		"triangulos": 13246
+		"vertices": 12407,
+		"triangulos": 15901
 	},
 	"ibarra": {
 		"alto": 1.15993,
@@ -71,8 +71,8 @@
 	},
 	"noemi": {
 		"alto": 1.15934,
-		"vertices": 12044,
-		"triangulos": 15659
+		"vertices": 11975,
+		"triangulos": 15725
 	},
 	"greta": {
 		"alto": 1.15465,
@@ -150,13 +150,13 @@
 		"triangulos": 7928
 	},
 	"capsula": {
-		"alto": 1.14146,
-		"vertices": 7944,
-		"triangulos": 10604
+		"alto": 1.17344,
+		"vertices": 9048,
+		"triangulos": 12532
 	},
 	"capsulaFria": {
-		"alto": 1.14146,
-		"vertices": 6173,
-		"triangulos": 8302
+		"alto": 1.17344,
+		"vertices": 6649,
+		"triangulos": 9104
 	}
 }

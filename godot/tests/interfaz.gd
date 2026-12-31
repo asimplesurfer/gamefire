@@ -15,7 +15,7 @@ extends SceneTree
 
 const Game = preload("res://src/core/game.gd")
 
-const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "sound", "theme", "help", "restart", "title"]
+const ENTRADAS := ["end", "danger", "goal", "rotate", "speed", "prisa", "sound", "theme", "help", "restart", "title"]
 
 var main: Node
 var fallas := 0
@@ -403,7 +403,7 @@ func _correr() -> void:
 	await clic(en_pantalla(libre[0], libre[1]))
 	await cuadros(3)
 	ok(main.mode == "map" and hud.menu_open(), "otro clic en la casilla vacía abre el menú del mapa")
-	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus diez entradas, la última para volver al título")
+	ok(hud._menu_items.map(func(it): return it.id) == ENTRADAS, "con sus once entradas, la última para volver al título")
 	var cabecera := " ".join(hud._menu_cab.get_children().map(func(l): return l.text))
 	ok(cabecera.contains("Turno 1") and cabecera.contains("Suelo: quedan 32 filas") and cabecera.contains("Vecinos 0/6"), "y una cabecera con el turno, el suelo y los vecinos")
 	ok(entrada("end").nota == "faltan 4" and entrada("danger").nota == "No" and entrada("speed").texto == "Velocidad ×1", "las entradas muestran cuántas piezas faltan, la zona de peligro y la velocidad")

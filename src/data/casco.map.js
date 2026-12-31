@@ -49,45 +49,47 @@ export default {
     { x: 21, y: 19, need: 4 }, { x: 25, y: 7, need: 4 }, { x: 8, y: 5, need: 4 }
   ],
 
-  // El cable que lleva cada pareja no tiene largo: quien sale despedido no se pierde mientras
-  // el otro siga con los pies en la nave. fijo: quienes van siempre juntos (el capitán, y el
-  // primero de contra que esté vivo).
-  cable: { fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'maidana'] },
+  // El cable que lleva cada pareja da largo casillas, contadas en pasos: ninguno de los dos se
+  // aleja más que eso del otro, y un golpe se frena donde el cable se pone tirante. Quien sale
+  // despedido no se pierde mientras el otro siga con los pies en la nave. fijo: quienes van
+  // siempre juntos (el capitán, y el primero de contra que esté vivo). Si son impares, uno va
+  // sin cable.
+  cable: { largo: 7, fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'maidana'] },
 
   // Afuera no hay peso: todo golpe que entra manda n casillas más allá a quien lo recibe, a los
   // de un bando y a los del otro; los de fuerte, más. No empuja a los de salvo ni a quien esté
   // en la zanja. flojo: por cuánto se divide el daño del enjambre: aquí el peligro es salir
   // despedido.
-  push: { n: 4, fuerte: { cortador: 6 }, salvo: ['perforador'], flojo: 2 },
+  push: { n: 4, fuerte: { cortador: 6 }, salvo: ['perforador'], flojo: 3 },
 
   // El grueso del enjambre: al terminar el turno llega cubre el casco, la esclusa se cierra
   // y quien quede afuera se queda afuera.
   tide: { llega: 32 },
 
-  // La avanzada que ya anda por el casco. Al final de cada turno suben por bordes, salteado y
-  // por todos lados, n bichos (uno más cada mas turnos), de los de cls, mientras haya menos de
-  // max. nivel: con qué nivel llegan, y cada cuántos turnos sube uno. final: cuántos más por
-  // turno, y cuántos más a la vez, desde que se cierra la última grieta: hay que volver con
-  // todos encima.
+  // La avanzada que ya anda por el casco: todos salen a buscar a la tripulación, y siempre son
+  // los mismos. Al final de cada turno, por cada uno que cayó sube otro, de los de cls por
+  // orden, por alguno de los bordes que más lejos le queden a la tripulación. nivel: con qué
+  // nivel llegan, y cada cuántos turnos sube uno. sala: cuántos más hay por cada sala que se
+  // perdió. final: cuántos más desde que se cierra la última grieta: hay que volver con todos
+  // encima.
   waves: {
-    desde: 2, n: 2, mas: 14, max: 30, nivel: 6, sube: 10, final: 2,
-    cls: ['roedor', 'mosquito', 'cortador', 'roedor', 'cortador', 'mosquito', 'roedor', 'cortador', 'roedor', 'perforador', 'mosquito', 'roedor'],
+    nivel: 5, sube: 10, sala: 1, final: 0,
+    cls: ['perforador', 'cortador', 'mosquito', 'perforador', 'roedor', 'cortador', 'perforador', 'mosquito', 'cortador', 'perforador'],
     bordes: [
       [6, 3], [24, 4], [3, 9], [26, 15], [15, 2], [27, 9], [1, 11], [22, 20], [20, 2], [2, 17],
       [26, 18], [3, 5], [27, 11], [4, 19], [24, 14], [8, 20], [26, 6], [1, 14], [18, 21], [11, 21]
     ]
   },
-  // Las salas que se perdieron son un hueco más en el casco, y de cada una sale un bicho cada
-  // every turnos.
+  // Las salas que se perdieron son un hueco más en el casco, y por ahí también suben.
   nests: [
-    { sala: 'nave1', tiles: [[12, 3], [13, 3], [12, 4], [13, 4], [14, 4]], boca: [13, 5], every: 2 },
-    { sala: 'nave2', tiles: [[20, 14], [21, 14], [20, 15], [21, 15], [19, 15]], boca: [19, 14], every: 2 },
-    { sala: 'tunel', tiles: [[17, 7], [18, 7], [17, 8], [18, 8]], boca: [16, 8], every: 2 },
-    { sala: 'cosecha', boca: [8, 15], every: 3, siempre: true }
+    { sala: 'nave1', tiles: [[12, 3], [13, 3], [12, 4], [13, 4], [14, 4]], boca: [13, 5] },
+    { sala: 'nave2', tiles: [[20, 14], [21, 14], [20, 15], [21, 15], [19, 15]], boca: [19, 14] },
+    { sala: 'tunel', tiles: [[17, 7], [18, 7], [17, 8], [18, 8]], boca: [16, 8] },
+    { sala: 'cosecha', boca: [8, 15], siempre: true }
   ],
-  // Con crew o menos de los nuestros vienen n por turno y no más de max a la vez (y no están
-  // los de muchos); con casi o menos, uno menos por turno; con solos o menos, uno por turno y no más de solo (ni los de varios).
-  few: { crew: 6, n: 1, max: 20, solos: 3, solo: 7, casi: 8 },
+  // Con crew o menos de los nuestros no vienen los del final. Cuántos hay depende de cuántos
+  // salen: ver con, en las unidades.
+  few: { crew: 6 },
 
   // La espuma de sellado de la operadora: también sella, y también levanta paredes, que aquí
   // sirven además para que nadie salga despedido. Sin nadie que suelde, cada uno sale con su
@@ -95,8 +97,9 @@ export default {
   foam: { cargas: 6, solas: 15, largo: 3, dura: 3 },
   spray: { alcance: 3, quien: ['noemi', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
 
-  // La antena de popa, encendida sin que nadie la haya encendido.
-  antena: { x: 25, y: 3 },
+  // La antena de popa, encendida sin que nadie la haya encendido. harto: con esa lealtad o
+  // menos, y un capitán sin prestigio, quien le discute se suelta del cable sin esperar respuesta.
+  antena: { x: 25, y: 3, harto: -2 },
 
   // Lo que dice el capitán por la radio abierta: cuánto le cambia la lealtad a cada uno lo que
   // elija (dec: la clave de la decisión). pillado: lo que se suma si quien le discute tiene el
@@ -126,7 +129,8 @@ export default {
     antena: {
       juntos: { lealtad: { noemi: 1, clara: 1, ibarra: 1 }, por: 'El capitán aceptó ir a revisar la antena' },
       suelta: { lealtad: { nico: -1, noemi: -1 }, por: 'El capitán dejó que {contra} fuera sin cable' },
-      no: { lealtad: { ibarra: -1, clara: -1, noemi: -1 }, por: 'El capitán no dejó revisar la antena' }
+      no: { lealtad: { ibarra: -1, clara: -1, noemi: -1 }, por: 'El capitán no quiso revisar la antena, y {contra} se soltó de su cable' },
+      harto: { lealtad: { nico: -1, noemi: -1 }, por: '{contra} se soltó del cable del capitán sin esperar respuesta' }
     }
   },
   // Ver los cuerpos de los que se llevó la racha, a la deriva.
@@ -151,42 +155,21 @@ export default {
     { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 18, look: 'robles', despierto: true, protocolo: true },
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 17, y: 19, look: 'dante', despierto: true, protocolo: true },
     { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 14, y: 18, look: 'clara', despierto: true, protocolo: true },
-    // la avanzada, que llegó antes que nadie. Los de lair se quedan cerca de las grietas de
-    // arriba hasta que alguien se arrima; los demás salen a buscar a la tripulación
-    { cls: 'cortador', team: 'enemy', x: 17, y: 13, ai: 'lair', leash: 5 },
-    { cls: 'cortador', team: 'enemy', x: 21, y: 17, ai: 'hunt', muchos: true },
-    { cls: 'roedor', team: 'enemy', x: 13, y: 12, ai: 'lair', leash: 5, varios: true },
-    { cls: 'cortador', team: 'enemy', x: 10, y: 22, ai: 'hunt', muchos: true },
-    { cls: 'perforador', team: 'enemy', x: 7, y: 17, ai: 'hunt', varios: true },
-    { cls: 'roedor', team: 'enemy', x: 10, y: 14, ai: 'lair', leash: 5 },
-    { cls: 'mosquito', team: 'enemy', x: 21, y: 21, ai: 'hunt', muchos: true },
-    { cls: 'mosquito', team: 'enemy', x: 7, y: 21, ai: 'hunt', varios: true },
-    { cls: 'roedor', team: 'enemy', x: 13, y: 8, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'cortador', team: 'enemy', x: 17, y: 9, ai: 'lair', leash: 5, varios: true },
-    { cls: 'mosquito', team: 'enemy', x: 11, y: 10, ai: 'lair', leash: 5 },
-    { cls: 'roedor', team: 'enemy', x: 26, y: 19, ai: 'hunt', muchos: true },
-    { cls: 'cortador', team: 'enemy', x: 3, y: 19, ai: 'hunt', varios: true },
-    { cls: 'cortador', team: 'enemy', x: 8, y: 12, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'roedor', team: 'enemy', x: 20, y: 11, ai: 'lair', leash: 5, varios: true },
-    { cls: 'cortador', team: 'enemy', x: 16, y: 5, ai: 'lair', leash: 5 },
-    { cls: 'perforador', team: 'enemy', x: 26, y: 15, ai: 'hunt', muchos: true },
-    { cls: 'roedor', team: 'enemy', x: 5, y: 13, ai: 'lair', leash: 5, varios: true },
-    { cls: 'mosquito', team: 'enemy', x: 24, y: 12, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'mosquito', team: 'enemy', x: 1, y: 16, ai: 'hunt', varios: true },
-    { cls: 'roedor', team: 'enemy', x: 14, y: 2, ai: 'lair', leash: 5 },
-    { cls: 'cortador', team: 'enemy', x: 20, y: 6, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'mosquito', team: 'enemy', x: 8, y: 7, ai: 'lair', leash: 5, varios: true },
-    { cls: 'roedor', team: 'enemy', x: 11, y: 4, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'cortador', team: 'enemy', x: 1, y: 13, ai: 'lair', leash: 5, varios: true },
-    { cls: 'cortador', team: 'enemy', x: 4, y: 10, ai: 'lair', leash: 5 },
-    { cls: 'roedor', team: 'enemy', x: 23, y: 8, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'cortador', team: 'enemy', x: 19, y: 2, ai: 'lair', leash: 5, varios: true },
-    { cls: 'perforador', team: 'enemy', x: 27, y: 10, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'roedor', team: 'enemy', x: 1, y: 10, ai: 'lair', leash: 5, varios: true },
-    { cls: 'mosquito', team: 'enemy', x: 5, y: 5, ai: 'lair', leash: 5 },
-    { cls: 'mosquito', team: 'enemy', x: 7, y: 2, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'roedor', team: 'enemy', x: 23, y: 3, ai: 'lair', leash: 5, varios: true },
-    { cls: 'cortador', team: 'enemy', x: 27, y: 6, ai: 'lair', leash: 5, muchos: true },
-    { cls: 'mosquito', team: 'enemy', x: 2, y: 6, ai: 'lair', leash: 5, varios: true }
+    // la avanzada, que llegó antes que nadie. con: está solo si salen tantos de los nuestros, o más
+    { cls: 'perforador', team: 'enemy', x: 7, y: 17, ai: 'hunt', con: 2 },
+    { cls: 'cortador', team: 'enemy', x: 17, y: 9, ai: 'hunt' },
+    { cls: 'roedor', team: 'enemy', x: 10, y: 14, ai: 'hunt' },
+    { cls: 'mosquito', team: 'enemy', x: 11, y: 10, ai: 'hunt', con: 4 },
+    { cls: 'cortador', team: 'enemy', x: 4, y: 10, ai: 'hunt', con: 3 },
+    { cls: 'perforador', team: 'enemy', x: 24, y: 12, ai: 'hunt', con: 5 },
+    { cls: 'cortador', team: 'enemy', x: 21, y: 17, ai: 'hunt', con: 4 },
+    { cls: 'perforador', team: 'enemy', x: 10, y: 9, ai: 'hunt', con: 5 },
+    { cls: 'mosquito', team: 'enemy', x: 26, y: 18, ai: 'hunt', con: 5 },
+    { cls: 'perforador', team: 'enemy', x: 17, y: 13, ai: 'hunt', con: 7 },
+    { cls: 'cortador', team: 'enemy', x: 3, y: 19, ai: 'hunt', con: 7 },
+    { cls: 'perforador', team: 'enemy', x: 26, y: 15, ai: 'hunt', con: 9 },
+    { cls: 'perforador', team: 'enemy', x: 5, y: 13, ai: 'hunt', con: 9 },
+    { cls: 'mosquito', team: 'enemy', x: 23, y: 8, ai: 'hunt', con: 9 },
+    { cls: 'roedor', team: 'enemy', x: 20, y: 6, ai: 'hunt', con: 9 }
   ]
 };

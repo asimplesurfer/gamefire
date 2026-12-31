@@ -26,6 +26,7 @@ const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
 const SH_MAMPARO = preload("res://src/render/shaders/mamparo.gdshader")
 const SH_SUELTO = preload("res://src/render/shaders/terreno_suelto.gdshader")
 const SH_SOBRE = preload("res://src/render/shaders/sobre.gdshader")
+const SH_ENCIMA = preload("res://src/render/shaders/encima.gdshader")
 const SH_FIGURA = preload("res://src/render/shaders/figura.gdshader")
 const SH_PIEZA = preload("res://src/render/shaders/pieza.gdshader")
 const SH_PIEZA_TENUE = preload("res://src/render/shaders/pieza_tenue.gdshader")
@@ -695,6 +696,7 @@ func _subir_vista() -> void:
 
 func set_state(state: Dictionary) -> void:
 	s = state
+	todavia.clear()
 	view_fallen = s.fallen
 	_tapadas = int(s.h) - Game.rows_shown(s)
 	_fx.clear()
@@ -939,7 +941,7 @@ func _poner_cajas() -> void:
 	if lista.is_empty() and _cajas.is_empty():
 		return
 	var vivas := {}
-	var pilas := {}                                        # en la cosecha se apilan: cuántas hay ya en cada casilla
+	var pilas := {}                                        # los rincones ya ocupados de cada casilla
 	for k in lista:
 		vivas[k.id] = true
 		var nodo: MeshInstance3D = _cajas.get(k.id)
@@ -959,13 +961,14 @@ func _poner_cajas() -> void:
 		else:
 			var n := int(str(k.id).hash() & 0xffff)
 			var rincon := Vector2(0.24 if n % 2 == 0 else -0.24, 0.22 if (n >> 1) % 2 == 0 else -0.22)
-			var piso := 0.0
+			var pila: Array = pilas.get_or_add(Game.key(k.x, k.y), [])
 			if huerta.visible:
-				var va: int = pilas.get(Game.key(k.x, k.y), 0)
-				pilas[Game.key(k.x, k.y)] = va + 1
-				rincon = Vector2([0.24, -0.24][va % 2], 0.22 if va % 4 < 2 else -0.22)
-				@warning_ignore("integer_division")
-				piso = 0.35 * (va / 4)
+				rincon = Vector2([0.24, -0.24][pila.size() % 2], 0.22 if pila.size() % 4 < 2 else -0.22)
+			elif not pila.is_empty():                           # la segunda, en el rincón de enfrente
+				rincon = -pila[0]
+			@warning_ignore("integer_division")
+			var piso: float = 0.35 * (pila.size() / 4)
+			pila.append(rincon)
 			nodo.visible = _vista == null or _ver.is_empty() or _ver[(int(k.y) * PEN_Q + 1) * _pen_w + int(k.x) * PEN_Q + 1] > 0.02
 			nodo.transform = Transform3D(Basis(Vector3.UP, (float(n % 7) - 3.0) * 0.07), Vector3(k.x + 0.5 + rincon.x, stand(k.x, k.y) + 0.005 + piso, k.y + 0.5 + rincon.y))
 	for id in _cajas.keys():
@@ -1016,6 +1019,19 @@ func anim_arrive(id: String) -> void:
 		v.alpha = t
 	await tween(520, paso)
 	v.alpha = 1.0
+
+
+# Las reglas resuelven todo de una vez y el tablero lo cuenta después, golpe por golpe. Lo que
+# todavía no se contó no se tiene que notar: main anota acá, al empezar a contar, cómo se ve cada
+# pieza hasta que le llegue su turno ("flota:id" o "stun:id" -> true o false), y lo va borrando.
+var todavia := {}
+
+func aturdida(u: Dictionary) -> bool:
+	return todavia.get("stun:" + str(u.id), u.stun > 0)
+
+
+func flotando(u: Dictionary) -> bool:
+	return todavia.get("flota:" + str(u.id), u.get("flota", false))
 
 
 # altura a la que se para una figura en una casilla
@@ -1550,6 +1566,71 @@ func focus(x: int, y: int, force: bool = false) -> void:
 	await glide_done
 
 
+# Hacia dónde está mirando la cámara, o hacia dónde va si se está moviendo.
+func meta() -> Vector2:
+	return Vector2(cam.tx, cam.tz) if cam.tx != null else Vector2(cam.x, cam.z)
+
+
+# Vuelve a mirar ahí (ver meta), sin que nadie tenga que esperarla.
+func volver_a(p: Vector2) -> void:
+	if meta().distance_to(p) < 0.05:
+		return
+	_libre = false
+	stop_glide()
+	cam.tx = p.x
+	cam.tz = p.y
+
+
+# Mueve la cámara para que se vean todas esas casillas a la vez. Si ya se ven, no hace nada; si no
+# entran, además se aleja lo justo (quien llama devuelve el zoom después).
+func abarcar(casillas: Array) -> void:
+	if casillas.is_empty():
+		return
+	if casillas.size() == 1:
+		await focus(int(casillas[0][0]), int(casillas[0][1]))
+		return
+	_libre = false
+	var x0 := INF
+	var x1 := -INF
+	var y0 := INF
+	var y1 := -INF
+	var lejos := 0.0                                          # cuántas veces más de lo que entra hoy en la pantalla
+	var c: float = cos(cam.yaw_to)
+	var sn: float = sin(cam.yaw_to)
+	var a_mano := true
+	for q in casillas:
+		x0 = minf(x0, q[0])
+		x1 = maxf(x1, q[0])
+		y0 = minf(y0, q[1])
+		y1 = maxf(y1, q[1])
+		var p := project(q[0] + 0.5, surf(int(q[0]), int(q[1])), q[1] + 0.5)
+		if p.z <= 0 or p.x < _css.x * 0.06 or p.x > _css.x * 0.94 or p.y < _css.y * 0.1 or p.y > _css.y * 0.92:
+			a_mano = false
+	if a_mano:
+		return
+	var z: float = cam.zoom
+	for n in 6:                                               # al alejarse cambia cuánto agranda la perspectiva lo que está cerca
+		lejos = 0.0
+		for q in casillas:
+			var dx: float = q[0] - (x0 + x1) / 2.0
+			var dy: float = q[1] - (y0 + y1) / 2.0
+			var hacia: float = c * dy - sn * dx                 # hacia la cámara
+			var agranda: float = 1.0 / maxf(0.2, 1.0 - hacia * _cos_p * z / _focal)
+			lejos = maxf(lejos, (absf(c * dx + sn * dy) + 0.6) * z * agranda / (_css.x * 0.47))
+			lejos = maxf(lejos, absf(hacia) * z * _sin_p * agranda / (_css.y * 0.36))
+		if lejos <= 1.0:
+			break
+		z /= lejos
+	z = clampf(z, _min_zoom, _max_zoom)
+	var b := _bounds_at(z)
+	stop_glide()
+	cam.tx = clampf((x0 + x1) / 2.0 + 0.5, b.min_x, b.max_x)
+	cam.tz = clampf((y0 + y1) / 2.0 + 0.5, b.min_z, b.max_z)
+	if z < cam.zoom:
+		zoom_to(z)
+	await glide_done
+
+
 # Paseo lento por el mapa, para la pantalla de título.
 func title(t: float) -> void:
 	var b := bounds()
@@ -1679,9 +1760,9 @@ func css_of_unit(id: String) -> Array:
 	var ppu := _focal / q.z
 	var top: float
 	if v.pieza != null:
-		top = project(px, alto + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), pz).y - 0.2 * ppu
+		top = project(px, alto + v.pieza.alto * (0.8 if aturdida(u) else 1.0), pz).y - 0.2 * ppu
 	else:
-		top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
+		top = q.y - frame(u).h * (0.62 if aturdida(u) else 1.0) * ppu
 	return [q.x, top - 3.0, q.y + 0.42 * ppu, ppu]         # la unidad con ficha no lleva barra: la ficha va pegada a la cabeza
 
 
@@ -2352,7 +2433,8 @@ func _poner_unidades(f: float) -> void:
 		var v: Dictionary = it.v
 		var p: Vector3 = it.p
 		var alpha: float = it.alpha
-		var down: bool = u.stun > 0 and Game.on_map(u)
+		var down: bool = aturdida(u) and Game.on_map(u)
+		v["down"] = down
 		var mine: bool = u.team == s.phase
 		var destello := 1.0 if now < v.flash else 0.0
 		var apagado := 1.0 if u.acted and u.team == "player" and s.phase == "player" else 0.0
@@ -2569,6 +2651,7 @@ func _poner_resaltes() -> void:
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
 	if hl.cursor != null:
 		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
+	_mat_resaltes.shader = SH_ENCIMA if hl.puertas != null else SH_SOBRE      # lo que muestra la consola se ve aunque lo tape un muro
 	_poner(_capa_resaltes, b)
 
 
@@ -2647,7 +2730,7 @@ func _dibujar_carteles() -> void:
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
-		if v.fall != null or it.alpha < 0.5 or plain or v.get("aparte", false):           # el perforador mayor lleva su barra en la interfaz; plain: sin carteles (pantalla de título)
+		if v.fall != null or it.alpha < 0.5 or plain or v.get("aparte", false) or v.has("sube"):           # el perforador mayor lleva su barra en la interfaz; plain: sin carteles (pantalla de título)
 			continue
 		var p: Vector3 = it.p
 		var q := project(p.x, p.y + v.lift, p.z)
@@ -2656,9 +2739,9 @@ func _dibujar_carteles() -> void:
 		var ppu := _focal / q.z
 		var top: float
 		if v.pieza != null:
-			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if u.stun > 0 else 1.0), p.z).y - 0.2 * ppu
+			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if aturdida(u) else 1.0), p.z).y - 0.2 * ppu
 		else:
-			top = q.y - frame(u).h * (0.62 if u.stun > 0 else 1.0) * ppu
+			top = q.y - frame(u).h * (0.62 if aturdida(u) else 1.0) * ppu
 		# barra de vida: una tirita de papel sobre la cabeza. Solo la lleva quien está herido,
 		# quien está bajo el cursor y a quien se puede elegir como blanco: con todos sanos el
 		# tablero queda limpio, y en un amontonamiento no se pisan las barras. Al lado va el
@@ -2713,7 +2796,7 @@ func _dibujar_carteles() -> void:
 			Arma.chapa(g, hc, hr + 2.0, Color(0.03, 0.05, 0.1, 0.9))
 			Arma.chapa(g, hc, hr, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
 			IconoMenu.dibujar(g, "charla", hc, hr * 0.56, Color(0.02, 0.06, 0.12) if puede else Color(0.86, 0.89, 0.95))
-		if u.stun > 0 and Game.on_map(u):                      # aturdido: estrellitas de papel
+		if aturdida(u) and Game.on_map(u):                     # aturdido: estrellitas de papel
 			for i in 3:
 				var a := now / 260.0 + (i * TAU) / 3
 				var sx := q.x + cos(a) * 0.24 * ppu

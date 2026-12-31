@@ -543,8 +543,9 @@ for (const cap of DATOS.capitulos) {
   let e = nuevo();
   let g = de(e);
   let h6 = g.hechos;
-  ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["dante","greta"],["maidana","noemi"],["robles","clara","nico"]]', 'el capitán va atado con Ibarra; los demás, de a dos, y el que sobra va en el último cable');
+  ok(h6.contra.antes === 'ibarra' && h6.atados && String(h6.parejas[0]) === 'quiroga,ibarra' && JSON.stringify(h6.parejas.slice(1)) === '[["maidana","greta"],["robles","noemi"],["nico","clara"],["dante"]]', `el capitán va atado con Ibarra; los demás, de a dos, y al que sobra no lo ata nadie: ${JSON.stringify(h6.parejas)}`);
   let intro = dichos(g, 'intro');
+  ok(dijo(intro, 'Y el cable da para siete pasos, no más.') && dijo(intro, 'Somos impares: uno sale sin cable.') && dijo(intro, 'Y por cada uno que cae sube otro'), 'se dice cuánto da el cable, que uno va suelto y que el enjambre no se termina');
   ok(dijo(intro, 'Greta: Tres grietas en el casco de la bodega.') && dijo(intro, 'Quiroga: Ibarra, conmigo. El mismo cable.') && dijo(intro, 'Ibarra: Como en los viejos tiempos, capitán.'), 'salen atados');
   ok(!dijo(intro, 'Hay alguien ahí') && !dijo(intro, 'A lo lejos, despacio') && dijo(intro, 'Detrás de la nave, hasta donde alcanza la vista, viene el enjambre.') && dijo(intro, 'hay un planeta, rojo y morado') && dijo(intro, 'Uno solo casi parte la nave en dos.'), 'sin nadie a la deriva no se ven cuerpos; el enjambre y el planeta, sí');
   ok(dijo(dichos(g, 'charla1'), 'Ibarra: Capitán. Ya que estamos en el mismo cable y con el canal abierto') && dijo(dichos(g, 'charla1'), 'Quiroga: La apagué yo.') && dijo(dichos(g, 'charla1'), 'Noemí y Clara confían más en el capitán. Greta, menos.'), 'si confiesa, se cuenta a quién le gana la confianza');
@@ -559,6 +560,25 @@ for (const cap of DATOS.capitulos) {
   g = de(e);
   ok(dijo(dichos(g, 'charla1'), 'El parte lo leí. Dice «apagado desde el puente».') && g.bloques.find(b => b.id === 'charla1').lineas.find(l => l.clave === 'radio').nota.endsWith('Ibarra tiene el registro que lo desmiente.'), 'negarlo con el registro a la vista');
   ok(!dijo(dichos(g, 'final'), 'Con ese capitán salgo otra vez mañana') && g.hechos.cambios.radio.clara === -2 && dijo(dichos(g, 'charla3'), 'Ibarra abre el mosquetón.') && dijo(dichos(g, 'final'), 'El mosquetón del capitán cuelga vacío.') && dijo(dichos(g, 'final'), 'Detrás de él, casi nadie se mueve. Esperan a Ibarra.'), 'y con la tripulación desconfiando, esperan a Ibarra');
+
+  // le dice que no: se suelta igual, y va
+  e = nuevo();
+  e.antena = 'no';
+  g = de(e);
+  ok(dijo(dichos(g, 'charla3'), 'Ibarra: Entonces no estemos en este cable.') && dijo(dichos(g, 'charla3'), 'Ibarra abre el mosquetón.') && g.hechos.revisa === 'ibarra' && dijo(dichos(g, 'antena'), 'Ibarra: Está encendida.') && dijo(dichos(g, 'final'), 'El mosquetón del capitán cuelga vacío.') && !dijo(dichos(g, 'final'), 'Afuera no me soltó'), 'si le dice que no, Ibarra se suelta y la ve igual');
+  e.revisa = 'nadie';
+  ok(dijo(dichos(de(e), 'final'), 'Ibarra: No llegué a la antena, capitán.'), 'y si no llega, la ve desde la esclusa');
+  // desconfía mucho, y al capitán le queda poco prestigio: no espera
+  Object.assign(e, { previa: 'baja', popa: true, planeta: 'seguir', revisa: 'contra' });
+  g = de(e);
+  ok(g.hechos.harto && g.hechos.dichos.antena === 'harto' && dijo(dichos(g, 'charla3'), 'Ibarra: No le estaba preguntando, capitán.') && dijo(dichos(g, 'charla3'), 'Ibarra: Voy a ver a quién le estamos hablando.') && !g.bloques.find(b => b.id === 'charla3').lineas.some(l => l.clave === 'antena' && l.dicha), 'con una sala perdida y sin confianza, se suelta sin preguntar');
+  e.popa = false;
+  ok(!de(e).hechos.harto, 'con un capitán que conserva su prestigio, pregunta');
+  // pares: nadie va suelto
+  e = nuevo();
+  e.seis.nico = 'antes';
+  g = de(e);
+  ok(g.hechos.parejas.every(p => p.length === 2) && !dijo(dichos(g, 'intro'), 'Somos impares'), 'si son pares, van todos atados');
 
   // Nico se lo llevó la racha
   e = nuevo();

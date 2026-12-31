@@ -392,6 +392,7 @@
 			"mov": 6,
 			"weapon": "dientes",
 			"lvl": 1,
+			"xp": 50,
 			"crece": {
 				"hp": 20,
 				"str": 0,
@@ -411,6 +412,7 @@
 			"mov": 8,
 			"weapon": "aguijon",
 			"lvl": 1,
+			"xp": 70,
 			"crece": {
 				"hp": 20,
 				"str": 0,
@@ -525,7 +527,8 @@
 				],
 				[
 					"dobleCapa",
-					"rebote"
+					"rebote",
+					"paredLarga"
 				],
 				[
 					"apoyoYPaso",
@@ -561,7 +564,8 @@
 				],
 				[
 					"dobleCapa",
-					"rebote"
+					"rebote",
+					"paredLarga"
 				],
 				[
 					"apoyoYPaso",
@@ -854,6 +858,10 @@
 		"rebote": {
 			"name": "Rebote",
 			"text": "Quien golpea una burbuja suya recibe 4 de daño."
+		},
+		"paredLarga": {
+			"name": "Pared larga",
+			"text": "Sus paredes de espuma ocupan cinco casillas en lugar de tres, y duran un turno más."
 		},
 		"apoyoYPaso": {
 			"name": "Apoyo y sigue",

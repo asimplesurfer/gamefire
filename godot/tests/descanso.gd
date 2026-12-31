@@ -480,7 +480,14 @@ func cajas() -> void:
 	q.acted = false
 	poner(s, "quiroga", 9, 4)
 	poner(s, "nico", 11, 7)
-	ok(not Game.commands_at(s, q).soltar, "no se suelta una caja encima de otra")
+	ok(Game.commands_at(s, q).soltar, "en una casilla entran dos cajas")
+	var k3: Dictionary = k2.duplicate()
+	k3.por = ""
+	k3.x = 9
+	k3.y = 4
+	s.cajas.append(k3)
+	ok(Game.crates_at(s, 9, 4) == 2 and not Game.commands_at(s, q).soltar, "la tercera ya no")
+	s.cajas.pop_back()
 	poner(s, "quiroga", 9, 8)
 	Game.act_drop(s, q)
 	ok(Game.supplies(s).raciones == 2, "y con esta, dos")

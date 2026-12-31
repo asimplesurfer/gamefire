@@ -145,15 +145,19 @@ sus números y, las tres primeras veces, elige una de dos habilidades de su clas
 | Apoyar: poner una burbuja o un señuelo | 8 |
 | Lo que pide el mapa (un turno de sellado) | 15 |
 
+**No todos los bichos valen lo mismo a igual nivel.** El cortador y el perforador dejan todo; el
+mosquito, el 70 %, y el roedor, la mitad (`xp`, en su clase de `src/data/classes.js`): un cortador
+de nivel 2 enseña el doble que un roedor de nivel 2.
+
 Contra el enjambre que sube de nivel con la campaña cada bicho enseña menos. Hasta el nivel 4 se
 gana entero; de ahí en más se divide: nivel 5, por dos; nivel 6, por tres; nivel 7, por cuatro; y
-así. (Los perforadores mayores no entran en la cuenta.) Con esto, en el casco cada bicho deja la
-tercera parte de lo que dejaba, y los niveles anteriores quedan como estaban.
+así. El perforador, que ya nace en nivel 4, se empieza a dividir un nivel después. (Los
+perforadores mayores no entran en la cuenta.)
 
 El cortador es nivel 1 y el perforador, nivel 4. Nico (nivel 1) derriba un perforador y
 se lleva 100: sube de nivel de una. El capitán (nivel 4) hace lo mismo y se lleva 40. Con
 el enjambre menudo los veteranos casi no aprenden: un cortador le deja 40 a Nico, 20 a
-quien está en nivel 2 y 5 al resto.
+quien está en nivel 2 y 5 al resto; un roedor, 20, 10 y 5.
 
 | Quién | Nivel inicial | Crece (vida, fuerza, precisión, velocidad, defensa) |
 |---|---|---|
@@ -190,7 +194,7 @@ los anclajes ni las aberturas.
 | Ingeniera | Llama larga (el soplete llega a dos casillas) o Pulso firme (+20 de golpe) | Blindaje (+2 de defensa) o Puesta a punto (+1 de daño a los aliados de al lado) | Fogonazo (aturde: el golpeado pierde su turno) o Vigor |
 | Artillero | Tiro limpio (la lanza no hiere a los compañeros) o Perforante (+2 a los que atraviesa) | Línea de tres (atraviesa tres casillas) o Plantado (+3 de daño si no se movió) | Blindaje o Puntería |
 | Grumete | Escurridizo (−15 al golpe de quien lo ataca) o Paso ligero (pasa entre los enemigos) | Golpe y fuga (después de atacar usa el movimiento que le quedaba) o Doble filo (pega dos veces con 3 de velocidad de ventaja) | Ensañado (+3 de daño a un enemigo herido) o Zancada |
-| Operadora de radio | Largo alcance (la burbuja y el señuelo llegan 2 casillas más lejos) o Cargas extra (un uso más de la burbuja y uno más del señuelo en cada capítulo) | Doble capa (la burbuja aguanta dos ataques) o Rebote (quien golpea una burbuja suya recibe 4 de daño) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) |
+| Operadora de radio | Largo alcance (la burbuja y el señuelo llegan 2 casillas más lejos) o Cargas extra (un uso más de la burbuja y uno más del señuelo en cada capítulo) | Doble capa (la burbuja aguanta dos ataques) , Rebote (quien golpea una burbuja suya recibe 4 de daño) o Pared larga (sus paredes de espuma ocupan cinco casillas en lugar de tres, y duran un turno más) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) |
 
 En el tablero, lo que se gana se ve sobre la pieza: una barra azul del mismo tamaño que la
 de vida, justo encima, que se llena con el número al lado. Durante un combate la cámara se
@@ -316,8 +320,8 @@ cuando toma su puesto. Con la habilidad «Cargas extra» son cuatro de cada uno.
 cuántos quedan.
 
 Cada uso le da 8 de experiencia. Sus habilidades (ver «Experiencia») alargan el alcance,
-suman cargas, hacen que la burbuja aguante dos ataques o lastime a quien la golpea, o la dejan moverse
-después de apoyar. Las reglas están en `godot/src/core/game.gd` (sección «el apoyo») y la
+suman cargas, hacen que la burbuja aguante dos ataques o lastime a quien la golpea, alargan sus
+paredes de espuma, o la dejan moverse después de apoyar. Las reglas están en `godot/src/core/game.gd` (sección «el apoyo») y la
 parte del enjambre, en `godot/src/core/ai.gd`.
 
 En «La garganta» Clara suma una tercera cosa, la **espuma de sellado**, y el señuelo pasa a
@@ -982,7 +986,7 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 - **La espuma.** Cuatro cargas para todo el capítulo. Tapa una grieta de una vez, o levanta
   una **pared de tres casillas** que dura tres turnos: corta el paso, y si el perforador se
   estrella contra ella también se aturde, aunque le duele menos (8). También choca contra el
-  carro.
+  carro. Con la habilidad «Pared larga», cinco casillas y cuatro turnos.
 - **El límite.** Son seis columnas y cada una aguanta **un solo choque**: al caer abre una
   grieta. Usarlas todas parte la nave si nadie suelda. Si el perforador muere de ese choque
   la columna cae, pero no se abre ninguna grieta: ya no habría turno para sellarla.
@@ -1119,7 +1123,9 @@ doblando por el mamparo de la esquina se llega al depósito sin cruzarse con el 
   (gasta el turno de quien lo hace). No se cierra con alguien parado en el umbral.
 - **La consola es de Greta: dos órdenes por turno.** Con la primera se queda sentada ese
   turno, pero la segunda la puede dar cuando quiera: abrir, dejar pasar y cerrar detrás.
-  Se toca la consola, o «Compuertas» en el menú, y después la compuerta resaltada.
+  Se toca la consola, o «Compuertas» en el menú, y después la compuerta resaltada. La tecla de
+  «qué falta mover» (N, o R2 en el mando) también lleva ahí mientras queden órdenes: se aleja para
+  mostrar todas las compuertas y deja el cursor en una.
 - **Sin Greta, la maneja Nico: una orden por turno.** Sin ninguno de los dos, a mano.
 - **Cada compuerta que quede abierta** al terminar es por donde va a seguir entrando el
   enjambre más adelante. El objetivo las cuenta. Las del pasillo de servicio dan igual.
@@ -1166,8 +1172,8 @@ las órdenes que le quedan a la consola no se habla ahí.
 - **Quien lleva una caja no ataca ni contesta**, y camina un paso menos.
 - **Se pasa** a un compañero de al lado, que puede seguir llevándola ese mismo turno: con
   una cadena, una caja cruza la cubierta mucho más rápido que en brazos de uno solo.
-- **Se deja** en cualquier casilla; cuenta si queda en el comedor. Dejarla ahí da
-  experiencia.
+- **Se deja** en cualquier casilla, hasta dos en la misma, como en la sala de agricultura; cuenta
+  si queda en el comedor. Dejarla ahí da experiencia.
 
 Ir y volver de un depósito lleva unos seis turnos para quien esté sentado cerca de la
 puerta, y varios más si hay que pelear en el camino: en veinte se llega a tres depósitos
@@ -1386,17 +1392,24 @@ puede soldar desde el único lugar seguro.
 - **Afuera no hay peso.** Todo golpe que acierta, aunque no lastime, corre **cuatro casillas** a
   quien lo recibe, sea de quien sea; el del cortador, **seis**. El perforador no se mueve con
   nada, y una pared, un aparato u otra pieza frenan a quien va volando.
-- **El enjambre empuja más de lo que lastima**: aquí hace la mitad del daño.
+- **El enjambre empuja más de lo que lastima**: aquí hace la tercera parte del daño.
 - **Quien va a parar al vacío sale despedido.** Un bicho se pierde, y es la manera más rápida
   de sacárselo de encima. Uno de la tripulación queda flotando de la punta de su cable.
-- **El compañero lo sostiene, a cualquier distancia.** Mientras alguien de su cable siga con los
-  pies en la nave, quien flota no se pierde ni recibe golpes. Si salen todos los del mismo
-  cable, se pierden todos.
+- **El compañero lo sostiene.** Mientras el otro de su cable siga con los pies en la nave, quien
+  flota no se pierde ni recibe golpes. Si salen los dos, se pierden los dos.
+- **Y el tirón lo arrastra.** Cuando a uno lo sacan de la nave, el cable desplaza al otro hacia él,
+  con la mitad de la fuerza del golpe: dos casillas, o tres si fue un cortador. Con esa fuerza no
+  alcanza para sacarlo también: las botas lo frenan en el borde. Pero ahí queda, y el golpe
+  siguiente se los lleva a los dos. En la zanja no lo mueve.
+- **El cable da siete casillas**, contadas en pasos. Ninguno de los dos puede alejarse más que eso
+  del otro: ni caminando (el límite se ve en ámbar al elegir adónde ir) ni de un golpe, que lo deja
+  donde el cable se tensa.
 - **El cable lo trae de vuelta** («Recoger»): gasta la acción quien lo trae, y el que vuelve
   queda al lado y puede actuar.
 - **De a dos.** El capitán y quien le discute van siempre juntos; los demás se eligen. Si son
-  impares, el último va de tercero en otro cable. Quien se queda sin nadie en su cable se engancha
-  solo al primer compañero que termine el turno al lado. Si sale uno solo, va atado a la esclusa.
+  impares, **uno sale sin cable**, y a ese no lo sostiene nadie: conviene que sea quien se la
+  aguante. Quien se queda sin compañero, o se suelta, **no se vuelve a atar**. Si sale uno solo, va
+  atado a la esclusa.
 - **En la zanja no empujan a nadie.** En el resto del casco no hay manera de afirmarse.
 - La casilla desde la que un golpe puede sacar a alguien de la nave se ve al elegir adónde
   mover, y el pronóstico del combate dice adónde va a parar cada uno.
@@ -1411,18 +1424,26 @@ puede soldar desde el único lugar seguro.
 - **Sin nadie que sepa soldar**, cada uno sale con su mochila de espuma.
 - **El enjambre llega en el turno 32**: cubre el casco, la esclusa se cierra y quien quede
   afuera se queda afuera. La cuenta está a la vista desde el principio.
-- **Al cerrar la tercera** empiezan a subir por todos los bordes: se vuelve con ellos encima.
-- **La antena de popa** está encendida y nadie la encendió. Ir a mirarla es optativo.
+- **Al cerrar la tercera** hay que volver, con todo el enjambre detrás.
+- **La antena de popa** está encendida y nadie la encendió. Quien le discute al capitán **no entra
+  en la nave sin haberla visto**, conteste lo que conteste el capitán, salvo en el último turno. Si
+  el capitán le dice que no, se suelta del cable y va igual. Y si desconfía mucho de él (−2 o menos)
+  y al capitán le queda poco prestigio (una sala perdida, o dos muertos), ni espera la respuesta.
 
 ### El enjambre
 
-De entrada hay **35 bichos** repartidos por las cuatro partes del casco (antes eran siete), y
-por los bordes suben dos por turno, que más adelante son tres y cuatro (con ocho tripulantes, uno menos). Con seis tripulantes o
-menos son 21; con tres o menos, 7. Buscan **rodear y sacar de la nave**: cada uno mira desde qué lado
-pegar para que el golpe termine en el vacío, sobre todo si a su presa no la sujeta nadie o si
-es ella quien sujeta a otro; los que no llegan van a ponerse del lado de adentro.
+Con los nueve afuera hay **15 bichos**, seis de ellos perforadores, y **van todos hacia la
+tripulación, todo el tiempo**: nadie se queda esperando. El que llega a alguien, ataca siempre. Los
+cortadores y los perforadores eligen además desde qué lado pegar para que el golpe termine en el
+vacío; los chicos muerden donde más duele.
 
-Llegan en **nivel 6**, y desde el turno 10 uno más cada diez. Lo
+**Siempre son los mismos.** Al final de cada turno, por cada uno que cayó sube otro, y todos a la
+vez, por los bordes que más lejos le queden a la tripulación. No se vacía el casco ni se llena.
+Con menos tripulantes son menos (11 con siete, 9 con cinco, 6 con cuatro, 4 con tres, 3 con dos),
+y uno más por cada sala perdida. Antes eran 35, pero la mitad no se movía de su lugar: con treinta
+encima desde el primer turno no se podía ganar.
+
+Llegan en **nivel 5**, y desde el turno 10 uno más cada diez. Lo
 que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador pasa de 14
 a 23 de vida y de 5 a 8 de fuerza. Detrás, en el fondo, está el resto: miles, y se los ve venir
 durante todo el capítulo.
@@ -1447,7 +1468,8 @@ registros que haya leído.
 | | Se habla adentro | Noemí, Greta, Clara | Maidana, Robles |
 | La antena | Van los dos | Noemí, Clara, Ibarra | |
 | | Suelta el cable | | Nico, Noemí |
-| | No | | Ibarra, Clara, Noemí |
+| | No (y se suelta) | | Ibarra, Clara, Noemí |
+| | Ni espera la respuesta | | quien le discute (dos) |
 
 - La nave **no se desvía** en ningún caso: se elige cómo decirlo.
 - **Lo que hizo el capitán antes pesa más** que una respuesta. Sin salas perdidas ni muertos,
@@ -1474,17 +1496,16 @@ deja cada campaña:
 
 | Con qué se llega | Gana | Vuelve con grietas abiertas | Pierde |
 | --- | --- | --- | --- |
-| Sin partida anterior (los nueve, en los niveles que ya tendrían) | 50 % | 50 % | 0 % |
-| Los nueve, de una campaña buena | 38 % | 62 % | 0 % |
-| Ocho, con dos bajas (dos casos) | 0 y 50 % | 100 y 38 % | hasta 13 % |
-| Cinco o seis (tres casos) | 0 a 83 % | 17 a 67 % | hasta 33 % |
-| Tres, con todas las salas perdidas | 50 % | 33 % | 17 % |
-| Un solo sobreviviente | 0 % | 83 % | 17 % |
+| Sin partida anterior (los nueve, en los niveles que ya tendrían) | 100 % | 0 % | 0 % |
+| Con la tripulación casi entera (tres casos) | 71 a 86 % | hasta 14 % | 14 a 29 % |
+| Con varias bajas (tres casos) | 43 a 100 % | hasta 29 % | hasta 29 % |
+| Tres, con todas las salas perdidas | 57 % | 0 % | 43 % |
+| Un solo sobreviviente | 0 % | 0 % | 100 % |
 
-Pierde de cuatro a siete piezas por partida: suelda donde puede y no cuida el cable, no usa la
-espuma para hacer paredes ni busca tirar bichos al vacío. Los números son una referencia. Un
-capítulo así deja, en experiencia, de uno a tres niveles a cada uno, con cuatro veces más bichos
-derribados que antes.
+Pierde de dos a seis piezas por partida, casi todas en el vacío: suelda donde puede, no usa la
+espuma para hacer paredes ni busca tirar bichos afuera. Los números son una referencia. Con un
+solo sobreviviente solo queda volver a entrar. Un capítulo así deja, en experiencia, de uno a tres
+niveles a cada uno.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), el mapa en
 `src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con

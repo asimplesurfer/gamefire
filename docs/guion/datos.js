@@ -5159,7 +5159,42 @@ export const DATOS = {
       "si": [
        "!flag:solo"
       ],
-      "text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes, por lejos que te manden. Si salen los dos, se pierden los dos."
+      "text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes. Si salen los dos, se pierden los dos."
+     },
+     {
+      "who": [
+       "greta",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!flag:solo"
+      ],
+      "text": "Y el cable da para siete pasos, no más. Adonde va uno, va el otro: si a uno lo sacan de la nave, el tirón arrastra al que queda. Que no esté parado en el borde."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "dante",
+       "noemi",
+       "greta",
+       "clara",
+       "nico",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "impares",
+       "!flag:solo"
+      ],
+      "text": "Somos impares: uno sale sin cable. Que sea alguien que sepa quedarse de pie, porque a ese no lo trae nadie."
      },
      {
       "who": [
@@ -5252,7 +5287,7 @@ export const DATOS = {
       "elige": "parejas",
       "parejas": true,
       "titulo": "¿Quién va atado con quién?",
-      "nota": "Quien sale despedido no se pierde mientras su compañero siga en la nave, a cualquier distancia, y el compañero lo trae de vuelta."
+      "nota": "Quien sale despedido no se pierde mientras su compañero siga en la nave, y el compañero lo trae de vuelta. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro."
      },
      {
       "fx": "mapa",
@@ -5650,7 +5685,21 @@ export const DATOS = {
        "clara",
        "quiroga"
       ],
-      "text": "Y ellos, por todo el casco. Miren cómo se mueven. No vienen a morder: rodean. Quieren sacarnos de la nave."
+      "text": "Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave."
+     },
+     {
+      "who": [
+       "robles",
+       "dante",
+       "noemi",
+       "greta",
+       "clara",
+       "maidana",
+       "nico",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Y por cada uno que cae sube otro, por la otra punta. A estos no se les gana. Se sueldan las grietas y se vuelve."
      },
      {
       "who": [
@@ -6344,9 +6393,19 @@ export const DATOS = {
       "who": "@contra",
       "si": [
        "contra",
-       "atados"
+       "atados",
+       "harto"
       ],
-      "text": "Vamos en el mismo cable. O viene conmigo, o me suelta."
+      "text": "No le estaba preguntando, capitán. Hace rato que dejé de preguntarle."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "contra",
+       "atados",
+       "!harto"
+      ],
+      "text": "Vamos en el mismo cable. O viene conmigo, o me suelto."
      },
      {
       "who": "quiroga",
@@ -6368,10 +6427,20 @@ export const DATOS = {
       "elige": "antena",
       "si": [
        "contra",
-       "atados"
+       "atados",
+       "harto"
+      ],
+      "solo": "harto"
+     },
+     {
+      "elige": "antena",
+      "si": [
+       "contra",
+       "atados",
+       "!harto"
       ],
       "titulo": "La antena de popa",
-      "nota": "Está en el borde de popa, a la derecha de los motores. Ir es optativo: para volver hay que llegar a la esclusa a tiempo.",
+      "nota": "Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto, salvo que ya no quede tiempo.",
       "opciones": [
        {
         "v": "juntos",
@@ -6387,7 +6456,7 @@ export const DATOS = {
        {
         "v": "no",
         "name": "No",
-        "text": "Nadie va a la antena. {contra} vuelve con el capitán."
+        "text": "Ordenarle que vuelva. No es seguro que obedezca."
        }
       ]
      },
@@ -6398,30 +6467,6 @@ export const DATOS = {
        "dec:antena=juntos"
       ],
       "text": "Vamos los dos. La mira, y volvemos."
-     },
-     {
-      "fx": "gancho",
-      "si": [
-       "contra",
-       "dec:antena=suelta"
-      ],
-      "text": "{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán."
-     },
-     {
-      "who": [
-       "nico",
-       "dante",
-       "noemi",
-       "clara",
-       "greta",
-       "maidana",
-       "robles"
-      ],
-      "si": [
-       "contra",
-       "dec:antena=suelta"
-      ],
-      "text": "¿Se soltó? ¿Se soltó de verdad?"
      },
      {
       "who": "quiroga",
@@ -6437,7 +6482,47 @@ export const DATOS = {
        "contra",
        "dec:antena=no"
       ],
-      "text": "Mientras estemos en este cable. De acuerdo."
+      "text": "Entonces no estemos en este cable."
+     },
+     {
+      "fx": "gancho",
+      "si": [
+       "contra",
+       "flag:solto"
+      ],
+      "text": "{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán."
+     },
+     {
+      "who": [
+       "nico",
+       "dante",
+       "noemi",
+       "clara",
+       "greta",
+       "maidana",
+       "robles"
+      ],
+      "si": [
+       "contra",
+       "flag:solto"
+      ],
+      "text": "¿Se soltó? ¿Se soltó de verdad?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "contra",
+       "dec:antena=harto"
+      ],
+      "text": "¡Vuelva a engancharse! Es una orden."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "contra",
+       "dec:antena=harto"
+      ],
+      "text": "Voy a ver a quién le estamos hablando. Usted haga lo que quiera."
      },
      {
       "si": [
@@ -6669,7 +6754,7 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "!dec:antena=suelta"
+       "mismo_cable"
       ],
       "text": "{contra} y el capitán son los últimos en desengancharse del cable."
      },
@@ -6678,7 +6763,7 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "!dec:antena=suelta"
+       "mismo_cable"
       ],
       "text": "Afuera no me soltó, capitán."
      },
@@ -6687,7 +6772,7 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "!dec:antena=suelta"
+       "mismo_cable"
       ],
       "text": "Afuera, no."
      },
@@ -6695,7 +6780,7 @@ export const DATOS = {
       "si": [
        "con_capitan",
        "con_contra",
-       "dec:antena=suelta"
+       "flag:solto"
       ],
       "text": "El mosquetón del capitán cuelga vacío. {contra} entra por su cuenta y no lo mira."
      },
@@ -6707,6 +6792,16 @@ export const DATOS = {
        "flag:antena"
       ],
       "text": "Una baliza que apunta al enjambre. Eso lo vamos a hablar."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "con_capitan",
+       "con_contra",
+       "!flag:antena",
+       "flag:ir_antena"
+      ],
+      "text": "No llegué a la antena, capitán. No hizo falta: desde la esclusa se ve adónde apunta. Hacia ellos. Eso lo vamos a hablar."
      },
      {
       "who": "quiroga",
@@ -7011,11 +7106,19 @@ export const DATOS = {
         "clara": -1,
         "noemi": -1
        },
-       "por": "El capitán no dejó revisar la antena"
+       "por": "El capitán no quiso revisar la antena, y {contra} se soltó de su cable"
+      },
+      "harto": {
+       "lealtad": {
+        "nico": -1,
+        "noemi": -1
+       },
+       "por": "{contra} se soltó del cable del capitán sin esperar respuesta"
       }
      }
     },
-    "cuerpos": -1
+    "cuerpos": -1,
+    "harto": -2
    },
    "despensa": {
     "cajas": 4

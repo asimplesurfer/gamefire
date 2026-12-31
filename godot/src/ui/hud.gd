@@ -758,7 +758,7 @@ func _filas_del_casco(s: Dictionary) -> Array:
 	filas.append({"marca": "hecho" if cerradas == total else "pend", "texto": "Soldar las grietas", "valor": "%d/%d" % [cerradas, total], "valor_color": VERDE if cerradas == total else TINTA})
 	if s.flags.get("ir_antena", false):
 		var ya: bool = s.flags.get("antena", false)
-		filas.append({"marca": "hecho" if ya else "pend", "texto": "Revisar la antena de popa", "valor": "" if ya else "optativo", "valor_color": TENUE})
+		filas.append({"marca": "hecho" if ya else "pend", "texto": "Revisar la antena de popa", "valor": "", "valor_color": TENUE})
 	var afuera := 0
 	for u in s.units:
 		if u.team == "player" and Game.on_map(u):
@@ -1028,7 +1028,7 @@ func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van
 
 # Quién va atado con quién. parejas: listas de uno o dos ids; las primeras fijas no se tocan.
 # gente: id -> unidad. Cada renglón es una pareja, con su cable; se toca a dos y cambian de
-# lugar. Devuelve las parejas como quedaron.
+# lugar. Si son impares, el último va solo, sin cable. Devuelve las parejas como quedaron.
 func choose_pairs(titulo: String, nota: String, parejas: Array, gente: Dictionary, fijas: int, notas: Dictionary = {}) -> Array:
 	var lista := []
 	for p in parejas:
@@ -1042,8 +1042,6 @@ func choose_pairs(titulo: String, nota: String, parejas: Array, gente: Dictionar
 	var out := []
 	for i in range(0, _suben_lista.size(), 2):
 		out.append(_suben_lista.slice(i, i + 2).map(func(u): return str(u.id)))
-	if out.size() > 1 and out[-1].size() == 1:                # son impares: el último va en el cable de la pareja de arriba
-		out[-2].append_array(out.pop_back())
 	return out
 
 
@@ -1124,12 +1122,13 @@ func _llenar_grilla() -> void:
 			cable.position = Vector2(ancho, 0)
 			cable.size = Vector2(34, 64)
 			b.add_child(cable)
-		elif _suben_parejas and i % 2 == 0 and i > 0:                   # el tercero: su cable sube hasta la pareja de arriba
-			var cable := Cable.new()
-			cable.parado = true
-			cable.position = Vector2(ancho * 0.5 - 12, -22)
-			cable.size = Vector2(24, 36)
-			b.add_child(cable)
+		elif _suben_parejas and i % 2 == 0:                             # son impares: a este no lo ata nadie
+			var suelto := _texto("Sin cable: nadie lo trae de vuelta", 13, AMBAR)
+			suelto.position = Vector2(ancho + 18, 0)
+			suelto.size = Vector2(ancho, 64)
+			suelto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			suelto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(suelto)
 		_suben_grilla.add_child(b)
 	_marcar_pasajeros()
 
@@ -2525,13 +2524,13 @@ func leveling() -> bool:
 	return _sube.visible
 
 
-# u elige una de las dos habilidades de `opciones` (sus ids). Devuelve la elegida.
+# u elige una de las habilidades de `opciones` (sus ids; son dos o tres). Devuelve la elegida.
 func choose_skill(u: Dictionary, opciones: Array) -> String:
 	var lista := []
 	for id in opciones:
 		var h: Dictionary = Data.SKILLS.get(id, {})
 		lista.append({"id": str(id), "name": h.get("name", str(id)), "text": h.get("text", "")})
-	return await decide("%s aprende una habilidad" % u.name, "Se queda con una de las dos. No se puede cambiar después.", lista)
+	return await decide("%s aprende una habilidad" % u.name, "Se queda con una de las %s. No se puede cambiar después." % ("tres" if lista.size() == 3 else "dos"), lista)
 
 
 # Una decisión: un título, una nota y dos o tres opciones ({ id, name, text }), una debajo
@@ -2659,11 +2658,11 @@ func show_help() -> void:
 			"Afuera no hay peso ni paredes. Hay que soldar las tres grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
 			"",
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
-			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero de cable tenga los pies en la nave, a cualquier distancia. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos.",
-			"• Afuera, los golpes del enjambre lastiman la mitad: lo que busca es rodear a la tripulación y sacarla de la nave.",
+			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
+			"• Todo el enjambre del casco viene a buscar a la tripulación, y ataca siempre que tenga a alguien a mano. Por cada uno que cae sube otro, por la punta más lejana. Lo que busca es sacarla de la nave: sus golpes, afuera, lastiman bastante menos.",
 			"• Las grietas llevan cuatro soldaduras cada una, y cada grieta admite una sola por turno. Suelda la ingeniera desde al lado, y una carga de espuma cuenta como una soldadura. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
-			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
+			"• Al dejar el cursor medio segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -2689,7 +2688,7 @@ func show_help() -> void:
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
-			"• Al dejar el cursor un segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
+			"• Al dejar el cursor medio segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -2787,7 +2786,7 @@ func show_help() -> void:
 			"• Solo Greta sella las aberturas: tiene que estar en la casilla de al lado. La del fondo lleva dos turnos. Mientras una abertura siga abierta, por ella sigue entrando enjambre. Si Greta cae, Nico deja la espada y toma su soplete: sella, pero le lleva el doble de turnos hasta que sube de nivel y aprende el oficio. Si cae él también, ya nadie puede sellar y hay que retirarse. Y la del fondo no espera: si sigue abierta al llegar el turno 20, el casco cede. Pasa a ser un boquete de tres casillas que tira más fuerte y desde más lejos, entran dos perforadores y más enjambre. Todavía se puede sellar, pero a esa altura suele convenir retirarse.",
 			"• La sala tiene tres alturas. Cuerpo a cuerpo solo se golpea a quien está a la misma altura o a un escalón; la pistola de Noemí dispara sin que importe el desnivel.",
 			"• La lanza de Maidana atraviesa dos casillas en línea: al primero le da de lleno y al segundo la mitad, sea del bando que sea.",
-			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza (o al dejarle el cursor encima un segundo) se abre su ficha, y el botón Ficha (o la tecla F) la muestra en detalle; al tocar una casilla vacía, el menú del mapa.",
+			"• El símbolo junto a la vida dice qué arma lleva cada pieza. Al tocar una pieza (o al dejarle el cursor encima medio segundo) se abre su ficha, y el botón Ficha (o la tecla F) la muestra en detalle; al tocar una casilla vacía, el menú del mapa.",
 			"• Pelear, curar y sellar dan experiencia. Cuanto más nivel le lleva el enemigo a quien lo derriba, más deja: los veteranos aprenden poco del enjambre menudo. Al llegar a 100 se sube de nivel: suben los números y, las tres primeras veces, se elige una de dos habilidades, que quedan en la ficha.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -3225,7 +3224,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_lena.add_theme_color_override("font_color", TINTA)
 		_meta_vecinos.text = "· El enjambre cubre el casco %s" % ("al final de este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"))
 		_meta_vecinos.add_theme_color_override("font_color", ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA))
-		_meta_pie.text = "Un golpe empuja cuatro casillas, el de un cortador seis, y hay vacío alrededor. En la zanja nada mueve a nadie. A quien sale despedido lo sostiene su compañero de cable, a cualquier distancia, mientras tenga los pies en la nave."
+		_meta_pie.text = "Un golpe empuja cuatro casillas, el de un cortador seis, y hay vacío alrededor. En la zanja nada mueve a nadie. A quien sale despedido lo sostiene su compañero mientras tenga los pies en la nave, pero el tirón también lo arrastra a él. El cable da siete casillas."
 		_meta_suelo.text = "Quien siga afuera cuando llegue el enjambre, muere."
 		_meta_suelo.add_theme_color_override("font_color", ROJO if llega <= 2 else TENUE)
 		return
@@ -4023,7 +4022,7 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
 	else:
-		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve. Para volver hay que contar los pasos desde la más lejana.")
+		notas.append("Los turnos hasta que llega el enjambre alcanzan para las tres grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro. Para volver hay que contar los pasos desde la más lejana.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)

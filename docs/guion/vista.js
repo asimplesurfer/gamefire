@@ -239,9 +239,9 @@ function ajustesDelCasco(cap, e, hch) {
   const callado = !hch.discuten;
   const pista = clave => {
     const c = cambioDicho(DATOS, cap, hch.cambios[clave]);
-    return callado ? '' : clave in hch.dichos ? c || 'No le cambia la lealtad a nadie.' : clave === 'antena' && !hch.atados ? 'Ya no van en el mismo cable: no se pregunta.' : 'Esa grieta queda abierta: no se habla.';
+    return callado ? '' : clave in hch.dichos ? (hch.dichos[clave] === 'harto' ? `${quien} no espera respuesta: se suelta. ${c}` : c || 'No le cambia la lealtad a nadie.') : clave === 'antena' && !hch.atados ? 'Ya no van en el mismo cable: no se pregunta.' : 'Esa grieta queda abierta: no se habla.';
   };
-  const contesta = (rotulo, clave, opciones) => segmento(rotulo, clave, opciones, hch.dichos[clave] ?? null, v => { e[clave] = v; }, callado || !(clave in hch.dichos) || hch.dichos[clave] === 'libre', pista(clave));
+  const contesta = (rotulo, clave, opciones) => segmento(rotulo, clave, opciones, hch.dichos[clave] ?? null, v => { e[clave] = v; }, callado || !(clave in hch.dichos) || ['libre', 'harto'].includes(hch.dichos[clave]), pista(clave));
   const manda = hch.afuera.includes('quiroga');
   return [
     h('section', { class: 'bloque' },
@@ -262,13 +262,13 @@ function ajustesDelCasco(cap, e, hch) {
       contesta('Por la radio apagada', 'radio', [['confiesa', 'La apagó él'], ['calla', 'Silencio'], ['niega', 'Se rompió']]),
       contesta('Por la carga', 'carga', [['confiesa', 'Lo cuenta'], ['calla', 'Es asunto suyo'], ['niega', 'Suministros']]),
       contesta('Por el planeta', 'planeta', [['mision', 'La misión'], ['seguir', 'Es una orden'], ['despues', 'Adentro']]),
-      contesta('Por la antena', 'antena', [['juntos', 'Van los dos'], ['suelta', 'Suelta el cable'], ['no', 'No']])),
+      contesta('Por la antena', 'antena', [['juntos', 'Van los dos'], ['suelta', 'Suelta el cable'], ['no', 'No: se suelta igual']])),
     h('section', { class: 'bloque' },
       h('h2', {}, 'Cómo se vuelve'),
       segmento('Grietas que se cierran', 'cerradas', [0, 1, 2, 3].map(n => [n, String(n)]), e.cerradas, v => { e.cerradas = v; }, false,
         hch.grietas ? 'La bodega se pierde y el capitán pierde prestigio. La campaña sigue.' : ''),
-      segmento('Quién revisa la antena', 'revisa', [['nadie', 'Nadie'], ['contra', callado ? 'Alguien' : quien], ['capitan', 'El capitán']], hch.revisa ? (hch.revisa === 'quiroga' ? 'capitan' : 'contra') : 'nadie', v => { e.revisa = v; }, !hch.dichos.antena || hch.dichos.antena === 'no',
-        !hch.dichos.antena ? 'Se habla de ella al cerrar la tercera.' : hch.dichos.antena === 'suelta' ? `Sin cable, solo va ${quien}.` : ''),
+      segmento('Quién revisa la antena', 'revisa', [['nadie', 'Nadie'], ['contra', callado ? 'Alguien' : quien], ['capitan', 'El capitán']], hch.revisa ? (hch.revisa === 'quiroga' ? 'capitan' : 'contra') : 'nadie', v => { e.revisa = v; }, !hch.dichos.antena,
+        !hch.dichos.antena ? 'Se habla de ella al cerrar la tercera.' : hch.solto ? `Sin cable, solo va ${quien}.` : ''),
       segmento('Entran', 'hora', [['temprano', 'Con tiempo'], ['cerca', 'Justo'], ['ultimo', 'En el último turno']], e.hora, v => { e.hora = v; }))
   ];
 }

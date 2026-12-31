@@ -377,12 +377,13 @@ static func move_cost(s: Dictionary, x: int, y: int) -> int:
 
 # Casillas alcanzables: clave -> { x, y, cost, prev }. Se puede atravesar a los propios,
 # no a los contrarios (salvo con pasoLigero). Sin occ se usa occupancy(s); sin max_cost,
-# mov_of(u).
+# mov_of(u). Quien va atado a un compañero no llega más lejos de lo que da el cable.
 static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null) -> Dictionary:
 	if occ == null: occ = occupancy(s)
 	if max_cost == null: max_cost = mov_of(u)
 	var pasa: bool = (u.has("xp") and u.skills.has("pasoLigero")) or class_of(u).get("vuela", false)
 	var cab := cart_tiles(s)                  # en el túnel, los nuestros no bajan del carro y el enjambre no sube
+	var ata = leash(s, u) if s.has("cuerdas") else null
 	# can_step, move_cost y friendly van escritos acá mismo, con el mapa a mano: esta
 	# función y las dos que siguen son las que más se llaman
 	var tiles: Array = s.tiles
@@ -425,7 +426,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			var o = occ.get(kk)
 			if o != null and not is_same(o, u) and (o.has("cosa") or (not pasa and (o.team == "enemy") != enemigo)): continue
 			var c := nc + (2 if agua and x >= hondo.x0 and x <= hondo.x1 and y >= hondo.y0 and y <= hondo.y1 else 1)
-			if c > max_cost: continue
+			if c > max_cost or (ata != null and not _da(ata, x, y, nx, ny)): continue
 			var old = out.get(kk)
 			if old == null or c < old.cost:
 				out[kk] = {"x": x, "y": y, "cost": c, "prev": k}
@@ -1376,7 +1377,9 @@ static func end_phase(s: Dictionary) -> Array:
 # parte. Con el perforador en nivel 4: Nico (nivel 1) se lleva 100 y el capitán (nivel 4), 40.
 # Pasado XP_TOPE_ENJAMBRE, el enjambre sube de nivel por el tiempo que lleva la partida y viene
 # de a decenas: cada nivel de más divide lo que deja (en 2, en 3, en 4…). El que manda a todos
-# (jefe en su clase) no se divide.
+# (jefe en su clase) no se divide. Y no todos valen lo mismo a igual nivel: la clase dice qué
+# parte de eso deja (xp, en porcentaje: un roedor, la mitad que un cortador), y al que ya nace
+# con ese nivel o más (el perforador) se le empieza a dividir un nivel después.
 # Curar y hacer lo que pide el mapa (sellar) dan una cantidad fija.
 
 const XP_NIVEL := 100
@@ -1399,9 +1402,10 @@ static func level_of(u: Dictionary) -> int:
 # Lo que gana a por derribar a d, y por golpearlo sin derribarlo.
 static func xp_kill(a: Dictionary, d: Dictionary) -> int:
 	var n: int = clampi(XP_BAJA + XP_POR_NIVEL * (level_of(d) - level_of(a)), XP_MIN, XP_MAX)
-	var entre: int = 1 + maxi(0, level_of(d) - XP_TOPE_ENJAMBRE) if not class_of(d).get("jefe", false) else 1
+	var c := class_of(d)
+	var entre: int = 1 + maxi(0, level_of(d) - maxi(XP_TOPE_ENJAMBRE, int(c.get("lvl", 1)) + 1)) if not c.get("jefe", false) else 1
 	@warning_ignore("integer_division")
-	return maxi(XP_MIN, n / entre)
+	return maxi(XP_MIN, n * int(c.get("xp", 100)) / (100 * entre))
 
 
 static func xp_hit(a: Dictionary, d: Dictionary) -> int:
@@ -1504,7 +1508,7 @@ static func _falta_lo_primero(u: Dictionary) -> bool:
 	return p != null and u.has("xp") and not u.skills.has(p)
 
 
-# Las habilidades entre las que u tiene que elegir ahora; vacío si no le toca. Son dos,
+# Las habilidades entre las que u tiene que elegir ahora; vacío si no le toca. Son dos (o tres),
 # salvo lo primero que aprende su clase (el oficio del relevo), que va solo.
 static func skill_options(u: Dictionary) -> Array:
 	if int(u.get("pend", 0)) <= 0: return []
@@ -2790,11 +2794,21 @@ static func helps_intruder(s: Dictionary, d: Dictionary) -> bool:
 
 # --- las cajas ---
 
-# La caja suelta que hay en esa casilla.
+# La caja suelta que hay en esa casilla (la primera, si son dos).
 static func crate_at(s: Dictionary, x: int, y: int) -> Variant:
 	for k in s.get("cajas", []):
 		if k.por == "" and k.x == x and k.y == y: return k
 	return null
+
+
+# Cuántas hay sueltas ahí. En una casilla se dejan hasta CAJAS_POR_CASILLA, en cualquier capítulo.
+const CAJAS_POR_CASILLA := 2
+
+static func crates_at(s: Dictionary, x: int, y: int) -> int:
+	var n := 0
+	for k in s.get("cajas", []):
+		if k.por == "" and k.x == x and k.y == y: n += 1
+	return n
 
 
 # La caja que lleva u.
@@ -3414,7 +3428,7 @@ static func _comandos_de_la_cosecha(s: Dictionary, u: Dictionary, x: int, y: int
 # o tomar la que lleva alguien de al lado. En el umbral de la sala no se deja nada.
 static func _comandos_de_caja(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary) -> void:
 	var lleva: bool = u.has("carga")
-	if lleva: c.soltar = not in_gate(s, x, y) and (crate_at(s, x, y) == null or s.get("kind") == "cosecha")     # en la antesala se apilan
+	if lleva: c.soltar = not in_gate(s, x, y) and crates_at(s, x, y) < CAJAS_POR_CASILLA
 	else: c.cargar = crate_at(s, x, y)
 	for j in range(4):
 		var o = unit_at(s, x + DIR_X[j], y + DIR_Y[j])
@@ -4337,7 +4351,17 @@ static func _para_espuma(s: Dictionary, x: int, y: int, cab: Dictionary) -> bool
 	return walkable(s, x, y) and tile_at(s, x, y) != "!" and not cab.has(key(x, y))
 
 
-# Las casillas que taparía una pared de espuma echada en (x, y) por u: hasta largo, de
+# Cuántas casillas ocupa una pared de espuma que eche u, y cuántos turnos dura. Con «Pared larga»,
+# dos casillas y un turno más.
+static func foam_long(s: Dictionary, u: Dictionary) -> int:
+	return int(s.gomas.largo) + (2 if _sabe(u, "paredLarga") else 0)
+
+
+static func foam_lasts(s: Dictionary, u: Dictionary) -> int:
+	return int(s.gomas.dura) + (1 if _sabe(u, "paredLarga") else 0)
+
+
+# Las casillas que taparía una pared de espuma echada en (x, y) por u: hasta foam_long(), de
 # través a la línea que va de u a (x, y). Se saltea lo ocupado.
 static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var cab := cart_tiles(s)
@@ -4346,7 +4370,7 @@ static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var paso := [0, 1] if dx >= dy else [1, 0]
 	var out := []
 	@warning_ignore("integer_division")
-	var medio: int = int(s.gomas.largo) / 2
+	var medio: int = foam_long(s, u) / 2
 	for i in range(-medio, medio + 1):
 		var tx: int = x + paso[0] * i
 		var ty: int = y + paso[1] * i
@@ -4355,7 +4379,7 @@ static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 
 
 # u echa una carga de espuma: sobre una grieta abierta la sella; en el piso levanta una
-# pared, que dura s.gomas.dura turnos.
+# pared, que dura foam_lasts() turnos.
 static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var ev := []
 	var b = breach_at(s, x, y)
@@ -4376,7 +4400,7 @@ static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 		var tiles := foam_tiles(s, u, x, y)
 		var bajo := tiles.map(func(t): return s.tiles[t[1]][t[0]])
 		for t in tiles: s.tiles[t[1]][t[0]] = "$"
-		s.chicle.append({"tiles": tiles, "bajo": bajo, "hasta": int(s.turn) + int(s.gomas.dura)})
+		s.chicle.append({"tiles": tiles, "bajo": bajo, "hasta": int(s.turn) + foam_lasts(s, u)})
 		ev.append({"t": "foam", "id": u.id, "tiles": tiles, "breach": -1, "left": s.espuma})
 	u.acted = true
 	gain_xp(s, u, XP_APOYO, ev)
@@ -5144,18 +5168,24 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 #               frena lo que sobresale del casco, o una pared de espuma. Si en el camino hay
 #               vacío, sale despedido (push_plan dice adónde va a parar). No empuja a los de
 #               salvo ni a quien esté en la zanja (grip).
-#   el cable    (s.cuerdas) la tripulación sale de a dos, atada; si son impares, un cable lleva
-#               a tres. No tiene largo: cada uno va adonde quiere. Quien sale despedido queda
-#               flotando (flota) mientras alguno de su cable siga con los pies en la nave,
-#               esté donde esté: no actúa ni lo pueden golpear hasta que lo traen (act_haul).
-#               Si al que lo sujeta también lo sacan de la nave, se pierden los dos. Si muere
-#               de un golpe, el que flotaba trepa por el cable hasta donde cayó. Quien se queda
-#               solo y termina el turno al lado de un compañero se engancha al cable de él.
+#   el cable    (s.cuerdas) la tripulación sale de a dos, atada; si son impares, uno va sin
+#               cable, y a ese nadie lo sostiene. Da cable.largo casillas (contadas en pasos):
+#               ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe,
+#               que se frena donde el cable se pone tirante. Quien sale despedido queda
+#               flotando (flota) mientras su compañero siga con los pies en la nave: no actúa
+#               ni lo pueden golpear hasta que lo traen (act_haul), y quien lo sujeta tampoco
+#               se puede alejar. Si a este también lo sacan de la nave, se pierden los dos. Si
+#               muere de un golpe, el que flotaba trepa por el cable hasta donde cayó. El que
+#               se queda sin compañero, o se suelta, no se vuelve a atar a nadie.
 #   las grietas (s.breaches) son tres y llevan cuatro turnos de soldadura cada una. Suelda la
 #               ingeniera (o su relevo) desde al lado, o la espuma de la operadora; en cada
 #               grieta entra una sola soldadura por turno, la haga quien la haga (b.turno).
 #   el grueso   (s.marea) al terminar el turno marea.llega el enjambre cubre el casco: quien
 #               siga afuera muere.
+# El enjambre no espera a nadie: todos cazan, pegan siempre que tengan a quién, y por cada uno
+# que cae sube otro al terminar el turno, por la punta más lejos de la tripulación. Siempre son
+# los mismos (s.olas.max).
+#
 # Se gana cuando las tres están cerradas y no queda nadie afuera. Si entran todos con alguna
 # abierta, el casco se da por perdido (result "retreat").
 #
@@ -5163,6 +5193,8 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 # radio abierta (decidir con una clave de s.respuestas) le cambia la lealtad a cada uno.
 
 const VACIO := {"/": true, "í": true}
+const LARGO_CABLE := 7
+const BOCAS := 8                                  # por cuántos lados, los más lejanos, suben los que reemplazan a los que caen
 
 
 static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
@@ -5196,19 +5228,11 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	_suplir(s, [])
 	var nuestros: Array = s.units.filter(func(u): return u.team == "player")
 	if nuestros.size() == 1: s.flags["solo"] = true
-	if nuestros.size() <= int(chapter.few.crew):
-		s.flags["pocos"] = true
-		s.olas["max"] = int(chapter.few.max)
-		s.olas["mas"] = 0
-		if nuestros.size() <= int(chapter.few.solos):
-			s.olas["n"] = 1
-			s.olas["max"] = int(chapter.few.solo)
-		else: s.olas["n"] = int(chapter.few.n)
-		var sobran := {}                          # por el lugar en que empiezan: los del enjambre no traen id en el capítulo
-		for d in chapter.units:
-			if d.get("muchos", false) or (d.get("varios", false) and nuestros.size() <= int(chapter.few.solos)): sobran[key(int(d.x), int(d.y))] = true
-		s.units = s.units.filter(func(u): return u.team != "enemy" or not sobran.has(key(u.x, u.y)))
-	elif nuestros.size() <= int(chapter.few.get("casi", 0)): s.olas["n"] = maxi(1, int(s.olas.n) - 1)
+	if nuestros.size() <= int(chapter.few.crew): s.flags["pocos"] = true
+	var sobran := {}                              # por el lugar en que empiezan: los del enjambre no traen id en el capítulo
+	for d in chapter.units:
+		if d.has("con") and nuestros.size() < int(d.con): sobran[key(int(d.x), int(d.y))] = true
+	s.units = s.units.filter(func(u): return u.team != "enemy" or not sobran.has(key(u.x, u.y)))
 	for u in s.units:
 		if u.team == "enemy": level_up(u, int(s.olas.nivel))
 		u.dir = [0, 1] if u.team == "enemy" else [0, -1]
@@ -5216,7 +5240,9 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	for n in chapter.nests:
 		if not n.get("siempre", false) and not l.get("salas", []).has(n.sala): continue
 		for t in n.get("tiles", []): s.tiles[int(t[1])][int(t[0])] = "í"
-		s.nidos.append({"sala": n.sala, "boca": Data.ints(n.boca.duplicate()), "every": int(n.every)})
+		s.nidos.append({"sala": n.sala, "boca": Data.ints(n.boca.duplicate())})
+	s.olas["max"] = _bichos_en_pie(s)             # los que hay de entrada son los que hay siempre; cada sala perdida suma los suyos
+	for n in s.nidos: if n.sala != "cosecha": s.olas.max += int(s.olas.sala)
 	_revisar_soplete(s)
 	if not s.units.any(func(u): return u.team == "player" and class_of(u).get("seals", false)):      # nadie suelda: salen todos con su mochila de espuma
 		s.espuma = int(s.gomas.solas)
@@ -5289,10 +5315,24 @@ static func mates_of(s: Dictionary, u: Dictionary) -> Array:
 	return out
 
 
-# Con quién va atado u (el primero, si son tres). null si va suelto.
+# Con quién va atado u. null si va suelto.
 static func partner_of(s: Dictionary, u: Dictionary) -> Variant:
 	var otros := mates_of(s, u)
 	return otros[0] if not otros.is_empty() else null
+
+
+# Hasta cuántas casillas da el cable de u y desde dónde: [x, y, largo], la del compañero. null
+# si va suelto (o si el otro ya entró).
+static func leash(s: Dictionary, u: Dictionary) -> Variant:
+	if not s.has("cuerdas") or u.team != "player": return null
+	var o = partner_of(s, u)
+	return [int(o.x), int(o.y), int(s.cable.get("largo", LARGO_CABLE))] if o != null else null
+
+
+# ¿El cable de u está tirante? (No da una casilla más.)
+static func taut(s: Dictionary, u: Dictionary) -> bool:
+	var c = leash(s, u)
+	return c != null and absi(u.x - c[0]) + absi(u.y - c[1]) >= c[2]
 
 
 # Quién sostendría a u si saliera despedido: alguien de su cable con los pies en la nave. null
@@ -5327,9 +5367,20 @@ static func default_pairs(s: Dictionary) -> Array:
 	var out: Array = [fija] if not fija.is_empty() else []
 	var fuertes := []
 	var otros := []
+	# son impares: uno va sin cable, y conviene que sea el que más aguanta
+	var suelto := ""
+	var nuestros: Array = s.units.filter(func(u): return u.team == "player" and u.alive and not u.has("cosa"))
+	if nuestros.size() % 2 == 1 and nuestros.size() > 1:
+		var mejor := -1
+		for u in nuestros:
+			if fija.has(u.id) or class_of(u).get("seals", false): continue
+			var n: int = int(u.maxhp) + 3 * int(u.def)
+			if n > mejor:
+				mejor = n
+				suelto = str(u.id)
 	for id in ["dante", "maidana", "robles", "nico", "ibarra", "noemi", "greta", "clara", "vera"]:
 		var u = unit_by_id(s, id)
-		if u == null or not u.alive or u.team != "player" or fija.has(id): continue
+		if u == null or not u.alive or u.team != "player" or fija.has(id) or id == suelto: continue
 		if id in ["dante", "maidana", "robles", "ibarra"]: fuertes.append(id)
 		else: otros.append(id)
 	if unit_by_id(s, "nico") != null and otros.has("nico") and otros.size() > fuertes.size() + 1:      # si faltan fuertes, Nico cuida a alguien
@@ -5339,14 +5390,13 @@ static func default_pairs(s: Dictionary) -> Array:
 	while not fuertes.is_empty() and not otros.is_empty(): out.append([fuertes.pop_front(), otros.pop_front()])
 	var quedan := fuertes + otros
 	while quedan.size() > 1: out.append([quedan.pop_front(), quedan.pop_front()])
-	if quedan.size() == 1:                                # son impares: el último va en el cable de otros dos
-		if out.is_empty(): out.append([quedan[0]])
-		else: out[-1].append(quedan[0])
+	if suelto != "": quedan.append(suelto)
+	for id in quedan: out.append([id])                    # el que va sin cable, al final
 	return out
 
 
-# Ata las parejas (listas de dos ids; la que lleve a tres va en un solo cable). La fija no se
-# toca, y nadie va en dos cables.
+# Ata las parejas (listas de dos ids; el que venga solo va sin cable). La fija no se toca, y
+# nadie va en dos cables.
 static func set_pairs(s: Dictionary, parejas: Array) -> void:
 	s.cuerdas = []
 	var fija := fixed_pair(s)
@@ -5357,16 +5407,13 @@ static func set_pairs(s: Dictionary, parejas: Array) -> void:
 			var u = unit_by_id(s, str(id))
 			if u == null or u.team != "player" or ya.has(u.id) or ids.has(u.id): continue
 			ids.append(u.id)
-		if p.size() > 2 and ids.size() == 1 and not s.cuerdas.is_empty():      # el tercero de la pareja fija
-			for c in s.cuerdas: if p.any(func(id): return c.ids.has(str(id))): c.ids.append(ids[0])
-			ya[ids[0]] = true
-			continue
+		ids = ids.slice(0, 2)
 		if ids.size() < 2: continue
 		for id in ids: ya[id] = true
 		s.cuerdas.append({"ids": ids})
 
 
-# "a+b,c+d+e" -> [[a, b], [c, d, e]] y al revés: así viaja en una decisión.
+# "a+b,c+d,e" -> [[a, b], [c, d], [e]] y al revés: así viaja en una decisión.
 static func parse_pairs(texto: String) -> Array:
 	var out := []
 	for p in texto.split(",", false): out.append(Array(p.split("+", false)))
@@ -5377,30 +5424,23 @@ static func write_pairs(parejas: Array) -> String:
 	return ",".join(parejas.map(func(p): return "+".join(p)))
 
 
-# Termina el turno de la tripulación: quien se quedó sin nadie en su cable se engancha al del
-# compañero que tenga al lado (o, si ese tampoco lleva, se atan los dos).
-static func _enganchar(s: Dictionary, ev: Array) -> void:
-	for u in s.units:
-		if u.team != "player" or not on_map(u) or u.get("flota", false) or not mates_of(s, u).is_empty(): continue
-		if u.id == str(s.contra) and str(s.decisiones.get("antena", "")) == "suelta" and not s.flags.get("antena", false): continue      # soltó el cable para ir a la antena
-		for o in s.units:
-			if o.team != "player" or is_same(o, u) or not on_map(o) or o.get("flota", false) or absi(o.x - u.x) + absi(o.y - u.y) != 1: continue
-			var c = rope_of(s, u)
-			if c != null: s.cuerdas.erase(c)
-			c = rope_of(s, o)
-			if c == null:
-				c = {"ids": [o.id]}
-				s.cuerdas.append(c)
-			c.ids.append(u.id)
-			ev.append({"t": "hook", "id": u.id, "to": o.id})
-			break
+# ¿El cable (ver leash) deja pasar de (x0, y0) a (x, y)? Sí mientras no se aleje más de lo que
+# da; quien por lo que sea ya esté más lejos solo se puede acercar.
+static func _da(ata: Array, x: int, y: int, x0: int, y0: int) -> bool:
+	var d: int = absi(x - ata[0]) + absi(y - ata[1])
+	return d <= ata[2] or d < absi(x0 - ata[0]) + absi(y0 - ata[1])
 
 
 # --- el empujón ---
 
+# Cuántas casillas empuja un golpe de a.
+static func push_force(s: Dictionary, a: Dictionary) -> int:
+	return int(s.empujon.get("fuerte", {}).get(str(a.get("cls", "")), s.empujon.n)) + (1 if _sabe(a, "empuje") else 0)
+
+
 # Adónde va a parar d si un golpe de a, dado desde (ax, ay), le entra estando en (dx, dy).
-# que: "queda" (por: "zanja", "peso" o "choca"), "corre", o "fuera" (sale despedido; flota:
-# true si alguien de su cable lo retiene). x, y: la casilla. occ: quién hay en cada una, si ya
+# que: "queda" (por: "zanja", "peso", "choca" o "cable", que se puso tirante), "corre", o
+# "fuera" (sale despedido; flota: true si alguien de su cable lo retiene). x, y: la casilla. occ: quién hay en cada una, si ya
 # se sabe.
 static func push_plan(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: int, dx: int, dy: int, occ = null) -> Dictionary:
 	var out := {"que": "queda", "por": "", "x": dx, "y": dy, "flota": false}
@@ -5415,17 +5455,21 @@ static func push_plan(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: 
 	if s.empujon.salvo.has(d.cls): out.por = "peso"
 	elif has_grip(s, dx, dy): out.por = "zanja"
 	if out.por != "": return out
-	var pasos: int = int(s.empujon.get("fuerte", {}).get(str(a.get("cls", "")), s.empujon.n)) + (1 if _sabe(a, "empuje") else 0)
+	var pasos := push_force(s, a)
+	var ata = leash(s, d)
 	var x := dx
 	var y := dy
 	for i in range(pasos):
 		x += vx
 		y += vy
+		if ata != null and not _da(ata, x, y, x - vx, y - vy):        # el cable no da más: lo frena ahí
+			out.por = "cable"
+			break
 		if not in_map(s, x, y) or VACIO.has(tile_at(s, x, y)):
 			if s.flags.get("solo", false) and d.team == "player":      # salió uno solo, atado a la esclusa: el cable lo frena en el borde
 				out.por = "choca"
 				break
-			var p := _a_la_deriva(s, d, x, y, vx, vy, pasos - i)
+			var p := _a_la_deriva(s, d, x, y, vx, vy, pasos - i, ata)
 			out.que = "fuera"
 			out.x = p[0]
 			out.y = p[1]
@@ -5443,14 +5487,52 @@ static func push_plan(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: 
 	return out
 
 
+# El tirón: si un golpe de a saca de la nave a alguien, que queda flotando en (fx, fy), su cable
+# arrastra hacia ahí a o, que lo sostiene, la mitad de las casillas que empuja el golpe. Con esa
+# fuerza no alcanza para sacarlo a él también: las botas lo frenan en el borde. En la zanja no se
+# mueve, y si el tirón lo mete en una, ahí queda. x, y: dónde termina; por: qué lo frenó
+# ("zanja", "borde" o "").
+static func tug_plan(s: Dictionary, a: Dictionary, o: Dictionary, fx: int, fy: int) -> Dictionary:
+	var x := int(o.x)
+	var y := int(o.y)
+	var out := {"id": o.id, "x": x, "y": y, "por": ""}
+	if has_grip(s, x, y):
+		out.por = "zanja"
+		return out
+	@warning_ignore("integer_division")
+	for i in range(push_force(s, a) / 2):
+		var ejes := [[_sign(fx - x), 0], [0, _sign(fy - y)]]
+		if absi(fy - y) > absi(fx - x): ejes.reverse()
+		var paso = null
+		for e in ejes:                            # hacia él, por donde se pueda
+			if e != [0, 0] and (walkable(s, x + e[0], y + e[1]) or breach_at(s, x + e[0], y + e[1]) != null):
+				paso = e
+				break
+		if paso == null:
+			out.por = "borde"
+			break
+		x += paso[0]
+		y += paso[1]
+		if not walkable(s, x, y): continue        # una grieta: le pasa por arriba
+		var otro = unit_at(s, x, y)
+		if otro != null and not is_same(otro, o): continue       # y a los demás también
+		out.x = x
+		out.y = y
+		if has_grip(s, x, y):
+			out.por = "zanja"
+			break
+	return out
+
+
 # Dónde queda flotando quien salió por (x, y): sigue de largo lo que le quedaba, hasta la última
-# casilla de vacío libre.
-static func _a_la_deriva(s: Dictionary, d: Dictionary, x: int, y: int, vx: int, vy: int, pasos: int) -> Array:
+# casilla de vacío libre a la que lo deje llegar el cable (ata: ver leash).
+static func _a_la_deriva(s: Dictionary, d: Dictionary, x: int, y: int, vx: int, vy: int, pasos: int, ata = null) -> Array:
 	var out := [x, y]
 	for i in range(pasos):
 		var nx: int = x + vx * i
 		var ny: int = y + vy * i
 		if not in_map(s, nx, ny) or not VACIO.has(tile_at(s, nx, ny)): break
+		if ata != null and i > 0 and not _da(ata, nx, ny, nx - vx, ny - vy): break
 		var o = unit_at(s, nx, ny)
 		if o == null or is_same(o, d): out = [nx, ny]
 	return out
@@ -5475,7 +5557,13 @@ static func _sacudir(s: Dictionary, a: Dictionary, tocados: Array, contesta, baj
 			ev.append({"t": "shove", "id": u.id, "x": u.x, "y": u.y, "from": de})
 			continue
 		ev.append({"t": "fling", "id": u.id, "x": u.x, "y": u.y, "from": de, "cable": plan.flota, "atado": not mates_of(s, u).is_empty()})
-		if plan.flota: u["flota"] = true
+		if plan.flota:
+			var o: Dictionary = holder_of(s, u)
+			var tira := tug_plan(s, g[1], o, u.x, u.y)
+			u["flota"] = true
+			ev.append({"t": "tug", "id": o.id, "by": u.id, "x": tira.x, "y": tira.y, "from": [o.x, o.y], "por": tira.por})
+			o.x = tira.x
+			o.y = tira.y
 		else:
 			bajo[g[1].id] = true
 			_kill(s, u, ev, "space")
@@ -5529,6 +5617,7 @@ static func _comandos_del_casco(s: Dictionary, u: Dictionary, x: int, y: int, c:
 	c["espuma"] = null
 	c["recoger"] = null
 	c["antena"] = false
+	c["debe"] = false
 	if u.team != "player": return
 	if u.get("flota", false):
 		for k in ["attack", "heal", "seal", "adre", "burb", "cebo"]: c[k] = []
@@ -5536,6 +5625,8 @@ static func _comandos_del_casco(s: Dictionary, u: Dictionary, x: int, y: int, c:
 		return
 	var f = holding(s, u)
 	if f != null: c.escape = false                # no se entra dejando a alguien colgado
+	c["debe"] = c.escape and owes_antenna(s, u)
+	if c.debe: c.escape = false
 	if not libre: return
 	c.recoger = f
 	c.antena = antenna_open(s, u) and absi(int(s.antena.x) - x) + absi(int(s.antena.y) - y) == 1
@@ -5548,7 +5639,7 @@ static func antenna_open(s: Dictionary, u: Dictionary) -> bool:
 	if str(s.contra) == "" or not _capitan_vivo(s): return true
 	var contra = unit_by_id(s, str(s.contra))
 	if contra == null or not contra.alive: return true
-	if str(s.decisiones.get("antena", "")) == "suelta": return u.id == s.contra
+	if s.flags.get("solto", false): return u.id == s.contra
 	return u.id == s.contra or u.id == CAPITAN
 
 
@@ -5582,10 +5673,43 @@ static func _responder(s: Dictionary, clave: String, valor: String) -> void:
 		if n != 0: s.cambio[u.id] = n
 	s["cambio_de"] = clave
 	if clave == "antena":
-		if valor != "no": s.flags["ir_antena"] = true
-		if valor == "suelta":                     # suelta el cable, y el capitán queda sin nadie del otro lado
+		s.flags["ir_antena"] = true               # diga lo que diga el capitán, la va a ver
+		if valor in SE_SUELTA and tied(s):        # suelta el cable, y el capitán queda sin nadie del otro lado
+			s.flags["solto"] = true
 			for c in s.cuerdas: c.ids.erase(s.contra)
 			s.cuerdas = s.cuerdas.filter(func(c): return c.ids.size() > 1)
+
+
+# Lo que termina con quien le discute al capitán fuera de su cable: que él lo deje soltarse, que
+# le diga que no van (se suelta igual) o que ni lo haya esperado (ver fed_up).
+const SE_SUELTA := ["suelta", "no", "harto"]
+
+
+# ¿Quien le discute al capitán se suelta del cable sin esperar a ver qué contesta? Sí, si desconfía
+# mucho de él (antena.harto, o menos) y al capitán le queda poco prestigio.
+static func fed_up(s: Dictionary) -> bool:
+	if not tied(s): return false
+	var n = loyalty(s, unit_by_id(s, str(s.contra)))
+	return n != null and float(n) <= float(s.antena.get("harto", -LEAL_TOPE)) and not respected(s)
+
+
+# ¿El capitán conserva su prestigio? Sin salas perdidas, y con menos de dos muertos hasta ahora.
+static func respected(s: Dictionary) -> bool:
+	if not _capitan_vivo(s): return false
+	var l: Dictionary = s.get("legado", {})
+	if int(l.get("prestigio", 0)) + int(s.get("prestigio", 0)) < 0: return false
+	var muertos := {}
+	for c in l.get("caidos", []): if not c.get("dormido", false): muertos[str(c.id)] = true
+	for u in s.units: if u.team == "player" and not u.alive and not u.has("cosa"): muertos[str(u.id)] = true
+	return muertos.size() < 2
+
+
+# ¿u es quien le discute al capitán y todavía no vio la antena? No entra en la nave hasta verla,
+# salvo que ya no le quede tiempo (ANTENA_YA_NO turnos o menos).
+const ANTENA_YA_NO := 2
+
+static func owes_antenna(s: Dictionary, u: Dictionary) -> bool:
+	return s.has("antena") and u.id == str(s.get("contra", "")) and _capitan_vivo(s) and s.flags.get("ir_antena", false) and not s.flags.get("antena", false) and tide_in(s) > ANTENA_YA_NO
 
 
 # Si cayó quien le discutía al capitán, otro toma la palabra (ya sin cable de por medio).
@@ -5635,6 +5759,13 @@ static func tied(s: Dictionary) -> bool:
 	return cap != null and mates_of(s, cap).any(func(o): return o.id == str(s.contra))
 
 
+# ¿y volvieron, o siguen, en el mismo cable? (También cuando ya entraron.)
+static func same_rope(s: Dictionary) -> bool:
+	var cap = unit_by_id(s, CAPITAN)
+	var c = rope_of(s, cap) if cap != null and cap.alive else null
+	return c != null and c.ids.has(str(s.contra))
+
+
 # ¿quien le discute al capitán leyó el registro que lo desmiente en esto?
 static func caught(s: Dictionary, clave: String) -> bool:
 	return s.respuestas.get(clave, {}).get("prueba", []).any(func(p): return s.get("pruebas", []).has(p))
@@ -5661,7 +5792,6 @@ static func tide_in(s: Dictionary) -> int:
 
 static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
 	if s.phase != "enemy":
-		_enganchar(s, ev)
 		start_phase(s, "enemy")
 		ev.append({"t": "phase", "team": "enemy"})
 		return ev
@@ -5676,31 +5806,28 @@ static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
 	return ev
 
 
-# Los que suben por los bordes y los que salen de las salas perdidas.
+# Por cada uno que cayó sube otro, todos a la vez, para que siempre haya los mismos: por los
+# bordes o los huecos (el de la sala de agricultura y los de las salas perdidas) que más lejos le
+# queden a la tripulación. Con la última grieta cerrada vienen olas.final más.
 static func _suben_al_casco(s: Dictionary, ev: Array) -> void:
 	var t: int = int(s.turn)
 	@warning_ignore("integer_division")
 	var nivel: int = int(s.olas.nivel) + t / maxi(1, int(s.olas.sube))
-	var final: int = int(s.olas.get("final", 0)) if s.flags.get("soldadas", false) and not s.flags.get("pocos", false) else 0
-	var tope: int = int(s.olas.max) + final
-	if t >= int(s.olas.desde) and (t - int(s.olas.desde)) % int(s.olas.get("cada", 1)) == 0:
-		var mas: int = int(s.olas.mas)
-		@warning_ignore("integer_division")
-		var n: int = int(s.olas.n) + ((t - int(s.olas.desde)) / mas if mas > 0 else 0) + final
-		for i in range(n):
-			if _bichos_en_pie(s) >= tope: return
-			var van: int = int(s.olas.get("van", 0))
-			s.olas["van"] = van + 1
-			var b: Array = s.olas.bordes[(van * 7 + int(s.seed)) % s.olas.bordes.size()]      # cada uno por otro lado
-			var p = _libre_junto_a(s, int(b[0]), int(b[1]), 3)
-			if p != null:
-				_nace(s, str(s.olas.cls[van % s.olas.cls.size()]), p, ev, {"borde": true})
-				level_up(s.units[-1], nivel)
-	for n in s.nidos:
-		if t % int(n.every) != 0 or _bichos_en_pie(s) >= tope: continue
-		var p = _libre_junto_a(s, int(n.boca[0]), int(n.boca[1]), 3)
+	var tope: int = int(s.olas.max) + (int(s.olas.get("final", 0)) if s.flags.get("soldadas", false) and not s.flags.get("pocos", false) else 0)
+	var faltan: int = tope - _bichos_en_pie(s)
+	if faltan <= 0: return
+	var gente: Array = s.units.filter(func(u): return u.team == "player" and on_map(u))
+	var bocas: Array = s.olas.bordes.map(func(b): return {"x": int(b[0]), "y": int(b[1]), "de": {"borde": true}})
+	for n in s.nidos: bocas.append({"x": int(n.boca[0]), "y": int(n.boca[1]), "de": {"nido": n.sala}})
+	for b in bocas: b["lejos"] = gente.reduce(func(m, u): return mini(m, absi(u.x - b.x) + absi(u.y - b.y)), 99)
+	stable_sort(bocas, func(a, b): return b.lejos - a.lejos)
+	for i in range(faltan):
+		var b: Dictionary = bocas[i % mini(bocas.size(), BOCAS)]
+		var p = _libre_junto_a(s, b.x, b.y, 3)
 		if p == null: continue
-		_nace(s, "cortador" if t % (int(n.every) * 2) == 0 else "roedor", p, ev, {"nido": n.sala})
+		var van: int = int(s.olas.get("van", 0))
+		s.olas["van"] = van + 1
+		_nace(s, str(s.olas.cls[van % s.olas.cls.size()]), p, ev, b.de)
 		level_up(s.units[-1], nivel)
 
 
@@ -5743,7 +5870,8 @@ static func _check_casco(s: Dictionary, ev: Array) -> void:
 static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 	out["dichos"] = s.decisiones.duplicate()
 	for k in ["parejas", "racion"]: out.dichos.erase(k)
-	out["antena"] = s.flags.get("antena", false)
+	var vio = unit_by_id(s, str(s.contra))        # quien le discute la vio igual, desde la esclusa
+	out["antena"] = s.flags.get("antena", false) or (s.flags.get("ir_antena", false) and _capitan_vivo(s) and vio != null and vio.alive)
 	out["bandos"] = sides(s)
 	out["grietas_casco"] = open_breaches(s).size()
 	if out.has("presos"):

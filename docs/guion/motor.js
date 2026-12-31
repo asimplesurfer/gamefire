@@ -111,7 +111,7 @@ export const ESCENAS = {
     { id: 'charla3', titulo: 'Tercera grieta: el planeta', momento: 'despertar', grieta: 3,
       cuando: 'Al cerrar la tercera. Desde ahí el enjambre sube por todos los bordes y hay que volver.' },
     { id: 'antena', titulo: 'La antena de popa', momento: 'despertar',
-      cuando: 'Si alguien llega hasta la antena y la revisa. Es optativo.' },
+      cuando: 'Si alguien llega hasta la antena y la revisa. Quien le discute al capitán no entra sin verla, salvo que ya no quede tiempo.' },
     { id: 'cerca', titulo: 'Se les distinguen las patas', momento: 'despertar',
       cuando: 'Cuatro turnos antes de que llegue el enjambre (al empezar el turno {cerca}), esté como esté la soldadura.' },
     { id: 'ultimo', titulo: 'Se cierra la esclusa', momento: 'despertar',
@@ -440,7 +440,7 @@ function hechosDelDescanso(cap, e, h) {
 // Lo que se deduce de un estado del capítulo 6: quién sale y quién cae, quién le discute al
 // capitán, si siguen en el mismo cable, qué se decide de verdad y a quién le cambia la
 // lealtad cada respuesta. Son las reglas de «el casco» en godot/src/core/game.gd
-// (_crear_casco, _revisar_quien_discute, _responder, antenna_open, sides y loyalties).
+// (_crear_casco, _revisar_quien_discute, _responder, fed_up, antenna_open, sides y loyalties).
 function hechosDelCasco(datos, cap, e, h) {
   const C = cap.casco, sup = cap.suplente;
   const tropa = cap.tropa.map(x => x.id);
@@ -487,13 +487,9 @@ function hechosDelCasco(datos, cap, e, h) {
   if (discuten && h.cerradas > 0) dicho.radio = e.radio;
   if (discuten && h.cerradas > 1) dicho.carga = e.carga;
   if (discuten && h.cerradas > 2) dicho.planeta = e.planeta;
-  if (h.cerradas > 2 && (discuten || !h.afuera.includes(capitan))) dicho.antena = discuten && h.atados ? e.antena : 'libre';
+  if (h.cerradas > 2 && (discuten || !h.afuera.includes(capitan))) dicho.antena = discuten && h.atados ? e.antena : 'libre';      // o 'harto': ver abajo
   h.dichos = dicho;
   h.discuten = discuten;
-  // quién llega a la antena: quien discute o el capitán, según lo decidido; sin capitán, cualquiera
-  h.revisa = !dicho.antena || dicho.antena === 'no' || e.revisa === 'nadie' ? ''
-    : !discuten ? [...C.contra, sup.quien].find(id => h.afuera.includes(id)) || ''
-      : dicho.antena === 'suelta' || e.revisa === 'contra' ? segundo : capitan;
   h.hora = e.hora;
   // la despensa: con ella vacía no se come, y la ración entera pide dos cajas
   h.racion = e.despensa < 1 ? 'ayuno' : e.racion === 'entera' && e.despensa < RACIONES.entera ? 'media' : e.racion;
@@ -526,7 +522,13 @@ function hechosDelCasco(datos, cap, e, h) {
   }
   mueren(h.caen);
   h.cambios = {};
+  h.harto = false;
   for (const clave of ['radio', 'carga', 'planeta', 'antena']) {
+    // si desconfía mucho del capitán, y al capitán le queda poco prestigio, se suelta sin esperar
+    if (clave === 'antena' && discuten && h.atados && h.cerradas > 2) {
+      h.harto = nivel[segundo] <= C.harto && (h.salas.length > 0 || h.bajas.length + h.caen.length > 1);
+      if (h.harto) dicho.antena = 'harto';
+    }
     const r = dicho[clave] && C.respuestas[clave][dicho[clave]];
     h.cambios[clave] = {};
     if (!r || !discuten) continue;
@@ -540,6 +542,12 @@ function hechosDelCasco(datos, cap, e, h) {
       if (n) h.cambios[clave][id] = n;
     }
   }
+  // quién llega a la antena: quien discute (sea lo que sea que le contesten) o, si van los dos, el
+  // capitán; sin capitán, cualquiera
+  h.solto = ['suelta', 'no', 'harto'].includes(dicho.antena);
+  h.revisa = !dicho.antena || e.revisa === 'nadie' ? ''
+    : !discuten ? [...C.contra, sup.quien].find(id => h.afuera.includes(id)) || ''
+      : h.solto || e.revisa === 'contra' ? segundo : capitan;
   mueren(h.caenFinal);
   if (!h.cayeron.length && h.cerradas === C.grietas) for (const id of siguen) mover(id, L(id).limpio ?? 1);
   // al final, de qué lado queda cada uno (sin contar a los dos que discuten); con menos de un
@@ -563,12 +571,15 @@ function pillado(cap, h, clave) {
 }
 
 // Las parejas que propone el juego (default_pairs): la fija y, del resto, uno que aguanta con
-// uno que no.
+// uno que no. Si son impares, el que más aguanta va sin cable, al final (en el juego depende de
+// la vida y la defensa con que llegue cada uno; acá, del que más tiene de entrada).
 function parejas(aBordo, fija) {
   const out = fija ? [fija] : [];
   const fuertes = [], otros = [];
+  const libres = aBordo.filter(id => !fija?.includes(id));
+  const suelto = aBordo.length % 2 && aBordo.length > 1 ? ['dante', 'maidana', 'robles', 'ibarra', 'quiroga', 'clara', 'noemi', 'vera'].find(id => libres.includes(id)) || libres[0] : '';
   for (const id of ['dante', 'maidana', 'robles', 'nico', 'ibarra', 'noemi', 'greta', 'clara', 'vera']) {
-    if (!aBordo.includes(id) || fija?.includes(id)) continue;
+    if (!aBordo.includes(id) || fija?.includes(id) || id === suelto) continue;
     (['dante', 'maidana', 'robles', 'ibarra'].includes(id) ? fuertes : otros).push(id);
   }
   if (otros.includes('nico') && otros.length > fuertes.length + 1) fuertes.push(...otros.splice(otros.indexOf('nico'), 1));
@@ -577,8 +588,8 @@ function parejas(aBordo, fija) {
   while (fuertes.length && otros.length) out.push([fuertes.shift(), otros.shift()]);
   const quedan = [...fuertes, ...otros];
   while (quedan.length > 1) out.push([quedan.shift(), quedan.shift()]);
-  if (quedan.length && !out.length) out.push([quedan[0]]);
-  else if (quedan.length) out[out.length - 1] = [...out[out.length - 1], quedan[0]];      // son impares: el último va en el cable de otros dos
+  if (suelto) quedan.push(suelto);
+  for (const id of quedan) out.push([id]);
   return out;
 }
 
@@ -735,10 +746,13 @@ function contextoDelCasco(cap, e, h, momento) {
   return {
     cap, h, momento, presentes, muertos, contra,
     hablan: new Set([...presentes, ...cap.voces.filter(id => !muertos.has(id))]),
-    marcas: { descubierto: h.descubierto, antena: !!h.revisa && momento === 'final', solo: h.aBordo.length === 1 },
+    marcas: { descubierto: h.descubierto, antena: !!h.revisa && momento === 'final', solo: h.aBordo.length === 1, solto: h.solto, ir_antena: !!h.dichos.antena },
     flags: {
       sella: h.sella,
       atados: h.atados && momento !== 'antes' && momento !== 'final',
+      harto: h.harto,
+      mismo_cable: h.atados && !h.solto && presentes.has('quiroga') && !!contra && presentes.has(contra) && contra === h.contra.antes,
+      impares: presentes.size % 2 === 1,
       cuerpos: h.cuerpos.length > 0,
       cuerpos_varios: h.cuerpos.length > 1,
       cayeron: h.cayeron.length > 0,
@@ -877,6 +891,8 @@ export function motivo(cond, datos) {
       desperto_robles: ['solo si alguien despertó a Robles', 'solo si nadie despertó a Robles'],
       desperto_dante: ['solo si alguien despertó a Dante', 'solo si nadie despertó a Dante'],
       antena: ['solo si alguien revisó la antena', 'solo si nadie revisó la antena'],
+      ir_antena: ['solo si se habló de la antena', 'solo si no se habló de la antena'],
+      solto: ['solo si quien discute se soltó del cable', 'solo si no se soltó nadie'],
       solo: ['solo si sale uno solo', 'solo si salen dos o más']
     };
     if (!marcas[k.slice(5)]) throw new Error(`condición que el visor no conoce: ${cond}`);
@@ -936,7 +952,7 @@ export function motivo(cond, datos) {
     }[clave]?.[valor];
     if (responde) return no ? `solo si el capitán no ${responde}` : `solo si el capitán ${responde}`;
     if (clave === 'antena') {
-      const que = { juntos: 'van los dos', suelta: 'se suelta el cable', no: 'el capitán dice que no' }[valor];
+      const que = { juntos: 'van los dos', suelta: 'el capitán suelta el cable', no: 'el capitán dice que no', harto: 'se suelta sin esperar respuesta' }[valor];
       return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
     }
     const que = clave === 'capsulas'
@@ -970,6 +986,9 @@ export function motivo(cond, datos) {
     prestigio_alto: ['solo si el capitán conserva su prestigio', 'solo si el capitán perdió prestigio'],
     contra: ['solo si el capitán y quien le discute siguen en pie', 'solo si falta el capitán, o quien le discuta'],
     atados: ['solo si siguen en el mismo cable', 'solo si ya no van en el mismo cable'],
+    harto: ['solo si quien discute desconfía mucho y al capitán le queda poco prestigio', 'solo si todavía espera una respuesta'],
+    mismo_cable: ['solo si vuelven en el mismo cable', 'solo si no vuelven en el mismo cable'],
+    impares: ['solo si son impares', 'solo si son pares'],
     cuerpos: ['solo si hay cuerpos a la deriva', 'solo si no hay cuerpos a la deriva'],
     cuerpos_varios: ['solo si hay más de un cuerpo a la deriva', 'solo si no hay más de un cuerpo a la deriva'],
     cayeron: ['solo si alguien cayó afuera', 'solo si volvieron todos'],
@@ -1076,7 +1095,7 @@ export function decir(datos, lineas, c, decidido = null) {
         return;
       }
       if (l.parejas) {                                     // no cambia nada de lo que se dice
-        const hay = c.h.parejas.length > 1;
+        const hay = (c.h.contra.antes ? c.h.parejas.slice(1) : c.h.parejas).flat().length > 2;
         out.push({ i, tipo: 'decision', dicha: !falla && hay, motivo: falla ? motivo(falla, datos) : hay ? '' : 'con una sola pareja no hay nada que elegir', clave: l.elige,
           titulo: l.titulo, nota: l.nota, elegida: '', opciones: [], parejas: c.h.parejas });
         return;
@@ -1159,7 +1178,7 @@ function ocurre(datos, capId, e, esc, c) {
     switch (esc.id) {
       case 'antena':
         if (h.revisa) return '';
-        return h.cerradas < cap.casco.grietas ? 'nadie va mientras queden grietas abiertas' : h.dichos.antena === 'no' ? 'el capitán dice que no' : 'nadie llega a revisarla';
+        return h.cerradas < cap.casco.grietas ? 'nadie va mientras queden grietas abiertas' : 'nadie llega a revisarla';
       case 'cerca': return deDia > 0 ? '' : 'todos entran antes';
       case 'ultimo': return deDia > 1 ? '' : 'todos entran antes';
       case 'final':

@@ -8,7 +8,7 @@ const Arma = preload("res://src/ui/arma.gd")
 const DE := {
 	"attack": "espada", "heal": "cruz", "open": "puerta", "lever": "palanca", "seal": "chapa",
 	"escape": "salida", "wait": "reloj", "cancel": "volver",
-	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido",
+	"end": "fin", "danger": "peligro", "goal": "bandera", "rotate": "girar", "speed": "rapido", "prisa": "garras",
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
 	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",

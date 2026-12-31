@@ -24,7 +24,7 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   ficha: retrato, nombre y nivel en el mismo renglón, PV y el símbolo del arma, si lleva
   (sin su nombre ni su alcance: el alcance se ve en el mapa). Las piezas no llevan el arma
   tallada: la dice un icono, junto a la vida, en la ficha y sobre cada pieza en el tablero.
-  Tocar la ficha (o la tecla I) despliega sus cinco números. Dejar el cursor quieto un
+  Tocar la ficha (o la tecla I) despliega sus cinco números. Dejar el cursor quieto medio
   segundo sobre una pieza también le abre la ficha, sin tocarla.
   Si la pieza es tuya (aro azul) y todavía no actuó, queda elegida: tocar una
   casilla azul la lleva ahí y abre al lado el menú de acciones (Atacar, Curar, Abrir puerta,
@@ -53,7 +53,8 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   quién cayó: quien cae dice su última línea.
 - **Tocar una casilla vacía** abre el menú del mapa, con el turno, el suelo que queda y los
   vecinos a salvo en la cabecera: Fin del turno, Zona de peligro, Objetivo, Girar cámara,
-  Velocidad, Sonido, el modo de los menús (claro u oscuro), Cómo se juega, Reiniciar y
+  Velocidad (la de todo), Enemigo (el turno del enemigo, normal o rápido; de entrada, normal),
+  Sonido, el modo de los menús (claro u oscuro), Cómo se juega, Reiniciar y
   Volver al título (pregunta antes; la partida queda guardada). Si había una ficha abierta,
   ese toque solo la cierra.
 - **Los menús** no son una lista en un panel: cada entrada es una ficha hexagonal con su
@@ -74,13 +75,13 @@ derecho cancela. Con el teclado: flechas o WASD para el cursor, Enter para confi
 una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eligen la
 entrada), Esc para cancelar, F para la ficha de detalle (y, con ella abierta, para recorrer sus
 datos con las flechas), N (o Tab) para la siguiente pieza
-que falte mover, P para la zona de peligro, M para el menú, I para los números de la mini
+que falte mover (y, en «Puertas adentro», para la consola mientras le queden órdenes), P para la zona de peligro, M para el menú, I para los números de la mini
 ficha, Q y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque,
 arrastrar y pellizcar.
 
 **Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
 el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
-detalle (y, con ella abierta, deja recorrer sus datos con la cruceta), □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover o, con la
+detalle (y, con ella abierta, deja recorrer sus datos con la cruceta), □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover (o a la consola, si le quedan órdenes) o, con la
 ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha, hacia arriba,
 la acerca y, hacia abajo, la aleja (o desliza un texto largo); Options abre el menú y salta
 una escena. En
@@ -344,9 +345,9 @@ turno. Al subir de nivel se queda con la primera de las dos habilidades.
 godot --headless --path godot --script res://tests/experiencia.gd
 ```
 
-Comprueba la experiencia (277 cosas): los niveles con que arranca cada uno, lo que deja
-derribar, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
-de habilidad, lo que hace cada una de las 32 habilidades, el relevo, las partidas guardadas
+Comprueba la experiencia (288 cosas): los niveles con que arranca cada uno, lo que deja
+derribar a cada bicho, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
+de habilidad, lo que hace cada una de las 41 habilidades, el relevo, las partidas guardadas
 y que Lastre no junte experiencia.
 
 ```bash
@@ -477,7 +478,7 @@ calla).
 godot --headless --path godot --fixed-fps 60 --script res://tests/mesa.gd
 ```
 
-Juega la cubierta central por la interfaz y comprueba 159 cosas: los seis capítulos en el
+Juega la cubierta central por la interfaz y comprueba 166 cosas: los seis capítulos en el
 título, la mesa de retrato a retrato, la comida que se reparte, los dos objetivos, la consola (tocándola y desde el menú
 del mapa), las compuertas a mano y con un clic, cargar, pasar y dejar una caja, conversar
 en la mesa, la llegada del turno 3, Greta que calla y Greta que avisa, la consola que
@@ -491,11 +492,11 @@ deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 godot --headless --path godot --script res://tests/casco.gd -- medir 14
 ```
 
-Comprueba las reglas del casco, el capítulo 6 (4126 cosas: el mapa, las parejas y el tercero del
-cable, el empujón de cada golpe, salir despedido y que el compañero lo sujete a cualquier
-distancia, recogerlo, perderse los dos, engancharse a otro, la zanja, por dónde rodea y empuja
-el enjambre, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, las oleadas y su
-nivel, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
+Comprueba las reglas del casco, el capítulo 6 (4277 cosas: el mapa, las parejas y el que sale
+sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
+sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
+zanja, que el enjambre persiga y ataque siempre, que suban tantos como caen, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, el nivel con que
+llegan, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
 capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
 cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega
 14 partidas por caso con un bot. Sin `medir` solo comprueba las reglas; `ver="con todos"` muestra
@@ -505,9 +506,10 @@ una partida, `parte=0/2` reparte los casos y `legado=/ruta.json` juega con esa c
 godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 61 cosas: el título, la comida, elegir las
-parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), alejarse de la pareja,
-el pronóstico con el empujón, quien sale despedido y vuelve, soldar, las tres respuestas del
+Juega ese capítulo por la interfaz y comprueba 79 cosas: el título, la comida, elegir las
+parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), hasta dónde deja ir el
+cable, el pronóstico con el empujón, quien sale despedido (y no flota antes del golpe), arrastra al
+otro y vuelve, los refuerzos que suben todos a la vez, la velocidad del turno enemigo, soldar, las tres respuestas del
 capitán y a quién le cambian la confianza, la antena, el aviso de Vera, los dos finales, guardar
 y continuar y lo que queda para la campaña. Con `-- entera` juega seis partidas enteras con el
 bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0` a

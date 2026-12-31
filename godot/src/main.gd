@@ -70,6 +70,7 @@ var target = null
 var danger := false
 var claro := false                      # los menús en modo claro; se recuerda de una vez a la otra
 var speed := 1.0
+var prisa := false                      # el turno del enemigo, al doble de velocidad (menú del mapa)
 
 const ACERCA := 1.18                    # cuánto se acerca la cámara a la unidad que se toca
 var dpr_forzado := 0.0                  # para las pruebas: densidad de pantalla que se simula
@@ -112,6 +113,7 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_zoom_de_dedo)     # después de que el tablero se acomode
 	claro = _preferencias().get("claro", false) == true
 	hud.set_claro(claro)
+	prisa = _preferencias().get("prisa", false) == true
 	show_title()
 
 
@@ -131,7 +133,7 @@ func _recordar() -> void:
 		return
 	var f := FileAccess.open(PREFERENCIA, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"id": campania.id, "claro": claro, "elenco": 0 if elenco == null else int(elenco.id)}))
+		f.store_string(JSON.stringify({"id": campania.id, "claro": claro, "prisa": prisa, "elenco": 0 if elenco == null else int(elenco.id)}))
 		f.close()
 
 
@@ -545,6 +547,9 @@ func _process(_delta: float) -> void:
 
 func set_mode(m: String) -> void:
 	mode = m
+	if _zoom_consola != null and not m in ["consola", "busy"]:      # se había alejado para mostrar todas las compuertas
+		tablero.zoom_to(_zoom_consola)
+		_zoom_consola = null
 	tablero.hl.puertas = _plano() if m == "consola" else null
 	tablero.habla_a_la_vista = m in ["move", "menu"] or (m == "target" and kind == "charla")
 
@@ -635,9 +640,9 @@ func _mostrar_ficha(u) -> void:
 	_ubicar_ficha()
 
 
-# Dejar el cursor quieto un segundo sobre una pieza muestra su ficha, sin tocarla; al
+# Dejar el cursor quieto medio segundo sobre una pieza muestra su ficha, sin tocarla; al
 # sacarlo de ahí, se va. (Tocarla sigue haciendo lo de siempre.)
-const ESPERA_DE_FICHA := 1000.0
+const ESPERA_DE_FICHA := 500.0
 var _cursor_en = null                       # la casilla donde está el cursor, y desde cuándo
 var _cursor_desde := 0.0
 var _por_cursor = null                      # la unidad cuya ficha abrió el cursor
@@ -1115,7 +1120,8 @@ func _cuerpos_de(como: String) -> Array:
 # Quién va atado con quién (elige: parejas): se tocan dos y cambian de lugar.
 func _elegir_parejas(l: Dictionary) -> void:
 	var parejas: Array = Game.default_pairs(s)
-	if parejas.size() > 1:                                  # con una sola pareja no hay nada que elegir
+	var libres: Array = parejas.filter(func(p): return not Game.fixed_pair(s).has(p[0]))
+	if libres.reduce(func(n, p): return n + p.size(), 0) > 2:      # con una sola pareja, o uno solo, no hay nada que elegir
 		var gente := {}
 		var notas := {}
 		for p in parejas:
@@ -1132,7 +1138,7 @@ func _elegir_parejas(l: Dictionary) -> void:
 					notas[id] = "Lleva la espuma"
 				elif u.get("aerosol", false):
 					notas[id] = "Lleva su espuma"
-		var impar: String = " El último va en el cable de la pareja de arriba." if gente.size() % 2 else ""
+		var impar: String = " Son impares: el último va sin cable, y a ese no lo sostiene nadie." if gente.size() % 2 else ""
 		parejas = await hud.choose_pairs(_con_datos(str(l.titulo)), _con_datos(str(l.get("nota", ""))) + impar, parejas, gente, 0 if Game.fixed_pair(s).is_empty() else 1, notas)
 	Game.decidir(s, chapter, "parejas", Game.write_pairs(parejas))
 	tablero.set_state(s)
@@ -1444,6 +1450,12 @@ func _cumple(cond: String) -> bool:
 		match cond:
 			"atados":
 				return Game.tied(s)
+			"harto":
+				return Game.fed_up(s)
+			"mismo_cable":
+				return Game.same_rope(s)
+			"impares":
+				return s.units.filter(func(o): return o.team == "player" and o.alive and not o.has("cosa")).size() % 2 == 1
 			"cuerpos":
 				return not s.get("cuerpos", []).is_empty()
 			"cuerpos_varios":
@@ -1642,7 +1654,23 @@ func _golpes_juntos(events: Array, i: int) -> int:
 # Lo que la animación ya cuenta (un golpe, una cura, una puerta) no se repite con texto:
 # arriba de la pantalla ya no sale ningún aviso de lo que pasó. Lo que importa de verdad va
 # en un cartel del medio, que espera al jugador.
+# Lo que estos sucesos le van a hacer a cada pieza no se nota hasta que les llegue su turno: ni
+# flota, ni ve estrellas, antes del golpe (ver tablero.todavia).
+func _todavia_no(events: Array) -> void:
+	for ev in events:
+		match ev.t:
+			"fling":
+				tablero.todavia["flota:" + str(ev.id)] = false
+			"haul":
+				tablero.todavia["flota:" + str(ev.id)] = true
+			"stun":
+				var u = Game.unit_by_id(s, ev.id)
+				if u != null and not tablero.views.get(ev.id, {}).get("down", false):      # si ya venía aturdida, sigue viéndose así
+					tablero.todavia["stun:" + str(ev.id)] = false
+
+
 func play(events: Array) -> void:
+	_todavia_no(events)
 	var i := 0
 	while i < events.size():
 		var ev: Dictionary = events[i]
@@ -1726,13 +1754,16 @@ func play(events: Array) -> void:
 				if ev.pick and u.alive:
 					await elegir_habilidad(u)
 			"fling":                                                # afuera: el golpe lo saca de la nave
+				tablero.todavia.erase("flota:" + str(ev.id))
 				await tablero.casco.anim_despedido(ev)
 				if not ev.cable and Game.unit_by_id(s, ev.id).team == "player":
 					await hud.banner("%s se pierde en el espacio" % str(Game.unit_by_id(s, ev.id).name), "enemy", "Nadie de su cable tiene los pies en la nave" if ev.atado else "No va atado a nadie")
-			"hook":                                                 # se quedó sin compañero de cable y se ata a quien tiene al lado
-				await tablero.casco.anim_engancha(ev)
+			"tug":                                                  # y el cable arrastra al que lo sostiene
+				await tablero.focus(int(ev.x), int(ev.y))
+				await tablero.casco.anim_tiron(ev)
 			"haul":
 				await tablero.focus(int(ev.x), int(ev.y))
+				tablero.todavia.erase("flota:" + str(ev.id))
 				await tablero.casco.anim_recoge(ev)
 			"antenna":
 				sonido.tocar("radio")
@@ -1751,6 +1782,7 @@ func play(events: Array) -> void:
 					await tablero.anim_move(ev.id, [ev.from, [ev.x, ev.y]], 110)
 					tablero.views[ev.id].face = mira
 			"stun":
+				tablero.todavia.erase("stun:" + str(ev.id))
 				if tablero.views.has(ev.id):
 					tablero.number(tablero.views[ev.id], "aturdido", Color("ffe07a"))
 			"again":
@@ -1856,49 +1888,7 @@ func play(events: Array) -> void:
 				while i + 1 < events.size() and events[i + 1].t == "spawn":
 					i += 1
 					entran.append(events[i])
-				if _deshielo():
-					# salen por las dos puntas de la sala: primero se mira una, después la otra
-					var mitad := int(s.h) / 2
-					for punta in [entran.filter(func(e): return int(e.y) < mitad), entran.filter(func(e): return int(e.y) >= mitad)]:
-						if punta.is_empty():
-							continue
-						await tablero.focus(int(s.w) / 2, clampi(int(punta[0].y), 3, int(s.h) - 4))
-						await tablero.anim_spawn(punta)
-				elif _descanso():
-					# cada conducto por su lado: están lejos uno del otro
-					var bocas := []
-					for e in entran:
-						if not bocas.has(e.breach):
-							bocas.append(e.breach)
-					for boca in bocas:
-						var de_ahi: Array = entran.filter(func(e): return e.breach == boca)
-						if de_ahi.any(func(e): return tablero.se_ve(int(e.x), int(e.y))):      # si no se ve, la cámara no lo delata
-							await tablero.focus(int(de_ahi[0].x), int(de_ahi[0].y))
-						await tablero.anim_spawn(de_ahi)
-				elif _tunel():
-					# de cada abertura lo suyo
-					var focos := {}
-					for e in entran:
-						focos.get_or_add("boca" if e.has("boca") else str(e.get("breach", "")), []).append(e)
-					for k in focos:
-						await tablero.focus(int(focos[k][0].x), int(focos[k][0].y))
-						await tablero.anim_spawn(focos[k])
-				elif _casco():
-					# de a grupos: la cámara va a cada costado y suben todos los de ahí juntos
-					for grupo in _por_cercania(entran, 7):
-						await tablero.focus(int(grupo[0].x), int(grupo[0].y))
-						await tablero.casco.anim_suben(grupo)
-				elif _cosecha():
-					# de cada cantero lo suyo, y lo que suba por el hoyo todo junto
-					var focos := {}
-					for e in entran:
-						focos.get_or_add(str(e.get("bed", "")), []).append(e)
-					for k in focos:
-						await tablero.focus(int(focos[k][0].x), int(focos[k][0].y))
-						await tablero.anim_spawn(focos[k])
-				else:
-					await tablero.focus(ev.x, ev.y)
-					await tablero.anim_spawn(entran)
+				await _entran(entran)
 			"burst":
 				# el registro del piso revienta, y lo que empujaba sube a la sala
 				hud.toast("")
@@ -2329,7 +2319,7 @@ func begin_player_phase(first: bool) -> void:
 				if s.flags.get("solo", false):
 					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. Va atado a la esclusa: ningún golpe lo saca de la nave.", 14000.0)
 				else:
-					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. A quien sale despedido lo sostiene su compañero de cable mientras tenga los pies en la nave, a cualquier distancia.", 14000.0)
+					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. A quien sale despedido lo sostiene su compañero mientras tenga los pies en la nave. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro.", 14000.0)
 		elif _en_el_tunel():
 			if s.turn == 1:
 				hud.toast("El carro se maneja una vez por turno, antes o después de pelear: se toca el carro y después la marca adonde tiene que llegar. Las marcas naranjas son un choque.", 12000.0)
@@ -2430,26 +2420,25 @@ func cycle() -> void:
 	await begin_player_phase(false)
 
 
-# Los que suben a la vez, de a grupos: cada uno con los que tenga a mano (hasta lejos casillas).
-func _por_cercania(lista: Array, lejos: int) -> Array:
-	var out := []
-	for e in lista:
-		var va = null
-		for g in out:
-			if absi(int(g[0].x) - int(e.x)) + absi(int(g[0].y) - int(e.y)) <= lejos:
-				va = g
-				break
-		if va == null:
-			out.append([e])
-		else:
-			va.append(e)
-	return out
+# Los refuerzos aparecen todos a la vez, vengan de donde vengan. Si llegan por un solo lado la
+# cámara va ahí; si es por varios, se aleja lo que haga falta para verlos juntos.
+func _entran(entran: Array) -> void:
+	var a_la_vista: Array = entran.filter(func(e): return tablero.se_ve(int(e.x), int(e.y)))      # lo que no se ve, la cámara no lo delata
+	var zoom: float = tablero.zoom_goal()
+	var donde: Vector2 = tablero.meta()
+	await tablero.abarcar(a_la_vista.map(func(e): return [int(e.x), int(e.y)]))
+	if _casco():
+		await tablero.casco.anim_suben(entran)
+	else:
+		await tablero.anim_spawn(entran)
+	tablero.zoom_to(zoom)
+	tablero.volver_a(donde)
 
 
 func run_ai(team: String) -> void:
 	var caminando := Tareas.new()
-	if _casco():                                            # son decenas: su turno va más ligero
-		tablero.speed = speed * 1.6
+	if prisa and team == "enemy":                           # se elige en el menú del mapa: el turno del enemigo, al doble
+		tablero.speed = speed * 2.0
 	var a_oscuras := false                                  # si algo se movió donde no se ve
 	while s.result == null:
 		var orden: Array = AI.ai_order(s, team)
@@ -2550,6 +2539,7 @@ func refresh() -> void:
 func _limpiar_resaltes() -> void:
 	for k in ["move", "attack", "heal", "path", "targets", "tinte"]:
 		tablero.hl[k] = null
+	tablero.casco.atado = null
 
 
 func clear_selection() -> void:
@@ -2596,6 +2586,8 @@ func select(u: Dictionary) -> void:
 		if Game.can_stop(occ, u, n.x, n.y):
 			stops[Game.key(n.x, n.y)] = true
 	tablero.hl.move = stops
+	if _casco():
+		tablero.casco.atado = Game.leash(s, u)          # hasta dónde lo deja llegar el cable
 	if tablero.is_piece(u):
 		tablero.hold(u.id, u.x, u.y)                # las piezas 3D se levantan del tablero
 
@@ -2802,7 +2794,9 @@ func open_menu() -> void:
 			items.push_front({"id": "registrar", "label": "Registrar la terminal", "corto": "Registrar"})      # primero: a eso vino
 	if c.get("antena", false):
 		items.append({"id": "antena", "label": "Revisar la antena", "corto": "Antena"})
-	if c.escape:
+	if c.get("debe", false):
+		items.append({"id": "escape", "label": "Entrar en la nave", "corto": "Entrar", "gris": true, "nota": "antes, la antena"})
+	elif c.escape:
 		items.append({"id": "escape", "label": "Entrar en la nave" if _casco() else ("Retirarse" if _nave() else "Escapar"), "corto": "Entrar" if _casco() else ("Retirarse" if _nave() else "Escapar")})
 	# con una caja en brazos y nada más que hacer con ella que dejarla o pasarla, lo primero
 	# es quedarse quieto: la opción de arriba es la que se aprieta sin querer
@@ -2838,9 +2832,12 @@ func open_menu() -> void:
 			if s.flags.get("solo", false):
 				cabecera.append(["Atado a la esclusa: ningún golpe lo saca de la nave", Hud.VERDE])
 			elif Game.holder_of(s, sel) != null:
-				cabecera.append(["Un golpe puede sacarlo de la nave. Lo sostiene %s" % str(Game.holder_of(s, sel).name), Hud.AMBAR])
+				var firme: Dictionary = Game.holder_of(s, sel)
+				cabecera.append(["Un golpe puede sacarlo de la nave. Lo sostiene %s%s" % [str(firme.name), ", firme en la zanja" if Game.has_grip(s, firme.x, firme.y) else ", y el cable lo arrastraría"], Hud.AMBAR])
 			else:
 				cabecera.append(["Un golpe puede sacarlo de la nave, y nadie lo sostiene" if al_otro_lado != null else "Va sin cable: un golpe puede sacarlo de la nave para siempre", Hud.ROJO])
+		if Game.taut(s, sel):
+			cabecera.append(["El cable no da más: %s está en la otra punta" % str(al_otro_lado.name), Hud.AMBAR])
 	if _nave() and Game.gust_in(s) == 0:                    # qué le hace la racha si termina el turno acá
 		var tiron = Game.gust_pull(s, sel)
 		var sin_freno = Game.gust_pull(s, sel, null, null, true)      # si quien la frena se corre
@@ -3144,14 +3141,26 @@ func _notas_del_empujon(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
 	if f.out != null and not f.out.get("burbuja", false):
 		var va: Dictionary = Game.push_plan(s, u, t, u.x, u.y, t.x, t.y)
 		if va.que == "fuera":
-			notas.append("El golpe lo saca de la nave")
+			notas.append("El golpe lo saca de la nave" + _nota_del_tiron(u, t, va))
 		elif va.que == "queda" and str(va.por) in ["zanja", "peso"]:
 			notas.append("En la zanja no se mueve" if va.por == "zanja" else "Pesa demasiado: no se mueve")
 	if f.back != null and not f.back.get("burbuja", false):
 		var viene: Dictionary = Game.push_plan(s, t, u, t.x, t.y, u.x, u.y)
 		if viene.que == "fuera":
-			notas.append("Su respuesta saca a %s de la nave%s" % [u.name, "" if viene.flota else ", y nadie lo sostiene"])
+			notas.append("Su respuesta saca a %s de la nave%s" % [u.name, _nota_del_tiron(t, u, viene) if viene.flota else ", y nadie lo sostiene"])
 	return notas
+
+
+# Lo que le hace el cable a quien sostiene a d, si un golpe de a lo saca de la nave (va: push_plan).
+func _nota_del_tiron(a: Dictionary, d: Dictionary, va: Dictionary) -> String:
+	var o = Game.holder_of(s, d) if va.flota else null
+	if o == null:
+		return ""
+	var tira := Game.tug_plan(s, a, o, int(va.x), int(va.y))
+	var n: int = absi(int(tira.x) - int(o.x)) + absi(int(tira.y) - int(o.y))
+	if n == 0:
+		return ". Lo sostiene %s%s" % [o.name, ", firme en la zanja" if tira.por == "zanja" else ""]
+	return ", y el cable arrastra a %s %s%s" % [o.name, Hud._plural(n, "casilla", "casillas"), " hasta el borde" if tira.por == "borde" else ""]
 
 
 func _atacar() -> void:
@@ -3629,7 +3638,7 @@ func apuntar_espuma() -> void:
 	tablero.hl.move = c.tiles
 	tablero.hl.targets = c.breaches.map(func(b): return [int(b.x), int(b.y)]) if not c.breaches.is_empty() else null
 	set_mode("espuma")
-	hud.show_orden("¿Dónde echar la espuma?", "%s En el piso levanta una pared de tres casillas que dura %d turnos. %s." % ["Sobre una grieta, cuenta como una soldadura." if _casco() else "Sobre una grieta, la sella.", int(s.gomas.dura), "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "", Callable(), cerrar_espuma)
+	hud.show_orden("¿Dónde echar la espuma?", "%s En el piso levanta una pared de %s casillas que dura %d turnos. %s." % ["Sobre una grieta, cuenta como una soldadura." if _casco() else "Sobre una grieta, la sella.", "cinco" if Game.foam_long(s, sel) == 5 else "tres", Game.foam_lasts(s, sel), "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "", Callable(), cerrar_espuma)
 
 
 func cerrar_espuma() -> void:
@@ -3670,7 +3679,7 @@ func _senalar_espuma(x: int, y: int) -> void:
 	tablero.tunel.pared = tiles
 	sonido.tocar("cursor")
 	var grieta: bool = Game.breach_at(s, x, y) != null
-	var dura := Hud._plural(int(s.gomas.dura), "turno", "turnos")
+	var dura := Hud._plural(Game.foam_lasts(s, sel), "turno", "turnos")
 	var nota := "La grieta queda sellada." if grieta else "Nadie puede pasar por ahí en %s. Si el perforador corre contra ella, se estrella." % dura
 	if _casco():
 		var b = Game.breach_at(s, x, y)
@@ -4032,6 +4041,7 @@ func _menu_del_mapa(elegido: int) -> void:
 		{"id": "goal", "label": "Objetivo"},
 		{"id": "rotate", "label": "Girar cámara", "corto": "Girar"},
 		{"id": "speed", "label": "Velocidad ×%d" % int(speed), "corto": "Velocidad", "dato": "×%d" % int(speed)},
+		{"id": "prisa", "label": "Turno enemigo", "corto": "Enemigo", "nota": "Rápido" if prisa else "Normal", "color": Hud.VERDE if prisa else Hud.TENUE},
 		{"id": "sound", "label": "Sonido", "nota": "Sí" if sonido.activo else "No", "color": Hud.VERDE if sonido.activo else Hud.TENUE},
 		{"id": "theme", "label": "Menús claros" if claro else "Menús oscuros", "corto": "Claro" if claro else "Oscuro", "icono": "sol" if claro else "luna"},
 		{"id": "help", "label": "Cómo se juega", "corto": "Ayuda"},
@@ -4093,7 +4103,7 @@ func pick_map(id: String) -> void:
 	match id:
 		"rotate":
 			_pedido("rot_right")
-		"speed", "sound", "theme":
+		"speed", "prisa", "sound", "theme":
 			_pedido(id)
 			_menu_del_mapa(hud.menu_index())
 		_:
@@ -4187,20 +4197,63 @@ func cancel() -> void:
 			inspect(null)
 
 
-# paso: 1, la siguiente; -1, la anterior.
+# Lo que falta mover: paso 1, lo siguiente; -1, lo anterior. Después de las piezas viene lo que
+# también espera una orden: la consola de compuertas, si le quedan, o el carro del túnel.
 func next_unit(paso: int = 1) -> void:
-	if mode != "idle" and mode != "move":
+	var en_consola: bool = mode == "consola" and _consola_de == null
+	if mode != "idle" and mode != "move" and not en_consola:
 		return
 	var lista: Array = Game.pending_units(s, "player")
+	if _quedan_ordenes():
+		lista.append("consola")
+	elif _falta_manejar():
+		lista.append("carro")
 	if lista.is_empty():
+		return
+	if en_consola and lista.size() == 1:            # no falta nada más: pasa de compuerta en compuerta
+		_senalar_compuerta(paso)
 		return
 	var i := -1 if paso > 0 else 0
 	for j in lista.size():
-		if sel != null and is_same(lista[j], sel):
+		if (sel != null and is_same(lista[j], sel)) or (en_consola and lista[j] is String):
 			i = j
-	var u: Dictionary = lista[posmod(i + paso, lista.size())]
+	var va = lista[posmod(i + paso, lista.size())]
+	if va is String:
+		if va == "carro":
+			abrir_manejo()
+			return
+		clear_selection()
+		abrir_consola()
+		if mode == "consola":                       # se ven todas las que puede abrir o cerrar, con el cursor en una
+			_zoom_consola = tablero.zoom_goal()
+			tablero.abarcar(tablero.hl.targets)
+			tablero.hl.cursor = null
+			_senalar_compuerta(1)
+		return
+	if en_consola:
+		cerrar_consola()
+	var u: Dictionary = va
 	select(u)                                       # la cámara se le acerca
 	point_at(u.x, u.y)                              # el cursor de teclado sale desde la figura elegida
+
+
+var _zoom_consola = null                            # el zoom de antes de mostrar todas las compuertas
+
+# Lleva el cursor a la compuerta que sigue (o a la anterior) de las que la consola puede mover,
+# por cercanía a la consola.
+func _senalar_compuerta(paso: int) -> void:
+	var lista: Array = Game.console_doors(s, _consola_de)
+	if lista.is_empty():
+		return
+	var lejos := func(d: Dictionary) -> int: return absi(int(d.tiles[0][0]) - int(s.console.x)) + absi(int(d.tiles[0][1]) - int(s.console.y))
+	lista.sort_custom(func(a, b): return [lejos.call(a), str(a.id)] < [lejos.call(b), str(b.id)])
+	var i := -1 if paso > 0 else 0
+	for j in lista.size():
+		if tablero.hl.cursor != null and lista[j].tiles.any(func(h): return [int(h[0]), int(h[1])] == [int(tablero.hl.cursor[0]), int(tablero.hl.cursor[1])]):
+			i = j
+	var h: Array = lista[posmod(i + paso, lista.size())].tiles[0]
+	sonido.tocar("cursor")
+	point_at(int(h[0]), int(h[1]))
 
 
 # Termina el turno del jugador aunque queden piezas sin mover. Se pide desde el menú del
@@ -4231,7 +4284,7 @@ func _pedido(nombre: String) -> void:
 	match nombre:
 		"start", "again", "continue", "end":
 			sonido.tocar("confirmar")
-		"speed", "danger", "rot_left", "rot_right", "zoom_in", "zoom_out":
+		"speed", "prisa", "danger", "rot_left", "rot_right", "zoom_in", "zoom_out":
 			sonido.tocar("cursor", 3.0)
 	match nombre:
 		"sound":
@@ -4316,6 +4369,9 @@ func _pedido(nombre: String) -> void:
 			speed = 1.0 if speed >= 3.0 else speed + 1.0
 			tablero.speed = speed
 			hud.speed = speed
+		"prisa":
+			prisa = not prisa
+			_recordar()
 		"restart":
 			if mode != "idle" and mode != "move" and mode != "over":
 				return

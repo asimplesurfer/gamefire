@@ -278,11 +278,9 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 
 
 # Afuera, sobre el casco: un golpe empuja, y lo que buscan es sacar a la tripulación de la nave.
-# Cada uno mira desde qué lado pegarle a quien tenga a mano para que salga por el borde (sobre
-# todo si nadie lo sujeta, o si es él quien sujeta a otro) o para que quede más cerca de él.
-# Los chicos solo pegan si empujando ganan algo; si no, buscan otro lado. El que no llega a
-# nadie elige a uno que no tenga ya encima a medio enjambre y va a ponerse del
-# lado de adentro: así lo van rodeando.
+# Quien tenga a alguien a mano le pega siempre. Los grandes eligen a quién y desde qué lado para
+# que salga por el borde (sobre todo si va sin cable) o quede más cerca de él; los chicos muerden adonde más duela, para el lado que caiga. El que no llega a nadie va hacia uno que no tenga ya encima a medio enjambre, y se pone
+# del lado de adentro: así lo van rodeando.
 static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
 	var occ := Game.occupancy(s)
 	var es := _enemy_stops(s, e, occ)
@@ -295,21 +293,16 @@ static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
 			var f := Game.forecast(s, e, t, p.x, p.y)
 			if f.out == null: continue
 			var sc: float = Game.expected_damage(f.out)
-			var empuja := _lo_que_empuja(s, e, t, f, p, occ)
 			if f.out.dmg * f.out.times >= t.hp: sc += 30.0 * f.out.hit / 100.0
-			elif empuja <= 0.0 and chico: continue        # así no lo arrima a ningún borde: mejor buscarle el otro lado
 			if Game.class_of(t).get("seals", false): sc += 2.5
-			sc += empuja
+			if not chico: sc += _lo_que_empuja(s, e, t, f, p, occ)
 			sc -= Game.expected_damage(f.back) * 0.15 + p.cost * 0.05
 			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
-	if best != null and best.sc > 0.0:
+	if best != null:
 		return {"x": best.p.x, "y": best.p.y,
 			"path": Game.path_to(reach, best.p.x, best.p.y) if reach != null else [[e.x, e.y]],
 			"action": {"type": "attack", "target": best.t.id}}
 	if reach == null or stops.is_empty(): return _stay(e)
-	if e.ai == "lair":                             # espera cerca de su grieta hasta que alguien se arrima, y ahí sale a buscarlo
-		if not s.units.any(func(u): return u.team == "player" and Game.on_map(u) and absi(u.x - e.home[0]) + absi(u.y - e.home[1]) <= int(e.leash) + 2): return _acercarse(s, e, reach, stops, [e.home])
-		e.ai = "hunt"
 	var presa = null
 	var menos := 0.0
 	for t in s.units:
@@ -317,7 +310,6 @@ static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
 		var lejos: float = absi(t.x - e.x) + absi(t.y - e.y)
 		for o in s.units:
 			if o.team == "enemy" and Game.on_map(o) and not is_same(o, e) and absi(o.x - t.x) + absi(o.y - t.y) <= 3: lejos += 1.5
-		if Game.has_grip(s, t.x, t.y): lejos += 4.0
 		if presa == null or lejos < menos:
 			presa = t
 			menos = lejos
@@ -343,11 +335,9 @@ static func _lo_que_empuja(s: Dictionary, e: Dictionary, t: Dictionary, f: Dicti
 	if int(f.out.get("burbuja", 0)) == 0:
 		var va := Game.push_plan(s, e, t, p.x, p.y, t.x, t.y, occ)
 		if va.que == "fuera":
-			sc += (15.0 if va.flota else 40.0) * hit
-			if not va.flota and Game.holding(s, t) != null: sc += 40.0 * hit      # y con él, el que colgaba de su cable
+			sc += (15.0 if va.flota or Game.holding(s, t) != null else 40.0) * hit      # a quien sujeta a otro no lo buscan más que a los demás
 		elif va.que == "corre": sc += (Game.void_near(s, t.x, t.y) - Game.void_near(s, va.x, va.y)) * hit
 		else: sc -= 1.0
-		if Game.holding(s, t) != null: sc += 4.0 * hit
 	if f.back != null and Game.push_plan(s, t, e, t.x, t.y, p.x, p.y, occ).que == "fuera": sc -= 3.0 * f.back.hit / 100.0
 	return sc
 

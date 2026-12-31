@@ -258,15 +258,17 @@ func _correr() -> void:
 	ok(dijo("hay un planeta, rojo y morado, cubierto de tormentas"), "y el planeta da miedo")
 	ok(not dijo("Todos tienen el número"), "con un solo cuerpo se habla de uno solo")
 
-	# --- el cable no frena a nadie, por lejos que se vaya ---
+	# --- el cable no da más que siete casillas ---
 	sin_enjambre()
 	var m: Dictionary = llevar("maidana", 20, 9)
 	var c: Dictionary = Game.partner_of(s, m)
-	llevar(c.id, 6, 9)
+	llevar(c.id, 14, 9)
 	main.click_tile(20, 9)
 	await cuadros(20)
-	ok(main.mode == "move" and main.stops.has(Game.key(22, 9)) and main.stops.size() == Reglas._paradas(s, m).size(), "a catorce casillas de su pareja, igual se aleja más")
+	ok(main.mode == "move" and main.stops.has(Game.key(21, 9)) and not main.stops.has(Game.key(22, 9)) and main.stops.size() == Reglas._paradas(s, m).size(), "a seis casillas de su pareja, solo se aleja una más")
+	ok(tab.casco.atado == [14, 9, 7], "y se ve hasta dónde: %s" % [tab.casco.atado])
 	await soltar()
+	ok(tab.casco.atado == null, "al soltarlo ya no se marca")
 
 	# --- un golpe lo saca de la nave ---
 	var b: Dictionary = s.units.filter(func(u): return u.cls == "cortador")[0]
@@ -276,7 +278,7 @@ func _correr() -> void:
 	b.skl = 90
 	b.str = 24
 	llevar("maidana", 25, 9)
-	llevar(c.id, 6, 9)
+	llevar(c.id, 25, 11)
 	llevar(b.id, 24, 9)
 	m.maxhp = 90
 	m.hp = 90
@@ -285,10 +287,14 @@ func _correr() -> void:
 	tab.sync_views()
 	s.phase = "enemy"
 	var ev: Array = Game.act_attack(s, b, m)
-	ok(ev.any(func(e): return e.t == "fling" and e.cable), "el cortador lo manda afuera, y a diecinueve casillas su pareja lo sujeta")
+	ok(ev.any(func(e): return e.t == "fling" and e.cable), "el cortador lo manda afuera, y su pareja lo sujeta")
+	var tiron = ev.filter(func(e): return e.t == "tug")
+	ok(tiron.size() == 1 and tiron[0].id == c.id and [c.x, c.y] != [25, 11] and not c.get("flota", false), "y el cable la arrastra: %s" % [tiron])
 	main.set_mode("busy")
 	main.play(ev)
-	await cuadros(260)
+	ok(not tab.flotando(m), "no flota antes de recibir el golpe")
+	await cuadros(330)
+	ok(tab.flotando(m), "sino después")
 	s.phase = "player"
 	ok(m.get("flota", false) and en_su_lugar() == "", "queda flotando, del otro lado del borde: %s" % en_su_lugar())
 	main.set_mode("idle")
@@ -306,6 +312,7 @@ func _correr() -> void:
 	b.hp = 60
 	b.cls = "roedor"
 	llevar("maidana", 15, 8)
+	llevar(c.id, 16, 9)
 	llevar(b.id, 14, 8)
 	tab.sync_views()
 	ev = Game.act_attack(s, b, m)
@@ -315,7 +322,7 @@ func _correr() -> void:
 	await cuadros(260)
 	s.phase = "player"
 	main.set_mode("idle")
-	ok(en_su_lugar() == "", "y la pieza queda donde lo dejó el golpe: %s" % en_su_lugar())
+	ok(tab.todavia.is_empty() and en_su_lugar() == "", "y la pieza queda donde lo dejó el golpe: %s" % en_su_lugar())
 	b.cls = "cortador"
 	sin_enjambre()
 
@@ -358,7 +365,7 @@ func _correr() -> void:
 	preguntas.clear()
 	await cerrar(2)
 	ok(s.decisiones.planeta == "mision" and dijo("Maidana: Con eso me alcanza, capitán."), "nuestra misión tiene un fin")
-	ok(preguntas.has("La antena de popa") and s.decisiones.antena == "juntos" and dijo("O viene conmigo, o me suelta."), "o va con él, o suelta el cable")
+	ok(preguntas.has("La antena de popa") and s.decisiones.antena == "juntos" and dijo("O viene conmigo, o me suelto."), "o va con él, o se suelta")
 	ok(marcador().contains("Volver a la esclusa") and s.result == null, "falta volver: %s" % marcador())
 	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar")
 	sin_enjambre()
@@ -420,6 +427,103 @@ func _correr() -> void:
 	main.end_turn()
 	await hasta_que(func(): return main.mode == "over")
 	ok(s.result == "defeat" and hud.end_open(), "y los cubre: %s" % s.result)
+
+	# --- el capitán le dice que no: Ibarra se suelta igual, y ya no se vuelve a atar ---
+	respuestas = {}
+	await empezar(9, legado())
+	s = main.s
+	sin_enjambre()
+	await cerrar(0)
+	await cerrar(1)
+	respuestas = {"La antena de popa": 2}
+	dichos.clear()
+	await cerrar(2)
+	ok(s.decisiones.get("antena") == "no" and dijo("Ibarra: Entonces no estemos en este cable."), "le dice que no, y se suelta: %s" % [dichos])
+	var q: Dictionary = gente("quiroga")
+	var ib: Dictionary = gente("ibarra")
+	ok(Game.partner_of(s, q) == null and Game.partner_of(s, ib) == null, "ya no van atados")
+	sin_enjambre()
+	for u in Reglas.nuestros(s): u.acted = false
+	llevar("quiroga", 17, 9)
+	llevar("ibarra", 19, 9)
+	tab.rebuild()
+	main.click_tile(19, 9)
+	await cuadros(10)
+	main.click_tile(18, 9)
+	await hasta("menu")
+	main.pick_menu("wait")
+	await hasta("idle")
+	ok(ib.x == 18 and Game.partner_of(s, ib) == null and Game.partner_of(s, q) == null, "al pararse al lado del capitán no se engancha de vuelta")
+	ib.acted = false
+	llevar("ibarra", 13, 21)
+	await menu_de("ibarra")
+	ok(str(hud._menu_items).contains("antes, la antena"), "y no entra sin haberla visto: %s" % [menu()])
+	await soltar()
+
+	# --- el turno del enjambre va a la velocidad de siempre, salvo que se pida otra cosa ---
+	ok(not main.prisa, "de entrada, la de siempre")
+	main.open_map_menu(12, 9)
+	await cuadros(5)
+	ok(menu().has("prisa") and str(hud._menu_items).contains("Turno enemigo"), "se cambia desde el menú del mapa: %s" % [menu()])
+	main.pick_map("prisa")
+	await cuadros(5)
+	ok(main.prisa, "y queda rápido")
+	if main.mode != "map":
+		main.open_map_menu(12, 9)
+		await cuadros(5)
+	main.pick_map("prisa")
+	await cuadros(5)
+	ok(not main.prisa, "o como estaba")
+	await soltar()
+
+	# --- el fogonazo: las estrellas salen después del golpe, no antes ---
+	await empezar(11, legado())
+	s = main.s
+	sin_enjambre()
+	var gr: Dictionary = gente("greta")
+	gr.skills.append("fogonazo")
+	gr.skl = 90
+	gr.acted = false
+	var per: Dictionary = s.units.filter(func(u): return u.cls == "perforador")[0]
+	per.alive = true
+	per.hp = 90
+	per.maxhp = 90
+	llevar("greta", 15, 9)
+	llevar(per.id, 16, 9)
+	tab.sync_views()
+	var golpe := []
+	for n in 30:
+		gr.acted = false
+		per.stun = 0
+		golpe = Game.act_attack(s, gr, per)
+		if golpe.any(func(e): return e.t == "stun"): break
+	ok(golpe.any(func(e): return e.t == "stun") and Game.unit_by_id(s, per.id).stun > 0, "Greta lo aturde")
+	main.set_mode("busy")
+	main.play(golpe)
+	var antes_del_golpe: bool = tab.aturdida(per)
+	await hasta_que(func(): return tab.aturdida(per))
+	ok(not antes_del_golpe and int(tab.views[per.id].hp) < 90, "las estrellas salen cuando ya recibió el golpe")
+	await cuadros(200)
+	main.set_mode("idle")
+
+	# --- los refuerzos suben todos a la vez ---
+	await empezar(10, legado())
+	s = main.s
+	var vivos: Array = s.units.filter(func(u): return u.team == "enemy" and u.alive)
+	for u in vivos.slice(0, 5): u.alive = false
+	tab.sync_views()
+	var nuevos := []
+	Game._suben_al_casco(s, nuevos)
+	ok(nuevos.size() == 5 and nuevos.all(func(e): return e.t == "spawn"), "suben tantos como cayeron: %s" % [nuevos])
+	main.set_mode("busy")
+	var de := Engine.get_process_frames()
+	main.play(nuevos)
+	await cuadros(20)
+	var a_medias: Array = nuevos.filter(func(e): return tab.views.has(e.id) and tab.views[e.id].alpha > 0.0)
+	ok(a_medias.size() == 5 or a_medias.is_empty(), "o suben todos, o ninguno: %d" % a_medias.size())
+	await hasta_que(func(): return nuevos.all(func(e): return tab.views.has(e.id) and tab.views[e.id].alpha > 0.99))
+	ok(Engine.get_process_frames() - de < 240, "y no tarda más que uno solo: %d cuadros" % (Engine.get_process_frames() - de))
+	main.set_mode("idle")
 
 	# --- sin el capitán, y sin Ibarra ---
 	await empezar(7, legado({"caidos": [{"id": "quiroga", "name": "Quiroga"}]}))

@@ -8,7 +8,10 @@ extends SceneTree
 #   ... -- medir 30 ver="con todos"      muestra, además, la primera de ese caso
 #   ... -- medir 30 parte=0/2            solo esa parte de los casos (para repartirlos)
 #   ... -- medir 30 legado=/ruta.json    con ese legado
-#   ... -- medir 30 'olas={"n":4}'       con otros números en waves
+#   ... -- medir 30 'olas={"nivel":4}'   con otros números en waves ('golpe={"flojo":3}', en push)
+#   ... -- medir 30 cable=7 llega=36   con otro largo del cable, y otro plazo
+#   ... -- medir 30 quita=0.4            con cuatro de cada diez enemigos menos
+#   ... -- medir 30 solo=0,8             solo sin partida anterior (0) y con el legado 8
 
 const Game = preload("res://src/core/game.gd")
 const AI = preload("res://src/core/ai.gd")
@@ -129,8 +132,8 @@ static func _pegar(s: Dictionary, u: Dictionary, threat: Array, minimo: float = 
 
 
 static func _a_la_zanja(s: Dictionary, u: Dictionary, zanja: Array, threat: Array) -> bool:
-	if not Game.has_grip(s, u.x, u.y):
-		_acercar(s, u, zanja, threat, 0.1)
+	if not zanja.any(func(t): return t[0] == u.x and t[1] == u.y):
+		_acercar(s, u, zanja, threat, 0.1 if Game.holder_of(s, u) != null else 0.6)
 		if Game.spray_of(s, u) > 0:
 			var cubre: Array = Game.commands_at(s, u).burb
 			cubre.sort_custom(func(a, b): return float(a.hp) / a.maxhp < float(b.hp) / b.maxhp)
@@ -142,6 +145,12 @@ static func _a_la_zanja(s: Dictionary, u: Dictionary, zanja: Array, threat: Arra
 		else: Game.act_wait(s, u)
 	elif not _pegar(s, u, threat, 0.0, true): Game.act_wait(s, u)
 	return true
+
+
+# Las casillas de la zanja desde donde el cable alcanza para trabajar en la grieta b.
+static func _zanja_de(s: Dictionary, zanja: Array, b) -> Array:
+	if b == null: return zanja
+	return zanja.filter(func(t): return absi(t[0] - b.x) + absi(t[1] - b.y) <= 7)
 
 
 static func _curar(s: Dictionary, u: Dictionary, threat: Array, zanja: bool = false) -> bool:
@@ -226,8 +235,12 @@ static func turno(s: Dictionary) -> void:
 		if s.has("bot_otra") and s.bot_otra.open and s.bot_otra != meta: otra = s.bot_otra
 		s["bot_otra"] = otra
 	gente.sort_custom(func(a, b): return _orden(s, a) - (20 if anclas.has(a.id) else 0) < _orden(s, b) - (20 if anclas.has(b.id) else 0))
-	var par := 0
 	var zanja := Game.exit_tiles(s, "-")
+	if abiertas.is_empty() and not s.decisiones.has("antena"):
+		Game.decidir(s, Data.chapter(CAPITULO), "antena", "harto" if Game.fed_up(s) else ("juntos" if Game.tied(s) else "libre"))
+	var a_la_antena: Array = _junto_a(s, int(s.antena.x), int(s.antena.y))
+	var debe = null                                 # quien le discute al capitán no entra sin haberla visto
+	for u in gente: if Game.owes_antenna(s, u): debe = u
 	# mientras haya muchos encima y sobre tiempo, todos a la zanja, a dejar que vengan
 	var faltan := 0
 	for b in abiertas: faltan += int(b.need) - int(b.done) + 2
@@ -239,6 +252,14 @@ static func turno(s: Dictionary) -> void:
 		if s.result != null: return
 		if not Game.on_map(u) or u.acted: continue
 		var threat := AI.build_threat(s)
+		if debe != null and (is_same(u, debe) or Game.mates_of(s, debe).has(u)) and Game.owes_antenna(s, debe):
+			_acercar(s, u, a_la_antena, threat, 0.1)
+			if Game.commands_at(s, u).get("antena", false): Game.act_antenna(s, u)
+			else:
+				var cerca: Array = Game.targets_from(s, u, u.x, u.y)
+				if not cerca.is_empty() and Game.forecast(s, u, cerca[0]).out != null: Game.act_attack(s, u, cerca[0])
+				else: Game.act_wait(s, u)
+			continue
 		if volver:
 			if Game.is_exit(s, u.x, u.y) and Game.commands_at(s, u).escape:
 				Game.act_escape(s, u)
@@ -250,14 +271,14 @@ static func turno(s: Dictionary) -> void:
 				Game.move_unit(s, u, sale.x, sale.y)
 				Game.act_escape(s, u)
 				continue
-			if Game.tide_in(s) > lejos + 3 and _pegar(s, u, threat, 3.0): continue
-			_acercar(s, u, exits, threat, 0.15)
+			_acercar(s, u, exits, threat, (0.15 if Game.holder_of(s, u) != null else 0.4) if Game.tide_in(s) < lejos + 5 else 0.8)      # a los que vienen no se les gana: se vuelve
 			var cerca: Array = Game.targets_from(s, u, u.x, u.y)
 			if not cerca.is_empty() and Game.forecast(s, u, cerca[0]).out != null: Game.act_attack(s, u, cerca[0])
 			else: Game.act_wait(s, u)
 			continue
+		var suya = otra if (Game.mates_of(s, u) + [u]).any(func(o): return Game.spray_of(s, o) > 0) and not (Game.mates_of(s, u) + [u]).any(func(o): return Game.class_of(o).get("seals", false)) else meta
 		var firme: bool = Game.mates_of(s, u).any(func(o): return not o.get("flota", false) and Game.has_grip(s, o.x, o.y))      # lo sujeta alguien a quien no van a mover
-		if (anclas.has(u.id) or aguantar or not firme) and not (Game.heal_of(u) > 0 and _curar(s, u, threat, aguantar)) and _a_la_zanja(s, u, zanja, threat): continue
+		if (anclas.has(u.id) or aguantar or not firme) and not (Game.heal_of(u) > 0 and _curar(s, u, threat, aguantar)) and _a_la_zanja(s, u, _zanja_de(s, zanja, suya), threat): continue
 		if u.acted: continue
 		if _curar(s, u, threat): continue
 		if Game.class_of(u).get("seals", false) and meta != null:
@@ -295,9 +316,7 @@ static func turno(s: Dictionary) -> void:
 			else: Game.act_wait(s, u)
 			continue
 		if _pegar(s, u, threat): continue
-		par += 1                                    # los demás, mitad con cada una
-		var va = otra if par % 2 == 0 else meta
-		if va != null: _acercar(s, u, _junto_a(s, va.x, va.y), threat, 0.2)
+		if suya != null: _acercar(s, u, _junto_a(s, suya.x, suya.y), threat, 0.2)
 		Game.act_wait(s, u)
 
 
@@ -424,7 +443,7 @@ static func _pega(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	return []
 
 
-const PAREJAS := "quiroga+ibarra,maidana+nico,greta+clara,noemi+dante+robles"
+const PAREJAS := "quiroga+ibarra,maidana+nico,greta+clara,noemi+dante,robles"
 
 
 # Un mapa con los de quienes (los demás ya entraron) y un cortador que no muere, si hace falta.
@@ -461,25 +480,37 @@ func el_cable() -> void:
 	ok(s.contra == "ibarra" and Game.mates_of(s, q).any(func(o): return o.id == "ibarra"), "el capitán sale atado con Ibarra")
 	ok(Game.tied(s), "y siguen atados")
 	ok(Game.fixed_pair(s) == ["quiroga", "ibarra"], "esa pareja no se elige")
-	ok(s.cuerdas.size() == 4 and s.cuerdas.filter(func(x): return x.ids.size() == 3).size() == 1, "son nueve: tres parejas y un cable de tres, y nadie va suelto")
+	ok(s.cuerdas.size() == 4 and s.cuerdas.all(func(x): return x.ids.size() == 2), "son nueve: cuatro parejas")
+	var sueltos: Array = nuestros(s).filter(func(u): return Game.mates_of(s, u).is_empty())
+	ok(sueltos.size() == 1 and Game.default_pairs(s)[-1] == [sueltos[0].id] and not Game.class_of(sueltos[0]).get("seals", false), "y uno sin cable, el último de la lista: %s" % [Game.default_pairs(s)])
+	ok(nuestros(s).all(func(u): return Game.fixed_pair(s).has(u.id) or Game.class_of(u).get("seals", false) or u.maxhp + 3 * u.def <= sueltos[0].maxhp + 3 * sueltos[0].def), "que es el que más aguanta")
 	var c := Data.chapter(CAPITULO)
-	Game.decidir(s, c, "parejas", "quiroga+maidana,ibarra+noemi,greta+nico,robles+dante+clara")
+	Game.decidir(s, c, "parejas", "quiroga+maidana,ibarra+noemi,greta+nico,robles+dante,clara")
 	ok(Game.mates_of(s, q).map(func(o): return o.id) == ["ibarra"], "aunque se pida otra cosa")
 	Game.decidir(s, c, "parejas", PAREJAS)
 	ok(Game.partner_of(s, Game.unit_by_id(s, "maidana")).id == "nico", "las demás, sí: Maidana con Nico")
-	ok(Game.mates_of(s, Game.unit_by_id(s, "dante")).size() == 2, "y tres en un cable")
+	ok(Game.partner_of(s, Game.unit_by_id(s, "robles")) == null, "y quien queda solo no va en el cable de nadie")
 	ok(Game.write_pairs(Game.parse_pairs(PAREJAS)) == PAREJAS, "las parejas se escriben y se leen igual")
-	Game.decidir(s, c, "parejas", "quiroga+ibarra+robles,maidana+nico,greta+clara,noemi+dante")
-	ok(Game.mates_of(s, q).size() == 2, "el tercero puede ir con la pareja del capitán")
-	# quien se queda solo se engancha al cable de quien tenga al lado
+	# el cable tiene largo, y vale para los dos
+	var largo: int = s.cable.largo
 	s = _solos(4, ["maidana", "nico", "greta"])
 	var g := poner(s, "greta", 10, 9)
-	poner(s, "maidana", 11, 9)
-	poner(s, "nico", 20, 5)
+	var m := poner(s, "maidana", 11, 9)
+	var n := poner(s, "nico", 9, 11 - largo)
+	ok(Game.taut(s, m) and Game.taut(s, n) and not Game.taut(s, g), "a %d casillas el cable de Maidana y Nico está tirante" % largo)
+	for u in [m, n]:
+		var o: Dictionary = n if u == m else m
+		var paradas := Game.reachable(s, u).values()
+		ok(paradas.size() > 3 and paradas.all(func(p): return absi(p.x - o.x) + absi(p.y - o.y) <= largo), "%s no se aleja más de su compañero, pero sí se le acerca" % u.name)
+	ok(Game.reachable(s, g).values().any(func(p): return absi(p.x - 11) + absi(p.y - 9) >= g.mov), "a Greta, que quedó sin nadie, no la frena nada")
+	n["flota"] = true
+	ok(Game.reachable(s, m).values().all(func(p): return absi(p.x - n.x) + absi(p.y - n.y) <= largo), "quien sujeta a alguien que flota tampoco se puede alejar")
+	n.erase("flota")
+	# quien se queda solo ya no se ata a nadie
 	ok(Game.mates_of(s, g).is_empty(), "Clara entró: Greta quedó sin nadie en su cable")
-	var ev := []
-	Game._enganchar(s, ev)
-	ok(evento(ev, "hook") != null and Game.mates_of(s, g).size() == 2, "termina el turno al lado de Maidana y queda en su cable")
+	s.phase = "player"
+	Game.end_phase(s)
+	ok(Game.mates_of(s, g).is_empty() and Game.partner_of(s, m) == n, "y no se engancha al de Maidana por terminar el turno a su lado")
 
 
 func el_empujon() -> void:
@@ -496,19 +527,28 @@ func el_empujon() -> void:
 	n.x = 14
 	n.y = 9
 	ok(Game.push_plan(s, r, m, 9, 9, 10, 9).x == 13, "si cae donde hay alguien, queda en la anterior")
-	n.x = 12
+	poner(s, "nico", 6, 9)
+	p = Game.push_plan(s, b, m, 9, 9, 10, 9)
+	ok(p.que == "corre" and p.por == "cable" and p.x == 6 + int(s.cable.largo), "si el cable no da más, lo frena ahí: %s" % p)
+	poner(s, "nico", 10, 9 - int(s.cable.largo))
+	ok(Game.push_plan(s, b, m, 9, 9, 10, 9).que == "queda", "y si ya estaba tirante, no se mueve")
+	poner(s, "nico", 12, 9)
 	ok(Game.push_plan(s, r, m, 9, 9, 10, 9).x == 14, "y a quien esté en el medio le pasa por arriba")
 	ok(Game.push_plan(s, r, m, 9, 8, 10, 8).x == 14, "lo mismo en cualquier fila")
 	poner(s, "maidana", 15, 16)
+	poner(s, "nico", 15, 14)
 	p = Game.push_plan(s, b, m, 14, 16, 15, 16)
 	ok(p.que == "corre" and p.por == "choca" and p.x == 17, "lo que sobresale del casco lo frena")
 	poner(s, "maidana", 10, 11)
 	ok(Game.has_grip(s, 10, 11) and Game.push_plan(s, b, m, 9, 11, 10, 11).por == "zanja", "en la zanja no se mueve")
 	poner(s, "maidana", 22, 9)
-	poner(s, "nico", 3, 5)
+	poner(s, "nico", 26, 8)
 	ok(Game.push_plan(s, r, m, 21, 9, 22, 9).x == 26, "a seis del borde, un roedor todavía lo deja en el casco")
 	var fuera := Game.push_plan(s, b, m, 21, 9, 22, 9)
-	ok(fuera.que == "fuera" and fuera.flota, "un cortador lo saca, y el cable lo retiene aunque Nico esté en la otra punta")
+	ok(fuera.que == "fuera" and fuera.flota and absi(fuera.x - 26) + absi(fuera.y - 8) <= int(s.cable.largo), "un cortador lo saca, y el cable de Nico lo retiene")
+	poner(s, "nico", 20, 9)
+	ok(Game.push_plan(s, b, m, 21, 9, 22, 9).que == "corre", "con Nico del lado de adentro, el cable no lo deja ni llegar al borde")
+	poner(s, "nico", 26, 8)
 	ok(Game.al_borde(s, 22, 9) and not Game.al_borde(s, 14, 9) and not Game.al_borde(s, 10, 11), "de dónde puede salir volando se sabe de antes")
 	n["flota"] = true
 	ok(not Game.push_plan(s, b, m, 21, 9, 22, 9).flota, "si el otro también está flotando, no lo retiene nadie")
@@ -527,6 +567,9 @@ func el_empujon() -> void:
 	ok(f != null and f.id == "maidana" and f.cable and m.flota and m.alive and m.hp == m.maxhp, "el golpe lo despide aunque no le haga daño, y queda flotando")
 	ok(Game.VACIO.has(Game.tile_at(s, m.x, m.y)), "afuera de la nave")
 	ok(Game.holding(s, n) == m and Game.only_holder(s, n), "Nico lo sujeta, y nadie más")
+	var tira = evento(ev, "tug")
+	ok(tira != null and tira.id == "nico" and tira.by == "maidana" and tira.from == [26, 8] and n.x == tira.x and n.y == tira.y and ev.find(tira) == ev.find(f) + 1, "el tirón del cable arrastra a Nico, después de que Maidana sale")
+	ok([n.x, n.y] != [26, 8] and Game.walkable(s, n.x, n.y) and not n.get("flota", false), "se mueve, y no sale de la nave: %s" % [[n.x, n.y]])
 	ok(not Game.targets_from(s, b, 27, 9).has(m), "a quien flota no lo pueden golpear")
 	# el que sujeta aguanta los golpes que sean
 	s.phase = "player"
@@ -548,6 +591,42 @@ func el_empujon() -> void:
 	ok(evento(ev, "die") != null and evento(ev, "die").cause == "space" and s.cuerdas.all(func(x): return not x.ids.has("nico") and not x.ids.has("maidana")), "se dice cómo")
 
 
+# Cuando a uno lo sacan de la nave, su cable arrastra al otro: la mitad de lo que empuja el golpe.
+func el_tiron() -> void:
+	var s := _solos(8, ["maidana", "nico"])
+	var corta := _bicho(s, "cortador", 9, 9)
+	var roe: Dictionary = corta.duplicate()
+	roe.cls = "roedor"
+	var n := poner(s, "nico", 20, 9)
+	var va := Game.tug_plan(s, roe, n, 27, 9)
+	ok(va.x == 22 and va.y == 9 and va.por == "", "un roedor empuja cuatro: el tirón lo arrastra dos: %s" % va)
+	va = Game.tug_plan(s, corta, n, 27, 9)
+	ok(va.x == 23, "un cortador empuja seis: tres")
+	va = Game.tug_plan(s, corta, n, 21, 14)
+	ok(va.x == 20 and va.y == 12, "siempre hacia el que salió: %s" % va)
+	poner(s, "nico", 26, 9)
+	va = Game.tug_plan(s, corta, n, 32, 9)
+	ok(va.por == "borde" and Game.walkable(s, va.x, va.y) and not Game.walkable(s, va.x + 1, va.y), "las botas lo frenan en el borde: %s" % va)
+	poner(s, "maidana", 22, 9)
+	poner(s, "nico", 20, 9)
+	ok(Game.tug_plan(s, roe, n, 27, 9).x == 21, "si termina donde hay alguien, queda en la anterior")
+	poner(s, "maidana", 21, 9)
+	ok(Game.tug_plan(s, roe, n, 27, 9).x == 22, "y a quien esté en el medio le pasa por arriba")
+	poner(s, "nico", 10, 11)
+	va = Game.tug_plan(s, corta, n, 10, 18)
+	ok(va.por == "zanja" and va.x == 10 and va.y == 11, "en la zanja no lo mueve")
+	# nunca saca a los dos, ni aleja más de lo que da el cable
+	var mal := 0
+	for y in range(s.h):
+		for x in range(s.w):
+			if not Game.walkable(s, x, y): continue
+			poner(s, "nico", x, y)
+			for f in [[x + 5, y], [x - 5, y], [x + 2, y + 4], [x - 3, y - 3]]:
+				var p := Game.tug_plan(s, corta, n, f[0], f[1])
+				if not Game.walkable(s, p.x, p.y) or absi(p.x - f[0]) + absi(p.y - f[1]) > absi(x - f[0]) + absi(y - f[1]): mal += 1
+	ok(mal == 0, "desde ninguna casilla lo saca también a él, ni lo aleja (%d)" % mal)
+
+
 func quien_sujeta_cae() -> void:
 	var s := _solos(6, ["maidana", "nico", "noemi", "dante", "robles"])
 	var b := _bicho(s, "cortador", 17, 9)
@@ -562,18 +641,16 @@ func quien_sujeta_cae() -> void:
 		n.hp = 1
 		Game.act_attack(s, b, n)
 	ok(not n.alive and m.alive and not m.get("flota", false) and Game.walkable(s, m.x, m.y), "si a quien lo sujetaba lo matan de un golpe, trepa por el cable hasta ahí")
-	# de tres, alcanza con que quede uno
-	poner(s, "robles", 5, 9)
-	var d := poner(s, "dante", 26, 5)
-	var no := poner(s, "noemi", 29, 5)
-	no["flota"] = true
+	# quien va sin cable se pierde
+	var r := poner(s, "robles", 26, 5)
 	b.x = 25
 	b.y = 5
 	b.str = 0
 	for i in 60:
+		if not r.alive: break
 		b.acted = false
-		if evento(Game.act_attack(s, b, d), "fling") != null: break
-	ok(d.get("flota", false) and d.alive and no.alive, "en un cable de tres, uno solo con los pies en la nave sujeta a los otros dos")
+		Game.act_attack(s, b, r)
+	ok(not r.alive and r.get("vacio", false), "a quien va sin cable no lo sostiene nadie")
 
 
 func las_grietas() -> void:
@@ -634,10 +711,12 @@ func las_grietas() -> void:
 # tripulación por el borde.
 func los_rodean() -> void:
 	var s := nueva(21)
-	ok(enjambre(s).size() >= 35, "de entrada hay %d" % enjambre(s).size())
+	var hay: int = enjambre(s).size()
+	ok(hay == 15 and enjambre(s).filter(func(e): return e.cls == "perforador").size() >= 5, "de entrada hay %d, y cinco son perforadores" % hay)
+	ok(enjambre(s).all(func(e): return e.ai == "hunt" and e.leash == null), "y todos salen a cazar")
 	var lados := {}
 	for e in enjambre(s): lados["%d,%d" % [1 if e.x > 14 else 0, 1 if e.y > 11 else 0]] = lados.get("%d,%d" % [1 if e.x > 14 else 0, 1 if e.y > 11 else 0], 0) + 1
-	ok(lados.size() == 4 and lados.values().all(func(k): return k >= 4), "en las cuatro partes del casco: %s" % lados)
+	ok(lados.size() == 4 and lados.values().all(func(k): return k >= 2), "en las cuatro partes del casco: %s" % lados)
 	s = _solos(22, ["maidana"])
 	var m := poner(s, "maidana", 25, 9)
 	var b := _bicho(s, "cortador", 26, 6)
@@ -650,7 +729,34 @@ func los_rodean() -> void:
 	ok(plan.action != null, "y si no llega a sacarlo, igual lo golpea")
 	var va := Game.push_plan(s, b, m, plan.x, plan.y, m.x, m.y)
 	ok(va.que == "fuera" or Game.void_near(s, va.x, va.y) <= Game.void_near(s, m.x, m.y), "y lo arrima al borde")
-	m.escaped = true
+	# pegado a alguien le pega siempre, aunque no gane nada
+	for cls in ["cortador", "roedor", "mosquito", "perforador"]:
+		s = _solos(23, ["maidana", "nico"])
+		poner(s, "nico", 13, 12)
+		m = poner(s, "maidana", 12, 12)
+		b = _bicho(s, cls, 11, 12)
+		b.str = 0
+		m.def = 90
+		ok(AI.plan_enemy(s, b).action != null, "%s: a quien tiene al lado le pega, aunque esté en la zanja y no lo lastime" % cls)
+	# todos se le vienen encima
+	s = nueva(24)
+	var cerca := func() -> float:
+		var n := 0.0
+		for e in enjambre(s): n += nuestros(s).reduce(func(x, u): return mini(x, absi(u.x - e.x) + absi(u.y - e.y)), 99)
+		return n / enjambre(s).size()
+	var antes: float = cerca.call()
+	enemigos(s)
+	ok(cerca.call() < antes, "en un turno todos se acercan: de %.1f casillas a %.1f" % [antes, cerca.call()])
+	# por cada uno que cae sube otro, lejos y todos juntos
+	for k in 3: enjambre(s)[0].alive = false
+	var ev := []
+	Game._suben_al_casco(s, ev)
+	ok(ev.filter(func(e): return e.t == "spawn").size() == hay - (enjambre(s).size() - ev.size()) and enjambre(s).size() == hay, "siempre son los mismos: %d" % enjambre(s).size())
+	ok(ev.all(func(e): return nuestros(s).all(func(u): return absi(u.x - e.x) + absi(u.y - e.y) >= 8)), "y suben por la otra punta")
+	var otro := []
+	Game._suben_al_casco(s, otro)
+	ok(otro.is_empty(), "sin bajas no sube nadie")
+	ok(nueva(5, _legado([], [], ["nave1", "nave2"])).olas.max == hay + 2, "cada sala perdida suma uno")
 
 
 # A quienes llegan pocos los espera menos enjambre.
@@ -659,7 +765,7 @@ func con_pocos() -> void:
 	var todos: int = hay.call([])
 	var seis: int = hay.call(["nico", "maidana", "greta"])
 	var dos: int = hay.call(["nico", "clara", "greta", "dante", "robles", "noemi", "maidana"])
-	ok(todos >= 35 and seis < todos and dos < seis and dos > 0, "con todos, %d; con seis, %d; con dos, %d" % [todos, seis, dos])
+	ok(todos == 15 and seis < todos and dos < seis and dos > 0, "con todos, %d; con seis, %d; con dos, %d" % [todos, seis, dos])
 
 
 func la_marea() -> void:
@@ -681,13 +787,13 @@ func mas_fuertes() -> void:
 	for cls in ["cortador"]:
 		var a: Dictionary = s.units.filter(func(u): return u.cls == cls)[0]
 		var otros: Array = tun.units.filter(func(u): return u.cls == cls)
-		ok(int(a.lvl) == 6, "el %s llega en nivel 6" % cls)
-		if not otros.is_empty(): ok(a.maxhp > otros[0].maxhp and a.str > otros[0].str and a.skl > otros[0].skl, "y es más fuerte que el del capítulo anterior")
+		ok(int(a.lvl) == 5, "el %s llega en nivel 5" % cls)
+		if not otros.is_empty(): ok(a.maxhp >= otros[0].maxhp and a.str >= otros[0].str and a.lvl > otros[0].lvl, "y es más fuerte que el del capítulo anterior")
 	s.turn = 20
 	var ev := []
 	sin_enjambre(s)
 	Game._suben_al_casco(s, ev)
-	ok(ev.size() > 0 and int(s.units[-1].lvl) == 8, "los que suben más tarde vienen con más nivel")
+	ok(ev.size() > 0 and int(s.units[-1].lvl) == 7, "los que suben más tarde vienen con más nivel")
 
 
 static func _legado(pruebas_de: Array, caidos: Array = [], salas: Array = []) -> Dictionary:
@@ -762,7 +868,7 @@ func los_cuerpos() -> void:
 
 func la_antena() -> void:
 	var c := Data.chapter(CAPITULO)
-	for modo in ["juntos", "suelta", "no", "libre"]:
+	for modo in ["juntos", "suelta", "no", "harto"]:
 		var s := nueva(13)
 		sin_enjambre(s)
 		var q := poner(s, "quiroga", 24, 4)
@@ -770,12 +876,32 @@ func la_antena() -> void:
 		var m := poner(s, "maidana", 25, 4)
 		ok(not Game.antenna_open(s, i), "antes de decidirlo nadie va a la antena")
 		Game.decidir(s, c, "antena", modo)
-		ok(Game.antenna_open(s, i) == (modo != "no") and Game.antenna_open(s, q) == (modo in ["juntos", "libre"]) and not Game.antenna_open(s, m), "%s: quién puede" % modo)
-		ok(Game.tied(s) == (modo != "suelta"), "%s: el cable" % modo)
+		ok(Game.antenna_open(s, i) and Game.antenna_open(s, q) == (modo == "juntos") and not Game.antenna_open(s, m), "%s: quién puede" % modo)
+		ok(Game.tied(s) == (modo == "juntos") and s.flags.get("solto", false) == (modo != "juntos"), "%s: el cable" % modo)
+		# diga lo que diga el capitán, Ibarra no entra sin haberla visto
+		poner(s, "ibarra", 14, 21)
+		var c1 := Game.commands_at(s, i)
+		ok(not c1.escape and c1.debe, "%s: Ibarra no entra todavía" % modo)
+		s.turn = int(s.marea.llega) - Game.ANTENA_YA_NO
+		ok(Game.commands_at(s, i).escape, "%s: sin tiempo, sí" % modo)
+		s.turn = 1
+		poner(s, "ibarra", 24, 3)
 		if modo == "juntos":
 			ok(Game.commands_at(s, i).get("antena", false), "el menú ofrece revisarla")
 			var ev := Game.act_antenna(s, i)
 			ok(evento(ev, "antenna") != null and s.antena.por == "ibarra" and not Game.antenna_open(s, q), "se revisa una sola vez")
+			i.acted = false
+			poner(s, "ibarra", 14, 21)
+			ok(Game.commands_at(s, i).escape, "y ya puede entrar")
+	# si desconfía mucho y al capitán no le queda prestigio, no espera la respuesta
+	var harto := func(lealtad: int, caidos: int, salas: int) -> bool:
+		var l := _legado([], [["maidana", "Maidana"], ["dante", "Dante"]].slice(0, caidos).map(func(p): return {"id": p[0], "name": p[1]}))
+		l.lealtad["ibarra"] = lealtad
+		l["prestigio"] = -salas
+		return Game.fed_up(nueva(13, l))
+	ok(not harto.call(-4, 0, 0) and not harto.call(-4, 1, 0), "con un capitán respetado, por mucho que desconfíe, pregunta")
+	ok(harto.call(-4, 2, 0) and harto.call(-4, 0, 1), "con dos muertos o una sala perdida, se suelta sin preguntar")
+	ok(not harto.call(1, 2, 1), "y si confía en él, pregunta igual")
 	# si cae Ibarra, otro toma la palabra, sin cable
 	var s := nueva(13)
 	Game.unit_by_id(s, "ibarra").alive = false
@@ -820,19 +946,32 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var ver := ""
 	var legado = null
+	var cuales := range(0, 9)
 	for a in args:
 		if a.begins_with("ver="): ver = a.substr(4)
 		elif a.begins_with("parte="):
 			parte = int(a.substr(6).split("/")[0])
 			partes = int(a.substr(6).split("/")[1])
 		elif a.begins_with("olas="): Data.chapter(CAPITULO).waves.merge(JSON.parse_string(a.substr(5)), true)
+		elif a.begins_with("golpe="): Data.chapter(CAPITULO).push.merge(JSON.parse_string(a.substr(6)), true)
+		elif a.begins_with("cable="): Data.chapter(CAPITULO).cable["largo"] = int(a.substr(6))
+		elif a.begins_with("llega="): Data.chapter(CAPITULO).tide["llega"] = int(a.substr(6))
+		elif a.begins_with("solo="): cuales = Array(a.substr(5).split(",")).map(func(x): return int(x))
+		elif a.begins_with("quita="):
+			var c := Data.chapter(CAPITULO)
+			var van := [0]
+			c.units = c.units.filter(func(u):
+				if u.team != "enemy": return true
+				van[0] += 1
+				return fmod(van[0] * 0.6180339, 1.0) >= float(a.substr(6)))
 		elif a.begins_with("legado="): legado = Data.ints(JSON.parse_string(FileAccess.get_file_as_string(a.substr(7))))
 	if args.size() > 1 and args[0] == "medir":
 		var n := int(args[1])
 		if legado != null: medir(n, ver, legado, "con el legado")
 		else:
-			medir(n, ver, null, "sin partida anterior")
+			if cuales.has(0): medir(n, ver, null, "sin partida anterior")
 			for i in range(1, 9):
+				if not cuales.has(i): continue
 				var ruta := "/tmp/claude-0/s/175550425000/scratchpad/casco/legado_%d.json" % i
 				if FileAccess.file_exists(ruta): medir(n, ver, Data.ints(JSON.parse_string(FileAccess.get_file_as_string(ruta))), "legado %d" % i)
 		quit(0)
@@ -840,6 +979,7 @@ func _init() -> void:
 	_nadie_en_los_muros()
 	el_cable()
 	el_empujon()
+	el_tiron()
 	quien_sujeta_cae()
 	las_grietas()
 	los_rodean()

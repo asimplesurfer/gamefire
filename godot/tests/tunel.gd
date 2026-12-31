@@ -16,6 +16,7 @@ extends SceneTree
 const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const AI = preload("res://src/core/ai.gd")
+const Explica = preload("res://src/ui/explica.gd")
 
 const CAPITULO := "chapter_tunel"
 const TOPE := 40
@@ -831,6 +832,14 @@ func revisar_espuma() -> void:
 	c = poner(s, "clara", 6, 8)
 	var tiles := Game.foam_tiles(s, c, 9, 8)
 	ok(tiles == [[9, 7], [9, 8], [9, 9]], "la pared va de través a quien la echa")
+	var corta: int = Game.foam_lasts(s, c)
+	c.skills.append("paredLarga")
+	ok(Game.foam_tiles(s, c, 9, 8) == [[9, 6], [9, 7], [9, 8], [9, 9], [9, 10]], "con Pared larga, cinco casillas: %s" % [Game.foam_tiles(s, c, 9, 8)])
+	var s2: Dictionary = s.duplicate(true)
+	Game.act_foam(s2, Game.unit_by_id(s2, "clara"), 9, 8)
+	ok(s2.chicle[0].tiles.size() == 5 and int(s2.chicle[0].hasta) == int(s2.turn) + corta + 1, "y un turno más")
+	ok(Explica.de(s, c, "espuma").parrafos[0].contains("5 casillas") and Explica.de(s, c, "espuma").parrafos[0].contains("Pared larga"), "su ficha lo cuenta")
+	c.skills.erase("paredLarga")
 	var ev: Array = Game.act_foam(s, c, 9, 8)
 	ok(tiles.all(func(t): return s.tiles[t[1]][t[0]] == "$") and evento(ev, "foam").left == s.espuma, "y ocupa tres casillas")
 	ok(not Game.walkable(s, 9, 8), "no se pasa")

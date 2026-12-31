@@ -79,7 +79,8 @@ function capitulo(c) {
       contra: c.cable.contra,                         // quién le discute al capitán: el primero que esté
       intruso: nave3.intruder.quien, consola: nave3.console.quien,      // y quién pudo llevarse la tarjeta
       pruebas: nave3.terminals.map(x => x.id),        // los registros, en el orden en que se leen
-      respuestas: c.answers, cuerpos: c.bodies.lealtad
+      respuestas: c.answers, cuerpos: c.bodies.lealtad,
+      harto: c.antena.harto                           // con esa lealtad, quien discute se suelta sin esperar respuesta
     };
     out.despensa = c.pantry;
   }

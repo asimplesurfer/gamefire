@@ -20,6 +20,10 @@
 //         cambio:cual      lo que contestó a eso le movió la lealtad a alguien
 //         atados           quien discute y el capitán siguen en el mismo cable (si cae Ibarra a
 //                          mitad de camino, otro toma la palabra, pero no el cable)
+//         harto            desconfía tanto del capitán, y al capitán le queda tan poco prestigio,
+//                          que se suelta sin esperar respuesta
+//         mismo_cable      terminan (o siguen) en el mismo cable, aunque ya hayan entrado
+//         impares          son impares: uno sale sin cable
 //   elige con solo: v      no se pregunta: queda decidido así
 //         mayoria          los que están con el capitán son más que los que están en contra
 //                          (contra_mayoria, al revés)
@@ -81,7 +85,9 @@ export const casco = {
         ] },
 
       // el cable
-      { who: ['robles', 'greta', 'maidana', 'dante', 'noemi', 'clara', 'nico', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes, por lejos que te manden. Si salen los dos, se pierden los dos.' },
+      { who: ['robles', 'greta', 'maidana', 'dante', 'noemi', 'clara', 'nico', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes. Si salen los dos, se pierden los dos.' },
+      { who: ['greta', 'maidana', 'robles', 'noemi', 'dante', 'nico', 'clara', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'Y el cable da para siete pasos, no más. Adonde va uno, va el otro: si a uno lo sacan de la nave, el tirón arrastra al que queda. Que no esté parado en el borde.' },
+      { who: ['maidana', 'robles', 'dante', 'noemi', 'greta', 'clara', 'nico', 'ibarra', 'quiroga'], si: ['impares', '!flag:solo'], text: 'Somos impares: uno sale sin cable. Que sea alguien que sepa quedarse de pie, porque a ese no lo trae nadie.' },
       { who: ['robles', 'greta', 'maidana', 'dante', 'noemi', 'clara', 'nico', 'ibarra', 'quiroga'], si: ['flag:solo'], text: 'No queda nadie a quien atarse. Ato el cable a la esclusa. Tendrá que alcanzar.' },
       { who: 'clara', text: 'Yo llevo la espuma de sellado. Sirve para las grietas. Y para hacer una pared, si a alguien le hace falta una pared.' },
       { who: 'vera', si: ['murio:clara'], text: 'La espuma la llevo yo. Clara me enseñó a no apuntar a la gente.' },
@@ -92,7 +98,7 @@ export const casco = {
       { who: 'quiroga', si: ['!contra:ibarra', 'contra'], text: '{contra}, conmigo. El mismo cable.' },
       { who: '@contra', si: ['!contra:ibarra', 'murio:ibarra'], text: 'Ese era el lugar de Ibarra, capitán.' },
       { who: 'ibarra', si: ['sin:quiroga'], text: 'El capitán no está, y el agujero sigue ahí. Lo cerramos igual. Cada uno con su pareja.' },
-      { elige: 'parejas', parejas: true, titulo: '¿Quién va atado con quién?', nota: 'Quien sale despedido no se pierde mientras su compañero siga en la nave, a cualquier distancia, y el compañero lo trae de vuelta.' },
+      { elige: 'parejas', parejas: true, titulo: '¿Quién va atado con quién?', nota: 'Quien sale despedido no se pierde mientras su compañero siga en la nave, y el compañero lo trae de vuelta. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro.' },
 
       // afuera
       { fx: 'mapa', text: 'La puerta se abre sin ruido. Afuera, nada hace ruido.' },
@@ -141,7 +147,8 @@ export const casco = {
 
       // cómo se pelea aquí
       { fx: 'mapa', who: ['greta', 'nico', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'ibarra', 'quiroga'], text: 'Una grieta a la derecha de la esclusa. Las otras dos, del otro lado de la zanja, una en cada punta. Ninguna está cerca de la otra.' },
-      { who: ['maidana', 'robles', 'dante', 'ibarra', 'nico', 'noemi', 'greta', 'clara', 'quiroga'], text: 'Y ellos, por todo el casco. Miren cómo se mueven. No vienen a morder: rodean. Quieren sacarnos de la nave.' },
+      { who: ['maidana', 'robles', 'dante', 'ibarra', 'nico', 'noemi', 'greta', 'clara', 'quiroga'], text: 'Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave.' },
+      { who: ['robles', 'dante', 'noemi', 'greta', 'clara', 'maidana', 'nico', 'ibarra', 'quiroga'], text: 'Y por cada uno que cae sube otro, por la otra punta. A estos no se les gana. Se sueldan las grietas y se vuelve.' },
       { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'En la zanja hay de dónde sujetarse: ahí ningún golpe mueve a nadie. De cada cable, que uno se quede en la zanja mientras el otro trabaja. Si sale despedido, lo traemos.' },
       { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'ibarra', 'quiroga'], si: ['flag:solo'], text: 'En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa.' },
       { who: 'vera', si: ['!murio:clara'], text: 'Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me hagan cerrarla con alguien afuera.' }
@@ -234,20 +241,24 @@ export const casco = {
       { who: '@contra', si: ['contra', 'contra:clara'], text: 'Capitán, esa antena de popa está caliente. Mi radio está apagada, pero eso está transmitiendo. Quiero verla de cerca.' },
       { who: '@contra', si: ['contra', 'sin:clara'], text: 'Esa antena de popa está encendida, capitán. No la encendió ninguno de nosotros. Quiero verla de cerca.' },
       { who: 'quiroga', si: ['contra', 'atados'], text: 'No hay tiempo. Volvemos.' },
-      { who: '@contra', si: ['contra', 'atados'], text: 'Vamos en el mismo cable. O viene conmigo, o me suelta.' },
+      { who: '@contra', si: ['contra', 'atados', 'harto'], text: 'No le estaba preguntando, capitán. Hace rato que dejé de preguntarle.' },
+      { who: '@contra', si: ['contra', 'atados', '!harto'], text: 'Vamos en el mismo cable. O viene conmigo, o me suelto.' },
       { who: 'quiroga', si: ['contra', '!atados'], text: 'Si hay tiempo, vaya. Si no hay, vuelve. Eso no lo discuto.' },
       { elige: 'antena', si: ['contra', '!atados'], solo: 'libre' },
-      { elige: 'antena', si: ['contra', 'atados'], titulo: 'La antena de popa', nota: 'Está en el borde de popa, a la derecha de los motores. Ir es optativo: para volver hay que llegar a la esclusa a tiempo.',
+      { elige: 'antena', si: ['contra', 'atados', 'harto'], solo: 'harto' },
+      { elige: 'antena', si: ['contra', 'atados', '!harto'], titulo: 'La antena de popa', nota: 'Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto, salvo que ya no quede tiempo.',
         opciones: [
           { v: 'juntos', name: 'Van los dos', text: 'Siguen atados. Cualquiera de los dos puede revisar la antena.', marca: true },
           { v: 'suelta', name: 'Suelta el cable', text: '{contra} va sin cable, y el capitán también queda suelto. Si un golpe los manda al vacío, nadie los trae.' },
-          { v: 'no', name: 'No', text: 'Nadie va a la antena. {contra} vuelve con el capitán.' }
+          { v: 'no', name: 'No', text: 'Ordenarle que vuelva. No es seguro que obedezca.' }
         ] },
       { who: 'quiroga', si: ['contra', 'dec:antena=juntos'], text: 'Vamos los dos. La mira, y volvemos.' },
-      { fx: 'gancho', si: ['contra', 'dec:antena=suelta'], text: '{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán.' },
-      { who: ['nico', 'dante', 'noemi', 'clara', 'greta', 'maidana', 'robles'], si: ['contra', 'dec:antena=suelta'], text: '¿Se soltó? ¿Se soltó de verdad?' },
       { who: 'quiroga', si: ['contra', 'dec:antena=no'], text: 'Vuelve conmigo. Mientras estemos en este cable, decido yo.' },
-      { who: '@contra', si: ['contra', 'dec:antena=no'], text: 'Mientras estemos en este cable. De acuerdo.' },
+      { who: '@contra', si: ['contra', 'dec:antena=no'], text: 'Entonces no estemos en este cable.' },
+      { fx: 'gancho', si: ['contra', 'flag:solto'], text: '{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán.' },
+      { who: ['nico', 'dante', 'noemi', 'clara', 'greta', 'maidana', 'robles'], si: ['contra', 'flag:solto'], text: '¿Se soltó? ¿Se soltó de verdad?' },
+      { who: 'quiroga', si: ['contra', 'dec:antena=harto'], text: '¡Vuelva a engancharse! Es una orden.' },
+      { who: '@contra', si: ['contra', 'dec:antena=harto'], text: 'Voy a ver a quién le estamos hablando. Usted haga lo que quiera.' },
       { si: ['cambio:antena'], text: '{cambio}' },
 
       { who: 'ibarra', si: ['sin:quiroga'], text: 'Ya está. Cuando estemos adentro, fijo el rumbo a ese planeta.' },
@@ -286,11 +297,12 @@ export const casco = {
       { who: ['maidana', 'robles', 'dante'], si: ['con_capitan', '!cayeron', '!contra_mayoria'], text: 'Tres grietas cerradas y nadie quedó afuera. Con ese capitán salgo otra vez mañana.' },
       { who: ['noemi', 'greta', 'dante', 'nico', 'clara', 'maidana'], si: ['cayeron'], text: '{cayeron}. Por tres grietas.' },
       { who: 'greta', text: 'Las soldaduras aguantan. Si lo de afuera no las muerde.' },
-      { si: ['con_capitan', 'con_contra', '!dec:antena=suelta'], text: '{contra} y el capitán son los últimos en desengancharse del cable.' },
-      { who: '@contra', si: ['con_capitan', 'con_contra', '!dec:antena=suelta'], text: 'Afuera no me soltó, capitán.' },
-      { who: 'quiroga', si: ['con_capitan', 'con_contra', '!dec:antena=suelta'], text: 'Afuera, no.' },
-      { si: ['con_capitan', 'con_contra', 'dec:antena=suelta'], text: 'El mosquetón del capitán cuelga vacío. {contra} entra por su cuenta y no lo mira.' },
+      { si: ['con_capitan', 'con_contra', 'mismo_cable'], text: '{contra} y el capitán son los últimos en desengancharse del cable.' },
+      { who: '@contra', si: ['con_capitan', 'con_contra', 'mismo_cable'], text: 'Afuera no me soltó, capitán.' },
+      { who: 'quiroga', si: ['con_capitan', 'con_contra', 'mismo_cable'], text: 'Afuera, no.' },
+      { si: ['con_capitan', 'con_contra', 'flag:solto'], text: 'El mosquetón del capitán cuelga vacío. {contra} entra por su cuenta y no lo mira.' },
       { who: '@contra', si: ['con_capitan', 'con_contra', 'flag:antena'], text: 'Una baliza que apunta al enjambre. Eso lo vamos a hablar.' },
+      { who: '@contra', si: ['con_capitan', 'con_contra', '!flag:antena', 'flag:ir_antena'], text: 'No llegué a la antena, capitán. No hizo falta: desde la esclusa se ve adónde apunta. Hacia ellos. Eso lo vamos a hablar.' },
       { who: 'quiroga', si: ['con_capitan', 'con_contra', 'dec:planeta=despues'], text: 'Di mi palabra. Mañana, en la mesa.' },
       { who: '@contra', si: ['con_capitan', 'con_contra', '!dec:planeta=despues'], text: 'Esto no se termina con un canal abierto, capitán.' },
       { who: 'quiroga', si: ['con_capitan', 'con_contra', '!dec:planeta=despues'], text: 'No. Pero hoy sí.' },

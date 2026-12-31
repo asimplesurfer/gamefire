@@ -527,7 +527,7 @@ func poner_piezas(visibles: Array) -> void:
 		var v: Dictionary = it.v
 		if v.pieza == null:
 			continue
-		var flota: bool = u.get("flota", false) or v.has("vuela")
+		var flota: bool = t.flotando(u) or v.has("vuela")
 		if flota:
 			var c: float = _hora * 0.7 + float(str(u.id).hash() % 100)
 			var medio := Vector3(0, v.pieza.alto * 0.5, 0)
@@ -575,16 +575,15 @@ func _punta(id: String) -> Vector3:
 	return c
 
 
-# Un tramo por cada par seguido de los que van atados juntos (si son tres, dos tramos). A quien
-# salió solo lo ata uno a la esclusa.
+# Un tramo por cada pareja atada. A quien salió solo lo ata uno a la esclusa.
 func _tramos() -> Array:
 	var out := []
 	for c in s.cuerdas:
 		var ids: Array = c.ids.filter(func(id):
 			var u = Game.unit_by_id(s, id)
 			return u != null and u.alive and not u.escaped)
-		for i in range(1, ids.size()):
-			out.append([str(ids[i - 1]), str(ids[i])])
+		if ids.size() == 2:
+			out.append([str(ids[0]), str(ids[1])])
 	if s.flags.get("solo", false):
 		for u in s.units:
 			if u.team == "player" and Game.on_map(u):
@@ -606,12 +605,15 @@ func _poner_cables() -> void:
 			mat.shader = SH_CABLE
 			_cables[k] = {"nodo": _suelta(ArrayMesh.new(), mat), "tira": 0.0}
 		var o: Dictionary = _cables[k]
-		var sujeta: bool = par.any(func(id): return id != "" and Game.unit_by_id(s, id).get("flota", false))
-		var flojo := clampf(1.0 - p.distance_to(q) / 7.5, 0.0, 1.0)
+		var sujeta: bool = par.any(func(id): return id != "" and t.flotando(Game.unit_by_id(s, id)))
+		# cuánto le queda: con largo casillas de por medio, está tirante
+		var da: float = float(s.cable.get("largo", Game.LARGO_CABLE))
+		var flojo := clampf(1.0 - (absf(p.x - q.x) + absf(p.z - q.z)) / da, 0.0, 1.0) if par[1] != "" else 0.4
+		var tirante: bool = par[1] != "" and flojo < 0.06
 		if sujeta:
 			flojo *= 0.2
 		o.tira = move_toward(o.tira, 0.0, get_process_delta_time() * 1.6)
-		var color := CABLE.lerp(TIRANTE, maxf(o.tira, (0.45 + 0.25 * sin(_hora * 4.0)) if sujeta else 0.0))
+		var color := CABLE.lerp(TIRANTE, maxf(o.tira, (0.45 + 0.25 * sin(_hora * 4.0)) if sujeta else (0.35 if tirante else 0.0)))
 		_tender(o.nodo.mesh, p, q, flojo, color, float(k.hash() % 60), o.tira)
 	for k in _cables.keys():
 		if not quedan.has(k):
@@ -688,9 +690,12 @@ func _hay_piso(p: Vector3) -> bool:
 
 
 # Las casillas donde caería la espuma (tunel.pared: lo pone main.gd, en este capítulo también).
+var atado = null                         # [x, y, largo] mientras se mueve a alguien atado: hasta dónde lo deja llegar el cable
+
 func _marcar() -> void:
 	var pared = t.tunel.pared
-	var firma := hash(pared)
+	var puede = t.hl.move if atado != null else null
+	var firma := hash([pared, atado, null if puede == null else puede.size()])
 	if firma == _firma:
 		return
 	_firma = firma
@@ -700,6 +705,18 @@ func _marcar() -> void:
 			var en_grieta: bool = Game.breach_at(s, c[0], c[1]) != null
 			var tono := Color(1.0, 0.86, 0.55, 0.5) if en_grieta else Color(0.96, 0.72, 0.76, 0.46)
 			t._rect(b, c[0], c[1], 0.04, 0.04, 0.96, 0.96, 0.05, tono)
+	if atado != null and puede != null:                        # donde podría dar un paso más si no fuera por el cable
+		var dentro := func(x: int, y: int) -> bool: return absi(x - int(atado[0])) + absi(y - int(atado[1])) <= int(atado[2])
+		var frena := func(x: int, y: int) -> bool: return not dentro.call(x, y) and Game.walkable(s, x, y)
+		var hilo := Color(CABLE, 0.95)
+		for y in int(s.h):
+			for x in int(s.w):
+				if not dentro.call(x, y) or not puede.has(Game.key(x, y)):
+					continue
+				if frena.call(x, y - 1): t._rect(b, x, y, 0.0, 0.0, 1.0, 0.09, 0.05, hilo)
+				if frena.call(x, y + 1): t._rect(b, x, y, 0.0, 0.91, 1.0, 1.0, 0.05, hilo)
+				if frena.call(x - 1, y): t._rect(b, x, y, 0.0, 0.0, 0.09, 1.0, 0.05, hilo)
+				if frena.call(x + 1, y): t._rect(b, x, y, 0.91, 0.0, 1.0, 1.0, 0.05, hilo)
 	t._poner(_marca, b)
 
 
@@ -843,13 +860,41 @@ func anim_despedido(ev: Dictionary) -> void:
 	v.erase("vuela")
 
 
-# Se quedó sin nadie en su cable y se engancha al de quien tiene al lado. ev: { id, to }.
-func anim_engancha(ev: Dictionary) -> void:
-	var u: Dictionary = Game.unit_by_id(s, ev.id)
-	await t.focus(int(u.x), int(u.y))
-	t._son("tiron", -6.0, 1.3)
-	t.number(t.views[ev.id], "se engancha", CABLE)
-	await t.pause(420)
+# El cable se tensa de golpe y arrastra por la chapa a quien sostiene al que salió. ev: { id, by,
+# x, y, from }. Si no lo mueve (está en la zanja, o ya en el borde), solo da el tirón.
+func anim_tiron(ev: Dictionary) -> void:
+	var v = t.views.get(ev.id)
+	var w = t.views.get(ev.by)
+	if v == null or w == null:
+		return
+	var de := Vector2(ev.from[0], ev.from[1])
+	var a := Vector2(ev.x, ev.y)
+	var largo := de.distance_to(a)
+	var hacia := (Vector2(w.x, w.y) - de).normalized()
+	var h0: float = v.hy
+	var h1: float = t.stand(int(ev.x), int(ev.y))
+	_tironear(str(ev.id))
+	t._son("tiron", -2.0, 1.1)
+	if largo < 0.5:
+		await t.tween(320.0, func(k: float) -> void:
+			var e := sin(PI * k) * (1.0 - k)
+			v.ox = hacia.x * 0.22 * e
+			v.oz = hacia.y * 0.22 * e)
+		v.ox = 0.0
+		v.oz = 0.0
+		return
+	_saltan(Vector3(de.x + 0.5, h0 + 0.05, de.y + 0.5), 6, [Color("ffe2a8"), Color("ffffff")], 0.5)
+	v["vuela"] = 0.0
+	await t.tween(230.0 + 130.0 * largo, func(k: float) -> void:
+		var e := 1.0 - pow(1.0 - k, 2.2)
+		v.x = lerpf(de.x, a.x, e)
+		v.y = lerpf(de.y, a.y, e)
+		v.hy = lerpf(h0, h1, e) + 0.1 * absf(sin(PI * 2.0 * k)) * (1.0 - k)      # las botas, a los saltos por la chapa
+		v.vuela = -0.3 * sin(PI * k))
+	v.erase("vuela")
+	t.place(ev.id, int(ev.x), int(ev.y))
+	t._son("apoya", -4.0)
+	t.shake(60)
 
 
 # Vuelve al casco quien colgaba. ev: { id, by, x, y }.
@@ -909,7 +954,6 @@ func anim_suben(grupo: Array) -> void:
 	for i in grupo.size():
 		van.append(false)
 		var sube := func(n: int) -> void:
-			await t.pause(70.0 * n)
 			await anim_sube(grupo[n])
 			van[n] = true
 		sube.call(i)
@@ -923,6 +967,7 @@ func anim_sube(ev: Dictionary) -> void:
 	if u == null:
 		return
 	var v: Dictionary = t.add_view(u)
+	v["sube"] = true                                         # su cartel no se ve hasta que asoma
 	var de := Vector3(ev.x, -2.4, ev.y)
 	if ev.has("nido"):
 		for n in s.nidos:
@@ -944,7 +989,9 @@ func anim_sube(ev: Dictionary) -> void:
 		v.y = lerpf(de.z, float(ev.y), smoothstep(0.25, 1.0, k))
 		v.hy = lerpf(de.y, h1, minf(1.0, e * 1.6)) + 0.3 * sin(PI * smoothstep(0.4, 1.0, k))
 		v.alpha = minf(1.0, k * 3.0)
+		if k > 0.7: v.erase("sube")
 	await t.tween(520, paso)
+	v.erase("sube")
 	v.x = float(ev.x)
 	v.y = float(ev.y)
 	v.hy = h1

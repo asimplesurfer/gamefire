@@ -154,7 +154,42 @@
 				"si": [
 					"!flag:solo"
 				],
-				"text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes, por lejos que te manden. Si salen los dos, se pierden los dos."
+				"text": "De a dos, y atados. Afuera no hay peso: un golpe te levanta de la chapa y ya no hay con qué frenar. Mientras tu compañero tenga los pies en la nave, no te pierdes. Si salen los dos, se pierden los dos."
+			},
+			{
+				"who": [
+					"greta",
+					"maidana",
+					"robles",
+					"noemi",
+					"dante",
+					"nico",
+					"clara",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!flag:solo"
+				],
+				"text": "Y el cable da para siete pasos, no más. Adonde va uno, va el otro."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"dante",
+					"noemi",
+					"greta",
+					"clara",
+					"nico",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"impares",
+					"!flag:solo"
+				],
+				"text": "Somos impares: uno sale sin cable. Que sea alguien que sepa quedarse de pie, porque a ese no lo trae nadie."
 			},
 			{
 				"who": [
@@ -247,7 +282,7 @@
 				"elige": "parejas",
 				"parejas": true,
 				"titulo": "¿Quién va atado con quién?",
-				"nota": "Quien sale despedido no se pierde mientras su compañero siga en la nave, a cualquier distancia, y el compañero lo trae de vuelta."
+				"nota": "Quien sale despedido no se pierde mientras su compañero siga en la nave, y el compañero lo trae de vuelta. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro."
 			},
 			{
 				"fx": "mapa",
@@ -645,7 +680,21 @@
 					"clara",
 					"quiroga"
 				],
-				"text": "Y ellos, por todo el casco. Miren cómo se mueven. No vienen a morder: rodean. Quieren sacarnos de la nave."
+				"text": "Y ellos, por todo el casco. Ya nos vieron: vienen todos. No quieren mordernos, quieren sacarnos de la nave."
+			},
+			{
+				"who": [
+					"robles",
+					"dante",
+					"noemi",
+					"greta",
+					"clara",
+					"maidana",
+					"nico",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Y por cada uno que cae sube otro, por la otra punta. A estos no se les gana. Se sueldan las grietas y se vuelve."
 			},
 			{
 				"who": [
@@ -1339,9 +1388,19 @@
 				"who": "@contra",
 				"si": [
 					"contra",
-					"atados"
+					"atados",
+					"harto"
 				],
-				"text": "Vamos en el mismo cable. O viene conmigo, o me suelta."
+				"text": "No le estaba preguntando, capitán. Hace rato que dejé de preguntarle."
+			},
+			{
+				"who": "@contra",
+				"si": [
+					"contra",
+					"atados",
+					"!harto"
+				],
+				"text": "Vamos en el mismo cable. O viene conmigo, o me suelto."
 			},
 			{
 				"who": "quiroga",
@@ -1363,10 +1422,20 @@
 				"elige": "antena",
 				"si": [
 					"contra",
-					"atados"
+					"atados",
+					"harto"
+				],
+				"solo": "harto"
+			},
+			{
+				"elige": "antena",
+				"si": [
+					"contra",
+					"atados",
+					"!harto"
 				],
 				"titulo": "La antena de popa",
-				"nota": "Está en el borde de popa, a la derecha de los motores. Ir es optativo: para volver hay que llegar a la esclusa a tiempo.",
+				"nota": "Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto, salvo que ya no quede tiempo.",
 				"opciones": [
 					{
 						"v": "juntos",
@@ -1382,7 +1451,7 @@
 					{
 						"v": "no",
 						"name": "No",
-						"text": "Nadie va a la antena. {contra} vuelve con el capitán."
+						"text": "Ordenarle que vuelva. No es seguro que obedezca."
 					}
 				]
 			},
@@ -1393,30 +1462,6 @@
 					"dec:antena=juntos"
 				],
 				"text": "Vamos los dos. La mira, y volvemos."
-			},
-			{
-				"fx": "gancho",
-				"si": [
-					"contra",
-					"dec:antena=suelta"
-				],
-				"text": "{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán."
-			},
-			{
-				"who": [
-					"nico",
-					"dante",
-					"noemi",
-					"clara",
-					"greta",
-					"maidana",
-					"robles"
-				],
-				"si": [
-					"contra",
-					"dec:antena=suelta"
-				],
-				"text": "¿Se soltó? ¿Se soltó de verdad?"
 			},
 			{
 				"who": "quiroga",
@@ -1432,7 +1477,47 @@
 					"contra",
 					"dec:antena=no"
 				],
-				"text": "Mientras estemos en este cable. De acuerdo."
+				"text": "Entonces no estemos en este cable."
+			},
+			{
+				"fx": "gancho",
+				"si": [
+					"contra",
+					"flag:solto"
+				],
+				"text": "{contra} abre el mosquetón. El cable se recoge solo, hasta la mano del capitán."
+			},
+			{
+				"who": [
+					"nico",
+					"dante",
+					"noemi",
+					"clara",
+					"greta",
+					"maidana",
+					"robles"
+				],
+				"si": [
+					"contra",
+					"flag:solto"
+				],
+				"text": "¿Se soltó? ¿Se soltó de verdad?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"contra",
+					"dec:antena=harto"
+				],
+				"text": "¡Vuelva a engancharse! Es una orden."
+			},
+			{
+				"who": "@contra",
+				"si": [
+					"contra",
+					"dec:antena=harto"
+				],
+				"text": "Voy a ver a quién le estamos hablando. Usted haga lo que quiera."
 			},
 			{
 				"si": [
@@ -1664,7 +1749,7 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"!dec:antena=suelta"
+					"mismo_cable"
 				],
 				"text": "{contra} y el capitán son los últimos en desengancharse del cable."
 			},
@@ -1673,7 +1758,7 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"!dec:antena=suelta"
+					"mismo_cable"
 				],
 				"text": "Afuera no me soltó, capitán."
 			},
@@ -1682,7 +1767,7 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"!dec:antena=suelta"
+					"mismo_cable"
 				],
 				"text": "Afuera, no."
 			},
@@ -1690,7 +1775,7 @@
 				"si": [
 					"con_capitan",
 					"con_contra",
-					"dec:antena=suelta"
+					"flag:solto"
 				],
 				"text": "El mosquetón del capitán cuelga vacío. {contra} entra por su cuenta y no lo mira."
 			},
@@ -1702,6 +1787,16 @@
 					"flag:antena"
 				],
 				"text": "Una baliza que apunta al enjambre. Eso lo vamos a hablar."
+			},
+			{
+				"who": "@contra",
+				"si": [
+					"con_capitan",
+					"con_contra",
+					"!flag:antena",
+					"flag:ir_antena"
+				],
+				"text": "No llegué a la antena, capitán. No hizo falta: desde la esclusa se ve adónde apunta. Hacia ellos. Eso lo vamos a hablar."
 			},
 			{
 				"who": "quiroga",
@@ -1874,6 +1969,7 @@
 		}
 	],
 	"cable": {
+		"largo": 7,
 		"fijo": "quiroga",
 		"contra": [
 			"ibarra",
@@ -1894,32 +1990,27 @@
 		"salvo": [
 			"perforador"
 		],
-		"flojo": 2
+		"flojo": 3
 	},
 	"tide": {
 		"llega": 32
 	},
 	"waves": {
-		"desde": 2,
-		"n": 2,
-		"mas": 14,
-		"max": 30,
-		"nivel": 6,
+		"nivel": 5,
 		"sube": 10,
-		"final": 2,
+		"sala": 1,
+		"final": 0,
 		"cls": [
-			"roedor",
-			"mosquito",
-			"cortador",
-			"roedor",
+			"perforador",
 			"cortador",
 			"mosquito",
+			"perforador",
 			"roedor",
 			"cortador",
-			"roedor",
 			"perforador",
 			"mosquito",
-			"roedor"
+			"cortador",
+			"perforador"
 		],
 		"bordes": [
 			[
@@ -2032,8 +2123,7 @@
 			"boca": [
 				13,
 				5
-			],
-			"every": 2
+			]
 		},
 		{
 			"sala": "nave2",
@@ -2062,8 +2152,7 @@
 			"boca": [
 				19,
 				14
-			],
-			"every": 2
+			]
 		},
 		{
 			"sala": "tunel",
@@ -2088,8 +2177,7 @@
 			"boca": [
 				16,
 				8
-			],
-			"every": 2
+			]
 		},
 		{
 			"sala": "cosecha",
@@ -2097,17 +2185,11 @@
 				8,
 				15
 			],
-			"every": 3,
 			"siempre": true
 		}
 	],
 	"few": {
-		"crew": 6,
-		"n": 1,
-		"max": 20,
-		"solos": 3,
-		"solo": 7,
-		"casi": 8
+		"crew": 6
 	},
 	"foam": {
 		"cargas": 6,
@@ -2130,7 +2212,8 @@
 	},
 	"antena": {
 		"x": 25,
-		"y": 3
+		"y": 3,
+		"harto": -2
 	},
 	"answers": {
 		"radio": {
@@ -2264,7 +2347,14 @@
 					"clara": -1,
 					"noemi": -1
 				},
-				"por": "El capitán no dejó revisar la antena"
+				"por": "El capitán no quiso revisar la antena, y {contra} se soltó de su cable"
+			},
+			"harto": {
+				"lealtad": {
+					"nico": -1,
+					"noemi": -1
+				},
+				"por": "{contra} se soltó del cable del capitán sin esperar respuesta"
 			}
 		}
 	},
@@ -2390,103 +2480,82 @@
 			"protocolo": true
 		},
 		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 17,
-			"y": 13,
-			"ai": "lair",
-			"leash": 5
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 21,
-			"y": 17,
-			"ai": "hunt",
-			"muchos": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 13,
-			"y": 12,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 10,
-			"y": 22,
-			"ai": "hunt",
-			"muchos": true
-		},
-		{
 			"cls": "perforador",
 			"team": "enemy",
 			"x": 7,
 			"y": 17,
 			"ai": "hunt",
-			"varios": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 10,
-			"y": 14,
-			"ai": "lair",
-			"leash": 5
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 21,
-			"y": 21,
-			"ai": "hunt",
-			"muchos": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 7,
-			"y": 21,
-			"ai": "hunt",
-			"varios": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 13,
-			"y": 8,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
+			"con": 2
 		},
 		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 17,
 			"y": 9,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
+			"ai": "hunt"
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 10,
+			"y": 14,
+			"ai": "hunt"
 		},
 		{
 			"cls": "mosquito",
 			"team": "enemy",
 			"x": 11,
 			"y": 10,
-			"ai": "lair",
-			"leash": 5
+			"ai": "hunt",
+			"con": 4
 		},
 		{
-			"cls": "roedor",
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 4,
+			"y": 10,
+			"ai": "hunt",
+			"con": 3
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 24,
+			"y": 12,
+			"ai": "hunt",
+			"con": 5
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 21,
+			"y": 17,
+			"ai": "hunt",
+			"con": 4
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 10,
+			"y": 9,
+			"ai": "hunt",
+			"con": 5
+		},
+		{
+			"cls": "mosquito",
 			"team": "enemy",
 			"x": 26,
-			"y": 19,
+			"y": 18,
 			"ai": "hunt",
-			"muchos": true
+			"con": 5
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 17,
+			"y": 13,
+			"ai": "hunt",
+			"con": 7
 		},
 		{
 			"cls": "cortador",
@@ -2494,33 +2563,7 @@
 			"x": 3,
 			"y": 19,
 			"ai": "hunt",
-			"varios": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 8,
-			"y": 12,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 20,
-			"y": 11,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 16,
-			"y": 5,
-			"ai": "lair",
-			"leash": 5
+			"con": 7
 		},
 		{
 			"cls": "perforador",
@@ -2528,165 +2571,31 @@
 			"x": 26,
 			"y": 15,
 			"ai": "hunt",
-			"muchos": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 5,
-			"y": 13,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 24,
-			"y": 12,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 1,
-			"y": 16,
-			"ai": "hunt",
-			"varios": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 14,
-			"y": 2,
-			"ai": "lair",
-			"leash": 5
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 20,
-			"y": 6,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 8,
-			"y": 7,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 11,
-			"y": 4,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 1,
-			"y": 13,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 4,
-			"y": 10,
-			"ai": "lair",
-			"leash": 5
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 23,
-			"y": 8,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "cortador",
-			"team": "enemy",
-			"x": 19,
-			"y": 2,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
+			"con": 9
 		},
 		{
 			"cls": "perforador",
 			"team": "enemy",
-			"x": 27,
-			"y": 10,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 1,
-			"y": 10,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
 			"x": 5,
-			"y": 5,
-			"ai": "lair",
-			"leash": 5
+			"y": 13,
+			"ai": "hunt",
+			"con": 9
 		},
 		{
 			"cls": "mosquito",
-			"team": "enemy",
-			"x": 7,
-			"y": 2,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "roedor",
 			"team": "enemy",
 			"x": 23,
-			"y": 3,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
+			"y": 8,
+			"ai": "hunt",
+			"con": 9
 		},
 		{
-			"cls": "cortador",
+			"cls": "roedor",
 			"team": "enemy",
-			"x": 27,
+			"x": 20,
 			"y": 6,
-			"ai": "lair",
-			"leash": 5,
-			"muchos": true
-		},
-		{
-			"cls": "mosquito",
-			"team": "enemy",
-			"x": 2,
-			"y": 6,
-			"ai": "lair",
-			"leash": 5,
-			"varios": true
+			"ai": "hunt",
+			"con": 9
 		}
 	]
 }

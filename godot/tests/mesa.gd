@@ -280,6 +280,35 @@ func _correr() -> void:
 	main.pick_map("consola")
 	await cuadros(10)
 	ok(main.mode == "consola", "y la abre")
+	main.cancel()
+	await cuadros(10)
+	# con la tecla de lo que falta mover: después de la última pieza, la consola
+	var faltan: Array = Game.pending_units(s, "player")
+	for i in faltan.size() + 1:
+		main.next_unit(1)
+		await cuadros(4)
+	ok(main.mode == "consola" and main.sel == null and tab.hl.targets != null and tab.hl.targets.has([21, 2]), "R2, después de la última pieza, abre la consola con sus compuertas")
+	ok(tab.hl.cursor != null and tab.hl.targets.has([int(tab.hl.cursor[0]), int(tab.hl.cursor[1])]), "con el cursor en una de ellas: %s" % [tab.hl.cursor])
+	await cuadros(60)
+	ok(tab.hl.targets.all(func(t):
+		var p: Vector3 = tab.project(t[0] + 0.5, 0.0, t[1] + 0.5)
+		return p.x > 0 and p.x < tab._css.x and p.y > 0 and p.y < tab._css.y), "y todas a la vista")
+	main.next_unit(1)
+	await cuadros(4)
+	ok(main.mode == "move" and main.sel != null and main.sel.id == faltan[0].id, "otra vez, la primera pieza")
+	main.next_unit(-1)
+	await cuadros(4)
+	ok(main.mode == "consola", "y hacia atrás, de nuevo la consola")
+	var otras := faltan.map(func(u): return u.acted)
+	for u in faltan: u.acted = true
+	var donde: Array = tab.hl.cursor
+	main.next_unit(1)
+	ok(main.mode == "consola" and tab.hl.cursor != donde and tab.hl.targets.has([int(tab.hl.cursor[0]), int(tab.hl.cursor[1])]), "si solo falta la consola, pasa de compuerta en compuerta")
+	main.cancel()
+	await cuadros(6)
+	main.next_unit(1)
+	ok(main.mode == "consola", "y con todas las piezas movidas, R2 va derecho a la consola")
+	for i in faltan.size(): faltan[i].acted = otras[i]
 	main.click_tile(21, 2)
 	await hasta_que(func(): return Game.door_by_id(s, "enfermeria").open)
 	await hasta("idle")

@@ -90,11 +90,19 @@ func niveles_y_formula() -> void:
 	# al enjambre que sube de nivel con la campaña se le saca cada vez menos
 	nico.lvl = 4
 	perforador.lvl = 6
-	ok(Game.xp_kill(nico, perforador) == 26, "nivel 4 contra un perforador de nivel 6: la tercera parte de 80")
+	ok(Game.xp_kill(nico, perforador) == 40, "nivel 4 contra un perforador de nivel 6: la mitad de 80")
 	cortador.lvl = 6
-	ok(Game.xp_kill(nico, cortador) == 26, "y contra un cortador del mismo nivel, igual")
+	ok(Game.xp_kill(nico, cortador) == 26, "y contra un cortador del mismo nivel, la tercera: vale menos que un perforador")
 	perforador.lvl = 12
-	ok(Game.xp_kill(nico, perforador) == 11, "cuanto más nivel trae el bicho, entre más se reparte")
+	ok(Game.xp_kill(nico, perforador) == 12, "cuanto más nivel trae el bicho, entre más se reparte")
+	# a igual nivel, no da lo mismo un bicho que otro
+	var roedor := bicho(s, "roedor", 9, 5)
+	var mosquito := bicho(s, "mosquito", 10, 5)
+	for n in [[2, 1], [2, 2], [5, 4], [6, 6]]:
+		for u in [roedor, mosquito, cortador, perforador]: u.lvl = n[0]
+		nico.lvl = n[1]
+		var da: Array = [roedor, mosquito, cortador, perforador].map(func(u): return Game.xp_kill(nico, u))
+		ok(da[0] < da[1] and da[1] < da[2] and da[2] <= da[3] and da[0] * 2 <= da[2] + 1, "en nivel %d contra bichos de nivel %d: roedor, mosquito, cortador y perforador dan %s" % [n[1], n[0], da])
 	nico.lvl = 1
 	perforador.lvl = 12
 

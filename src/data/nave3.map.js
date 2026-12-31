@@ -202,6 +202,7 @@ export default {
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 10, y: 5, look: 'ibarra', dir: [0, 1] },
     { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 10, y: 7, look: 'maidana', dir: [0, -1] },
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 12, y: 5, look: 'noemi', dir: [0, 1] },
+    { id: 'amparo', cls: 'socorrista', team: 'player', name: 'Amparo', x: 11, y: 5, look: 'amparo', dir: [0, 1], despierto: true },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 16, y: 5, look: 'greta', dir: [0, 1] },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 14, y: 7, look: 'nico', dir: [0, -1] },
     { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 7, look: 'robles', dir: [0, -1], despierto: true, protocolo: true },

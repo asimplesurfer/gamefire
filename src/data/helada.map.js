@@ -2,9 +2,10 @@
 // leyenda de las casillas está en src/data/terrain.js (grupo «Nave», «la cubierta helada»).
 //
 // No se parece a los anteriores: es un solo camino, el más largo de la campaña, que da una
-// vuelta entera y termina contra la bodega. Se recorre una vez, de a cuatro, y nadie apura. Casi
-// todo el enjambre está congelado donde lo encontró el frío, y lo que despierta es el calor de
-// quienes pasan (ver ice).
+// vuelta entera y termina contra una pared ciega: la que el enjambre no pudo tirar. La bodega está
+// un par de salas más atrás, y por aquí no se entra (el único acceso es el de la antesala, en el
+// capítulo 4). Se recorre una vez, de a dos, y nadie apura. Casi todo el enjambre está congelado
+// donde lo encontró el frío, y lo que despierta es el calor de quienes pasan (ver ice).
 //
 //   el dormitorio de carga (arriba, a la izquierda): por donde se baja. No es la sala de relevo del
 //     capítulo 2: acá dormía, aparte, la gente de la bodega. Al fondo, Duarte
@@ -12,11 +13,10 @@
 //     sana, en puntas opuestas. Un gancho acorta el camino. Al final, detrás de la carga, Amparo
 //   el pasillo (a la derecha): dos casillas de ancho, y lo que quedó despierto viene de frente.
 //     Antes de la puerta, Lucio
-//   el depósito (abajo): grande, lleno, y contra la puerta de la bodega
+//   el depósito (abajo): grande y lleno; hasta ahí llegó el enjambre
 //
 //     ñ  piso helado    ú  hueco del piso    Í  plancha sana    ü  mamparo
 //     É  carga          Ú  cuna con alguien  Ü  cuna vacía      Á  la compuerta por donde se bajó
-//     [  la puerta de la bodega
 
 export default {
   rows: [
@@ -36,10 +36,10 @@ export default {
     '   üÉÉñññññññÉÉñññññññÉÉÉü    üüñññü',
     '   üÉñññññññññññññññññññÉü     üññÉü',
     '   üñññññÉÉññññññÉÉññññññüüüüüüüññüü',
-    '   [ñññññÉÉññññññÉÉñññññññññññññññü ',
-    '   [ñññññññññññññññññññññññññññññÉü ',
-    '   [ñññññññññññññññññññññüüüÚüüüüüü ',
-    '   [ñññññÉÉññññññÉÉññññññüüüüüü     ',
+    '   üñññññÉÉññññññÉÉñññññññññññññññü ',
+    '   üñññññññññññññññññññññññññññññÉü ',
+    '   üñññññññññññññññññññññüüüÚüüüüüü ',
+    '   üñññññÉÉññññññÉÉññññññüüüüüü     ',
     '   üñññññññññññññÉñññññññü          ',
     '   üÉñññññññññññññññññññÉü          ',
     '   üÉÉñññññññÉÉñññññññÉÉÉü          ',
@@ -60,16 +60,18 @@ export default {
   nivel: 5,                                       // el del enjambre de esta cubierta
 
   // Quiénes bajan: cupo, elegidos por el jugador. arriba: los que no pueden ir (se quedan en el
-  // puente, vigilándose), salvo que no quede nadie más. orden: a quiénes propone el juego.
+  // puente, vigilándose), salvo que no quede nadie más. orden: a quiénes propone el juego. lugares:
+  // dónde aparecen (hay de sobra: el cupo puede llegar a cuatro).
   party: {
-    cupo: 4, arriba: ['quiroga', 'ibarra'],
-    orden: ['maidana', 'nico', 'noemi', 'greta', 'dante', 'robles', 'clara', 'vera'],
+    cupo: 2, arriba: ['quiroga', 'ibarra'],
+    orden: ['maidana', 'nico', 'noemi', 'amparo', 'greta', 'dante', 'robles', 'clara', 'vera'],
     lugares: [[2, 4], [2, 5], [1, 4], [1, 5]]
   },
 
   // Las cunas con alguien adentro. Despertar lleva dos acciones, en dos turnos distintos (las
   // puede hacer cualquiera, y cuantas quiera), y quien hace la segunda le cuenta lo que pasó (ver
-  // relay). oculta: no está en la lista, y no se la ve hasta llegar a esa parte (zones).
+  // relay). oculta: no está en la lista, y no se la ve hasta llegar a esa parte (zones). Si a Amparo
+  // la despertaron antes (ver pods_sin en nave2.map.js), su cuna está vacía y no hace falta.
   berths: [
     { id: 'duarte', x: 9, y: 2, cls: 'contramaestre', name: 'Duarte', look: 'duarte' },
     { id: 'amparo', x: 26, y: 2, cls: 'tecnica', name: 'Amparo', look: 'amparo', oculta: true },
@@ -105,7 +107,7 @@ export default {
   ],
 
   // Los niveles con que llega la tripulación si no se viene de los capítulos anteriores.
-  veterans: { noemi: 6, greta: 6, maidana: 7, nico: 8, dante: 6, clara: 6, robles: 6, quiroga: 7, ibarra: 7 },
+  veterans: { noemi: 6, amparo: 6, greta: 6, maidana: 7, nico: 8, dante: 6, clara: 6, robles: 6, quiroga: 7, ibarra: 7 },
   mines: { cerca: 2, dmg: 12, lado: 7 },          // hasta dónde se ponen, y cuánto hieren: a quien la pisa y a quien esté al lado
 
   pantry: { cajas: 3 },
@@ -115,6 +117,7 @@ export default {
     { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 2, y: 4, look: 'maidana' },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 2, y: 5, look: 'nico' },
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 1, y: 4, look: 'noemi' },
+    { id: 'amparo', cls: 'socorrista', team: 'player', name: 'Amparo', x: 3, y: 3, look: 'amparo', despierto: true },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 1, y: 5, look: 'greta' },
     { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 1, y: 3, look: 'dante', despierto: true, protocolo: true },
     { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 1, y: 6, look: 'robles', despierto: true, protocolo: true },

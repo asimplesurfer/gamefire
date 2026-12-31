@@ -39,9 +39,9 @@
 
 import map from './nave3.map.js';
 
-const MESA = ['quiroga', 'maidana', 'noemi', 'robles', 'clara', 'dante', 'nico', 'greta', 'ibarra'];
-const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico'];
-const RESTO = ['maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'ibarra'];
+const MESA = ['quiroga', 'maidana', 'noemi', 'robles', 'clara', 'dante', 'nico', 'greta', 'ibarra', 'amparo'];
+const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
+const RESTO = ['maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'ibarra', 'amparo'];
 const CONSOLA = ['greta', 'nico'];
 
 export const nave3 = {
@@ -234,7 +234,8 @@ export const nave3 = {
       { who: ['noemi', 'maidana', 'greta', 'dante', 'nico', 'robles', 'ibarra', 'quiroga'], si: ['sin:vera', 'trajo:raciones'], text: 'Las raciones, a la despensa. Con esto hay {despensa}. Y falta quien lleve la cuenta.' },
       { who: ['noemi', 'maidana', 'greta', 'dante', 'nico', 'robles', 'ibarra', 'quiroga'], si: ['sin:vera', '!trajo:raciones'], text: 'Nadie trajo raciones. Y Vera era la única que sabía estirar las que quedan.' },
       { who: 'noemi', cara: 'alegre', si: ['trajo:botiquin'], text: 'Hay botiquín. Aunque yo esté para curar, cada uno va a llevar su dosis.' },
-      { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
+      { who: ['maidana', 'robles', 'nico', 'dante', 'clara', 'quiroga'], si: ['trajo:botiquin', 'sin:noemi', 'sin:amparo'], text: 'Hay botiquín. Sin médica, es lo único que tenemos.' },
+      { who: 'amparo', si: ['trajo:botiquin'], text: 'Hay botiquín. Trae instrucciones. Las leí dos veces. Igual, que cada uno lleve su dosis, por si no me acuerdo.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', '!sala:nave2'], text: 'Todos los mamparos cerrados. Esta cubierta queda limpia.' },
       { who: CONSOLA, si: ['!abiertas', 'sala:nave1'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
       { who: CONSOLA, si: ['!abiertas', '!sala:nave1', 'sala:nave2'], text: 'Cerré todo lo que cierra. Lo trabado, trabado queda.' },
@@ -343,6 +344,15 @@ export const nave3 = {
         { who: 'noemi', text: 'Entonces muévete así siempre. No quiero aprender cuánto pesas.' },
         { who: 'nico', text: '¿Cuánto falta para la colonia? De verdad.' },
         { who: 'noemi', text: 'Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas.' }
+      ] },
+    { id: 'amparo_nico', entre: ['amparo', 'nico'], name: 'La del botiquín y el grumete',
+      efecto: { xp: 15 },
+      lines: [
+        { who: 'amparo', text: 'Muéstrame esa mano. A ver. …Esto lo sé. Esto lo dieron el primer día.' },
+        { who: 'nico', text: '¿Y el segundo día qué daban?' },
+        { who: 'amparo', text: 'Huesos, creo. No te rompas ninguno hasta que lleguemos.' },
+        { who: 'nico', text: 'Mi primera soldadura se abrió a la hora. La segunda, no.' },
+        { who: 'amparo', text: '¿Me estás dando ánimos? Gracias. Me tiemblan las manos, pero después. Mientras coso, no.' }
       ] },
     { id: 'maidana_robles', entre: ['maidana', 'robles'], name: 'El artillero y el teniente',
       efecto: { xp: 15, lealtad: { robles: 1 }, por: 'Maidana le dijo a quién se obedece en esta nave' },

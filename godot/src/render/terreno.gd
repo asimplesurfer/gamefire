@@ -258,6 +258,8 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 			return "helada_mamparo"
 		if posmod(x + 2 * y, 5) == 1:
 			return "helada_mamparo_luz"
+		if dx == 1 and s.has("deposito") and x == int(s.deposito.x0) - 1 and y > int(s.deposito.y0) and y < int(s.deposito.y1):
+			return "helada_golpeado_%d" % posmod(y, 5)       # la pared del fondo: la que el enjambre no pudo tirar
 		return "helada_mamparo_cano" if h < 0.36 else "helada_mamparo"
 	if ch == "I":                                           # la cubierta central: compuertas, mesa y puestos
 		return "central_compuerta"

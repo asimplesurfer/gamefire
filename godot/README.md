@@ -225,6 +225,9 @@ La de Noemí ya vino recortada (con el fondo transparente) y se usa tal cual. Ti
 gesto, `noemi-alegre`: una línea de diálogo lo pide con `cara: 'alegre'`, y si el personaje no
 tiene esa lámina sale la de siempre.
 
+Una lámina con la línea demasiado negra se puede suavizar al recortarla: con `contorno` como
+último argumento, el trazo toma un marrón según lo que tenga al lado, como el de Greta.
+
 El resto de la tripulación de la nave sigue con la foto de su pieza hasta tener lámina.
 
 ```bash
@@ -526,6 +529,31 @@ bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0
 `-- entera/5`, una sola). `tests/legado_casco.json` es la campaña con que arranca.
 
 ```bash
+godot --headless --path godot --script res://tests/helada.gd -- medir 6
+```
+
+Comprueba las reglas del capítulo 7 (143 cosas): quiénes bajan, el hielo y el calor que se
+acumula, las cunas y lo que se les cuenta, el gancho, las minas, el escudo, las partes del mapa,
+cómo termina y quienes seguían durmiendo. Con `medir` juega seis partidas por pareja con un bot
+(`parte=0/7` reparte los casos; `ver=0` muestra una).
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/cubierta.gd
+```
+
+Juega ese capítulo por la interfaz (42 cosas): elegir a los dos que bajan, el hielo que se anuncia
+antes de mover, encender y abrir una cuna, el gancho y su aviso, una mina y el final. Con
+`-- entera` juega cuatro partidas enteras con el bot y compara en cada turno el tablero con las
+reglas.
+
+```bash
+godot --headless --path godot --script res://tests/botiquin.gd
+```
+
+Comprueba que, si Noemí muere en el capítulo 1, Amparo tome su puesto (66 cosas): cuándo
+despierta, cuánto cura antes y después de aprender el oficio, y cómo pasa por todos los capítulos.
+
+```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
@@ -565,7 +593,7 @@ consola, una caja en brazos, una conversación, el pasillo de servicio, lo que d
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
 las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
-solo esas).
+solo esas). `tests/captura_helada.gd`, las del 7.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd

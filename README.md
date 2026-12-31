@@ -115,17 +115,18 @@ python3 tools/tallas/cayo.py
 python3 tools/tallas/elenco.py pia
 ```
 
-`tools/tallas/taller.py` trae las herramientas (tacos facetados, partes torneadas, biseles,
-la madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las
-piezas (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el
-resto del elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la
-tripulación de la Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y
-el perforador mayor, en `tools/tallas/huerta.py`; y el carro, las columnas, la espuma y la
-puerta de la bodega, en `tools/tallas/garganta.py`. Las piezas no llevan
-el arma tallada (con `--armas` se la tallan igual, para fotos de referencia): en el juego,
-el arma de cada una la dice un icono junto a su vida. Cada
-script escribe `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la
-ficha; tarda unos minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
+`tools/tallas/taller.py` trae las herramientas (tacos facetados, partes torneadas, biseles, la
+madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las piezas
+(peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el resto del
+elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la tripulación de la
+Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y el perforador
+mayor, en `tools/tallas/huerta.py`; el carro, las columnas, la espuma y la puerta de la bodega,
+en `tools/tallas/garganta.py`; las cápsulas y las cunas, con quien duerme adentro, en
+`tools/tallas/capsulas.py`; y lo de la cubierta de carga, en `tools/tallas/helada.py`. Las
+piezas no llevan el arma tallada (con `--armas` se la tallan igual, para fotos de referencia):
+en el juego, el arma de cada una la dice un icono junto a su vida. Cada script escribe
+`src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la ficha; tarda unos
+minutos. Con `--fotos <carpeta>` saca vistas de prueba sin hornear.
 Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
 
 ## Diseño

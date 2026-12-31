@@ -1204,7 +1204,7 @@ func _quien_rocia() -> String:
 # todas, solo los números.
 func _capsulas_dichas() -> String:
 	var numeros := ["uno", "dos", "tres", "cuatro", "cinco"]
-	var todas: Array = chapter.get("pods", [])
+	var todas := Game.pod_defs(s, chapter)
 	var cuales := []
 	var quienes := []
 	for i in range(todas.size()):
@@ -1494,6 +1494,8 @@ func _cumple(cond: String) -> bool:
 			return str(s.contado.get(cual[0], {}).get("version", "")) == (cual[1] if cual.size() > 1 else "")
 		if cond.begins_with("desperto:"):
 			return s.contado.has(cond.substr(9))
+		if cond.begins_with("cuna:"):                           # la suya está ocupada, o lo estaba al bajar
+			return s.cunas.any(func(q): return str(q.id) == cond.substr(5))
 		match cond:
 			"otra_vez":
 				return s.contado.keys().any(func(id): return id != ultimo and str(s.contado[id].por) == str(cuento.get("por", "-")))

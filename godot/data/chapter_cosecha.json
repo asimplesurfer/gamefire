@@ -221,7 +221,8 @@
 					"greta",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -420,7 +421,8 @@
 					"greta",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -465,7 +467,8 @@
 					"greta",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -497,6 +500,13 @@
 					"quedaron"
 				],
 				"text": "Faltan los que quedaron adentro. Todavía golpeaban la puerta."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"quedaron"
+				],
+				"text": "Tenía las vendas en la mano. Del otro lado de la puerta no sirven de nada."
 			},
 			{
 				"who": "vera",
@@ -975,6 +985,16 @@
 			"x": 11,
 			"y": 14,
 			"look": "noemi"
+		},
+		{
+			"id": "amparo",
+			"cls": "socorrista",
+			"team": "player",
+			"name": "Amparo",
+			"x": 10,
+			"y": 14,
+			"look": "amparo",
+			"despierto": true
 		},
 		{
 			"id": "greta",

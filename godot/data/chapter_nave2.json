@@ -233,7 +233,7 @@
 					"greta",
 					"maidana"
 				],
-				"text": "Ahí duermen cuatro personas."
+				"text": "Ahí duermen tres personas."
 			},
 			{
 				"who": "quiroga",
@@ -298,8 +298,65 @@
 				"text": "O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos."
 			},
 			{
+				"who": [
+					"ibarra",
+					"greta",
+					"maidana",
+					"nico"
+				],
 				"si": [
-					"varias_bajas"
+					"murio:noemi"
+				],
+				"text": "Sin Noemí no queda nadie que sepa coser. Y en la sala de relevo no duerme ningún médico."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi"
+				],
+				"text": "Hay alguien más. No duerme en esa sala, y no figura en la lista. Se llama Amparo."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"murio:noemi",
+					"con:quiroga"
+				],
+				"text": "¿No figura en la lista?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi",
+					"con:ibarra"
+				],
+				"text": "Es técnica de carga. Hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"murio:noemi",
+					"sin:ibarra"
+				],
+				"text": "Es técnica de carga, e hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula."
+			},
+			{
+				"who": [
+					"ibarra",
+					"greta",
+					"maidana",
+					"nico"
+				],
+				"si": [
+					"murio:noemi",
+					"sin:quiroga"
+				],
+				"text": "En la bitácora del capitán hay una cápsula más, fuera de la lista. Una técnica de carga, Amparo. Hizo el curso de primeros auxilios. Que el riel la suba."
+			},
+			{
+				"si": [
+					"varias_bajas",
+					"!murio:noemi"
 				],
 				"elige": "capsulas",
 				"titulo": "¿Cuántas cápsulas se despiertan?",
@@ -324,11 +381,38 @@
 				]
 			},
 			{
+				"si": [
+					"varias_bajas",
+					"murio:noemi"
+				],
+				"elige": "capsulas",
+				"titulo": "¿Cuántas cápsulas se despiertan?",
+				"nota": "Cada cápsula en la tarima hay que cuidarla hasta que termine el deshielo: si se rompe, quien duerme adentro muere. Quien se queda en su cuna fría no corre peligro.",
+				"opciones": [
+					{
+						"v": 1,
+						"name": "Una sola: Clara",
+						"text": "La operadora de radio, que puede cubrir. Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. No se sube a Amparo, y la tripulación sigue sin nadie que cure. Dante y Robles despertarán más adelante."
+					},
+					{
+						"v": 2,
+						"name": "Dos: el protocolo",
+						"text": "Clara y Amparo, que se hace cargo del botiquín de Noemí. Dos cápsulas que cuidar, una a cada lado de la consola. Dante y Robles siguen dormidos en sus cunas y despertarán más adelante.",
+						"marca": true
+					},
+					{
+						"v": 3,
+						"name": "Tres: saltarse el protocolo",
+						"text": "Clara, Amparo y Dante, el infante. Tres pares de manos al final, y tres cápsulas que cuidar a la vez."
+					}
+				]
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"dec:capsulas=1"
 				],
-				"text": "Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas."
+				"text": "Una sola: la operadora de radio. Los demás siguen en sus cunas."
 			},
 			{
 				"who": [
@@ -345,16 +429,10 @@
 				"text": "Una sola, entonces: la operadora de radio."
 			},
 			{
-				"who": "nico",
-				"si": [
-					"dec:capsulas=1"
-				],
-				"text": "¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan."
-			},
-			{
 				"who": "quiroga",
 				"si": [
-					"dec:capsulas=2"
+					"dec:capsulas=2",
+					"!murio:noemi"
 				],
 				"text": "El protocolo se cumple. Dos cápsulas: la operadora de radio y el infante. El teniente espera."
 			},
@@ -368,6 +446,7 @@
 				],
 				"si": [
 					"dec:capsulas=2",
+					"!murio:noemi",
 					"sin:quiroga"
 				],
 				"text": "Dos, como manda el protocolo: la operadora de radio y el infante."
@@ -375,7 +454,8 @@
 			{
 				"who": "quiroga",
 				"si": [
-					"dec:capsulas=3"
+					"dec:capsulas=3",
+					"!murio:noemi"
 				],
 				"text": "Tres. Que traigan también la cápsula del teniente."
 			},
@@ -389,9 +469,63 @@
 				],
 				"si": [
 					"dec:capsulas=3",
+					"!murio:noemi",
 					"sin:quiroga"
 				],
 				"text": "Tres, entonces. La operadora de radio, el infante y el teniente."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:capsulas=2",
+					"murio:noemi"
+				],
+				"text": "Dos cápsulas: la operadora de radio y la técnica de carga. El infante y el teniente esperan."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"dec:capsulas=2",
+					"murio:noemi",
+					"sin:quiroga"
+				],
+				"text": "Dos, como manda el protocolo: la operadora de radio y la técnica de carga."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"dec:capsulas=3",
+					"murio:noemi"
+				],
+				"text": "Tres. Que traigan también la cápsula del infante."
+			},
+			{
+				"who": [
+					"ibarra",
+					"maidana",
+					"noemi",
+					"greta",
+					"nico"
+				],
+				"si": [
+					"dec:capsulas=3",
+					"murio:noemi",
+					"sin:quiroga"
+				],
+				"text": "Tres, entonces. La operadora de radio, la técnica de carga y el infante."
+			},
+			{
+				"who": "nico",
+				"si": [
+					"!trae:dante"
+				],
+				"text": "¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan."
 			},
 			{
 				"who": "noemi",
@@ -527,9 +661,19 @@
 				"who": "quiroga",
 				"si": [
 					"con:ibarra",
-					"!varias_bajas"
+					"!varias_bajas",
+					"!murio:noemi"
 				],
 				"text": "A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y quien pelea."
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"con:ibarra",
+					"!varias_bajas",
+					"murio:noemi"
+				],
+				"text": "A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y, hoy, quien cura."
 			},
 			{
 				"who": "ibarra",
@@ -537,7 +681,7 @@
 					"con:quiroga",
 					"!varias_bajas"
 				],
-				"text": "¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos. El teniente sabe mandar tropa."
+				"text": "¿Solo dos? En esta sala duermen tres personas, y nos faltan manos. El teniente sabe mandar tropa."
 			},
 			{
 				"who": "quiroga",
@@ -751,7 +895,8 @@
 				],
 				"si": [
 					"con:clara",
-					"sin:noemi"
+					"sin:noemi",
+					"sin:amparo"
 				],
 				"text": "Y ya no hay médica a bordo. Va a hacer falta quien cubra."
 			},
@@ -760,10 +905,66 @@
 				"text": "Entonces cubro. Llevo el proyector de campo: una burbuja, y a quien esté adentro no le entra un golpe. Y el aerosol con que se marcó la carga… No sé por qué, pero el enjambre lo sigue."
 			},
 			{
+				"who": "amparo",
+				"text": "¿Ya está? ¿Llegamos? Hola. Amparo. ¿Sigue encendida? No la apaguen. ¿O había que apagarla? Perdón, hablo mucho cuando estoy nerviosa."
+			},
+			{
+				"who": [
+					"maidana",
+					"nico",
+					"greta",
+					"clara",
+					"ibarra",
+					"dante"
+				],
+				"si": [
+					"con:amparo"
+				],
+				"text": "¿Encendida qué?"
+			},
+			{
+				"who": "quiroga",
+				"si": [
+					"con:amparo"
+				],
+				"text": "Eso, después. Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted."
+			},
+			{
+				"who": [
+					"ibarra",
+					"greta",
+					"maidana",
+					"nico"
+				],
+				"si": [
+					"con:amparo",
+					"sin:quiroga"
+				],
+				"text": "Eso, después. Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso."
+			},
+			{
+				"who": "amparo",
+				"text": "Yo hice un curso de primeros auxilios. Un fin de semana. El segundo día falté."
+			},
+			{
+				"who": [
+					"maidana",
+					"nico",
+					"greta",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"con:amparo"
+				],
+				"text": "Entonces empiece por lo que dieron el primero."
+			},
+			{
 				"who": [
 					"robles",
 					"dante",
-					"clara"
+					"clara",
+					"amparo"
 				],
 				"si": [
 					"debiles"
@@ -1242,6 +1443,70 @@
 			]
 		}
 	],
+	"pods_sin": {
+		"noemi": [
+			{
+				"id": "capsula1",
+				"x": 6,
+				"y": 9,
+				"name": "Cápsula de Clara",
+				"wakes": {
+					"id": "clara",
+					"cls": "operadora",
+					"name": "Clara",
+					"look": "clara",
+					"rol": "la operadora de radio"
+				},
+				"cuna": [
+					[
+						8,
+						3
+					],
+					[
+						8,
+						4
+					]
+				]
+			},
+			{
+				"id": "capsula2",
+				"x": 10,
+				"y": 9,
+				"name": "Cápsula de Amparo",
+				"abajo": true,
+				"wakes": {
+					"id": "amparo",
+					"cls": "socorrista",
+					"name": "Amparo",
+					"look": "amparo",
+					"rol": "la técnica de carga"
+				}
+			},
+			{
+				"id": "capsula3",
+				"x": 8,
+				"y": 8,
+				"name": "Cápsula de Dante",
+				"wakes": {
+					"id": "dante",
+					"cls": "infante",
+					"name": "Dante",
+					"look": "dante",
+					"rol": "el infante"
+				},
+				"cuna": [
+					[
+						11,
+						3
+					],
+					[
+						11,
+						4
+					]
+				]
+			}
+		]
+	},
 	"sleepers": [
 		{
 			"id": "robles",

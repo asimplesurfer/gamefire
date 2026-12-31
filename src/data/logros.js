@@ -14,18 +14,21 @@
 
 export const LOGROS = [
   {
-    id: 'nuevoOficio', campaign: 'cimbel', name: 'Nuevo oficio', icons: ['soplete', 'pistola'],
-    text: 'Terminar la campaña con Nico en el puesto de Greta y con Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.',
+    id: 'nuevoOficio', campaign: 'cimbel', name: 'Nuevo oficio', icons: ['soplete', 'cruz', 'pistola'],
+    text: 'Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.',
     steps: [
       { kind: 'puesto', who: 'nico', cls: 'relevo', chapter: 'nave1',
         text: 'Greta cae en «La sala de popa», y Nico toma su soplete.',
         done: 'Nico se queda con el soplete de Greta.' },
+      { kind: 'puesto', who: 'amparo', cls: 'socorrista', chapter: 'nave2',
+        text: 'Noemí cae en «La sala de popa», y en «Deshielo» despierta Amparo, que toma su botiquín.',
+        done: 'Amparo se queda con el botiquín de Noemí.' },
       { kind: 'puesto', who: 'vera', cls: 'radista', chapter: 'cosecha',
         text: 'Clara cae antes de que termine «La última cosecha», y Vera toma su proyector.',
         done: 'Vera se queda con el proyector de Clara.' },
       { kind: 'final',
-        text: 'Nico y Vera llegan vivos a un final de la campaña.',
-        done: 'Nico y Vera llegan vivos al final.' }
+        text: 'Nico, Amparo y Vera llegan vivos a un final de la campaña.',
+        done: 'Nico, Amparo y Vera llegan vivos al final.' }
     ]
   },
   {

@@ -1,7 +1,6 @@
 extends Node3D
 # Lo que hay de bulto en la cubierta helada (los capítulos con kind "helada"): la carga, las
-# cunas, el hielo que envuelve a los congelados, los bordes del piso roto y la puerta de la
-# bodega. También las animaciones de los que despiertan ahí, que van con ellos a los capítulos que
+# cunas, el hielo que envuelve a los congelados y los bordes del piso roto. También las animaciones de los que despiertan ahí, que van con ellos a los capítulos que
 # siguen: el gancho de Duarte y las minas de Amparo. Lo usa tablero.gd, que pone el piso, los
 # mamparos y las unidades.
 #
@@ -61,9 +60,8 @@ func congelado(id) -> bool:
 
 func _pieza(look: String) -> Dictionary:
 	if not _piezas.has(look):
-		var carpeta := "garganta" if look == "puerta" else "helada"
-		var raiz: Node = (load("res://art/%s/%s.glb" % [carpeta, look]) as PackedScene).instantiate()
-		_piezas[look] = {"mesh": t._buscar_malla(raiz).mesh, "tex": t.textura3d("res://art/%s/%s.webp" % [carpeta, look])}
+		var raiz: Node = (load("res://art/helada/%s.glb" % look) as PackedScene).instantiate()
+		_piezas[look] = {"mesh": t._buscar_malla(raiz).mesh, "tex": t.textura3d("res://art/helada/%s.webp" % look)}
 		raiz.free()
 	return _piezas[look]
 
@@ -91,7 +89,6 @@ func poner_estado(estado: Dictionary) -> void:
 		return
 	_armar_carga()
 	_armar_bordes()
-	_armar_puerta()
 	_armar_copos()
 
 
@@ -198,15 +195,6 @@ func _armar_bordes() -> void:
 	var malla := ArrayMesh.new()
 	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
 	_nodo(malla, t._mat_walls)
-
-
-# La puerta de la bodega: la misma de la antesala, vista desde el otro lado.
-func _armar_puerta() -> void:
-	var c := _casillas("[")
-	if c.is_empty():
-		return
-	var n := _nodo(_pieza("puerta").mesh, _fria(_pieza("puerta").tex, 0.42))
-	n.transform = Transform3D(Basis(Vector3.UP, PI / 2.0).scaled_local(Vector3(c.size() / 3.0, 1.0, 1.0)), Vector3(c[0][0] + 0.6, 0.0, c[0][1] + c.size() / 2.0))
 
 
 func _armar_copos() -> void:
@@ -362,8 +350,6 @@ func luces_fijas() -> Array:
 				for d in Game.DIRS:
 					if Game.walkable(s, x + d[0], y + d[1]):
 						out.append([x + 0.5 + d[0] * 0.8, y + 0.5 + d[1] * 0.8, 1.9, LUZ_TUBO])
-			elif ch == "[":
-				out.append([x + 1.2, y + 0.5, 2.2, LUZ_TIBIA * 0.24])
 			elif ch == "Á":
 				out.append([x + 1.2, y + 0.5, 1.9, LUZ_TIBIA * 0.4])
 	return out

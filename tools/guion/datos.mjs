@@ -17,7 +17,17 @@ import { helada } from '../../src/data/helada.js';
 import { CLASSES } from '../../src/data/classes.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
+// Quien solo se despierta en el capítulo 2 si falta otro (Amparo, si murió Noemí): quién es, y por
+// quién. No duerme en la sala de relevo, y mientras no haga falta sigue en su cuna.
+const RELEVO = {};
+for (const [de, pods] of Object.entries(nave2.pods_sin || {})) for (const p of pods) if (p.abajo) RELEVO[p.wakes.id] = de;
+
 const SALIDA = fileURLToPath(new URL('../../docs/guion/datos.js', import.meta.url));
+
+// Los que pueden haber despertado en la sala de relevo.
+function despiertos(gente) {
+  return gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo, ...(RELEVO[u.id] ? { sin: RELEVO[u.id] } : {}) }));
+}
 
 function capitulo(c) {
   const tripulacion = c.units.filter(u => u.team === 'player').map(u => u.id);
@@ -26,11 +36,15 @@ function capitulo(c) {
   if (c.pods) {
     // quién duerme en cada cápsula, en el orden en que se traen a la tarima; y cuántas trae
     // el protocolo
-    out.capsulas = c.pods.map((p, i) => ({ id: p.id, quien: p.wakes.id, rol: p.wakes.rol || p.wakes.name, numero: i + 1 }));
+    const lista = pods => pods.map((p, i) => ({ id: p.id, quien: p.wakes.id, rol: p.wakes.rol || p.wakes.name, numero: i + 1 }));
+    out.capsulas = lista(c.pods);
+    // y las que se traen en su lugar si alguien no llegó vivo; relevo: quien no duerme en esta sala
+    out.capsulasSin = Object.fromEntries(Object.entries(c.pods_sin || {}).map(([de, pods]) => [de, lista(pods)]));
+    out.relevo = RELEVO;
     out.protocolo = c.thaw?.pods ?? 2;
     // con pocas cápsulas en la tarima sale menos enjambre por los conductos
     if (c.spawn?.calor) out.calor = c.spawn.calor;
-    for (const p of c.pods) out.nombres[p.wakes.id] = p.wakes.name;
+    for (const p of [...c.pods, ...Object.values(c.pods_sin || {}).flat()]) out.nombres[p.wakes.id] = p.wakes.name;
     // cuántos duermen en total: los de las cápsulas y los de las cunas frías
     out.dormidos = new Set([...c.pods.map(p => p.wakes.id), ...(c.sleepers || []).map(d => d.id)]).size;
   }
@@ -38,9 +52,8 @@ function capitulo(c) {
   if (c.kind === 'descanso') {
     // la mesa: los seis de siempre y, aparte, quienes pueden haber despertado en la sala de
     // relevo (protocolo: los que están si no hay partida anterior)
-    const tropa = c.units.filter(u => u.team === 'player' && u.despierto);
     out.tripulacion = c.crew;
-    out.tropa = tropa.map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tropa = despiertos(c.units.filter(u => u.team === 'player'));
     out.charlas = c.charlas.map(ch => ({ id: ch.id, entre: ch.entre, titulo: ch.name, efecto: ch.efecto, lineas: ch.lines }));
     out.descanso = { turnos: c.rest.turns, menos: c.rest.menos, min: c.rest.min };
     out.consola = c.console.quien;                    // quién la maneja: el primero que esté
@@ -56,13 +69,13 @@ function capitulo(c) {
   if (c.kind === 'cosecha') {
     const gente = c.units.filter(u => u.team === 'player');
     out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
-    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tropa = despiertos(gente);
     out.cosecha = { canteros: c.beds.length, avisa: c.colossus.avisa, sale: c.colossus.sale, turnos: c.colossus.turnos };
   }
   if (c.kind === 'tunel') {
     const gente = c.units.filter(u => u.team === 'player');
     out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
-    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tropa = despiertos(gente);
     out.tunel = {
       lugares: c.cart.lugares, casco: c.hull.max, cargas: c.foam.cargas, golpes: c.sala.puerta.hp,
       rescata: c.rescue.por,                          // quién va por refuerzos: el primero que esté vivo
@@ -75,7 +88,7 @@ function capitulo(c) {
   if (c.kind === 'casco') {
     const gente = c.units.filter(u => u.team === 'player');
     out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
-    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tropa = despiertos(gente);
     out.casco = {
       grietas: c.breaches.length, tardias: c.breaches.filter(b => b.tras).length,
       contra: c.cable.contra,                         // quién le discute al capitán: el primero que esté
@@ -90,7 +103,7 @@ function capitulo(c) {
     // Vera va aparte: baja solo si tomó el puesto de Clara
     const gente = c.units.filter(u => u.team === 'player' && !c.voices[u.id]);
     out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
-    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.tropa = despiertos(gente);
     out.helada = {
       cupo: c.party.cupo, arriba: c.party.arriba, orden: c.party.orden,     // cuántos bajan, quiénes no y a quiénes propone
       cunas: c.berths.map(b => b.id),                 // los tres que hay que despertar, en el orden en que se los encuentra

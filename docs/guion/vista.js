@@ -130,12 +130,14 @@ function ficha(cap, e, g, id, grupo) {
   const enElCarro = cap.id !== 'tunel' || hch.suben.includes(id);
   // y en la cubierta de carga, quien baja
   const abajo = cap.id !== 'helada' || grupo === 'nuevos' || hch.bajan.includes(id);
-  const estados = ESTADOS[cap.id][grupo].filter(x => (x !== 'tunel' || enElCarro) && (x !== 'lanzado' || id !== 'quiroga') && (abajo || !['asedio', 'final'].includes(x)));
+  const estados = ESTADOS[cap.id][grupo].filter(x => (x !== 'tunel' || enElCarro) && (x !== 'lanzado' || id !== 'quiroga') && (abajo || !['asedio', 'final'].includes(x)) && (x !== 'rescatada' || !cap.helada?.cunas.includes(id)));
   const est = estados.includes(e[grupo][id]) ? e[grupo][id] : abajo ? 'sala' : estados[0];
   const enCuna = grupo === 'tropa' && !g.hechos.enTarima.includes(id);
   const dentro = est === estados[0] && !enCuna;
   const fuera = estados.slice(1);
   const rotulos = { ...CUANDO[cap.id][grupo] };
+  // Amparo no duerme en la sala de relevo: su cuna está en la cubierta de carga
+  if (grupo === 'tropa' && cap.tropa?.some(x => x.id === id && x.sin)) rotulos.dormida = 'sigue en su cuna, abajo';
   const cara = h('button', {
     class: 'cara', type: 'button', 'data-k': `cara-${id}`, 'aria-pressed': String(dentro), disabled: enCuna,
     title: enCuna ? `${nombre(id)} sigue en su cuna fría: no es una de las cápsulas que se despiertan` : `${nombre(id)}: clic para ${dentro ? 'sacar' : 'devolver'}`,
@@ -317,6 +319,7 @@ function ajustesDeLaHelada(cap, e, hch) {
       ajustesDeLaComida(e, hch),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }, false,
         e.relevo ? 'Lo que la tomó siguió bajando: hay cuatro congelados más.' : ''),
+      segmento('La antesala de la bodega', 'antesala', [[false, 'Asegurada'], [true, 'Perdida']], e.antesala, v => { e.antesala = v; }),
       segmento('La bodega, desde el casco', 'bodega', [[false, 'Asegurada'], [true, 'Perdida']], e.bodega, v => { e.bodega = v; }),
       segmento('Ibarra', 'preso', [[false, 'Libre'], [true, 'En el calabozo']], e.preso, v => { e.preso = v; }, e.seis.ibarra === 'antes' || e.seis.quiroga === 'antes'),
       segmento('Cómo llega la tripulación con el capitán', 'previa', [['alta', 'Confía'], ['media', 'Lo justo'], ['baja', 'Desconfía']], e.previa, v => { e.previa = v; }, !hch.capitan,
@@ -391,8 +394,8 @@ function pintarPanel(cap, e, g) {
       (dos || tres) && h('div', { class: 'riel' }, g.hechos.orden.map(id => ficha(cap, e, g, id, 'tropa'))),
       (mesa || tunel || casco || helada) && g.hechos.suplente && h('h2', {}, `En el puesto de ${nombre(g.hechos.suplente.de)}`),
       (mesa || tunel || casco || helada) && g.hechos.suplente && h('div', { class: 'riel' }, ficha(cap, e, g, g.hechos.suplente.quien, 'relevos')),
-      helada && h('h2', {}, 'En las cunas de la bodega'),
-      helada && h('div', { class: 'riel' }, cap.helada.cunas.map(id => ficha(cap, e, g, id, 'nuevos')))));
+      helada && h('h2', {}, 'En las cunas de la cubierta de carga'),
+      helada && h('div', { class: 'riel' }, g.hechos.nuevos.map(id => ficha(cap, e, g, id, 'nuevos')))));
 
   const bloques = [elenco];
   if (sala) bloques.push(...ajustesDeLaCosecha(cap, e, g.hechos));
@@ -409,6 +412,7 @@ function pintarPanel(cap, e, g) {
       segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.perdida, v => { e.perdida = v; }),
       segmento('Cápsulas que se despiertan', 'capsulas', [[1, 'Una'], [2, 'Dos'], [3, 'Tres']], hch.seDecide ? e.capsulas : cap.protocolo, v => { e.capsulas = v; }, !hch.seDecide,
         [hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en popa. Con menos, vale el protocolo: dos.',
+          hch.orden.includes('amparo') ? 'Sin Noemí, la segunda es la de Amparo, que se hace cargo del botiquín; la de Dante pasa al tercer lugar.' : '',
           hch.menosEnjambre ? 'Con una sola, la sala entibia menos y salen menos roedores.' : ''].filter(Boolean).join(' ')),
       segmento('Deshielo', 'deshielo', [['normal', `Completo · ${cap.deshielo.normal} turnos`], ['corto', `Cortado · ${cap.deshielo.corto} turnos`]], e.deshielo, v => { e.deshielo = v; }),
       h('div', { class: 'ajuste' }, casilla('senuelo', 'Clara usó el señuelo durante el asedio', e.senuelo && claraDespierta, v => { e.senuelo = v; }, !claraDespierta))));
@@ -566,7 +570,7 @@ function resumen(cap, e, g) {
     filas.push(['En el puente', `${lista(hch.arriba.map(nombre)) || 'nadie'}${hch.preso ? ` · ${nombre(hch.preso)}, en el calabozo` : ''}`]);
     if (hch.caen.length) filas.push(['Caen al bajar', lista(hch.caen.map(nombre))]);
     const cree = { capitan: 'la versión del capitán', contra: 'la versión contraria', duda: 'las dos versiones', sola: 'que el capitán murió' };
-    for (const id of cap.helada.cunas) if (hch.por[id]) filas.push([nombre(id), `lo que le cuenta ${nombre(hch.por[id])}: ${cree[hch.version[id]]}`]);
+    for (const id of hch.nuevos) if (hch.por[id]) filas.push([nombre(id), `lo que le cuenta ${nombre(hch.por[id])}: ${cree[hch.version[id]]}`]);
     const tropa = hch.dormidos;
     if (tropa.length) {
       const si = tropa.filter(id => hch.por[id]), no = tropa.filter(id => !hch.por[id]);

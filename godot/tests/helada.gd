@@ -15,6 +15,8 @@ const Tunel = preload("res://tests/tunel.gd")
 const CAPITULO := "chapter_helada"
 const TOPE := 60
 
+const CUATRO := ["maidana", "nico", "noemi", "greta"]      # con cuántos se prueban las reglas
+
 var pruebas := 0
 var fallas := 0
 
@@ -28,6 +30,9 @@ func ok(cond: bool, que: String) -> void:
 
 static func nueva(semilla: int = 1, legado = null, bajan = null) -> Dictionary:
 	var c := Data.chapter(CAPITULO)
+	if bajan != null and bajan.size() > int(c.party.cupo):      # las reglas se prueban con más gente abajo
+		c = c.duplicate(true)
+		c.party.cupo = bajan.size()
 	var s: Dictionary = Game.create_game(c, semilla, legado)
 	if bajan != null: Game.decidir(s, c, "bajan", ",".join(bajan))
 	Game.decidir(s, c, "racion", "media")
@@ -130,20 +135,20 @@ static func despertar(s: Dictionary, cual: String, con: String) -> Array:
 func quienes_bajan() -> void:
 	print("quiénes bajan")
 	var s := nueva()
-	ok(nuestros(s).size() == 4, "bajan cuatro: %s" % [nombres(s)])
+	ok(nuestros(s).size() == 2, "bajan dos: %s" % [nombres(s)])
 	ok(not nombres(s).has("quiroga") and not nombres(s).has("ibarra"), "ni el capitán ni el segundo")
 	ok(Game.upstairs(s, "quiroga") and Game.upstairs(s, "ibarra"), "se quedan arriba")
 	ok(Game.picks_party(s), "hay a quién elegir")
 	ok(not Game.can_go(s).has("quiroga") and Game.can_go(s).size() == 7, "pueden bajar siete: %s" % [Game.can_go(s)])
-	s = nueva(1, null, ["greta", "clara", "noemi", "nico"])
-	ok(nombres(s) == ["greta", "clara", "noemi", "nico"], "bajan los elegidos: %s" % [nombres(s)])
-	ok(Game.upstairs(s, "maidana") and s.arriba.size() == 5, "y el resto espera: %s" % [s.arriba.map(func(u): return u.id)])
+	s = nueva(1, null, ["noemi", "nico"])
+	ok(nombres(s) == ["noemi", "nico"], "bajan los elegidos: %s" % [nombres(s)])
+	ok(Game.upstairs(s, "maidana") and s.arriba.size() == 7, "y el resto espera: %s" % [s.arriba.map(func(u): return u.id)])
 	ok(nuestros(s).all(func(u): return Game.walkable(s, u.x, u.y)), "cada uno en su lugar")
 	ok(not s.flags.get("adrenalina", false) and int(u_de(s, "nico").adre) == 0, "con la médica abajo, sin dosis")
-	s = nueva(1, null, ["greta", "clara", "maidana", "nico"])
+	s = nueva(1, null, ["greta", "nico"])
 	ok(s.flags.get("adrenalina", false) and int(u_de(s, "nico").adre) == 1, "sin ella, cada uno lleva la suya")
-	s = nueva(1, null, ["quiroga", "ibarra", "nico"])
-	ok(nombres(s).size() == 4 and not nombres(s).has("quiroga"), "no se los puede mandar ni pidiéndolo: %s" % [nombres(s)])
+	s = nueva(1, null, ["quiroga", "nico"])
+	ok(nombres(s) == ["nico", "maidana"] and not nombres(s).has("quiroga"), "no se los puede mandar ni pidiéndolo: %s" % [nombres(s)])
 	ok(Game.loyalty(s, u_de(s, "nico")) != null, "con el capitán arriba, la lealtad se sigue llevando")
 	# el que queda
 	var l := legado_con({"mueren": ["maidana", "nico", "noemi", "dante", "robles", "clara"]})
@@ -162,7 +167,7 @@ func quienes_bajan() -> void:
 
 func el_hielo() -> void:
 	print("el hielo")
-	var s := nueva()
+	var s := nueva(1, null, CUATRO)
 	var congelados := Game.statues(s)
 	ok(enjambre(s).size() == 31 and congelados.size() == 25, "treinta y uno, veinticinco congelados: %d y %d" % [enjambre(s).size(), congelados.size()])
 	ok(congelados.all(func(u): return AI.plan_enemy(s, u).action == null), "un congelado no hace nada")
@@ -201,7 +206,7 @@ func el_hielo() -> void:
 	ev = enemigos(s)
 	ok(evento(ev, "strike") != null, "al siguiente, sí")
 	# los muros cortan el calor
-	s = nueva()
+	s = nueva(1, null, CUATRO)
 	sin_enjambre(s)
 	e = bicho(s, "roedor", 11, 6, 6)
 	for u in nuestros(s): poner(s, u.id, 1, 3 + nuestros(s).find(u))
@@ -212,7 +217,7 @@ func el_hielo() -> void:
 	bicho(s, "cortador", 11, 7, 10)
 	ok(Game.heat_of(s, e).calor == 0, "un bicho despierto al lado no le quita hielo: %s" % [Game.heat_of(s, e)])
 	# los que esperan despiertos en el fondo del pasillo no despiertan a los congelados que tienen al lado
-	s = nueva()
+	s = nueva(1, null, CUATRO)
 	var quietos: int = Game.statues(s).size()
 	for i in range(12): Game._corre_el_calor(s, [])
 	ok(Game.statues(s).size() == quietos and quietos > 15, "sin acercarse nadie, en doce turnos no despierta ninguno: %d de %d" % [Game.statues(s).size(), quietos])
@@ -471,7 +476,7 @@ func el_escudo() -> void:
 
 func las_partes() -> void:
 	print("el recorrido")
-	var s := nueva()
+	var s := nueva(1, null, CUATRO)
 	ok(Game.look_around(s).is_empty(), "al entrar no hay nada que descubrir")
 	poner(s, "nico", 11, 4)
 	var ev := Game.look_around(s)
@@ -666,8 +671,8 @@ static func jugar(semilla: int, legado = null, bajan = null, ver: bool = false) 
 
 
 func medir(n: int, args: Array) -> void:
-	var casos := [["con todos", null, null], ["los más fuertes", null, ["maidana", "nico", "dante", "robles"]], ["los de apoyo", null, ["noemi", "greta", "clara", "vera"]],
-		["cuatro bajas", legado_con({"mueren": ["maidana", "nico", "dante", "robles"]}), null], ["sin médica ni ingeniera", null, ["maidana", "nico", "clara", "robles"]]]
+	var casos := [["Maidana y Nico", null, null], ["Maidana y Noemí", null, ["maidana", "noemi"]], ["Dante y Robles", null, ["dante", "robles"]], ["Noemí y Greta", null, ["noemi", "greta"]],
+		["cuatro bajas", legado_con({"mueren": ["maidana", "nico", "dante", "robles"]}), null], ["Nico y Clara", null, ["nico", "clara"]], ["cuatro abajo", null, CUATRO]]
 	var ver := -1
 	var parte := 0
 	var partes := 1

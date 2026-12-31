@@ -45,12 +45,16 @@
 // que el enjambre siga rascando el piso con las cápsulas ya frías solo le llama la
 // atención a ella.
 
+// Si Noemí murió en la sala de popa, con Clara se despierta a Amparo, la técnica de carga, que se
+// hace cargo de su botiquín (pods_sin, en el mapa): no figura en la lista ni duerme en esta sala.
+// Esas líneas llevan murio:noemi; las del reparto de siempre, !murio:noemi.
+
 import map from './nave2.map.js';
 
 const TODOS = ['quiroga', 'ibarra', 'maidana', 'noemi', 'greta', 'nico'];
 const MANDO = ['quiroga', 'ibarra', 'maidana', 'noemi', 'greta', 'nico'];     // quien manda: el primero que quede
 const RESTO = ['ibarra', 'maidana', 'noemi', 'greta', 'nico'];
-const TROPA = ['robles', 'dante', 'clara'];                                   // los que pueden despertar acá
+const TROPA = ['robles', 'dante', 'clara', 'amparo'];                         // los que pueden despertar acá
 const NOTA_CAPSULAS = 'Cada cápsula en la tarima hay que cuidarla hasta que termine el deshielo: si se rompe, quien duerme adentro muere. Quien se queda en su cuna fría no corre peligro.';
 
 export const nave2 = {
@@ -102,7 +106,7 @@ export const nave2 = {
       { text: 'Suena la alarma de los conductos.', sound: 'alarma' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['!perdida'], text: 'Movimiento en los conductos. Los que se nos escaparon no se quedaron en popa: van hacia la sala de relevo.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['perdida'], text: 'Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo.' },
-      { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen cuatro personas.' },
+      { who: ['noemi', 'nico', 'greta', 'maidana'], text: 'Ahí duermen tres personas.' },
       // sin médica a bordo, quien manda autoriza la adrenalina
       { who: 'quiroga', si: ['adrenalina'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
       { who: RESTO, si: ['adrenalina', 'sin:quiroga'], text: 'Sin médica a bordo, queda autorizada la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
@@ -113,20 +117,39 @@ export const nave2 = {
       { who: ['ibarra', 'maidana', 'noemi', 'greta', 'nico'], si: ['varias_bajas'], text: 'La situación es desesperada. El protocolo despierta de a dos, pero no contaba con que quedáramos tan pocos. Quizás haya que saltárselo.' },
       { who: ['greta', 'noemi', 'nico', 'ibarra', 'maidana', 'quiroga'], si: ['varias_bajas'], text: 'La tarima tiene un tercer muelle. Tres cápsulas son tres pares de manos más… y tres cosas que cuidar a la vez.' },
       { who: ['maidana', 'noemi', 'nico', 'greta', 'ibarra', 'quiroga'], si: ['varias_bajas'], text: 'O una sola. Somos pocos para cuidar dos puntos, y una sola cápsula entibia menos la sala: vendrían menos. Mejor asegurar una que perder las dos.' },
-      { si: ['varias_bajas'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
+      // sin Noemí hace falta quien cure: Amparo, a la que nadie contaba
+      { who: ['ibarra', 'greta', 'maidana', 'nico'], si: ['murio:noemi'], text: 'Sin Noemí no queda nadie que sepa coser. Y en la sala de relevo no duerme ningún médico.' },
+      { who: 'quiroga', si: ['murio:noemi'], text: 'Hay alguien más. No duerme en esa sala, y no figura en la lista. Se llama Amparo.' },
+      { who: 'ibarra', si: ['murio:noemi', 'con:quiroga'], text: '¿No figura en la lista?' },
+      { who: 'quiroga', si: ['murio:noemi', 'con:ibarra'], text: 'Es técnica de carga. Hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula.' },
+      { who: 'quiroga', si: ['murio:noemi', 'sin:ibarra'], text: 'Es técnica de carga, e hizo el curso de primeros auxilios. Es lo que hay. Que el riel suba su cápsula.' },
+      { who: ['ibarra', 'greta', 'maidana', 'nico'], si: ['murio:noemi', 'sin:quiroga'], text: 'En la bitácora del capitán hay una cápsula más, fuera de la lista. Una técnica de carga, Amparo. Hizo el curso de primeros auxilios. Que el riel la suba.' },
+
+      { si: ['varias_bajas', '!murio:noemi'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
         nota: NOTA_CAPSULAS,
         opciones: [
           { v: 1, name: 'Una sola: Clara', text: 'La operadora de radio, que puede cubrir. Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. Dante y Robles siguen dormidos en sus cunas y despertarán más adelante.' },
           { v: 2, name: 'Dos: el protocolo', text: 'Clara y Dante. Dos cápsulas que cuidar, una a cada lado de la consola. Robles sigue dormido en su cuna y despertará más adelante.', marca: true },
           { v: 3, name: 'Tres: saltarse el protocolo', text: 'Clara, Dante y Robles, el teniente. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
         ] },
-      { who: 'quiroga', si: ['dec:capsulas=1'], text: 'Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.' },
+      { si: ['varias_bajas', 'murio:noemi'], elige: 'capsulas', titulo: '¿Cuántas cápsulas se despiertan?',
+        nota: NOTA_CAPSULAS,
+        opciones: [
+          { v: 1, name: 'Una sola: Clara', text: 'La operadora de radio, que puede cubrir. Hay una sola cápsula que cuidar, y una sola entibia menos la sala: por los conductos salen menos roedores. No se sube a Amparo, y la tripulación sigue sin nadie que cure. Dante y Robles despertarán más adelante.' },
+          { v: 2, name: 'Dos: el protocolo', text: 'Clara y Amparo, que se hace cargo del botiquín de Noemí. Dos cápsulas que cuidar, una a cada lado de la consola. Dante y Robles siguen dormidos en sus cunas y despertarán más adelante.', marca: true },
+          { v: 3, name: 'Tres: saltarse el protocolo', text: 'Clara, Amparo y Dante, el infante. Tres pares de manos al final, y tres cápsulas que cuidar a la vez.' }
+        ] },
+      { who: 'quiroga', si: ['dec:capsulas=1'], text: 'Una sola: la operadora de radio. Los demás siguen en sus cunas.' },
       { who: RESTO, si: ['dec:capsulas=1', 'sin:quiroga'], text: 'Una sola, entonces: la operadora de radio.' },
-      { who: 'nico', si: ['dec:capsulas=1'], text: '¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan.' },
-      { who: 'quiroga', si: ['dec:capsulas=2'], text: 'El protocolo se cumple. Dos cápsulas: la operadora de radio y el infante. El teniente espera.' },
-      { who: RESTO, si: ['dec:capsulas=2', 'sin:quiroga'], text: 'Dos, como manda el protocolo: la operadora de radio y el infante.' },
-      { who: 'quiroga', si: ['dec:capsulas=3'], text: 'Tres. Que traigan también la cápsula del teniente.' },
-      { who: RESTO, si: ['dec:capsulas=3', 'sin:quiroga'], text: 'Tres, entonces. La operadora de radio, el infante y el teniente.' },
+      { who: 'quiroga', si: ['dec:capsulas=2', '!murio:noemi'], text: 'El protocolo se cumple. Dos cápsulas: la operadora de radio y el infante. El teniente espera.' },
+      { who: RESTO, si: ['dec:capsulas=2', '!murio:noemi', 'sin:quiroga'], text: 'Dos, como manda el protocolo: la operadora de radio y el infante.' },
+      { who: 'quiroga', si: ['dec:capsulas=3', '!murio:noemi'], text: 'Tres. Que traigan también la cápsula del teniente.' },
+      { who: RESTO, si: ['dec:capsulas=3', '!murio:noemi', 'sin:quiroga'], text: 'Tres, entonces. La operadora de radio, el infante y el teniente.' },
+      { who: 'quiroga', si: ['dec:capsulas=2', 'murio:noemi'], text: 'Dos cápsulas: la operadora de radio y la técnica de carga. El infante y el teniente esperan.' },
+      { who: RESTO, si: ['dec:capsulas=2', 'murio:noemi', 'sin:quiroga'], text: 'Dos, como manda el protocolo: la operadora de radio y la técnica de carga.' },
+      { who: 'quiroga', si: ['dec:capsulas=3', 'murio:noemi'], text: 'Tres. Que traigan también la cápsula del infante.' },
+      { who: RESTO, si: ['dec:capsulas=3', 'murio:noemi', 'sin:quiroga'], text: 'Tres, entonces. La operadora de radio, la técnica de carga y el infante.' },
+      { who: 'nico', si: ['!trae:dante'], text: '¿Mi hermano se queda dormido? …Mejor. Ahí adentro no lo tocan.' },
 
       // Cuánto dura el deshielo: el ciclo completo o cortado antes de tiempo. Siempre se
       // puede elegir; con médica a bordo lo explica ella.
@@ -149,8 +172,9 @@ export const nave2 = {
       { who: RESTO, si: ['sin:quiroga'], text: 'Hay que iniciar el relevo. {capsulas}.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra'], at: 'capsula1', text: 'Iniciado. {minutos} minutos de deshielo.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'La operadora de radio. Tal vez ella sí consiga que alguien nos escuche.' },
-      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas'], text: 'A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y quien pelea.' },
-      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? Hay cuatro personas ahí adentro, y nos faltan manos. El teniente sabe mandar tropa.' },
+      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', '!murio:noemi'], text: 'A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y quien pelea.' },
+      { who: 'quiroga', si: ['con:ibarra', '!varias_bajas', 'murio:noemi'], text: 'A la operadora la elige el protocolo, no yo. Se despierta de a dos: quien cubre y, hoy, quien cura.' },
+      { who: 'ibarra', si: ['con:quiroga', '!varias_bajas'], text: '¿Solo dos? En esta sala duermen tres personas, y nos faltan manos. El teniente sabe mandar tropa.' },
       { who: 'quiroga', si: ['con:ibarra', '!varias_bajas'], text: 'En esta nave ya hay quien manda. El teniente espera.' },
       { who: 'noemi', at: 'capsula1', text: 'Puedo sostener una cápsula dañada. Pero si se rompe en pleno deshielo, quien duerme adentro no sobrevive.' },
 
@@ -192,8 +216,14 @@ export const nave2 = {
       { si: ['con:dante', 'sin:nico'], text: 'Nadie le contesta.' },
       { who: 'clara', text: 'Clara, operadora de radio. Me dormí con el transmisor encendido. ¿Quién me relevó?' },
       { who: ['ibarra', 'noemi', 'greta', 'maidana', 'nico'], si: ['con:clara'], text: 'Nadie. Hay enjambre a bordo.' },
-      { who: ['quiroga', 'ibarra', 'greta', 'maidana', 'nico'], si: ['con:clara', 'sin:noemi'], text: 'Y ya no hay médica a bordo. Va a hacer falta quien cubra.' },
+      { who: ['quiroga', 'ibarra', 'greta', 'maidana', 'nico'], si: ['con:clara', 'sin:noemi', 'sin:amparo'], text: 'Y ya no hay médica a bordo. Va a hacer falta quien cubra.' },
       { who: 'clara', text: 'Entonces cubro. Llevo el proyector de campo: una burbuja, y a quien esté adentro no le entra un golpe. Y el aerosol con que se marcó la carga… No sé por qué, pero el enjambre lo sigue.' },
+      { who: 'amparo', text: '¿Ya está? ¿Llegamos? Hola. Amparo. ¿Sigue encendida? No la apaguen. ¿O había que apagarla? Perdón, hablo mucho cuando estoy nerviosa.' },
+      { who: ['maidana', 'nico', 'greta', 'clara', 'ibarra', 'dante'], si: ['con:amparo'], text: '¿Encendida qué?' },
+      { who: 'quiroga', si: ['con:amparo'], text: 'Eso, después. Este es el botiquín de Noemí, la médica. Desde hoy lo lleva usted.' },
+      { who: ['ibarra', 'greta', 'maidana', 'nico'], si: ['con:amparo', 'sin:quiroga'], text: 'Eso, después. Este es el botiquín de Noemí, nuestra médica. Alguien tiene que llevarlo, y usted hizo el curso.' },
+      { who: 'amparo', text: 'Yo hice un curso de primeros auxilios. Un fin de semana. El segundo día falté.' },
+      { who: ['maidana', 'nico', 'greta', 'ibarra', 'quiroga'], si: ['con:amparo'], text: 'Entonces empiece por lo que dieron el primero.' },
       { who: TROPA, si: ['debiles'], text: 'Me pesan los brazos. ¿Cuánto duró el ciclo?' },
       { who: 'noemi', si: ['debiles'], text: 'Menos de lo que debía. Lo que le falta ya no vuelve.' },
       { who: ['greta', 'ibarra', 'maidana', 'nico', 'quiroga'], si: ['debiles', 'sin:noemi'], text: 'Menos de lo que debía. No había otra manera.' }

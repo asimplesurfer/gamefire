@@ -57,7 +57,10 @@ jugador»):
 nivel 3 y desde ahí lleva la despensa (ver «Vera, y para qué sirve»). No pelea ni sale al
 tablero, **salvo que muera Clara**: entonces toma su puesto (ver «Los relevos»).
 
-Siguen dormidos Duarte y Robles, en las cunas frías de la sala de relevo.
+Los tres últimos dormían aparte, en la cubierta de carga, y despiertan en el nivel 7: **Duarte**
+(contramaestre de bodega), **Amparo** (técnica de carga) y **Lucio** (capitán de reemplazo). Si
+Noemí cae en el nivel 1, a Amparo la despiertan ya en el 2, para que se haga cargo del botiquín
+(ver «Los relevos»).
 
 **Regla de la campaña: nadie que duerma aparece solo.** Ni Robles ni nadie se suma a la
 tripulación si alguien que siga vivo no fue a despertarlo. Si no quedó quien pudiera, sigue
@@ -222,13 +225,14 @@ cambia. Niveles, experiencia y habilidades pasan de un capítulo al siguiente.
 
 ## Los relevos
 
-Dos oficios no se pierden con quien los tenía: si muere, otro toma su puesto, lo hace peor y
+Tres oficios no se pierden con quien los tenía: si muere, otro toma su puesto, lo hace peor y
 lo termina aprendiendo.
 
 | Quién muere | Quién toma el puesto | Qué toma | Cómo empieza | Con Oficio |
 |---|---|---|---|---|
 | Greta | Nico, en el momento | El soplete (deja la espada) | Suelda y sella en el doble de turnos | Al ritmo de Greta |
 | Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 (con la espuma, a 4) | Llega a 5, como Clara (con la espuma, a 6) |
+| Noemí, en «La sala de popa» | Amparo, a quien despiertan en «Deshielo» | El botiquín (deja las minas y la remachadora por una pistola láser) | Cura 5 de vida | Cura 10, como Noemí |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
 una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
@@ -237,7 +241,15 @@ tiene que haber muerto. En su primera subida no elige, aprende **Oficio**; despu
 entre las mismas habilidades que Clara. Lo pide ella, al cerrar la cosecha: «El proyector de
 la operadora sigue en su estuche, y nadie lo mira de frente. Puedo llevarlo yo».
 
-Son `relief` (Nico) y `stand` (Vera) en los mapas, y «los relevos» en
+**Amparo de médica** (clase `socorrista`) empieza en nivel 2. Su cápsula viene con la de Clara: con
+dos, son las que se traen; con tres, se suma Dante; con una sola va Clara, y Amparo sigue abajo
+hasta el nivel 7, donde despierta como técnica de carga. Con ella a bordo hay médica, así que
+desde el nivel 3 no hay dosis automáticas de adrenalina. En el nivel 7 su cuna está vacía, y ella
+puede bajar como cualquiera. En su primera subida aprende **Oficio**, y después elige entre las
+habilidades de Noemí. Si Noemí cae más adelante, nadie toma su puesto por ahora. Se prueba con
+`godot/tests/botiquin.gd`.
+
+Son `pods_sin` (Amparo), `relief` (Nico) y `stand` (Vera) en los mapas, y «los relevos» en
 `godot/src/core/game.gd`. Se prueban con `godot/tests/oficio.gd`.
 
 ## Los elencos guardados
@@ -270,11 +282,12 @@ se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
 Por ahora hay tres:
 
-- **Nuevo oficio.** Terminar la campaña con dos oficios heredados desde la primera
+- **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
   oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
-  termine «La última cosecha» y Vera toma su proyector; y los dos llegan vivos a un final.
-  El tercer paso **todavía no se puede cumplir**: la campaña no tiene final. Cuando lo tenga
-  alcanza con marcarla (`termina: true` en la campaña).
+  termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
+  toma su botiquín; y los tres llegan vivos a un final. El último paso **todavía no se puede
+  cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
+  la campaña).
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
   las cajas en la antesala. Se decide en ese capítulo, así que se puede volver a intentar.
@@ -295,7 +308,8 @@ mismo panel que antes de un combate, con cuánta vida va a recuperar, y recién 
 confirma. La médica cura a la tripulación y también **sostiene una cápsula dañada** (ver el
 nivel 2): parada al lado de una, el menú le ofrece Curar igual que con un compañero.
 
-**La adrenalina** es lo que queda cuando no hay médica. Si Noemí cayó, al empezar el
+**La adrenalina** es lo que queda cuando no hay médica. Si Noemí cayó (y Amparo no está despierta
+para tomar su puesto), al empezar el
 capítulo siguiente quien manda la autoriza: cada tripulante lleva **una dosis por mapa**, que
 puede usar en sí mismo o en quien tenga al lado. Devuelve hasta 10 puntos de vida, gasta el
 turno y no da experiencia. Quien despierta en ese mapa trae la suya. Una dosis también
@@ -567,10 +581,11 @@ hacen igual.
   - **Tres.** También Robles, en un tercer muelle de la tarima: tres pares de manos al final
     y tres cápsulas que cuidar a la vez.
   - **Sin médica el orden cambia.** Si Noemí cayó en popa nadie va a poder curar, así que
-    primero hace falta alguien de apoyo: **la primera cápsula es la de Clara, la segunda la
-    de Dante**, y Robles queda para el final. Con una sola despierta Clara; con dos (también
-    cuando no se pregunta y vale el protocolo), Clara y Dante, y Robles sigue en su cuna;
-    con tres, los tres. El orden se fija al entrar a la sala: si la médica cae durante el
+    primero hace falta alguien de apoyo: **la primera cápsula es la de Clara; la segunda, la de
+    Amparo**, que se hace cargo del botiquín y a la que hay que ir a buscar a la cubierta de
+    carga; y la tercera, la de Dante. Con una sola despierta Clara; con dos (también cuando no
+    se pregunta y vale el protocolo), Clara y Amparo; con tres, las tres. Dante y Robles siguen
+    en sus cunas, y los despierta Ibarra en el nivel 4. El orden se fija al entrar a la sala: si la médica cae durante el
     asedio, ya no cambia.
 - **Cuánto dura el deshielo.** Se pregunta siempre. Lo explica Noemí; sin médica, lo
   plantea otro.
@@ -582,7 +597,7 @@ hacen igual.
 
 Las decisiones quedan en la partida guardada. En el guion son líneas `elige` (ver
 `src/data/nave2.js`) y las aplica `decidir()` en `godot/src/core/game.gd`. El orden de las
-cápsulas es el de `pods`, en `src/data/nave2.map.js`: no cambia con las bajas.
+cápsulas es el de `pods`, en `src/data/nave2.map.js` (y `pods_sin.noemi`, si falta la médica).
 
 **El calor.** El enjambre viene al calor de las cápsulas. Con una sola en la tarima la
 sala entibia menos y los conductos de roedores tardan un turno más entre uno y otro: en
@@ -1509,8 +1524,8 @@ registros que haya leído.
   la campaña sigue.
 - **Nadie llega a la esclusa:** se pierde.
 
-Al capítulo 7, que todavía no está hecho, pasan lo que contestó el capitán, si alguien vio la
-antena, las grietas que quedaron y de qué lado está cada uno.
+Al capítulo 7 pasan lo que contestó el capitán, si alguien vio la antena, las grietas que quedaron
+y de qué lado está cada uno.
 
 ### Dificultad medida
 
@@ -1531,22 +1546,118 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), 
 `src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con
 `godot/tests/casco.gd` (reglas y bot) y `godot/tests/exterior.gd` (por la interfaz).
 
+## Nivel 7: Todos arriba
+
+Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía
+aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado.
+Es un nivel de cuidado: casi todo lo que hay que matar está quieto, y lo que lo despierta es el
+calor de quien se acerca.
+
+**Dónde queda.** La cubierta de carga está a un par de salas de la bodega, y no se comunica con
+ella. El enjambre entró por este lado, avanzó todo lo que pudo y llegó a una pared que no
+consiguió tirar: ahí se congeló, de cara a ella. La pared es ciega, y está rayada y abollada. **A
+la bodega se entra por un solo lado**, la antesala del capítulo 4, y esa puerta pide dos cosas: la
+tarjeta del capitán y la llave de Duarte.
+
+### Quiénes bajan
+
+**Dos**, elegidos por el jugador (`party.cupo`, en el mapa). El capitán e Ibarra no pueden ir: se
+quedan en el puente, vigilándose. Solo baja uno de los dos si no queda nadie más: Ibarra y, si
+tampoco está, el capitán. Los que esperan arriba no se pueden llamar. Si no baja nadie que sepa
+curar, cada uno lleva una dosis de adrenalina.
+
+### El hielo y el calor
+
+Un bicho congelado no se mueve, no esquiva y no responde, y romperlo da cuatro veces menos
+experiencia. El número que lleva encima es el hielo que le queda (roedor 3, mosquito 4, cortador
+6, perforador 10). Al terminar el turno de la tripulación pierde:
+
+- 1 por cada tripulante a cuatro casillas o menos, sin atravesar muros. **El enjambre no
+  calienta**: los que están despiertos no despiertan a los demás;
+- 2 por cada golpe caliente dado ahí ese turno (láser, fusil, remaches, soplete o una mina);
+- 2 si hay una cuna encendida;
+- y además **1 por cada turno seguido** que ya venía recibiendo calor. Con las mismas tres personas
+  al lado pierde 3, después 4, después 5.
+
+Un turno sin nada cerca corta la cuenta y le devuelve 1. Sin hielo despierta: ese turno queda
+aturdido y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya
+muestra cuánto le va a quedar a cada uno si se la deja ahí. No hay refuerzos.
+
+### Las cunas, y lo que se les cuenta
+
+Encender una cuna gasta el turno de quien esté al lado; en otro turno, él u otro saca a quien
+duerme. Cualquiera puede despertar a todos. Quien despierta no pelea ese turno, y en el
+siguiente solo camina.
+
+Quien lo saca **le cuenta lo que pasó a su manera**. Si confía en el capitán, el nuevo empieza con
+2 más de lealtad; si desconfía, con 2 menos; en el medio, igual. Los que despiertan también pueden
+despertar al siguiente, y cuentan lo que les contaron.
+
+| Quién | Dónde duerme | Qué hace |
+|---|---|---|
+| Duarte, contramaestre de bodega | En el dormitorio de carga | Su gancho llega a 3 casillas en línea y trae 2 a quien engancha, enemigo o compañero. Si a un bicho le queda un hueco en el camino, se cae |
+| Amparo, técnica de carga | Al fondo de la galería, tapada con cajas (si no la despertaron antes: ver «Los relevos») | Cuatro minas, que estallan cuando un enemigo las pisa y hieren a todo el que esté al lado |
+| Lucio, capitán de reemplazo | En el pasillo, contra la pared, sin número | Recibe con su escudo los golpes dirigidos a quien tenga al lado. Trae un sobre sellado, que no abre mientras el capitán viva |
+
+Antes de traer a alguien, el gancho lo anuncia: un panel dice cuántas casillas lo mueve y dónde
+queda, y el tablero marca el recorrido en naranja. Recién ahí se confirma.
+
+Si alguien de la tropa (Dante, Robles o Clara) seguía durmiendo en la sala de relevo, su cuna
+también está acá: cuando esa sala se quedó sin corriente, el riel bajó las que seguían ocupadas.
+Se los puede despertar, y no hace falta para terminar.
+
+### El recorrido
+
+Un camino largo y de ida, en cuatro partes: el **dormitorio de carga** (tres bichos despiertos y
+dos congelados), la **galería rota** (por los huecos del piso no se pasa: hay una plancha sana en
+cada corte), el **pasillo** (de frente no pasan más de dos) y el **depósito**, con doce
+congelados. Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
+cuatro bichos más en el dormitorio.
+
+### Cómo termina
+
+Se gana con todos los nuevos despiertos, el depósito sin ninguno (tampoco congelado) y nadie del
+enjambre despierto. Lo que quede congelado por el camino se anota para el capítulo siguiente. Se
+pierde si caen todos los que están abajo.
+
+En la mesa, Duarte pregunta quién abrió la bodega: el sello de la cerradura está cortado con
+herramienta. Ni el capitán ni Ibarra saben quién fue.
+
+### Dificultad medida
+
+Un jugador automático sencillo (`godot/tests/helada.gd -- medir 6`), seis partidas por caso, con
+la tripulación en los niveles que trae el mapa:
+
+| Quiénes bajan | Gana | Turnos | Bajas | Despiertan |
+| --- | --- | --- | --- | --- |
+| Maidana y Nico | 6 de 6 | 27,2 | 0,0 | 2,8 |
+| Maidana y Noemí | 6 de 6 | 32,5 | 0,5 | 5,2 |
+| Dante y Robles | 6 de 6 | 31,7 | 0,2 | 6,7 |
+| Noemí y Greta | 6 de 6 | 30,8 | 0,0 | 7,8 |
+| Nico y Clara | 6 de 6 | 27,8 | 0,0 | 4,5 |
+| Greta y Noemí, con los otros muertos | 6 de 6 | 31,3 | 0,0 | 5,0 |
+
+El bot no tiene apuro: rompe lo congelado de a uno, y como no hay límite de turnos ni refuerzos,
+llega. Con cuatro (como era antes) tardaba 24,7 turnos.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»), el mapa en
+`src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con
+`godot/tests/helada.gd` (reglas y bot) y `godot/tests/cubierta.gd` (por la interfaz).
+
 ## Para más adelante
 
 Ideas ya decididas que todavía no tienen capítulo.
 
 ### Recuperar la sala de relevo
 
-Si en «Deshielo» se rompen las dos cápsulas y la sala se da por perdida, más adelante hay
-un capítulo para volver a entrar. Clara y Dante murieron en sus cápsulas y no vuelven. La
-sala está infestada, pero quienes no se despertaron (Duarte, Robles y, según la partida,
-Dante) siguen dormidos en las cunas frías:
-recuperarla es la forma de traerlos de vuelta. La campaña ya guarda lo que ese capítulo
-necesita: qué sala se perdió y quiénes quedaron dormidos adentro (no cuentan como caídos).
+Si en «Deshielo» se rompen las cápsulas de la tarima y la sala se da por perdida, Ibarra no puede
+volver a buscar a nadie en el nivel 4. Quienes dormían en las cunas frías no mueren: el riel las
+baja a la cubierta de carga y se los puede despertar en el nivel 7. Queda la idea de un capítulo
+para recuperar la sala; la campaña ya guarda que se perdió.
 
 ### La adrenalina con la médica viva
 
-Hoy la adrenalina solo se autoriza si Noemí cayó. Más adelante se desbloquea también con
+Hoy la adrenalina solo se autoriza si no hay médica a bordo. Más adelante se desbloquea también con
 ella viva, y ahí empiezan a aparecer los armarios de suministros en los mapas.
 
 ### Final del motín: el planeta
@@ -1594,6 +1705,10 @@ la tripulación con el capitán), quién quedó a la deriva, qué contesta el ca
 se vuelve. Debajo de cada respuesta dice a quién le cambió la confianza, y arriba, de qué lado
 quedó cada uno.
 
+En el capítulo 7 se elige quiénes bajan, quién saca a cada dormido de su cuna (y si es en el
+camino o al final), cómo venía la confianza en el capitán y qué se perdió antes. La página dice qué
+versión le tocó a cada uno.
+
 - **★** marca las líneas exclusivas de un personaje: las dice él y, si faltara, nadie las
   diría en su lugar (lo que nota Greta, los comentarios de Ibarra). Se calcula sacando al
   personaje de la sala: si junto a su línea aparece otra dicha por otro, es un reemplazo y
@@ -1603,10 +1718,10 @@ quedó cada uno.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js` y `elenco.js`, y hay que correrlo
+partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js`, `helada.js` y `elenco.js`, y hay que correrlo
 cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
-casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd` y `casco.gd` diga lo mismo que el
+casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd`, `casco.gd`, `helada.gd` y `botiquin.gd` diga lo mismo que el
 juego. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

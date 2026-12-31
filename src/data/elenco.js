@@ -59,7 +59,7 @@ export const ELENCO = {
     lore: 'Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más.',
     cae: 'Las semillas… están en el cajón de abajo.' },
 
-  // los tres que duermen aparte, junto a la bodega (capítulo 7). A quién le creen depende de
+  // los tres que duermen aparte, en la cubierta de carga (capítulo 7). A quién le creen depende de
   // quién los despierte (ver «lo que les cuentan» en game.gd)
   duarte: { cargo: 'Contramaestre de bodega', lealtad: { base: 1 },
     lore: 'Cargó la bodega con sus propias manos y cobró un extra por no preguntar qué cargaba. Manda casi todo a su casa. Tiene la única llave.',

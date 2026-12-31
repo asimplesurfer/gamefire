@@ -127,7 +127,43 @@
 					"ibarra",
 					"quiroga"
 				],
-				"text": "Hay otro dormitorio. Abajo, en la cubierta de carga, pegado a la bodega. La gente de la carga no dormía con el resto. El tablero marca tres cunas con corriente."
+				"text": "Hay otro dormitorio. Abajo, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"cuna:amparo"
+				],
+				"text": "El tablero marca tres cunas con corriente."
+			},
+			{
+				"who": [
+					"greta",
+					"clara",
+					"nico",
+					"vera",
+					"noemi",
+					"robles",
+					"maidana",
+					"dante",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!cuna:amparo"
+				],
+				"text": "De ahí subimos a Amparo. El tablero marca otras dos cunas con corriente."
 			},
 			{
 				"who": [
@@ -139,7 +175,28 @@
 					"robles",
 					"clara"
 				],
+				"si": [
+					"cuna:amparo"
+				],
 				"text": "Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"dante",
+					"maidana",
+					"robles",
+					"clara"
+				],
+				"si": [
+					"!cuna:amparo"
+				],
+				"text": "Llevamos semanas aquí arriba. Nadie dijo que quedara más gente ahí abajo."
+			},
+			{
+				"who": "amparo",
+				"text": "Yo tampoco lo sabía. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar."
 			},
 			{
 				"who": [
@@ -156,21 +213,33 @@
 			},
 			{
 				"who": "quiroga",
-				"text": "La lista está incompleta. Los otros dos no figuran a propósito."
-			},
-			{
-				"who": "ibarra",
 				"si": [
-					"con:quiroga"
+					"cuna:amparo"
 				],
-				"text": "¿Quiénes son, capitán?"
+				"text": "La lista está incompleta. Los otros dos no figuran a propósito."
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"con:ibarra"
+					"!cuna:amparo"
 				],
-				"text": "Gente que esperaba no necesitar."
+				"text": "La lista está incompleta. El otro no figura a propósito."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"con:quiroga",
+					"cuna:amparo"
+				],
+				"text": "¿Quiénes son, capitán?"
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"con:quiroga",
+					"!cuna:amparo"
+				],
+				"text": "¿Otro más? ¿Quién es, capitán?"
 			},
 			{
 				"who": [
@@ -182,23 +251,54 @@
 				],
 				"si": [
 					"con:quiroga",
-					"sin:ibarra"
+					"sin:ibarra",
+					"cuna:amparo"
 				],
 				"text": "¿Quiénes son, capitán?"
 			},
 			{
+				"who": [
+					"greta",
+					"clara",
+					"robles",
+					"maidana"
+				],
+				"si": [
+					"con:quiroga",
+					"sin:ibarra",
+					"!cuna:amparo"
+				],
+				"text": "¿Otro más? ¿Quién es, capitán?"
+			},
+			{
 				"who": "quiroga",
 				"si": [
-					"sin:ibarra"
+					"cuna:amparo"
 				],
 				"text": "Gente que esperaba no necesitar."
 			},
 			{
+				"who": "quiroga",
+				"si": [
+					"!cuna:amparo"
+				],
+				"text": "Alguien que esperaba no necesitar."
+			},
+			{
 				"who": "ibarra",
 				"si": [
-					"sin:quiroga"
+					"sin:quiroga",
+					"cuna:amparo"
 				],
 				"text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía."
+			},
+			{
+				"who": "ibarra",
+				"si": [
+					"sin:quiroga",
+					"!cuna:amparo"
+				],
+				"text": "Dos cunas y un solo nombre. Hasta los dormidos nos escondía."
 			},
 			{
 				"who": [
@@ -325,14 +425,14 @@
 				"si": [
 					"!nadie_arriba"
 				],
-				"text": "La radio no llega hasta esa cubierta. Entre el frío y el blindaje de la bodega, no pasa nada."
+				"text": "La radio no llega hasta esa cubierta. Entre el frío y tanto blindaje, no pasa nada."
 			},
 			{
 				"who": "ibarra",
 				"si": [
 					"con:quiroga"
 				],
-				"text": "O sea que van a despertar a tres personas que no saben nada, y lo que sepan lo van a saber por quien las despierte. Cuéntenles la verdad."
+				"text": "O sea que van a despertar a gente que no sabe nada, y lo que sepa lo va a saber por quien la despierte. Cuéntenles la verdad."
 			},
 			{
 				"who": "quiroga",
@@ -429,10 +529,11 @@
 					"vera",
 					"clara",
 					"dante",
+					"maidana",
 					"noemi",
 					"greta",
 					"robles",
-					"maidana",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
@@ -440,25 +541,26 @@
 			},
 			{
 				"who": [
-					"noemi",
 					"greta",
+					"noemi",
+					"amparo",
 					"robles",
+					"maidana",
 					"clara",
 					"vera",
-					"maidana",
 					"nico",
 					"dante",
 					"ibarra",
 					"quiroga"
 				],
-				"text": "No se acerquen de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa."
+				"text": "Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa."
 			},
 			{
 				"who": [
-					"maidana",
 					"dante",
-					"robles",
-					"nico"
+					"nico",
+					"maidana",
+					"robles"
 				],
 				"text": "Se rompen fácil, por lo menos."
 			},
@@ -468,10 +570,11 @@
 					"maidana",
 					"dante",
 					"nico",
+					"clara",
 					"noemi",
 					"greta",
-					"clara",
 					"vera",
+					"amparo",
 					"ibarra",
 					"quiroga"
 				],
@@ -480,13 +583,14 @@
 			{
 				"who": [
 					"greta",
+					"nico",
+					"vera",
 					"noemi",
 					"clara",
-					"vera",
+					"amparo",
+					"dante",
 					"robles",
 					"maidana",
-					"nico",
-					"dante",
 					"ibarra",
 					"quiroga"
 				],
@@ -586,7 +690,37 @@
 					"ibarra",
 					"quiroga"
 				],
+				"si": [
+					"cuna:amparo"
+				],
 				"text": "Detrás de la carga hay luz. Es otra cuna. La taparon con cajas."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"!cuna:amparo"
+				],
+				"text": "Esa es la mía. ¿Estuvo siempre detrás de las cajas? Desde adentro no se nota que a una la están escondiendo."
+			},
+			{
+				"who": [
+					"clara",
+					"greta",
+					"vera",
+					"nico",
+					"robles",
+					"dante",
+					"maidana",
+					"duarte",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!cuna:amparo",
+					"sin:amparo"
+				],
+				"text": "La cuna de Amparo. La habían tapado con cajas."
 			},
 			{
 				"who": "duarte",
@@ -613,6 +747,9 @@
 			},
 			{
 				"who": "amparo",
+				"si": [
+					"cuna:amparo"
+				],
 				"text": "Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces."
 			},
 			{
@@ -669,7 +806,31 @@
 					"ibarra",
 					"quiroga"
 				],
-				"text": "El depósito. Y al fondo, la puerta de la bodega. Se congelaron todos mirando hacia ella."
+				"text": "El depósito. Se congelaron todos mirando hacia la misma pared."
+			},
+			{
+				"who": "duarte",
+				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
+			},
+			{
+				"who": [
+					"greta",
+					"robles",
+					"maidana",
+					"noemi",
+					"clara",
+					"dante",
+					"nico",
+					"vera",
+					"lucio",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:duarte"
+				],
+				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
 			},
 			{
 				"who": "amparo",
@@ -692,7 +853,7 @@
 			},
 			{
 				"who": "duarte",
-				"text": "Ni uno solo puede quedar de este lado. La puerta es lo único que hay entre ellos y lo que yo cargué."
+				"text": "A la bodega se entra por un solo lado, y no es este. Pero ni uno puede quedar aquí: si despiertan todos juntos, esa pared no aguanta otra vez."
 			}
 		],
 		"despierta_duarte": [
@@ -1249,7 +1410,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:capitan",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
 			},
@@ -1258,7 +1420,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:contra",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
 			},
@@ -1267,7 +1430,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:duda",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
 			},
@@ -1276,9 +1440,50 @@
 				"si": [
 					"por:amparo",
 					"cuenta:sola",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:capitan",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:duda",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:sola",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
 			},
 			{
 				"who": "lucio",
@@ -1378,7 +1583,7 @@
 			},
 			{
 				"who": "duarte",
-				"text": "La llave de la bodega la tengo yo. Es la única. Duermo con ella puesta."
+				"text": "La puerta de la bodega pide dos cosas: la tarjeta del capitán y mi llave. Es la única. Duermo con ella puesta."
 			},
 			{
 				"who": "duarte",
@@ -1939,7 +2144,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:capitan",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
 			},
@@ -1948,7 +2154,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:contra",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
 			},
@@ -1957,7 +2164,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:duda",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
 			},
@@ -1966,9 +2174,50 @@
 				"si": [
 					"por:amparo",
 					"cuenta:sola",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:capitan",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:duda",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:sola",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
 			},
 			{
 				"who": "lucio",
@@ -2156,7 +2405,17 @@
 				"who": "amparo",
 				"si": [
 					"por:amparo",
-					"con_capitan"
+					"con_capitan",
+					"!cuna:amparo"
+				],
+				"text": "El capitán, no. ¿Siempre se despierta así? Yo pregunté por una máquina."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"con_capitan",
+					"cuna:amparo"
 				],
 				"text": "Eso pregunté yo. No, yo pregunté por la máquina. El capitán está vivo, me dijeron."
 			},
@@ -2593,7 +2852,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:capitan",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
 			},
@@ -2602,7 +2862,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:contra",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
 			},
@@ -2611,7 +2872,8 @@
 				"si": [
 					"por:amparo",
 					"cuenta:duda",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
 			},
@@ -2620,9 +2882,50 @@
 				"si": [
 					"por:amparo",
 					"cuenta:sola",
-					"!otra_vez"
+					"!otra_vez",
+					"cuna:amparo"
 				],
 				"text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:capitan",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:contra",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:duda",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"por:amparo",
+					"cuenta:sola",
+					"!otra_vez",
+					"!cuna:amparo"
+				],
+				"text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
 			},
 			{
 				"who": "lucio",
@@ -2802,7 +3105,7 @@
 			},
 			{
 				"who": "@por",
-				"text": "Frío, enjambre congelado y tres personas más por despertar. Levántese despacio."
+				"text": "Frío, enjambre congelado y más gente por despertar. Levántese despacio."
 			},
 			{
 				"who": "robles",
@@ -2952,10 +3255,18 @@
 				"who": "amparo",
 				"si": [
 					"con:quiroga",
+					"desperto:amparo",
 					"!cree:amparo=capitan",
 					"!cree:amparo=contra"
 				],
 				"text": "¿Aquí se come siempre tan callado?"
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"!cuna:amparo"
+				],
+				"text": "Hay caldo. Yo también llegué así, sin entender nada. Se pasa. Bueno, no se pasa, pero hay caldo."
 			},
 			{
 				"who": "amparo",
@@ -2980,11 +3291,21 @@
 				"si": [
 					"con:duarte"
 				],
-				"text": "Nadie. La única llave la tiene usted."
+				"text": "Nadie. Hace falta la llave, y la tiene usted."
 			},
 			{
 				"who": "duarte",
-				"text": "Por eso pregunto. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
+				"si": [
+					"!sala:tunel"
+				],
+				"text": "Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
+			},
+			{
+				"who": "duarte",
+				"si": [
+					"sala:tunel"
+				],
+				"text": "Por eso pregunto. Lo que quedó de la puerta se ve por el vidrio del pasillo. Los golpes de ese bicho grande son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
 			},
 			{
 				"si": [
@@ -3028,10 +3349,10 @@
 		"   üÉÉñññññññÉÉñññññññÉÉÉü    üüñññü",
 		"   üÉñññññññññññññññññññÉü     üññÉü",
 		"   üñññññÉÉññññññÉÉññññññüüüüüüüññüü",
-		"   [ñññññÉÉññññññÉÉñññññññññññññññü ",
-		"   [ñññññññññññññññññññññññññññññÉü ",
-		"   [ñññññññññññññññññññññüüüÚüüüüüü ",
-		"   [ñññññÉÉññññññÉÉññññññüüüüüü     ",
+		"   üñññññÉÉññññññÉÉñññññññññññññññü ",
+		"   üñññññññññññññññññññññññññññññÉü ",
+		"   üñññññññññññññññññññññüüüÚüüüüüü ",
+		"   üñññññÉÉññññññÉÉññññññüüüüüü     ",
 		"   üñññññññññññññÉñññññññü          ",
 		"   üÉñññññññññññññññññññÉü          ",
 		"   üÉÉñññññññÉÉñññññññÉÉÉü          ",
@@ -3054,7 +3375,7 @@
 	},
 	"nivel": 5,
 	"party": {
-		"cupo": 4,
+		"cupo": 2,
 		"arriba": [
 			"quiroga",
 			"ibarra"
@@ -3063,6 +3384,7 @@
 			"maidana",
 			"nico",
 			"noemi",
+			"amparo",
 			"greta",
 			"dante",
 			"robles",
@@ -3216,6 +3538,7 @@
 	],
 	"veterans": {
 		"noemi": 6,
+		"amparo": 6,
 		"greta": 6,
 		"maidana": 7,
 		"nico": 8,
@@ -3263,6 +3586,16 @@
 			"x": 1,
 			"y": 4,
 			"look": "noemi"
+		},
+		{
+			"id": "amparo",
+			"cls": "socorrista",
+			"team": "player",
+			"name": "Amparo",
+			"x": 3,
+			"y": 3,
+			"look": "amparo",
+			"despierto": true
 		},
 		{
 			"id": "greta",

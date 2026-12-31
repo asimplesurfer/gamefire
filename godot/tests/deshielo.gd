@@ -493,7 +493,7 @@ func reglas() -> void:
 	s = nueva(1, Game.legado(s1))
 	sin_enjambre(s)
 	ok(s.flags.get("adrenalina", false) and Game.unit_by_id(s, "noemi") == null, "sin Noemí, en la sala de relevo el capitán autoriza la adrenalina")
-	ok(s.units.filter(func(u): return u.team == "player" and u.get("adre", 0) == 1).size() == 5 and not Game.unit_by_id(s, "capsula2").has("adre"), "una dosis por tripulante; las cápsulas no llevan")
+	ok(s.units.filter(func(u): return u.team == "player" and u.get("adre", 0) == 1).size() == 5 and not Game.unit_by_id(s, "capsula2").has("adre") and Game.unit_by_id(s, "capsula2").wakes.id == "amparo", "una dosis por tripulante; las cápsulas no llevan")
 	var ib: Dictionary = Game.unit_by_id(s, "ibarra")
 	ib.hp = 4
 	var gr: Dictionary = Game.unit_by_id(s, "greta")
@@ -510,7 +510,7 @@ func reglas() -> void:
 	gr.acted = false
 	for b in s.breaches: b.open = false
 	for t in range(1, 9): pasar(s)
-	ok(Game.unit_by_id(s, "clara").get("adre", 0) == 1 and Game.unit_by_id(s, "dante").get("adre", 0) == 1, "quien despierta también trae su dosis")
+	ok(Game.unit_by_id(s, "clara").get("adre", 0) == 1 and Game.unit_by_id(s, "amparo").get("adre", 0) == 1 and Game.unit_by_id(s, "dante") == null, "quien despierta también trae su dosis")
 
 	herencia()
 	decisiones()
@@ -653,8 +653,8 @@ func decisiones() -> void:
 	for t in range(1, 9): pasar(s)
 	leg = Game.legado(s)
 	ok(s.result == "victory" and leg.tripulacion.has("clara") and not leg.tripulacion.has("dante") and not leg.caidos.any(func(c): return c.id == "dante"), "y si la sala se asegura, Dante sigue durmiendo: ni tripulante ni baja")
-	# con médica o sin ella el orden es el mismo: Clara, que cubre; Dante; y el teniente, al final
-	for leg_antes in [null, legado_sin(["noemi"])]:
+	# el orden: Clara, que cubre; Dante; y el teniente, al final (sin Noemí es otro: ver botiquin.gd)
+	for leg_antes in [null, legado_sin(["maidana"])]:
 		s = nueva(3, leg_antes)
 		ok(Game.pods(s).map(func(p): return str(p.wakes.id)) == ["clara", "dante"], "el protocolo despierta a Clara y a Dante")
 		ok(s.tiles[3][5] == "Q" and s.tiles[4][5] == "Q" and s.tiles[3][8] == "K" and s.tiles[3][11] == "K", "Robles sigue en su cuna, y las de Clara y Dante quedan vacías")
@@ -905,7 +905,7 @@ func apoyo() -> void:
 # Los diálogos: en español neutro y con voces que existen.
 func voces() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
-	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante", "clara"]
+	var ids := ["quiroga", "ibarra", "maidana", "noemi", "greta", "nico", "robles", "dante", "clara", "amparo"]
 	var decisiones := 0
 	var prohibidas := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 	var signos := RegEx.new()
@@ -941,9 +941,9 @@ func voces() -> void:
 	var claves := {}
 	for l in cap.script.intro:
 		if l.has("elige"): claves[str(l.elige)] = true
-	ok(decisiones == 2 and claves.keys() == ["capsulas", "deshielo"], "las dos decisiones se toman en el pasillo, antes de entrar")
+	ok(decisiones == 3 and claves.keys() == ["capsulas", "deshielo"], "las dos decisiones se toman en el pasillo, antes de entrar")
 	var de_capsulas: Array = cap.script.intro.filter(func(l): return l.get("elige", "") == "capsulas")
-	ok(de_capsulas.size() == 1 and de_capsulas[0].opciones[0].name == "Una sola: Clara", "la pregunta ofrece primero a Clara")
+	ok(de_capsulas.size() == 2 and de_capsulas.all(func(l): return l.opciones[0].name == "Una sola: Clara") and de_capsulas[0].si.has("!murio:noemi") and de_capsulas[1].si.has("murio:noemi"), "la pregunta ofrece primero a Clara, y hay una con Noemí viva y otra sin ella")
 	var antes_del_mapa := true
 	for l in cap.script.intro:
 		if l.get("fx", "") == "mapa": antes_del_mapa = false

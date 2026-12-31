@@ -13,7 +13,8 @@ extends RefCounted
 #                     Quien murió no vuelve, salvo en el capítulo 1, donde empiezan los seis.
 #                     En el 1 y el 2, quienes duermen siguen dormidos: lo aprendido queda en
 #                     legado.fichas y lo recuperan cuando alguien los despierta. Lo mismo con
-#                     los tres del relevo, hasta el 7.
+#                     los tres del relevo, hasta el 7 (salvo Amparo, si se la despertó en el 2
+#                     para que tomara el puesto de la médica).
 #
 # Jugar con un elenco no toca la campaña: main.gd lleva aparte sus partidas y su avance.
 
@@ -22,6 +23,7 @@ const Game = preload("res://src/core/game.gd")
 
 const ARCHIVO := "user://elencos.v1.json"
 const DORMITORIO := 1                           # el capítulo donde despiertan los primeros, desde 0
+const TUNEL := 3                                # donde despierta quien haya quedado en sus cunas
 const CARGA := 6                                # y donde despiertan los del relevo (ver Game.RELEVO)
 # en qué capítulo aparece cada cosa del legado: antes de ese, todavía no pasó
 const DESDE := {"despensa": 2, "rama": 2, "grietas": 3, "pruebas": 4, "descubierto": 4, "tarjeta": 4, "juicio": 4,
@@ -42,7 +44,7 @@ static func para(legado: Dictionary, n: int, datos: Array) -> Dictionary:
 	l["de"] = ids[n - 1] if n > 0 else ""
 	for k in ["suministros", "choques", "grietas_casco"]: l.erase(k)      # eran para el capítulo de al lado
 	if n < sigue: _volver(l, n, datos, ids)
-	else: _completar(l, n, datos)
+	else: _completar(l, n, datos, sigue)
 	return l
 
 
@@ -67,9 +69,11 @@ static func _volver(l: Dictionary, n: int, datos: Array, ids: Array) -> void:
 	if not l.has("fichas"): l["fichas"] = {}
 	if n <= CARGA:                                # los del relevo siguen dormidos
 		for id in Game.RELEVO:
-			if l.tripulacion.has(id): l.fichas[id] = l.tripulacion[id]
+			if l.tripulacion.has(id):
+				if n > DORMITORIO and str(l.tripulacion[id].get("cls", "")) == "socorrista": continue
+				l.fichas[id] = l.tripulacion[id]
 			l.tripulacion.erase(id)
-		l.caidos = l.caidos.filter(func(c): return not Game.RELEVO.has(str(c.id)) or c.get("dormido", false))
+		l.caidos = l.caidos.filter(func(c): return not Game.RELEVO.has(str(c.id)) or c.get("dormido", false) or c.get("relevo", false) or c.has("capsula"))
 	if n > DORMITORIO: return
 	var estan := _de_entrada(datos[n])
 	for id in l.tripulacion.keys():
@@ -79,10 +83,21 @@ static func _volver(l: Dictionary, n: int, datos: Array, ids: Array) -> void:
 	l.caidos = [] if n == 0 else l.caidos.filter(func(c): return estan.has(str(c.id)))
 
 
-static func _completar(l: Dictionary, n: int, datos: Array) -> void:
+# Sin Noemí, en el capítulo 2 no se despierta a Dante: se despierta a Amparo (ver pods_sin). El
+# capítulo, con los despiertos que corresponden a esa historia; Dante despierta recién en el 4.
+static func _sin_medica(chapter: Dictionary, n: int) -> Dictionary:
+	var c: Dictionary = chapter.duplicate(true)
+	for u in c.units:
+		if str(u.get("id", "")) == "amparo" and u.get("despierto", false): u["protocolo"] = true
+		elif str(u.get("id", "")) == "dante" and n <= TUNEL: u.erase("protocolo")
+	return c
+
+
+static func _completar(l: Dictionary, n: int, datos: Array, sigue: int) -> void:
 	var fuera := {}
 	for c in l.caidos + l.get("presos", []): fuera[str(c.id)] = true
-	var estan := _de_entrada(datos[n])
+	var sin_medica: bool = sigue <= DORMITORIO and l.caidos.any(func(c): return str(c.id) == "noemi")
+	var estan := _de_entrada(_sin_medica(datos[n], n) if sin_medica else datos[n])
 	for id in estan:
 		if l.tripulacion.has(id) or fuera.has(id): continue
 		l.tripulacion[id] = l.get("fichas", {}).get(id, estan[id])

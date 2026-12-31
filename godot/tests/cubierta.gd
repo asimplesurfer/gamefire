@@ -1,5 +1,5 @@
 extends "res://tests/exterior.gd"
-# La cubierta de carga (Cimbel, capítulo 7) jugada por la interfaz: elegir a los cuatro, el hielo
+# La cubierta de carga (Cimbel, capítulo 7) jugada por la interfaz: elegir a los dos que bajan, el hielo
 # que se anuncia antes de mover, encender y abrir una cuna, el gancho, las minas, lo que se cuenta
 # y el final. Las reglas solas se prueban en helada.gd.
 #
@@ -52,6 +52,19 @@ func empezar(semilla: int, l = null) -> void:
 	await hasta("idle")
 
 
+# Los que se quedaron en el puente, abajo con el resto.
+func sumar(ids: Array) -> void:
+	var s: Dictionary = main.s
+	for id in ids:
+		var u: Dictionary = s.arriba.filter(func(o): return str(o.id) == id)[0]
+		s.arriba.erase(u)
+		s.units.append(u)
+	main.tablero.rebuild()
+	main.tablero.sync_views()
+	for i in ids.size(): llevar(ids[i], 1, 2 + i)
+	main.refresh()
+
+
 func sin_enjambre() -> void:
 	Frio.sin_enjambre(main.s)
 	main.tablero.sync_views()
@@ -85,12 +98,12 @@ func _correr() -> void:
 	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 7, "son siete capítulos")
 
 	# --- quiénes bajan ---
-	grupo = ["noemi", "greta", "maidana", "nico"]
+	grupo = ["noemi", "nico"]
 	await empezar(3, Frio.legado_con())
 	var s: Dictionary = main.s
 	ok(vistos.get("titulo") == "¿Quiénes bajan?" and not vistos.gente.has("quiroga") and not vistos.gente.has("ibarra"), "se elige entre los que pueden bajar: %s" % [vistos.get("gente")])
 	ok(" ".join(vistos.textos).contains("capitán"), "y de cada uno se sabe qué piensa del capitán")
-	ok(Frio.nombres(s).size() == 4 and grupo.all(func(id): return Frio.nombres(s).has(id)), "bajan los elegidos: %s" % [Frio.nombres(s)])
+	ok(Frio.nombres(s).size() == 2 and vistos.van.size() == 2 and grupo.all(func(id): return Frio.nombres(s).has(id)), "bajan los elegidos: %s" % [Frio.nombres(s)])
 	ok(dijo("En la sala de relevo no queda nadie. La última cuna la vaciamos nosotros.") and dijo("Hay otro dormitorio."), "es otro lugar, y se dice")
 	ok(dijo("Ibarra: Yo tampoco se lo dejo a usted.") and dijo("La radio no llega"), "y por qué el capitán e Ibarra no")
 	ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
@@ -99,11 +112,10 @@ func _correr() -> void:
 	ok(frio._hielo.size() == Game.statues(s).size() and frio._hielo.size() > 20, "cada congelado con su hielo: %d" % frio._hielo.size())
 
 	# --- el calor se ve antes de mover ---
+	sumar(["greta", "maidana"])                              # para probar el resto hace falta más gente
 	sin_enjambre()
 	var b := bicho("cortador", 5, 4, 5)
 	llevar("noemi", 5, 8)
-	for id in ["greta", "maidana", "nico"]: llevar(id, 1 + grupo.find(id), 5)
-	for id in ["greta", "maidana", "nico"]: gente(id).x = 1 if id == "greta" else 1 if id == "maidana" else 2
 	llevar("greta", 1, 4)
 	llevar("maidana", 1, 5)
 	llevar("nico", 2, 5)
@@ -255,7 +267,7 @@ func _correr() -> void:
 
 func _enteras(caso: int) -> void:
 	await cuadros(20)
-	var casos := [[null, 21, []], [["greta", "nico"], 33, ["maidana", "dante", "robles", "noemi"]], [["quiroga", "clara"], 7, ["noemi", "greta", "robles", "vera"]], [["maidana", "nico", "dante", "robles"], 14, []]]
+	var casos := [[null, 21, []], [["greta", "nico"], 33, ["maidana", "robles"]], [["quiroga", "clara"], 7, ["greta", "vera"]], [["maidana", "nico", "dante", "robles"], 14, []]]
 	main.tablero.speed = 3.0
 	for i in casos.size():
 		if caso >= 0 and i != caso:

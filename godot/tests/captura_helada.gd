@@ -5,7 +5,8 @@ extends "res://tests/captura_casco.gd"
 #
 #   a  el mapa entero, desde los cuatro lados     b  las cuatro zonas, de cerca
 #   c  las cunas: cerrada, encendida y vacía       d  el calor antes de mover, y al terminar el turno
-#   e  un hielo que se parte     f  el gancho, el hueco y una mina     g  elegir a los cuatro
+#   h  la pared del fondo, la que no pudieron tirar
+#   e  un hielo que se parte     f  el gancho, el hueco y una mina     g  elegir quiénes bajan
 
 const Frio = preload("res://tests/helada.gd")
 const GRUPO := ["maidana", "noemi", "greta", "clara"]
@@ -19,6 +20,7 @@ func legado_helada(extra: Dictionary) -> Dictionary:
 func poner_helada(l, van: Array = GRUPO) -> void:
 	var c := Data.chapter("chapter_helada")
 	var s: Dictionary = Game.create_game(c, 4, l)
+	s.grupo.cupo = van.size()                                # para la foto, más gente que en el juego
 	Game.set_down(s, van)
 	main.chapter = c
 	main.s = s
@@ -52,6 +54,13 @@ func correr() -> void:
 	var t = main.tablero
 	poner_helada(legado_helada({"caidos": [], "salas": []}))
 	await esperar(60)
+	if "h" in cuales:
+		main.hud.visible = false
+		for par in [["h1-pared", 9, 18.0, 70, -PI / 2], ["h2-pared", 9, 18.0, 62, -PI / 4]]:
+			mirar_a(par[1], par[2], par[3], par[4])
+			await esperar(40)
+			await foto(par[0])
+		main.hud.visible = true
 	if "a" in cuales:
 		main.hud.visible = false
 		for i in 4:
@@ -64,6 +73,14 @@ func correr() -> void:
 			mirar_a(z[1], z[2], 84)
 			await esperar(30)
 			await foto("b-" + z[0])
+	if "g" in cuales:
+		poner_helada(legado_helada({"caidos": [], "salas": []}), ["maidana", "nico"])
+		mirar_a(6, 5, 84)
+		main._elegir_grupo(main.chapter.script.intro.filter(func(l): return l.get("bajan", false))[0])
+		await esperar(60)
+		await foto("g-eligen")
+		main.hud.listos_para_subir()
+		await esperar(20)
 	if "f" in cuales:
 		await gancho()
 	quit()

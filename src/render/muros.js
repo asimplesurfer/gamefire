@@ -800,6 +800,54 @@ function mamparoHelado(g, ox, oy, extra) {
   escarchaDePared(g, ox, oy, extra === 'luz' ? 1 : extra === 'cano' ? 2 : 0, extra === 'cano' ? 0.04 : 0);
 }
 
+// La pared del fondo del depósito, la que el enjambre no pudo tirar: el mismo mamparo, con la
+// chapa hundida a embestidas y rayada hasta el metal. Son cinco, para que no se repita el dibujo.
+//   hoyos   [x, altura, ancho, alto] de cada hundimiento (la mitad)
+//   surcos  [x, altura, largo, cuánto se tuerce, grueso]
+const GOLPES = [
+  { hoyos: [[17, 0.74, 15, 0.3]], surcos: [[27, 1.2, 25, -0.3, 0.8], [30.4, 1.27, 21, -0.36, 0.65]] },
+  { hoyos: [], surcos: [[9, 0.92, 15, 0.7, 0.7], [12.6, 0.98, 21, 0.62, 0.85], [17, 0.95, 12, 0.66, 0.55], [30, 0.44, 9, -0.2, 0.5]] },
+  { hoyos: [[26, 0.52, 12, 0.2], [8, 1.08, 7, 0.12]], surcos: [[13, 0.62, 13, 0.24, 0.6]] },
+  { hoyos: [[21, 0.9, 17, 0.26]], surcos: [[6, 0.6, 12, 1.1, 0.7], [7.4, 0.68, 17, 1.02, 0.8]] },
+  { hoyos: [[11, 0.36, 9, 0.15]], surcos: [[31, 1.05, 30, -0.55, 0.9], [27, 1.12, 18, -0.5, 0.6], [35, 0.98, 16, -0.62, 0.55]] }
+];
+function mamparoGolpeado(g, ox, oy, cual) {
+  mamparoHelado(g, ox, oy);
+  for (const [x, wy, rx, alto] of GOLPES[cual].hoyos) {               // la chapa hundida: la luz viene de arriba, así que se oscurece el borde de arriba y brilla el de abajo
+    const ry = ly(wy - alto) - ly(wy);
+    g.save();
+    g.translate(ox + x, oy + ly(wy)); g.scale(1, ry / rx);
+    const s = g.createLinearGradient(0, -rx, 0, rx);
+    s.addColorStop(0, 'rgba(4,7,13,.74)'); s.addColorStop(0.5, 'rgba(4,7,13,.3)'); s.addColorStop(0.8, 'rgba(180,206,224,.1)'); s.addColorStop(1, 'rgba(206,226,240,.52)');
+    for (const [k, a] of [[1, 0.34], [0.9, 0.42], [0.76, 0.5]]) {     // tres veces, cada una más chica: el borde se funde sin quedar negro
+      g.globalAlpha = a; g.fillStyle = s;
+      g.beginPath();
+      for (let i = 0; i <= 22; i++) {                                  // el contorno, irregular
+        const an = i / 22 * Math.PI * 2, r = rx * k * (1 + 0.09 * Math.sin(an * 3 + cual * 2 + x) + 0.06 * Math.sin(an * 5 + wy * 9));
+        g.lineTo(Math.cos(an) * r, Math.sin(an) * r);
+      }
+      g.fill();
+    }
+    g.globalAlpha = 1; g.lineWidth = 0.55;
+    for (const [an, l] of [[0.5, 0.62], [2.3, 0.7], [3.6, 0.5], [5.4, 0.56]]) {      // los pliegues de la chapa, hacia el centro
+      const c = Math.cos(an + cual), n = Math.sin(an + cual);
+      g.strokeStyle = 'rgba(4,7,13,.42)'; g.beginPath(); g.moveTo(c * rx * l * 0.35, n * rx * l * 0.35); g.lineTo(c * rx * 1.12, n * rx * 1.12); g.stroke();
+      g.strokeStyle = 'rgba(206,226,240,.26)'; g.beginPath(); g.moveTo(c * rx * l * 0.4 + 0.5, n * rx * l * 0.4 + 0.5); g.lineTo(c * rx * 1.08 + 0.5, n * rx * 1.08 + 0.5); g.stroke();
+    }
+    g.restore();
+  }
+  for (const [x, wy, l, cae, w] of GOLPES[cual].surcos) {             // los rayones: se afinan en las puntas y dejan ver el metal
+    const x0 = ox + x, y0 = oy + ly(wy), x1 = x0 + l * cae, y1 = y0 + l, comba = cae * 1.6;
+    const surco = (d, k, color) => {
+      g.fillStyle = color; g.beginPath(); g.moveTo(x0 + d, y0);
+      g.quadraticCurveTo((x0 + x1) / 2 + comba + d + w * k, (y0 + y1) / 2, x1 + d, y1);
+      g.quadraticCurveTo((x0 + x1) / 2 + comba + d - w * k, (y0 + y1) / 2, x0 + d, y0); g.fill();
+    };
+    surco(0.75, 1.7, 'rgba(212,230,242,.62)');
+    surco(0, 1.5, 'rgba(5,8,14,.82)');
+  }
+}
+
 // La compuerta por donde se bajó: cerrada, con la luz en ámbar.
 function compuertaHelada(g, ox, oy) {
   hojaCompuerta(g, ox, oy);
@@ -884,7 +932,12 @@ PAPELES_MURO.push(
   ['macizo_corte_b', (g, x, y) => corteMacizo(g, x, y, 1)],
   ['macizo_techo', (g, x, y) => techoMacizo(g, x, y)],
   ['macizo_techo_reja', (g, x, y) => techoMacizo(g, x, y, 'reja')],
-  ['macizo_techo_registro', (g, x, y) => techoMacizo(g, x, y, 'registro')]
+  ['macizo_techo_registro', (g, x, y) => techoMacizo(g, x, y, 'registro')],
+  ['helada_golpeado_0', (g, x, y) => mamparoGolpeado(g, x, y, 0)],
+  ['helada_golpeado_1', (g, x, y) => mamparoGolpeado(g, x, y, 1)],
+  ['helada_golpeado_2', (g, x, y) => mamparoGolpeado(g, x, y, 2)],
+  ['helada_golpeado_3', (g, x, y) => mamparoGolpeado(g, x, y, 3)],
+  ['helada_golpeado_4', (g, x, y) => mamparoGolpeado(g, x, y, 4)]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

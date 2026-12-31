@@ -159,6 +159,9 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			_linea(ci, c, r, [[0.0, -0.94], [-0.56, -0.8], [-0.68, -0.6], [-0.68, 0.56], [-0.48, 0.82], [0.0, 0.94], [0.48, 0.82], [0.68, 0.56], [0.68, -0.6], [0.56, -0.8], [0.0, -0.94]], color, fino * 1.3)
 			_forma(ci, c, r, [[-0.4, -0.5], [0.4, -0.5], [0.4, -0.24], [-0.4, -0.24]], color)
 			_linea(ci, c, r, [[-0.34, 0.16], [0.0, 0.4], [0.34, 0.16]], color, fino * 1.2)
+		"cruz":                                             # el botiquín (para los logros)
+			_linea(ci, c, r, [[0, -0.72], [0, 0.72]], color, w * 1.5)
+			_linea(ci, c, r, [[-0.72, 0], [0.72, 0]], color, w * 1.5)
 		"choque":                                           # una columna partida al medio, y el golpe
 			_forma(ci, c, r, [[-0.36, -0.94], [0.36, -0.94], [0.36, -0.3], [0.1, -0.12], [-0.08, -0.34], [-0.36, -0.16]], color)
 			_forma(ci, c, r, [[-0.36, 0.94], [0.36, 0.94], [0.36, 0.14], [0.1, 0.3], [-0.08, 0.1], [-0.36, 0.28]], color)

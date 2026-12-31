@@ -97,6 +97,18 @@ export default {
     { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante', rol: 'el infante' }, cuna: [[11, 3], [11, 4]] },
     { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles', rol: 'el teniente' }, cuna: [[5, 3], [5, 4]] }
   ],
+  // Las que se traen si alguien no llegó vivo a este capítulo, en lugar de las de pods. Sin
+  // Noemí, con Clara se despierta a Amparo, la técnica de carga, para que se haga cargo del
+  // botiquín (clase socorrista, en classes.js). No duerme en esta sala (abajo: su cuna está en la
+  // cubierta de carga, y el riel la sube): si no se la trae, sigue ahí hasta el capítulo 7. Dante
+  // pasa al tercer lugar y Robles no sale de su cuna.
+  pods_sin: {
+    noemi: [
+      { id: 'capsula1', x: 6, y: 9, name: 'Cápsula de Clara', wakes: { id: 'clara', cls: 'operadora', name: 'Clara', look: 'clara', rol: 'la operadora de radio' }, cuna: [[8, 3], [8, 4]] },
+      { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Amparo', abajo: true, wakes: { id: 'amparo', cls: 'socorrista', name: 'Amparo', look: 'amparo', rol: 'la técnica de carga' } },
+      { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante', rol: 'el infante' }, cuna: [[11, 3], [11, 4]] }
+    ]
+  },
   // Los que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan. Si la sala se
   // asegura, los despierta en el capítulo 4 quien va por refuerzos, a todos. Si se pierde quedan
   // adentro, vivos: cuando la sala se queda sin corriente, un riel baja solo las cunas ocupadas a

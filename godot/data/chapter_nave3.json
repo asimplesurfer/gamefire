@@ -391,7 +391,8 @@
 					"clara",
 					"dante",
 					"nico",
-					"ibarra"
+					"ibarra",
+					"amparo"
 				],
 				"si": [
 					"sin:quiroga"
@@ -483,7 +484,8 @@
 					"greta",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"text": "Con el cierre de emergencia, nadie sabe en qué depósito quedó cada cosa. Habrá que abrir y mirar."
 			},
@@ -949,9 +951,17 @@
 				],
 				"si": [
 					"trajo:botiquin",
-					"sin:noemi"
+					"sin:noemi",
+					"sin:amparo"
 				],
 				"text": "Hay botiquín. Sin médica, es lo único que tenemos."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"trajo:botiquin"
+				],
+				"text": "Hay botiquín. Trae instrucciones. Las leí dos veces. Igual, que cada uno lleve su dosis, por si no me acuerdo."
 			},
 			{
 				"who": [
@@ -1381,7 +1391,8 @@
 					"greta",
 					"clara",
 					"dante",
-					"nico"
+					"nico",
+					"amparo"
 				],
 				"si": [
 					"!dec:juicio=espacio"
@@ -1590,6 +1601,39 @@
 				{
 					"who": "noemi",
 					"text": "Once semanas, dice el capitán. Yo cuento en vendas, y las vendas no alcanzan para once semanas."
+				}
+			]
+		},
+		{
+			"id": "amparo_nico",
+			"entre": [
+				"amparo",
+				"nico"
+			],
+			"name": "La del botiquín y el grumete",
+			"efecto": {
+				"xp": 15
+			},
+			"lines": [
+				{
+					"who": "amparo",
+					"text": "Muéstrame esa mano. A ver. …Esto lo sé. Esto lo dieron el primer día."
+				},
+				{
+					"who": "nico",
+					"text": "¿Y el segundo día qué daban?"
+				},
+				{
+					"who": "amparo",
+					"text": "Huesos, creo. No te rompas ninguno hasta que lleguemos."
+				},
+				{
+					"who": "nico",
+					"text": "Mi primera soldadura se abrió a la hora. La segunda, no."
+				},
+				{
+					"who": "amparo",
+					"text": "¿Me estás dando ánimos? Gracias. Me tiemblan las manos, pero después. Mientras coso, no."
 				}
 			]
 		},
@@ -1841,7 +1885,8 @@
 		"dante",
 		"nico",
 		"greta",
-		"ibarra"
+		"ibarra",
+		"amparo"
 	],
 	"rows": [
 		"HHHHHHHHVHHHHVHHHHVHHHHHHHH",
@@ -2533,6 +2578,20 @@
 				0,
 				1
 			]
+		},
+		{
+			"id": "amparo",
+			"cls": "socorrista",
+			"team": "player",
+			"name": "Amparo",
+			"x": 11,
+			"y": 5,
+			"look": "amparo",
+			"dir": [
+				0,
+				1
+			],
+			"despierto": true
 		},
 		{
 			"id": "greta",

@@ -808,7 +808,7 @@ func _sin_greta() -> void:
 	ok(dijo("Ibarra: La operadora de radio. Tal vez ella sí consiga que alguien nos escuche."), "Ibarra espera que la operadora consiga que alguien escuche")
 	var opciones: Array = ofrecido.get("¿Cuántas cápsulas se despiertan?", [])
 	ok(opciones.has("Una sola: Clara") and opciones.any(func(o): return str(o).contains("salen menos roedores")), "y la pregunta ofrece primero a Clara, y avisa que con una sola viene menos enjambre: %s" % [opciones])
-	ok(dijo("Quiroga: Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula uno: la operadora de radio."), "una sola cápsula: la de Clara. Dante sigue dormido, y Nico lo acepta")
+	ok(dijo("Quiroga: Una sola: la operadora de radio. Los demás siguen en sus cunas.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula uno: la operadora de radio.") and dijo("Hay alguien más. No duerme en esa sala") and opciones.any(func(o): return str(o).contains("Clara y Amparo, que se hace cargo del botiquín de Noemí")), "una sola cápsula: la de Clara, aunque se hable de Amparo. Dante sigue dormido, y Nico lo acepta")
 	ok(Game.pods(main.s).size() == 1 and Game.pods(main.s)[0].id == "capsula1" and main.s.tiles[3][11] == "Q" and main.s.tiles[3][5] == "Q" and main.s.sleepers.size() == 2
 		and tab.views.has("capsula1") and not tab.views.has("capsula2") and not tab.views.has("capsula3"), "en la tarima queda la de Clara; Dante y Robles, en sus cunas frías")
 	ok(Game.cool(main.s), "y con una sola cápsula salen menos roedores por los conductos")

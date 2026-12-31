@@ -136,13 +136,14 @@ func reglas() -> void:
 
 
 # Lo que cada capítulo le deja al siguiente, como lo guarda el juego.
-static func avance(greta_cae: bool, clara_cae: bool, hasta: int) -> Dictionary:
+static func avance(greta_cae: bool, clara_cae: bool, hasta: int, noemi_cae: bool = greta_cae) -> Dictionary:
 	var out := {}
 	var s1: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
-	if greta_cae: Game._kill(s1, Game.unit_by_id(s1, "greta"), [], "combat")
+	var caen: Array = (["greta"] if greta_cae else []) + (["noemi"] if noemi_cae else [])
+	for id in caen: Game._kill(s1, Game.unit_by_id(s1, id), [], "combat")
 	s1.result = "victory"
 	out["1"] = Game.legado(s1)
-	var l2: Dictionary = Reglas.legado_con(["greta"] if greta_cae else [], false, false, ["dante"] if clara_cae else ["clara", "dante"])
+	var l2: Dictionary = Reglas.legado_con(caen, false, false, ["dante"] if clara_cae else ["clara", "dante"])
 	if hasta >= 2: out["2"] = l2
 	if hasta >= 3: out["3"] = Reglas.por_la_cosecha(l2)
 	if hasta >= 4: out["4"] = Reglas.por_la_garganta(out["3"])
@@ -156,31 +157,36 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int) -> Dictionary:
 func el_logro() -> void:
 	ok(Data.LOGROS.size() == 3 and Logros.de("cimbel").size() == 3 and Logros.de("lastre").is_empty(), "por ahora hay tres logros, y son de Cimbel")
 	var n: Dictionary = Logros.de("cimbel")[0]
-	ok(n.name == "Nuevo oficio" and n.steps.size() == 3 and str(n.steps[2].kind) == "final", "«Nuevo oficio», en tres pasos")
+	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
 		for t in [l.text] + l.steps.map(func(x): return x.text) + l.steps.map(func(x): return x.done):
 			for w in str(t).to_lower().split(" "):
 				ok(not RIOPLATENSE.has(w.rstrip(".,;:?!»").lstrip("«¿¡")), "español neutro: %s" % w)
 	var e: Dictionary = Logros.estado(n, {}, IDS)
-	ok(e.pasos == ["falta", "falta", "falta"] and e.hechos == 0 and not e.perdido, "sin partida, está todo por hacer")
+	ok(e.pasos == ["falta", "falta", "falta", "falta"] and e.hechos == 0 and not e.perdido, "sin partida, está todo por hacer")
 	e = Logros.estado(n, avance(true, true, 1), IDS)
-	ok(e.pasos == ["hecho", "falta", "falta"], "cae Greta en el 1: un paso. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "falta", "falta", "falta"], "cae Greta en el 1: un paso. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, true, 2), IDS)
-	ok(e.pasos == ["hecho", "falta", "falta"], "cae Clara en el 2: Vera todavía no tomó el puesto. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "falta", "falta"], "en el 2 Amparo toma el de Noemí; cae Clara, y Vera todavía no tomó el suyo. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, true, 3), IDS)
-	ok(e.pasos == ["hecho", "hecho", "falta"] and e.hechos == 2, "lo toma al terminar el 3. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "hecho", "falta"] and e.hechos == 3, "lo toma al terminar el 3. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, true, 5), IDS)
-	ok(e.pasos == ["hecho", "hecho", "falta"], "terminar el 5 no es un final: el último paso sigue pendiente. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "hecho", "falta"], "terminar el 5 no es un final: el último paso sigue pendiente. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, true, 5), IDS, true)
-	ok(e.pasos == ["hecho", "hecho", "hecho"] and e.hechos == 3, "con la campaña terminada, está. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "hecho", "hecho"] and e.hechos == 4, "con la campaña terminada, está. %s" % [e.pasos])
 	e = Logros.estado(n, avance(false, true, 1), IDS)
-	ok(e.pasos == ["perdido", "falta", "perdido"] and e.perdido, "si Greta sale viva del 1, en esta partida ya no se puede. %s" % [e.pasos])
+	ok(e.pasos == ["perdido", "falta", "falta", "perdido"] and e.perdido, "si Greta sale viva del 1, en esta partida ya no se puede. %s" % [e.pasos])
 	e = Logros.estado(n, avance(true, false, 3), IDS)
-	ok(e.pasos == ["hecho", "perdido", "perdido"], "si Clara sale viva del 3, tampoco. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "perdido", "perdido"], "si Clara sale viva del 3, tampoco. %s" % [e.pasos])
+	e = Logros.estado(n, avance(true, true, 3, false), IDS)
+	ok(e.pasos == ["hecho", "perdido", "hecho", "perdido"], "ni si Noemí sale viva del 1. %s" % [e.pasos])
 	var a := avance(true, true, 5)
 	a["5"].tripulacion.erase("nico")
 	e = Logros.estado(n, a, IDS)
-	ok(e.pasos == ["hecho", "hecho", "perdido"] and e.perdido, "si cae uno de los dos, tampoco. %s" % [e.pasos])
+	ok(e.pasos == ["hecho", "hecho", "hecho", "perdido"] and e.perdido, "si cae uno de los tres, tampoco. %s" % [e.pasos])
+	a = avance(true, true, 5)
+	a["5"].tripulacion.erase("amparo")
+	ok(Logros.estado(n, a, IDS).pasos[3] == "perdido", "Amparo también cuenta")
 	a = avance(true, true, 3)
 	a.erase("1")
 	ok(Logros.estado(n, a, IDS).pasos[0] == "perdido", "empezada en el 2, la partida no sirve")
@@ -310,7 +316,7 @@ func _correr() -> void:
 	Game._kill(main.s, Game.unit_by_id(main.s, "greta"), [], "combat")
 	await terminar()
 	t = _textos(hud._fin_logros)
-	ok(hud._fin_logros.visible and t.has("Logro «Nuevo oficio»: 1 de 3") and t.has("Nico se queda con el soplete de Greta."), "al terminar el 1, la pantalla del final anota el primer paso: %s" % [t])
+	ok(hud._fin_logros.visible and t.has("Logro «Nuevo oficio»: 1 de 4") and t.has("Nico se queda con el soplete de Greta."), "al terminar el 1, la pantalla del final anota el primer paso: %s" % [t])
 	await nuevo_capitulo(0, {})
 	await terminar()
 	ok(not hud._fin_logros.visible, "si Greta sigue en pie, no dice nada")
@@ -318,11 +324,11 @@ func _correr() -> void:
 	# --- el capítulo 3 sin Clara: Vera toma el proyector ---
 	var a := avance(true, true, 2)
 	await nuevo_capitulo(2, a)
-	ok(hud._titulo_nota.text.contains("sin Greta y Clara"), "el título dice quién falta: %s" % hud._titulo_nota.text)
+	ok(hud._titulo_nota.text.contains("sin Noemí, Greta y Clara"), "el título dice quién falta: %s" % hud._titulo_nota.text)
 	await terminar()
 	ok(dijo("Vera: Y otra cosa. El proyector de la operadora sigue en su estuche") and dijo("Acaba de decir que no sabe pelear.") and dichos.has("Vera se cuelga el proyector. La correa todavía tiene la medida de otra persona."), "al final de la cosecha, Vera lo pide")
 	t = _textos(hud._fin_logros)
-	ok(t.has("Logro «Nuevo oficio»: 2 de 3") and t.has("Vera se queda con el proyector de Clara."), "y es el segundo paso: %s" % [t])
+	ok(t.has("Logro «Nuevo oficio»: 3 de 4") and t.has("Vera se queda con el proyector de Clara."), "y es el tercer paso: %s" % [t])
 	ok(hud._fin_eleccion.text.contains("Vera toma el puesto de Clara"), "la pantalla del final dice que ahora es de la tripulación: %s" % hud._fin_eleccion.text)
 
 	# --- y con las doce cajas en la antesala, la cosecha completa ---
@@ -384,7 +390,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	t = _textos(hud._logros)
-	ok(t.any(func(x): return x.contains("En la partida en curso: 2 de 3.")) and t.count("✓") == 4 and t.count("Conseguido") == 2, "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
+	ok(t.any(func(x): return x.contains("En la partida en curso: 3 de 4.")) and t.count("✓") == 5 and t.count("Conseguido") == 2, "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
@@ -435,7 +441,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(3)
 	t = _textos(hud._logros)
-	ok(t.count("Conseguido") == 3 and t.count("✓") == 5 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
+	ok(t.count("Conseguido") == 3 and t.count("✓") == 6 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
 
 	limpiar()
 	print("\nlos relevos y el logro: %d comprobaciones, %d fallas" % [cuenta, fallas])

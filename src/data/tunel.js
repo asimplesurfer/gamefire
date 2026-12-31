@@ -36,7 +36,7 @@
 
 import map from './tunel.map.js';
 
-const TODOS = ['greta', 'nico', 'noemi', 'dante', 'clara', 'maidana', 'robles', 'ibarra', 'quiroga'];
+const TODOS = ['greta', 'nico', 'noemi', 'dante', 'clara', 'maidana', 'robles', 'ibarra', 'quiroga', 'amparo'];
 const JOVENES = ['nico', 'dante', 'clara', 'noemi', 'robles', 'greta'];
 const FUSILES = ['maidana', 'robles', 'dante', 'quiroga', 'ibarra', 'nico', 'greta', 'noemi'];
 
@@ -143,7 +143,8 @@ export const tunel = {
       { who: 'maidana', text: 'A eso no. Con la coraza cerrada, todo rebota.' },
       { who: ['noemi', 'greta', 'quiroga', 'dante', 'nico', 'ibarra'], si: ['sin:maidana'], text: 'A eso no. Con la coraza cerrada, todo rebota.' },
       { who: 'noemi', text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
-      { who: ['clara', 'vera', 'greta', 'nico', 'ibarra', 'robles'], si: ['sin:noemi'], text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
+      { who: 'amparo', text: 'Respira. ¿Lo ven? Respira. Si le dan un golpe de verdad, tiene que abrirla para tomar aire. Perdón. Es lo único que sé mirar: si alguien respira.' },
+      { who: ['clara', 'vera', 'greta', 'nico', 'ibarra', 'robles'], si: ['sin:noemi', 'sin:amparo'], text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
       { who: '@rocia', text: 'Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él.' },
       { who: ['dante', 'maidana', 'robles', 'quiroga', 'nico', 'ibarra'], text: '¿Y los demás bichos?' },
       { who: '@rocia', text: 'También. Todos detrás de la misma persona.' },

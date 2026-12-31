@@ -56,7 +56,7 @@ export default {
   // despedido no se pierde mientras el otro siga con los pies en la nave. fijo: quienes van
   // siempre juntos (el capitán, y el primero de contra que esté vivo). Si son impares, uno va
   // sin cable.
-  cable: { largo: 7, fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'maidana'] },
+  cable: { largo: 7, fijo: 'quiroga', contra: ['ibarra', 'clara', 'noemi', 'dante', 'greta', 'nico', 'robles', 'amparo', 'maidana'] },
 
   // Afuera no hay peso: todo golpe que entra manda n casillas más allá a quien lo recibe, a los
   // de un bando y a los del otro; los de fuerte, más. No empuja a los de salvo ni a quien esté
@@ -94,7 +94,7 @@ export default {
   // porque cayeron afuera, todos echan la espuma de su traje: entre todos hay para lo que falta
   // cerrar y sobran más.
   foam: { cargas: 6, sobran: 3, largo: 3, dura: 3 },
-  spray: { alcance: 3, quien: ['noemi', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
+  spray: { alcance: 3, quien: ['noemi', 'amparo', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
 
   // La antena de popa, encendida sin que nadie la haya encendido. harto: con esa lealtad o
   // menos, y un capitán sin prestigio, quien le discute se suelta del cable sin esperar respuesta.
@@ -137,7 +137,7 @@ export default {
 
   // La tripulación con que se juega este capítulo si no se viene de los anteriores: sube a
   // estos niveles.
-  veterans: { quiroga: 6, ibarra: 6, noemi: 5, greta: 5, maidana: 6, nico: 7, dante: 5, clara: 5, robles: 5 },
+  veterans: { quiroga: 6, ibarra: 6, noemi: 5, amparo: 5, greta: 5, maidana: 6, nico: 7, dante: 5, clara: 5, robles: 5 },
 
   pantry: { cajas: 4 },
   relief: { id: 'nico', cls: 'relevo' },
@@ -149,6 +149,7 @@ export default {
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 15, y: 17, look: 'ibarra' },
     { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 16, y: 18, look: 'maidana' },
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 13, y: 19, look: 'noemi' },
+    { id: 'amparo', cls: 'socorrista', team: 'player', name: 'Amparo', x: 12, y: 19, look: 'amparo', despierto: true },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 15, y: 19, look: 'greta' },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 16, y: 19, look: 'nico' },
     { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 12, y: 18, look: 'robles', despierto: true, protocolo: true },

@@ -2,9 +2,10 @@
 // recorrido y unidades) está en helada.map.js. La tripulación habla en español neutro.
 //
 // kind: 'helada' elige las reglas del capítulo (ver «la helada» en godot/src/core/game.gd):
-// bajan cuatro, el capitán y el segundo no, y casi todo el enjambre está congelado hasta que
-// alguien lo calienta. Abajo despiertan tres que dormían aparte, junto a la bodega: Duarte, Amparo y Lucio. Ninguno
-// estuvo en lo que pasó, y la radio no llega: a quién le creen depende de quién los despierta.
+// bajan dos, el capitán y el segundo no, y casi todo el enjambre está congelado hasta que
+// alguien lo calienta. Abajo despiertan tres que dormían aparte, con la carga:
+// Duarte, Amparo y Lucio. Ninguno estuvo en lo que pasó, y la radio no llega: a quién le creen
+// depende de quién los despierta.
 //
 // Las escenas se escriben como en nave2.js y casco.js, con esto de más:
 //   who   '@por' es quien acaba de despertar a alguien.
@@ -21,7 +22,7 @@
 //         nadie_arriba     no queda nadie en el puente
 //         dormidos         alguien de la tropa sigue dormido: su cuna está abajo
 //   elige bajan: true      quiénes bajan
-//   En el texto: {bajan} ("cuatro"), {por} (quién lo despertó), {cayeron}, {dormidos} (nombres).
+//   En el texto: {bajan} ("dos"), {por} (quién lo despertó), {cayeron}, {dormidos} (nombres).
 //
 // Escenas: intro; galeria, fondo, pasillo, puerta y deposito, al pisar cada parte; encendida, con
 // la primera cuna; despiertan, la primera vez que un bicho se queda sin hielo; despierta_<id>, al
@@ -55,15 +56,23 @@ export const helada = {
       { who: ['ibarra', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'vera', 'nico', 'greta', 'quiroga'], si: ['!dormidos', '!sala:nave2'], text: 'En la sala de relevo no queda nadie. La última cuna la vaciamos nosotros.' },
       { who: ['ibarra', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'vera', 'nico', 'greta', 'quiroga'], si: ['!dormidos', 'sala:nave2'], text: 'La sala de relevo la perdimos. Y ahí ya no queda nadie a quien buscar.' },
       { who: ['ibarra', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'vera', 'nico', 'greta', 'quiroga'], si: ['dormidos'], text: 'En la sala de relevo ya no queda nadie. Se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas.' },
-      { who: ['greta', 'clara', 'nico', 'vera', 'noemi', 'robles', 'maidana', 'dante', 'ibarra', 'quiroga'], text: 'Hay otro dormitorio. Abajo, en la cubierta de carga, pegado a la bodega. La gente de la carga no dormía con el resto. El tablero marca tres cunas con corriente.' },
-      { who: ['nico', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'clara'], text: 'Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo.' },
+      { who: ['greta', 'clara', 'nico', 'vera', 'noemi', 'robles', 'maidana', 'dante', 'ibarra', 'quiroga'], text: 'Hay otro dormitorio. Abajo, en la cubierta de carga, a un par de salas de la bodega. La gente de la carga no dormía con el resto.' },
+      { who: ['greta', 'clara', 'nico', 'vera', 'noemi', 'robles', 'maidana', 'dante', 'ibarra', 'quiroga'], si: ['cuna:amparo'], text: 'El tablero marca tres cunas con corriente.' },
+      { who: ['greta', 'clara', 'nico', 'vera', 'noemi', 'robles', 'maidana', 'dante', 'ibarra', 'quiroga'], si: ['!cuna:amparo'], text: 'De ahí subimos a Amparo. El tablero marca otras dos cunas con corriente.' },
+      { who: ['nico', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'clara'], si: ['cuna:amparo'], text: 'Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo.' },
+      { who: ['nico', 'vera', 'dante', 'maidana', 'robles', 'clara'], si: ['!cuna:amparo'], text: 'Llevamos semanas aquí arriba. Nadie dijo que quedara más gente ahí abajo.' },
+      { who: 'amparo', text: 'Yo tampoco lo sabía. Me acosté, vi cajas y cerré los ojos. No se me ocurrió contar.' },
       { who: ['noemi', 'vera', 'clara', 'robles', 'maidana', 'nico', 'dante', 'greta'], text: 'En la lista de a bordo hay uno solo. Duarte, el contramaestre de bodega.' },
-      { who: 'quiroga', text: 'La lista está incompleta. Los otros dos no figuran a propósito.' },
-      { who: 'ibarra', si: ['con:quiroga'], text: '¿Quiénes son, capitán?' },
-      { who: 'quiroga', si: ['con:ibarra'], text: 'Gente que esperaba no necesitar.' },
-      { who: ['noemi', 'greta', 'clara', 'robles', 'maidana'], si: ['con:quiroga', 'sin:ibarra'], text: '¿Quiénes son, capitán?' },
-      { who: 'quiroga', si: ['sin:ibarra'], text: 'Gente que esperaba no necesitar.' },
-      { who: 'ibarra', si: ['sin:quiroga'], text: 'Tres cunas y un solo nombre. Hasta los dormidos nos escondía.' },
+      { who: 'quiroga', si: ['cuna:amparo'], text: 'La lista está incompleta. Los otros dos no figuran a propósito.' },
+      { who: 'quiroga', si: ['!cuna:amparo'], text: 'La lista está incompleta. El otro no figura a propósito.' },
+      { who: 'ibarra', si: ['con:quiroga', 'cuna:amparo'], text: '¿Quiénes son, capitán?' },
+      { who: 'ibarra', si: ['con:quiroga', '!cuna:amparo'], text: '¿Otro más? ¿Quién es, capitán?' },
+      { who: ['noemi', 'greta', 'clara', 'robles', 'maidana'], si: ['con:quiroga', 'sin:ibarra', 'cuna:amparo'], text: '¿Quiénes son, capitán?' },
+      { who: ['greta', 'clara', 'robles', 'maidana'], si: ['con:quiroga', 'sin:ibarra', '!cuna:amparo'], text: '¿Otro más? ¿Quién es, capitán?' },
+      { who: 'quiroga', si: ['cuna:amparo'], text: 'Gente que esperaba no necesitar.' },
+      { who: 'quiroga', si: ['!cuna:amparo'], text: 'Alguien que esperaba no necesitar.' },
+      { who: 'ibarra', si: ['sin:quiroga', 'cuna:amparo'], text: 'Tres cunas y un solo nombre. Hasta los dormidos nos escondía.' },
+      { who: 'ibarra', si: ['sin:quiroga', '!cuna:amparo'], text: 'Dos cunas y un solo nombre. Hasta los dormidos nos escondía.' },
 
       { who: ['nico', 'noemi', 'clara', 'maidana', 'greta', 'robles', 'dante', 'vera'], si: ['dormidos'], text: 'Y ahí abajo hay que buscar también a {dormidos}.' },
 
@@ -84,8 +93,8 @@ export const helada = {
       { si: ['nadie_arriba'], text: 'Nadie se queda en el puente. No alcanzan. Traban el timón con una correa y apagan la luz.' },
 
       // la radio no llega
-      { who: ['clara', 'vera', 'greta', 'nico', 'noemi', 'robles', 'maidana', 'dante'], si: ['!nadie_arriba'], text: 'La radio no llega hasta esa cubierta. Entre el frío y el blindaje de la bodega, no pasa nada.' },
-      { who: 'ibarra', si: ['con:quiroga'], text: 'O sea que van a despertar a tres personas que no saben nada, y lo que sepan lo van a saber por quien las despierte. Cuéntenles la verdad.' },
+      { who: ['clara', 'vera', 'greta', 'nico', 'noemi', 'robles', 'maidana', 'dante'], si: ['!nadie_arriba'], text: 'La radio no llega hasta esa cubierta. Entre el frío y tanto blindaje, no pasa nada.' },
+      { who: 'ibarra', si: ['con:quiroga'], text: 'O sea que van a despertar a gente que no sabe nada, y lo que sepa lo va a saber por quien la despierte. Cuéntenles la verdad.' },
       { who: 'quiroga', si: ['con:ibarra'], text: 'Cuéntenles lo que saben. No lo que suponen.' },
       { who: 'quiroga', si: ['sin:ibarra'], text: 'Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen.' },
       { who: 'ibarra', si: ['sin:quiroga'], text: 'Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles todo. Que el capitán no está, y por qué.' },
@@ -104,11 +113,12 @@ export const helada = {
 
       // abajo
       { fx: 'mapa', text: 'La compuerta se cierra detrás. La cubierta está a oscuras, y el aliento se queda flotando.' },
-      { who: ['nico', 'vera', 'clara', 'dante', 'noemi', 'greta', 'robles', 'maidana', 'ibarra', 'quiroga'], text: 'Están todos aquí. Parados, a mitad de un paso.' },
-      { who: ['noemi', 'greta', 'robles', 'clara', 'vera', 'maidana', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'No se acerquen de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa.' },
-      { who: ['maidana', 'dante', 'robles', 'nico'], text: 'Se rompen fácil, por lo menos.' },
-      { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'vera', 'ibarra', 'quiroga'], text: 'Esos tres del fondo no están quietos. Primero ellos.' },
-      { who: ['greta', 'noemi', 'clara', 'vera', 'robles', 'maidana', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Y al fondo hay una cuna con luz. Esa tiene que ser la de Duarte.' }
+      // (bajan dos: las listas están ordenadas para que se turnen al hablar)
+      { who: ['nico', 'vera', 'clara', 'dante', 'maidana', 'noemi', 'greta', 'robles', 'amparo', 'ibarra', 'quiroga'], text: 'Están todos aquí. Parados, a mitad de un paso.' },
+      { who: ['greta', 'noemi', 'amparo', 'robles', 'maidana', 'clara', 'vera', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa.' },
+      { who: ['dante', 'nico', 'maidana', 'robles'], text: 'Se rompen fácil, por lo menos.' },
+      { who: ['robles', 'maidana', 'dante', 'nico', 'clara', 'noemi', 'greta', 'vera', 'amparo', 'ibarra', 'quiroga'], text: 'Esos tres del fondo no están quietos. Primero ellos.' },
+      { who: ['greta', 'nico', 'vera', 'noemi', 'clara', 'amparo', 'dante', 'robles', 'maidana', 'ibarra', 'quiroga'], text: 'Y al fondo hay una cuna con luz. Esa tiene que ser la de Duarte.' }
     ],
 
     encendida: [
@@ -127,13 +137,15 @@ export const helada = {
     ],
 
     fondo: [
-      { who: ['clara', 'greta', 'vera', 'nico', 'noemi', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], text: 'Detrás de la carga hay luz. Es otra cuna. La taparon con cajas.' },
+      { who: ['clara', 'greta', 'vera', 'nico', 'noemi', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['cuna:amparo'], text: 'Detrás de la carga hay luz. Es otra cuna. La taparon con cajas.' },
+      { who: 'amparo', si: ['!cuna:amparo'], text: 'Esa es la mía. ¿Estuvo siempre detrás de las cajas? Desde adentro no se nota que a una la están escondiendo.' },
+      { who: ['clara', 'greta', 'vera', 'nico', 'robles', 'dante', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['!cuna:amparo', 'sin:amparo'], text: 'La cuna de Amparo. La habían tapado con cajas.' },
       { who: 'duarte', text: 'Yo cargué esta cubierta. Esas cajas no las puse yo ahí.' }
     ],
 
     pasillo: [
       { who: ['maidana', 'robles', 'dante', 'greta', 'noemi', 'nico', 'clara', 'vera', 'lucio', 'duarte', 'ibarra', 'quiroga'], text: 'Se estrecha. De frente no pasan más de dos. Ni de los nuestros ni de los suyos.' },
-      { who: 'amparo', text: 'Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces.' },
+      { who: 'amparo', si: ['cuna:amparo'], text: 'Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces.' },
       { who: ['robles', 'noemi', 'clara', 'nico', 'vera', 'greta', 'dante', 'maidana'], text: 'Oigo a varios. Los de este lado no se congelaron.' }
     ],
 
@@ -143,10 +155,12 @@ export const helada = {
     ],
 
     deposito: [
-      { who: ['robles', 'greta', 'noemi', 'maidana', 'clara', 'nico', 'dante', 'vera', 'lucio', 'amparo', 'duarte', 'ibarra', 'quiroga'], text: 'El depósito. Y al fondo, la puerta de la bodega. Se congelaron todos mirando hacia ella.' },
+      { who: ['robles', 'greta', 'noemi', 'maidana', 'clara', 'nico', 'dante', 'vera', 'lucio', 'amparo', 'duarte', 'ibarra', 'quiroga'], text: 'El depósito. Se congelaron todos mirando hacia la misma pared.' },
+      { who: 'duarte', text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega.' },
+      { who: ['greta', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'nico', 'vera', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega.' },
       { who: 'amparo', si: ['con:duarte'], text: 'Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema.' },
       { who: ['maidana', 'dante', 'robles', 'nico', 'lucio', 'greta', 'noemi'], text: 'Esto se limpia por partes. De a uno, y sin amontonarse.' },
-      { who: 'duarte', text: 'Ni uno solo puede quedar de este lado. La puerta es lo único que hay entre ellos y lo que yo cargué.' }
+      { who: 'duarte', text: 'A la bodega se entra por un solo lado, y no es este. Pero ni uno puede quedar aquí: si despiertan todos juntos, esa pared no aguanta otra vez.' }
     ],
 
     // ---- Duarte ----
@@ -182,7 +196,7 @@ export const helada = {
       { who: 'duarte', si: ['cuenta:contra'], text: 'Me pagaron por no preguntar. Nadie me dijo que se iba a morir gente por no preguntar. Eso no estaba en el precio.' },
       { who: 'duarte', si: ['cuenta:duda'], text: 'O sea que nadie sabe nada. Bien. Yo tampoco: me pagaron para eso.' },
       { who: 'duarte', si: ['cuenta:sola'], text: 'Muerto. Entonces, ¿quién me debe el sueldo?' },
-      { who: 'duarte', text: 'La llave de la bodega la tengo yo. Es la única. Duermo con ella puesta.' },
+      { who: 'duarte', text: 'La puerta de la bodega pide dos cosas: la tarjeta del capitán y mi llave. Es la única. Duermo con ella puesta.' },
       { who: 'duarte', text: 'Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también.' }
     ],
 
@@ -235,7 +249,8 @@ export const helada = {
       { who: 'robles', si: ['por:robles', 'con_capitan'], text: 'El capitán Quiroga está al mando. ¿Con quién hablo?' },
       { who: 'vera', si: ['por:vera', 'con_capitan'], text: 'Qué manera de despertarse. El capitán está vivo.' },
       { who: 'duarte', si: ['por:duarte', 'con_capitan'], text: 'El capitán, no, señor. Me acuerdo de usted. Quiero decir: no me acuerdo.' },
-      { who: 'amparo', si: ['por:amparo', 'con_capitan'], text: 'Eso pregunté yo. No, yo pregunté por la máquina. El capitán está vivo, me dijeron.' },
+      { who: 'amparo', si: ['por:amparo', 'con_capitan', '!cuna:amparo'], text: 'El capitán, no. ¿Siempre se despierta así? Yo pregunté por una máquina.' },
+      { who: 'amparo', si: ['por:amparo', 'con_capitan', 'cuna:amparo'], text: 'Eso pregunté yo. No, yo pregunté por la máquina. El capitán está vivo, me dijeron.' },
       { who: 'ibarra', si: ['por:ibarra', 'con_capitan'], text: 'Todavía nadie que a usted le importe. ¿Quién es?' },
       { who: 'quiroga', si: ['por:quiroga'], text: 'Yo, no.' },
       { who: 'lucio', si: ['con_capitan', '!por:quiroga'], text: 'Lucio. Soy el reemplazo del capitán. Me despiertan si él muere, y solo si él muere. ¿Por qué estoy despierto?' },
@@ -267,7 +282,7 @@ export const helada = {
     ],
     despierta_robles: [
       { who: 'robles', text: 'Teniente Robles. ¿Situación?' },
-      { who: '@por', text: 'Frío, enjambre congelado y tres personas más por despertar. Levántese despacio.' },
+      { who: '@por', text: 'Frío, enjambre congelado y más gente por despertar. Levántese despacio.' },
       { who: 'robles', text: 'Despacio, no. ¿Dónde me pongo?' }
     ],
     despierta_clara: [
@@ -296,13 +311,15 @@ export const helada = {
       { who: 'amparo', si: ['con:quiroga', 'cree:amparo=capitan'], text: 'Capitán, sigue encendida. Quería que lo supiera. La dejé como me pidió.' },
       { who: 'amparo', si: ['con:quiroga', 'cree:amparo=contra'], text: 'Capitán, ¿qué encendí? Se lo pregunto delante de todos, que si no, me pongo a hablar de otra cosa.' },
       { who: 'quiroga', si: ['con:amparo', 'cree:amparo=contra'], text: 'Algo que tiene que seguir encendido.' },
-      { who: 'amparo', si: ['con:quiroga', '!cree:amparo=capitan', '!cree:amparo=contra'], text: '¿Aquí se come siempre tan callado?' },
+      { who: 'amparo', si: ['con:quiroga', 'desperto:amparo', '!cree:amparo=capitan', '!cree:amparo=contra'], text: '¿Aquí se come siempre tan callado?' },
+      { who: 'amparo', si: ['!cuna:amparo'], text: 'Hay caldo. Yo también llegué así, sin entender nada. Se pasa. Bueno, no se pasa, pero hay caldo.' },
       { who: 'amparo', si: ['sin:quiroga'], text: 'La máquina de la bodega sigue encendida, supongo. Lo digo porque el que sabía para qué era…' },
 
       // quién tocó la puerta
       { who: 'duarte', text: 'Una pregunta. ¿Quién abrió la bodega?' },
-      { who: ['quiroga', 'ibarra', 'noemi', 'maidana', 'greta', 'robles'], si: ['con:duarte'], text: 'Nadie. La única llave la tiene usted.' },
-      { who: 'duarte', text: 'Por eso pregunto. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
+      { who: ['quiroga', 'ibarra', 'noemi', 'maidana', 'greta', 'robles'], si: ['con:duarte'], text: 'Nadie. Hace falta la llave, y la tiene usted.' },
+      { who: 'duarte', si: ['!sala:tunel'], text: 'Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
+      { who: 'duarte', si: ['sala:tunel'], text: 'Por eso pregunto. Lo que quedó de la puerta se ve por el vidrio del pasillo. Los golpes de ese bicho grande son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
       { si: ['con:duarte', 'con:quiroga', 'con:ibarra'], text: 'El capitán mira a Ibarra. Ibarra mira al capitán. Es la primera vez en semanas que se miran sin saber.' },
       { si: ['con:duarte', 'con:quiroga', 'sin:ibarra'], text: 'El capitán deja el vaso en la mesa. No contesta, y esta vez no parece que lo esté callando.' },
       { si: ['con:duarte', 'sin:quiroga'], text: 'Se miran unos a otros. Alguien en esta mesa, o alguien que ya no está.' }
@@ -315,6 +332,9 @@ export const helada = {
 // otro, más corto. Lo que dice depende de cuánto confía en el capitán (cuenta:cual).
 function version() {
   const linea = (id, cual, text) => ({ who: id, si: [`por:${id}`, `cuenta:${cual}`, '!otra_vez'], text });
+  // Amparo, según si la sacaron de su cuna en este capítulo o si lleva el botiquín desde el 2
+  const recien = (cual, text) => ({ who: 'amparo', si: ['por:amparo', `cuenta:${cual}`, '!otra_vez', 'cuna:amparo'], text });
+  const antes = (cual, text) => ({ who: 'amparo', si: ['por:amparo', `cuenta:${cual}`, '!otra_vez', '!cuna:amparo'], text });
   const otra = (cual, text) => ({ who: '@por', si: [`cuenta:${cual}`, 'otra_vez'], text });
   return [
     linea('noemi', 'capitan', 'Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo.'),
@@ -358,10 +378,14 @@ function version() {
     linea('duarte', 'contra', 'Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron.'),
     linea('duarte', 'duda', 'Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega.'),
     linea('duarte', 'sola', 'Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme.'),
-    linea('amparo', 'capitan', 'Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso.'),
-    linea('amparo', 'contra', 'Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe.'),
-    linea('amparo', 'duda', 'Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte.'),
-    linea('amparo', 'sola', 'Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?'),
+    recien('capitan', 'Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso.'),
+    recien('contra', 'Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe.'),
+    recien('duda', 'Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte.'),
+    recien('sola', 'Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?'),
+    antes('capitan', 'Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo.'),
+    antes('contra', 'Nos abordaron, y puede que sea por lo que yo encendí en la bodega. Se lo pregunté al capitán el primer día. Me dijo que después. Sigue siendo después.'),
+    antes('duda', 'Nos abordaron. Unos creen en el capitán y otros no. Yo vendo heridas, que no opinan.'),
+    antes('sola', 'Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada.'),
     linea('lucio', 'capitan', 'Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie.'),
     linea('lucio', 'contra', 'Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así.'),
     linea('lucio', 'duda', 'Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera.'),

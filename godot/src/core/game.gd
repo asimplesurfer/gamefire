@@ -196,9 +196,16 @@ static func _heredar(u: Dictionary, e) -> void:
 
 
 # Quien despierta en una partida con un elenco guardado ya había aprendido cosas: legado.fichas
-# las guarda mientras duerme (ver elenco.gd).
+# las guarda mientras duerme (ver elenco.gd). Si esta vez despierta para otro puesto (Amparo, según
+# haya médica o no), conserva sus números y lo que aprendió, como cualquier relevo.
 static func _recordar_ficha(s: Dictionary, u: Dictionary) -> void:
+	var puesto: String = u.cls
+	var arma = u.weapon
 	_heredar(u, s.get("legado", {}).get("fichas", {}).get(u.id))
+	if u.cls == puesto: return
+	if u.has("skills"): u.dejo = discarded(u)
+	u.cls = puesto
+	u.weapon = arma
 
 
 # Lo propio de un capítulo de aberturas (la sala de popa): ver la sección «la nave».
@@ -875,6 +882,7 @@ static func _comandos_del_descanso(s: Dictionary, u: Dictionary, x: int, y: int,
 # Cuánto cura u de una vez.
 static func heal_of(u: Dictionary) -> int:
 	var n: int = class_of(u).get("heal", 0)
+	if _sabe(u, "oficioMedico"): n += 5              # la de relevo aprendió el oficio
 	@warning_ignore("integer_division")
 	return n + n / 2 if n > 0 and _sabe(u, "curaFuerte") else n
 
@@ -1198,7 +1206,7 @@ static func _autorizar_adrenalina(s: Dictionary, chapter: Dictionary) -> void:
 	var a = chapter.get("adrenaline")
 	if a == null: return
 	if a is Dictionary:
-		if a.has("sin") and s.units.any(func(u): return u.id == a.sin and u.team == "player"): return
+		if a.has("sin") and s.units.any(func(u): return u.team == "player" and heal_of(u) > 0): return
 	elif not a: return
 	s.flags["adrenalina"] = true
 	for u in s.units:
@@ -2246,7 +2254,7 @@ static func _crear_deshielo(s: Dictionary, chapter: Dictionary) -> void:
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
 	s["sleepers"] = chapter.get("sleepers", []).duplicate(true)      # los de las cunas frías
 	s["camas"] = []                                                  # de quién es cada cuna: { id, x, y } (la cabecera)
-	for p in chapter.get("pods", []) + s.sleepers:
+	for p in chapter.get("pods", []) + s.sleepers:                   # (las de siempre: ahí están todas las de la sala)
 		if p.has("cuna"): s.camas.append({"id": str(p.wakes.id if p.has("wakes") else p.id), "x": int(p.cuna[0][0]), "y": int(p.cuna[0][1])})
 	s["decisiones"] = {}
 	_traer_capsulas(s, chapter, int(s.thaw.get("pods", 2)))       # el protocolo
@@ -2297,9 +2305,18 @@ static func decidir(s: Dictionary, chapter: Dictionary, clave: String, valor) ->
 			s.thaw.erase("merma")
 
 
+# Las cápsulas que se pueden traer en esta partida, en orden: las del mapa (pods) o, si alguien
+# de pods_sin no llegó vivo a este capítulo, las que se traen sin esa persona.
+static func pod_defs(s: Dictionary, chapter: Dictionary) -> Array:
+	var otras: Dictionary = chapter.get("pods_sin", {})
+	for id in otras:
+		if s.get("legado", {}).get("caidos", []).any(func(c): return str(c.id) == str(id)): return otras[id]
+	return chapter.get("pods", [])
+
+
 # Deja en la tarima las n primeras cápsulas, en el orden del mapa, y las demás en su cuna.
 static func _traer_capsulas(s: Dictionary, chapter: Dictionary, n: int) -> void:
-	var pods: Array = chapter.get("pods", [])
+	var pods := pod_defs(s, chapter)
 	for i in range(pods.size()):
 		if i < n: _poner_capsula(s, pods[i])
 		else: _sacar_capsula(s, pods[i])
@@ -2359,6 +2376,7 @@ static func _sacar_capsula(s: Dictionary, p: Dictionary) -> void:
 	var u = unit_by_id(s, p.id)
 	if u != null: s.units.erase(u)
 	for c in p.get("cuna", []): s.tiles[int(c[1])][int(c[0])] = "Q"
+	if p.get("abajo", false): return                 # no duerme en esta sala: sigue en la cubierta de carga
 	if not s.get("sleepers", []).any(func(d): return d.id == p.wakes.id):
 		s.sleepers.append({"id": p.wakes.id, "name": p.wakes.name})
 
@@ -4068,7 +4086,7 @@ static func riders(s: Dictionary) -> Dictionary:
 
 
 # A quiénes sube el juego si no se elige: primero quien sabe sellar, y después quien más aguanta.
-const SUBEN_PRIMERO := ["greta", "maidana", "quiroga", "dante", "robles", "nico", "noemi", "ibarra"]
+const SUBEN_PRIMERO := ["greta", "maidana", "quiroga", "dante", "robles", "nico", "noemi", "amparo", "ibarra"]
 
 static func default_riders(s: Dictionary) -> Array:
 	var r := riders(s)
@@ -5545,7 +5563,7 @@ static func default_pairs(s: Dictionary) -> Array:
 			if n > mejor:
 				mejor = n
 				suelto = str(u.id)
-	for id in ["dante", "maidana", "robles", "nico", "ibarra", "noemi", "greta", "clara", "vera"]:
+	for id in ["dante", "maidana", "robles", "nico", "ibarra", "noemi", "amparo", "greta", "clara", "vera"]:
 		var u = unit_by_id(s, id)
 		if u == null or not u.alive or u.team != "player" or fija.has(id) or id == suelto: continue
 		if id in ["dante", "maidana", "robles", "ibarra"]: fuertes.append(id)
@@ -5553,7 +5571,7 @@ static func default_pairs(s: Dictionary) -> Array:
 	if unit_by_id(s, "nico") != null and otros.has("nico") and otros.size() > fuertes.size() + 1:      # si faltan fuertes, Nico cuida a alguien
 		otros.erase("nico")
 		fuertes.append("nico")
-	otros.sort_custom(func(a, b): return ["greta", "noemi", "clara", "vera", "nico"].find(a) < ["greta", "noemi", "clara", "vera", "nico"].find(b))
+	otros.sort_custom(func(a, b): return ["greta", "noemi", "amparo", "clara", "vera", "nico"].find(a) < ["greta", "noemi", "amparo", "clara", "vera", "nico"].find(b))
 	while not fuertes.is_empty() and not otros.is_empty(): out.append([fuertes.pop_front(), otros.pop_front()])
 	var quedan := fuertes + otros
 	while quedan.size() > 1: out.append([quedan.pop_front(), quedan.pop_front()])
@@ -6055,8 +6073,8 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 
 # ---------- la nave: la helada ----------
 #
-# «Todos arriba» (capítulo 7). Hace falta gente, y queda gente dormida más abajo, junto a la
-# bodega, en una cubierta sin calefacción. Bajan cuatro (party.cupo), los que elija el jugador
+# «Todos arriba» (capítulo 7). Hace falta gente, y queda gente dormida más abajo, en la
+# cubierta de carga, sin calefacción. Bajan dos (party.cupo), los que elija el jugador
 # (decidir "bajan", ver set_down); el capitán y el segundo se quedan en el puente, vigilándose.
 # Los que no bajan esperan en s.arriba: no están en el mapa, pero siguen a bordo.
 #
@@ -6092,7 +6110,6 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 	s["decisiones"] = {}
 	s["ice"] = Data.ints(chapter.ice.duplicate(true))
 	s["grupo"] = Data.ints(chapter.party.duplicate(true))
-	s.grupo["medica"] = str(chapter.adrenaline.sin)
 	s["relevo"] = Data.ints(chapter.relay.duplicate(true))
 	s["zonas"] = Data.ints(chapter.zones.duplicate(true))
 	s["deposito"] = Data.ints(chapter.deposito.duplicate(true))
@@ -6123,6 +6140,9 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 	# las cunas: las tres de la bodega, y las de la tropa que siga durmiendo (cuando la sala de
 	# relevo se quedó sin corriente, el riel las bajó solo hasta acá)
 	for d in chapter.berths:
+		if unit_by_id(s, str(d.id)) != null or murio(s, str(d.id)):      # ya la habían despertado (ver pod_defs): su cuna quedó vacía
+			s.tiles[int(d.y)][int(d.x)] = "Ü"
+			continue
 		var c := {"id": str(d.id), "x": int(d.x), "y": int(d.y), "fase": 0, "turno": 0, "por": "", "hace_falta": true,
 			"def": {"id": d.id, "cls": d.cls, "name": d.name, "look": d.look}}
 		if d.get("oculta", false):
@@ -6200,10 +6220,10 @@ static func set_down(s: Dictionary, ids: Array) -> void:
 		if u.team == "player": u["adre"] = _dosis(s)
 
 
-# Cuántas dosis de adrenalina lleva cada uno de los que bajan: una si no baja la médica (ver
-# adrenaline.sin en el mapa), y una más con la rama de medicina.
+# Cuántas dosis de adrenalina lleva cada uno de los que bajan: una si no baja nadie que sepa
+# curar, y una más con la rama de medicina.
 static func _dosis(s: Dictionary) -> int:
-	return (0 if s.units.any(func(u): return u.id == str(s.grupo.medica) and u.alive) else 1) + (1 if s.get("rama", "") == "medicina" else 0)
+	return (0 if s.units.any(func(u): return u.team == "player" and u.alive and heal_of(u) > 0) else 1) + (1 if s.get("rama", "") == "medicina" else 0)
 
 
 # ¿id se quedó arriba, en el puente?
@@ -7017,6 +7037,7 @@ static func legado(s: Dictionary) -> Dictionary:
 		if not u.alive or u.get("ejecutado", false):
 			if not ya.has(u.id):
 				caidos.append({"id": u.id, "name": u.name})
+				if str(u.cls) == "socorrista": caidos[-1]["relevo"] = true      # murió despierta desde el capítulo 2 (ver elenco.gd)
 				if u.get("vacio", false):                       # su cuerpo sigue afuera (ver «el casco»)
 					caidos[-1]["vacio"] = true
 					caidos[-1]["como"] = str(u.get("como", "racha"))

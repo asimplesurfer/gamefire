@@ -2020,6 +2020,7 @@
 			"greta",
 			"nico",
 			"robles",
+			"amparo",
 			"maidana"
 		]
 	},
@@ -2240,6 +2241,7 @@
 		"alcance": 3,
 		"quien": [
 			"noemi",
+			"amparo",
 			"nico",
 			"dante",
 			"greta",
@@ -2404,6 +2406,7 @@
 		"quiroga": 6,
 		"ibarra": 6,
 		"noemi": 5,
+		"amparo": 5,
 		"greta": 5,
 		"maidana": 6,
 		"nico": 7,
@@ -2466,6 +2469,16 @@
 			"x": 13,
 			"y": 19,
 			"look": "noemi"
+		},
+		{
+			"id": "amparo",
+			"cls": "socorrista",
+			"team": "player",
+			"name": "Amparo",
+			"x": 12,
+			"y": 19,
+			"look": "amparo",
+			"despierto": true
 		},
 		{
 			"id": "greta",

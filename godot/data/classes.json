@@ -582,6 +582,41 @@
 			],
 			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos."
 		},
+		"socorrista": {
+			"name": "Médica de relevo",
+			"hp": 18,
+			"str": 3,
+			"skl": 7,
+			"spd": 7,
+			"def": 2,
+			"mov": 5,
+			"weapon": "pistolaLaser",
+			"heal": 5,
+			"lvl": 2,
+			"grow": {
+				"hp": 40,
+				"str": 25,
+				"skl": 35,
+				"spd": 40,
+				"def": 20
+			},
+			"primero": "oficioMedico",
+			"skills": [
+				[
+					"curaPropia",
+					"curaFuerte"
+				],
+				[
+					"curaYPaso",
+					"cuidado"
+				],
+				[
+					"alcance",
+					"reflejos"
+				]
+			],
+			"note": "Tomó el botiquín de Noemí. Cura a quien tenga al lado (también a una cápsula), pero solo 5 PV hasta que aprende el oficio. O dispara a 1 o 2 casillas: una cosa por turno."
+		},
 		"contramaestre": {
 			"name": "Contramaestre de bodega",
 			"hp": 29,
@@ -1050,6 +1085,11 @@
 			"tipo": "oficio",
 			"name": "Oficio",
 			"text": "La burbuja y el señuelo llegan 2 casillas más lejos, igual que los de una operadora."
+		},
+		"oficioMedico": {
+			"tipo": "oficio",
+			"name": "Oficio",
+			"text": "Cura 5 de vida más, igual que una médica."
 		},
 		"tiroLimpio": {
 			"tipo": "ataque",

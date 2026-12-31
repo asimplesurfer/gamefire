@@ -24,8 +24,8 @@
 
 import map from './cosecha.map.js';
 
-const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico'];
-const RESTO = ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico'];
+const MANDO = ['quiroga', 'ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
+const RESTO = ['ibarra', 'maidana', 'robles', 'noemi', 'greta', 'clara', 'dante', 'nico', 'amparo'];
 const JOVENES = ['nico', 'dante', 'clara', 'robles', 'noemi', 'greta'];
 
 export const cosecha = {
@@ -136,6 +136,7 @@ export const cosecha = {
       { fx: 'telon', lugar: 'Antesala de agricultura' },
       { text: 'La compuerta se cierra. Del otro lado sale el último aire.' },
       { who: ['noemi', 'ibarra', 'robles', 'greta', 'clara', 'dante', 'nico', 'maidana', 'quiroga'], si: ['quedaron'], text: 'Faltan los que quedaron adentro. Todavía golpeaban la puerta.' },
+      { who: 'amparo', si: ['quedaron'], text: 'Tenía las vendas en la mano. Del otro lado de la puerta no sirven de nada.' },
 
       // la cuenta
       { who: 'vera', si: ['comida:0'], text: 'No salió ni una caja. Lo que haya en los bolsillos es todo lo que hay.' },

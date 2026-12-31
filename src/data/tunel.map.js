@@ -86,7 +86,7 @@ export default {
   foam: { cargas: 4, largo: 3, dura: 3 },
   // Si no queda ni operadora ni relevo, alguien más carga con el aerosol: el primero de quien
   // que esté vivo. Rocía y echa espuma a alcance casillas; la burbuja no sabe hacerla.
-  spray: { alcance: 3, quien: ['noemi', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
+  spray: { alcance: 3, quien: ['noemi', 'amparo', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
 
   // Quien no va en el carro porque va por refuerzos: el primero de por que esté vivo. A mitad
   // de la persecución (cuando la punta del carro pasa radio) avisa, y cuando todos los del
@@ -170,6 +170,7 @@ export default {
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 7, y: 3, look: 'ibarra' },
     { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 5, y: 3, look: 'maidana' },
     { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 6, y: 4, look: 'noemi' },
+    { id: 'amparo', cls: 'socorrista', team: 'player', name: 'Amparo', x: 4, y: 4, look: 'amparo', despierto: true },
     { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 5, y: 4, look: 'greta' },
     { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 7, y: 4, look: 'nico' },
     { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 5, y: 5, look: 'robles', despierto: true },

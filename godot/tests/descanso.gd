@@ -113,9 +113,9 @@ static func legado_con(caidos: Array, pierde_popa: bool = false, pierde_relevo: 
 		return Game.legado(s2)
 	sin_enjambre(s2)
 	Game._despertar(s2, [])
-	for id in ["clara", "dante"]:                 # quien despertó y cayó antes de que terminara
+	for id in ["clara", "dante", "amparo"]:       # quien despertó y cayó antes de que terminara
 		var u = Game.unit_by_id(s2, id)
-		if u != null and not despiertan.has(id): Game._kill(s2, u, [], "combat")
+		if u != null and not despiertan.has(id) and not (id == "amparo" and despiertan.has("dante")): Game._kill(s2, u, [], "combat")      # sin Noemí, la segunda es Amparo
 	s2.result = "victory"
 	return Game.legado(s2)
 
@@ -237,8 +237,10 @@ func mesa() -> void:
 	var solo := nueva(1, legado_con(["ibarra", "noemi", "maidana"], false, true))
 	ok(not solo.has("intruder") or Game.intruder(solo).id == "nico", "si casi no queda nadie, se la lleva Nico o nadie")
 	# sin médica, adrenalina
-	var sm := nueva(1, legado_con(["noemi"]))
-	ok(sm.flags.get("adrenalina", false) and int(Game.unit_by_id(sm, "quiroga").adre) == 1, "sin Noemí cada uno lleva su dosis")
+	var sm := nueva(1, legado_con(["noemi"], false, false, ["clara"]))
+	ok(Game.unit_by_id(sm, "amparo") == null and sm.flags.get("adrenalina", false) and int(Game.unit_by_id(sm, "quiroga").adre) == 1, "sin Noemí ni Amparo cada uno lleva su dosis")
+	var sa := nueva(1, legado_con(["noemi"]))
+	ok(Game.unit_by_id(sa, "amparo") != null and not sa.flags.get("adrenalina", false), "con Amparo al botiquín, hay quien cure")
 
 
 func compuertas() -> void:

@@ -1628,7 +1628,7 @@ const TITULOS := {
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
-		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan cuatro, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta."]]
+		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan dos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Quienes despierten ahí se suman."]]
 }
 
 
@@ -2809,7 +2809,7 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 6:
 		_ayuda_txt.text = "\n".join([
-			"Hay que despertar a los tres que duermen en la cubierta de carga, limpiar el depósito del fondo y no dejar ningún bicho despierto. Es un camino largo y de ida, sin límite de turnos y sin refuerzos: no llega nadie que no esté ya ahí.",
+			"Hay que despertar a los que duermen en la cubierta de carga, limpiar el depósito del fondo y no dejar ningún bicho despierto. Es un camino largo y de ida, sin límite de turnos y sin refuerzos: no llega nadie que no esté ya ahí.",
 			"",
 			"• Casi todo el enjambre está congelado. Un congelado no se mueve, no esquiva y no responde. Romperlo es fácil, pero enseña cuatro veces menos.",
 			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada tripulante a cuatro casillas o menos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una mina), y 2 si hay una cuna encendida.",
@@ -2856,7 +2856,7 @@ func show_help() -> void:
 			"",
 			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, precisión, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Quien sigue en su cuna despierta más adelante.",
+			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, precisión, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Si falta Noemí, la segunda es la de Amparo, que se hace cargo del botiquín, y la tercera, la de Dante. Quien sigue en su cuna despierta más adelante.",
 			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",
@@ -3394,7 +3394,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_cayo.visible = true
 		_meta_lena.visible = true
 		_meta_suelo.visible = false
-		_meta_cayo.text = "%s Despertar a los tres que duermen abajo (%d de %d)" % ["✔" if f.duermen == 0 else "·", cunas - f.duermen, cunas]
+		_meta_cayo.text = "%s Despertar a los que duermen abajo (%d de %d)" % ["✔" if f.duermen == 0 else "·", cunas - f.duermen, cunas]
 		_meta_cayo.add_theme_color_override("font_color", VERDE if f.duermen == 0 else TINTA)
 		_meta_lena.text = "%s Limpiar el depósito, congelados incluidos (quedan %d)" % ["✔" if f.deposito == 0 else "·", f.deposito]
 		_meta_lena.add_theme_color_override("font_color", VERDE if f.deposito == 0 else TINTA)
@@ -3975,6 +3975,9 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 	if win and not debiles.is_empty():
 		notas.append("El ciclo se cortó antes de tiempo: %s con una cuarta parte menos de sus números, para toda la campaña." % ("%s queda" % debiles[0] if debiles.size() == 1 else "%s quedan" % _enumerar(debiles)))
 	if win:
+		var am = Game.unit_by_id(s, "amparo")
+		if am != null and am.alive:
+			notas.append("Amparo toma el botiquín de Noemí: cura la mitad hasta que sube de nivel y aprende el oficio.")
 		# quien queda en su cuna: Robles, salvo que se trajeran las tres; Dante, si se trajo una
 		var en_cuna: Array = s.get("sleepers", []).filter(func(d): return str(d.id) in ["dante", "robles"]).map(func(d): return str(d.name))
 		if en_cuna.size() == 1:
@@ -4242,7 +4245,7 @@ func _fin_de_la_helada(s: Dictionary, sigue: bool) -> void:
 			caidos.append(str(u.name))
 	var quedan: int = Game.statues(s).size()
 	if win:
-		_fin_txt.text = "El depósito quedó limpio y los tres de la bodega están de pie." + (" Por el camino %s." % ("quedó un bicho congelado, y ahí sigue" if quedan == 1 else "quedaron %d bichos congelados, y ahí siguen" % quedan) if quedan > 0 else " No quedó ni uno congelado por el camino.")
+		_fin_txt.text = "El depósito quedó limpio y los de la bodega están de pie." + (" Por el camino %s." % ("quedó un bicho congelado, y ahí sigue" if quedan == 1 else "quedaron %d bichos congelados, y ahí siguen" % quedan) if quedan > 0 else " No quedó ni uno congelado por el camino.")
 	else:
 		_fin_txt.text = "Nadie volvió de la cubierta de carga. La radio no llegaba: arriba se enteraron por el silencio."
 	for c in _fin_stats.get_children():

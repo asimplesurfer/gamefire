@@ -567,7 +567,9 @@ func _correr() -> void:
 		await empezar(13, Reglas.legado_con(caso[0], 2, caso[1]))
 		dichos.clear()
 		await decir("radio")
-		ok(dijo("Antes paso por la sala de relevo y despierto a Robles.") and dijo("¿Con qué autorización?") and dijo("Ibarra · por radio: " + caso[2]) and not dijo("Concedida") and not dijo("Pido autorización"), "Ibarra lo despierta por su cuenta: %s" % [dichos.slice(0, 5)])
+		# sin Noemí, la segunda cápsula fue la de Amparo: Dante también sigue dormido
+		var paso := "los dos que quedan: Robles y Dante" if caso[0].has("noemi") else "Robles"
+		ok(dijo("Antes paso por la sala de relevo y despierto a %s." % paso) and dijo("¿Con qué autorización?") and dijo("Ibarra · por radio: " + caso[2]) and not dijo("Concedida") and not dijo("Pido autorización"), "Ibarra lo despierta por su cuenta: %s" % [dichos.slice(0, 5)])
 	a_un_paso()
 	await pasar()
 	ok(gente("robles") != null and main.s.parte == "sala", "y Robles llega igual")

@@ -111,7 +111,16 @@ export const CLASSES = {
     skills: [['largoAlcance', 'reserva'], ['dobleCapa', 'rebote', 'paredLarga'], ['apoyoYPaso', 'enlace']],
     note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos.' },
 
-  // Los tres del relevo que duermen más abajo, junto a la bodega (capítulo 7, «Todos arriba»).
+  // El relevo de la médica: si Noemí no llega viva a la sala de relevo, a quien se despierta con
+  // Clara es a Amparo, la técnica de carga, y se hace cargo del botiquín (ver pods_sin en
+  // nave2.map.js). Cura la mitad hasta que aprende el oficio (oficioMedico).
+  socorrista: { name: 'Médica de relevo', hp: 18, str: 3, skl: 7, spd: 7, def: 2, mov: 5, weapon: 'pistolaLaser', heal: 5,
+    lvl: 2, grow: { hp: 40, str: 25, skl: 35, spd: 40, def: 20 },
+    primero: 'oficioMedico',
+    skills: [['curaPropia', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],
+    note: 'Tomó el botiquín de Noemí. Cura a quien tenga al lado (también a una cápsula), pero solo 5 PV hasta que aprende el oficio. O dispara a 1 o 2 casillas: una cosa por turno.' },
+
+  // Los tres del relevo que duermen más abajo, en la cubierta de carga (capítulo 7, «Todos arriba»).
   // Cada uno trae lo suyo, lo despierte quien lo despierte: nivel, números, arma y oficio.
   //   gancho   su arma llega a tres casillas en línea recta y trae a quien engancha, enemigo o
   //            compañero, esa cantidad de casillas hacia él (ver «el gancho» en game.gd)
@@ -182,6 +191,8 @@ export const SKILLS = {
   oficio: { tipo: 'oficio', name: 'Oficio', text: 'Ya no tarda el doble: suelda y sella al ritmo de una ingeniera.' },
   // operadora de relevo
   oficioRadio: { tipo: 'oficio', name: 'Oficio', text: 'La burbuja y el señuelo llegan 2 casillas más lejos, igual que los de una operadora.' },
+  // médica de relevo
+  oficioMedico: { tipo: 'oficio', name: 'Oficio', text: 'Cura 5 de vida más, igual que una médica.' },
   // artillero
   tiroLimpio: { tipo: 'ataque', name: 'Tiro limpio', text: 'La lanza no hiere a los compañeros que queden en la línea.' },
   perforante: { tipo: 'ataque', name: 'Perforante', text: '+2 de daño a los que la lanza alcanza después del primero.' },

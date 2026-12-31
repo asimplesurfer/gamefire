@@ -209,9 +209,10 @@ export const nave2 = {
       { who: ['noemi', 'greta', 'maidana', 'ibarra', 'nico', 'quiroga'], si: ['capsulas:3'], text: 'Las tres cápsulas están rotas. Ninguno de los tres sobrevivió al corte del ciclo.' },
       { who: 'quiroga', text: 'Fuera todos. Sellen la puerta por fuera.' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Fuera todos. Hay que sellar la puerta por fuera.' },
-      { who: ['noemi', 'greta', 'ibarra', 'maidana', 'nico'], text: 'Quedan {frios} en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan.' },
-      { who: 'quiroga', text: 'Entonces volveremos por ellos. Hoy no.' },
-      { who: ['ibarra', 'maidana'], si: ['con:quiroga'], text: 'Es otra sala que cedemos, capitán. Y esta vez con gente adentro.' }
+      { who: ['noemi', 'greta', 'ibarra', 'maidana', 'nico'], si: ['dormidos'], text: 'En las cunas frías todavía hay {frios}. Al enjambre no le interesan: mientras sigan frías, aguantan.' },
+      { who: 'quiroga', si: ['dormidos'], text: 'Entonces vamos a volver. Hoy no.' },
+      { who: ['ibarra', 'maidana'], si: ['con:quiroga', 'dormidos'], text: 'Es otra sala que cedemos, capitán. Y esta vez con gente adentro.' },
+      { who: ['ibarra', 'maidana'], si: ['con:quiroga', '!dormidos'], text: 'Es otra sala que cedemos, capitán. Y esta vez perdimos también a los que dormían en ella.' }
     ],
 
     // Con la sala limpia: de retrato a retrato, sin el mapa a la vista.

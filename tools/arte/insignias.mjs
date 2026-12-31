@@ -61,6 +61,15 @@ const gota = (x, y, k = 1, clase = 'a') => G(mov(x, y, k), P('M0 -13 C6 -4 9 0 9
 const burbuja = (x, y, r, w = 3) => disco(x, y, r, 'v') + aro(x, y, r, 'a', w) + linea(`M${x - r * 0.66} ${y - r * 0.18} A${r * 0.7} ${r * 0.7} 0 0 1 ${x - r * 0.12} ${y - r * 0.68}`, 'c', w * 0.9);
 const garra = clase => P('M-16 24 C-24 4 -14 -16 8 -28 C2 -12 4 -2 16 2 C4 4 -4 12 -16 24 Z', clase);
 
+// Un gancho de carga colgado de su argolla (la argolla en 0 -26; la punta, a la izquierda).
+const gancho = (clase = 'c', aroClase = 's') => aro(0, -22, 6.5, aroClase, 4.4) + linea('M0 -14 L0 -2 C0 6 15 5 15 18 A15 15 0 0 1 -15 18', clase, 8) + P('M-21 20 L-9 20 L-15 5 Z', clase);
+// Una cadena derecha: eslabones de frente y de canto, uno sí y uno no.
+const cadena = (n, paso = 12) => Array.from({ length: n }, (_, i) => i % 2 ? linea(`M${i * paso - 6.5} 0 L${i * paso + 6.5} 0`, 's', 4.6) : `<rect x="${i * paso - 8}" y="-5" width="16" height="10" rx="5" class="tc" stroke-width="3.8"/>`).join('');
+// Una mina apoyada en el piso, con su testigo.
+const mina = (cupula = 'c', base = 's', luz = 'a') => P('M-19 8 C-19 -12 19 -12 19 8 Z', cupula) + P('M0 -7 C12 -7 19 -2 19 8 L6 8 C8 2 6 -4 0 -7 Z', base) + P('M-27 8 L27 8 L23 17 L-23 17 Z', base) + disco(0, -7, 5, luz);
+// El escudo de abordaje: alto, de cantos rectos, con su mirilla.
+const paves = (izq = 'c', der = 's') => P('M0 -38 L-19 -34 L-23 -26 L-23 26 L-17 35 L0 38 Z', izq) + P('M0 -38 L19 -34 L23 -26 L23 26 L17 35 L0 38 Z', der) + P('M-14 -21 L14 -21 L14 -13 L-14 -13 Z', 'o');
+
 /* ---------- los dibujos ---------- */
 
 const DIBUJO = {
@@ -114,7 +123,18 @@ const DIBUJO = {
   dobleFilo: () => G(mov(8, 2, 1.12, 32), espada()) + G(mov(-8, 2, 1.12, -32), espada()) + chispa(0, -8, 0.5, 'a'),
   ensanado: () => [-19, 0, 19].map((x, i) => P(`M${x + 12} -38 C${x + 8} -14 ${x} 8 ${x - 12} ${26 + (i === 1 ? 8 : 0)} C${x - 8} 4 ${x - 3} -16 ${x + 12} -38 Z`, i === 1 ? 'c' : 's')).join('') + gota(23, 24, 1.1),
   arremetida: () => G(mov(-9, -9, 1.04, 45), espada('s', 'n', 's')) + G(mov(8, 8, 1.16, 45), espada()) + linea('M-44 6 L-30 -8 M-40 26 L-22 8 M-24 40 L-8 24', 'a', 4),
-  aprendiz: () => P('M0 -4 C-10 -14 -26 -14 -40 -10 L-40 26 C-26 22 -10 22 0 32 Z', 'c') + P('M0 -4 C10 -14 26 -14 40 -10 L40 26 C26 22 10 22 0 32 Z', 's') + linea('M-32 0 C-24 -2 -16 -2 -8 3 M-32 10 C-24 8 -16 8 -8 13 M32 0 C24 -2 16 -2 8 3 M32 10 C24 8 16 8 8 13', 'o', 2.4) + chispa(0, -27, 1.12) + chispa(0, -27, 0.5, 'c')
+  aprendiz: () => P('M0 -4 C-10 -14 -26 -14 -40 -10 L-40 26 C-26 22 -10 22 0 32 Z', 'c') + P('M0 -4 C10 -14 26 -14 40 -10 L40 26 C26 22 10 22 0 32 Z', 's') + linea('M-32 0 C-24 -2 -16 -2 -8 3 M-32 10 C-24 8 -16 8 -8 13 M32 0 C24 -2 16 -2 8 3 M32 10 C24 8 16 8 8 13', 'o', 2.4) + chispa(0, -27, 1.12) + chispa(0, -27, 0.5, 'c'),
+  // contramaestre
+  cadenaLarga: () => G(mov(-34, -32, 1, 41), cadena(5, 12)) + G(mov(15, 15, 0.98), gancho('c', 'c')) + linea('M-38 34 L-18 34 M-38 24 L-26 24', 'a', 4),
+  tironFuerte: () => G(mov(27, -7, 0.86), gente('s', 'n')) + linea('M-46 -7 L-36 -7', 's', 5) + G(mov(-15, -7, 0.9, -90), gancho()) + G('scale(-1 1)', galon(-22, 31, 0.74) + galon(-4, 31, 0.74) + galon(14, 31, 0.74)),
+  // técnica
+  cargaDoble: () => G(mov(0, -6), P('M0 -36 L7 -16 L25 -27 L16 -8 L36 -2 L14 6 L-14 6 L-36 -2 L-16 -8 L-25 -27 L-7 -16 Z', 'a')) + G(mov(-14, 17, 0.9), mina('s', 'n', 'c')) + G(mov(12, 22, 1.04), mina('c', 's', 'o')),
+  minasExtra: () => G(mov(-21, 22, 0.8), mina()) + G(mov(21, 22, 0.8), mina()) + G(mov(0, -2, 0.8), mina()) + G(mov(0, -32), cruz(11, 3.6, 'a')),
+  minaYPaso: () => G(mov(-16, 4, 1.02), mina()) + linea('M-42 30 L10 30', 'a', 3.6, 'stroke-dasharray="7 6"') + galon(23, 2, 1.06, 'a') + galon(38, 2, 1.06, 'a'),
+  minaAmiga: () => G(mov(-23, 6, 0.96), gente()) + linea('M1 -32 A42 42 0 0 1 1 36', 'a', 5) + G(mov(29, 20, 0.62), mina('s', 'n', 'c')) + chispa(29, -9, 0.86) + chispa(29, -9, 0.4, 'c'),
+  // capitán de reemplazo
+  escudoFirme: () => G(mov(-23, 8, 0.86), gente('s', 'n')) + G(mov(8, 1, 1.02), paves() + linea('M-15 4 L0 13 L15 4 M-15 15 L0 24 L15 15', 'a', 4.4)),
+  contragolpe: () => G(mov(-15, 2, 0.98), paves()) + linea('M44 -30 L16 -8', 'c', 5.4) + linea('M15 -4 C24 12 32 18 38 24', 'a', 5.4) + punta(41.5, 28, 132, 'a', 1.15) + chispa(12, -6, 0.9) + chispa(12, -6, 0.42, 'c')
 };
 
 /* ---------- la medalla ---------- */
@@ -184,7 +204,7 @@ console.log(`${ids.length} insignias, ${Math.round(bytes / 1024)} KB`);
 
 const h = process.argv.indexOf('--hoja');
 if (h > 0) {
-  await pagina.setViewportSize({ width: 1500, height: 1000 });
+  await pagina.setViewportSize({ width: 1500, height: 1130 });
   await pagina.setContent(`<body style="margin:14px;background:#0a0c10;color:#c9cfda;font:13px sans-serif;display:grid;grid-template-columns:repeat(9,1fr);gap:12px 4px;text-align:center">${ids.map(id => `<div><img width="132" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(medalla(id))}"><br><img width="34" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(medalla(id))}"> ${SKILLS[id].name}</div>`).join('')}</body>`);
   await pagina.screenshot({ path: process.argv[h + 1] });
 }

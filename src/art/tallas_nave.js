@@ -2,13 +2,16 @@
 // astronauta sobre peana clara, y el enjambre que la aborda, en quitina oscura.
 // Cada módulo lo genera tools/tallas/nave.py.
 
+import * as amparo from './tallas/amparo.js';
 import * as capsula from './tallas/capsula.js';
 import * as capsulaFria from './tallas/capsulaFria.js';
 import * as clara from './tallas/clara.js';
 import * as cortador from './tallas/cortador.js';
 import * as dante from './tallas/dante.js';
+import * as duarte from './tallas/duarte.js';
 import * as greta from './tallas/greta.js';
 import * as ibarra from './tallas/ibarra.js';
+import * as lucio from './tallas/lucio.js';
 import * as maidana from './tallas/maidana.js';
 import * as nico from './tallas/nico.js';
 import * as noemi from './tallas/noemi.js';
@@ -24,4 +27,4 @@ import * as veraCasco from './tallas/veraCasco.js';
 // vida, del lado de la tripulación) y capsulaFria la blindada, que es solo un adorno. Vera
 // mira los canteros desde la antesala, a cara descubierta; veraCasco es ella en los capítulos
 // que siguen, donde ya no hay plantas que hagan aire.
-export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, clara, vera, veraCasco, cortador, perforador, roedor, mosquito, capsula, capsulaFria };
+export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, clara, vera, veraCasco, duarte, amparo, lucio, cortador, perforador, roedor, mosquito, capsula, capsulaFria };

@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b6djxygl0vhhh"
+path="res://.godot/imported/lucio.webp-33411b8127c35fc3a2fe42c39ee570f1.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/piezas/lucio.webp"
+dest_files=["res://.godot/imported/lucio.webp-33411b8127c35fc3a2fe42c39ee570f1.image"]
+
+[params]
+

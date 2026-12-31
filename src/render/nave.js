@@ -9,6 +9,7 @@
 import { T, cara, plano, papel, hash, stairDir } from './tiles.js';
 import { pintarHuerta } from './huerta.js';
 import { pintarGarganta } from './garganta.js';
+import { pintarHelada } from './helada.js';
 
 const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 
@@ -364,8 +365,7 @@ function muelle(g, px, py, x, y, nombre, t, s) {
 
 /* ---------- el dormitorio ---------- */
 // La sala de relevo no usa el juego de papeles de la sala de popa. Acá la cubierta es de
-// pizarra, en tablas largas que corren a lo largo de la sala; las cunas son bajas y
-// oscuras, y lo único claro es la escarcha. El color lo pone la luz (ver «la penumbra» en
+// pizarra, en tablas largas que corren a lo largo de la sala, y lo único claro es la escarcha. El color lo pone la luz (ver «la penumbra» en
 // godot/src/render/tablero.gd): tibia en la tarima, fría sobre las cunas ocupadas, roja en
 // las bocas de los conductos.
 
@@ -465,110 +465,23 @@ function tarima(g, px, py, x, y, s, conMuelle = false) {
   if (baja(1, 0)) burlete(caja(T - 2.9, 0, T - 1.4, T), caja(T - 5.6, 0, T, T));
 }
 
-// Quien duerme en una cuna, visto desde arriba y boca arriba. Es de la familia de las
-// piezas: cabezón, con el casco grande y redondo sobre un cuerpo chico, tapado hasta el
-// cuello. El visor va bajado: un vidrio negro con una raya de luz, sin cara a la vista.
-// cx: el medio; y0: donde empieza el casco; y1: hasta dónde llega la manta.
-function durmiente(g, cx, y0, y1) {
-  const yb = y0 + 16.6;                                                // donde empieza el cuerpo, bajo el casco
-  if (y1 - yb > 9) {
-    redondo(g, cx - 6.4, yb - 1, 12.8, 8, 3.2);                        // los hombros del traje
-    g.fillStyle = '#8fa9b6'; g.fill();
-    redondo(g, cx - 7.6, yb + 3.4, 15.2, y1 - yb - 3.4, [3, 3, 6.5, 6.5]);   // la manta
-    const manta = g.createLinearGradient(cx - 7.6, 0, cx + 7.6, 0);
-    manta.addColorStop(0, '#16303f'); manta.addColorStop(0.42, '#234656'); manta.addColorStop(1, '#122a38');
-    g.fillStyle = manta; g.fill();
-    g.strokeStyle = 'rgba(5,22,34,.5)'; g.lineWidth = 0.7; g.stroke();
-    for (let c = yb + 12.5; c < y1 - 3; c += 5.2) {                    // el acolchado
-      g.fillStyle = 'rgba(5,22,34,.5)'; g.fillRect(cx - 6.6, c, 13.2, 1);
-      g.fillStyle = 'rgba(214,240,248,.1)'; g.fillRect(cx - 6.6, c + 1, 13.2, 0.5);
-    }
-    redondo(g, cx - 8.2, yb + 3, 16.4, 3.6, 1.7);                      // el embozo
-    g.fillStyle = '#a9c3cf'; g.fill();
-    g.fillStyle = 'rgba(5,22,34,.3)'; g.fillRect(cx - 7.2, yb + 6.6, 14.4, 0.7);
-  }
-  g.fillStyle = '#0a2230';                                             // el aro del cuello
-  g.beginPath(); g.ellipse(cx, yb + 0.9, 5.6, 2.3, 0, 0, 7); g.fill();
-  redondo(g, cx - 9.6, y0, 19.2, 18, 8.3);                             // el casco
-  const casco = g.createRadialGradient(cx - 3.2, y0 + 5, 1.5, cx, y0 + 9, 11.5);
-  casco.addColorStop(0, '#e6eef2'); casco.addColorStop(0.55, '#bccfd8'); casco.addColorStop(1, '#7495a7');
-  g.fillStyle = casco; g.fill();
-  g.strokeStyle = 'rgba(5,22,34,.55)'; g.lineWidth = 0.7; g.stroke();
-  g.fillStyle = 'rgba(5,22,34,.38)'; g.fillRect(cx - 0.9, y0 + 0.8, 1.8, 3.4);   // la costura del casco, arriba
-  redondo(g, cx - 7.4, y0 + 4.9, 14.8, 9.6, 4);                        // el marco del visor
-  g.fillStyle = '#22323d'; g.fill();
-  redondo(g, cx - 6.5, y0 + 5.7, 13, 8, 3.3);                          // el vidrio, negro
-  const vidrio = g.createLinearGradient(0, y0 + 5.7, 0, y0 + 13.7);
-  vidrio.addColorStop(0, '#0c1822'); vidrio.addColorStop(1, '#040a10');
-  g.fillStyle = vidrio; g.fill();
-  g.save();                                                            // la raya de luz que lo cruza
-  redondo(g, cx - 6.5, y0 + 5.7, 13, 8, 3.3); g.clip();
-  g.fillStyle = 'rgba(150,196,214,.34)';
-  g.beginPath(); g.moveTo(cx - 4.6, y0 + 5.7); g.lineTo(cx - 2.4, y0 + 5.7); g.lineTo(cx - 5.2, y0 + 13.7); g.lineTo(cx - 7.4, y0 + 13.7); g.fill();
-  g.fillStyle = 'rgba(150,196,214,.2)';
-  g.beginPath(); g.moveTo(cx - 1.2, y0 + 5.7); g.lineTo(cx - 0.4, y0 + 5.7); g.lineTo(cx - 3.2, y0 + 13.7); g.lineTo(cx - 4, y0 + 13.7); g.fill();
-  g.restore();
-}
-
-// Una cuna: ocupa dos casillas, una arriba de la otra, y se pinta entera recortada a la
-// que toca. Vacía (K): el molde acolchado a la vista y el testigo apagado. Ocupada (Q): la
-// tapa cerrada, con una ventana larga y empañada sobre quien duerme, y la luz fría.
-function cuna(g, px, py, x, y, s, ocupada) {
+// El piso bajo una cuna del dormitorio. La cuna es una pieza (tools/tallas/capsulas.py) y ocupa
+// dos casillas, una arriba de la otra: acá van la cubierta, la sombra de apoyo de la mitad que
+// toca y, si duerme alguien, la escarcha que junta alrededor.
+function pieDeCuna(g, px, py, x, y, s, ocupada) {
   const ch = ocupada ? 'Q' : 'K';
+  cubierta(g, px, py, x, y, null);
   let arriba = 0;
   while (letra(s, x, y - arriba - 1) === ch) arriba++;
-  const cabeza = arriba % 2 === 0 && letra(s, x, y + 1) === ch;       // la cabecera es la casilla de arriba del par
-  const suelta = !cabeza && arriba % 2 === 0;                          // una cuna de una sola casilla
-  const oy = cabeza || suelta ? py : py - T, largo = suelta ? T : 2 * T;
+  const pies = arriba % 2 === 1;
   g.save();
-  g.beginPath(); g.rect(px, py, T, T); g.clip();                       // el fondo también: su borde no pisa la otra mitad
-  cara(g, px, py, 'pizarra', -0.6, caja(0, 0, T, T), { dif: 0.2, filo: 0 });
-  redondo(g, px + 2.5, oy + 2.5, T - 5, largo - 5, 7);                 // el casco de la cuna
-  g.fillStyle = papel('grafito', 1.5); g.fill();
-  g.strokeStyle = 'rgba(200,222,240,.2)'; g.lineWidth = 0.8; g.stroke();
-  redondo(g, px + 5.5, oy + 5.5, T - 11, largo - 11, 5);
-  if (ocupada) {
-    const tapa = g.createLinearGradient(px + 5, 0, px + T - 5, 0);
-    tapa.addColorStop(0, papel('bruma', -1.6)); tapa.addColorStop(0.4, papel('bruma', 0.2)); tapa.addColorStop(1, papel('bruma', -2));
-    g.fillStyle = tapa; g.fill();
-    const alto = suelta ? largo - 19.5 : largo - 29;                   // de la ventana
-    const k = suelta ? 0.9 : 1.12;                                     // en una cuna corta, quien duerme va más chico
-    const ventana = () => redondo(g, px + 7, oy + 7.5, T - 14, alto, [10, 10, 6, 6]);
-    for (let c = oy + 7.5 + alto + 4.2; c < oy + largo - 9; c += 5) {  // las costillas de la tapa, a los pies
-      g.fillStyle = 'rgba(8,12,20,.34)'; g.fillRect(px + 6.5, c, T - 13, 1.2);
-      g.fillStyle = 'rgba(214,236,246,.22)'; g.fillRect(px + 6.5, c + 1.2, T - 13, 0.6);
-    }
-    ventana();
-    const vidrio = g.createLinearGradient(0, oy + 7.5, 0, oy + 7.5 + alto);
-    vidrio.addColorStop(0, '#1b566c'); vidrio.addColorStop(1, '#0b2a39');
-    g.fillStyle = vidrio; g.fill();
-    g.save();
-    ventana(); g.clip();
-    g.save();
-    g.translate(px + T / 2, oy + 9.8); g.scale(k, k);
-    durmiente(g, 0, 0, (alto - 5.2) / k);
-    g.restore();
-    const helada = g.createLinearGradient(px + 7, oy + 7.5, px + T - 7, oy + 7.5 + alto);
-    helada.addColorStop(0, 'rgba(226,244,250,.34)'); helada.addColorStop(0.45, 'rgba(226,244,250,.03)'); helada.addColorStop(1, 'rgba(226,244,250,.26)');
-    g.fillStyle = helada; g.fillRect(px, oy, T, largo);
-    g.restore();
-    ventana();
-    g.strokeStyle = 'rgba(96,210,232,.34)'; g.lineWidth = 3; g.stroke();
-    g.strokeStyle = papel('cian', 1); g.lineWidth = 0.9; g.stroke();
-    g.fillStyle = papel('cian', 0.8); g.fillRect(px + 14, oy + largo - 8.2, T - 28, 1.6);   // el testigo: duerme
-  } else {
-    g.fillStyle = '#0d1119'; g.fill();                                 // el molde, vacío
-    g.strokeStyle = 'rgba(8,12,20,.6)'; g.lineWidth = 1; g.stroke();
-    redondo(g, px + 9.5, oy + 8.5, T - 19, 12, 4);                      // el apoyo de la cabeza
-    g.fillStyle = papel('grafito', 0.6); g.fill();
-    for (let c = oy + 26; c < oy + largo - 10; c += 7.5) {             // el acolchado
-      redondo(g, px + 8.5, c, T - 17, 5.6, 2);
-      g.fillStyle = papel('grafito', 0.1); g.fill();
-      g.fillStyle = 'rgba(200,222,240,.07)'; g.fillRect(px + 9.5, c + 0.5, T - 19, 0.7);
-    }
-    g.fillStyle = papel('grafito', 2); g.fillRect(px + 14, oy + largo - 8.2, T - 28, 1.6);  // el testigo, apagado
+  g.beginPath(); g.rect(px, py, T, T); g.clip();
+  for (const [m, a] of [[0.6, 0.16], [2, 0.2], [3.6, 0.3]]) {
+    redondo(g, px + m, (pies ? py - T : py) + m, T - 2 * m, 2 * T - 2 * m, 9);
+    g.fillStyle = `rgba(6,9,15,${a})`; g.fill();
   }
   g.restore();
+  if (ocupada) escarcha(g, px, py, x, y, s);
 }
 
 // La compuerta de salida, en el mamparo de babor: la cubierta con el riel de la hoja y las
@@ -820,7 +733,7 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'W') mamparo(g, px, py, x, y, s, true);
   else if (ch === 'i') cubierta(g, px, py, x, y, s);
   else if (ch === 'T') tarima(g, px, py, x, y, s);
-  else if (ch === 'K' || ch === 'Q') cuna(g, px, py, x, y, s, ch === 'Q');
+  else if (ch === 'K' || ch === 'Q') pieDeCuna(g, px, py, x, y, s, ch === 'Q');
   else if (ch === 'R') compuerta(g, px, py, x, y, s);
   else if (ch === 'M' && enDormitorio(s, x, y)) consola(g, px, py);
   else if (ch === 'M') maquina(g, px, py, x, y);
@@ -837,6 +750,7 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'I' || ch === 'J' || ch === 'Y') compuertaCentral(g, px, py, x, y, s, ch);
   else if (ch === 'U' || ch === 'N' || ch === '?') puesto(g, px, py, x, y, ch !== 'U');
   else if (!(ch === '!' && '={'.includes(s.tiles[0][0])) && pintarHuerta(g, px, py, x, y, ch, s)) ;
+  else if (pintarHelada(g, px, py, x, y, ch, s)) ;
   else if (!pintarGarganta(g, px, py, x, y, ch, s)) return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

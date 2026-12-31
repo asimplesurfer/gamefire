@@ -1,5 +1,5 @@
 // Arma los datos del visor del guion (docs/guion/) a partir del guion real del juego:
-// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js y casco.js) y lo que
+// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js, casco.js y helada.js) y lo que
 // se sabe de cada personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
 //   node tools/guion/datos.mjs            escribe docs/guion/datos.js
 //   node tools/guion/datos.mjs --mirar    no escribe: falla si el archivo quedó viejo
@@ -13,6 +13,8 @@ import { cosecha } from '../../src/data/cosecha.js';
 import { tunel } from '../../src/data/tunel.js';
 import { nave3 } from '../../src/data/nave3.js';
 import { casco } from '../../src/data/casco.js';
+import { helada } from '../../src/data/helada.js';
+import { CLASSES } from '../../src/data/classes.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
 const SALIDA = fileURLToPath(new URL('../../docs/guion/datos.js', import.meta.url));
@@ -64,7 +66,7 @@ function capitulo(c) {
     out.tunel = {
       lugares: c.cart.lugares, casco: c.hull.max, cargas: c.foam.cargas, golpes: c.sala.puerta.hp,
       rescata: c.rescue.por,                          // quién va por refuerzos: el primero que esté vivo
-      despierta: c.rescue.despierta,                  // y a quién despierta: al primero que siga dormido
+      despierta: c.rescue.despierta,                  // y a quiénes despierta: a todos los que sigan dormidos
       bajas: c.rescue.bajas,                          // desde cuántos muertos ya no le pide autorización al capitán
       aerosol: c.spray.quien                          // sin operadora ni relevo, quién carga con su mochila
     };
@@ -84,6 +86,22 @@ function capitulo(c) {
     };
     out.despensa = c.pantry;
   }
+  if (c.kind === 'helada') {
+    // Vera va aparte: baja solo si tomó el puesto de Clara
+    const gente = c.units.filter(u => u.team === 'player' && !c.voices[u.id]);
+    out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
+    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
+    out.helada = {
+      cupo: c.party.cupo, arriba: c.party.arriba, orden: c.party.orden,     // cuántos bajan, quiénes no y a quiénes propone
+      cunas: c.berths.map(b => b.id),                 // los tres que hay que despertar, en el orden en que se los encuentra
+      tropa: c.spare.quien,                           // y los que todavía durmieran, en las cunas que bajó el riel
+      versiones: { capitan: c.relay.capitan, contra: c.relay.contra, duda: c.relay.duda },
+      minas: CLASSES.tecnica.minas
+    };
+    for (const b of c.berths) out.nombres[b.id] = b.name;
+    out.suplente = { de: 'clara', quien: 'vera', entra: false };
+    out.despensa = c.pantry;
+  }
   // quien habla sin ser una pieza del tablero (Vera): está siempre
   if (c.voices) {
     out.voces = Object.keys(c.voices);
@@ -97,7 +115,7 @@ function capitulo(c) {
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco), capitulo(helada)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

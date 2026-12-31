@@ -10,8 +10,8 @@
 //   arriba (fila 0) está la punta de popa del dormitorio; abajo, la de proa
 //   T: la tarima de deshielo, en el centro, con las dos cápsulas paradas en sus muelles P
 //      y la consola M entre las dos. Cada cápsula tiene los cuatro costados libres.
-//   K: las cunas vacías (las de quienes están despiertos o ya en la tarima) y Q: las que
-//      todavía tienen a alguien dormido. Son bajas: cortan el paso y arman pasillos, pero se dispara por encima
+//   K: las cunas vacías (las de quienes están despiertos o ya en la tarima) y Q: la que
+//      todavía tiene a alguien dormido. Son bajas: cortan el paso y arman pasillos, pero se dispara por encima
 //   V: los conductos por donde sale el enjambre: tres en el mamparo de popa, dos en el de
 //      proa y uno a cada costado de cada punta · G: el registro del piso, al fondo de proa,
 //      a una casilla del mamparo: pegado a él, el muro de adelante lo taparía
@@ -33,8 +33,8 @@ export default {
     'WiiiiiiiiiiiiiiiW',
     'WiiiiiiiiiiiiiiiW',
     'WiiiiiiiiiiiiiiiW',
-    'WiiKiKiiiiiQiKiiW',
-    'WiiKiKiiiiiQiKiiW',
+    'WiiKiKiiiiiKiKiiW',
+    'WiiKiKiiiiiKiKiiW',
     'ViiiiiiiGiiiiiiiV',
     'WiiiiiiiiiiiiiiiW',
     'WWWVWWWWWWWWWVWWW'
@@ -97,13 +97,15 @@ export default {
     { id: 'capsula2', x: 10, y: 9, name: 'Cápsula de Dante', wakes: { id: 'dante', cls: 'infante', name: 'Dante', look: 'dante', rol: 'el infante' }, cuna: [[11, 3], [11, 4]] },
     { id: 'capsula3', x: 8, y: 8, name: 'Cápsula de Robles', wakes: { id: 'robles', cls: 'teniente', name: 'Robles', look: 'robles', rol: 'el teniente' }, cuna: [[5, 3], [5, 4]] }
   ],
-  // Los que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan: si la
-  // sala se pierde quedan adentro, vivos, y más adelante se puede volver por ellos. Quien
+  // Los que siguen dormidos en las cunas frías (Q). Al enjambre no le interesan. Si la sala se
+  // asegura, los despierta en el capítulo 4 quien va por refuerzos, a todos. Si se pierde quedan
+  // adentro, vivos: cuando la sala se queda sin corriente, un riel baja solo las cunas ocupadas a
+  // la cubierta de carga, y se los encuentra en el capítulo 7. La gente de la bodega no dormía acá. Quien
   // dormía en una cápsula tibia que se rompe, en cambio, muere en pleno deshielo. (Si a
   // Robles lo traen a la tarima sale de esta lista; si a Dante lo dejan en su cuna, entra.)
+  // cuna: la suya, si no la dice su cápsula (pods).
   sleepers: [
-    { id: 'robles', name: 'Robles' },
-    { id: 'duarte', name: 'Duarte' }
+    { id: 'robles', name: 'Robles' }
   ],
   // Si cae quien suelda y no queda otro, el relevo toma el soplete (como en la sala de popa).
   relief: { id: 'nico', cls: 'relevo' },

@@ -230,7 +230,7 @@ func _correr() -> void:
 	main.elegir_capitulo(5)
 	await cuadros(10)
 	ok(main.chapter.id == "casco" and main.cap == 5, "el capítulo 6 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 6, "son seis capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 7, "son siete capítulos")
 	var titulo: String = " ".join(_textos(hud._titulo) if hud.get("_titulo") != null else [])
 	ok(titulo == "" or not titulo.to_lower().contains("señuelo de la nave"), "sin adelantar de qué se trata")
 
@@ -412,7 +412,7 @@ func _correr() -> void:
 	await hasta_que(func(): return main.mode == "over")
 	ok(s.result == "victory" and s.reason == "soldado" and hud.end_open(), "adentro todos: %s/%s" % [s.result, s.reason])
 	ok(dijo("La esclusa se cierra con todos adentro.") and dijo("Ibarra: Una baliza que apunta al enjambre. Eso lo vamos a hablar."), "el final")
-	ok(hud._fin_eleccion.text.contains("capítulo 7, que todavía no está hecho") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
+	ok(hud.onward_offered() and hud._fin_sigue.text == "Seguir al capítulo 7", "y ofrece seguir al capítulo 7: %s" % hud._fin_sigue.text)
 	var l = main.legado_de(6)
 	ok(l != null and l.de == "casco" and l.antena == true if l != null and l.has("antena") else l != null, "lo que pasa al capítulo que sigue: %s" % [l.keys() if l != null else null])
 
@@ -580,7 +580,7 @@ func _textos(n: Node) -> Array:
 # Partidas enteras, con el jugador automático de casco.gd.
 func _enteras(caso: int) -> void:
 	await cuadros(20)
-	var casos := [[null, 21, {}], [["greta"], 33, {}], [["clara"], 7, {}], [["ibarra"], 45, {}], [["nico", "clara"], 14, {"salas": ["nave1", "tunel"]}], [["quiroga"], 28, {"salas": ["nave2"]}]]
+	var casos := [[null, 21, {}], [["greta"], 33, {}], [["clara"], 7, {}], [["ibarra"], 45, {}], [["nico", "clara"], 14, {"salas": ["nave1", "tunel"]}], [["quiroga"], 28, {"salas": ["nave2"]}], [["greta", "nico"], 12, {}]]
 	main.tablero.speed = 3.0
 	for i in casos.size():
 		if caso >= 0 and i != caso:

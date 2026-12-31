@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://befhax0w3qyo2"
-path="res://.godot/imported/quiroga.webp-bb1aa46a5d9ef868693f28dfa7836bb2.ctex"
+uid="uid://q0d5kuadilxy"
+path="res://.godot/imported/cadenaLarga.webp-716051b52af3230e933da785e0adc1ff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/retratos/grande/quiroga.webp"
-dest_files=["res://.godot/imported/quiroga.webp-bb1aa46a5d9ef868693f28dfa7836bb2.ctex"]
+source_file="res://art/insignias/cadenaLarga.webp"
+dest_files=["res://.godot/imported/cadenaLarga.webp-716051b52af3230e933da785e0adc1ff.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.92
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -24,7 +24,8 @@ const CAMPANIAS := [
 		{"datos": "chapter_cosecha", "save": "user://cimbel.cosecha.v1.json"},
 		{"datos": "chapter_tunel", "save": "user://cimbel.tunel.v1.json"},
 		{"datos": "chapter_nave3", "save": "user://cimbel.cap3.v1.json"},
-		{"datos": "chapter_casco", "save": "user://cimbel.casco.v1.json"}]}]
+		{"datos": "chapter_casco", "save": "user://cimbel.casco.v1.json"},
+		{"datos": "chapter_helada", "save": "user://cimbel.helada.v1.json"}]}]
 const PREFERENCIA := "user://campania.json"     # la última campaña elegida
 const LADOS := [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
@@ -221,6 +222,11 @@ func _tunel() -> bool:
 # El casco, por afuera: de a dos y atados, sin peso y sin paredes.
 func _casco() -> bool:
 	return s.get("kind") == "casco"
+
+
+# La cubierta de carga: casi todo el enjambre congelado, y lo que despierta es el calor.
+func _helada() -> bool:
+	return s.get("kind") == "helada"
 
 
 func _en_el_tunel() -> bool:
@@ -866,7 +872,7 @@ func new_game(semilla: int = 0) -> void:
 		tablero.casco.revelado = true
 		hud.sync(s)
 	checkpoint()
-	if _descanso() or _deshielo() or _cosecha() or _tunel() or _casco():      # si se saltó la charla, la cámara todavía no llegó
+	if _descanso() or _deshielo() or _cosecha() or _tunel() or _casco() or _helada():      # si se saltó la charla, la cámara todavía no llegó
 		var c := _centro_de_arranque()
 		tablero.focus(c.x, c.y, true)
 	await cartel_de_turno()
@@ -883,6 +889,8 @@ func _centro_de_arranque() -> Vector2i:
 		return Vector2i(int(s.w) / 2, 10)
 	if _casco():
 		return Vector2i(12, 13)
+	if _helada():                                           # el dormitorio de carga, entero
+		return Vector2i(6, 5)
 	if not _descanso():
 		return Vector2i(int(s.w) / 2, int(s.h) / 2)
 	var de := Vector2i(int(s.w), int(s.h))
@@ -976,6 +984,9 @@ func cartel_de_turno() -> void:
 			texto = "Las tres grietas están soldadas · Afuera todavía: %d" % _afuera().size()
 		await hud.banner("Turno %d" % s.turn, "player", texto)
 		return
+	if _helada():
+		await hud.banner("Turno %d" % s.turn, "player", Hud.lo_que_falta_del_frio(s))
+		return
 	if _nave():
 		var racha: int = Game.gust_in(s) if s.flags.get("sawGust", false) else -1      # de la racha no se habla hasta que la avisan
 		var sub := "Aberturas sin sellar: %d" % Game.open_breaches(s).size()
@@ -1013,7 +1024,10 @@ func _escena(lineas: Array) -> void:
 	var tanda := []
 	var hubo := false
 	var saltada := false
+	_arriba_se_oye = false
 	for l in lineas:
+		if str(l.get("fx", "")) in ["telon", "mapa"]:       # las líneas se juntan antes de decirse: desde acá, dónde pasa lo que sigue
+			_arriba_se_oye = l.fx == "telon"
 		if l.get("si", []).any(func(c): return not _cumple(c)):
 			continue
 		if l.has("elige"):
@@ -1024,7 +1038,9 @@ func _escena(lineas: Array) -> void:
 			if l.has("solo"):                               # no hay nada que elegir: queda decidido
 				Game.decidir(s, chapter, str(l.elige), l.solo)
 				continue
-			if l.get("parejas", false):
+			if l.get("bajan", false):
+				await _elegir_grupo(l)
+			elif l.get("parejas", false):
 				await _elegir_parejas(l)
 			elif l.get("varios", false):
 				await _elegir_pasajeros(l)
@@ -1047,7 +1063,11 @@ func _escena(lineas: Array) -> void:
 				linea.who = str(s.get("contra", ""))
 			elif str(l.who) == "@antena":
 				linea.who = str(s.get("antena", {}).get("por", ""))
+			elif str(l.who) == "@por":                  # quien acaba de despertar a alguien
+				linea.who = _quien_lo_saco()
 			var quien = hud.quien_habla(s, linea.who)
+			if quien != null and not _arriba_se_oye and (Game.upstairs(s, str(linea.who)) or (quien.get("voz", false) and not _es_voz(str(linea.who)))):
+				continue
 			if quien == null or not quien.alive or (quien.get("reserva", false) and not por_radio):
 				continue
 		linea.text = _con_datos(str(l.get("text", ""))).replace("{vecinos}", gente).replace("{filas}", filas)
@@ -1056,6 +1076,17 @@ func _escena(lineas: Array) -> void:
 		hubo = true
 	if hubo:
 		await _fin_de_escena()
+
+
+# Con el telón (el puente, la mesa) hablan también los que se quedaron arriba (s.arriba); en el
+# mapa, solo los que bajaron: hasta ahí la radio no llega.
+var _arriba_se_oye := false
+
+
+# De quién se está hablando cuando despierta alguien (s.ultimo), y quién lo sacó de la cuna.
+func _quien_lo_saco() -> String:
+	var n = Game.unit_by_id(s, str(s.get("ultimo", "")))
+	return str(n.get("por", "")) if n != null else ""
 
 
 # Dice una tanda de líneas. false si no había nada que decir.
@@ -1106,6 +1137,21 @@ func _elegir_pasajeros(l: Dictionary) -> void:
 				notas[u.id] = "Golpea a dos en línea"
 		van = await hud.choose_riders(_con_datos(str(l.titulo)), _con_datos(str(l.get("nota", ""))), gente, int(r.cuantos), van, notas)
 	Game.decidir(s, chapter, "carro", ",".join(van))
+	tablero.set_state(s)
+	tablero.resize()
+	refresh()
+
+
+# Quiénes bajan a la cubierta de carga (elige: bajan, bajan: true). Cada ficha dice qué aporta y
+# qué piensa del capitán: es lo que le va a contar a quien despierte.
+func _elegir_grupo(l: Dictionary) -> void:
+	var gente: Array = Game.can_go(s).map(func(id): return hud.quien_habla(s, id))
+	var notas := {}
+	for u in gente:
+		var cual: String = Game.version_of(s, u)
+		notas[u.id] = {"capitan": "Confía en el capitán", "contra": "Desconfía del capitán", "duda": "No toma partido"}.get(cual, "")
+	var van: Array = await hud.choose_riders(_con_datos(str(l.titulo)), _con_datos(str(l.get("nota", ""))), gente, int(s.grupo.cupo), Game.default_down(s), notas, "Bajar")
+	Game.decidir(s, chapter, "bajan", ",".join(van))
 	tablero.set_state(s)
 	tablero.resize()
 	refresh()
@@ -1191,6 +1237,13 @@ func _con_datos(texto: String) -> String:
 		texto = _con_descanso(texto)
 	if _casco():
 		texto = _con_casco(texto)
+	if _helada():
+		var amparo = Game.unit_by_id(s, "amparo")
+		var saco = hud.quien_habla(s, _quien_lo_saco())
+		texto = (texto.replace("{bajan}", _en_letras(mini(int(s.grupo.cupo), Game.can_go(s).size()))).replace("{por}", str(saco.name) if saco != null else "")
+			.replace("{dormidos}", _lista(s.cunas.filter(func(q): return not q.get("hace_falta", false)).map(func(q): return str(q.def.name))))
+			.replace("{minas}", "%s minas" % _en_letras(Game.mines_total(amparo) if amparo != null else 0))
+			.replace("{cayeron}", "%s %s" % ["Cayó" if _cayeron().size() == 1 else "Cayeron", _lista(_cayeron())]))
 	if s.has("despensa"):                                   # lo que queda, con lo que ya está en el comedor
 		var hay: String = _cajas_dichas(int(s.despensa) + (int(Game.supplies(s).get("raciones", 0)) if _descanso() else 0)) + " de comida"
 		texto = texto.replace("{despensa}", _mayuscula(hay) if texto.begins_with("{despensa}") else hay)
@@ -1200,9 +1253,8 @@ func _con_datos(texto: String) -> String:
 		var nombre := func(id: String) -> String:
 			var u = Game.unit_by_id(s, id)
 			return str(u.name) if u != null else ""
-		var def = s.rescate.get("def")
 		texto = (texto.replace("{rescata}", nombre.call(str(s.rescate.por))).replace("{rocia}", nombre.call(_quien_rocia()))
-			.replace("{despierta}", str(def.name) if def != null else "")
+			.replace("{despierta}", _lista(Game.to_wake(s).map(func(d): return str(d.name))))
 			.replace("{casco}", _en_letras(Game.hull_max(s))).replace("{espuma}", _en_letras(int(s.espuma)))
 			.replace("{grietas}", _mayuscula(_grietas_dichas(Game.open_breaches(s).size()))))
 	elif texto.contains("{grietas}"):
@@ -1297,7 +1349,7 @@ func _efecto(line: Dictionary) -> void:
 			tablero.ocultos = {"enemy": true}
 			if s.get("dark", false):
 				tablero.luces(true, true)
-			if _cosecha() or _tunel():                      # la plaga ya está a la vista: de eso se habla
+			if _cosecha() or _tunel() or _helada():         # la plaga ya está a la vista: de eso se habla
 				tablero.ocultos = {}
 			if _casco():                                    # lo primero que se ve es la nave; quién anda por ella, después
 				if hud.telon_open():
@@ -1316,7 +1368,7 @@ func _efecto(line: Dictionary) -> void:
 				else:
 					var c := _centro_de_arranque()
 					tablero.focus(c.x, c.y, true)
-			elif _descanso() or _cosecha():                   # la cubierta: el comedor, que es donde están todos
+			elif _descanso() or _cosecha() or _helada():      # la cubierta: el comedor, que es donde están todos
 				var c := _centro_de_arranque()
 				tablero.focus(c.x, c.y, true)
 			else:
@@ -1382,13 +1434,18 @@ func _cumple(cond: String) -> bool:
 		return str(s.get("intruder", {}).get("id", "")) == cond.substr(8)
 	if cond.begins_with("vive:"):                           # vive:id: sigue vivo, esté en el mapa o en la reserva
 		var quien = Game.unit_by_id(s, cond.substr(5))
-		return quien != null and quien.alive
+		return (quien != null and quien.alive) or Game.upstairs(s, cond.substr(5))
 	if cond == "rescata" or cond.begins_with("rescata:"):   # quién fue por refuerzos, y a quién va a despertar
 		var por := str(s.get("rescate", {}).get("por", ""))
 		return por != "" and (cond == "rescata" or por == cond.substr(8))
 	if cond == "despierta" or cond.begins_with("despierta:"):
-		var def = s.get("rescate", {}).get("def")
-		return def != null and (cond == "despierta" or str(def.id) == cond.substr(10))
+		return Game.to_wake(s).any(func(def): return cond == "despierta" or str(def.id) == cond.substr(10))
+	if cond == "dormidos":                                  # queda gente dormida: en esta sala de relevo, o en la que se perdió
+		if _helada():                                       # (ahí, las cunas que bajó el riel)
+			return s.cunas.any(func(q): return not q.get("hace_falta", false))
+		return not (s.get("sleepers", []) if _deshielo() else s.get("legado", {}).get("caidos", []).filter(func(c): return c.get("dormido", false))).is_empty()
+	if cond == "despiertan_dos":
+		return Game.to_wake(s).size() > 1
 	if cond == "permiso":                                   # para despertarlo, se lo pide al capitán
 		return Game.asks_leave(s)
 	if cond.begins_with("rocia:"):                          # rocia:oficio la operadora; rocia:aerosol, quien cargó con su mochila
@@ -1423,6 +1480,33 @@ func _cumple(cond: String) -> bool:
 	if cond.begins_with("trae:"):                           # trae:id: su cápsula se trajo a la tarima (entera, rota o ya abierta)
 		var quien := cond.substr(5)
 		return s.units.any(func(o): return o.has("cosa") and o.has("wakes") and str(o.wakes.id) == quien)
+	if _helada():
+		var ultimo := str(s.get("ultimo", ""))
+		var cuento: Dictionary = s.contado.get(ultimo, {})
+		if cond.begins_with("encerrado:"):                      # sigue en el calabozo desde el capítulo 5
+			return s.get("legado", {}).get("presos", []).any(func(p): return str(p.id) == cond.substr(10))
+		if cond.begins_with("por:"):                            # quién sacó de la cuna a quien acaba de despertar
+			return _quien_lo_saco() == cond.substr(4)
+		if cond.begins_with("cuenta:"):                         # y qué versión le contó
+			return str(cuento.get("version", "")) == cond.substr(7)
+		if cond.begins_with("cree:"):                           # cree:id=versión: con cuál se quedó
+			var cual := cond.substr(5).split("=")
+			return str(s.contado.get(cual[0], {}).get("version", "")) == (cual[1] if cual.size() > 1 else "")
+		if cond.begins_with("desperto:"):
+			return s.contado.has(cond.substr(9))
+		match cond:
+			"otra_vez":
+				return s.contado.keys().any(func(id): return id != ultimo and str(s.contado[id].por) == str(cuento.get("por", "-")))
+			"elige_grupo":
+				return Game.picks_party(s)
+			"solo_uno":
+				return s.units.filter(func(o): return o.team == "player" and o.alive).size() == 1
+			"nadie_arriba":
+				return s.arriba.is_empty()
+			"con_capitan":
+				return Game._capitan_vivo(s)
+			"cayeron":
+				return not _cayeron().is_empty()
 	if _casco():
 		if cond == "contra" or cond.begins_with("contra:"):     # quién le discute al capitán, si están los dos
 			var quien := str(s.get("contra", ""))
@@ -1531,13 +1615,18 @@ func _voces() -> Dictionary:
 	return out
 
 
+# ¿id habla ahora sin estar en el tablero? Quien se quedó arriba (arriba), solo con el telón bajo.
+func _es_voz(id: String) -> bool:
+	return hud.voces.has(id) and (_arriba_se_oye or not hud.voces[id].get("arriba", false))
+
+
 # Quién dice una línea: who es un id o una lista de candidatos, y habla el primero que siga
 # en el mapa (o que hable sin estar en él). Por radio puede hablar también quien está en la
 # reserva. "" si no queda ninguno.
 func _voz(who, radio: bool = false) -> String:
 	for id in (who if who is Array else [who]):
 		var u = Game.unit_by_id(s, id)
-		if (Game.on_map(u) or (u.alive and ((radio and u.get("reserva", false)) or (_casco() and u.escaped)))) if u != null else hud.voces.has(str(id)):
+		if (Game.on_map(u) or (u.alive and ((radio and u.get("reserva", false)) or (_casco() and u.escaped)))) if u != null else (_es_voz(str(id)) or (_arriba_se_oye and Game.upstairs(s, str(id)))):
 			return id
 	return ""
 
@@ -1698,6 +1787,8 @@ func play(events: Array) -> void:
 					if u.team == "player":
 						await _ultima_linea(u, false)
 						await _duelo(str(u.id), "cae")
+				elif str(ev.get("cause", "")) == "hole":            # ya se lo vio caer (ver "hook")
+					pass
 				elif ev.id == "mayor" and _tunel():
 					hud.toast("")
 					await tablero.focus(int(s.mayor.x), int(s.mayor.y), true)
@@ -1715,6 +1806,36 @@ func play(events: Array) -> void:
 					if ev.cause != "fall":
 						await tablero.anim_die(ev.id)
 					await _duelo(str(u.id), "cae")
+			"heat":                                                 # el turno se termina: el calor les saca hielo
+				await tablero.helada.anim_calor(ev.lista)
+			"awake":
+				await _despiertan(ev.ids)
+			"berth_lit":
+				await tablero.focus(int(ev.x), int(ev.y))
+				await tablero.helada.anim_cuna(ev)
+				if not s.flags.get("encendida", false):
+					s.flags["encendida"] = true
+					await scene("encendida")
+			"wake_up":                                              # alguien sale de su cuna
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				tablero.rebuild()
+				await tablero.helada.anim_sale(ev)
+				await scene("despierta_%s" % str(ev.id))
+				var nuevo: Dictionary = Game.unit_by_id(s, ev.id)
+				await hud.banner("Despierta %s" % nuevo.name, "player", "%s · este turno y el que viene no pelea" % Game.class_of(nuevo).name)
+			"berth_seen":                                           # la cuna estaba detrás de la carga
+				tablero.rebuild()
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				await tablero.helada.anim_aparece(ev)
+			"zone":
+				await scene(str(ev.id))
+			"hook":
+				await tablero.helada.anim_gancho(ev)
+			"mine":
+				await tablero.helada.anim_mina(ev)
+			"boom":
+				await tablero.focus(int(ev.x), int(ev.y))
+				await tablero.helada.anim_estalla(ev)
 			"escape":
 				await tablero.anim_escape(ev.id)
 			"heal":
@@ -2020,6 +2141,9 @@ func play(events: Array) -> void:
 				pass                                                # ya se los vio llegar (ver _entran_en_la_sala)
 			"aerosol":
 				await scene("aerosol")
+			"mochilas":                                             # ya no queda quien suelde: todos echan espuma
+				await scene("mochilas")
+				await hud.banner("Todos llevan espuma", "player", "Cada carga cuenta como una soldadura, y se echa desde %d casillas. Quedan %d" % [int(s.aerosol.alcance), int(ev.cargas)])
 			"charge":
 				var golpea := []
 				while i + 1 < events.size() and (events[i + 1].t in ["trample", "bubble_pop"] or (events[i + 1].t == "die" and events[i + 1].get("cause") == "colossus")):
@@ -2285,6 +2409,26 @@ func elegir_habilidad(u: Dictionary) -> void:
 	hud.sync(s)
 
 
+# Unos cuantos se quedan sin hielo: la cámara se aleja lo que haga falta para verlos juntos.
+func _despiertan(ids: Array) -> void:
+	var zoom: float = tablero.zoom_goal()
+	var donde: Vector2 = tablero.meta()
+	await tablero.abarcar(ids.map(func(id): return Game.unit_by_id(s, id)).map(func(u): return [int(u.x), int(u.y)]))
+	await tablero.helada.anim_despiertan(ids)
+	if not s.flags.get("despertaron", false):
+		s.flags["despertaron"] = true
+		await scene("despiertan")
+	tablero.zoom_to(zoom)
+	tablero.volver_a(donde)
+
+
+# La primera vez que alguien pisa una parte de la cubierta de carga se cuenta lo suyo.
+func _mirar_alrededor() -> void:
+	if _helada() and s.result == null:
+		await play(Game.look_around(s))
+		refresh()
+
+
 # ---------- turnos ----------
 
 func begin_player_phase(first: bool) -> void:
@@ -2307,7 +2451,7 @@ func begin_player_phase(first: bool) -> void:
 	if _en_el_tunel() or (first and _tunel()):
 		var c := _centro_de_arranque()
 		await tablero.focus(c.x, c.y, first)
-	elif first and s.turn == 1 and (_casco() or _deshielo() or _descanso() or _cosecha()):   # la tarima del centro, o el comedor entero
+	elif first and s.turn == 1 and (_casco() or _deshielo() or _descanso() or _cosecha() or _helada()):   # la tarima del centro, o el comedor entero
 		var c := _centro_de_arranque()
 		await tablero.focus(c.x, c.y, true)
 	else:
@@ -2320,8 +2464,12 @@ func begin_player_phase(first: bool) -> void:
 			await _aviso_del_registro(lead)
 		if _casco():
 			await _hablan_en_el_casco()
+		await _mirar_alrededor()
 		set_mode("idle")
-		if _casco():
+		if _helada():
+			if s.turn == 1:
+				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Al terminar el turno se lo quita el calor de cada uno que esté despierto a cuatro casillas o menos, y cada turno seguido le quita más. Sin hielo, despierta.", 14000.0)
+		elif _casco():
 			if s.turn == 1:
 				if s.flags.get("solo", false):
 					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. Va atado a la esclusa: ningún golpe lo saca de la nave.", 14000.0)
@@ -2461,10 +2609,20 @@ func run_ai(team: String) -> void:
 		var moved: bool = plan.x != u.x or plan.y != u.y
 		var camino: Array = plan.path
 		var id: String = u.id
+		var pisa: int = Game.mine_on(s, u, camino)              # se queda en la primera mina que pisa
+		if pisa >= 0:
+			camino = camino.slice(0, pisa + 1)
+			plan = {"x": int(camino[pisa][0]), "y": int(camino[pisa][1]), "path": camino, "action": {"type": "boom"}}
 		Game.move_unit(s, u, plan.x, plan.y, camino)
 		var accion = plan.get("action")
 		var tipo = accion.type if accion != null else null
-		if tipo == "attack":
+		if tipo == "boom":
+			await caminando.esperar()
+			await tablero.focus(plan.x, plan.y)
+			await tablero.anim_move(id, camino, 55)
+			await play(Game.act_boom(s, u))
+			listo.call(id)
+		elif tipo == "attack":
 			await caminando.esperar()
 			await tablero.focus(plan.x, plan.y)
 			if moved:
@@ -2510,7 +2668,7 @@ func finish() -> void:
 	hud.sync(s)
 	await tablero.pause(600)
 	tablero.aviso_racha = false
-	if ((_deshielo() or _descanso() or _cosecha() or _tunel() or _casco()) and s.result == "victory") or ((_tunel() or _casco()) and s.result == "retreat"):
+	if ((_deshielo() or _descanso() or _cosecha() or _tunel() or _casco() or _helada()) and s.result == "victory") or ((_tunel() or _casco()) and s.result == "retreat"):
 		_telon_queda = true
 		await scene("final" if s.result == "victory" else "retirada")
 		_telon_queda = false
@@ -2552,6 +2710,7 @@ func refresh() -> void:
 		tablero.mirar()
 		if visto != null and not tablero.a_la_vista(visto):      # se cerró una compuerta delante de quien se estaba mirando
 			inspect(null)
+		_ver_el_calor()
 	hud.sync(s)
 
 
@@ -2580,6 +2739,8 @@ func clear_selection() -> void:
 	tablero.tunel.manejo = null
 	tablero.tunel.pared = null
 	hud.show_unit(s, null)
+	if not s.is_empty():
+		_ver_el_calor()
 	_alejar()
 
 
@@ -2611,7 +2772,7 @@ func select(u: Dictionary) -> void:
 		tablero.hold(u.id, u.x, u.y)                # las piezas 3D se levantan del tablero
 
 	# en rojo, lo que podría atacar desde cualquiera de esas casillas
-	var solo_mueve: bool = u.has("resto")               # ya actuó: le queda terminar de moverse
+	var solo_mueve: bool = u.has("resto") or Game.dizzy(s, u)      # ya actuó (le queda terminar de moverse), o recién despierta
 	var w = Game.weapon_of(u)
 	if w != null and not solo_mueve:
 		var borde := {}
@@ -2657,6 +2818,13 @@ func select(u: Dictionary) -> void:
 			if _cerca(b.x, b.y, int(s.carro.alcance) if _en_el_tunel() else 1):
 				bocas.append([b.x, b.y])
 		tablero.hl.targets = bocas if not bocas.is_empty() else null
+	if _helada() and not solo_mueve and not u.get("fijo", false):      # y las cunas en las que puede hacer algo
+		var cunas := []
+		for q in s.cunas:
+			if _cerca(q.x, q.y) and Game.berths_near(s, q.x + 1, q.y).any(func(o): return is_same(o, q)):
+				cunas.append([q.x, q.y])
+		if not cunas.is_empty():
+			tablero.hl.targets = cunas
 	set_mode("move")
 	_marcar_charlas(u)
 	_llevada = false
@@ -2754,6 +2922,17 @@ func open_menu() -> void:
 				items.append({"id": k[0], "label": k[1], "corto": k[2], "gris": true, "nota": "sin usos"})
 	if c.get("espuma") != null:
 		items.append({"id": "espuma", "label": "Espuma de sellado", "corto": "Espuma", "nota": "queda 1" if int(s.espuma) == 1 else "quedan %d" % int(s.espuma)})
+	for q in c.get("despertar", []):                        # de a una: casi nunca hay dos cunas a mano
+		var quien: String = str(q.def.name) if q.id == "duarte" or not q.get("hace_falta", false) else "quien duerme"
+		items.append({"id": "despertar", "label": "Encender la cuna" if int(q.fase) == 0 else "Despertar a %s" % quien, "corto": "Encender" if int(q.fase) == 0 else "Despertar", "nota": "se abre en 1 turno" if int(q.fase) == 0 else ""})
+		break
+	if not c.get("traer", []).is_empty():
+		items.append({"id": "traer", "label": "Traer con el gancho", "corto": "Traer"})
+	if not c.get("mina", []).is_empty():
+		var minas: int = Game.mines_left(sel)
+		items.append({"id": "mina", "label": "Poner una mina", "corto": "Mina", "nota": "queda 1" if minas == 1 else "quedan %d" % minas})
+	elif Game.mines_total(sel) > 0 and Game.mines_left(sel) == 0 and not Game.dizzy(s, sel):
+		items.append({"id": "mina", "label": "Poner una mina", "corto": "Mina", "gris": true, "nota": "sin minas"})
 	if not c.adre.is_empty():
 		items.append({"id": "adre", "label": "Adrenalina", "nota": "queda 1" if int(sel.get("adre", 0)) == 1 else "quedan %d" % int(sel.get("adre", 0))})
 	if c.supply:
@@ -2840,6 +3019,8 @@ func open_menu() -> void:
 		cabecera.append(["La caja ya cuenta como comida a salvo, en brazos o en el piso", Hud.VERDE])
 	elif (_descanso() or _cosecha()) and sel.has("carga"):
 		cabecera.append(["Lleva una caja: no puede atacar y camina un paso menos", Hud.AMBAR])
+	if _helada():
+		cabecera.append_array(_lo_que_calienta())
 	if _casco():
 		var colgado = Game.holding(s, sel)
 		var al_otro_lado = Game.partner_of(s, sel)
@@ -2881,6 +3062,30 @@ func open_menu() -> void:
 	_ubicar_menu()
 
 
+# Lo que dice el menú de quien se queda parado donde está: a cuántos congelados les llega su
+# calor y cuáles despiertan por eso.
+func _lo_que_calienta() -> Array:
+	var out := []
+	if Game.dizzy(s, sel):
+		out.append(["Recién despierta: este turno solo camina", Hud.AMBAR])
+	for q in s.cunas:
+		if int(q.fase) == 1 and int(q.turno) >= int(s.turn) and absi(int(q.x) - int(sel.x)) + absi(int(q.y) - int(sel.y)) == 1:
+			out.append(["La cuna se abre en el próximo turno", Hud.VERDE])
+	var cerca: Dictionary = Game.warm_tiles(s, sel.x, sel.y)
+	var llega := 0
+	var despiertan := 0
+	_ver_el_calor(int(sel.x), int(sel.y))
+	for u in Game.statues(s):
+		if cerca.has(Game.key(u.x, u.y)) and tablero.helada.calor.has(u.id):
+			llega += 1
+			despiertan += 1 if tablero.helada.calor[u.id].despierta else 0
+	if despiertan > 0:
+		out.append(["Al terminar el turno despierta uno de los congelados" if despiertan == 1 else "Al terminar el turno despiertan %d de los congelados" % despiertan, Hud.ROJO])
+	elif llega > 0:
+		out.append(["Su calor le llega a uno de los congelados" if llega == 1 else "Su calor les llega a %d de los congelados" % llega, Hud.AMBAR])
+	return out
+
+
 # Qué falta para que u converse con quienes tiene algo pendiente (Game.talk_partners).
 func _por_que_no_habla(u: Dictionary, con: Array) -> String:
 	var lejos: Array = con.map(func(h): return str(h.con.name))
@@ -2915,6 +3120,10 @@ func pick_menu(id: String) -> void:
 	if id in ["burb", "cebo"] and c[id].is_empty():         # en gris: ya no le quedan
 		sonido.tocar("cancelar")
 		hud.toast("%s ya usó %s todas las veces que podía en este capítulo." % [u.name, "la burbuja" if id == "burb" else "el señuelo"], 5000.0)
+		return
+	if id == "mina" and c.mina.is_empty():
+		sonido.tocar("cancelar")
+		hud.toast("%s ya puso todas las minas que tenía." % u.name, 5000.0)
 		return
 	if id == "charla" and c.charla.is_empty():              # en gris: dice qué falta y sigue en el menú
 		sonido.tocar("cancelar")
@@ -2986,6 +3195,12 @@ func pick_menu(id: String) -> void:
 	elif id == "registrar":
 		for term in c.registrar:
 			lista.append({"x": int(term.x), "y": int(term.y), "term": term})
+	elif id == "despertar":
+		for q in c.despertar:
+			lista.append({"x": int(q.x), "y": int(q.y), "cuna": q})
+	elif id == "mina":
+		for p in c.mina:
+			lista.append({"x": int(p[0]), "y": int(p[1])})
 	else:
 		opciones = c[id].size()
 		for t in c[id]:
@@ -3006,7 +3221,7 @@ func pick_menu(id: String) -> void:
 	hud.hide_menu()
 	if _nave():
 		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "burb": "¿A quién cubrir con la burbuja?", "cebo": "¿A quién rociar con el señuelo?", "adre": "¿A quién aplicarle la adrenalina?", "open": "¿Qué puerta abrir?", "seal": "¿Qué abertura sellar?" if _popa() else ("¿Qué grieta sellar?" if _tunel() or _casco() else "¿Qué conducto soldar?"),
-			"puerta": "¿Qué compuerta mover?", "pasar": "¿A quién pasarle la caja?", "tomar": "¿De quién tomar la caja?", "charla": "¿Con quién conversar?", "registrar": "¿Qué terminal registrar?", "quemar": "¿Qué cantero quemar?"}[id])
+			"puerta": "¿Qué compuerta mover?", "pasar": "¿A quién pasarle la caja?", "tomar": "¿De quién tomar la caja?", "charla": "¿Con quién conversar?", "registrar": "¿Qué terminal registrar?", "quemar": "¿Qué cantero quemar?", "traer": "¿A quién traer?", "mina": "¿Dónde poner la mina?", "despertar": "¿Qué cuna?"}[id])
 	else:
 		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "burb": "Elegí a quién cubrir con la burbuja.", "cebo": "Elegí a quién rociar con el señuelo.", "adre": "Elegí a quién aplicarle la adrenalina.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
@@ -3015,7 +3230,7 @@ func pick_menu(id: String) -> void:
 # Lo que se le hace a un compañero pinta su casilla entera, cada cosa de su color: se tiene
 # que ver de un vistazo a quiénes les llega.
 const TINTES := {"burb": Color("7d4dff"), "cebo": Color("ff7a1a"), "heal": Color("1fc873"), "adre": Color("1fc873"), "charla": Color("22a6f2"),
-	"pasar": Color("22a6f2"), "tomar": Color("22a6f2")}
+	"pasar": Color("22a6f2"), "tomar": Color("22a6f2"), "traer": Color("22a6f2"), "mina": Color("e2791f")}
 
 
 func run_target(k: String, t: Dictionary) -> void:
@@ -3038,6 +3253,12 @@ func run_target(k: String, t: Dictionary) -> void:
 		conversar(str(t.talk))
 	elif k == "registrar":
 		act(func(): return Game.act_search(s, u, t.term))
+	elif k == "despertar":
+		act(func(): return Game.act_wake(s, u, t.cuna))
+	elif k == "traer":
+		act(func(): return Game.act_fetch(s, u, t.unit))
+	elif k == "mina":
+		act(func(): return Game.act_mine(s, u, t.x, t.y))
 	else:
 		act(func(): return Game.act_open(s, u, t.x, t.y))
 
@@ -3138,7 +3359,7 @@ func show_forecast(t: Dictionary) -> void:
 	if f.back != null and f.back.get("burbuja", false):
 		notas.append("La burbuja de %s para la respuesta" % u.name)
 	if f.back == null:
-		notas.append(("Está aturdido: no responde" if _nave() else "Está en el suelo: no responde") if t.stun > 0 else "No puede responder")
+		notas.append("Está congelado: no responde, y roto así enseña poco" if Game.frozen(t) else ("Está aturdido: no responde" if _nave() else "Está en el suelo: no responde") if t.stun > 0 else "No puede responder")
 	elif f.get("first", false):
 		notas.append("%s se anticipa: golpea primero" % short(t))
 	if f.out != null and f.out.times == 2 and f.back != null and u.get("skills", []).has("arremetida"):
@@ -3151,9 +3372,33 @@ func show_forecast(t: Dictionary) -> void:
 			notas.append("Atraviesa: también golpea a %s, −%d" % [short(o), otro.st.dmg])
 	if _casco():
 		notas.append_array(_notas_del_empujon(u, t, f))
+	notas.append_array(_notas_del_frio(u, t, f))
 	set_mode("forecast")
 	sonido.tocar("menu")
 	hud.show_forecast(u, t, f, " · ".join(notas), _confirmar, back_to_menu)
+
+
+# El gancho mueve a quien golpea, y un arma caliente les quita hielo a los congelados que tenga cerca.
+func _notas_del_frio(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
+	var notas := []
+	var mata: bool = f.out != null and int(f.out.dmg) * int(f.out.times) >= int(t.hp) and int(f.out.hit) >= 100
+	if f.out != null and not mata and Game.class_of(u).has("gancho"):
+		var va = Game.pull_plan(s, u, t, u.x, u.y)
+		if va != null and va.hoyo:
+			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco")
+		elif va != null:
+			notas.append("El gancho lo trae %s" % Hud._plural(absi(va.x - t.x) + absi(va.y - t.y), "casilla", "casillas"))
+	if _helada():
+		var salvo: Array = [t.id] if mata else []
+		if Game.weapon_of(u).get("calor", false):
+			_ver_el_calor(int(u.x), int(u.y), {"x": int(t.x), "y": int(t.y), "n": int(s.ice.golpe)}, salvo)
+			var cerca: Dictionary = Game.warm_tiles(s, t.x, t.y)
+			var n: int = Game.statues(s).filter(func(o): return not salvo.has(o.id) and cerca.has(Game.key(o.x, o.y))).size()
+			if n > 0:
+				notas.append("Arma caliente: les quita hielo a %d congelados" % n if n > 1 else "Arma caliente: le quita hielo a un congelado")
+		else:
+			_ver_el_calor(int(u.x), int(u.y), null, salvo)
+	return notas
 
 
 # Adónde va a parar cada uno si el golpe entra: afuera es la mitad de la pelea.
@@ -3233,6 +3478,7 @@ func after_action(_u: Dictionary, ev: Array) -> void:
 		refresh()
 	if _descanso():                                     # alguien acaba de sentarse a la consola
 		await _mirar_tarjeta()
+	await _mirar_alrededor()
 	checkpoint()
 	if Game.pending_units(s, "player").is_empty():      # ya movieron todas: el turno termina solo
 		if _falta_manejar():                            # salvo que falte manejar el carro
@@ -3970,7 +4216,7 @@ func click_move(x: int, y: int, u) -> void:
 	# Los atajos: tocar a quien se quiere atacar o curar, o lo que se quiere usar. Lo mismo que deja
 	# el menú (commands_at): quien ya actuó y sigue con lo que le quedaba de movimiento, nada; quien
 	# remató, solo atacar otra vez.
-	var solo_mueve: bool = me.has("resto")
+	var solo_mueve: bool = me.has("resto") or Game.dizzy(s, me)
 	var actuo: bool = solo_mueve or me.get("fijo", false)
 	if u != null and not solo_mueve and not Game.friendly(u, me) and Game.weapon_of(me) != null:
 		var spot = best_spot(
@@ -3991,6 +4237,14 @@ func click_move(x: int, y: int, u) -> void:
 			show_cure(u, "heal")
 			return
 	var t: String = Game.tile_at(s, x, y) if not actuo else ""
+	if _helada() and not actuo:                             # una cuna: se la enciende, o se saca a quien duerme, desde al lado
+		var cuna = Game.berth_at(s, x, y)
+		if cuna != null:
+			var spot = best_spot(func(p: Dictionary) -> bool: return Game.berths_near(s, p.x, p.y).any(func(o): return is_same(o, cuna)))
+			if spot != null:
+				await move_sel(spot.x, spot.y)
+				act(func(): return Game.act_wake(s, me, cuna))
+				return
 	if t == "D" and cls.get("opens", false):
 		var spot = best_spot(_al_lado(x, y))
 		if spot != null:
@@ -4107,6 +4361,18 @@ func _menu_del_mapa(elegido: int) -> void:
 	elif _casco():
 		var abiertas: int = Game.open_breaches(s).size()
 		cabecera = [["Turno %d" % s.turn, Hud.TINTA], ["Grietas sin soldar: %d" % abiertas, Hud.VERDE if abiertas == 0 else Hud.TINTA]]
+	elif _helada():
+		var falta: Dictionary = Game.frost_left(s)
+		cabecera = [["Turno %d" % s.turn, Hud.TINTA], ["Bichos despiertos: %d" % falta.despiertos, Hud.ROJO if falta.despiertos > 0 else Hud.VERDE]]
+		var en = tablero.hl.cursor
+		if en != null:
+			var q = Game.berth_at(s, en[0], en[1])
+			if q != null and int(q.fase) < 2:
+				cabecera.append(["Una cuna con alguien adentro" if int(q.fase) == 0 else "La cuna está encendida: ya se puede abrir" if int(q.turno) < int(s.turn) else "La cuna está encendida: se abre en el próximo turno", Hud.AMBAR])
+			elif Game.HUECO.has(Game.tile_at(s, en[0], en[1])):
+				cabecera.append(["El piso cedió: por ahí no se pasa", Hud.AMBAR])
+			elif Game.mine_at(s, en[0], en[1]) != null:
+				cabecera.append(["Hay una mina: estalla cuando la pisa un bicho", Hud.AMBAR])
 	elif _nave():
 		var racha: int = Game.gust_in(s)
 		var abiertas: int = Game.open_breaches(s).size()
@@ -4212,6 +4478,8 @@ func point_at(x: int, y: int) -> void:
 		tablero.tunel.pared = _espuma_en(x, y)
 	if mode == "move":
 		var path = Game.path_to(reach, x, y) if inside and stops.has(Game.key(x, y)) else null
+		if _helada():
+			_ver_el_calor(x if path != null else int(sel.x), y if path != null else int(sel.y))
 		if path != null:
 			_llevada = x != sel.x or y != sel.y             # mientras va a otra casilla, su mini ficha se esconde
 		if not tablero.is_held(sel.id):
@@ -4219,6 +4487,25 @@ func point_at(x: int, y: int) -> void:
 		elif path != null:
 			var n: int = path.size()
 			tablero.hold(sel.id, x, y, atan2(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]) if n > 1 else null)
+
+
+# Lo que el calor va a hacer al terminar este turno, sobre cada congelado (ver helada.gd): con
+# cada uno donde está y, si hay alguien en la mano, como si quedara en (x, y). mas: el calor de un
+# golpe que todavía no se dio, y desde dónde ({ x, y, n }).
+func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = []) -> void:
+	if not _helada():
+		return
+	var clave := [x, y, mas, salvo, s.turn, s.phase]
+	if x != null and tablero.helada.clave == clave:
+		return
+	tablero.helada.clave = clave
+	var mapa: Dictionary = Game.heat_map(s, {} if x == null or sel == null else {sel.id: [x, y]}, salvo) if s.phase == "player" and s.result == null else {}
+	if mas != null:
+		var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
+		for u in Game.statues(s):
+			if mapa.has(u.id) and cerca.has(Game.key(u.x, u.y)):
+				mapa[u.id] = Game.heat_of(s, u, {} if sel == null else {sel.id: [sel.x, sel.y]}, int(mas.n))
+	tablero.helada.calor = mapa
 
 
 # El cursor con las flechas: "arriba" es hacia el fondo de la pantalla, gire como gire la cámara.

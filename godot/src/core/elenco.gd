@@ -12,7 +12,8 @@ extends RefCounted
 #   uno anterior      se olvida lo que todavía no pasó (salas perdidas, presos, decisiones).
 #                     Quien murió no vuelve, salvo en el capítulo 1, donde empiezan los seis.
 #                     En el 1 y el 2, quienes duermen siguen dormidos: lo aprendido queda en
-#                     legado.fichas y lo recuperan cuando alguien los despierta.
+#                     legado.fichas y lo recuperan cuando alguien los despierta. Lo mismo con
+#                     los tres del relevo, hasta el 7.
 #
 # Jugar con un elenco no toca la campaña: main.gd lleva aparte sus partidas y su avance.
 
@@ -21,9 +22,10 @@ const Game = preload("res://src/core/game.gd")
 
 const ARCHIVO := "user://elencos.v1.json"
 const DORMITORIO := 1                           # el capítulo donde despiertan los primeros, desde 0
+const CARGA := 6                                # y donde despiertan los del relevo (ver Game.RELEVO)
 # en qué capítulo aparece cada cosa del legado: antes de ese, todavía no pasó
 const DESDE := {"despensa": 2, "rama": 2, "grietas": 3, "pruebas": 4, "descubierto": 4, "tarjeta": 4, "juicio": 4,
-	"intruso": 4, "puertas_abiertas": 4, "presos": 4, "dichos": 5, "antena": 5, "bandos": 5}
+	"intruso": 4, "puertas_abiertas": 4, "presos": 4, "dichos": 5, "antena": 5, "bandos": 5, "relevos": 6, "heladas": 6}
 
 
 # Con qué arranca el capítulo n (desde 0) si se juega con ese elenco. datos: los capítulos de
@@ -47,7 +49,8 @@ static func para(legado: Dictionary, n: int, datos: Array) -> Dictionary:
 # Quiénes son de la tripulación en ese capítulo si se lo juega sin partida anterior: id -> ficha.
 static func _de_entrada(chapter: Dictionary) -> Dictionary:
 	var out := {}
-	for u in Game.create_game(chapter, 1).units:
+	var s: Dictionary = Game.create_game(chapter, 1)
+	for u in s.units + s.get("arriba", []):
 		if u.team == "player" and not u.has("cosa"): out[str(u.id)] = Game._ficha(u)
 	return out
 
@@ -61,9 +64,14 @@ static func _volver(l: Dictionary, n: int, datos: Array, ids: Array) -> void:
 			if not p.get("datos", {}).is_empty(): l.tripulacion[str(p.id)] = p.datos
 	for k in DESDE:
 		if DESDE[k] >= n: l.erase(k)
+	if not l.has("fichas"): l["fichas"] = {}
+	if n <= CARGA:                                # los del relevo siguen dormidos
+		for id in Game.RELEVO:
+			if l.tripulacion.has(id): l.fichas[id] = l.tripulacion[id]
+			l.tripulacion.erase(id)
+		l.caidos = l.caidos.filter(func(c): return not Game.RELEVO.has(str(c.id)) or c.get("dormido", false))
 	if n > DORMITORIO: return
 	var estan := _de_entrada(datos[n])
-	if not l.has("fichas"): l["fichas"] = {}
 	for id in l.tripulacion.keys():
 		if estan.has(id): continue
 		l.fichas[id] = l.tripulacion[id]

@@ -177,9 +177,25 @@
 				],
 				"si": [
 					"!sala:nave1",
-					"sala:nave2"
+					"sala:nave2",
+					"dormidos"
 				],
 				"text": "Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra."
+			},
+			{
+				"who": [
+					"greta",
+					"nico",
+					"maidana",
+					"noemi",
+					"quiroga"
+				],
+				"si": [
+					"!sala:nave1",
+					"sala:nave2",
+					"!dormidos"
+				],
+				"text": "Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra."
 			},
 			{
 				"who": [
@@ -253,14 +269,16 @@
 					"nico"
 				],
 				"si": [
-					"sala:nave2"
+					"sala:nave2",
+					"dormidos"
 				],
 				"text": "Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?"
 			},
 			{
 				"who": "quiroga",
 				"si": [
-					"sala:nave2"
+					"sala:nave2",
+					"dormidos"
 				],
 				"text": "Cuando haya con qué. Hoy no."
 			},

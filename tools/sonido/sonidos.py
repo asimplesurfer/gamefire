@@ -655,6 +655,24 @@ def grieta(rng):
     return poner(y, soplo(rng, 0.9, (900, 3800), (2600, 8200), 0.12, 1.0), 0.08, 0.6)
 
 
+def vapor(rng):
+    """El calor sobre el hielo: un siseo bajo que se apaga, y dos o tres gotas."""
+    y = soplo(rng, 0.9, (1500, 5200), (3600, 11000), 0.1, 1.3) * 0.7
+    for i in range(4):
+        y = poner(y, campana(rng.uniform(1100, 2100), 0.05), 0.12 + i * rng.uniform(0.1, 0.17), 0.2)
+    return y
+
+
+def hielo(rng):
+    """Una costra de hielo que se parte: el chasquido seco y los pedazos que caen al piso."""
+    y = tambor(0.12, 260, 110, 0.03) * 0.7
+    y = poner(y, ruido(rng, 0.09, 1600, 8500) * caida(0.09, 0.022), 0.0, 0.9)
+    for i in range(16):
+        f = rng.uniform(1900, 4600)
+        y = poner(y, campana(f, rng.uniform(0.03, 0.09)), 0.03 + rng.uniform(0, 0.42) ** 1.2, rng.uniform(0.1, 0.32))
+    return y
+
+
 def espuma(rng):
     """La espuma de sellado: el chorro a presión, y la masa que se hincha y se pega."""
     y = soplo(rng, 0.55, (700, 3000), (2400, 9000), 0.15, 1.0) * 0.8
@@ -702,6 +720,7 @@ def tiron(rng):
 
 
 SONIDOS = {
+    'vapor': (vapor, -15), 'hielo': (hielo, -8),
     'empuje': (empuje, -7), 'tiron': (tiron, -9),
     'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4), 'radio': (radio, -15),
     'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),

@@ -22,6 +22,8 @@
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
+//   helada/<look>.glb y .webp      la carga, el hielo y las minas de la cubierta helada
+//   capsulas/<look>.glb y .webp    las cápsulas y las cunas, su vidrio y quien duerme adentro
 //
 //   node tools/godot/arte.mjs                    (necesita Playwright; los datos van con datos.mjs)
 //   node tools/godot/arte.mjs tunel tunel_sala   solo los muros y esos mapas
@@ -37,12 +39,14 @@ import { TALLAS_NAVE } from '../../src/art/tallas_nave.js';
 import { TALLAS_HUERTA } from '../../src/art/tallas_huerta.js';
 import { TALLAS_GARGANTA } from '../../src/art/tallas_garganta.js';
 import { TALLAS_CASCO } from '../../src/art/tallas_casco.js';
+import { TALLAS_HELADA } from '../../src/art/tallas_helada.js';
+import { TALLAS_CAPSULAS, PUESTO } from '../../src/art/tallas_capsulas.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
 // tunel_sala es el segundo tablero del capítulo tunel (Game lo pone en juego a mitad de camino)
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada'];
 const SOLO = process.argv.slice(2);
 const CALIDAD = 0.92;                     // de los .webp
 const conLamina = look => fs.existsSync(path.join(raiz, 'assets', look + '-origami.webp'));
@@ -257,20 +261,23 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
     borde.width = W; borde.height = H;
     const gb = borde.getContext('2d');
     gb.drawImage(base.c, 0, 0);
-    for (let y = s0.h - 2; y >= 0; y--) {
+    for (let y = capitulo.kind === 'helada' ? -1 : s0.h - 2; y >= 0; y--) {
       const sf = nuevo(); sf.fallen = s0.h - 1 - y;
       gb.drawImage(pintar(sf).c, 0, y * lado, W, lado, 0, y * lado, W, lado);
     }
 
-    const g = document.createElement('canvas');
-    g.width = W; g.height = H;
-    const gg = g.getContext('2d');
-    gg.setTransform(q, 0, 0, q, 0, 0);
-    for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) drawCracks(gg, x, y);
+    const g = document.createElement('canvas'), cae = capitulo.kind !== 'helada';      // donde no se cae nada, ni el canto ni las grietas
+    if (!cae) borde.width = borde.height = g.width = g.height = 1;
+    else {
+      g.width = W; g.height = H;
+      const gg = g.getContext('2d');
+      gg.setTransform(q, 0, 0, q, 0, 0);
+      for (let y = 0; y < s0.h; y++) for (let x = 0; x < s0.w; x++) drawCracks(gg, x, y);
+    }
 
     return {
       id: capitulo.id, ancho: s0.w, alto: s0.h, casilla: T, q, props: base.props, parches: lista,
-      url: base.c.toDataURL('image/webp', calidad), borde: borde.toDataURL('image/webp', calidad), grietas: g.toDataURL('image/webp', calidad)
+      url: base.c.toDataURL('image/webp', cae ? calidad : 0.8), borde: borde.toDataURL('image/webp', calidad), grietas: g.toDataURL('image/webp', calidad)
     };
   }, { nombre, q: Q, calidad: CALIDAD });
 
@@ -293,7 +300,7 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');
 }
 
-if (SOLO.length) { await navegador.close(); servidor.close(); process.exit(); }
+if (SOLO.length) { de_bulto(); await navegador.close(); servidor.close(); process.exit(); }
 
 /* ---------- las figuras de origami y sus bustos ---------- */
 
@@ -335,8 +342,27 @@ console.log('figuras', Object.keys(marcos).join(' '));
 
 /* ---------- las piezas 3D ---------- */
 
+// Lo que los capítulos ponen de bulto: piezas sin retrato, que el tablero carga solo cuando el
+// mapa las usa (por eso cada carpeta lleva su propia lista). La sala de agricultura, el túnel y la
+// antesala de la bodega, la nave por fuera, la cubierta helada, y las cápsulas con quien duerme adentro.
+function de_bulto() {
+  for (const [carpeta, tallas] of Object.entries({ huerta: TALLAS_HUERTA, garganta: TALLAS_GARGANTA, casco: TALLAS_CASCO, helada: TALLAS_HELADA, capsulas: TALLAS_CAPSULAS })) {
+    const lista = {};
+    for (const [look, mod] of Object.entries(tallas)) {
+      const { vert, idx, alto } = desempacar(mod.malla);
+      const pintada = mod.textura.length > 200;                                          // el vidrio no lleva pintura
+      guardar(`${carpeta}/${look}.glb`, glb(look, vert, idx, pintada));
+      if (pintada) imagen(`${carpeta}/${look}.webp`, mod.textura);
+      lista[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
+    }
+    json(`${carpeta}/${carpeta}.json`, lista);
+    console.log(carpeta, JSON.stringify(lista));
+  }
+  json('capsulas/puesto.json', PUESTO);
+}
+
 // Un .glb con la malla (posición, normal y uv) y un material que apunta a la textura de al lado.
-function glb(nombre, vert, idx) {
+function glb(nombre, vert, idx, pintada = true) {
   const n = vert.length / 8, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < n; i++) {
@@ -372,6 +398,10 @@ function glb(nombre, vert, idx) {
       { bufferView: 3, componentType: idx instanceof Uint32Array ? 5125 : 5123, count: idx.length, type: 'SCALAR' }
     ]
   };
+  if (!pintada) {
+    for (const que of ['extensionsUsed', 'extensionsRequired', 'textures', 'samplers', 'images']) delete doc[que];
+    delete doc.materials[0].pbrMetallicRoughness.baseColorTexture;
+  }
   let texto = Buffer.from(JSON.stringify(doc));
   texto = Buffer.concat([texto, Buffer.alloc((4 - (texto.length % 4)) % 4, 0x20)]);
   const cab = Buffer.alloc(12), c1 = Buffer.alloc(8), c2 = Buffer.alloc(8);
@@ -394,39 +424,7 @@ for (const [look, mod] of Object.entries({ ...TALLAS, ...TALLAS_NAVE })) {
 json('piezas/piezas.json', piezas);
 console.log('piezas', JSON.stringify(piezas));
 
-// Lo que crece en la sala de agricultura: piezas sin retrato, que el tablero carga solo
-// cuando el capítulo las usa (por eso van en su propia lista).
-const huerta = {};
-for (const [look, mod] of Object.entries(TALLAS_HUERTA)) {
-  const { vert, idx, alto } = desempacar(mod.malla);
-  guardar(`huerta/${look}.glb`, glb(look, vert, idx));
-  imagen(`huerta/${look}.webp`, mod.textura);
-  huerta[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
-}
-json('huerta/huerta.json', huerta);
-console.log('huerta', JSON.stringify(huerta));
-
-// Y lo del túnel y la antesala de la bodega, igual.
-const garganta = {};
-for (const [look, mod] of Object.entries(TALLAS_GARGANTA)) {
-  const { vert, idx, alto } = desempacar(mod.malla);
-  guardar(`garganta/${look}.glb`, glb(look, vert, idx));
-  imagen(`garganta/${look}.webp`, mod.textura);
-  garganta[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
-}
-json('garganta/garganta.json', garganta);
-console.log('garganta', JSON.stringify(garganta));
-
-// Y la nave por fuera.
-const casco = {};
-for (const [look, mod] of Object.entries(TALLAS_CASCO)) {
-  const { vert, idx, alto } = desempacar(mod.malla);
-  guardar(`casco/${look}.glb`, glb(look, vert, idx));
-  imagen(`casco/${look}.webp`, mod.textura);
-  casco[look] = { alto, vertices: vert.length / 8, triangulos: idx.length / 3 };
-}
-json('casco/casco.json', casco);
-console.log('casco', JSON.stringify(casco));
+de_bulto();
 
 await navegador.close();
 servidor.close();

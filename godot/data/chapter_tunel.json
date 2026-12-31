@@ -316,7 +316,8 @@
 				"radio": true,
 				"si": [
 					"permiso",
-					"despierta:robles"
+					"despierta:robles",
+					"!despierta:dante"
 				],
 				"text": "Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo. Pido autorización para despertarlo."
 			},
@@ -325,7 +326,8 @@
 				"radio": true,
 				"si": [
 					"permiso",
-					"despierta:dante"
+					"despierta:dante",
+					"!despierta:robles"
 				],
 				"text": "Pero con los que somos no alcanza. Capitán, Dante sigue dormido en la sala de relevo. Pido autorización para despertarlo."
 			},
@@ -334,7 +336,8 @@
 				"radio": true,
 				"si": [
 					"!permiso",
-					"despierta:robles"
+					"despierta:robles",
+					"!despierta:dante"
 				],
 				"text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Robles."
 			},
@@ -343,9 +346,30 @@
 				"radio": true,
 				"si": [
 					"!permiso",
-					"despierta:dante"
+					"despierta:dante",
+					"!despierta:robles"
 				],
 				"text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Dante."
+			},
+			{
+				"who": "@rescata",
+				"radio": true,
+				"si": [
+					"permiso",
+					"despierta:robles",
+					"despierta:dante"
+				],
+				"text": "Pero con los que somos no alcanza. Capitán, Robles y Dante siguen dormidos en la sala de relevo. Pido autorización para despertarlos."
+			},
+			{
+				"who": "@rescata",
+				"radio": true,
+				"si": [
+					"!permiso",
+					"despierta:robles",
+					"despierta:dante"
+				],
+				"text": "Y no alcanza. Antes paso por la sala de relevo y despierto a los dos que quedan: Robles y Dante."
 			},
 			{
 				"who": "nico",
@@ -359,18 +383,38 @@
 				"radio": true,
 				"si": [
 					"permiso",
-					"despierta"
+					"despierta",
+					"!despiertan_dos"
 				],
 				"text": "Concedida. Despiértelo, y bajen todos juntos."
+			},
+			{
+				"who": "quiroga",
+				"radio": true,
+				"si": [
+					"permiso",
+					"despiertan_dos"
+				],
+				"text": "Concedida. Que no quede nadie en esa sala. Bajen todos juntos."
 			},
 			{
 				"who": "@rescata",
 				"radio": true,
 				"si": [
 					"permiso",
-					"despierta"
+					"despierta",
+					"!despiertan_dos"
 				],
 				"text": "Gracias, capitán. Paso a buscarlo y bajamos."
+			},
+			{
+				"who": "@rescata",
+				"radio": true,
+				"si": [
+					"permiso",
+					"despiertan_dos"
+				],
+				"text": "Gracias, capitán. Paso a buscarlos y bajamos."
 			},
 			{
 				"who": "quiroga",
@@ -497,9 +541,18 @@
 			{
 				"who": "dante",
 				"si": [
-					"flag:desperto_dante"
+					"flag:desperto_dante",
+					"!flag:desperto_robles"
 				],
 				"text": "Infante Dante. Todavía no siento los pies. ¿A qué se le dispara?"
+			},
+			{
+				"who": "dante",
+				"si": [
+					"flag:desperto_dante",
+					"flag:desperto_robles"
+				],
+				"text": "Infante Dante. Todavía no siento los pies."
 			},
 			{
 				"who": "nico",

@@ -45,7 +45,7 @@ func _init(s: Dictionary, filas: int = -1) -> void:
 		for x in w:
 			var ch: String = s.tiles[y][x]
 			var i := y * w + x
-			if ch == "B":                                      # una abertura del casco: hueco, se ve a través
+			if ch == "B" or ch == " ":                         # una abertura del casco, o fuera de la nave: hueco, se ve a través
 				_h[i] = -BASE
 				continue
 			if ch == "[" or ch == "]":                          # la puerta de la bodega es una pieza (tunel.gd): debajo va el piso

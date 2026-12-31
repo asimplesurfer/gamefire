@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://brmpo1f1nn8uw"
+path="res://.godot/imported/duarte.webp-6ede6a0efa041f2d6083cc941f5ee228.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/piezas/duarte.webp"
+dest_files=["res://.godot/imported/duarte.webp-6ede6a0efa041f2d6083cc941f5ee228.image"]
+
+[params]
+

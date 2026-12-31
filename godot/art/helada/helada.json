@@ -1,0 +1,27 @@
+{
+	"cargaA": {
+		"alto": 1.052,
+		"vertices": 3070,
+		"triangulos": 3104
+	},
+	"cargaB": {
+		"alto": 0.82,
+		"vertices": 3261,
+		"triangulos": 3762
+	},
+	"cargaC": {
+		"alto": 0.85,
+		"vertices": 2935,
+		"triangulos": 3526
+	},
+	"hielo": {
+		"alto": 0.73623,
+		"vertices": 1444,
+		"triangulos": 1557
+	},
+	"mina": {
+		"alto": 0.195,
+		"vertices": 1036,
+		"triangulos": 1292
+	}
+}

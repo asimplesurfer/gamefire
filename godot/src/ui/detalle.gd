@@ -335,7 +335,11 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		tabla.add_child(_numero("%d/%d" % [int(u.xp), Game.XP_NIVEL], 13))
 		_item("exp", [tabla.get_child(3), tabla.get_child(5)])
 	var marcas := []
-	if u.stun > 0:
+	if Game.frozen(u):
+		marcas.append("Congelado · hielo %d de %d" % [int(u.hielo.n), int(u.hielo.max)])
+	elif Game.dizzy(s, u) and u.team == "player":
+		marcas.append("Recién despierta: este turno solo camina")
+	elif u.stun > 0:
 		marcas.append("Aturdido" if s.has("kind") else "En el suelo (%d)" % u.stun)
 	if u.noShield:
 		marcas.append("Sin escudo")
@@ -378,6 +382,12 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		_renglon("cura", "Cura", "+%d por turno, a quien tenga al lado" % Game.heal_of(u), VERDE)
 	if Game.apoyo_of(u) > 0:
 		_renglon("apoyo", "Apoyo", "burbuja láser o señuelo, a %d casillas o menos" % Game.apoyo_of(u), LILA)
+	if cls.has("gancho"):
+		_renglon("gancho", "Gancho", "trae a quien engancha, enemigo o compañero", LILA)
+	if Game.mines_total(u) > 0:
+		_renglon("minas", "Minas", "quedan %d de %d" % [Game.mines_left(u), Game.mines_total(u)], LILA)
+	if cls.get("escudo", false):
+		_renglon("escudo", "Escudo", "recibe los golpes de quien tenga al lado", LILA)
 	if s.has("espuma") and Game.foam_of(s, u) > 0:
 		_renglon("espuma", "Espuma de sellado", "a %d casillas o menos" % Game.foam_of(s, u), LILA)
 	if u.has("adre"):

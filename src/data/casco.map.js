@@ -90,9 +90,10 @@ export default {
   few: { crew: 6 },
 
   // La espuma de sellado de la operadora: también sella, y también levanta paredes, que aquí
-  // sirven además para que nadie salga despedido. Sin nadie que suelde, cada uno sale con su
-  // mochila: son solas cargas entre todos.
-  foam: { cargas: 6, solas: 15, largo: 3, dura: 3 },
+  // sirven además para que nadie salga despedido. Sin nadie que suelde, sea desde el principio o
+  // porque cayeron afuera, todos echan la espuma de su traje: entre todos hay para lo que falta
+  // cerrar y sobran más.
+  foam: { cargas: 6, sobran: 3, largo: 3, dura: 3 },
   spray: { alcance: 3, quien: ['noemi', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
 
   // La antena de popa, encendida sin que nadie la haya encendido. harto: con esa lealtad o

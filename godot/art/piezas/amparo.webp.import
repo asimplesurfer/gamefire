@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bodyiay43rytl"
+path="res://.godot/imported/amparo.webp-361d6d692086151a60406c01ba23f528.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/piezas/amparo.webp"
+dest_files=["res://.godot/imported/amparo.webp-361d6d692086151a60406c01ba23f528.image"]
+
+[params]
+

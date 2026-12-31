@@ -82,14 +82,15 @@ export const nave3 = {
       { who: 'greta', si: ['!sala:nave1', '!sala:nave2', '!sala:tunel'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora.' },
       { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', '!sala:tunel', 'sin:greta'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
-      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
+      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2', 'dormidos'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
+      { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', 'sala:nave2', '!dormidos'], text: 'Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'quiroga'], si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
       { who: 'maidana', si: ['sala:nave1', 'sala:nave2'], text: 'Dos salas cedidas. En mi lista eso también se anota.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'robles'], si: ['sala:tunel'], text: 'De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:2', '!grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró uno de los conductos de esta cubierta.' },
       { who: ['greta', 'nico', 'maidana', 'noemi', 'robles', 'quiroga'], si: ['grietas_min:4'], text: 'Y dejamos grietas sin sellar ahí abajo. Lo que entró por ellas ya encontró los conductos de esta cubierta, los de las dos bandas.' },
-      { who: ['noemi', 'clara', 'dante', 'nico'], si: ['sala:nave2'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
-      { who: 'quiroga', si: ['sala:nave2'], text: 'Cuando haya con qué. Hoy no.' },
+      { who: ['noemi', 'clara', 'dante', 'nico'], si: ['sala:nave2', 'dormidos'], text: 'Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?' },
+      { who: 'quiroga', si: ['sala:nave2', 'dormidos'], text: 'Cuando haya con qué. Hoy no.' },
 
       // la despensa: se decide cuánto se sirve
       { who: 'vera', si: ['despensa_min:1'], text: '{despensa}: es lo que queda en la despensa. Lo que se sirva hoy no se sirve mañana.' },

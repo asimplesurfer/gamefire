@@ -1,0 +1,268 @@
+extends "res://tests/exterior.gd"
+# La cubierta de carga (Cimbel, capítulo 7) jugada por la interfaz: elegir a los cuatro, el hielo
+# que se anuncia antes de mover, encender y abrir una cuna, el gancho, las minas, lo que se cuenta
+# y el final. Las reglas solas se prueban en helada.gd.
+#
+#   godot --headless --path godot --fixed-fps 60 --script res://tests/cubierta.gd
+#
+# Con -- entera[/caso], partidas enteras: las decisiones las toma el jugador automático de
+# helada.gd, y todo lo que pasa se cuenta en el tablero (caso: 0 a 3; sin él, todos).
+
+const Frio = preload("res://tests/helada.gd")
+
+var grupo: Array = []                   # a quiénes elegir (vacío: los que propone el juego)
+var vistos := {}                        # lo que decía la pantalla de elegir
+
+
+func limpiar() -> void:
+	super()
+	if FileAccess.file_exists("user://cimbel.helada.v1.json"):
+		DirAccess.remove_absolute("user://cimbel.helada.v1.json")
+
+
+func _atender(i: int) -> void:
+	var hud = main.hud
+	if i % 4 == 0 and hud.riders_open() and not hud.pairs_open():
+		if vistos.is_empty():
+			vistos = {"gente": hud._suben_lista.map(func(u): return str(u.id)), "titulo": hud._suben_titulo.text, "van": hud._suben_van.duplicate(), "textos": _textos(hud._suben)}
+		for k in hud._suben_lista.size():                      # primero saca a los que sobran
+			var id := str(hud._suben_lista[k].id)
+			if not grupo.is_empty() and hud._suben_van.has(id) and not grupo.has(id):
+				hud.tocar_pasajero(k)
+				return
+		for k in hud._suben_lista.size():
+			var id := str(hud._suben_lista[k].id)
+			if grupo.has(id) and not hud._suben_van.has(id):
+				hud.tocar_pasajero(k)
+				return
+		hud.listos_para_subir()
+		return
+	super(i)
+
+
+func empezar(semilla: int, l = null) -> void:
+	main.hud.hide_end()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(6, l)
+	main.elegir_capitulo(6)
+	dichos.clear()
+	preguntas.clear()
+	vistos.clear()
+	main.new_game(semilla)
+	await hasta("idle")
+
+
+func sin_enjambre() -> void:
+	Frio.sin_enjambre(main.s)
+	main.tablero.sync_views()
+	main.refresh()
+
+
+# Un bicho puesto a mano, con su pieza.
+func bicho(cls: String, x: int, y: int, hielo: int = 0) -> Dictionary:
+	var u: Dictionary = Frio.bicho(main.s, cls, x, y, hielo)
+	main.tablero.sync_views()
+	main.tablero.rebuild()
+	main.refresh()
+	return u
+
+
+func sin_completar() -> Array:
+	return dichos.filter(func(l): return l.contains("{") or l.contains("@"))
+
+
+func _correr() -> void:
+	await cuadros(20)
+	var hud = main.hud
+	var tab = main.tablero
+	var frio = tab.helada
+
+	# --- el título ---
+	main.elegir_campania("cimbel", false)
+	main.elegir_capitulo(6)
+	await cuadros(10)
+	ok(main.chapter.id == "helada" and main.cap == 6, "el capítulo 7 se elige en el título")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 7, "son siete capítulos")
+
+	# --- quiénes bajan ---
+	grupo = ["noemi", "greta", "maidana", "nico"]
+	await empezar(3, Frio.legado_con())
+	var s: Dictionary = main.s
+	ok(vistos.get("titulo") == "¿Quiénes bajan?" and not vistos.gente.has("quiroga") and not vistos.gente.has("ibarra"), "se elige entre los que pueden bajar: %s" % [vistos.get("gente")])
+	ok(" ".join(vistos.textos).contains("capitán"), "y de cada uno se sabe qué piensa del capitán")
+	ok(Frio.nombres(s).size() == 4 and grupo.all(func(id): return Frio.nombres(s).has(id)), "bajan los elegidos: %s" % [Frio.nombres(s)])
+	ok(dijo("En la sala de relevo no queda nadie. La última cuna la vaciamos nosotros.") and dijo("Hay otro dormitorio."), "es otro lugar, y se dice")
+	ok(dijo("Ibarra: Yo tampoco se lo dejo a usted.") and dijo("La radio no llega"), "y por qué el capitán e Ibarra no")
+	ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
+	ok(marcador().contains("Despertar a los dormidos 0/3") and marcador().contains("Limpiar el depósito"), "el marcador: %s" % marcador())
+	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
+	ok(frio._hielo.size() == Game.statues(s).size() and frio._hielo.size() > 20, "cada congelado con su hielo: %d" % frio._hielo.size())
+
+	# --- el calor se ve antes de mover ---
+	sin_enjambre()
+	var b := bicho("cortador", 5, 4, 5)
+	llevar("noemi", 5, 8)
+	for id in ["greta", "maidana", "nico"]: llevar(id, 1 + grupo.find(id), 5)
+	for id in ["greta", "maidana", "nico"]: gente(id).x = 1 if id == "greta" else 1 if id == "maidana" else 2
+	llevar("greta", 1, 4)
+	llevar("maidana", 1, 5)
+	llevar("nico", 2, 5)
+	await soltar()
+	main._ver_el_calor()
+	var de_entrada: int = int(frio.calor[b.id].pierde)
+	ok(de_entrada == Game.heat_of(s, b).pierde, "se anuncia lo que va a perder: %s" % [frio.calor.get(b.id)])
+	main.click_tile(5, 8)
+	await cuadros(20)
+	ok(main.mode == "move", "Noemí en la mano: %s" % main.mode)
+	main.hover_tile(5, 5) if main.has_method("hover_tile") else null
+	main._ver_el_calor(5, 5)
+	ok(int(frio.calor[b.id].cuerpos) == int(Game.heat_of(s, b, {"noemi": [5, 5]}).cuerpos), "y cambia con la casilla a la que se la lleva: %s" % [frio.calor[b.id]])
+	await soltar()
+
+	# --- el turno se termina: el calor le saca hielo, y cada vez más ---
+	llevar("noemi", 5, 5)
+	var hay := [int(b.hielo.n)]
+	for n in 6:
+		if not b.has("hielo"): break
+		await pasar()
+		hay.append(int(b.hielo.n) if b.has("hielo") else 0)
+	ok(not b.has("hielo") and dijo("Se movió. Ese se movió."), "se queda sin hielo y despierta: %s" % [hay])
+	ok(not frio._hielo.has(b.id), "y del tablero también se va el hielo")
+	ok(en_su_lugar() == "", "todo en su lugar: %s" % en_su_lugar())
+	b.alive = false
+	sin_enjambre()
+	bicho("perforador", 20, 21, 16)
+
+	# --- encender y abrir la cuna ---
+	for u in Frio.nuestros(s): u.acted = false
+	var duarte_en: Dictionary = Game.berth_at(s, 9, 2)
+	llevar("noemi", 9, 3)
+	await menu_de("noemi")
+	ok(menu().has("despertar") and str(hud._menu_items).contains("Encender la cuna"), "el menú ofrece encenderla: %s" % [menu()])
+	main.pick_menu("despertar")
+	await hasta("idle")
+	ok(int(duarte_en.fase) == 1 and dijo("La cuna zumba y empieza a gotear."), "se enciende")
+	ok(gente("noemi").acted, "y gasta el turno de quien la enciende")
+	await pasar()
+	dichos.clear()
+	await menu_de("noemi")
+	ok(str(hud._menu_items).contains("Despertar"), "al turno siguiente se abre: %s" % [menu()])
+	main.pick_menu("despertar")
+	await hasta("idle")
+	ok(gente("duarte") != null and Game.on_map(gente("duarte")) and dijo("Duarte: ¿Llegamos?") and dijo("Noemí: No. Quédese sentado un momento. Mire mi dedo."), "Duarte despierta y habla con quien lo sacó: %s" % [dichos.slice(0, 3)])
+	ok(sin_completar().is_empty() and marcador().contains("1/3"), "el marcador lo cuenta: %s" % marcador())
+	ok(en_su_lugar() == "", "y tiene su pieza: %s" % en_su_lugar())
+	await pasar()
+	main.click_tile(gente("duarte").x, gente("duarte").y)
+	await cuadros(10)
+	ok(main.mode == "move", "mareado, igual camina")
+	await soltar()
+	await pasar()
+	ok(not Game.dizzy(s, gente("duarte")), "y después ya puede con todo")
+
+	# --- el gancho ---
+	for u in Frio.nuestros(s): u.acted = false
+	llevar("noemi", 5, 5)
+	llevar("greta", 1, 4)
+	llevar("maidana", 1, 5)
+	llevar("nico", 8, 4)
+	llevar("duarte", 5, 4)
+	tab.rebuild()
+	await menu_de("duarte")
+	ok(menu().has("traer"), "Duarte puede traer a alguien: %s" % [menu()])
+	main.pick_menu("traer")
+	await cuadros(20)
+	if main.mode == "target":
+		main.click_tile(8, 4)
+	await hasta("idle")
+	ok(gente("nico").x == 6 and gente("nico").y == 4 and en_su_lugar() == "", "y lo deja a su lado: %s %s" % [[gente("nico").x, gente("nico").y], en_su_lugar()])
+
+	# --- Amparo y sus minas ---
+	Frio.despertar(s, "amparo", "greta")
+	for u in Frio.nuestros(s): u.acted = false
+	s.turn += 3
+	tab.rebuild()
+	tab.sync_views()
+	llevar("greta", 1, 4)
+	llevar("amparo", 6, 6)
+	var minas: int = Game.mines_left(gente("amparo"))
+	await menu_de("amparo")
+	ok(menu().has("mina"), "Amparo puede poner una mina: %s" % [menu()])
+	main.pick_menu("mina")
+	await cuadros(20)
+	var donde: Array = Game.mine_tiles(s, gente("amparo"), 6, 6)
+	main.click_tile(int(donde[0][0]), int(donde[0][1]))
+	await hasta("idle")
+	ok(s.minas.size() == 1 and Game.mines_left(gente("amparo")) == minas - 1, "queda en el piso: %s" % [s.minas])
+	for u in Frio.nuestros(s): llevar(u.id, 1 + Frio.nuestros(s).find(u) % 2, 2 + Frio.nuestros(s).find(u))
+	var pisa := bicho("cortador", int(s.minas[0].x) + 1, int(s.minas[0].y))
+	var vida: int = pisa.hp
+	s.minas[0].x = pisa.x - 1
+	await pasar()
+	ok(s.minas.is_empty() and int(pisa.hp) < vida, "un bicho la pisa y estalla: %d de %d, %s" % [pisa.hp, vida, s.minas])
+	ok(en_su_lugar() == "", "y el tablero lo sigue: %s" % en_su_lugar())
+	sin_enjambre()
+
+	# --- el final ---
+	Frio.despertar(s, "lucio", "nico")
+	tab.rebuild()
+	tab.sync_views()
+	for u in Frio.nuestros(s): u.acted = false
+	s.turn += 3
+	var ultimo := bicho("roedor", 10, 17)
+	ultimo.hp = 1
+	ultimo.def = 0
+	llevar("maidana", 9, 17)
+	for id in ["noemi", "greta", "nico", "duarte", "amparo", "lucio"]: gente(id).hp = maxi(1, int(gente(id).hp))
+	gente("maidana").skl = 90
+	dichos.clear()
+	await menu_de("maidana")
+	main.pick_menu("attack")
+	await cuadros(20)
+	if main.mode == "target":
+		main.click_tile(10, 17)
+		await cuadros(20)
+	if main.mode == "forecast":
+		main._confirmar()
+	await hasta_que(func(): return main.mode == "over")
+	ok(s.result == "victory" and hud.end_open(), "con los tres despiertos y el depósito limpio, termina: %s/%s" % [s.result, s.reason])
+	ok(sin_completar().is_empty() and dichos.size() > 4, "la mesa: %s" % [dichos.slice(-6)])
+	ok(hud._fin_eleccion.text.contains("Es el último capítulo hecho hasta ahora.") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
+	var l = main.legado_de(7)
+	ok(l != null and l.de == "helada" and ["duarte", "amparo", "lucio"].all(func(id): return l.tripulacion.has(id)), "los tres pasan al que sigue: %s" % [l.tripulacion.keys() if l != null else null])
+	_terminar("la cubierta")
+
+
+func _enteras(caso: int) -> void:
+	await cuadros(20)
+	var casos := [[null, 21, []], [["greta", "nico"], 33, ["maidana", "dante", "robles", "noemi"]], [["quiroga", "clara"], 7, ["noemi", "greta", "robles", "vera"]], [["maidana", "nico", "dante", "robles"], 14, []]]
+	main.tablero.speed = 3.0
+	for i in casos.size():
+		if caso >= 0 and i != caso:
+			continue
+		grupo = casos[i][2]
+		await empezar(casos[i][1], Frio.legado_con({"mueren": casos[i][0] if casos[i][0] != null else []}))
+		var s: Dictionary = main.s
+		var mal := []
+		for n in 50:
+			if s.result != null:
+				break
+			var turno: int = s.turn
+			Frio.turno(s)
+			main.tablero.sync_views()
+			main.tablero.rebuild()
+			main.refresh()
+			if s.result != null:
+				main.finish()
+				break
+			main.set_mode("busy")
+			main.cycle()
+			await hasta_que(func(): return (s.turn > turno and main.mode == "idle") or main.mode == "over")
+			var fuera := en_su_lugar()
+			if fuera != "" and s.result == null:
+				mal.append("turno %d: %s" % [s.turn, fuera])
+		await hasta_que(func(): return main.mode == "over")
+		ok(s.result != null and main.hud.end_open(), "sin %s: %s/%s en %d turnos" % [casos[i][0] if casos[i][0] != null else "bajas", s.result, s.reason, s.turn])
+		ok(mal.is_empty(), "y en cada turno el tablero contó lo que pasó: %s" % [mal.slice(0, 4)])
+		ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
+	_terminar("la cubierta, partidas enteras")

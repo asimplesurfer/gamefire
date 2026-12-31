@@ -226,7 +226,7 @@ func _correr() -> void:
 	# la sala está a oscuras: la penumbra cubre el mapa y cada cosa que alumbra tiene su luz
 	ok(s.get("dark", false) and tab._pen_tam == Vector2(17, 19) and tab._pen_tex != null and tab._pen_meta == 0.0, "la sala está a oscuras")
 	var luces: Array = tab._luces_fijas()
-	ok(luces.filter(func(l): return l[3] == tab.PEN_TIBIA).size() == 2 and luces.filter(func(l): return l[3] == tab.PEN_FRIA).size() == 4, "alumbran las dos cápsulas tibias y las dos cunas donde duerme alguien")
+	ok(luces.filter(func(l): return l[3] == tab.PEN_TIBIA).size() == 2 and luces.filter(func(l): return l[3] == tab.PEN_FRIA).size() == 2, "alumbran las dos cápsulas tibias y la cuna donde duerme Robles")
 	ok(luces.filter(func(l): return l[3] == tab.PEN_ALARMA).size() == 9 and luces.filter(func(l): return l[3] == tab.PEN_SALIDA).is_empty(), "y la boca de cada conducto abierto; salida no hay")
 	# los mamparos están levantados se mire desde donde se mire, y solo baja el tramo que tapa algo
 	var muros := [[8, 18], [0, 9], [8, 0], [16, 9]]           # el del medio de cada lado: sur, oeste, norte y este
@@ -533,12 +533,12 @@ func _correr() -> void:
 	ok(s.result == "retreat" and s.reason == "capsulas", "sin cápsulas enteras, la sala se da por perdida")
 	ok(dijo("Las dos cápsulas están rotas.") and dijo("Quiroga: Fuera todos. Sellen la puerta por fuera."), "nadie ordena la retirada antes: cuando se rompe la segunda, salen todos: %s" % [dichos])
 	ok(dijo("Nico: Dante… No. Ni siquiera llegó a abrir los ojos."), "Nico reacciona cuando se rompe la cápsula de su hermano")
-	ok(dijo("Quedan dos dormidos en las cunas frías.") and dijo("Quiroga: Entonces volveremos por ellos. Hoy no."), "y queda dicho que los de las cunas frías siguen adentro")
+	ok(dijo("En las cunas frías todavía hay un dormido.") and dijo("Quiroga: Entonces vamos a volver. Hoy no."), "y queda dicho que los de las cunas frías siguen adentro")
 	ok(s.units.filter(func(u): return u.team == "player" and u.alive).all(func(u): return u.escaped and tab.views[u.id].alpha == 0.0), "y las piezas de quienes seguían en pie se van del tablero")
 	ok(hud._fin_titulo.text == "Sala perdida" and hud._fin_txt.text.contains("Las cápsulas se rompieron") and hud._fin_txt.text.contains("La campaña sigue") and hud._fin_eleccion.text.contains("Murieron en sus cápsulas: Clara y Dante."), "y el final lo cuenta: %s" % hud._fin_eleccion.text)
-	ok(hud._fin_eleccion.text.contains("pierde prestigio") and hud._fin_eleccion.text.contains("Robles y Duarte siguen dormidos en las cunas frías") and hud._fin_eleccion.text.contains("habrá que volver a tomarla"), "con lo que cuesta y lo que queda pendiente: %s" % hud._fin_eleccion.text)
+	ok(hud._fin_eleccion.text.contains("pierde prestigio") and hud._fin_eleccion.text.contains("Robles sigue dormido en ") and hud._fin_eleccion.text.contains("habrá que volver"), "con lo que cuesta y lo que queda pendiente: %s" % hud._fin_eleccion.text)
 	var l3 = main.legado_de(2)
-	ok(l3 != null and l3.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id) == ["robles", "duarte"] and l3.caidos.any(func(c): return c.id == "dante" and not c.get("dormido", false)), "el legado: Clara y Dante muertos, los otros dos dormidos en la sala perdida")
+	ok(l3 != null and l3.caidos.filter(func(c): return c.get("dormido", false)).map(func(c): return c.id) == ["robles"] and l3.caidos.any(func(c): return c.id == "dante" and not c.get("dormido", false)), "el legado: Clara y Dante muertos, Robles dormido en la sala perdida")
 	main._pedido("title")
 	await cuadros(5)
 	ok(main.mode == "title" and hud.title_open() and not hud.end_open() and not hud.continue_offered(), "y se puede volver al título")
@@ -809,7 +809,7 @@ func _sin_greta() -> void:
 	var opciones: Array = ofrecido.get("¿Cuántas cápsulas se despiertan?", [])
 	ok(opciones.has("Una sola: Clara") and opciones.any(func(o): return str(o).contains("salen menos roedores")), "y la pregunta ofrece primero a Clara, y avisa que con una sola viene menos enjambre: %s" % [opciones])
 	ok(dijo("Quiroga: Una sola: la operadora de radio. El infante y el teniente siguen en sus cunas.") and dijo("Nico: ¿Mi hermano se queda dormido?") and dijo("Cápsula uno: la operadora de radio."), "una sola cápsula: la de Clara. Dante sigue dormido, y Nico lo acepta")
-	ok(Game.pods(main.s).size() == 1 and Game.pods(main.s)[0].id == "capsula1" and main.s.tiles[3][11] == "Q" and main.s.tiles[3][5] == "Q" and main.s.sleepers.size() == 3
+	ok(Game.pods(main.s).size() == 1 and Game.pods(main.s)[0].id == "capsula1" and main.s.tiles[3][11] == "Q" and main.s.tiles[3][5] == "Q" and main.s.sleepers.size() == 2
 		and tab.views.has("capsula1") and not tab.views.has("capsula2") and not tab.views.has("capsula3"), "en la tarima queda la de Clara; Dante y Robles, en sus cunas frías")
 	ok(Game.cool(main.s), "y con una sola cápsula salen menos roedores por los conductos")
 	ok(dijo("para sostener una cápsula"), "la adrenalina se autoriza, y se dice que sirve para una cápsula")

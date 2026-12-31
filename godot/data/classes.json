@@ -582,6 +582,108 @@
 			],
 			"note": "Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos."
 		},
+		"contramaestre": {
+			"name": "Contramaestre de bodega",
+			"hp": 29,
+			"str": 9,
+			"skl": 7,
+			"spd": 4,
+			"def": 6,
+			"mov": 5,
+			"weapon": "gancho",
+			"gancho": 2,
+			"lvl": 5,
+			"grow": {
+				"hp": 55,
+				"str": 45,
+				"skl": 30,
+				"spd": 20,
+				"def": 35
+			},
+			"skills": [
+				[
+					"cadenaLarga",
+					"tironFuerte"
+				],
+				[
+					"blindaje",
+					"plantado"
+				],
+				[
+					"remate",
+					"vigor"
+				]
+			],
+			"note": "Su gancho llega a 3 casillas en línea recta y trae 2 casillas hacia él a quien engancha: un enemigo o un compañero."
+		},
+		"tecnica": {
+			"name": "Técnica de carga",
+			"hp": 20,
+			"str": 5,
+			"skl": 10,
+			"spd": 9,
+			"def": 3,
+			"mov": 5,
+			"weapon": "remachadora",
+			"minas": 4,
+			"lvl": 4,
+			"grow": {
+				"hp": 40,
+				"str": 35,
+				"skl": 45,
+				"spd": 45,
+				"def": 20
+			},
+			"skills": [
+				[
+					"cargaDoble",
+					"minasExtra"
+				],
+				[
+					"minaYPaso",
+					"reflejos"
+				],
+				[
+					"minaAmiga",
+					"pulso"
+				]
+			],
+			"note": "Pone minas en el piso, a 2 casillas o menos: estallan cuando un enemigo las pisa, y hieren a todo el que esté al lado. O dispara a 1 o 2 casillas: una cosa por turno."
+		},
+		"reemplazo": {
+			"name": "Capitán de reemplazo",
+			"hp": 28,
+			"str": 6,
+			"skl": 9,
+			"spd": 6,
+			"def": 7,
+			"mov": 5,
+			"weapon": "escudo",
+			"escudo": true,
+			"lvl": 5,
+			"grow": {
+				"hp": 55,
+				"str": 30,
+				"skl": 40,
+				"spd": 30,
+				"def": 50
+			},
+			"skills": [
+				[
+					"escudoFirme",
+					"contragolpe"
+				],
+				[
+					"aplomo",
+					"vigor"
+				],
+				[
+					"mando",
+					"guardia"
+				]
+			],
+			"note": "Con su escudo recibe él los golpes dirigidos a los compañeros que tenga al lado."
+		},
 		"capsula": {
 			"name": "Cápsula en deshielo",
 			"hp": 12,
@@ -657,7 +759,8 @@
 			"mt": 6,
 			"hit": 85,
 			"min": 1,
-			"max": 1
+			"max": 1,
+			"calor": true
 		},
 		"lanzaAbordaje": {
 			"name": "Lanza de abordaje",
@@ -677,7 +780,8 @@
 			"hit": 90,
 			"min": 1,
 			"max": 2,
-			"tiro": true
+			"tiro": true,
+			"calor": true
 		},
 		"soplete": {
 			"name": "Soplete de plasma",
@@ -686,7 +790,8 @@
 			"mt": 8,
 			"hit": 70,
 			"min": 1,
-			"max": 1
+			"max": 1,
+			"calor": true
 		},
 		"espada": {
 			"name": "Espada",
@@ -742,7 +847,8 @@
 			"hit": 85,
 			"min": 2,
 			"max": 3,
-			"tiro": true
+			"tiro": true,
+			"calor": true
 		},
 		"maza": {
 			"name": "Maza de asalto",
@@ -750,6 +856,36 @@
 			"icon": "maza",
 			"mt": 7,
 			"hit": 80,
+			"min": 1,
+			"max": 1
+		},
+		"gancho": {
+			"name": "Gancho de carga",
+			"type": "hacha",
+			"icon": "gancho",
+			"mt": 6,
+			"hit": 85,
+			"min": 1,
+			"max": 3,
+			"recta": true
+		},
+		"remachadora": {
+			"name": "Remachadora",
+			"type": "tiro",
+			"icon": "remachadora",
+			"mt": 5,
+			"hit": 85,
+			"min": 1,
+			"max": 2,
+			"tiro": true,
+			"calor": true
+		},
+		"escudo": {
+			"name": "Escudo de abordaje",
+			"type": "escudo",
+			"icon": "escudo",
+			"mt": 5,
+			"hit": 90,
 			"min": 1,
 			"max": 1
 		}
@@ -969,6 +1105,46 @@
 			"tipo": "oficio",
 			"name": "Buen aprendiz",
 			"text": "Todo lo que hace le deja una vez y media la experiencia (×1,5)."
+		},
+		"cadenaLarga": {
+			"tipo": "ataque",
+			"name": "Cadena larga",
+			"text": "El gancho llega una casilla más lejos."
+		},
+		"tironFuerte": {
+			"tipo": "ataque",
+			"name": "Tirón fuerte",
+			"text": "El gancho trae 3 casillas en lugar de 2."
+		},
+		"cargaDoble": {
+			"tipo": "ataque",
+			"name": "Carga doble",
+			"text": "Sus minas hacen 5 más de daño."
+		},
+		"minasExtra": {
+			"tipo": "apoyo",
+			"name": "Bolsillos llenos",
+			"text": "Dos minas más en cada capítulo."
+		},
+		"minaYPaso": {
+			"tipo": "movimiento",
+			"name": "Mina y sigue",
+			"text": "Después de poner una mina se mueve lo que le quedaba."
+		},
+		"minaAmiga": {
+			"tipo": "apoyo",
+			"name": "Mecha segura",
+			"text": "Sus minas no hieren a los compañeros."
+		},
+		"escudoFirme": {
+			"tipo": "defensa",
+			"name": "Escudo firme",
+			"text": "Recibe 3 menos de daño cuando cubre a un compañero."
+		},
+		"contragolpe": {
+			"tipo": "defensa",
+			"name": "Contragolpe",
+			"text": "Quien golpea su escudo cuerpo a cuerpo recibe 3 de daño."
 		}
 	}
 }

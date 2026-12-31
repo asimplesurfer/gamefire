@@ -1,0 +1,62 @@
+{
+	"camaFria": {
+		"alto": 0.665,
+		"vertices": 3343,
+		"triangulos": 4134
+	},
+	"camaVacia": {
+		"alto": 0.665,
+		"vertices": 3343,
+		"triangulos": 4134
+	},
+	"cunaFria": {
+		"alto": 1.17344,
+		"vertices": 9048,
+		"triangulos": 12532
+	},
+	"cunaVacia": {
+		"alto": 1.17344,
+		"vertices": 9048,
+		"triangulos": 12532
+	},
+	"vidrioCama": {
+		"alto": 0.712,
+		"vertices": 567,
+		"triangulos": 1040
+	},
+	"vidrioCapsula": {
+		"alto": 1.11429,
+		"vertices": 725,
+		"triangulos": 1344
+	},
+	"dormido_amparo": {
+		"alto": 1.1872,
+		"vertices": 11873,
+		"triangulos": 15183
+	},
+	"dormido_clara": {
+		"alto": 1.15969,
+		"vertices": 9639,
+		"triangulos": 12798
+	},
+	"dormido_dante": {
+		"alto": 1.15969,
+		"vertices": 9450,
+		"triangulos": 12241
+	},
+	"dormido_duarte": {
+		"alto": 1.20039,
+		"vertices": 11912,
+		"triangulos": 15468
+	},
+	"dormido_lucio": {
+		"alto": 1.1595,
+		"vertices": 11309,
+		"triangulos": 15058
+	},
+	"dormido_robles": {
+		"alto": 1.15907,
+		"vertices": 9229,
+		"triangulos": 12022
+	}
+}

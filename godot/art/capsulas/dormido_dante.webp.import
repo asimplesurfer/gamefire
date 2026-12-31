@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bi67qnwa625ih"
+path="res://.godot/imported/dormido_dante.webp-b5f311f8f2e5e70add8c44418c602345.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/capsulas/dormido_dante.webp"
+dest_files=["res://.godot/imported/dormido_dante.webp-b5f311f8f2e5e70add8c44418c602345.image"]
+
+[params]
+

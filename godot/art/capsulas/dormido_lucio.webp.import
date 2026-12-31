@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://0j6k1h1uryod"
+path="res://.godot/imported/dormido_lucio.webp-7c6d45cc13c55e2d4f641e8a8fd247d8.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/capsulas/dormido_lucio.webp"
+dest_files=["res://.godot/imported/dormido_lucio.webp-7c6d45cc13c55e2d4f641e8a8fd247d8.image"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bb6ewkqtqga8w"
+path="res://.godot/imported/camaFria.webp-adcb3795a778ffa2fe7319f64bcaf60e.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/capsulas/camaFria.webp"
+dest_files=["res://.godot/imported/camaFria.webp-adcb3795a778ffa2fe7319f64bcaf60e.image"]
+
+[params]
+

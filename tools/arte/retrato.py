@@ -20,6 +20,12 @@ los claros, o el recorte se le come el traje. Greta, cuya lámina trae solo el b
 
     python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
 
+Con «contorno» en lugar de los claros, el corte sale del contorno oscuro del dibujo: el fondo
+llega hasta la línea, el borde queda con su transparencia y no se pierde nada del trazo. Es lo
+que piden las láminas de Greta, Quiroga y Noemí, que visten de blanco:
+
+    python3 tools/arte/retrato.py quiroga 2000 0.22,0.09,0.74 60 contorno
+
 Una lámina que ya viene con el fondo transparente se usa tal cual, sin recortar nada. Otro
 gesto del mismo personaje va como <nombre>-<gesto> (noemi-alegre): el juego lo pone en las
 líneas que lo piden con cara: '<gesto>'.
@@ -57,6 +63,33 @@ def inundar(ok, semillas):
     return visto
 
 
+def por_contorno(lamina, tolerancia):
+    """El busto de un dibujo con contorno oscuro y cerrado, sobre papel claro. El fondo entra
+    desde arriba y los costados hasta la línea; en el borde, cada píxel es una mezcla de papel y
+    línea: cuánto tiene de línea es su opacidad, y el papel se le descuenta del color."""
+    px = np.asarray(lamina).astype(float)
+    alto, ancho, _ = px.shape
+    crema = np.median(px[:12].reshape(-1, 3), axis=0)
+    lejos = np.abs(px - crema).sum(axis=2)
+    orilla = [(0, x) for x in range(ancho)] + [(y, x) for y in range(alto) for x in (0, ancho - 1)]
+    fondo = inundar(lejos <= tolerancia, orilla)
+    def crecer(m, veces):
+        for _ in range(veces):
+            m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 127
+        return m
+    anillo = crecer(fondo, 2) & ~fondo                         # los dos primeros píxeles del trazo
+    oscuro = np.asarray(Image.fromarray(np.clip(np.where(fondo, 0, lejos) / 3, 0, 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) * 3.0
+    alfa = np.where(fondo, 0.0, 1.0)
+    alfa[anillo] = np.clip(lejos[anillo] / np.maximum(oscuro[anillo], 1), 0, 1)
+    # lo que quedó del papel pegado a la línea, dentro de la tolerancia
+    roce = crecer(~fondo, 1) & fondo
+    alfa[roce] = np.clip(lejos[roce] / 600, 0, 1)
+    a = np.maximum(alfa, 0.05)[..., None]
+    color = np.where((alfa < 1)[..., None], np.clip((px - (1 - a) * crema) / a, 0, 255), px)
+    busto = Image.fromarray(np.dstack([color, alfa * 255]).round().astype(np.uint8), 'RGBA')
+    return busto.crop(busto.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+
+
 def recortar(nombre, hasta=885, tolerancia=TOLERANCIA, claros=True):
     lamina = Image.open(os.path.join(RAIZ, 'assets', nombre + '-origami.webp'))
     if lamina.mode == 'RGBA' and lamina.getextrema()[3][0] < 8:
@@ -64,7 +97,9 @@ def recortar(nombre, hasta=885, tolerancia=TOLERANCIA, claros=True):
         lamina.putalpha(lamina.getchannel('A').point(lambda a: 255 if a >= 248 else a))
         return lamina.crop(lamina.getchannel('A').getbbox())
     lamina = lamina.convert('RGB')
-    lamina = lamina.crop((0, 0, hasta, lamina.height))
+    lamina = lamina.crop((0, 0, min(hasta, lamina.width), lamina.height))
+    if claros == 'contorno':
+        return por_contorno(lamina, tolerancia)
     px = np.asarray(lamina).astype(np.int32)
     alto, ancho, _ = px.shape
     # el crema del papel: el color que más se repite en el marco de la lámina (la figura
@@ -113,12 +148,14 @@ def main():
     nombre = sys.argv[1] if len(sys.argv) > 1 else 'lena'
     busto = recortar(nombre, int(sys.argv[2]) if len(sys.argv) > 2 else 885,
                      int(sys.argv[4]) if len(sys.argv) > 4 else TOLERANCIA,
-                     (sys.argv[5] if len(sys.argv) > 5 else 'si') != 'no')
+                     {'no': False, 'contorno': 'contorno'}.get(sys.argv[5] if len(sys.argv) > 5 else 'si', True))
     cx, cy, cl = [float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else '0.22,0.09,0.74').split(',')]
 
     godot = os.path.join(RAIZ, 'godot', 'art', 'retratos')
     os.makedirs(godot, exist_ok=True)
     grande = busto.resize((round(busto.width * 1024 / busto.height), 1024), Image.LANCZOS)
+    if busto.height < 900:                       # una lámina chica: al agrandarla se le devuelve el filo
+        grande = grande.filter(ImageFilter.UnsharpMask(1.6, 70, 2))
     grande.save(os.path.join(godot, nombre + '.webp'), quality=92, method=6)
 
     web = os.path.join(RAIZ, 'src', 'art', 'retratos')

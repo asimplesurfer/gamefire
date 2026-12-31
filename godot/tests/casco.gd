@@ -739,6 +739,38 @@ func las_grietas() -> void:
 	ev = Game.act_foam(s, cl, c.x, c.y)
 	ok(evento(ev, "cede") != null and Game.open_breaches(s).size() == 2, "si se empieza por ella, quedan dos")
 	ok(Game.tile_at(s, 25, 7) == "(" and s.chicle.is_empty() and evento(ev, "foam_end") != null, "y si había una pared de espuma encima, se cae")
+	# sin quien suelde: todos llevan espuma, y alcanza
+	for sin_ellos in [["greta", "nico"], ["greta", "nico", "clara"], ["greta", "nico", "clara", "vera"]]:
+		s = nueva(9, _legado([], sin_ellos.map(func(id): return {"id": id, "name": id.capitalize()})))
+		sin_enjambre(s)
+		ok(int(s.espuma) == 15 and Game.can_seal(s), "sin %s hay 15 cargas: 12 para las tres grietas y 3 más" % [sin_ellos])
+		for u in nuestros(s): ok(Game.foam_of(s, u) >= 3, "%s lleva espuma" % u.id)
+		_a_espuma(s, sin_ellos)
+	# y si caen los dos afuera, también, contando lo que ya estaba hecho y la que no se abrió
+	s = nueva(9)
+	sin_enjambre(s)
+	Game.act_seal(s, poner(s, "greta", int(s.breaches[0].x) + 1, int(s.breaches[0].y)), s.breaches[0])
+	ev = []
+	Game.unit_by_id(s, "greta").alive = false
+	Game._check_result(s, ev)
+	ok(evento(ev, "relief") != null and evento(ev, "mochilas") == null and int(s.espuma) == 6, "si cae Greta, suelda Nico")
+	Game.unit_by_id(s, "nico").alive = false
+	Game._check_result(s, ev)
+	ok(evento(ev, "mochilas") != null and int(s.espuma) == 14, "si cae también Nico, todos echan espuma: %s" % s.espuma)
+	for u in nuestros(s): ok(Game.foam_of(s, u) >= 3, "%s lleva espuma desde ahí" % u.id)
+	ev = []
+	s.espuma = 2
+	Game._check_result(s, ev)
+	ok(evento(ev, "mochilas") == null and int(s.espuma) == 2, "es una sola vez: lo que se gaste en paredes no vuelve")
+	s.espuma = 14
+	_a_espuma(s, ["greta y nico, afuera"])
+	# y si quien suelda ya entró, los de afuera tampoco se quedan sin nada
+	s = nueva(9, _legado([], [{"id": "greta", "name": "Greta"}]))
+	sin_enjambre(s)
+	Game.unit_by_id(s, "nico").escaped = true
+	ev = []
+	Game._check_result(s, ev)
+	ok(evento(ev, "mochilas") != null and int(s.espuma) == 15, "con Nico adentro, espuma para todos")
 	# irse antes
 	s = nueva(8)
 	sin_enjambre(s)
@@ -754,6 +786,20 @@ func las_grietas() -> void:
 	b = s.breaches[1]
 	Game.act_seal(s, poner(s, "greta", b.x - 1, b.y), b)
 	ok(int(b.done) == 1, "y cada soldadura vale una")
+
+
+# Se cierran las tres grietas solo con la espuma de quien no la lleva por oficio.
+func _a_espuma(s: Dictionary, que: Array) -> void:
+	var u = nuestros(s).filter(func(x): return x.id in ["maidana", "ibarra"])[0]
+	for n in 12:
+		var abiertas := Game.open_breaches(s)
+		if abiertas.is_empty(): break
+		var b: Dictionary = abiertas[0]
+		poner(s, u.id, b.x, b.y - 2)
+		u.acted = false
+		ok(Game.commands_at(s, u).espuma != null and Game.commands_at(s, u).espuma.breaches.has(b), "%s puede echarla en la grieta" % u.id)
+		Game.act_foam(s, u, b.x, b.y)
+	ok(Game.open_breaches(s).is_empty() and s.breaches.size() == 3 and s.flags.get("soldadas", false), "sin %s se cierran las tres con espuma, y sobran %d cargas" % [que, s.espuma])
 
 
 # Vienen de a decenas, por todos lados, y buscan ponerse del lado de adentro para sacar a la
@@ -964,7 +1010,7 @@ func la_antena() -> void:
 
 func el_guion() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
-	for e in ["intro", "charla1", "charla2", "charla3", "antena", "final", "retirada"]:
+	for e in ["intro", "mochilas", "charla1", "charla2", "charla3", "antena", "final", "retirada"]:
 		ok(cap.script.has(e) and cap.script[e].size() > 0, "el guion tiene la escena " + e)
 	var prohibidas := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 	var textos := []

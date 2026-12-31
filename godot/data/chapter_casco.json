@@ -47,7 +47,7 @@
 					"sin:greta",
 					"sin:nico"
 				],
-				"text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma."
+				"text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
 			},
 			{
 				"who": "quiroga",
@@ -942,6 +942,47 @@
 					"con:ibarra"
 				],
 				"text": "Si la apagó, tendría un motivo."
+			}
+		],
+		"mochilas": [
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"clara",
+					"dante",
+					"ibarra",
+					"quiroga",
+					"vera"
+				],
+				"text": "Aquí afuera ya no queda nadie que sepa soldar."
+			},
+			{
+				"who": [
+					"quiroga",
+					"ibarra",
+					"robles",
+					"maidana",
+					"noemi",
+					"dante",
+					"clara",
+					"vera"
+				],
+				"text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Úsenla toda."
+			},
+			{
+				"who": [
+					"clara",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Se echa desde tres pasos y se pega sola. Entre todos alcanza para lo que falta. Para mucho más, no."
 			}
 		],
 		"tercera": [
@@ -2191,7 +2232,7 @@
 	},
 	"foam": {
 		"cargas": 6,
-		"solas": 15,
+		"sobran": 3,
 		"largo": 3,
 		"dura": 3
 	},

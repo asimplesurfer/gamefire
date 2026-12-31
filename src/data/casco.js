@@ -64,7 +64,7 @@ export const casco = {
       { text: 'Esclusa de servicio. Detrás de esa puerta no hay aire, ni peso, ni paredes.' },
       { who: 'greta', text: 'Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende: el frío la parte. Hay que hacerlo por afuera.' },
       { who: 'nico', si: ['sin:greta'], text: 'Dos grietas en el casco de la bodega. Desde adentro la soldadura no prende. Greta habría dicho que hay que hacerlo por afuera.' },
-      { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'quiroga'], si: ['sin:greta', 'sin:nico'], text: 'Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma.' },
+      { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'quiroga'], si: ['sin:greta', 'sin:nico'], text: 'Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos.' },
       { who: 'quiroga', text: 'Salimos, cerramos las dos y volvemos. Nadie se queda mirando el paisaje.' },
       { who: 'ibarra', si: ['con:quiroga', '!preso:ibarra'], text: 'La bodega. Siempre la bodega, capitán.' },
 
@@ -181,6 +181,13 @@ export const casco = {
       { si: ['cambio:radio'], text: '{cambio}' },
       { who: 'ibarra', si: ['sin:quiroga'], text: 'La radio de largo alcance la apagó el capitán. Se murió sin decir por qué. Cuando volvamos adentro, la enciendo.' },
       { who: ['maidana', 'robles'], si: ['sin:quiroga', 'con:ibarra'], text: 'Si la apagó, tendría un motivo.' }
+    ],
+
+    // Cayeron los dos que saben soldar, y todavía quedan grietas.
+    mochilas: [
+      { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'ibarra', 'quiroga', 'vera'], text: 'Aquí afuera ya no queda nadie que sepa soldar.' },
+      { who: ['quiroga', 'ibarra', 'robles', 'maidana', 'noemi', 'dante', 'clara', 'vera'], text: 'Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Úsenla toda.' },
+      { who: ['clara', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'ibarra', 'quiroga'], text: 'Se echa desde tres pasos y se pega sola. Entre todos alcanza para lo que falta. Para mucho más, no.' }
     ],
 
     // Se cerró la de babor, y la chapa cede por la otra punta: aparece la tercera.

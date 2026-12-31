@@ -584,6 +584,16 @@ func _correr() -> void:
 	ok(menu().has("espuma") and menu().has("cebo"), "%s puede usar las dos cosas: %s" % [main._quien_rocia(), menu()])
 	await soltar()
 
+	# --- con una sola cápsula en el capítulo 2 siguen dormidos dos: los despierta a los dos ---
+	await empezar(13, Reglas.legado_con(["noemi"], 1))
+	dichos.clear()
+	await decir("radio")
+	ok(dijo("Robles y Dante siguen dormidos en la sala de relevo. Pido autorización para despertarlos.") and dijo("Concedida. Que no quede nadie en esa sala.") and dijo("Paso a buscarlos y bajamos."), "pide permiso por los dos: %s" % [dichos.slice(0, 6)])
+	a_un_paso()
+	await pasar()
+	ok(gente("robles") != null and gente("dante") != null and Game.on_map(gente("dante")), "y llegan los dos")
+	ok(dijo("Infante Dante. Todavía no siento los pies."), "Dante se presenta")
+
 	# --- sin Ibarra ni Maidana nadie despierta a Robles ---
 	await empezar(12, Reglas.legado_con(["ibarra", "maidana"]))
 	s = main.s

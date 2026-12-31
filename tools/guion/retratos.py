@@ -8,7 +8,7 @@ from PIL import Image
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ORIGEN = os.path.join(RAIZ, 'godot', 'art', 'retratos')
 DESTINO = os.path.join(RAIZ, 'docs', 'guion', 'retratos')
-QUIENES = ['quiroga', 'ibarra', 'noemi', 'greta', 'maidana', 'nico', 'robles', 'dante', 'clara', 'vera']
+QUIENES = ['quiroga', 'ibarra', 'noemi', 'greta', 'maidana', 'nico', 'robles', 'dante', 'clara', 'vera', 'duarte', 'amparo', 'lucio']
 LADO = 144
 
 os.makedirs(DESTINO, exist_ok=True)

@@ -142,6 +142,23 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"maza":                                             # un mango corto y una cabeza maciza
 			_linea(ci, c, r, [_eje(-1.2, 0), _eje(0.1, 0)], color, w)
 			_forma(ci, c, r, [_eje(0.02, -0.46), _eje(0.02, 0.46), _eje(0.9, 0.46), _eje(0.9, -0.46)], color)
+		"gancho":                                           # un gancho de carga, colgado de su argolla
+			ci.draw_arc(c + Vector2(0.12, -0.7) * r, r * 0.22, 0, TAU, 20, color, fino * 1.2, true)
+			var curva := [[0.12, -0.46], [0.12, -0.12], [0.3, 0.06]]
+			curva.append_array(_arco(-35, 178, 0.0, 0.36, 0.48, 0.48))
+			_linea(ci, c, r, curva, color, w * 1.1)
+			_forma(ci, c, r, [[-0.72, 0.42], [-0.24, 0.42], [-0.5, -0.1]], color)
+		"remachadora":                                      # corta y panzona, con el remache saliendo
+			_forma(ci, c, r, [[-0.9, -0.66], [0.3, -0.66], [0.3, 0.0], [-0.9, 0.0]], color)
+			_forma(ci, c, r, [[0.3, -0.48], [0.58, -0.48], [0.58, -0.18], [0.3, -0.18]], color)
+			_forma(ci, c, r, [[-0.62, -0.02], [-0.16, -0.02], [-0.3, 0.86], [-0.78, 0.86]], color)
+			_linea(ci, c, r, [[-0.14, 0.02], [0.06, 0.28], [-0.2, 0.38]], color, fino)
+			_linea(ci, c, r, [[0.74, -0.33], [0.94, -0.33]], color, fino)
+			_linea(ci, c, r, [[0.98, -0.56], [0.98, -0.1]], color, fino * 1.2)
+		"escudo":                                           # alto, de cantos rectos, con su mirilla
+			_linea(ci, c, r, [[0.0, -0.94], [-0.56, -0.8], [-0.68, -0.6], [-0.68, 0.56], [-0.48, 0.82], [0.0, 0.94], [0.48, 0.82], [0.68, 0.56], [0.68, -0.6], [0.56, -0.8], [0.0, -0.94]], color, fino * 1.3)
+			_forma(ci, c, r, [[-0.4, -0.5], [0.4, -0.5], [0.4, -0.24], [-0.4, -0.24]], color)
+			_linea(ci, c, r, [[-0.34, 0.16], [0.0, 0.4], [0.34, 0.16]], color, fino * 1.2)
 		"choque":                                           # una columna partida al medio, y el golpe
 			_forma(ci, c, r, [[-0.36, -0.94], [0.36, -0.94], [0.36, -0.3], [0.1, -0.12], [-0.08, -0.34], [-0.36, -0.16]], color)
 			_forma(ci, c, r, [[-0.36, 0.94], [0.36, 0.94], [0.36, 0.14], [0.1, 0.3], [-0.08, 0.1], [-0.36, 0.28]], color)

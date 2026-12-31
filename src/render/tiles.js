@@ -700,6 +700,7 @@ export function renderMap(g, s, q = 1, o = {}) {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < s.w; x++) {
       const ch = s.tiles[y][x], px = x * T, py = y * T;
+      if (ch === ' ') continue;                              // ahí no hay nave
       if (NAVE.has(ch)) {                                    // la nave tiene sus papeles: nave.js
         pintarNave(g, px, py, x, y, ch, s, H);
         sombras(g, px, py, x, y, H, 'rgba(18,28,46,.24)');

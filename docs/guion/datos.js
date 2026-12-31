@@ -105,6 +105,30 @@ export const DATOS = {
    "lealtad": {
     "base": 1
    }
+  },
+  "duarte": {
+   "nombre": "Duarte",
+   "cargo": "Contramaestre de bodega",
+   "cae": "La paga… que le llegue a mi familia.",
+   "lealtad": {
+    "base": 1
+   }
+  },
+  "amparo": {
+   "nombre": "Amparo",
+   "cargo": "Técnica de carga",
+   "cae": "Yo solo… la encendí. Solo eso.",
+   "lealtad": {
+    "base": 0
+   }
+  },
+  "lucio": {
+   "nombre": "Lucio",
+   "cargo": "Capitán de reemplazo",
+   "cae": "El sobre… que no lo abra cualquiera.",
+   "lealtad": {
+    "base": 0
+   }
   }
  },
  "capitulos": [
@@ -1088,11 +1112,17 @@ export const DATOS = {
        "maidana",
        "nico"
       ],
-      "text": "Quedan {frios} en las cunas frías. Al enjambre no le interesan: mientras sigan frías, aguantan."
+      "si": [
+       "dormidos"
+      ],
+      "text": "En las cunas frías todavía hay {frios}. Al enjambre no le interesan: mientras sigan frías, aguantan."
      },
      {
       "who": "quiroga",
-      "text": "Entonces volveremos por ellos. Hoy no."
+      "si": [
+       "dormidos"
+      ],
+      "text": "Entonces vamos a volver. Hoy no."
      },
      {
       "who": [
@@ -1100,9 +1130,21 @@ export const DATOS = {
        "maidana"
       ],
       "si": [
-       "con:quiroga"
+       "con:quiroga",
+       "dormidos"
       ],
       "text": "Es otra sala que cedemos, capitán. Y esta vez con gente adentro."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana"
+      ],
+      "si": [
+       "con:quiroga",
+       "!dormidos"
+      ],
+      "text": "Es otra sala que cedemos, capitán. Y esta vez perdimos también a los que dormían en ella."
      }
     ],
     "final": [
@@ -1248,7 +1290,7 @@ export const DATOS = {
      "roedor"
     ]
    },
-   "dormidos": 4,
+   "dormidos": 3,
    "deshielo": {
     "normal": 8,
     "corto": 5,
@@ -2302,7 +2344,8 @@ export const DATOS = {
       "radio": true,
       "si": [
        "permiso",
-       "despierta:robles"
+       "despierta:robles",
+       "!despierta:dante"
       ],
       "text": "Pero con los que somos no alcanza. Capitán, Robles sigue dormido en la sala de relevo. Pido autorización para despertarlo."
      },
@@ -2311,7 +2354,8 @@ export const DATOS = {
       "radio": true,
       "si": [
        "permiso",
-       "despierta:dante"
+       "despierta:dante",
+       "!despierta:robles"
       ],
       "text": "Pero con los que somos no alcanza. Capitán, Dante sigue dormido en la sala de relevo. Pido autorización para despertarlo."
      },
@@ -2320,7 +2364,8 @@ export const DATOS = {
       "radio": true,
       "si": [
        "!permiso",
-       "despierta:robles"
+       "despierta:robles",
+       "!despierta:dante"
       ],
       "text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Robles."
      },
@@ -2329,9 +2374,30 @@ export const DATOS = {
       "radio": true,
       "si": [
        "!permiso",
-       "despierta:dante"
+       "despierta:dante",
+       "!despierta:robles"
       ],
       "text": "Y no alcanza. Antes paso por la sala de relevo y despierto a Dante."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "permiso",
+       "despierta:robles",
+       "despierta:dante"
+      ],
+      "text": "Pero con los que somos no alcanza. Capitán, Robles y Dante siguen dormidos en la sala de relevo. Pido autorización para despertarlos."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "!permiso",
+       "despierta:robles",
+       "despierta:dante"
+      ],
+      "text": "Y no alcanza. Antes paso por la sala de relevo y despierto a los dos que quedan: Robles y Dante."
      },
      {
       "who": "nico",
@@ -2345,18 +2411,38 @@ export const DATOS = {
       "radio": true,
       "si": [
        "permiso",
-       "despierta"
+       "despierta",
+       "!despiertan_dos"
       ],
       "text": "Concedida. Despiértelo, y bajen todos juntos."
+     },
+     {
+      "who": "quiroga",
+      "radio": true,
+      "si": [
+       "permiso",
+       "despiertan_dos"
+      ],
+      "text": "Concedida. Que no quede nadie en esa sala. Bajen todos juntos."
      },
      {
       "who": "@rescata",
       "radio": true,
       "si": [
        "permiso",
-       "despierta"
+       "despierta",
+       "!despiertan_dos"
       ],
       "text": "Gracias, capitán. Paso a buscarlo y bajamos."
+     },
+     {
+      "who": "@rescata",
+      "radio": true,
+      "si": [
+       "permiso",
+       "despiertan_dos"
+      ],
+      "text": "Gracias, capitán. Paso a buscarlos y bajamos."
      },
      {
       "who": "quiroga",
@@ -2483,9 +2569,18 @@ export const DATOS = {
      {
       "who": "dante",
       "si": [
-       "flag:desperto_dante"
+       "flag:desperto_dante",
+       "!flag:desperto_robles"
       ],
       "text": "Infante Dante. Todavía no siento los pies. ¿A qué se le dispara?"
+     },
+     {
+      "who": "dante",
+      "si": [
+       "flag:desperto_dante",
+       "flag:desperto_robles"
+      ],
+      "text": "Infante Dante. Todavía no siento los pies."
      },
      {
       "who": "nico",
@@ -3251,9 +3346,25 @@ export const DATOS = {
       ],
       "si": [
        "!sala:nave1",
-       "sala:nave2"
+       "sala:nave2",
+       "dormidos"
       ],
       "text": "Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra."
+     },
+     {
+      "who": [
+       "greta",
+       "nico",
+       "maidana",
+       "noemi",
+       "quiroga"
+      ],
+      "si": [
+       "!sala:nave1",
+       "sala:nave2",
+       "!dormidos"
+      ],
+      "text": "Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra."
      },
      {
       "who": [
@@ -3327,14 +3438,16 @@ export const DATOS = {
        "nico"
       ],
       "si": [
-       "sala:nave2"
+       "sala:nave2",
+       "dormidos"
       ],
       "text": "Quedó gente dormida ahí adentro. ¿Alguien piensa volver por ella?"
      },
      {
       "who": "quiroga",
       "si": [
-       "sala:nave2"
+       "sala:nave2",
+       "dormidos"
       ],
       "text": "Cuando haya con qué. Hoy no."
      },
@@ -5052,7 +5165,7 @@ export const DATOS = {
        "sin:greta",
        "sin:nico"
       ],
-      "text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve su mochila de espuma."
+      "text": "Dos grietas en el casco de la bodega. Desde adentro no hay cómo cerrarlas. Y no queda nadie que sepa soldar: que cada uno lleve la espuma de su traje, la de los pinchazos."
      },
      {
       "who": "quiroga",
@@ -5947,6 +6060,47 @@ export const DATOS = {
        "con:ibarra"
       ],
       "text": "Si la apagó, tendría un motivo."
+     }
+    ],
+    "mochilas": [
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "clara",
+       "dante",
+       "ibarra",
+       "quiroga",
+       "vera"
+      ],
+      "text": "Aquí afuera ya no queda nadie que sepa soldar."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "robles",
+       "maidana",
+       "noemi",
+       "dante",
+       "clara",
+       "vera"
+      ],
+      "text": "Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Úsenla toda."
+     },
+     {
+      "who": [
+       "clara",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Se echa desde tres pasos y se pega sola. Entre todos alcanza para lo que falta. Para mucho más, no."
      }
     ],
     "tercera": [
@@ -7127,6 +7281,3075 @@ export const DATOS = {
     "quien": "vera",
     "entra": true
    }
+  },
+  {
+   "id": "helada",
+   "numero": 7,
+   "titulo": "Todos arriba",
+   "lugar": "Cubierta de carga",
+   "tripulacion": [
+    "maidana",
+    "nico",
+    "noemi",
+    "greta",
+    "quiroga",
+    "ibarra"
+   ],
+   "guion": {
+    "intro": [
+     {
+      "fx": "telon",
+      "lugar": "Puente"
+     },
+     {
+      "si": [
+       "!sala:casco"
+      ],
+      "text": "Puente. Los golpes contra el casco no pararon en toda la noche. Suenan por turnos, como si también ellos descansaran."
+     },
+     {
+      "si": [
+       "sala:casco"
+      ],
+      "text": "Puente. Debajo, del otro lado de la cubierta sellada, algo camina por la bodega. Toda la noche."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "robles",
+       "clara",
+       "vera",
+       "maidana",
+       "nico",
+       "dante",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "No alcanzamos para dos guardias. El que duerme deja un pasillo sin cuidar."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "dante",
+       "nico",
+       "noemi",
+       "greta"
+      ],
+      "text": "Entonces hace falta gente."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "vera",
+       "nico",
+       "greta",
+       "quiroga"
+      ],
+      "si": [
+       "!dormidos",
+       "!sala:nave2"
+      ],
+      "text": "En la sala de relevo no queda nadie. La última cuna la vaciamos nosotros."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "vera",
+       "nico",
+       "greta",
+       "quiroga"
+      ],
+      "si": [
+       "!dormidos",
+       "sala:nave2"
+      ],
+      "text": "La sala de relevo la perdimos. Y ahí ya no queda nadie a quien buscar."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "vera",
+       "nico",
+       "greta",
+       "quiroga"
+      ],
+      "si": [
+       "dormidos"
+      ],
+      "text": "En la sala de relevo ya no queda nadie. Se quedó sin corriente, y el riel bajó solo las cunas que seguían ocupadas."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "nico",
+       "vera",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Hay otro dormitorio. Abajo, en la cubierta de carga, pegado a la bodega. La gente de la carga no dormía con el resto. El tablero marca tres cunas con corriente."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "noemi",
+       "dante",
+       "maidana",
+       "robles",
+       "clara"
+      ],
+      "text": "Llevamos semanas aquí arriba. Nadie dijo que hubiera gente ahí abajo."
+     },
+     {
+      "who": [
+       "noemi",
+       "vera",
+       "clara",
+       "robles",
+       "maidana",
+       "nico",
+       "dante",
+       "greta"
+      ],
+      "text": "En la lista de a bordo hay uno solo. Duarte, el contramaestre de bodega."
+     },
+     {
+      "who": "quiroga",
+      "text": "La lista está incompleta. Los otros dos no figuran a propósito."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "¿Quiénes son, capitán?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "Gente que esperaba no necesitar."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "clara",
+       "robles",
+       "maidana"
+      ],
+      "si": [
+       "con:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "¿Quiénes son, capitán?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra"
+      ],
+      "text": "Gente que esperaba no necesitar."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Tres cunas y un solo nombre. Hasta los dormidos nos escondía."
+     },
+     {
+      "who": [
+       "nico",
+       "noemi",
+       "clara",
+       "maidana",
+       "greta",
+       "robles",
+       "dante",
+       "vera"
+      ],
+      "si": [
+       "dormidos"
+      ],
+      "text": "Y ahí abajo hay que buscar también a {dormidos}."
+     },
+     {
+      "who": "greta",
+      "text": "A esa cubierta le corté la calefacción para que las soldaduras del casco no se abrieran. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
+     },
+     {
+      "who": [
+       "nico",
+       "noemi",
+       "robles",
+       "clara",
+       "maidana",
+       "vera",
+       "dante",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "sin:greta"
+      ],
+      "text": "A esa cubierta se le cortó la calefacción para que el casco no terminara de abrirse. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí."
+     },
+     {
+      "who": [
+       "nico",
+       "dante",
+       "clara",
+       "vera"
+      ],
+      "text": "¿Y qué les hizo el frío?"
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "robles",
+       "maidana"
+      ],
+      "text": "Los dejó quietos. Quietos no es muertos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "Bajo yo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "¿Y me deja el timón, capitán? ¿Después de lo de ayer?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "No."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Yo tampoco se lo dejo a usted. Así que aquí nos quedamos los dos, mirándonos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "encerrado:ibarra"
+      ],
+      "text": "Yo no puedo bajar. Alguien tiene que cuidar el timón, y a quien está en el calabozo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra",
+       "!encerrado:ibarra"
+      ],
+      "text": "El timón no se queda solo. Yo me quedo. Lo de abajo es cosa suya."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Yo me quedo con el timón. Si alguien quiere venir a discutirme el rumbo, que sea después."
+     },
+     {
+      "si": [
+       "nadie_arriba"
+      ],
+      "text": "Nadie se queda en el puente. No alcanzan. Traban el timón con una correa y apagan la luz."
+     },
+     {
+      "who": [
+       "clara",
+       "vera",
+       "greta",
+       "nico",
+       "noemi",
+       "robles",
+       "maidana",
+       "dante"
+      ],
+      "si": [
+       "!nadie_arriba"
+      ],
+      "text": "La radio no llega hasta esa cubierta. Entre el frío y el blindaje de la bodega, no pasa nada."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "O sea que van a despertar a tres personas que no saben nada, y lo que sepan lo van a saber por quien las despierte. Cuéntenles la verdad."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra"
+      ],
+      "text": "Cuéntenles lo que saben. No lo que suponen."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sin:ibarra"
+      ],
+      "text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles lo que saben. No lo que suponen."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles todo. Que el capitán no está, y por qué."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "greta"
+      ],
+      "si": [
+       "elige_grupo"
+      ],
+      "text": "Bajan {bajan}. Más gente es más calor, y ahí abajo el calor los despierta. El resto cuida los pasillos."
+     },
+     {
+      "elige": "bajan",
+      "si": [
+       "elige_grupo"
+      ],
+      "bajan": true,
+      "titulo": "¿Quiénes bajan?",
+      "nota": "Bajan {bajan}. Los demás esperan arriba y no se pueden llamar. Quien saque a cada dormido de su cuna le va a contar lo que pasó a su manera: de eso depende en quién confíe."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "despensa_min:1"
+      ],
+      "text": "{despensa} en la despensa. Con ese frío, el que baja sin comer lo nota."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "!despensa_min:1"
+      ],
+      "text": "La despensa está vacía. Les doy agua caliente. Es lo que hay."
+     },
+     {
+      "elige": "racion",
+      "titulo": "¿Cuánta comida se reparte?",
+      "nota": "Quedan en la despensa: {despensa}. No se produce más.",
+      "si": [
+       "despensa_min:1"
+      ],
+      "opciones": [
+       {
+        "v": "entera",
+        "name": "Ración entera",
+        "si": [
+         "despensa_min:2"
+        ],
+        "text": "Gasta dos cajas. Todos juegan este capítulo con 3 más de vida."
+       },
+       {
+        "v": "media",
+        "name": "Media ración",
+        "text": "Gasta una caja. Todos empiezan con su vida de siempre.",
+        "marca": true
+       },
+       {
+        "v": "ayuno",
+        "name": "Nada",
+        "text": "No gasta. Todos empiezan con 4 menos de vida, y pierden un punto de lealtad al capitán."
+       }
+      ]
+     },
+     {
+      "fx": "mapa",
+      "text": "La compuerta se cierra detrás. La cubierta está a oscuras, y el aliento se queda flotando."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "clara",
+       "dante",
+       "noemi",
+       "greta",
+       "robles",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Están todos aquí. Parados, a mitad de un paso."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "robles",
+       "clara",
+       "vera",
+       "maidana",
+       "nico",
+       "dante",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "No se acerquen de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa."
+     },
+     {
+      "who": [
+       "maidana",
+       "dante",
+       "robles",
+       "nico"
+      ],
+      "text": "Se rompen fácil, por lo menos."
+     },
+     {
+      "who": [
+       "robles",
+       "maidana",
+       "dante",
+       "nico",
+       "noemi",
+       "greta",
+       "clara",
+       "vera",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Esos tres del fondo no están quietos. Primero ellos."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "clara",
+       "vera",
+       "robles",
+       "maidana",
+       "nico",
+       "dante",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Y al fondo hay una cuna con luz. Esa tiene que ser la de Duarte."
+     }
+    ],
+    "encendida": [
+     {
+      "text": "La cuna zumba y empieza a gotear. Hasta que se abra, calienta todo lo que tiene alrededor."
+     }
+    ],
+    "despiertan": [
+     {
+      "who": [
+       "nico",
+       "vera",
+       "clara",
+       "dante",
+       "amparo",
+       "noemi",
+       "greta",
+       "robles",
+       "maidana",
+       "duarte",
+       "lucio",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Se movió. Ese se movió."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "dante",
+       "greta",
+       "noemi",
+       "lucio",
+       "duarte"
+      ],
+      "text": "Somos nosotros. Lo estamos despertando nosotros."
+     }
+    ],
+    "galeria": [
+     {
+      "who": [
+       "greta",
+       "robles",
+       "noemi",
+       "clara",
+       "maidana",
+       "vera",
+       "dante",
+       "nico",
+       "duarte",
+       "amparo",
+       "lucio",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "El piso cedió. Por ahí se cae a los tanques, y de los tanques no se vuelve."
+     },
+     {
+      "who": "duarte",
+      "text": "Queda una plancha sana en cada corte. El resto lo cruzo con el gancho. A los de ellos los tiro. A los nuestros los paso."
+     },
+     {
+      "who": [
+       "robles",
+       "greta",
+       "maidana",
+       "noemi",
+       "nico",
+       "dante",
+       "clara",
+       "vera"
+      ],
+      "si": [
+       "sin:duarte"
+      ],
+      "text": "Queda una plancha sana en cada corte. Hay que dar la vuelta."
+     }
+    ],
+    "fondo": [
+     {
+      "who": [
+       "clara",
+       "greta",
+       "vera",
+       "nico",
+       "noemi",
+       "robles",
+       "dante",
+       "maidana",
+       "duarte",
+       "lucio",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Detrás de la carga hay luz. Es otra cuna. La taparon con cajas."
+     },
+     {
+      "who": "duarte",
+      "text": "Yo cargué esta cubierta. Esas cajas no las puse yo ahí."
+     }
+    ],
+    "pasillo": [
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "dante",
+       "greta",
+       "noemi",
+       "nico",
+       "clara",
+       "vera",
+       "lucio",
+       "duarte",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Se estrecha. De frente no pasan más de dos. Ni de los nuestros ni de los suyos."
+     },
+     {
+      "who": "amparo",
+      "text": "Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces."
+     },
+     {
+      "who": [
+       "robles",
+       "noemi",
+       "clara",
+       "nico",
+       "vera",
+       "greta",
+       "dante",
+       "maidana"
+      ],
+      "text": "Oigo a varios. Los de este lado no se congelaron."
+     }
+    ],
+    "puerta": [
+     {
+      "who": [
+       "noemi",
+       "vera",
+       "clara",
+       "nico",
+       "greta",
+       "robles",
+       "dante",
+       "maidana",
+       "duarte",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "La tercera cuna. Contra la pared, sin número."
+     },
+     {
+      "who": "duarte",
+      "text": "Esa la bajó el capitán en persona. De noche. Yo firmé que no la había visto."
+     }
+    ],
+    "deposito": [
+     {
+      "who": [
+       "robles",
+       "greta",
+       "noemi",
+       "maidana",
+       "clara",
+       "nico",
+       "dante",
+       "vera",
+       "lucio",
+       "amparo",
+       "duarte",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "El depósito. Y al fondo, la puerta de la bodega. Se congelaron todos mirando hacia ella."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:duarte"
+      ],
+      "text": "Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema."
+     },
+     {
+      "who": [
+       "maidana",
+       "dante",
+       "robles",
+       "nico",
+       "lucio",
+       "greta",
+       "noemi"
+      ],
+      "text": "Esto se limpia por partes. De a uno, y sin amontonarse."
+     },
+     {
+      "who": "duarte",
+      "text": "Ni uno solo puede quedar de este lado. La puerta es lo único que hay entre ellos y lo que yo cargué."
+     }
+    ],
+    "despierta_duarte": [
+     {
+      "who": "duarte",
+      "text": "¿Llegamos?"
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi"
+      ],
+      "text": "No. Quédese sentado un momento. Mire mi dedo."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:noemi"
+      ],
+      "text": "Miro el dedo. ¿Me descuentan los días que dormí?"
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta"
+      ],
+      "text": "Ni cerca. Y le aviso que le corté la calefacción. Perdón por eso."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:greta"
+      ],
+      "text": "Usted es la que suelda. Me acuerdo. Me rayó una pasarela entera."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana"
+      ],
+      "text": "No, contramaestre. Arriba."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:maidana"
+      ],
+      "text": "Maidana. Si vino usted a buscarme, es que se quedaron sin gente amable."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico"
+      ],
+      "text": "No, señor. Falta… No sabemos cuánto falta."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:nico"
+      ],
+      "text": "Mandaron al grumete. Está peor de lo que pensaba."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara"
+      ],
+      "text": "No llegamos. Yo también dormí. Se pasa en un rato, salvo el frío."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:clara"
+      ],
+      "text": "Tengo dos hijas de su edad. Dígame que alguien les siguió mandando el sueldo."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante"
+      ],
+      "text": "No. Y arriba hay enjambre. Aquí también."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:dante"
+      ],
+      "text": "Así se da una noticia, sí, señor. Sin sentarse."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles"
+      ],
+      "text": "Teniente Robles. No llegamos, y vamos a necesitar ese gancho."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:robles"
+      ],
+      "text": "El gancho está incluido en el sueldo, teniente. Lo que hay enfrente, no."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera"
+      ],
+      "text": "No llegamos. Tome, está caliente. No es café, pero está caliente."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:vera"
+      ],
+      "text": "Usted es la de las plantas. Yo le subí la tierra. Cuatro toneladas."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera"
+      ],
+      "text": "Ya no queda ninguna planta, Duarte."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo"
+      ],
+      "text": "No. No llegamos. Hola. No me conoce, yo también dormía, detrás de unas cajas, es largo."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:amparo"
+      ],
+      "text": "Yo conozco a todo lo que subió a esta cubierta. A usted, no."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio"
+      ],
+      "text": "No. Capitán Lucio. Usted firmó no haberme visto."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:lucio"
+      ],
+      "text": "Y no lo vi, señor. Sigo sin verlo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra"
+      ],
+      "text": "No, Duarte. Y no por falta de ganas."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:ibarra"
+      ],
+      "text": "Si baja el segundo en persona, la cosa está fea."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "No. Lo necesito de pie."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "De pie, capitán. El sueldo sigue corriendo, supongo."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Peleamos. Arriba discuten."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:capitan",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:contra",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:duda",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:sola",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "cuenta:capitan"
+      ],
+      "text": "A mí el capitán me pagó por adelantado y no me mintió: me dijo que no preguntara. Con eso comió mi familia. Sigo trabajando para él."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "cuenta:contra"
+      ],
+      "text": "Me pagaron por no preguntar. Nadie me dijo que se iba a morir gente por no preguntar. Eso no estaba en el precio."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "cuenta:duda"
+      ],
+      "text": "O sea que nadie sabe nada. Bien. Yo tampoco: me pagaron para eso."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "cuenta:sola"
+      ],
+      "text": "Muerto. Entonces, ¿quién me debe el sueldo?"
+     },
+     {
+      "who": "duarte",
+      "text": "La llave de la bodega la tengo yo. Es la única. Duermo con ella puesta."
+     },
+     {
+      "who": "duarte",
+      "text": "Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también."
+     }
+    ],
+    "despierta_amparo": [
+     {
+      "who": "amparo",
+      "text": "La dejé encendida. ¿La apagaron? No la apaguen. ¿O había que apagarla? Perdón. Hola."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi"
+      ],
+      "text": "Respire. Otra vez. ¿Cómo se llama?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:noemi"
+      ],
+      "text": "Amparo. Técnica de carga. Hablo mucho cuando estoy nerviosa. Estoy nerviosa."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta"
+      ],
+      "text": "¿Encendida qué?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:greta"
+      ],
+      "text": "La máquina de la bodega. ¿Usted es ingeniera? Se le nota, es la primera que pregunta por la máquina y no por mí."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana"
+      ],
+      "text": "Baje la voz."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:maidana"
+      ],
+      "text": "Bajo la voz. Sí. Bajo. ¿Por qué bajo la voz?"
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana"
+      ],
+      "text": "Mire a su derecha. Despacio."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico"
+      ],
+      "text": "¡Está viva! Perdón. Es que no figuraba en ninguna lista."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:nico"
+      ],
+      "text": "¿Cómo que no figuro? Yo firmé un contrato. Lo firmé dos veces."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara"
+      ],
+      "text": "Tranquila. Yo también desperté sin entender nada. Soy Clara, de la radio."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:clara"
+      ],
+      "text": "Amparo. Usted me cae bien. ¿Siempre hace tanto frío?"
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante"
+      ],
+      "text": "¿Puede caminar?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:dante"
+      ],
+      "text": "Puedo caminar. Puedo hablar. Las dos cosas a la vez también, no sé si es una ventaja."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles"
+      ],
+      "text": "Teniente Robles. Nombre y puesto."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:robles"
+      ],
+      "text": "Amparo, técnica de carga. ¿Así, corto? ¿Está bien así?"
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera"
+      ],
+      "text": "Tómese esto, despacio. Yo me quedo aquí hasta que deje de temblar."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:vera"
+      ],
+      "text": "No es frío. Bueno, es frío. Pero también soy yo."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte"
+      ],
+      "text": "Duarte, contramaestre. Yo cargué esta cubierta y a usted no la cargué."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:duarte"
+      ],
+      "text": "Subí última, de noche, con la máquina. Usted estaba. Firmó un papel sin mirarme."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio"
+      ],
+      "text": "No está en la lista. Yo tampoco. No se preocupe."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:lucio"
+      ],
+      "text": "¿Hay lista? ¿Y quién es usted, si no está en la lista?"
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra"
+      ],
+      "text": "¿Encendida qué? Dígamelo despacio."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:ibarra"
+      ],
+      "text": "La máquina de la bodega. ¿No le contaron? Ay. No le contaron."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "Hizo bien en dejarla encendida, Amparo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "Capitán. Qué alivio. ¿Me va a decir ahora qué es?"
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Peleamos. Arriba discuten."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:capitan",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:contra",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:duda",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:sola",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "cuenta:capitan"
+      ],
+      "text": "Él me hizo bajar a encenderla. Me temblaban las manos y esperó. No me apuró. Uno que te hace hacer algo malo te apura, ¿no?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "cuenta:contra"
+      ],
+      "text": "Yo la encendí. Me dieron un botón y una hora, y no me dijeron qué era. ¿Y si es por eso que vienen? ¿Y si es por mí?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "cuenta:duda"
+      ],
+      "text": "Entonces no saben qué es. Yo esperaba que alguien supiera. Llevo dormida no sé cuánto con esa pregunta."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "cuenta:sola"
+      ],
+      "text": "Era el único que sabía qué encendí. Entonces ahora no lo sabe nadie."
+     },
+     {
+      "who": "amparo",
+      "text": "Fue lo último que hice antes de dormir. Una palanca, una luz verde y a la cuna. No sé qué es. De verdad no sé."
+     },
+     {
+      "who": "amparo",
+      "text": "Sé de cargas, eso sí. De las que explotan. Tengo {minas}. Se ponen en el piso y se dejan. No las pisen. Los de ellos no saben leer el cartel."
+     }
+    ],
+    "despierta_lucio": [
+     {
+      "who": "lucio",
+      "text": "¿Quién murió?"
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "con_capitan"
+      ],
+      "text": "¿Es lo primero que pregunta?"
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "con_capitan"
+      ],
+      "text": "Buenos días para usted también."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "con_capitan"
+      ],
+      "text": "El capitán, no. Si eso es lo que quiere saber."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "con_capitan"
+      ],
+      "text": "¿Qué? Nadie. Digo, no el capitán. ¿Usted quién es?"
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "con_capitan"
+      ],
+      "text": "¿Por qué pregunta eso?"
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "con_capitan"
+      ],
+      "text": "El que manda, no."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "con_capitan"
+      ],
+      "text": "El capitán Quiroga está al mando. ¿Con quién hablo?"
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "con_capitan"
+      ],
+      "text": "Qué manera de despertarse. El capitán está vivo."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "con_capitan"
+      ],
+      "text": "El capitán, no, señor. Me acuerdo de usted. Quiero decir: no me acuerdo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "con_capitan"
+      ],
+      "text": "Eso pregunté yo. No, yo pregunté por la máquina. El capitán está vivo, me dijeron."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "con_capitan"
+      ],
+      "text": "Todavía nadie que a usted le importe. ¿Quién es?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "Yo, no."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "con_capitan",
+       "!por:quiroga"
+      ],
+      "text": "Lucio. Soy el reemplazo del capitán. Me despiertan si él muere, y solo si él muere. ¿Por qué estoy despierto?"
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "Entonces no debería estar despierto, capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga"
+      ],
+      "text": "No. Pero somos los que somos."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "con_capitan",
+       "!por:quiroga"
+      ],
+      "text": "Porque no alcanzamos."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "!con_capitan"
+      ],
+      "text": "El capitán."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!con_capitan"
+      ],
+      "text": "Lucio. Soy su reemplazo. Dormí todo el viaje para no tener que oír eso."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "por:noemi",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "por:greta",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "por:maidana",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio lleva apagada desde que salimos. Pregúntese quién manda en la radio."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "por:clara",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Peleamos. Arriba discuten."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:dante",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "por:robles",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "por:vera",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "por:ibarra",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "por:quiroga",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "por:duarte",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "por:amparo",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:capitan",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:contra",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:duda",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "por:lucio",
+       "cuenta:sola",
+       "!otra_vez"
+      ],
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:capitan",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:contra",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:duda",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+     },
+     {
+      "who": "@por",
+      "si": [
+       "cuenta:sola",
+       "otra_vez"
+      ],
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "cuenta:capitan"
+      ],
+      "text": "Es lo que esperaba oír de él. Mientras esté al mando, me pongo a sus órdenes. Es lo que haría él conmigo."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "cuenta:contra"
+      ],
+      "text": "Un capitán puede callar. No puede perder a su gente y seguir callando. Tomo nota."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "cuenta:duda"
+      ],
+      "text": "Me cuenta lo que vio, y no lo que opina. Se lo agradezco. Voy a hacer lo mismo hasta hablar con él."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "cuenta:sola"
+      ],
+      "text": "Entonces hay alguien sentado en su lugar. Ya hablaremos de eso arriba."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "con_capitan"
+      ],
+      "text": "Traigo un sobre con órdenes sobre la carga. Está sellado. Mientras el capitán viva, no lo abro. Ni me lo pidan."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!con_capitan"
+      ],
+      "text": "Traigo un sobre sellado, con órdenes sobre la carga. Ahora me toca abrirlo. Lo voy a abrir arriba, delante de todos. No aquí."
+     },
+     {
+      "who": "lucio",
+      "text": "Y traigo un escudo. El que se pare a mi lado no recibe los golpes: los recibo yo."
+     }
+    ],
+    "despierta_dante": [
+     {
+      "who": "dante",
+      "text": "Dante. Infante. ¿Cuántos son?"
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico"
+      ],
+      "text": "Muchos. Hola, Dante."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "por:nico"
+      ],
+      "text": "¿Quién te dio una espada?"
+     },
+     {
+      "who": "nico",
+      "si": [
+       "por:nico"
+      ],
+      "text": "Nadie. La agarré."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "!por:nico",
+       "vive:nico"
+      ],
+      "text": "¿Mi hermano?"
+     },
+     {
+      "who": "@por",
+      "si": [
+       "!por:nico",
+       "vive:nico"
+      ],
+      "text": "Vivo. Y crecido. Ya lo va a ver."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "murio:nico"
+      ],
+      "text": "¿Y mi hermano? ¿Dónde está Nico?"
+     },
+     {
+      "si": [
+       "murio:nico"
+      ],
+      "text": "{por} no contesta. Con eso alcanza."
+     }
+    ],
+    "despierta_robles": [
+     {
+      "who": "robles",
+      "text": "Teniente Robles. ¿Situación?"
+     },
+     {
+      "who": "@por",
+      "text": "Frío, enjambre congelado y tres personas más por despertar. Levántese despacio."
+     },
+     {
+      "who": "robles",
+      "text": "Despacio, no. ¿Dónde me pongo?"
+     }
+    ],
+    "despierta_clara": [
+     {
+      "who": "clara",
+      "text": "¿Alguien contestó? Soñé que alguien contestaba."
+     },
+     {
+      "who": "@por",
+      "text": "Todavía no, Clara. Pero te estábamos buscando."
+     },
+     {
+      "who": "clara",
+      "text": "Dame el proyector. Y no me cuentes nada hasta que sienta las manos."
+     }
+    ],
+    "final": [
+     {
+      "fx": "telon",
+      "lugar": "Comedor"
+     },
+     {
+      "si": [
+       "!cayeron"
+      ],
+      "text": "Vuelven todos. En el comedor hay que traer sillas de otro lado."
+     },
+     {
+      "si": [
+       "cayeron"
+      ],
+      "text": "Comedor. Hay sillas nuevas y sillas vacías, y nadie sabe bien dónde sentarse."
+     },
+     {
+      "who": [
+       "noemi",
+       "vera",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico"
+      ],
+      "si": [
+       "cayeron"
+      ],
+      "text": "{cayeron}. Bajamos a buscar gente."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:lucio"
+      ],
+      "text": "Lucio."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "con:quiroga"
+      ],
+      "text": "Capitán. Me alegra no tener que hacer mi trabajo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "con:quiroga",
+       "con:lucio"
+      ],
+      "text": "Un reemplazo. Trajo un reemplazo y no se lo dijo a su segundo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:ibarra",
+       "con:lucio"
+      ],
+      "text": "Se lo digo ahora."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "greta"
+      ],
+      "si": [
+       "con:quiroga",
+       "con:lucio",
+       "sin:ibarra"
+      ],
+      "text": "No sabía que hubiera un reemplazo, capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:lucio",
+       "sin:ibarra"
+      ],
+      "text": "No lo sabía nadie. Así funciona."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "sin:quiroga",
+       "con:ibarra"
+      ],
+      "text": "Está sentado en mi lugar, Ibarra."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sin:quiroga",
+       "con:lucio"
+      ],
+      "text": "Estaba vacío. Y yo no dormía."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:quiroga",
+       "cree:amparo=capitan"
+      ],
+      "text": "Capitán, sigue encendida. Quería que lo supiera. La dejé como me pidió."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:quiroga",
+       "cree:amparo=contra"
+      ],
+      "text": "Capitán, ¿qué encendí? Se lo pregunto delante de todos, que si no, me pongo a hablar de otra cosa."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:amparo",
+       "cree:amparo=contra"
+      ],
+      "text": "Algo que tiene que seguir encendido."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "con:quiroga",
+       "!cree:amparo=capitan",
+       "!cree:amparo=contra"
+      ],
+      "text": "¿Aquí se come siempre tan callado?"
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "sin:quiroga"
+      ],
+      "text": "La máquina de la bodega sigue encendida, supongo. Lo digo porque el que sabía para qué era…"
+     },
+     {
+      "who": "duarte",
+      "text": "Una pregunta. ¿Quién abrió la bodega?"
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "noemi",
+       "maidana",
+       "greta",
+       "robles"
+      ],
+      "si": [
+       "con:duarte"
+      ],
+      "text": "Nadie. La única llave la tiene usted."
+     },
+     {
+      "who": "duarte",
+      "text": "Por eso pregunto. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
+     },
+     {
+      "si": [
+       "con:duarte",
+       "con:quiroga",
+       "con:ibarra"
+      ],
+      "text": "El capitán mira a Ibarra. Ibarra mira al capitán. Es la primera vez en semanas que se miran sin saber."
+     },
+     {
+      "si": [
+       "con:duarte",
+       "con:quiroga",
+       "sin:ibarra"
+      ],
+      "text": "El capitán deja el vaso en la mesa. No contesta, y esta vez no parece que lo esté callando."
+     },
+     {
+      "si": [
+       "con:duarte",
+       "sin:quiroga"
+      ],
+      "text": "Se miran unos a otros. Alguien en esta mesa, o alguien que ya no está."
+     }
+    ]
+   },
+   "tropa": [
+    {
+     "id": "dante",
+     "protocolo": true
+    },
+    {
+     "id": "robles",
+     "protocolo": true
+    },
+    {
+     "id": "clara",
+     "protocolo": true
+    }
+   ],
+   "helada": {
+    "cupo": 4,
+    "arriba": [
+     "quiroga",
+     "ibarra"
+    ],
+    "orden": [
+     "maidana",
+     "nico",
+     "noemi",
+     "greta",
+     "dante",
+     "robles",
+     "clara",
+     "vera"
+    ],
+    "cunas": [
+     "duarte",
+     "amparo",
+     "lucio"
+    ],
+    "tropa": [
+     "dante",
+     "robles",
+     "clara"
+    ],
+    "versiones": {
+     "capitan": 2,
+     "contra": -2,
+     "duda": 0
+    },
+    "minas": 4
+   },
+   "suplente": {
+    "de": "clara",
+    "quien": "vera",
+    "entra": false
+   },
+   "despensa": {
+    "cajas": 3
+   },
+   "voces": [
+    "vera"
+   ]
   }
  ]
 };

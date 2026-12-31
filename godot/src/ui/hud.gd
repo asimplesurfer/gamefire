@@ -151,6 +151,7 @@ var _suben_cuantos := 0
 var _suben_notas := {}
 var _suben_ancho := 300.0
 var _suben_listo := false
+var _suben_boton := "Subir al carro"
 var _suben_parejas := false                 # la misma pantalla, para elegir quién va atado con quién
 var _suben_fijas := 0                       # cuántas de las primeras parejas no se tocan
 var _suben_mano := -1                       # el que se tocó primero, a la espera de con quién cambia
@@ -581,6 +582,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		return _filas_del_tunel(s)
 	if s.get("kind") == "casco":
 		return _filas_del_casco(s)
+	if s.get("kind") == "helada":
+		return _filas_de_la_helada(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -775,6 +778,29 @@ func _filas_del_casco(s: Dictionary) -> Array:
 	var toca: bool = cerradas == total
 	filas.append({"marca": "pend", "texto": "Volver a la esclusa", "valor": ("falta 1" if afuera == 1 else "faltan %d" % afuera) if toca else "", "valor_color": AMBAR})
 	return filas
+
+
+# La cubierta de carga: a cuántos falta despertar, cuántos bichos hay despiertos y cuántos
+# quedan en el depósito, congelados o no.
+func _filas_de_la_helada(s: Dictionary) -> Array:
+	var f: Dictionary = Game.frost_left(s)
+	var total: int = s.cunas.filter(func(c): return c.get("hace_falta", false)).size()
+	var filas := [{"marca": "hecho" if f.duermen == 0 else "pend", "texto": "Despertar a los dormidos", "valor": "%d/%d" % [total - f.duermen, total], "valor_color": VERDE if f.duermen == 0 else TINTA}]
+	filas.append({"marca": "hecho" if f.deposito == 0 else "pend", "texto": "Limpiar el depósito", "valor": "limpio" if f.deposito == 0 else ("queda 1" if f.deposito == 1 else "quedan %d" % f.deposito), "valor_color": VERDE if f.deposito == 0 else TINTA})
+	filas.append({"marca": "hecho" if f.despiertos == 0 else "pend", "texto": "Que no quede ninguno despierto", "valor": "" if f.despiertos == 0 else str(f.despiertos), "valor_color": ROJO})
+	return filas
+
+
+# Lo mismo, en una línea: lo que dice el cartel de cada turno.
+static func lo_que_falta_del_frio(s: Dictionary) -> String:
+	var f: Dictionary = Game.frost_left(s)
+	var dichos := []
+	if f.duermen > 0:
+		dichos.append("Falta despertar a %s" % ["", "uno", "dos", "tres"][mini(f.duermen, 3)])
+	elif f.deposito > 0:
+		dichos.append("En el depósito %s" % ("queda 1" if f.deposito == 1 else "quedan %d" % f.deposito))
+	dichos.append("Ningún bicho despierto" if f.despiertos == 0 else _plural(f.despiertos, "bicho despierto", "bichos despiertos"))
+	return " · ".join(dichos)
 
 
 # El marcador se ve mientras hay una partida en el tablero.
@@ -1034,8 +1060,9 @@ func _armar_suben() -> void:
 
 # lista: las unidades entre las que se elige. notas: id -> lo que conviene saber de cada una.
 # Devuelve los ids elegidos: tantos como cuantos.
-func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}) -> Array:
+func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}, boton: String = "Subir al carro") -> Array:
 	_suben_parejas = false
+	_suben_boton = boton
 	await _elegir_gente(titulo, nota, lista, cuantos, van, notas)
 	return _suben_van.duplicate()
 
@@ -1205,7 +1232,7 @@ func _marcar_pasajeros() -> void:
 		var caja := _caja(Color(ORO, 0.17) if va else Color(1, 1, 1, 0.05), Color(ORO, 0.9) if va else FILO, 5, 0)
 		for estado in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(estado, caja)
-	_suben_ok.text = "Salir al casco" if _suben_parejas else "Subir al carro (%d de %d)" % [_suben_van.size(), _suben_cuantos]
+	_suben_ok.text = "Salir al casco" if _suben_parejas else "%s (%d de %d)" % [_suben_boton, _suben_van.size(), _suben_cuantos]
 	_suben_ok.disabled = _suben_van.size() != _suben_cuantos
 
 
@@ -1600,7 +1627,8 @@ const TITULOS := {
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
-		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."]]
+		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
+		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan cuatro, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta."]]
 }
 
 
@@ -1768,7 +1796,11 @@ func show_unit(s: Dictionary, u) -> void:
 		_stats[i].text = str(numeros[i])
 	# el estado que cambia las cuentas y no se ve en el tablero
 	var marcas := []
-	if u.stun > 0:
+	if Game.frozen(u):
+		marcas.append("Congelado · hielo %d/%d" % [int(u.hielo.n), int(u.hielo.max)])
+	elif Game.dizzy(s, u) and u.team == "player":
+		marcas.append("Recién despierta")
+	elif u.stun > 0:
 		marcas.append("Aturdido" if _nave() else "En el suelo (%d)" % u.stun)
 	if u.noShield:
 		marcas.append("Sin escudo")
@@ -2313,6 +2345,10 @@ var voces := {}
 # Quién dice una línea: una unidad de la partida o, si no, una de esas voces.
 func quien_habla(s: Dictionary, id) -> Variant:
 	var u = Game.unit_by_id(s, id)
+	if u == null:                                           # quien se quedó en el puente mientras los demás bajan
+		for o in s.get("arriba", []):
+			if str(o.id) == str(id):
+				return o
 	if u == null and voces.has(str(id)):
 		var v: Dictionary = voces[str(id)]
 		return {"id": str(id), "name": str(v.name), "look": str(v.get("look", id)), "team": "player", "alive": true, "voz": true}
@@ -2768,6 +2804,29 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
+	if campania == "cimbel" and capitulo == 6:
+		_ayuda_txt.text = "\n".join([
+			"Hay que despertar a los tres que duermen en la cubierta de carga, limpiar el depósito del fondo y no dejar ningún bicho despierto. Es un camino largo y de ida, sin límite de turnos y sin refuerzos: no llega nadie que no esté ya ahí.",
+			"",
+			"• Casi todo el enjambre está congelado. Un congelado no se mueve, no esquiva y no responde. Romperlo es fácil, pero enseña cuatro veces menos.",
+			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada uno que esté despierto a cuatro casillas o menos, de los dos bandos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una mina), y 2 si hay una cuna encendida.",
+			"• El calor se acumula: por cada turno seguido que le llega algo, pierde 1 más que en el anterior. Con las mismas tres personas al lado pierde 3, después 4, después 5. Si pasa un turno sin nada cerca, la cuenta vuelve a empezar y junta 1 de hielo.",
+			"• Sin hielo, despierta: ese turno queda aturdido, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya muestra cuánto le va a quedar a cada uno si se la deja ahí, y en rojo los que despertarían.",
+			"• Las cunas: cualquiera las enciende desde al lado, y en otro turno cualquiera saca a quien duerme. Una misma persona puede despertar a todos. Nadie muere adentro de una cuna. Quien despierta no pelea ese turno, y en el siguiente solo camina.",
+			"• Quien lo saca le cuenta lo que pasó. Si confía en el capitán, el nuevo empieza con 2 más de lealtad; si desconfía, con 2 menos.",
+			"• Por los huecos del piso no se pasa: hay una sola plancha sana en cada corte. Se dispara por encima.",
+			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima. Amparo pone minas que estallan cuando las pisa un bicho y hieren a todo el que esté al lado. Lucio recibe los golpes dirigidos a quien tenga pegado.",
+			"• El capitán y el segundo no bajan. Los que se quedan arriba no se pueden llamar.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			_ayuda_teclado(), _ayuda_mando()
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	if campania == "cimbel" and capitulo == 5:
 		_ayuda_txt.text = "\n".join([
 			"Afuera no hay peso ni paredes. Hay que soldar las grietas del casco y volver todos por la esclusa. No hay límite de turnos. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual.",
@@ -3326,6 +3385,20 @@ func show_goal(s: Dictionary) -> void:
 func _llenar_objetivo(s: Dictionary) -> void:
 	_meta_aparte.visible = false
 	_meta_pie.visible = true
+	if s.get("kind") == "helada":
+		var f: Dictionary = Game.frost_left(s)
+		var cunas: int = s.cunas.filter(func(c): return c.get("hace_falta", false)).size()
+		_meta_cayo.visible = true
+		_meta_lena.visible = true
+		_meta_suelo.visible = false
+		_meta_cayo.text = "%s Despertar a los tres que duermen abajo (%d de %d)" % ["✔" if f.duermen == 0 else "·", cunas - f.duermen, cunas]
+		_meta_cayo.add_theme_color_override("font_color", VERDE if f.duermen == 0 else TINTA)
+		_meta_lena.text = "%s Limpiar el depósito, congelados incluidos (quedan %d)" % ["✔" if f.deposito == 0 else "·", f.deposito]
+		_meta_lena.add_theme_color_override("font_color", VERDE if f.deposito == 0 else TINTA)
+		_meta_vecinos.text = "%s No dejar ningún bicho despierto (ahora: %d)" % ["✔" if f.despiertos == 0 else "·", f.despiertos]
+		_meta_vecinos.add_theme_color_override("font_color", VERDE if f.despiertos == 0 else TINTA)
+		_meta_pie.text = "El calor de quien se acerca les quita hielo a los congelados, y cada turno seguido les quita más. Los que queden congelados por el camino no hacen falta, pero siguen ahí."
+		return
 	if s.get("kind") == "casco":
 		var total: int = s.breaches.size()
 		var cerradas: int = total - Game.open_breaches(s).size()
@@ -3751,6 +3824,9 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 	if s.get("kind") == "casco":
 		_fin_del_casco(s, sigue)
 		return
+	if s.get("kind") == "helada":
+		_fin_de_la_helada(s, sigue)
+		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
 		if sigue:
@@ -3907,7 +3983,7 @@ func _fin_del_relevo(s: Dictionary, sigue: bool) -> void:
 		notas.append("El capitán pierde prestigio para el resto del viaje: mandó despertar a la gente y la sala se perdió.")
 		var frios: Array = s.get("sleepers", []).map(func(d): return str(d.name))
 		if not frios.is_empty():
-			notas.append("%s en las cunas frías, con la sala infestada: para recuperar a quien quedó adentro habrá que volver a tomarla." % ("%s sigue dormido" % frios[0] if frios.size() == 1 else "%s siguen dormidos" % _enumerar(frios)))
+			notas.append("%s en las cunas frías, con la sala infestada: para recuperar a quien quedó adentro habrá que volver." % ("%s sigue dormido" % frios[0] if frios.size() == 1 else "%s siguen dormidos" % _enumerar(frios)))
 	else:
 		notas.append("Las cápsulas no se defienden solas, pero tampoco valen la tripulación entera: quien queda malherido puede apartarse de la pelea.")
 	if (win or retirada) and not sigue:
@@ -4142,11 +4218,52 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 		notas.append_array(_notas_de_lealtad(s))
 		notas.append_array(_notas_de_los_bandos(s))
 		if not sigue:
-			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
+			notas.append("Es el último capítulo hecho hasta ahora.")
 	else:
 		notas.append("No hay límite de turnos: se puede ir de a una grieta, con alguien que cubra a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# La cubierta de carga: quiénes suben, qué les contaron y qué quedó congelado abajo.
+func _fin_de_la_helada(s: Dictionary, sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	_fin_antetitulo.text = "CIMBEL · TODOS ARRIBA"
+	_fin_titulo.text = "Todos arriba" if win else "Sin sobrevivientes"
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else ROJO)
+	var caidos := []
+	for u in s.units:
+		if u.team == "player" and not u.alive:
+			caidos.append(str(u.name))
+	var quedan: int = Game.statues(s).size()
+	if win:
+		_fin_txt.text = "El depósito quedó limpio y los tres de la bodega están de pie." + (" Por el camino %s." % ("quedó un bicho congelado, y ahí sigue" if quedan == 1 else "quedaron %d bichos congelados, y ahí siguen" % quedan) if quedan > 0 else " No quedó ni uno congelado por el camino.")
+	else:
+		_fin_txt.text = "Nadie volvió de la cubierta de carga. La radio no llegaba: arriba se enteraron por el silencio."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Despiertos", "%d/%d" % [s.contado.size(), s.cunas.filter(func(c): return c.get("hace_falta", false)).size()]], ["Congelados que quedan", quedan], ["Bajas", caidos.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not caidos.is_empty():
+		notas.append("Cayeron: %s." % ", ".join(caidos))
+	if win:
+		for id in s.contado:
+			var c: Dictionary = s.contado[id]
+			var quien = Game.unit_by_id(s, id)
+			var saco = Game.unit_by_id(s, str(c.por))
+			if quien != null and quien.alive and saco != null:
+				notas.append("A %s lo que pasó se lo contó %s%s." % [quien.name, saco.name, {"capitan": ", que confía en el capitán", "contra": ", que desconfía del capitán", "duda": ", que no toma partido"}.get(str(c.version), "")])
+		notas.append_array(_notas_de_lealtad(s))
+		if not sigue:
+			notas.append("Es el último capítulo hecho hasta ahora.")
+	else:
+		notas.append("No hay límite de turnos ni refuerzos. Conviene romper a los congelados de a uno y no quedarse todos juntos al lado de los demás: en el segundo turno seguido pierden más hielo que en el primero.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)
 	_ver_marcador()
 

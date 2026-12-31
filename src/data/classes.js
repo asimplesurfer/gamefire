@@ -111,6 +111,25 @@ export const CLASSES = {
     skills: [['largoAlcance', 'reserva'], ['dobleCapa', 'rebote', 'paredLarga'], ['apoyoYPaso', 'enlace']],
     note: 'Tomó el proyector de Clara. Pone la misma burbuja y el mismo señuelo, pero solo a 3 casillas o menos hasta que aprende el oficio. La espuma de sellado la tira una casilla más lejos.' },
 
+  // Los tres del relevo que duermen más abajo, junto a la bodega (capítulo 7, «Todos arriba»).
+  // Cada uno trae lo suyo, lo despierte quien lo despierte: nivel, números, arma y oficio.
+  //   gancho   su arma llega a tres casillas en línea recta y trae a quien engancha, enemigo o
+  //            compañero, esa cantidad de casillas hacia él (ver «el gancho» en game.gd)
+  //   minas    cuántas lleva por capítulo (ver «las minas»)
+  //   escudo   recibe él los golpes dirigidos a quien tenga al lado (ver «el escudo»)
+  contramaestre: { name: 'Contramaestre de bodega', hp: 29, str: 9, skl: 7, spd: 4, def: 6, mov: 5, weapon: 'gancho', gancho: 2,
+    lvl: 5, grow: { hp: 55, str: 45, skl: 30, spd: 20, def: 35 },
+    skills: [['cadenaLarga', 'tironFuerte'], ['blindaje', 'plantado'], ['remate', 'vigor']],
+    note: 'Su gancho llega a 3 casillas en línea recta y trae 2 casillas hacia él a quien engancha: un enemigo o un compañero.' },
+  tecnica: { name: 'Técnica de carga', hp: 20, str: 5, skl: 10, spd: 9, def: 3, mov: 5, weapon: 'remachadora', minas: 4,
+    lvl: 4, grow: { hp: 40, str: 35, skl: 45, spd: 45, def: 20 },
+    skills: [['cargaDoble', 'minasExtra'], ['minaYPaso', 'reflejos'], ['minaAmiga', 'pulso']],
+    note: 'Pone minas en el piso, a 2 casillas o menos: estallan cuando un enemigo las pisa, y hieren a todo el que esté al lado. O dispara a 1 o 2 casillas: una cosa por turno.' },
+  reemplazo: { name: 'Capitán de reemplazo', hp: 28, str: 6, skl: 9, spd: 6, def: 7, mov: 5, weapon: 'escudo', escudo: true,
+    lvl: 5, grow: { hp: 55, str: 30, skl: 40, spd: 30, def: 50 },
+    skills: [['escudoFirme', 'contragolpe'], ['aplomo', 'vigor'], ['mando', 'guardia']],
+    note: 'Con su escudo recibe él los golpes dirigidos a los compañeros que tenga al lado.' },
+
   // Una cápsula de sueño en pleno deshielo. No es gente: es una cosa (cosa: true). No se
   // mueve, no pelea y nadie pasa por su casilla; lo que la golpea no falla ni pega dos
   // veces. Está del lado de la tripulación: el enjambre la puede romper, y la médica la
@@ -175,7 +194,18 @@ export const SKILLS = {
   dobleFilo: { tipo: 'ataque', name: 'Doble filo', text: 'Ataca dos veces con 3 de velocidad de ventaja, en lugar de 4.' },
   ensanado: { tipo: 'ataque', name: 'Ensañado', text: '+3 de daño a enemigos heridos.' },
   arremetida: { tipo: 'ataque', name: 'Arremetida', text: 'Cuando le toca golpear dos veces, da los dos golpes seguidos, antes de la respuesta.' },
-  aprendiz: { tipo: 'oficio', name: 'Buen aprendiz', text: 'Todo lo que hace le deja una vez y media la experiencia (×1,5).' }
+  aprendiz: { tipo: 'oficio', name: 'Buen aprendiz', text: 'Todo lo que hace le deja una vez y media la experiencia (×1,5).' },
+  // contramaestre
+  cadenaLarga: { tipo: 'ataque', name: 'Cadena larga', text: 'El gancho llega una casilla más lejos.' },
+  tironFuerte: { tipo: 'ataque', name: 'Tirón fuerte', text: 'El gancho trae 3 casillas en lugar de 2.' },
+  // técnica
+  cargaDoble: { tipo: 'ataque', name: 'Carga doble', text: 'Sus minas hacen 5 más de daño.' },
+  minasExtra: { tipo: 'apoyo', name: 'Bolsillos llenos', text: 'Dos minas más en cada capítulo.' },
+  minaYPaso: { tipo: 'movimiento', name: 'Mina y sigue', text: 'Después de poner una mina se mueve lo que le quedaba.' },
+  minaAmiga: { tipo: 'apoyo', name: 'Mecha segura', text: 'Sus minas no hieren a los compañeros.' },
+  // capitán de reemplazo
+  escudoFirme: { tipo: 'defensa', name: 'Escudo firme', text: 'Recibe 3 menos de daño cuando cubre a un compañero.' },
+  contragolpe: { tipo: 'defensa', name: 'Contragolpe', text: 'Quien golpea su escudo cuerpo a cuerpo recibe 3 de daño.' }
 };
 
 export const WEAPONS = {
@@ -188,20 +218,26 @@ export const WEAPONS = {
   arco: { name: 'Arco', type: 'arco', icon: 'arco', mt: 4, hit: 80, min: 2, max: 2 },
   arcoLargo: { name: 'Arco largo', type: 'arco', icon: 'arcoLargo', mt: 3, hit: 62, min: 2, max: 8 },
 
-  // Campaña de la nave. tiro: dispara sin que importe el desnivel. pierce: la lanza sigue
+  // Campaña de la nave. calor: el golpe calienta lo que haya cerca (solo importa donde hay hielo;
+  // ver «la helada» en game.gd). tiro: dispara sin que importe el desnivel. pierce: la lanza sigue
   // de largo y golpea las dos casillas de la línea (a la segunda, la mitad).
-  lanzaLaser: { name: 'Lanza láser', type: 'lanza', icon: 'lanzaLaser', mt: 6, hit: 85, min: 1, max: 1 },
+  lanzaLaser: { name: 'Lanza láser', type: 'lanza', icon: 'lanzaLaser', mt: 6, hit: 85, min: 1, max: 1, calor: true },
   lanzaAbordaje: { name: 'Lanza de abordaje', type: 'lanza', icon: 'lanzaDoble', mt: 7, hit: 75, min: 1, max: 2, pierce: true },
-  pistolaLaser: { name: 'Pistola láser', type: 'tiro', icon: 'pistola', mt: 4, hit: 90, min: 1, max: 2, tiro: true },
-  soplete: { name: 'Soplete de plasma', type: 'hacha', icon: 'soplete', mt: 8, hit: 70, min: 1, max: 1 },
+  pistolaLaser: { name: 'Pistola láser', type: 'tiro', icon: 'pistola', mt: 4, hit: 90, min: 1, max: 2, tiro: true, calor: true },
+  soplete: { name: 'Soplete de plasma', type: 'hacha', icon: 'soplete', mt: 8, hit: 70, min: 1, max: 1, calor: true },
   espada: { name: 'Espada', type: 'espada', icon: 'espada', mt: 5, hit: 90, min: 1, max: 1 },
   garras: { name: 'Garras', type: 'espada', icon: 'garras', mt: 4, hit: 80, min: 1, max: 1 },
   mandibula: { name: 'Mandíbula', type: 'hacha', icon: 'mandibula', mt: 7, hit: 75, min: 1, max: 1 },
   dientes: { name: 'Dientes', type: 'diente', icon: 'dientes', mt: 4, hit: 90, min: 1, max: 1 },
   aguijon: { name: 'Aguijón', type: 'diente', icon: 'aguijon', mt: 4, hit: 85, min: 1, max: 1, drena: true },
   // La tropa. El fusil no sirve contra quien está pegado (min: 2).
-  fusil: { name: 'Fusil de pulso', type: 'tiro', icon: 'fusil', mt: 5, hit: 85, min: 2, max: 3, tiro: true },
-  maza: { name: 'Maza de asalto', type: 'hacha', icon: 'maza', mt: 7, hit: 80, min: 1, max: 1 }
+  fusil: { name: 'Fusil de pulso', type: 'tiro', icon: 'fusil', mt: 5, hit: 85, min: 2, max: 3, tiro: true, calor: true },
+  maza: { name: 'Maza de asalto', type: 'hacha', icon: 'maza', mt: 7, hit: 80, min: 1, max: 1 },
+  // Los del relevo. recta: solo alcanza en línea recta, sin nada en el medio. La remachadora
+  // dispara remaches: suena y calienta como un arma de fuego.
+  gancho: { name: 'Gancho de carga', type: 'hacha', icon: 'gancho', mt: 6, hit: 85, min: 1, max: 3, recta: true },
+  remachadora: { name: 'Remachadora', type: 'tiro', icon: 'remachadora', mt: 5, hit: 85, min: 1, max: 2, tiro: true, calor: true },
+  escudo: { name: 'Escudo de abordaje', type: 'escudo', icon: 'escudo', mt: 5, hit: 90, min: 1, max: 1 }
 };
 
 // espada > hacha > lanza > espada

@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bm5522k3ry3yj"
+path="res://.godot/imported/hielo.webp-f86358c0e03ad0aba64d91ddd9d32785.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/helada/hielo.webp"
+dest_files=["res://.godot/imported/hielo.webp-f86358c0e03ad0aba64d91ddd9d32785.image"]
+
+[params]
+

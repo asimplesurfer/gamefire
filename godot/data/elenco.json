@@ -103,6 +103,30 @@
 		"lore": "Nunca durmió: alguien tenía que cuidar lo que se come. Conoce cada planta de la nave por su nombre y hace años que no conoce a casi nadie más.",
 		"cae": "Las semillas… están en el cajón de abajo."
 	},
+	"duarte": {
+		"cargo": "Contramaestre de bodega",
+		"lealtad": {
+			"base": 1
+		},
+		"lore": "Cargó la bodega con sus propias manos y cobró un extra por no preguntar qué cargaba. Manda casi todo a su casa. Tiene la única llave.",
+		"cae": "La paga… que le llegue a mi familia."
+	},
+	"amparo": {
+		"cargo": "Técnica de carga",
+		"lealtad": {
+			"base": 0
+		},
+		"lore": "Cuando se pone nerviosa habla sin parar. Lo último que hizo antes de dormir fue encender una máquina en la bodega, y nadie le dijo para qué era.",
+		"cae": "Yo solo… la encendí. Solo eso."
+	},
+	"lucio": {
+		"cargo": "Capitán de reemplazo",
+		"lealtad": {
+			"base": 0
+		},
+		"lore": "Viaja dormido por si el capitán muere: nadie tendría que haberlo despertado por otra cosa. Lleva un sobre que no puede abrir mientras Quiroga viva.",
+		"cae": "El sobre… que no lo abra cualquiera."
+	},
 	"lena": {
 		"cargo": "Cartógrafa",
 		"lore": "Conoce el Borde plano por plano y camina por las pasarelas donde nadie más se anima. Tiene la llave de la casa de compuertas.",

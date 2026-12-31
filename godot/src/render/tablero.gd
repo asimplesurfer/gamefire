@@ -21,6 +21,8 @@ const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 const Casco = preload("res://src/render/casco.gd")
+const Helada = preload("res://src/render/helada.gd")
+const Capsulas = preload("res://src/render/capsulas.gd")
 const Sellos = preload("res://src/render/sellos.gd")
 
 const SH_TERRENO = preload("res://src/render/shaders/terreno.gdshader")
@@ -113,12 +115,15 @@ var _capa_derrumbe: MeshInstance3D
 var _capa_resaltes: MeshInstance3D
 var _nodo_fichas: Node3D
 var _nodo_adornos: Node3D                   # lo que va de bulto sobre el tablero y no es de nadie
-var _adornos: Array = []                    # { nodo, mat }
+var _adornos: Array = []                    # los nodos
+var _adornos_firma := 0
 var _nodo_cajas: Node3D                     # las cajas de suministros del descanso
 var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
+var helada: Helada                          # la cubierta helada, el gancho y las minas (ver helada.gd)
+var capsulas: Capsulas                      # las cápsulas y cunas, con quien duerme adentro (ver capsulas.gd)
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
@@ -202,6 +207,9 @@ func _ready() -> void:
 	add_child(tunel)
 	casco = Casco.new(self)
 	add_child(casco)
+	capsulas = Capsulas.new(self)
+	helada = Helada.new(self)
+	add_child(helada)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -361,8 +369,10 @@ func _repartir_piezas() -> void:
 	if _en_nave:
 		for look in DEL_ENJAMBRE:
 			usa[look] = true
-	if s.tiles.any(func(fila): return fila.has("C") if fila is Array else str(fila).contains("C")):
-		usa["capsulaFria"] = true
+	if Helada.es_de(s):                                     # los que despiertan acá, y la cápsula en la que lo hacen
+		usa["capsula"] = true
+		for c in s.cunas:
+			usa[str(c.def.look)] = true
 	for look in _piezas.keys():
 		if not usa.has(look):
 			_piezas.erase(look)
@@ -481,7 +491,7 @@ func _de_descanso() -> bool:
 
 # Las que llevan la textura de la luz.
 func _con_penumbra() -> bool:
-	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s)
+	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s)
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -534,6 +544,8 @@ func _luces_fijas() -> Array:
 				out.append([x + 0.5, y + 1.1, 1.8, PEN_FRIA * 0.7])
 	if tunel.visible:
 		out.append_array(tunel.luces_fijas())
+	if Helada.es_de(s):
+		return helada.luces_fijas()
 	for u in Game.pods(s):
 		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
 	return out
@@ -590,6 +602,8 @@ func _poner_penumbra(delta: float) -> void:
 			fondo = PEN_DESCANSO
 		elif tunel.visible:
 			fondo = tunel.fondo()
+		elif Helada.es_de(s):
+			fondo = Helada.FONDO
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
@@ -600,9 +614,12 @@ func _poner_penumbra(delta: float) -> void:
 		var u: Dictionary = it.u
 		if u.team != "player" or u.has("cosa") or not Game.on_map(u):
 			continue
-		lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
+		if Helada.es_de(s):                                 # en el frío, lo que se nota de cada uno es su calor
+			lamparas.append([it.p.x, it.p.z, Helada.RADIO_CUERPO, Helada.LUZ_CUERPO * it.alpha])
+		else:
+			lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
 		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
-	var moviles: Array = tunel.luces() if tunel.visible else []
+	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else [])
 	for l in moviles:
 		firma_l += "%d,%d,%d;" % [roundi(l[0] * 12), roundi(l[1] * 12), roundi(l[3].r * 40)]
 	if not cambio and firma_l == _pen_lamparas:
@@ -614,6 +631,8 @@ func _poner_penumbra(delta: float) -> void:
 		k = 0.45
 	elif tunel.visible:
 		k = 0.4
+	elif Helada.es_de(s):
+		k = 1.0
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
 	for l in moviles:
@@ -778,10 +797,12 @@ func set_state(state: Dictionary) -> void:
 	huerta.poner_estado(s)                                 # antes que el piso: dice cómo se ve cada cantero
 	tunel.poner_estado(s)
 	casco.poner_estado(s)
+	helada.poner_estado(s)
 	_estrellas.visible = _en_nave and not casco.visible     # afuera, las estrellas giran con la cámara
 	_suelo.visible = not casco.visible
 	rebuild()
 	sync_views()
+	helada.congelar()
 	mirar(true)
 
 
@@ -794,37 +815,44 @@ func rebuild() -> void:
 	mamparos.armar()
 
 
-# Las cápsulas blindadas de la sala de relevo: una pieza sobre cada zócalo (casilla C). No
-# son de ningún bando ni se tocan; están para cubrirse detrás.
+# Las cápsulas blindadas de la sala de relevo, una sobre cada zócalo (casilla C), y las cunas del
+# dormitorio, que ocupan dos casillas: vacías (K) o con alguien adentro (Q). No son de ningún
+# bando ni se tocan.
 func _armar_adornos() -> void:
-	var sitios := []
+	var van := []                                          # [look, quien, dónde]
 	for y in filas():
 		for x in int(s.w):
-			if s.tiles[y][x] == "C":
-				sitios.append(Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5))
-	var pieza = pieza_de("capsulaFria") if not sitios.is_empty() else null
-	if sitios.size() == _adornos.size():
-		var iguales := true
-		for i in sitios.size():
-			if not _adornos[i].nodo.position.is_equal_approx(sitios[i]):
-				iguales = false
-		if iguales:
-			return
-	for a in _adornos:
-		a.nodo.queue_free()
+			var ch: String = s.tiles[y][x]
+			if ch == "C":
+				van.append(["capsulaFria", "", Vector3(x + 0.5, Data.height_of("C") + 0.012, y + 0.5)])
+			elif (ch == "K" or ch == "Q") and _cabecera(x, y):
+				van.append(["camaFria" if ch == "Q" else "camaVacia", _quien_duerme(x, y) if ch == "Q" else "", Vector3(x + 0.5, 0.012, y + 1.0)])
+	var firma := hash(van)
+	if firma == _adornos_firma and _adornos.size() == van.size():
+		return
+	_adornos_firma = firma
+	for n in _adornos:
+		n.queue_free()
 	_adornos.clear()
-	for p in sitios:
-		var nodo := MeshInstance3D.new()
-		nodo.mesh = pieza.mesh
-		nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := _material(SH_PIEZA, pieza.tex)
-		mat.set_shader_parameter("destello", 0.0)
-		mat.set_shader_parameter("apagado", 0.0)
-		mat.set_shader_parameter("alfa", 1.0)
-		nodo.material_override = mat
-		nodo.transform = pose(p, 0.0, 0.0, TALLA)
-		_nodo_adornos.add_child(nodo)
-		_adornos.append({"nodo": nodo, "mat": mat})
+	for a in van:
+		var nodo: Node3D = capsulas.montar(_nodo_adornos, a[0], a[1]).nodo
+		nodo.transform = pose(a[2], 0.0, 0.0, TALLA if a[0] == "capsulaFria" else 1.0)
+		_adornos.append(nodo)
+
+
+# ¿Es la casilla de arriba de una cuna? (Dos cunas pueden ir una a continuación de la otra.)
+func _cabecera(x: int, y: int) -> bool:
+	var arriba := 0
+	while Game.tile_at(s, x, y - arriba - 1) == s.tiles[y][x]:
+		arriba += 1
+	return arriba % 2 == 0
+
+
+func _quien_duerme(x: int, y: int) -> String:
+	for c in s.get("camas", []):
+		if int(c.x) == x and int(c.y) == y:
+			return str(c.id)
+	return "duarte" if s.get("camas", []).is_empty() and y > 9 else "robles"      # una partida guardada antes de que se anotara
 
 
 # Los muros del casco a los dos costados del mapa. Se arman una vez por mapa: no caen con
@@ -924,6 +952,7 @@ func remesh() -> void:
 	_hl_sucio = true
 	tunel.al_rearmar()
 	casco.sincronizar()
+	helada.sincronizar()
 
 
 # ---------- las cajas de suministros ----------
@@ -1071,6 +1100,8 @@ var todavia := {}
 var actuaron := {}
 
 func aturdida(u: Dictionary) -> bool:
+	if helada.congelado(u.id):                              # dentro de su hielo está de pie
+		return false
 	return todavia.get("stun:" + str(u.id), u.stun > 0)
 
 
@@ -1295,6 +1326,8 @@ func _armar_ficha(u: Dictionary, v: Dictionary) -> void:
 		v.mat = _material(SH_PIEZA, pieza.tex)
 		v.mat_tenue = _material(SH_PIEZA_TENUE, pieza.tex, 4)
 		v.pieza = pieza
+		if u.has("wakes"):                                      # una cápsula en deshielo: quien duerme, y el vidrio
+			v["adentro"] = capsulas.llenar(cuerpo, u.look, str(u.wakes.id))
 	else:
 		var look := _look(u)
 		var f: Dictionary = _figuras[look]
@@ -2012,6 +2045,9 @@ func anim_trample(ev: Dictionary) -> void:
 
 func anim_die(id: String) -> void:
 	var v: Dictionary = views[id]
+	if helada.congelado(id):                                # se parte con su hielo
+		_son("hielo")
+		helada.romper(id)
 	_son("cae")
 	v.flash = _ahora() + 160
 	var paso := func(t: float) -> void:
@@ -2365,6 +2401,7 @@ func _process(delta: float) -> void:
 	tunel.poner(delta, _luz_de_la_camara())
 	casco.poner(delta)
 	casco.poner_piezas(_visibles)
+	helada.poner(delta, _luz_de_la_camara())
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2495,7 +2532,7 @@ func _poner_unidades(f: float) -> void:
 		var apagado := 0.0 if not ya_actuo(u) else (2.0 if actuaron.has(u.id) else 1.0)      # 2: ver apagar, en comun.gdshaderinc
 
 		v.ficha.position = Vector3(p.x, v.hy + 0.02, p.z)
-		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else 1.0))
+		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else (0.22 if helada.congelado(u.id) else 1.0)))
 
 		var cuerpo: MeshInstance3D = v.cuerpo
 		if v.pieza != null:
@@ -2512,13 +2549,16 @@ func _poner_unidades(f: float) -> void:
 				bob = 0.03 * sin(now / 380.0)
 			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012), p.z), v.yaw, 0.62 if down else 0.0, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
 			cuerpo.transform = t
-			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else v.mat
+			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else (helada.material_de(u.id) if helada.congelado(u.id) else v.mat)
 			if cuerpo.material_override != mat:
 				cuerpo.material_override = mat
 			mat.set_shader_parameter("luz", t.basis.orthonormalized().transposed() * luz)
 			mat.set_shader_parameter("destello", destello)
 			mat.set_shader_parameter("apagado", apagado)
 			mat.set_shader_parameter("alfa", alpha)
+			for m in v.get("adentro", []):
+				m.set_shader_parameter("alfa", alpha)
+				m.set_shader_parameter("destello", destello)
 		else:
 			# Una figura: cartel parado sobre su casilla, de frente a la cámara. Se estira en
 			# vertical lo que la cámara lo aplasta, así en pantalla conserva su proporción.
@@ -2532,8 +2572,7 @@ func _poner_unidades(f: float) -> void:
 			v.mat.set_shader_parameter("apagado", apagado)
 			v.mat.set_shader_parameter("alfa", alpha)
 		_poner_apoyo(v, p, alpha if v.fall == null else 0.0)
-	for a in _adornos:
-		a.mat.set_shader_parameter("luz", a.nodo.transform.basis.orthonormalized().transposed() * luz)
+	capsulas.poner(luz)
 
 
 func _mover_sueltas() -> void:
@@ -2832,13 +2871,16 @@ func _dibujar_carteles() -> void:
 		var xp = v.get("xp")                                 # está sumando experiencia: su barra va encima de la de vida
 		var con_barra: bool = xp != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
 		var icono: String = Arma.de(Game.weapon_of(u))
-		if u.id != con_ficha and icono != "":
+		var hielo: bool = helada.congelado(u.id)
+		if u.id != con_ficha and (icono != "" or hielo):
 			var ir := clampf(0.15 * ppu, 6.5, 11.0)             # medio lado de la chapita
 			if con_barra:
 				bx -= ir + 1.5                                     # la barra le hace lugar
 			var ic := Vector2(bx + bw + ir + 3.5, by + bh / 2) if con_barra else Vector2(q.x, by + bh / 2 - ir * 0.3)
 			var base := 7.5 if ir < 9.0 else 11.0                  # pintado en dos tamaños: de lejos, con el trazo más grueso
-			sellos.estampar(_estampas, "%s|%s|%s" % [icono, u.team, base], ic, ir / base, it.alpha, base + 1.5, _pintar_icono.bind(icono, TEAM_CSS[u.team], base))
+			if hielo:                                              # congelado: en vez del arma, el hielo que le queda
+				helada.dibujar_hielo(u.id, ic, ir * 1.12, it.alpha)
+			else: sellos.estampar(_estampas, "%s|%s|%s" % [icono, u.team, base], ic, ir / base, it.alpha, base + 1.5, _pintar_icono.bind(icono, TEAM_CSS[u.team], base))
 		if u.id != con_ficha and con_barra:
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))

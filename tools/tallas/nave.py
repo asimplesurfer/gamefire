@@ -1,12 +1,12 @@
 """Las piezas de la campaña de la nave: la tripulación de la Buena Fe, en traje de
-astronauta, el enjambre que la aborda y las cápsulas de sueño de la bodega.
+astronauta, y el enjambre que la aborda. Las cápsulas de sueño y quien duerme adentro están
+en capsulas.py.
 
 Son de la misma familia que el resto del elenco (busto sobre peana torneada, mismas
 medidas), pero con otra terminación: pintura lisa que cubre del todo, sin veta ni cantos
 gastados. Traje blanco y gris claro, y un solo color de acento por tripulante, que se
 repite en el aro de la peana, en el marco del visor y en una marca sobre el casco para
-reconocerlo desde arriba. El enjambre va en quitina oscura sobre peana de grafito. Las
-cápsulas no son personajes, pero ocupan una casilla y el juego las trata como una pieza.
+reconocerlo desde arriba. El enjambre va en quitina oscura sobre peana de grafito.
 
     python3 tools/tallas/nave.py <look> --fotos <carpeta> [--borrador]   # vistas de prueba
     python3 tools/tallas/nave.py <look>                                  # hornea y escribe src/art/tallas/<look>.js
@@ -48,7 +48,7 @@ LIMPIAS = {
     'lente': L('#3b3438', rugoso=0.22),            # las antiparras de Greta: vidrio ahumado
     'correa': L('#5e5152', rugoso=0.6),
     'hollin': L('#54403f', rugoso=0.6),
-    'mecha': L('#75504a', rugoso=0.5),             # las facetas claras del pelo de Noemí
+    'mecha': L('#75504a', rugoso=0.5),             # las facetas claras del pelo de Amparo
     # el enjambre
     'pizarra': L('#3a3f49', rugoso=0.5),           # su peana
     'brasa': L('#a23a5a'),                         # el aro de su peana
@@ -56,10 +56,6 @@ LIMPIAS = {
     'placa': L('#43396a', rugoso=0.3),
     'filo': L('#d8479a', rugoso=0.3),
     'ambar': L('#ffb648', rugoso=0.25),
-    # las cápsulas
-    'siesta': L('#d9792a', rugoso=0.3),            # el acento de quien duerme: la marca del casco
-    'visera': L('#121821', rugoso=0.12),           # su visor, bajado: vidrio negro
-    'reflejo': L('#52697a', rugoso=0.18),          # la raya de luz que le cruza el visor
 }
 CARA = F.CARA
 
@@ -212,13 +208,13 @@ def panel(t, luces=('acento', 'luz', 'brillo'), x=0.92, y0=4.3, y1=5.28, tun=F.T
         t.calco(z, rrect(cx - 0.15, y1 - 0.4, cx + 0.15, y1 - 0.14, 0.05, 2), mat, alto=0.15, anillos=2, bisel=0.02)
 
 
-def hombreras(t, mat='traje', vivo='acento', r=1.0, x=2.25, y=5.0):
+def hombreras(t, mat='traje', vivo='acento', r=1.0, x=2.25, y=5.0, ancho=0.2, alto=1.0):
     for espejo in (False, True):
         with t.con(espejo=espejo):
             with t.con(mover=(x, y, 0.05), girar=(0, 0, -24)):
-                t.torno([(r, 0), (r * 1.04, 0.18), (r * 0.9, 0.52), (r * 0.55, 0.78), (0, 0.86)], 12, mat, ez=1.12, bisel=0.06)
+                t.torno([(r, 0), (r * 1.04, 0.18 * alto), (r * 0.9, 0.52 * alto), (r * 0.55, 0.78 * alto), (0, 0.86 * alto)], 12, mat, ez=1.12, bisel=0.06)
                 if vivo:
-                    t.torno([(r * 1.02, -0.02), (r * 1.1, 0.02), (r * 1.1, 0.2), (r * 1.02, 0.24)], 12, vivo, ez=1.12, bisel=0.03)
+                    t.torno([(r * 1.02, -0.02), (r * 1.1, 0.02), (r * (1.1 if ancho < 0.3 else 1.07), ancho), (r * (1.02 if ancho < 0.3 else 0.94), ancho + 0.04)], 12, vivo, ez=1.12, bisel=0.03)
 
 
 def mochila(t, vivo='acento'):
@@ -244,11 +240,29 @@ def tupido(contorno, paso=0.1):
 CEJA_GRETA = tupido([(0.58, 8.84), (1.3, 9.0), (1.46, 9.08), (1.3, 9.12), (0.6, 8.99)])
 
 
+DORMIDOS = False                      # la misma pieza con los ojos cerrados: así va adentro de su cápsula (capsulas.py)
+
+
+def ojos_cerrados(t, cab, x, y, ceja):
+    """El párpado bajo, apenas en relieve, y la línea de las pestañas."""
+    (x0, x1), (y0, y1) = x, y
+    a = y0 + (y1 - y0) * 0.34
+    arco = [(x0 - 0.03 + (x1 - x0 + 0.06) * i / 10, a - 0.1 * math.sin(math.pi * i / 10) + 0.05 * i / 10) for i in range(11)]
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(cab.z, tupido(arco + [(x1 - 0.06, a + 0.3), ((x0 + x1) / 2, a + 0.42), (x0 + 0.08, a + 0.3)], 0.12), 'parpado', alto=0.035, bisel=0.02)
+            t.calco(cab.z, tupido([(px, py - 0.05) for px, py in arco] + [(px, py + 0.05) for px, py in reversed(arco)], 0.1), 'ceja', alto=0.085, bisel=0.012)
+            t.calco(cab.z, ceja, 'ceja', alto=0.09, bisel=0.03)
+
+
 def cara(t, cab, ceja='calma', ojo=((0.6, 1.44), (7.84, 8.66)), nu=48, nv=30):
     """La cara de siempre (ojos grandes, una ceja, sin nariz ni boca), sin orejas: quedan
     dentro del casco. ceja es el nombre de una de las del elenco, o su contorno."""
     from elenco import CEJAS
     cab.tallar(t, nu=nu, nv=nv)
+    if DORMIDOS:
+        ojos_cerrados(t, cab, ojo[0], ojo[1], CEJAS[ceja] if isinstance(ceja, str) else ceja)
+        return
     F.ojos(t, cab, x=ojo[0], y=ojo[1], ceja=CEJAS[ceja] if isinstance(ceja, str) else ceja, radio=0.15, parpado=0.36)
 
 
@@ -329,11 +343,6 @@ def melena_noemi(t, cab):
         [(-1.97, 7.46), (-1.8, 7.42), (-1.66, 7.8), (-1.4, 7.98), (-1.68, 8.62), (-1.56, 9.25), (-0.92, base)],
         [(0.84, base), (1.52, 9.28), (1.68, 8.7), (1.5, 7.66), (1.7, 7.9), (1.82, 7.42), (1.97, 7.46)],
     ], techo=10.3)
-    # las facetas claras de los mechones
-    z = lambda x, y: cab.z(x, y) + 0.05
-    for puntos in ([(-1.42, 9.44), (-0.98, 9.72), (-0.6, 10.2), (-1.3, 10.1)], [(-0.12, 8.62), (0.2, 9.5), (0.34, 10.2), (-0.26, 10.2)],
-                   [(0.86, 9.76), (1.4, 9.5), (1.3, 10.16), (0.76, 10.2)]):
-        t.calco(z, puntos, 'mecha', alto=0.05, bisel=0.015)
 
 
 def ojos_noemi(t, cab):
@@ -457,6 +466,57 @@ def espada_corta(t):
 
 # ---------- la tripulación ----------
 
+# ---------- el capitán, como en su lámina ----------
+
+CEJA_QUIROGA = tupido([(0.4, 8.62), (0.52, 8.54), (1.36, 8.88), (1.62, 8.86), (1.4, 9.12), (0.98, 9.08), (0.42, 8.8)])
+
+
+def pelo_quiroga(t, cab):
+    """Canoso y corto, peinado hacia adelante: mechones en punta sobre la frente y una
+    patilla a cada lado."""
+    base = 9.8
+    lamina_de_pelo(t, cab, base, [
+        [(-1.97, 8.0), (-1.86, 7.86), (-1.74, 8.36), (-1.6, 8.62), (-1.62, 9.2), (-1.4, base)],
+        [(-1.5, base), (-1.34, 9.24), (-1.0, 9.62), (-0.86, base)],
+        [(-0.92, base), (-0.62, 9.0), (-0.24, 9.56), (-0.12, base)],
+        [(-0.2, base), (0.16, 9.3), (0.4, 9.66), (0.5, base)],
+        [(0.42, base), (1.14, 9.16), (1.16, 9.64), (1.2, base)],
+        [(1.1, base), (1.56, 9.2), (1.68, 8.74), (1.86, 8.02), (1.97, 8.2)],
+    ], techo=10.3)
+
+
+def pecho_quiroga(t):
+    """El peto: una placa plana, apoyada en el pecho e inclinada como él, con los dos galones;
+    y a cada lado, la banda que baja del hombro."""
+    z = F.sobre_torso()
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(z, tupido([(1.34, 5.5), (1.66, 5.42), (1.56, 4.7), (1.44, 3.98), (1.12, 3.98), (1.22, 4.7)], 0.2), 'acento', alto=0.1, bisel=0.03)
+    # el plano de la placa: pasa por delante del torso y cae con la misma pendiente
+    plano = lambda x, y: 2.26 - 0.54 * (y - 4.25)
+    placa = [(-0.6, 5.36), (0.6, 5.36), (0.84, 5.14), (0.84, 4.54), (0.0, 4.12), (-0.84, 4.54), (-0.84, 5.14)]
+    t.bloque([(x, y, plano(x, y) - h) for x, y in placa for h in (0.0, 0.5)], 'gris', bisel=0.06)
+    for y in (4.62, 4.96):
+        t.calco(plano, [(-0.56, y), (0, y - 0.24), (0.56, y), (0.56, y + 0.2), (0, y - 0.04), (-0.56, y + 0.2)], 'acento', alto=0.07, anillos=2, bisel=0.02)
+
+
+def sienes_quiroga(t):
+    """Un paño de color a cada lado del casco, detrás del visor."""
+    c = CASCO.c
+    for s in (-1, 1):
+        filas = []
+        for j in range(5):
+            y, corre = 9.05 + 1.15 * j / 4, 10 * j / 4
+            v = math.acos(max(-1, min(1, (c[1] - y) / CASCO.ry))) / math.pi
+            fila = []
+            for i in range(6):
+                a = 72 + corre + 34 * i / 5
+                p = CASCO.huevo((s * a % 360) / 360, v)
+                fila.append(tuple(c[k] + (p[k] - c[k]) * 1.025 for k in range(3)))
+            filas.append(fila)
+        t.malla(filas, 'acento', cerrada=False, grosor=0.12, ref=c, bisel=0.03)
+
+
 MACIZOS = ('maidana', 'robles', 'dante')      # los de complexión de tropa: torso ancho y hombreras grandes
 
 
@@ -467,10 +527,7 @@ def astronauta(t, quien):
         macizo = quien in MACIZOS
         F.torso(t, 'traje', TUN_ANCHO if macizo else F.TUN)
         if quien == 'quiroga':
-            panel(t, luces=())
-            z = F.sobre_torso()
-            for y in (4.5, 4.86):          # los galones
-                t.calco(z, [(-0.62, y), (0, y - 0.16), (0.62, y), (0.62, y + 0.2), (0, y + 0.04), (-0.62, y + 0.2)], 'acento', alto=0.15, anillos=2, bisel=0.02)
+            pecho_quiroga(t)
         elif quien == 'noemi':
             pechera_noemi(t)
         elif quien == 'robles':             # las dos barras de teniente, como en el casco
@@ -482,6 +539,8 @@ def astronauta(t, quien):
             panel(t, tun=TUN_ANCHO if macizo else F.TUN)
         if macizo:
             hombreras(t, mat='acento', vivo='grafito', r=1.28, x=2.5, y=4.95)
+        elif quien == 'quiroga':            # las de la armadura: grandes, blancas, con un borde ancho
+            hombreras(t, r=1.06, x=2.27, y=4.97, ancho=0.32)
         else:
             hombreras(t)
         if quien == 'noemi':
@@ -501,7 +560,10 @@ def astronauta(t, quien):
             if quien == 'nico':
                 cara(t, cab, ojo=((0.54, 1.52), (7.7, 8.7)))
                 mechon(t, cab, [(-1.3, 9.9), (-1.2, 9.42), (-0.7, 9.7), (-0.3, 9.3), (0.2, 9.68), (0.7, 9.4), (1.1, 9.72), (1.35, 9.5), (1.4, 9.9)])
-            elif quien in ('quiroga', 'ibarra', 'maidana', 'robles'):
+            elif quien == 'quiroga':           # como en su lámina: canoso y de ceño bajo
+                cara(t, cab, ceja=CEJA_QUIROGA, ojo=((0.6, 1.4), (7.92, 8.56)))
+                pelo_quiroga(t, cab)
+            elif quien in ('ibarra', 'maidana', 'robles'):
                 cara(t, cab, ceja='firme')
             elif quien == 'dante':             # el hermano mayor de Nico: su mismo pelo, más corto
                 cara(t, cab, ceja='firme')
@@ -519,14 +581,17 @@ def astronauta(t, quien):
                 mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
             if quien == 'noemi':               # sin gorro: el pelo suelto llega hasta el casco
                 cofia(t, cab, 'pelo', pie=7.6, frente=10.16)
+            elif quien == 'quiroga':           # el pelo adelante, y el gorro oscuro detrás
+                cofia(t, cab, frente=10.16)
             else:
                 cofia(t, cab)
             with t.con(mover=(0, 9.14 * -0.05, 0) if chico else (0, 0, 0), escala=1.05 if chico else 1.0):
                 casco(t)
-                if quien == 'quiroga':          # la franja de mando: una ancha y dos finas
+                if quien == 'quiroga':          # la franja de mando: una ancha y dos más finas
                     franja(t, CASCO, -0.5, 0.5, 47, 152, 'acento')
                     for s in (-1, 1):
-                        franja(t, CASCO, s * 1.0, s * 1.24, 52, 146, 'acento', nx=1)
+                        franja(t, CASCO, s * 0.98, s * 1.42, 52, 146, 'acento', nx=1)
+                    sienes_quiroga(t)
                 elif quien == 'ibarra':
                     franja(t, CASCO, -0.3, 0.3, 47, 152, 'acento')
                 elif quien == 'noemi':          # la cruz, sobre la frente: se ve de frente y desde arriba
@@ -851,120 +916,167 @@ def mosquito(t):
                 F.pua(t, rod, pie, 0.17, 'quitina', n=4, bisel=0.03)
 
 
-# ---------- las cápsulas de sueño ----------
+# ---------- los tres del relevo que duermen junto a la bodega (capítulo 7) ----------
 
-class Pastilla(Forma):
-    """Un óvalo alargado y de puntas romas: la carcasa de una cápsula."""
-
-    @staticmethod
-    def perfil(s):
-        return max(0.0, 1 - abs(s) ** 3.2) ** (1 / 3.2)
+TUN_FINO = [(y, rx * 0.9, rz * 0.92) for y, rx, rz in F.TUN]
 
 
-POD = Pastilla(c=(0, 5.1, 0), rx=2.05, ry=5.1, rz=1.75, n=2.3, mandibula=0.0)
-OJO_POD = (40, 4.3, 8.95)             # la ventana: media apertura, y de qué altura a qué altura
-PIE_POD = (0, 1.5, 0.9)               # dónde apoya la punta de abajo: adelante del medio, porque se reclina
-RECLINA = -16                         # echada hacia atrás, para que la ventana se vea desde arriba
+def tira_cruzada(t, x0, y0, x1, y1, ancho, mat, tun=F.TUN, alto=0.12):
+    """Una correa derecha sobre el pecho, de (x0, y0) a (x1, y1)."""
+    n = math.hypot(x1 - x0, y1 - y0)
+    px, py = -(y1 - y0) / n * ancho / 2, (x1 - x0) / n * ancho / 2
+    t.calco(F.sobre_torso(tun), tupido([(x0 - px, y0 - py), (x1 - px, y1 - py), (x1 + px, y1 + py), (x0 + px, y0 + py)], 0.22), mat, alto=alto, anillos=2, bisel=0.02)
 
 
-def afinar(contorno, paso=0.3):
-    """El mismo contorno con un punto cada `paso`: lo que se calca sobre una superficie
-    curva necesita lados cortos, o los largos se hunden en ella."""
-    pts = []
-    for (x0, y0), (x1, y1) in zip(contorno, contorno[1:] + contorno[:1]):
-        n = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / paso))
-        pts += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
-    return pts
+def barba(t, cab, tope, mat='barba', a=104, abajo=6.72, k=1.045, n=40, filas=6):
+    """Barba corta, pegada a la cara, de patilla a patilla. tope(grados): hasta dónde sube."""
+    def en(y, g):
+        s = max(-0.999, min(0.999, (y - cab.c[1]) / cab.ry))
+        c, r = cab.perfil(s), math.radians(g)
+        ancho = cab.rx * (1 - cab.mandibula * suave(-0.15, -0.95, s))
+        return (cab.c[0] + ancho * c * cab._pot(math.sin(r)) * k, y, cab.c[2] + cab.rz * c * cab._pot(math.cos(r)) * k)
+
+    grados = [-a + 2 * a * i / n for i in range(n + 1)]
+    t.malla([[en(abajo + (tope(abs(g)) - abajo) * j / filas, g) for g in grados] for j in range(filas + 1)], mat, cerrada=False, grosor=0.14, ref=cab.c, bisel=0.03)
 
 
-def muelle(t, aro):
-    """La base de una cápsula: el pie y el aro de las peanas (la misma huella) y, en vez de
-    la cintura y la copa, un zócalo bajo donde encaja."""
-    t.torno([(2.8, 0), (3, 0.2), (3, 1.2), (2.86, 1.48), (2.6, 1.6)], 48, 'perla', liso=True, bisel=0.06, angulo=20)
-    t.torno([(2.5, 1.56), (2.66, 1.66), (2.66, 2.08), (2.5, 2.18)], 48, aro, liso=True, bisel=0.04, angulo=20)
-    t.torno([(2.4, 2.12), (2.32, 2.34), (1.9, 2.5), (0, 2.5)], 48, 'perla', liso=True)
-    # el zócalo: un aro que abraza la cápsula reclinada. Cada vuelta es el corte de la
-    # cápsula a esa altura (corrido hacia atrás, como ella) y un poco más
-    ca, ta = math.cos(math.radians(RECLINA)), math.tan(math.radians(RECLINA))
-
-    def vuelta(y, m, n=24):
-        r = POD.perfil(((y - PIE_POD[1]) / ca - POD.c[1]) / POD.ry)
-        zc = PIE_POD[2] + ta * (y - PIE_POD[1]) - 0.08
-        return [(math.sin(i / n * TAU) * (POD.rx * r + m), y, zc + math.cos(i / n * TAU) * (POD.rz * r / ca + m)) for i in range(n)]
-    t.tramo([vuelta(y, m) for y, m in ((2.2, 0.18), (2.4, 0.3), (2.95, 0.3), (3.12, 0.18), (3.12, -0.4))], 'grafito', bisel=0.05)
+def linterna(t, a=60, x=0.0):
+    """La linterna de casco, en su correa: un tambor corto que mira adelante y arriba."""
+    F.banda(t, CASCO, 10.5, 10.86, 'correa', k=1.03, grosor=0.14, pasos=2, bisel=0.03)
+    p = punto(CASCO, x, 40, 1.0)
+    with t.con(mover=p, girar=(66, 0, 0)):
+        t.torno([(0.54, -0.1), (0.58, 0.12), (0.49, 0.24), (0.49, 0.46), (0.6, 0.56), (0.58, 0.72), (0.44, 0.74), (0, 0.74)], 12, 'grafito', bisel=0.04)
+        t.torno([(0.4, 0.66), (0.4, 0.79), (0, 0.82)], 12, 'foco', bisel=0.02)
 
 
-# Quien duerme adentro, en medio relieve contra el fondo de la ventana. Es de la familia de
-# la tripulación: cabezón, con el casco grande (la misma forma que CASCO, achatada) sobre
-# un torso chico. El casco llena el nicho de pared a pared.
-DORMIDO = Forma(c=(0, 7.18, 0.95), rx=1.18, ry=1.12, rz=0.64, n=2.3, mandibula=0.05)
-TUN_DORMIDO = [(3.9, 0.9, 0.5), (5.03, 0.95, 0.52), (5.58, 0.74, 0.45), (5.98, 0.42, 0.36)]
-Z_DORMIDO = 1.0                       # a qué profundidad va el eje del torso y del cuello
-
-
-def durmiente(t):
-    """El tripulante dormido de una cápsula en deshielo: el torso blanco con sus hombreras
-    y su pechera, el aro del cuello y el casco con el visor bajado. No se le ve la cara:
-    un vidrio negro, con una raya de luz que lo cruza, y la marca arriba."""
-    with t.con(mover=(0, 0, Z_DORMIDO)):
-        t.tramo([F.anillo(y, rx, rz) for y, rx, rz in TUN_DORMIDO], 'traje', bisel=0.03)
-        t.torno([(0.4, 5.88), (0.68, 5.91), (0.74, 6.07), (0.68, 6.23), (0.4, 6.26)], 14, 'grafito', ez=0.72, bisel=0.02)
-    for espejo in (False, True):          # las hombreras, con su vivo
+def barba_duarte(t, cab):
+    """El bigote al medio, y de ahí la barba, que sube por la mejilla hasta la patilla."""
+    barba(t, cab, lambda g: 7.72 + 1.1 * suave(20, 58, g) + 0.07 * math.cos(g * 0.42))
+    for espejo in (False, True):
         with t.con(espejo=espejo):
-            with t.con(mover=(0.66, 5.26, Z_DORMIDO + 0.06), girar=(0, 0, -40)):
-                r = 0.36
-                t.torno([(r, 0), (r * 1.04, 0.07), (r * 0.9, 0.2), (r * 0.55, 0.29), (0, 0.32)], 10, 'traje', ez=1.12, bisel=0.02)
-                t.torno([(r * 1.02, -0.01), (r * 1.13, 0.01), (r * 1.13, 0.09), (r * 1.02, 0.11)], 10, 'grafito', ez=1.12, bisel=0.015)
-    pecho = lambda x, y: Z_DORMIDO + F.sobre_torso(TUN_DORMIDO)(x, y)
-    t.calco(pecho, rrect(-0.44, 4.6, 0.44, 5.12, 0.09), 'gris', alto=0.04, bisel=0.015)
-    t.calco(pecho, rrect(-0.13, 4.75, 0.13, 4.97, 0.04, 2), 'ambar', alto=0.08, anillos=2, bisel=0.01)
-    DORMIDO.tallar(t, 'traje', nu=44, nv=28)
-    y = DORMIDO.c[1]
-    # el marco del visor y el vidrio, uno sobre otro
-    for (w, y0, y1, r), mat, alto in (((0.98, -0.56, 0.6, 0.44), 'grafito', 0.03), ((0.87, -0.45, 0.49, 0.35), 'visera', 0.06)):
-        t.calco(DORMIDO.z, afinar(rrect(-w, y + y0, w, y + y1, r), 0.16), mat, alto=alto, anillos=4, bisel=0.01)
-    # el reflejo: dos rayas en diagonal, una ancha y una fina, arriba y a un lado
-    vidrio = lambda px, py: DORMIDO.z(px, py) + 0.06
-    for x0, ancho in ((-0.66, 0.2), (-0.36, 0.07)):
-        t.calco(vidrio, afinar([(x0 + 0.16, y + 0.36), (x0 + 0.16 + ancho, y + 0.36), (x0 + ancho, y - 0.02), (x0, y - 0.02)], 0.1), 'reflejo', alto=0.012, bisel=0.004)
-    franja(t, DORMIDO, -0.13, 0.13, 46, 112, 'siesta', k=1.015, grosor=0.06, paso=8.0, bisel=0.01)
+            t.calco(cab.z, tupido([(0.0, 7.62), (0.5, 7.5), (0.92, 7.56), (0.62, 7.82), (0.2, 7.98), (0.0, 7.94)]), 'bigote', alto=0.24, bisel=0.03)
 
 
-def capsula(t, caliente=True):
-    """Una cápsula de sueño criogénico, parada y reclinada sobre su muelle. caliente: en
-    deshielo, con la ventana encendida, las luces en ámbar y quien duerme a la vista; si
-    no, dormida y blindada: la ventana tapada por persianas y un solo testigo de luz fría."""
-    muelle(t, 'ambar' if caliente else 'grafito')
-    ap, y0, y1 = OJO_POD
-    # con alguien a la vista, la ventana es un nicho hondo: la carcasa más gruesa y el fondo más adentro
-    hondo, pared = (0.74, 0.5) if caliente else (0.9, 0.24)
-    with t.con(mover=PIE_POD, girar=(RECLINA, 0, 0)):
-        carcasa = cascara(t, POD, 'traje', ventana=OJO_POD, grosor=pared)
-        if caliente:                      # las paredes del nicho, del color de la luz de adentro
-            carcasa.data.materials.append(t.mat('ambar'))
-            carcasa.modifiers['grosor'].material_offset_rim = 1
-        cascara(t, POD, 'grafito', ventana=OJO_POD, marco=True, k=1.03, grosor=0.2, bisel=0.04)
-        # el fondo de la ventana: la luz de adentro, o el respaldo del blindaje
-        t.malla([POD.contorno(y0 - 0.6 + (y1 - y0 + 1.2) * j / 10, hondo, 14, -ap - 10, ap + 10) for j in range(11)], 'ambar' if caliente else 'grafito',
-                cerrada=False, grosor=0.1, ref=POD.c, liso=True)
-        if caliente:
-            durmiente(t)
-        else:
-            # las persianas del blindaje: cada tabla monta sobre la de abajo
-            n = round((y1 - y0) / 0.6)
-            for j in range(n):
-                ya, yb = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n
-                t.malla([POD.contorno(ya - 0.05, 1.02, 14, -ap, ap), POD.contorno(yb + (0.2 if j == n - 1 else 0), 0.955, 14, -ap, ap)], 'grafito', cerrada=False, grosor=0.16, ref=POD.c, bisel=0.03)
-        # las juntas de la carcasa
-        for y in (3.45, 9.42):
-            F.banda(t, POD, y, y + 0.13, 'grafito', k=1.012, grosor=0.1, pasos=1, n=32, bisel=0.02)
-        # el tablero, bajo la ventana
-        t.calco(POD.z, rrect(-0.8, 2.42, 0.8, 3.12, 0.14), 'gris', alto=0.08, bisel=0.03)
-        for i in range(3):
-            cx = -0.46 + 0.46 * i
-            t.calco(POD.z, rrect(cx - 0.14, 2.64, cx + 0.14, 2.9, 0.05, 2), 'ambar' if caliente else 'grafito', alto=0.15, anillos=2, bisel=0.02)
-        # el testigo, sobre la ventana
-        t.calco(POD.z, rrect(-0.24, 9.62, 0.24, 9.9, 0.08, 2), 'ambar' if caliente else 'luz', alto=0.16, anillos=2, bisel=0.02)
+def contramaestre(t):
+    """Duarte: ancho y macizo, de barba canosa y gorro de lana, con el arnés de cargar
+    cruzado al pecho y la linterna de la bodega en el casco."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje', TUN_ANCHO)
+    # el arnés: dos correas en cruz, la cintura y la argolla donde engancha
+    for s in (-1, 1):
+        tira_cruzada(t, s * 1.62, 5.42, -s * 1.4, 4.24, 0.5, 'arnes', TUN_ANCHO, alto=0.17 if s < 0 else 0.24)
+    z = F.sobre_torso(TUN_ANCHO)
+    hexa = lambda r: [(r * math.sin((i + 0.5) / 8 * TAU), 4.78 + r * math.cos((i + 0.5) / 8 * TAU)) for i in range(8)]
+    t.calco(z, hexa(0.52), 'acero', alto=0.3, bisel=0.04)
+    t.calco(z, hexa(0.3), 'arnes', alto=0.36, bisel=0.03)
+    for s in (-1, 1):                          # las hebillas
+        t.calco(z, rrect(s * 1.05 - 0.26, 5.02, s * 1.05 + 0.26, 5.3, 0.06, 2), 'acero', alto=0.28, anillos=2, bisel=0.02)
+    hombreras(t, mat='acento', vivo='grafito', r=1.28, x=2.5, y=4.95)
+    aro_cuello(t)
+    mochila(t)
+    with F.con_cabeza(t):
+        cab = Cabeza()
+        cara(t, cab, ceja=tupido([(0.52, 9.0), (1.36, 9.07), (1.5, 9.13), (1.32, 9.22), (0.54, 9.16)]), ojo=((0.62, 1.4), (8.16, 8.8)))
+        barba_duarte(t, cab)
+        cofia(t, cab, 'gorro', frente=9.62)
+        F.banda(t, cab, 9.5, 9.92, 'vuelta', k=1.105, grosor=0.16, pasos=2, bisel=0.04)
+        casco(t)
+        for s in (-1, 1):
+            franja(t, CASCO, s * 0.98, s * 1.66, 58, 150, 'acento')
+        linterna(t)
+
+
+def pelo_amparo(t, cab):
+    """El flequillo de Amparo: recogido de cualquier manera, con dos mechas sueltas."""
+    base = 9.66
+    lamina_de_pelo(t, cab, base, [
+        [(-1.97, 7.5), (-1.84, 7.46), (-1.7, 8.0), (-1.52, 8.7), (-1.62, 9.2), (-1.2, base)],
+        [(-1.02, base), (-0.62, 9.2), (-0.42, 9.36), (-0.2, 8.72), (-0.06, 9.12), (0.2, base)],
+        [(0.52, base), (0.9, 9.38), (1.26, base)],
+        [(1.3, base), (1.62, 9.0), (1.72, 8.2), (1.84, 7.9), (1.97, 8.2)],
+    ], techo=10.3)
+    z = lambda x, y: cab.z(x, y) + 0.05
+    for puntos in ([(-0.62, 9.42), (-0.3, 9.04), (-0.18, 9.6), (-0.4, 10.2), (-0.86, 10.2)], [(0.86, 9.5), (1.12, 9.72), (1.2, 10.2), (0.84, 10.2)]):
+        t.calco(z, puntos, 'mecha', alto=0.05, bisel=0.015)
+
+
+def tecnica(t):
+    """Amparo: delgada, con el pelo recogido de cualquier manera, una bandolera de estuches y
+    la lupa de trabajo rebatida a un costado del casco."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje', TUN_FINO)
+    z = F.sobre_torso(TUN_FINO)
+    tira_cruzada(t, 1.3, 5.4, -1.42, 4.02, 0.46, 'arnes', TUN_FINO, alto=0.12)
+    for u in (0.2, 0.47, 0.74):                # los estuches de la bandolera
+        cx, cy = 1.3 + (-1.42 - 1.3) * u, 5.4 + (4.02 - 5.4) * u
+        g = math.atan2(4.02 - 5.4, -1.42 - 1.3)
+        c, s = math.cos(g), math.sin(g)
+        caja = lambda w, h: [(cx + x * c - y * s, cy + x * s + y * c) for x, y in rrect(-w, -h, w, h, 0.07, 2)]
+        t.calco(z, caja(0.27, 0.36), 'acento', alto=0.34, anillos=2, bisel=0.03)
+        t.calco(z, caja(0.27, 0.09), 'grafito', alto=0.4, anillos=2, bisel=0.02)
+    hombreras(t, r=0.92, x=2.08)
+    aro_cuello(t)
+    mochila(t)
+    with F.con_cabeza(t):
+        cab = Cabeza()
+        cara(t, cab, ceja=tupido([(0.56, 9.02), (1.1, 9.14), (1.44, 9.08), (1.48, 9.15), (1.12, 9.25), (0.58, 9.13)]), ojo=((0.58, 1.42), (7.88, 8.76)))
+        pelo_amparo(t, cab)
+        cofia(t, cab, 'pelo', pie=7.6, frente=10.16)
+        casco(t)
+        franja(t, CASCO, -2.1, 2.1, 86, 100, 'acento', nx=14)
+        # la lupa, rebatida: el brazo y el aro con su lente
+        a = punto(CASCO, 2.2, 78, 1.0)
+        b = punto(CASCO, 1.32, 58, 1.1)
+        F.vara(t, a, b, 0.12, 'grafito', n=6, bisel=0.02)
+        with t.con(mover=a):
+            t.torno([(0.0, -0.3), (0.3, -0.24), (0.3, 0.24), (0.0, 0.3)], 10, 'acento', bisel=0.03)
+        with t.con(mover=punto(CASCO, 1.1, 52, 1.03), girar=(42, 24, 0)):
+            t.torno([(0.44, 0.0), (0.66, 0.02), (0.68, 0.24), (0.5, 0.3), (0.44, 0.2)], 14, 'acento', bisel=0.03)
+            t.torno([(0.5, 0.06), (0.5, 0.16), (0, 0.22)], 14, 'lente', bisel=0.02)
+
+
+def pelo_lucio(t, cab):
+    """El peinado de Lucio, con sus sienes grises, y el bigote fino."""
+    # peinado hacia atrás: la frente despejada, con el pico al medio
+    base = 9.86
+    lamina_de_pelo(t, cab, base, [
+        [(-0.7, base), (0.0, 9.62), (0.7, base)],
+        [(-1.97, 8.36), (-1.78, 8.3), (-1.66, 8.9), (-1.6, 9.4), (-1.3, base)],
+        [(1.3, base), (1.6, 9.4), (1.66, 8.9), (1.78, 8.3), (1.97, 8.36)],
+    ], techo=10.3)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(lambda x, y: cab.z(x, y) + 0.06, tupido([(1.66, 9.3), (1.72, 8.8), (1.8, 8.4), (1.92, 8.44), (1.94, 9.72), (1.74, 9.74)], 0.16), 'cana', alto=0.05, bisel=0.015)      # las sienes
+            t.calco(cab.z, tupido([(0.05, 7.72), (0.56, 7.66), (0.66, 7.7), (0.4, 7.83), (0.05, 7.87)]), 'bigote', alto=0.07, anillos=2, bisel=0.015)
+
+
+def reemplazo(t):
+    """Lucio, el capitán de reemplazo: prolijo, de sienes grises y bigote fino, con el cuello
+    alto del uniforme. Lleva los galones al revés que Quiroga (las puntas arriba) y tres
+    franjas iguales sobre el casco."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje')
+    panel(t, luces=())
+    z = F.sobre_torso()
+    for y in (4.62, 4.94):
+        t.calco(z, [(-0.62, y - 0.16), (0, y), (0.62, y - 0.16), (0.62, y + 0.02), (0, y + 0.18), (-0.62, y + 0.02)], 'acento', alto=0.15, anillos=2, bisel=0.02)
+    hombreras(t, mat='traje', vivo='acento')
+    for espejo in (False, True):               # las charreteras: dos barras sobre cada hombro
+        with t.con(espejo=espejo):
+            with t.con(mover=(2.25, 5.0, 0.05), girar=(0, 0, -24)):
+                for x in (-0.24, 0.24):
+                    t.bloque([(x + dx, y, zz) for dx in (-0.13, 0.13) for y, zz in ((0.72, 0.62), (0.72, -0.62), (0.94, 0.42), (0.94, -0.42))], 'acento', bisel=0.03)
+    aro_cuello(t)
+    t.torno([(1.4, 6.28), (2.12, 6.34), (2.16, 6.52), (2.0, 6.62), (0, 6.62)], 16, 'acento', ez=0.95, bisel=0.04)
+    mochila(t)
+    with F.con_cabeza(t):
+        cab = Cabeza()
+        cara(t, cab, ceja=tupido([(0.5, 8.94), (1.36, 9.06), (1.52, 9.14), (1.34, 9.18), (0.5, 9.07)]), ojo=((0.62, 1.42), (8.08, 8.74)))
+        pelo_lucio(t, cab)
+        cofia(t, cab, 'pelo', pie=7.6, frente=10.16)
+        casco(t)
+        for x in (-0.86, 0.0, 0.86):
+            franja(t, CASCO, x - 0.19, x + 0.19, 49, 150, 'acento', nx=1)
 
 
 # ---------- cada pieza ----------
@@ -973,7 +1085,7 @@ VERA = dict(tripulante('#8f5f40', '#6fa84a', ('#7a8a3c', '#434d1e', '#b7c67a'), 
             oreja=L('#7a4e34', rugoso=0.55), cana=L('#9c97a0', rugoso=0.5), delantal=L('#5b8c3d', rugoso=0.5), hoja=L('#8fce5a', rugoso=0.45))
 
 NAVE = {
-    'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
+    'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#e3b084', '#eccf3a', ('#587292', '#2f4056', '#9fb4ca'), ceja='#85848f', pelo='#9698a3')),
     'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
     'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#f0c6a6', '#4fc39c', ('#2f9c7a', '#1d5a49', '#7fdcb8'), ceja='#3f2a28', pelo='#5b3b37')),
     'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
@@ -982,25 +1094,27 @@ NAVE = {
     'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
     'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'clara': (lambda t: astronauta(t, 'clara'), tripulante('#d6a37a', '#a274e6', ('#7a5fc4', '#3e2f6c', '#bcaae8'), ceja='#2a2230', pelo='#2e2636')),
+    'duarte': (contramaestre, dict(tripulante('#a87850', '#a5552b', ('#5a5a48', '#26241c', '#969878'), ceja='#9a9591'),
+                                   barba=L('#87827f', rugoso=0.65), bigote=L('#aba6a2', rugoso=0.6), gorro=L('#4a5058', rugoso=0.65), vuelta=L('#5d646d', rugoso=0.65),
+                                   arnes=L('#4b413c', rugoso=0.6), foco=L('#ffe9b0', rugoso=0.2))),
+    'amparo': (tecnica, dict(tripulante('#edc6a4', '#27bdd2', ('#5f8a52', '#2f4a2a', '#a4c795'), ceja='#6f3f28', pelo='#8f4a2c'),
+                             mecha=L('#ad6540', rugoso=0.5), arnes=L('#4b4f59', rugoso=0.6))),
+    'lucio': (reemplazo, dict(tripulante('#d9ae88', '#8a2747', ('#566270', '#2b333d', '#96a3b0'), ceja='#3a3234', pelo='#3d3537'),
+                              cana=L('#a5a2a6', rugoso=0.5), bigote=L('#4a4144', rugoso=0.5))),
     'vera': (agronoma, VERA),
     'veraCasco': (agronoma_casco, VERA),
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
     'roedor': (roedor, {}),
     'mosquito': (mosquito, {}),
-    'capsula': (lambda t: capsula(t, caliente=True), {}),
-    'capsulaFria': (lambda t: capsula(t, caliente=False), {}),
 }
 # Los que no tienen cara: el retrato toma el cuerpo entero. Para cada uno, hacia dónde
-# mira la cámara, desde qué distancia, y qué pinturas merecen más textura. La cápsula en
-# deshielo es la excepción: su retrato se acerca a la ventana, a quien duerme adentro.
+# mira la cámara, desde qué distancia, y qué pinturas merecen más textura.
 ENTEROS = {
     'cortador': dict(centro=(0, 6.1, 0.7), dist=34, densas=('ambar', 'filo')),
     'perforador': dict(centro=(0, 8.2, 0.4), dist=44, densas=('ambar', 'filo')),
     'roedor': dict(centro=(0, 4.3, 0.3), dist=24, densas=('ambar', 'filo')),
     'mosquito': dict(centro=(0, 7.9, 0.2), dist=40, densas=('ambar', 'filo')),
-    'capsula': dict(centro=(0.1, 7.3, 0.3), dist=24, giro=-16, densas=('siesta', 'visera', 'reflejo')),
-    'capsulaFria': dict(centro=(0, 5.9, -0.3), dist=38, densas=('luz',)),
 }
 
 

@@ -60,9 +60,8 @@ func campania_hasta(k: int, cambia: Callable = Callable()) -> Dictionary:
 		for u in s.units:
 			if u.team == "enemy": u.alive = false
 		if i == 1: Game._despertar(s, [])
-		if i == 3 and s.rescate.def != null:                  # con los refuerzos llega quien dormía
-			var r := Game._make_unit(s.rescate.def, 0)
-			s.units.append(r)
+		if i == 3:                                            # con los refuerzos llegan quienes dormían
+			for def in Game.to_wake(s): s.units.append(Game._make_unit(def, 0))
 		if cambia.is_valid(): cambia.call(CAPITULOS[i], s)
 		if s.result == null: s.result = "victory"
 		l = Data.ints(JSON.parse_string(JSON.stringify(Game.legado(s))))
@@ -195,7 +194,7 @@ func al_despertar() -> void:
 	s = Game.create_game(datos[2], 5, l2)
 	s.result = "victory"
 	s = Game.create_game(datos[3], 5, Game.legado(s))
-	ok(Game.unit_by_id(s, "robles") == null and s.rescate.def != null, "Robles todavía duerme en el 4")
+	ok(Game.unit_by_id(s, "robles") == null and not Game.to_wake(s).is_empty(), "Robles todavía duerme en el 4")
 	Game.decidir(s, datos[3], "carro", "")
 	Tunel.a_la_sala(s)
 	var r = Game.unit_by_id(s, "robles")

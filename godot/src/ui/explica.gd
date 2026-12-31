@@ -45,6 +45,27 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.parrafos.append("Señuelo: todo enemigo que tenga a su alcance a quien lo lleva lo ataca, y deja lo demás.")
 			e.parrafos.append("Una de las dos por turno, en alguien que esté a %d casillas o menos, o en sí mismo. Duran hasta el turno siguiente." % Game.apoyo_of(u))
 			e.parrafos.append("En cada capítulo hay %d burbujas y %d señuelos%s. Quedan %d y %d." % [Game.uses_total(u), Game.uses_total(u), " (uno más de cada uno por «Cargas extra»)" if Game._sabe(u, "reserva") else "", Game.uses_left(u, "burb"), Game.uses_left(u, "cebo")])
+		"gancho":
+			var trae := 3 if Game._sabe(u, "tironFuerte") else 2
+			e.titulo = "Gancho"
+			e.valor = "trae %d casillas" % trae
+			e.parrafos.append("Alcanza en línea recta, y a quien golpea lo arrastra hacia sí. A un perforador, la mitad.")
+			e.parrafos.append("Si en el camino hay un hueco del piso, el enemigo se cae y no vuelve.")
+			e.parrafos.append("También trae a un compañero sin lastimarlo, por encima de los huecos. El compañero conserva su turno.")
+		"minas":
+			e.titulo = "Minas"
+			e.valor = "%d de %d" % [Game.mines_left(u), Game.mines_total(u)]
+			e.parrafos.append("Se ponen en una casilla libre, a 2 pasos o menos. Estallan cuando las pisa un enemigo, por su cuenta o arrastrado, y ahí mismo se frena.")
+			var mas := 5 if Game._sabe(u, "cargaDoble") else 0
+			var polvora: Dictionary = s.get("polvora", {"dmg": 12, "lado": 7})
+			e.filas.append(["A quien la pisa", "%d de daño" % (int(polvora.dmg) + mas)])
+			e.filas.append(["A quien esté al lado%s" % ("" if Game._sabe(u, "minaAmiga") else ", compañeros incluidos"), "%d de daño" % (int(polvora.lado) + mas)])
+		"escudo":
+			e.titulo = "Escudo"
+			e.valor = "a quien tenga al lado"
+			e.parrafos.append("Cuando un enemigo ataca a un compañero que está pegado a %s, el golpe lo recibe %s, con su propia defensa." % [u.name, u.name])
+			if Game._sabe(u, "escudoFirme"): e.parrafos.append("Por «Escudo firme», esos golpes le hacen 3 menos.")
+			if Game._sabe(u, "contragolpe"): e.parrafos.append("Por «Contragolpe», quien lo golpea cuerpo a cuerpo recibe 3 de daño.")
 		"espuma":
 			e.titulo = "Espuma de sellado"
 			e.valor = "a %d casillas" % Game.foam_of(s, u)
@@ -122,7 +143,13 @@ static func _exp(u: Dictionary, e: Dictionary) -> void:
 
 static func _estado(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	e.titulo = "Estado"
-	if u.stun > 0: e.parrafos.append("Aturdido: pierde su próximo turno, y no contesta cuando lo atacan." if s.has("kind") else "En el suelo: no actúa ni contesta, y quien lo ataca no falla por su velocidad.")
+	if Game.frozen(u):
+		e.parrafos.append("Congelado: no se mueve, no esquiva y no responde. Romperlo enseña cuatro veces menos que derribarlo despierto.")
+		e.parrafos.append("El calor de cada uno que esté despierto a %d casillas o menos le quita hielo al terminar el turno, y cada turno seguido le quita más. Sin hielo, despierta." % int(s.ice.cerca))
+		e.filas.append(["Hielo que le queda", "%d de %d" % [int(u.hielo.n), int(u.hielo.max)]])
+		if int(u.hielo.racha) > 0: e.filas.append(["Turnos seguidos con calor cerca", str(int(u.hielo.racha))])
+	elif Game.dizzy(s, u) and u.team == "player": e.parrafos.append("Recién sale de la cuna: en este turno solo puede caminar.")
+	elif u.stun > 0: e.parrafos.append("Aturdido: pierde su próximo turno, y no contesta cuando lo atacan." if s.has("kind") else "En el suelo: no actúa ni contesta, y quien lo ataca no falla por su velocidad.")
 	if u.noShield: e.parrafos.append("Sin escudo: 2 menos de defensa.")
 
 

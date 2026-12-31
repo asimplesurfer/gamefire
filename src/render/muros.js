@@ -10,6 +10,7 @@
 
 import { T, cara, papel, granoDePapel, remache, volante } from './tiles.js';
 import { hash, COLORES } from './relieve.js';
+import { escarcha, ruido } from './helada.js';
 
 export const WALL_H = 1.75;
 const HP = WALL_H * T;            // alto de un papel, en unidades de dibujo
@@ -523,18 +524,6 @@ function bocaDormitorio(g, ox, oy, soldada) {
   }
 }
 
-// Costado de una cuna (de 0 a 0,5): el casco oscuro, una baranda y el testigo. fria: con
-// alguien adentro, el testigo es una tira de luz.
-function costadoCuna(g, ox, oy, fria) {
-  cara(g, ox, oy, 'grafito', 1.2, FULL, { dif: 1, ang: 270, filo: 0 });
-  plano(g, ox, oy, 'rgba(200,222,240,.2)', -PAD, ly(0.5), T + PAD, ly(0.5) + 0.8);
-  plano(g, ox, oy, 'rgba(8,12,20,.5)', -PAD, ly(0.36), T + PAD, ly(0.36) + 0.9);
-  for (const x of [5, 20, 35]) plano(g, ox, oy, 'rgba(8,12,20,.4)', x - 0.6, ly(0.36), x + 0.6, HP);
-  if (fria) luzDeSuenio(g, ox, oy, 0.2, 'cian', 4, T - 4);
-  else plano(g, ox, oy, papel('grafito', 2.2), 14, ly(0.2) - 0.8, 26, ly(0.2) + 0.8);
-  cara(g, ox, oy, 'grafito', -0.6, caja(-PAD, ly(0.06), T + PAD, HP), { dif: 0.3, ang: 270, filo: 0 });
-}
-
 // Costado de la tarima de deshielo (de 0 a 0,4): un zócalo de grafito con la luz tibia arriba.
 function costadoTarima(g, ox, oy) {
   cara(g, ox, oy, 'grafito', 1.4, FULL, { dif: 0.9, ang: 270, filo: 0 });
@@ -765,6 +754,61 @@ function compuertaCarga(g, ox, oy) {
   plano(g, ox, oy, papel('menta', 1.2), 6.4, y - 0.7, 33.6, y + 0.7);
 }
 
+/* ---------- la cubierta helada ---------- */
+
+// La escarcha sobre un mamparo: cuelga del riel de arriba y sube desde el piso. n: cuál de las
+// tres; casan entre sí porque en los costados todas terminan igual.
+function escarchaDePared(g, ox, oy, n, k = 0) {
+  const borde = u => Math.min(1, Math.min(u, 1 - u) / 0.24);
+  const campo = (u, v) => {                                           // v: casillas desde arriba (0) hasta el piso (WALL_H)
+    const wy = WALL_H - v, cuelga = 0.12 + 0.62 * ruido(u * 7, n * 3.7, 701) ** 3 * borde(u);
+    return -0.13 + k * borde(u) + 0.4 * Math.max(0, 1 - Math.abs(wy - 1.4) / 0.12) + 0.32 * Math.max(0, 1 - Math.max(0, 1.36 - wy) / cuelga) * (wy < 1.42 ? 1 : 0) + 0.4 * Math.max(0, 1 - wy / 0.4);
+  };
+  g.drawImage(escarcha(`pared ${n}`, 1, WALL_H, 0, 0, 720, campo, 1), ox, oy, T, HP);
+  g.drawImage(escarcha(`pared ${n}`, 1, WALL_H, 0, 0, 720, campo, 1), 0, 0, 80 * PAD / T, 80 * WALL_H, ox + T, oy, PAD, HP);
+}
+
+// El mamparo de la cubierta de carga, sin calefacción: placas de aislante en pizarra, abombadas y
+// prensadas con flejes, y el caño del circuito que dejó de andar.
+function mamparoHelado(g, ox, oy, extra) {
+  cara(g, ox, oy, 'pizarra', 0.9, FULL, { dif: 1.3, ang: 270, filo: 0 });
+  for (const [a, b] of [[1.36, 0.96], [0.93, 0.5], [0.47, 0.13]]) {   // las placas
+    cara(g, ox, oy, 'pizarra', 1.7, caja(1.4, ly(a), T - 1.4, ly(b)), { dif: 1.2, ang: 270, filo: 0 });
+    plano(g, ox, oy, 'rgba(204,226,242,.2)', 1.4, ly(a), T - 1.4, ly(a) + 0.9);
+    plano(g, ox, oy, 'rgba(4,7,13,.5)', 1.4, ly(b) - 1, T - 1.4, ly(b));
+    plano(g, ox, oy, 'rgba(4,7,13,.34)', T - 2.4, ly(a), T - 1.4, ly(b));
+  }
+  for (const x of [9, 29.6]) { plano(g, ox, oy, papel('bruma', -2), x, ly(1.38), x + 1.7, ly(0.12)); plano(g, ox, oy, 'rgba(214,232,244,.2)', x, ly(1.38), x + 0.5, ly(0.12)); }      // los flejes
+  cara(g, ox, oy, 'grafito', 1.4, caja(-PAD, ly(1.5), T + PAD, ly(1.37)), { dif: 0.6, ang: 270, filo: 0 });
+  plano(g, ox, oy, 'rgba(204,226,242,.2)', -PAD, ly(1.5), T + PAD, ly(1.5) + 0.8);
+  cara(g, ox, oy, 'grafito', 0.6, caja(-PAD, ly(0.12), T + PAD, HP), { dif: 0.5, ang: 270, filo: 0 });
+  if (extra === 'luz') {                                              // un tubo de emergencia, de los que quedaron
+    const cx = ox + 20, cy = oy + ly(1.14), halo = g.createRadialGradient(cx, cy, 1, cx, cy, 26);
+    halo.addColorStop(0, 'rgba(150,214,244,.6)'); halo.addColorStop(0.5, 'rgba(120,190,232,.2)'); halo.addColorStop(1, 'rgba(120,190,232,0)');
+    plano(g, ox, oy, halo, -PAD, 0, T + PAD, HP);
+    cara(g, ox, oy, 'grafito', -0.4, caja(8, ly(1.2), 32, ly(1.08)), { dif: 0.3, filo: 0 });
+    plano(g, ox, oy, '#a9def4', 9.6, ly(1.175), 30.4, ly(1.105)); plano(g, ox, oy, '#eefaff', 9.6, ly(1.155), 30.4, ly(1.125));
+  } else if (extra === 'cano') {                                      // el caño del circuito, con su llave
+    for (const [wy, r] of [[1.02, 3], [0.84, 2.1]]) {
+      plano(g, ox, oy, 'rgba(4,7,13,.5)', -PAD, ly(wy) + r * 0.6, T + PAD, ly(wy) + r + 1.8);
+      cara(g, ox, oy, 'cobre', -2.2, caja(-PAD, ly(wy) - r, T + PAD, ly(wy) + r), { dif: 1.4, ang: 270, filo: 0 });
+      plano(g, ox, oy, 'rgba(236,240,244,.24)', -PAD, ly(wy) - r + 0.8, T + PAD, ly(wy) - r + 1.8);
+    }
+    for (const x of [4, 34]) cara(g, ox, oy, 'grafito', 1, caja(x, ly(1.12), x + 3, ly(0.76)), { dif: 0.4, ang: 270, filo: 0 });
+    disco(g, ox + 20.6, oy + ly(1.02) + 0.8, 5.6, 'rgba(0,0,0,.4)'); disco(g, ox + 20, oy + ly(1.02), 5.2, papel('rojo', -2.2)); disco(g, ox + 20, oy + ly(1.02), 3.4, papel('grafito', 1.4)); disco(g, ox + 20, oy + ly(1.02), 1.3, papel('bruma', 1));
+  }
+  escarchaDePared(g, ox, oy, extra === 'luz' ? 1 : extra === 'cano' ? 2 : 0, extra === 'cano' ? 0.04 : 0);
+}
+
+// La compuerta por donde se bajó: cerrada, con la luz en ámbar.
+function compuertaHelada(g, ox, oy) {
+  hojaCompuerta(g, ox, oy);
+  const y = ly(0.44);
+  plano(g, ox, oy, papel('grafito', 1.4), 4, y - 2.8, 36, y + 2.8);
+  plano(g, ox, oy, papel('ambar', 0.8), 6.4, y - 0.7, 33.6, y + 0.7);
+  escarchaDePared(g, ox, oy, 3, -0.02);
+}
+
 // Una grieta sellada, en la pared que sea: la plancha soldada, con el cordón en ámbar.
 function plancha(g, ox, oy, pared) {
   pared(g, ox, oy);
@@ -814,8 +858,6 @@ PAPELES_MURO.push(
   ['dorm_mamparo_taquilla', (g, x, y) => mamparoDormitorio(g, x, y, 'taquilla')],
   ['dorm_conducto', (g, x, y) => bocaDormitorio(g, x, y, false)],
   ['dorm_conducto_soldado', (g, x, y) => bocaDormitorio(g, x, y, true)],
-  ['dorm_cuna', (g, x, y) => costadoCuna(g, x, y, false)],
-  ['dorm_cuna_fria', (g, x, y) => costadoCuna(g, x, y, true)],
   ['dorm_tarima', costadoTarima],
   ['dorm_consola', costadoConsola],
   ['central_compuerta', hojaCompuerta],
@@ -834,6 +876,10 @@ PAPELES_MURO.push(
   ['carga_mamparo_tablero', (g, x, y) => mamparoCarga(g, x, y, 'tablero')],
   ['carga_sellada', (g, x, y) => plancha(g, x, y, mamparoCarga)],
   ['carga_compuerta', compuertaCarga],
+  ['helada_mamparo', (g, x, y) => mamparoHelado(g, x, y)],
+  ['helada_mamparo_luz', (g, x, y) => mamparoHelado(g, x, y, 'luz')],
+  ['helada_mamparo_cano', (g, x, y) => mamparoHelado(g, x, y, 'cano')],
+  ['helada_compuerta', compuertaHelada],
   ['macizo_corte', (g, x, y) => corteMacizo(g, x, y, 0)],
   ['macizo_corte_b', (g, x, y) => corteMacizo(g, x, y, 1)],
   ['macizo_techo', (g, x, y) => techoMacizo(g, x, y)],

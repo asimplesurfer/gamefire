@@ -114,6 +114,21 @@
 		"vertices": 10968,
 		"triangulos": 13941
 	},
+	"duarte": {
+		"alto": 1.20039,
+		"vertices": 12593,
+		"triangulos": 16314
+	},
+	"amparo": {
+		"alto": 1.1872,
+		"vertices": 12537,
+		"triangulos": 15945
+	},
+	"lucio": {
+		"alto": 1.1595,
+		"vertices": 11988,
+		"triangulos": 15868
+	},
 	"cortador": {
 		"alto": 0.84718,
 		"vertices": 4231,

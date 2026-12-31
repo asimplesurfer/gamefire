@@ -246,6 +246,19 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if not bajo:
 			return "nave_casco"
 		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	if ch == "ü" or ch == "Á":                              # la cubierta helada: los mamparos con escarcha
+		var otra: String = Game.tile_at(s, x + dx, y + dy)
+		if otra == " ":
+			return "nave_exterior_luz" if h < 0.1 else "nave_exterior"
+		if ch == "Á":
+			return "helada_compuerta"
+		if Data.WALLS.has(otra):
+			return "nave_exterior"
+		if not bajo:
+			return "helada_mamparo"
+		if posmod(x + 2 * y, 5) == 1:
+			return "helada_mamparo_luz"
+		return "helada_mamparo_cano" if h < 0.36 else "helada_mamparo"
 	if ch == "I":                                           # la cubierta central: compuertas, mesa y puestos
 		return "central_compuerta"
 	if ch == "A":
@@ -303,10 +316,6 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if dorm:
 			return "dorm_conducto" if ch == "V" else "dorm_conducto_soldado"
 		return "nave_conducto" if ch == "V" else "nave_conducto_soldado"
-	if ch == "K":
-		return "dorm_cuna"
-	if ch == "Q":
-		return "dorm_cuna_fria"
 	if ch == "T" or (ch == "P" and dorm):
 		return "dorm_tarima"
 	if ch == "M" and dorm:
@@ -686,6 +695,8 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	var nave: bool = Data.NAVE.has(ch)
 	var level := h - 0.5 if stairs else h        # la escalera arranca desde abajo
 
+	if ch == " ":                                           # ahí no hay nave
+		return
 	if ch == "B":                                           # una abertura: no hay casilla, hay un boquete
 		_abertura(walls, s, H, x, y, uvw)
 		return

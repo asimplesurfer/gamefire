@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bts8kw86acciv"
+path="res://.godot/imported/camaVacia.webp-506c4356e05b80e50ff4c82a5eeffb11.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/capsulas/camaVacia.webp"
+dest_files=["res://.godot/imported/camaVacia.webp-506c4356e05b80e50ff4c82a5eeffb11.image"]
+
+[params]
+

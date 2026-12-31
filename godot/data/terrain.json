@@ -342,7 +342,7 @@
 			"group": "Nave",
 			"nave": true,
 			"wall": true,
-			"h": 0.5,
+			"h": 0,
 			"hint": "Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa."
 		},
 		"K": {
@@ -350,7 +350,7 @@
 			"group": "Nave",
 			"nave": true,
 			"wall": true,
-			"h": 0.42,
+			"h": 0,
 			"hint": "La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos."
 		},
 		"W": {
@@ -763,6 +763,69 @@
 			"opaque": true,
 			"h": 0,
 			"hint": "La antena de popa. Apunta hacia atrás."
+		},
+		"ñ": {
+			"name": "Cubierta helada",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Piso escarchado. Se pisa igual que cualquier cubierta."
+		},
+		"ú": {
+			"name": "Hueco del piso",
+			"group": "Nave",
+			"nave": true,
+			"h": -1.2,
+			"hint": "Aquí el piso cedió. No se pisa, y quien es arrastrado adentro no vuelve a subir."
+		},
+		"Í": {
+			"name": "Plancha",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Una plancha del piso que todavía aguanta: por aquí se cruza."
+		},
+		"ü": {
+			"name": "Mamparo helado",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 1.5,
+			"hint": "Los mamparos de la cubierta de carga, cubiertos de escarcha. No se pisa y tapa los disparos."
+		},
+		"É": {
+			"name": "Carga",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"h": 0,
+			"hint": "Cajones de carga, atados al piso. No se pisa y tapa los disparos."
+		},
+		"Ú": {
+			"name": "Cuna escarchada",
+			"group": "Nave",
+			"nave": true,
+			"h": 0,
+			"hint": "Adentro duerme alguien. Se despierta desde la casilla de al lado, en dos turnos. Al enjambre no le interesa."
+		},
+		"Ü": {
+			"name": "Cuna vacía",
+			"group": "Nave",
+			"nave": true,
+			"h": 0,
+			"hint": "Una cuna abierta, sin nadie adentro. No se pisa, pero deja pasar los disparos."
+		},
+		"Á": {
+			"name": "Compuerta helada",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 0.7,
+			"hint": "La compuerta por donde se bajó. Quedó cerrada para que no se escape el calor de arriba."
 		}
 	}
 }

@@ -47,8 +47,8 @@ export const TERRAIN = {
   // en godot/src/render/tablero.gd).
   i: { name: 'Cubierta del dormitorio', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso del dormitorio: placas oscuras, a media luz.' },
   T: { name: 'Tarima de deshielo', group: 'Nave', nave: true, walk: true, grip: true, h: 0.4, hint: 'La tarima del centro del dormitorio, donde se paran las cápsulas para despertarlas.' },
-  Q: { name: 'Cuna ocupada', group: 'Nave', nave: true, wall: true, h: 0.5, hint: 'Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa.' },
-  K: { name: 'Cuna vacía', group: 'Nave', nave: true, wall: true, h: 0.42, hint: 'La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos.' },
+  Q: { name: 'Cuna ocupada', group: 'Nave', nave: true, wall: true, h: 0, hint: 'Una cuna cerrada y fría: adentro duerme alguien. No se pisa, deja pasar los disparos y al enjambre no le interesa.' },
+  K: { name: 'Cuna vacía', group: 'Nave', nave: true, wall: true, h: 0, hint: 'La cuna de una cápsula que ya no está: la de alguien que está despierto. No se pisa, pero deja pasar los disparos.' },
   W: { name: 'Mamparo del dormitorio', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'Los mamparos del dormitorio, forrados de aislante. No se pisa y tapa los disparos.' },
   R: { name: 'Compuerta de salida', group: 'Nave', nave: true, walk: true, exit: true, grip: true, h: 0, hint: 'Por aquí se retira la tripulación. Si se van todos, la sala se da por perdida.' },
   V: { name: 'Conducto', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.6, hint: 'La rejilla de un conducto de aire. Mientras siga abierta sale enjambre por ella; la ingeniera la suelda desde al lado.' },
@@ -127,7 +127,18 @@ export const TERRAIN = {
   á: { name: 'Esclusa', group: 'Nave', nave: true, walk: true, exit: true, h: 0, hint: 'La única entrada. Quien entra ya no vuelve a salir. El enjambre no la pisa.' },
   é: { name: 'Superestructura', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Toberas, depósitos y respiraderos. No se pisa, tapa los disparos y frena a quien sale empujado.' },
   í: { name: 'Hueco en el casco', group: 'Nave', nave: true, vacio: true, h: -9, hint: 'Aquí el casco ya no está. Quien es empujado adentro sale despedido.' },
-  ó: { name: 'Antena de popa', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'La antena de popa. Apunta hacia atrás.' }
+  ó: { name: 'Antena de popa', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'La antena de popa. Apunta hacia atrás.' },
+
+  // La nave: la cubierta helada (capítulo 7; ver «la helada» en godot/src/core/game.gd). Sin
+  // calefacción, con el enjambre congelado donde lo encontró el frío.
+  ñ: { name: 'Cubierta helada', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Piso escarchado. Se pisa igual que cualquier cubierta.' },
+  ú: { name: 'Hueco del piso', group: 'Nave', nave: true, h: -1.2, hint: 'Aquí el piso cedió. No se pisa, y quien es arrastrado adentro no vuelve a subir.' },
+  Í: { name: 'Plancha', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Una plancha del piso que todavía aguanta: por aquí se cruza.' },
+  ü: { name: 'Mamparo helado', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Los mamparos de la cubierta de carga, cubiertos de escarcha. No se pisa y tapa los disparos.' },
+  É: { name: 'Carga', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Cajones de carga, atados al piso. No se pisa y tapa los disparos.' },
+  Ú: { name: 'Cuna escarchada', group: 'Nave', nave: true, h: 0, hint: 'Adentro duerme alguien. Se despierta desde la casilla de al lado, en dos turnos. Al enjambre no le interesa.' },
+  Ü: { name: 'Cuna vacía', group: 'Nave', nave: true, h: 0, hint: 'Una cuna abierta, sin nadie adentro. No se pisa, pero deja pasar los disparos.' },
+  Á: { name: 'Compuerta helada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'La compuerta por donde se bajó. Quedó cerrada para que no se escape el calor de arriba.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

@@ -160,7 +160,7 @@ export default {
 
   pantry: { cajas: 4 },
   relief: { id: 'nico', cls: 'relevo' },
-  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'vera', x: 5, y: 2 },
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 5, y: 2 },
   adrenaline: { sin: 'noemi' },
 
   // La tripulación, al borde del túnel: de ahí suben al carro los que se elijan. Quien

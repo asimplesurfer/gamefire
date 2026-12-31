@@ -3146,6 +3146,8 @@ func show_forecast(t: Dictionary) -> void:
 		notas.append(("Está aturdido: no responde" if _nave() else "Está en el suelo: no responde") if t.stun > 0 else "No puede responder")
 	elif f.get("first", false):
 		notas.append("%s se anticipa: golpea primero" % short(t))
+	if f.out != null and f.out.times == 2 and f.back != null and u.get("skills", []).has("arremetida"):
+		notas.append("Arremetida: da los dos golpes antes de la respuesta")
 	for otro in f.get("also", []):                          # la lanza que atraviesa
 		var o: Dictionary = otro.u
 		if Game.friendly(o, u):
@@ -3770,7 +3772,7 @@ func _mostrar_espuma() -> void:
 	if _casco():
 		var b = Game.breach_at(s, x, y)
 		var faltan: int = int(b.need) - int(b.done) - 1 if grieta else 0
-		nota = ("La grieta queda sellada." if faltan <= 0 else "Cuenta como la soldadura de este turno: a la grieta le quedan %d." % faltan) if grieta else "Nadie puede pasar por ahí en %s, y frena a quien un golpe empuje contra ella." % dura
+		nota = ("La grieta queda sellada." if faltan <= 0 else "Cuenta como una soldadura: a la grieta le %s %d." % ["queda" if faltan == 1 else "quedan", faltan]) if grieta else "Nadie puede pasar por ahí en %s, y frena a quien un golpe empuje contra ella." % dura
 	hud.show_orden("Sellar la grieta con espuma" if grieta else "Pared de espuma, de %s" % Hud._plural(tiles.size(), "casilla", "casillas"), "%s %s." % [nota, "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "Echar la espuma", _echar_espuma, cerrar_espuma, Hud.TINTA, "" if grieta else TECLAS_ESPUMA, "" if grieta else "Girar", girar_espuma)
 
 
@@ -4686,7 +4688,7 @@ func _tecla(e: InputEventKey) -> void:
 			if hud.inspecting():
 				hud.mover_dato(-dir[1])                     # (hacia los costados se pasa de ficha, más arriba)
 			elif hud.choosing():
-				hud.mover_eleccion(-1 if dir[1] > 0 or dir[0] < 0 else 1)
+				hud.mover_eleccion(-1 if dir[1] > 0 or dir[0] < 0 else 1, dir[1] != 0)
 			elif hud.help_open() or hud.logros_open() or hud.detail_open():
 				hud.rodar(-dir[1] * 64.0)
 			else:

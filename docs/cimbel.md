@@ -133,7 +133,9 @@ otros.
 ## Experiencia
 
 Cada tripulante tiene un nivel y una barra de 0 a 100. Al llenarse sube de nivel: suben
-sus números y, las tres primeras veces, elige una de dos habilidades de su clase.
+sus números y aprende una habilidad. Las tres primeras veces elige una de dos, las de su clase;
+de ahí en más, cada vez que sube elige una entre **todas las que fue dejando de lado**, hasta
+que no le quede ninguna.
 
 **Cuánto se gana** depende del nivel del enemigo contra el propio, como en Fire Emblem:
 
@@ -155,9 +157,10 @@ así. El perforador, que ya nace en nivel 4, se empieza a dividir un nivel despu
 perforadores mayores no entran en la cuenta.)
 
 El cortador es nivel 1 y el perforador, nivel 4. Nico (nivel 1) derriba un perforador y
-se lleva 100: sube de nivel de una. El capitán (nivel 4) hace lo mismo y se lleva 40. Con
-el enjambre menudo los veteranos casi no aprenden: un cortador le deja 40 a Nico, 20 a
-quien está en nivel 2 y 5 al resto; un roedor, 20, 10 y 5.
+se lleva 100 (que por «Buen aprendiz» son 150): sube de nivel de una. El capitán (nivel 4)
+hace lo mismo y se lleva 40. Con el enjambre menudo los veteranos casi no aprenden: un
+cortador le deja 40 a quien está en nivel 1, 20 a quien está en nivel 2 y 5 al resto; un
+roedor, 20, 10 y 5.
 
 | Quién | Nivel inicial | Crece (vida, fuerza, precisión, velocidad, defensa) |
 |---|---|---|
@@ -177,11 +180,17 @@ nivel y el resto, 2,3. Si pasa a ingeniero de relevo conserva el nivel, la exper
 que ya aprendió, pero crece como un ingeniero flojo y lo que le quede por elegir sale de las
 habilidades de ingeniería. Antes de eso, en su primera subida como relevo, no elige: aprende
 **Oficio**, y deja de tardar el doble (suelda y sella al ritmo de Greta). Oficio no gasta
-ninguna de sus tres elecciones.
+ninguna de sus tres elecciones. Terminadas esas, se le ofrece lo que dejó de lado en sus dos
+puestos.
 
-Ibarra es la excepción: entra al capítulo 1 con **Anticipo** ya aprendido (`sabe`, en
-`src/data/classes.js`). Cuenta como su primera elección, así que al subir de nivel sigue por
-Empuje o Zancada.
+**Dos llegan sabiendo algo** (`sabe`, en `src/data/classes.js`):
+
+- **Ibarra**, **Anticipo**. Cuenta como su primera elección, así que al subir de nivel sigue por
+  Empuje o Zancada.
+- **Nico**, dos que son solo suyas y no le gastan ninguna elección: **Arremetida** (cuando le
+  toca golpear dos veces, da los dos golpes seguidos, antes de la respuesta; también al
+  contraatacar) y **Buen aprendiz** (toda la experiencia que gana vale una vez y media). Con
+  un golpe grande y la barra avanzada puede subir dos niveles de una.
 
 **Habilidades.** Todas son pasivas y sirven en cualquier mapa: ninguna depende de la racha,
 los anclajes ni las aberturas.
@@ -195,6 +204,12 @@ los anclajes ni las aberturas.
 | Artillero | Tiro limpio (la lanza no hiere a los compañeros) o Perforante (+2 a los que atraviesa) | Línea de tres (atraviesa tres casillas) o Plantado (+3 de daño si no se movió) | Blindaje o Puntería |
 | Grumete | Escurridizo (−15 al golpe de quien lo ataca) o Paso ligero (pasa entre los enemigos) | Golpe y fuga (después de atacar usa el movimiento que le quedaba) o Doble filo (pega dos veces con 3 de velocidad de ventaja) | Ensañado (+3 de daño a un enemigo herido) o Zancada |
 | Operadora de radio | Largo alcance (la burbuja y el señuelo llegan 2 casillas más lejos) o Cargas extra (un uso más de la burbuja y uno más del señuelo en cada capítulo) | Doble capa (la burbuja aguanta dos ataques) , Rebote (quien golpea una burbuja suya recibe 4 de daño) o Pared larga (sus paredes de espuma ocupan cinco casillas en lugar de tres, y duran un turno más) | Apoyo y sigue (después de apoyar se mueve lo que le quedaba) o Enlace (+10 de golpe a los aliados a 2 casillas o menos) |
+
+**Cada habilidad es una insignia**: una medalla hexagonal con el dibujo de lo que hace, y el
+esmalte del color de su tipo (ataque, rojo; defensa, azul; apoyo, verde; movimiento, ámbar;
+saber, violeta). Se ven en la ficha y en la mini ficha desplegada, y al elegir. Al pasar por
+encima, un globo dice cómo se llama y qué hace; en la ficha, recorriendo los datos, se la ve en
+grande con la explicación completa. Las dibuja `tools/arte/insignias.mjs`.
 
 En el tablero, lo que se gana se ve sobre la pieza: una barra azul del mismo tamaño que la
 de vida, justo encima, que se llena con el número al lado. Durante un combate la cámara se
@@ -813,7 +828,9 @@ en el umbral, muere**. En el último turno, si falta alguien, el juego lo pregun
 Nunca durmió: cuida lo que se come, y desde el abordaje de popa estaba encerrada con sus
 plantas. Por eso no había aparecido. Mientras Clara
 viva (o siga dormida) **no pelea**, no está en el tablero como pieza y no puede morir. Si
-Clara muere, toma su puesto al terminar este capítulo (ver «Los relevos»). Además:
+Clara muere, toma su puesto al terminar este capítulo (ver «Los relevos»). En la sala verde
+hay aire y anda con la cabeza descubierta; de «La garganta» en adelante lleva casco, en su
+pieza y en su retrato (`veraCasco`). Además:
 
 - **En la sala**, mira los canteros desde la antesala: al tocarla dice cuál corre más
   peligro, cuál conviene cosechar y dónde va a nacer algo.
@@ -1423,9 +1440,10 @@ Están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se 
 
 ### Las grietas y la vuelta
 
-- **Cuatro turnos cada una.** Cada grieta admite una sola soldadura por turno, desde la casilla
-  de al lado: la de Greta o una carga de la **espuma de Clara**, pero no las dos. Son seis
-  cargas, y también sirven para levantar una pared que evite que alguien salga despedido. Las
+- **Cuatro soldaduras cada una.** Greta suelda desde la casilla de al lado, y cada carga de la
+  **espuma de Clara** cuenta como una soldadura. No hay tope por turno: cuantos más suelden a la
+  vez, antes se cierra. Son seis cargas, y también sirven para levantar una pared que evite que
+  alguien salga despedido. Las
   chapas de parche del descanso no adelantan soldaduras: suman cargas de espuma. Vera, si está en su puesto, la tira una casilla
   más lejos.
 - **Sin nadie que sepa soldar**, cada uno sale con su mochila de espuma.

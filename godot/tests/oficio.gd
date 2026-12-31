@@ -103,6 +103,10 @@ func reglas() -> void:
 	Game._kill(m, clara, e2, "combat")
 	var entra = Game.unit_by_id(m, "vera")
 	ok(entra != null and e2.any(func(e): return e.t == "stand" and e.id == "vera") and Game.in_mess(m, entra.x, entra.y), "cae Clara y Vera entra en el mismo turno")
+	ok(entra.look == "veraCasco", "ya con el casco puesto: fuera de su sala no hay aire para todos")
+	entra.look = "vera"                                      # de una partida guardada antes de que lo llevara
+	Game.al_dia(m)
+	ok(entra.look == "veraCasco", "y a una partida de antes también se lo pone")
 	ok(int(entra.get("comida", 0)) == Game.BIEN_COMIDO and entra.hp == entra.maxhp, "comió lo mismo que el resto")
 	ok(Game.legado(m).tripulacion.vera.maxhp == Data.CLASSES.radista.hp, "y esa vida de más no le queda")
 	var e3 := []

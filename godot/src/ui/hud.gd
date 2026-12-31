@@ -15,6 +15,7 @@ const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
+const Insignia = preload("res://src/ui/insignia.gd")
 const FichaHex = preload("res://src/ui/ficha_hex.gd")
 const Riel = preload("res://src/ui/riel.gd")
 const Marcador = preload("res://src/ui/marcador.gd")
@@ -78,7 +79,9 @@ var _nivel: Label                           # «Nv 2», al lado del nombre
 var _xp_fila: HBoxContainer                 # la barra de experiencia, bajo la vida
 var _xp_barra: ProgressBar
 var _xp_txt: Label
-var _habs: VBoxContainer                    # las habilidades, con lo desplegado
+var _habs: HFlowContainer                   # las insignias de sus habilidades, con lo desplegado
+var _globo: PanelContainer                  # lo que hace la insignia que se está señalando
+var _globo_de := ""
 
 var _exp: PanelContainer                    # la barra que se llena al ganar experiencia
 var _exp_retrato: TextureRect
@@ -94,7 +97,9 @@ var _sube_numeros: GridContainer
 var _elec: Control                          # la pantalla para elegir habilidad
 var _elec_titulo: Label
 var _elec_nota: Label
-var _elec_caja: VBoxContainer
+var _elec_caja: GridContainer
+var _elec_rollo: ScrollContainer
+var _elec_ancho: Dictionary                 # su lugar en _pantallas: con muchas opciones es más ancha
 var _elec_opciones: Array = []              # los ids de las dos habilidades
 var _elec_i := 0
 var _elegida = null
@@ -516,8 +521,11 @@ func _armar_ficha() -> void:
 	_marcas = _texto("", 12, AMBAR)
 	_marcas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detalle.add_child(_marcas)
-	_habs = _columna(3)
+	_habs = HFlowContainer.new()
+	_habs.add_theme_constant_override("h_separation", 5)
+	_habs.add_theme_constant_override("v_separation", 5)
 	_detalle.add_child(_habs)
+	_ficha.mouse_exited.connect(sin_globo)
 	_sin_raton(v)
 	_ficha_ver.mouse_filter = Control.MOUSE_FILTER_STOP     # el botón sí atiende su toque
 
@@ -1335,8 +1343,71 @@ func _armar_experiencia() -> void:
 	r[1].add_child(_elec_titulo)
 	_elec_nota = _texto("", 13, TENUE, true)
 	r[1].add_child(_elec_nota)
-	_elec_caja = _columna(8)
-	r[1].add_child(_elec_caja)
+	_elec_ancho = _pantallas[-1]
+	_elec_rollo = ScrollContainer.new()
+	_elec_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	r[1].add_child(_elec_rollo)
+	_elec_caja = GridContainer.new()
+	_elec_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_elec_caja.add_theme_constant_override("h_separation", 8)
+	_elec_caja.add_theme_constant_override("v_separation", 8)
+	var aire := MarginContainer.new()
+	aire.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_elec_rollo.add_child(aire)
+	aire.add_child(_elec_caja)
+	var barra := _elec_rollo.get_v_scroll_bar()              # que la barra no quede pegada a las opciones
+	barra.visibility_changed.connect(func(): aire.add_theme_constant_override("margin_right", 10 if barra.visible else 0))
+	_armar_globo()
+
+
+# ---------- lo que hace una insignia ----------
+
+# El globo que aparece al pasar por una insignia: la misma, más grande, su nombre, de qué tipo es
+# y qué hace.
+func _armar_globo() -> void:
+	_globo = PanelContainer.new()
+	_globo.visible = false
+	_globo.z_index = 60
+	_globo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_globo.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.97), FILO, 6, 12))
+	_raiz.add_child(_globo)
+
+
+# Lo muestra junto a donde está la insignia (donde: su lugar en la pantalla).
+func globo(id: String, donde: Rect2) -> void:
+	if _globo_de == id and _globo.visible:
+		return
+	_globo_de = id
+	for viejo in _globo.get_children():
+		_globo.remove_child(viejo)
+		viejo.queue_free()
+	var f := _fila(12)
+	_globo.add_child(f)
+	f.add_child(Insignia.new(id, 76))
+	var c := _columna(3)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.add_child(c)
+	c.add_child(_texto(Insignia.nombre(id), 17))
+	c.add_child(_texto(Insignia.tipo(id), 11, Insignia.tono(id)))
+	var que := _texto(Insignia.que_hace(id), 13, Color("d5dae3"), true)
+	que.custom_minimum_size = Vector2(230, 0)
+	que.custom_minimum_size.y = _fuente.get_multiline_string_size(que.text, HORIZONTAL_ALIGNMENT_LEFT, 226, 13).y      # un texto partido tarda en saber su alto
+	c.add_child(que)
+	_sin_raton(f)
+	_globo.reset_size()
+	var tam := _globo.get_combined_minimum_size()
+	var aqui: Rect2 = _raiz.get_global_transform().affine_inverse() * donde
+	var p := Vector2(aqui.get_center().x - tam.x / 2, aqui.position.y - tam.y - 8)
+	if p.y < 8:                                             # arriba no entra: va debajo
+		p.y = aqui.end.y + 8
+	_globo.position = Vector2(clampf(p.x, 8, maxf(8, _raiz.size.x - tam.x - 8)), p.y).round()
+	_aparecer(_globo)
+
+
+func sin_globo() -> void:
+	_globo_de = ""
+	if _globo != null:
+		_globo.visible = false
 
 
 # Una pantalla que tapa todo: velo oscuro y un panel centrado. Devuelve [raíz, columna].
@@ -1708,15 +1779,13 @@ func show_unit(s: Dictionary, u) -> void:
 		marcas.append("Cuerda mojada")
 	_marcas.text = " · ".join(marcas)
 	_marcas.visible = not marcas.is_empty()
-	# las habilidades que ya eligió, con lo que hacen
+	# las insignias de lo que aprendió
+	sin_globo()
 	for viejo in _habs.get_children():
 		_habs.remove_child(viejo)
 		viejo.queue_free()
 	for id in u.get("skills", []):
-		var h: Dictionary = Data.SKILLS.get(id, {})
-		var l := _texto("%s · %s" % [h.get("name", id), h.get("text", "")], 12, Color("c9cfda"), true)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_habs.add_child(l)
+		_habs.add_child(Insignia.new(str(id), 34))
 	_habs.visible = _habs.get_child_count() > 0
 	_detalle.visible = stats_open
 
@@ -1748,6 +1817,15 @@ func toggle_stats() -> void:
 # Un toque sobre la mini ficha despliega o pliega sus números. Si quien manda dice que ese
 # punto es para el mapa (hay debajo una casilla a la que la pieza puede ir), lo deja pasar.
 func _toque_en_ficha(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:                          # al pasar por una insignia, lo que hace
+		for i in _habs.get_children():
+			if _habs.is_visible_in_tree() and i.get_global_rect().has_point(e.global_position):
+				var r: Rect2 = i.get_global_rect()                    # el globo, afuera de la ficha: que no la tape
+				var f := _ficha.get_global_rect()
+				globo(i.habilidad, Rect2(r.position.x, f.position.y, r.size.x, f.size.y))
+				return
+		sin_globo()
+		return
 	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if e.pressed:
@@ -2320,6 +2398,7 @@ func close_detail() -> void:
 	_son("pagina")
 	_det.dejar()
 	_det.visible = false
+	sin_globo()
 	_despejar(false)
 	_ver_marcador()
 	pedido.emit("detail_closed")
@@ -2533,17 +2612,22 @@ func leveling() -> bool:
 	return _sube.visible
 
 
-# u elige una de las habilidades de `opciones` (sus ids; son dos o tres). Devuelve la elegida.
+# u elige una de las habilidades de `opciones` (sus ids): dos o tres nuevas o, si ya no le queda
+# ninguna nueva, todas las que fue dejando de lado. Devuelve la elegida.
 func choose_skill(u: Dictionary, opciones: Array) -> String:
-	var lista := []
-	for id in opciones:
-		var h: Dictionary = Data.SKILLS.get(id, {})
-		lista.append({"id": str(id), "name": h.get("name", str(id)), "text": h.get("text", "")})
-	return await decide("%s aprende una habilidad" % u.name, "Se queda con una de las %s. No se puede cambiar después." % ("tres" if lista.size() == 3 else "dos"), lista)
+	var lista := opciones.map(func(id): return {"id": str(id), "name": Insignia.nombre(id), "text": Insignia.que_hace(id), "insignia": str(id)})
+	var dejadas: Array = Game.discarded(u)
+	var nota := "Se queda con una. Lo que deje de lado se le vuelve a ofrecer cuando no le quede nada nuevo por aprender."
+	if opciones.all(func(id): return dejadas.has(id)):
+		nota = "Es la última que le quedaba por aprender." if opciones.size() == 1 else "Ya no le queda nada nuevo: ahora puede aprender lo que había dejado de lado."
+	elif opciones.size() == 1:
+		nota = ""
+	return await decide("%s aprende una habilidad" % u.name, nota, lista)
 
 
-# Una decisión: un título, una nota y dos o tres opciones ({ id, name, text }), una debajo
-# de la otra. marca: cuál queda señalada al abrir. Devuelve el id de la elegida.
+# Una decisión: un título, una nota y las opciones ({ id, name, text, insignia? }), una debajo de
+# la otra; si son más de cuatro y hay lugar, en dos columnas. marca: cuál queda señalada al
+# abrir. Devuelve el id de la elegida.
 func decide(titulo: String, nota: String, opciones: Array, marca: int = 0) -> String:
 	_elec_titulo.text = titulo
 	_elec_nota.text = nota
@@ -2554,11 +2638,17 @@ func decide(titulo: String, nota: String, opciones: Array, marca: int = 0) -> St
 	for viejo in _elec_caja.get_children():
 		_elec_caja.remove_child(viejo)
 		viejo.queue_free()
+	var dos: bool = opciones.size() > 4 and _raiz.size.x >= 760
+	_elec_caja.columns = 2 if dos else 1
+	_elec_ancho.ancho = 760.0 if dos else 440.0
+	_elec_ancho.v.custom_minimum_size.x = minf(_elec_ancho.ancho, _raiz.size.x - 2 * MARGEN - 40)
+	var alto := 0.0
 	for i in range(opciones.size()):
 		var h: Dictionary = opciones[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 66)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(elegir_habilidad.bind(i))
 		b.mouse_entered.connect(func():
 			_elec_i = i
@@ -2574,13 +2664,26 @@ func decide(titulo: String, nota: String, opciones: Array, marca: int = 0) -> St
 		var v := _columna(2)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		m.add_child(v)
+		var medalla: bool = h.has("insignia")
+		if medalla:
+			var f := _fila(14)
+			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			m.add_child(f)
+			f.add_child(Insignia.new(h.insignia, 64))
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			f.add_child(v)
+		else:
+			m.add_child(v)
 		v.add_child(_texto(str(h.get("name", h.id)), 17))
 		var detalle := _texto(str(h.get("text", "")), 13, Color("c9cfda"), true)
 		v.add_child(detalle)
 		_sin_raton(v)
 		_elec_caja.add_child(b)
-		b.custom_minimum_size.y = maxf(66.0, 46.0 + 19.0 * ceilf(str(h.get("text", "")).length() / 46.0))     # que entre el texto largo
+		b.custom_minimum_size.y = maxf(94.0 if medalla else 66.0, 46.0 + 19.0 * ceilf(str(h.get("text", "")).length() / (38.0 if medalla else 46.0)))     # que entre el texto largo
+		if i % _elec_caja.columns == 0:
+			alto += b.custom_minimum_size.y + (8.0 if i > 0 else 0.0)
+	_elec_rollo.custom_minimum_size.y = minf(alto, _raiz.size.y * 0.7)
+	_elec_rollo.scroll_vertical = 0
 	_marcar_eleccion()
 	_son("menu")
 	_aparecer(_elec)
@@ -2603,13 +2706,19 @@ func _marcar_eleccion() -> void:
 			b.add_theme_stylebox_override(estado, caja)
 
 
-# Con el teclado: las flechas cambian de habilidad y Enter se queda con la marcada.
-func mover_eleccion(paso: int) -> void:
+# Con el teclado: las flechas cambian de habilidad y Enter se queda con la marcada. renglon: para
+# arriba o para abajo, que con dos columnas salta de a dos.
+func mover_eleccion(paso: int, renglon: bool = false) -> void:
 	if not _elec.visible or _elec_opciones.is_empty():
 		return
-	_elec_i = posmod(_elec_i + paso, _elec_opciones.size())
+	var n := _elec_opciones.size()
+	var va: int = _elec_i + paso * (_elec_caja.columns if renglon else 1)
+	if renglon and _elec_caja.columns == 2 and (va < 0 or va >= n):      # sin salirse de su columna
+		va = _elec_i % 2 if paso > 0 else (n - 1 if (n - 1) % 2 == _elec_i % 2 else n - 2)
+	_elec_i = posmod(va, n)
 	_son("cursor")
 	_marcar_eleccion()
+	_elec_rollo.ensure_control_visible(_elec_caja.get_child(_elec_i))
 
 
 func elegir_habilidad(i: int = -1) -> void:
@@ -2669,7 +2778,7 @@ func show_help() -> void:
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
 			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
 			"• Todo el enjambre del casco viene a buscar a la tripulación, y ataca siempre que tenga a alguien a mano. Por cada uno que cae sube otro, por la punta más lejana. Lo que busca es sacarla de la nave: sus golpes, afuera, lastiman bastante menos.",
-			"• Las grietas llevan cuatro soldaduras cada una, y cada grieta admite una sola por turno. Suelda la ingeniera desde al lado, y una carga de espuma cuenta como una soldadura. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella; antes de echarla se la puede girar.",
+			"• Las grietas llevan cuatro soldaduras cada una. Suelda la ingeniera desde al lado, y cada carga de espuma cuenta como una soldadura: si en un turno suelda más de uno, se cierra antes. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella; antes de echarla se la puede girar.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
 			"• Al dejar el cursor medio segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",

@@ -15,6 +15,7 @@ const Data = preload("res://src/data/data.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
+const Insignia = preload("res://src/ui/insignia.gd")
 const Explica = preload("res://src/ui/explica.gd")
 const VELO := preload("res://src/render/shaders/velo.gdshader")
 const RETRATO := preload("res://src/render/shaders/retrato.gdshader")
@@ -55,7 +56,9 @@ func armar(interfaz) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	gui_input.connect(_puntero)
-	mouse_exited.connect(func(): _realce.encima = Rect2())
+	mouse_exited.connect(func():
+		_realce.encima = Rect2()
+		hud.sin_globo())
 	_velo = _sombra(Color(0.022, 0.027, 0.042, 0.68), 0)
 	add_child(_velo)
 	_velo_datos = _sombra(Color(0.022, 0.027, 0.042, 0.72), 1)
@@ -138,6 +141,7 @@ func mostrar(s: Dictionary, u: Dictionary) -> void:
 	items = []
 	_adentro = null
 	_realce.encima = Rect2()
+	hud.sin_globo()
 	for caja in [_izq, datos, _pie]:
 		for viejo in caja.get_children():
 			caja.remove_child(viejo)
@@ -385,18 +389,20 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		_renglon("senuelo", "Señuelo", "atrae los ataques de todo enemigo que llegue hasta aquí", AMBAR)
 	if u.get("debil", false):
 		_renglon("debil", "Ciclo cortado", "despertó antes de tiempo: sus números quedaron más bajos", AMBAR)
-	# lo que aprendió
+	# lo que aprendió: una insignia por habilidad. Al pasar por encima, un globo dice qué hace
 	var habs: Array = u.get("skills", [])
 	if not habs.is_empty():
 		_rotulo("HABILIDADES")
+		var f := HFlowContainer.new()
+		f.add_theme_constant_override("h_separation", 10)
+		f.add_theme_constant_override("v_separation", 10)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		datos.add_child(f)
+		var lado := 56.0 if angosta() else minf(58.0 * k, floorf((_ancho_de_los_datos() - 14 - 4 * 10) / 5))      # de a cinco por renglón
 		for i in habs.size():
-			var id: String = habs[i]
-			var h: Dictionary = Data.SKILLS.get(id, {})
-			var c: VBoxContainer = hud._columna(1)
-			c.add_child(hud._texto(str(h.get("name", id)), 15, TINTA))
-			c.add_child(hud._texto(str(h.get("text", "")), 13, TENUE, true))
-			datos.add_child(c)
-			_item("saber:%d" % i, [c])
+			var ins := Insignia.new(str(habs[i]), lado)
+			f.add_child(ins)
+			_item("saber:%d" % i, [ins])
 
 
 func _numero(texto: String, tam: int) -> Label:
@@ -498,10 +504,15 @@ func _puntero(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		var i := _en(e.position)
 		_realce.encima = _marco(i) if i >= 0 and items[i].que != mira else Rect2()
+		if i >= 0 and _es_insignia(i) and items[i].que != mira and not angosta():
+			hud.globo(items[i].nodos[0].habilidad, items[i].nodos[0].get_global_rect())
+		else:
+			hud.sin_globo()
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if i >= 0 else Control.CURSOR_ARROW
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var i := _en(e.position)
 		if i >= 0:
+			hud.sin_globo()
 			if items[i].que != mira:
 				hud.inspeccionar(items[i].que)
 		elif mira == "":
@@ -519,12 +530,19 @@ func _en(p: Vector2) -> int:
 	return -1
 
 
-# El recuadro del dato i, y lo que se ve de él en la columna.
+func _es_insignia(i: int) -> bool:
+	return items[i].nodos[0] is Insignia
+
+
+# El recuadro del dato i, y lo que se ve de él en la columna. Un dato ocupa el renglón entero; una
+# insignia, solo su lugar.
 func _marco_entero(i: int) -> Rect2:
 	var r := Rect2()
 	for n in items[i].nodos:
 		var q: Rect2 = get_global_transform().affine_inverse() * n.get_global_rect()
 		r = q if r.size == Vector2.ZERO else r.merge(q)
+	if _es_insignia(i):
+		return r.grow(4)
 	return Rect2(_rollo.position.x, r.position.y, datos.size.x, r.size.y).grow_individual(12, 4, 12, 4)
 
 
@@ -601,6 +619,12 @@ func _explicar() -> void:
 		caja = hud._columna(int(9 * k))
 		m.add_child(caja)
 	var claro := Color(0.93, 0.95, 1.0, 0.94)
+	if mira.begins_with("saber:"):                           # la insignia, en grande; en una angosta, también su nombre
+		var id: String = items[_indice()].nodos[0].habilidad
+		if chica:
+			caja.add_child(hud._texto("%s · %s" % [e.titulo, e.valor], 16, Insignia.tono(id).lerp(Color.WHITE, 0.4)))
+		else:
+			caja.add_child(Insignia.new(id, 132 * k))
 	for p in e.parrafos:
 		caja.add_child(hud._texto(p, int(roundf((15.0 if mira == "lealtad" else 16.5) * k)), claro, true))
 	for par in e.filas:
@@ -660,6 +684,10 @@ static func nombre_de_capitulo(id: String) -> String:
 
 # ---------- acomodar ----------
 
+func _ancho_de_los_datos() -> float:
+	return clampf(hud._raiz.size.x * 0.255, 250, 370)
+
+
 func acomodar() -> void:
 	if hud == null or quien == null:
 		return
@@ -671,7 +699,7 @@ func acomodar() -> void:
 	var pie := _pie.get_combined_minimum_size()
 	var margen: float = 16.0 if chica else clampf(tam.x * 0.022, 14, 34) + 6
 	var abajo: float = margen if chica else margen + tam.y * 0.035        # donde terminan las dos columnas
-	var ancho: float = tam.x - 2 * margen if chica else clampf(tam.x * 0.255, 250, 370)
+	var ancho: float = tam.x - 2 * margen if chica else _ancho_de_los_datos()
 	datos.custom_minimum_size.x = ancho
 	datos.size.x = ancho
 	for l in datos.find_children("*", "Label", true, false):      # los renglones que se parten necesitan saber su ancho

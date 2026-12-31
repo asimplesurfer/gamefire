@@ -18,8 +18,10 @@ import * as robles from './tallas/robles.js';
 import * as roedor from './tallas/roedor.js';
 import * as mosquito from './tallas/mosquito.js';
 import * as vera from './tallas/vera.js';
+import * as veraCasco from './tallas/veraCasco.js';
 
 // look -> módulo de la pieza. capsula es la cápsula de sueño en deshielo (una pieza con
 // vida, del lado de la tripulación) y capsulaFria la blindada, que es solo un adorno. Vera
-// tampoco se juega: mira los canteros desde la antesala.
-export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, clara, vera, cortador, perforador, roedor, mosquito, capsula, capsulaFria };
+// mira los canteros desde la antesala, a cara descubierta; veraCasco es ella en los capítulos
+// que siguen, donde ya no hay plantas que hagan aire.
+export const TALLAS_NAVE = { quiroga, ibarra, noemi, greta, maidana, nico, robles, dante, clara, vera, veraCasco, cortador, perforador, roedor, mosquito, capsula, capsulaFria };

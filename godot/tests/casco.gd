@@ -694,18 +694,16 @@ func las_grietas() -> void:
 	poner(s, "greta", b.x, b.y - 1)
 	Game.act_seal(s, g, b)
 	g.acted = false
-	ok(int(b.done) == 1 and Game.commands_at(s, g).seal.is_empty(), "por turno entra una sola soldadura en cada grieta")
+	ok(int(b.done) == 1 and Game.commands_at(s, g).seal == [b], "una soldadura no cierra la puerta a otra en el mismo turno")
 	var cl := poner(s, "clara", b.x + 1, b.y)
-	ok(Game.commands_at(s, cl).espuma.breaches.is_empty(), "tampoco la de la espuma, si ya se soldó")
-	for i in 2:
-		s.turn += 1
-		g.acted = false
-		ok(Game.commands_at(s, g).seal == [b], "al turno siguiente, sí")
-		Game.act_seal(s, g, b)
-	ok(b.open and int(b.done) == 3, "con tres no alcanza")
-	s.turn += 1
-	ok(Game.commands_at(s, cl).espuma.breaches == [b], "Clara lleva la espuma de sellado")
+	ok(Game.commands_at(s, cl).espuma.breaches == [b], "Clara lleva la espuma de sellado, y también puede en el turno en que ya se soldó")
 	var carga: int = s.espuma
+	Game.act_foam(s, cl, b.x, b.y)
+	ok(b.open and int(b.done) == 2 and s.espuma == carga - 1, "el soplete y la espuma en el mismo turno: van dos")
+	cl.acted = false
+	Game.act_seal(s, g, b)
+	ok(b.open and int(b.done) == 3, "con tres no alcanza")
+	carga = s.espuma
 	var ev := Game.act_foam(s, cl, b.x, b.y)
 	ok(not b.open and Game.tile_at(s, b.x, b.y) == ")" and s.espuma == carga - 1, "una carga de espuma cuenta por una, y la cierra")
 	ok(evento(ev, "seal") != null and evento(ev, "seal").closed, "se cuenta en la pantalla")

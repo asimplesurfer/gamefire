@@ -78,6 +78,6 @@ float niebla_en(vec3 en_vista) {
 // en fragment(): gris frío de las unidades que ya actuaron
 vec3 apagar(vec3 rgb, float cuanto) {
 	float l = dot(rgb, vec3(0.3, 0.59, 0.11));
-	if (cuanto > 1.0) return vec3(l) * 0.88 + vec3(0.16, 0.165, 0.185);      // piezas oscuras: ceniza, que si no quedan negras
+	if (cuanto > 1.0) return vec3(l) * 0.72 + vec3(0.09, 0.094, 0.108);      // piezas oscuras: ceniza, que si no quedan negras
 	return mix(rgb, vec3(l) * 0.74 + vec3(0.03, 0.04, 0.07), cuanto);
 }

@@ -10,7 +10,7 @@
 	"voices": {
 		"vera": {
 			"name": "Vera",
-			"look": "vera"
+			"look": "veraCasco"
 		}
 	},
 	"script": {
@@ -2452,7 +2452,7 @@
 		"id": "vera",
 		"cls": "radista",
 		"name": "Vera",
-		"look": "vera",
+		"look": "veraCasco",
 		"x": 13,
 		"y": 5,
 		"dir": [

@@ -67,7 +67,8 @@ func niveles_y_formula() -> void:
 	for id in nivel:
 		var u: Dictionary = Game.unit_by_id(s, id)
 		ok(Game.level_of(u) == nivel[id], "%s arranca en nivel %d" % [id, nivel[id]])
-		ok(u.xp == 0 and u.skills == (["anticipo"] if id == "ibarra" else []) and u.pend == 0, "%s arranca sin experiencia%s" % [id, " y con Anticipo aprendido" if id == "ibarra" else " ni habilidades"])
+		var trae: Array = {"ibarra": ["anticipo"], "nico": ["arremetida", "aprendiz"]}.get(id, [])
+		ok(u.xp == 0 and u.skills == trae and u.pend == 0, "%s arranca sin experiencia y con lo que sabe de antes: %s" % [id, trae])
 	var perforador := bicho(s, "perforador", 7, 5)
 	var cortador := bicho(s, "cortador", 8, 5)
 	ok(Game.level_of(perforador) == 4 and Game.level_of(cortador) == 1, "el perforador es nivel 4 y el cortador, nivel 1")
@@ -117,9 +118,9 @@ func lo_que_deja_cada_cosa() -> void:
 	var xp := de(ev, "xp")
 	var sube := de(ev, "level")
 	ok(not perforador.alive, "Nico derriba al perforador")
-	ok(xp.size() == 1 and xp[0].n == 100 and xp[0].from == 0, "y gana 100 de experiencia (%s)" % [xp])
+	ok(xp.size() == 1 and xp[0].n == 150 and xp[0].from == 0, "y gana 100 de experiencia, una vez y media por buen aprendiz (%s)" % [xp])
 	ok(sube.size() == 1 and sube[0].lvl == 2 and sube[0].pick, "sube a nivel 2 y le toca elegir habilidad")
-	ok(nico.lvl == 2 and nico.xp == 0 and nico.pend == 1, "queda en nivel 2, con la barra en 0")
+	ok(nico.lvl == 2 and nico.xp == 50 and nico.pend == 1, "queda en nivel 2, con la barra por la mitad")
 	var puntos := 0
 	for k in sube[0].up: puntos += int(sube[0].up[k])
 	ok(puntos >= 2 and nico.maxhp + nico.str + nico.skl + nico.spd + nico.def == antes + puntos, "le suben los números: %d puntos" % puntos)
@@ -138,10 +139,10 @@ func lo_que_deja_cada_cosa() -> void:
 	perforador = bicho(s, "perforador", 6, 8)
 	perforador.str = 0                                  # que la respuesta no lo lastime
 	ev = Game.act_attack(s, nico, perforador)
-	ok(perforador.alive and perforador.hp < perforador.maxhp and nico.xp == 10, "golpear al perforador sin derribarlo: 10 (tiene %d)" % nico.xp)
+	ok(perforador.alive and perforador.hp < perforador.maxhp and nico.xp == 15, "golpear al perforador sin derribarlo: 10, y media vez más (tiene %d)" % nico.xp)
 	perforador.def = 40
 	ev = Game.act_attack(s, nico, perforador)
-	ok(nico.xp == 11, "un golpe que no lastima deja 1")
+	ok(nico.xp == 17, "un golpe que no lastima deja 1, que a Nico le rinde 2")
 
 	# responder en el turno del enjambre también cuenta
 	s = sala()
@@ -149,7 +150,7 @@ func lo_que_deja_cada_cosa() -> void:
 	var cortador := bicho(s, "cortador", 6, 8, 1)
 	cortador.str = 0
 	ev = Game.act_attack(s, cortador, nico)
-	ok(not cortador.alive and nico.xp == 40, "Nico derriba al cortador que lo atacó: 40")
+	ok(not cortador.alive and nico.xp == 60, "Nico derriba al cortador que lo atacó: 40, y media vez más")
 
 	# curar y sellar
 	s = sala()
@@ -170,13 +171,20 @@ func lo_que_deja_cada_cosa() -> void:
 	ev = Game.act_attack(s, maidana, uno)
 	ok(not uno.alive and maidana.xp == 5, "Maidana derriba un cortador y hiere a Nico: 5, lo del cortador")
 
-	# nunca más de un nivel por acción, y la barra arrastra lo que sobra
+	# la barra arrastra lo que sobra
+	s = sala()
+	greta = poner(s, "greta", 5, 8)
+	greta.xp = 70
+	perforador = bicho(s, "perforador", 6, 8, 1)
+	Game.act_attack(s, greta, perforador)
+	ok(greta.lvl == 3 and greta.xp == 50, "Greta con 70 y 80 más: un nivel y quedan 50")
+	# Nico, que aprende una vez y media, puede subir dos de una sola vez
 	s = sala()
 	nico = poner(s, "nico", 5, 8)
 	nico.xp = 70
 	perforador = bicho(s, "perforador", 6, 8, 1)
-	Game.act_attack(s, nico, perforador)
-	ok(nico.lvl == 2 and nico.xp == 70, "con 70 y 100 más: nivel 2 y quedan 70")
+	ev = Game.act_attack(s, nico, perforador)
+	ok(nico.lvl == 3 and nico.xp == 20 and nico.pend == 2 and de(ev, "level").size() == 2, "Nico con 70 y 150 más: dos niveles, dos elecciones, y quedan 20")
 
 	# los muertos no aprenden
 	s = sala()
@@ -218,29 +226,45 @@ func subir_de_nivel() -> void:
 		if id != "nico": resto += total[id]
 	ok(total.nico * 5 > resto * 1.8, "Nico crece cerca del doble que el resto (%d contra %d de media)" % [total.nico, resto / 5])
 
-	# las tres elecciones, en orden, y después ninguna
+	# las tres elecciones, en orden, y después las que dejó de lado
 	var s := sala()
 	var nico: Dictionary = Game.unit_by_id(s, "nico")
 	ok(Game.skill_options(nico).is_empty(), "sin subir de nivel no hay nada que elegir")
 	var ev := []
-	Game.gain_xp(s, nico, 100, ev)
+	var de_a_uno := func() -> void:                     # llena la barra justo una vez
+		nico.xp = 0
+		Game.gain_xp(s, nico, 67, ev)
+	de_a_uno.call()
 	ok(Game.skill_options(nico) == ["escurridizo", "pasoLigero"], "primera elección de Nico")
-	ok(Game.pick_skill(s, nico, "zancada").is_empty() and nico.skills.is_empty(), "no se puede elegir una que no toca")
+	ok(Game.pick_skill(s, nico, "zancada").is_empty() and nico.skills == ["arremetida", "aprendiz"], "no se puede elegir una que no toca")
 	var elegida: Array = Game.pick_skill(s, nico, "pasoLigero")
-	ok(elegida.size() == 1 and elegida[0].skill == "pasoLigero" and nico.skills == ["pasoLigero"] and nico.pend == 0, "elige paso ligero")
+	ok(elegida.size() == 1 and elegida[0].skill == "pasoLigero" and nico.skills == ["arremetida", "aprendiz", "pasoLigero"] and nico.pend == 0, "elige paso ligero")
 	ok(Game.skill_options(nico).is_empty(), "y no le queda nada pendiente")
-	Game.gain_xp(s, nico, 100, ev)
-	ok(Game.skill_options(nico) == ["golpeYFuga", "dobleFilo"], "segunda elección")
-	Game.gain_xp(s, nico, 100, ev)                      # sube otra vez sin haber elegido
+	ok(Game.discarded(nico) == ["escurridizo"] and Game.left_to_learn(nico) == 5, "dejó de lado Escurridizo, y le quedan cinco por aprender")
+	de_a_uno.call()
+	ok(Game.skill_options(nico) == ["golpeYFuga", "dobleFilo"], "segunda elección: primero lo nuevo")
+	de_a_uno.call()                                     # sube otra vez sin haber elegido
 	ok(nico.pend == 2, "dos elecciones pendientes")
 	Game.pick_skill(s, nico, "dobleFilo")
 	ok(Game.skill_options(nico) == ["ensanado", "zancada"], "tercera elección")
 	var mov: int = nico.mov
 	Game.pick_skill(s, nico, "zancada")
 	ok(nico.mov == mov + 1 and nico.picks == 3 and nico.pend == 0, "zancada: +1 de movimiento")
-	ev = []
-	Game.gain_xp(s, nico, 100, ev)
-	ok(not de(ev, "level")[0].pick and Game.skill_options(nico).is_empty(), "después de las tres, subir ya no da a elegir")
+	for quedan in [["escurridizo", "golpeYFuga", "ensanado"], ["escurridizo", "ensanado"], ["escurridizo"]]:
+		ev.clear()
+		de_a_uno.call()
+		ok(de(ev, "level")[0].pick and Game.skill_options(nico) == quedan, "después de las tres, elige entre las que dejó de lado: %s" % [Game.skill_options(nico)])
+		var va: String = "golpeYFuga" if quedan.has("golpeYFuga") else quedan[-1]
+		ok(Game.pick_skill(s, nico, va).size() == 1 and nico.skills.has(va) and nico.picks == 3 and nico.pend == 0, "y aprende %s" % va)
+	ev.clear()
+	de_a_uno.call()
+	ok(not de(ev, "level")[0].pick and Game.skill_options(nico).is_empty() and Game.left_to_learn(nico) == 0, "cuando ya las sabe todas, subir no da a elegir")
+	# subir varias veces sin elegir no promete más de las que hay
+	nico = Game.unit_by_id(sala(), "nico")
+	for i in 9: Game.gain_xp(s, nico, 100, ev)
+	ok(nico.pend == 6, "nueve subidas de golpe: seis por elegir, que son las que hay")
+	for i in 6: Game.pick_skill(s, nico, Game.skill_options(nico)[0])
+	ok(nico.pend == 0 and nico.skills.size() == 8 and Game.skill_options(nico).is_empty(), "y se pueden elegir las seis")
 
 	# las que son un número más
 	s = sala()
@@ -355,6 +379,26 @@ func habilidades_de_combate() -> void:
 	golpe = Game.forecast(s, e, nico).out.hit
 	nico.skills = []
 	ok(Game.forecast(s, e, nico).out.hit == golpe + 15, "escurridizo: −15 al golpe del enemigo")
+
+	# arremetida: quien da dos golpes los da seguidos, y después le responden
+	s = sala()
+	nico = poner(s, "nico", 5, 8)
+	e = bicho(s, "perforador", 6, 8)
+	nico.spd = 40
+	nico.str = 2
+	nico.skl = 60
+	e.str = 1
+	var golpes := func(evs: Array) -> Array: return de(evs, "strike").map(func(x): return str(x.from))
+	ok(golpes.call(Game.act_attack(s, nico, e)) == ["nico", "nico", e.id], "arremetida: Nico golpea, golpea y recién ahí le responden")
+	nico.acted = false
+	ok(golpes.call(Game.act_attack(s, e, nico)) == [e.id, "nico", "nico"], "y si lo atacan, responde con los dos seguidos")
+	nico.skills = []
+	nico.acted = false
+	ok(golpes.call(Game.act_attack(s, nico, e)) == ["nico", e.id, "nico"], "sin ella, el segundo va después de la respuesta")
+	nico.skills = ["arremetida"]
+	nico.spd = e.spd
+	nico.acted = false
+	ok(golpes.call(Game.act_attack(s, nico, e)) == ["nico", e.id], "con un solo golpe no cambia nada")
 
 	# anticipo: el atacado golpea primero. Ibarra lo trae aprendido, y es su primera elección
 	s = sala()
@@ -627,22 +671,22 @@ func lo_demas() -> void:
 	var s := sala()
 	var nico: Dictionary = Game.unit_by_id(s, "nico")
 	var ev := []
-	Game.gain_xp(s, nico, 100, ev)
+	Game.gain_xp(s, nico, 67, ev)                        # 101: a él todo le rinde una vez y media
 	Game.pick_skill(s, nico, "escurridizo")
-	Game.gain_xp(s, nico, 130, ev)
+	Game.gain_xp(s, nico, 67, ev)
 	var segunda: String = Game.skill_options(nico)[0]
 	Game.pick_skill(s, nico, segunda)
 	var greta: Dictionary = Game.unit_by_id(s, "greta")
 	ev = []
 	Game._kill(s, greta, ev, "combat")
-	ok(nico.cls == "relevo" and nico.lvl == 3 and nico.skills == ["escurridizo", segunda], "Nico toma el soplete con su nivel y lo que ya aprendió")
+	ok(nico.cls == "relevo" and nico.lvl == 3 and nico.skills == ["arremetida", "aprendiz", "escurridizo", segunda], "Nico toma el soplete con su nivel y lo que ya aprendió")
 	ok(nico.str == Game.unit_by_id(sala(), "nico").str + 2, "Nico arranca con 2 de fuerza base (lo que lleva de más son sus dos subidas)")
 	ok(Game.lento(s), "el relevo suelda al doble de pasadas")
 	ok(Game.skill_options(nico).is_empty(), "sin subir de nivel no elige nada")
 	var fondo: Dictionary = s.breaches.filter(func(b): return int(b.need) > 2)[0]
 	var doble: int = fondo.need
 	ev = []
-	Game.gain_xp(s, nico, 100, ev)
+	Game.gain_xp(s, nico, 67, ev)
 	ok(de(ev, "level").size() == 1 and de(ev, "level")[0].pick, "al subir de nivel, el relevo elige")
 	ok(Game.skill_options(nico) == ["oficio"], "y lo único que puede elegir es el oficio")
 	ok(Game.pick_skill(s, nico, "blindaje").is_empty(), "otra cosa no")
@@ -652,8 +696,17 @@ func lo_demas() -> void:
 	ok(int(fondo.need) == doble / 2, "y lo que falta soldar vuelve a las pasadas de una ingeniera (%d → %d)" % [doble, fondo.need])
 	ok(nico.picks == elegidas, "el oficio no gasta ninguna de las tres elecciones de la clase")
 	ok(Game.skill_options(nico).is_empty(), "ya elegido, no vuelve a ofrecerse")
-	Game.gain_xp(s, nico, 100, ev)
+	Game.gain_xp(s, nico, 67, ev)
 	ok(Game.skill_options(nico) == Data.CLASSES.relevo.skills[nico.picks] and Game.skill_options(nico).size() == 2, "y la elección siguiente ya es de ingeniería")
+	Game.pick_skill(s, nico, Game.skill_options(nico)[0])
+	Game.gain_xp(s, nico, 67, ev)
+	ok(nico.picks == 3 and Game.skill_options(nico).has("pasoLigero") and Game.skill_options(nico).has("blindaje"), "después, lo que dejó de lado en sus dos puestos: %s" % [Game.skill_options(nico)])
+	ok(Game._sabe(Game.unit_by_id(s, "nico"), "arremetida") and Game._sabe(nico, "aprendiz"), "y lo que traía de antes no lo pierde")
+	# eso viaja al capítulo que sigue
+	Game.pick_skill(s, nico, "pasoLigero")
+	var sigue: Dictionary = Game.create_game(Data.chapter(CAPITULO), 2, Game.legado(s))
+	var nico2: Dictionary = Game.unit_by_id(sigue, "nico")
+	ok(nico2.skills == nico.skills and Game.discarded(nico2) == Game.discarded(nico), "y todo eso viaja con él al capítulo que sigue: %s" % [Game.discarded(nico2)])
 
 	# la adrenalina: una dosis por tripulante, para sí o para quien tenga al lado
 	s = sala()
@@ -706,17 +759,17 @@ func lo_demas() -> void:
 		for k in ["lvl", "xp", "skills", "picks", "pend", "sx", "sy"]: u.erase(k)
 	Game.al_dia(s)
 	nico = Game.unit_by_id(s, "nico")
-	ok(nico.lvl == 1 and nico.xp == 0 and nico.skills.is_empty() and Game.unit_by_id(s, "quiroga").lvl == 4, "una partida guardada sin experiencia se pone al día")
+	ok(nico.lvl == 1 and nico.xp == 0 and nico.skills == ["arremetida", "aprendiz"] and nico.picks == 0 and Game.unit_by_id(s, "quiroga").lvl == 4, "una partida guardada sin experiencia se pone al día")
 
 	# guardar y volver a abrir
 	s = sala()
 	nico = poner(s, "nico", 5, 8)
-	Game.gain_xp(s, nico, 100, [])
+	Game.gain_xp(s, nico, 67, [])
 	Game.pick_skill(s, nico, "pasoLigero")
-	Game.gain_xp(s, nico, 37, [])
+	Game.gain_xp(s, nico, 24, [])
 	var vuelta: Dictionary = Data.ints(JSON.parse_string(JSON.stringify(s)))
 	var n2: Dictionary = Game.unit_by_id(vuelta, "nico")
-	ok(n2.lvl == 2 and n2.xp == 37 and n2.skills == ["pasoLigero"] and n2.picks == 1, "la experiencia se guarda con la partida")
+	ok(n2.lvl == 2 and n2.xp == 37 and n2.skills == ["arremetida", "aprendiz", "pasoLigero"] and n2.picks == 1, "la experiencia se guarda con la partida")
 	ok(Game._sabe(n2, "pasoLigero") and typeof(n2.xp) == TYPE_INT, "y sigue sirviendo al volver")
 
 	# una campaña sin experiencia queda como estaba

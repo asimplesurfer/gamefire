@@ -118,7 +118,11 @@ func _tecla(codigo: Key) -> InputEventKey:
 	return e
 
 
-# Todo lo que dice el marcador de arriba a la derecha.
+# Todo lo que dicen las etiquetas de adentro de n.
+func _textos(n: Node) -> String:
+	return " ".join(n.find_children("*", "Label", true, false).map(func(l): return l.text))
+
+
 # ¿sonó alguna vez?
 func sonido_de(nombre: String) -> bool:
 	return int(main.sonido.cuenta.get(nombre, 0)) > 0
@@ -449,7 +453,7 @@ func _correr() -> void:
 	await hasta("forecast")
 	main._atacar()
 	ok(await hasta_que(func(): return tab.views["nico"].xp != null), "al derribar al perforador, la barra de experiencia se llena sobre la pieza, encima de su vida")
-	ok(tab.views["nico"].xp.texto == "+100" and not hud._exp.visible, "con lo que ganó (%s), y sin panel aparte" % tab.views["nico"].xp.texto)
+	ok(tab.views["nico"].xp.texto == "+150" and not hud._exp.visible, "con lo que ganó (%s), y sin panel aparte" % tab.views["nico"].xp.texto)
 	ok(main._zoom_pelea != null and tab.zoom_goal() > float(main._zoom_pelea), "durante el combate la cámara se acerca un poco")
 	ok(await hasta_que(func(): return hud.leveling()), "y después, la subida de nivel")
 	ok(main._zoom_pelea != null, "que mantiene el acercamiento hasta que se cierra")
@@ -471,13 +475,20 @@ func _correr() -> void:
 	ok(hud._elec_i == 1, "las flechas cambian de opción")
 	main._tecla(_tecla(KEY_ENTER))
 	await hasta("idle")
-	ok(nico.skills == ["pasoLigero"] and nico.lvl == 2 and nico.pend == 0, "Enter se queda con la marcada")
+	ok(nico.skills == ["arremetida", "aprendiz", "pasoLigero"] and nico.lvl == 2 and nico.pend == 0, "Enter se queda con la marcada")
 	ok(not hud.toast_open() and main._zoom_pelea == null, "sin cartel arriba, y la cámara ya volvió a su lugar")
 	ok(main.sonido.cuenta.get("exp", 0) >= 1 and main.sonido.cuenta.get("nivel", 0) >= 1, "con sus sonidos")
 	main.click_tile(5, 8)                                   # ya actuó: solo se mira
 	await cuadros(20)
 	hud.toggle_stats()
-	ok(hud._nivel.text == "Nv 2" and hud._habs.visible and hud._habs.get_child_count() == 1 and hud._habs.get_child(0).text.begins_with("Paso ligero"), "la ficha desplegada lista la habilidad con lo que hace")
+	ok(hud._nivel.text == "Nv 2" and hud._habs.visible and hud._habs.get_children().map(func(i): return i.habilidad) == nico.skills and hud._habs.get_children().all(func(i): return i.texture != null), "la ficha desplegada muestra la insignia de cada habilidad")
+	var pasa := InputEventMouseMotion.new()
+	pasa.global_position = hud._habs.get_child(0).get_global_rect().get_center()
+	hud._toque_en_ficha(pasa)
+	ok(hud._globo.visible and _textos(hud._globo).contains("Arremetida") and _textos(hud._globo).contains("dos golpes seguidos"), "y al pasar por una, dice qué hace: %s" % _textos(hud._globo))
+	pasa.global_position = hud._nombre.get_global_rect().get_center()
+	hud._toque_en_ficha(pasa)
+	ok(not hud._globo.visible, "al salir de ella se va")
 	main.atras()
 	await cuadros(10)
 
@@ -491,7 +502,32 @@ func _correr() -> void:
 	await hasta("idle")
 	s = main.s
 	nico = Game.unit_by_id(s, "nico")
-	ok(nico.skills == ["pasoLigero", "golpeYFuga"] and nico.picks == 2, "y queda aprendida")
+	ok(nico.skills == ["arremetida", "aprendiz", "pasoLigero", "golpeYFuga"] and nico.picks == 2, "y queda aprendida")
+
+	# sin nada nuevo por aprender: elige entre todas las que dejó de lado
+	var como_estaba: Dictionary = nico.duplicate(true)
+	nico.cls = "relevo"
+	nico.dejo = ["escurridizo", "dobleFilo", "ensanado", "zancada"]
+	nico.skills = ["arremetida", "aprendiz", "oficio", "llama", "blindaje"]
+	nico.picks = 3
+	nico.pend = 1
+	var dejadas: Array = Game.discarded(nico)
+	main.elegir_habilidad(nico)
+	await cuadros(6)
+	ok(hud.choosing() and hud._elec_opciones == dejadas and dejadas.size() > 4 and hud._elec_caja.columns == 2, "las que dejó de lado, en dos columnas: %s" % [dejadas])
+	ok(hud._elec_nota.text.contains("había dejado de lado"), "y se dice por qué: %s" % hud._elec_nota.text)
+	main._tecla(_tecla(KEY_DOWN))
+	ok(hud._elec_i == 2, "para abajo salta al renglón siguiente")
+	main._tecla(_tecla(KEY_RIGHT))
+	ok(hud._elec_i == 3, "para el costado, a la de al lado")
+	main._tecla(_tecla(KEY_UP))
+	main._tecla(_tecla(KEY_UP))
+	ok(hud._elec_i % 2 == 1, "para arriba no se sale de su columna: %d" % hud._elec_i)
+	hud.elegir_habilidad(1)
+	await cuadros(4)
+	ok(nico.skills[-1] == dejadas[1] and nico.pend == 0 and nico.picks == 3, "y la aprende")
+	for k in nico.keys(): nico.erase(k)
+	nico.merge(como_estaba)
 
 	# golpe y fuga: después de atacar, Nico sigue en la mano
 	Game.start_phase(s, "player")                           # un turno nuevo, sin pasar por el del enjambre

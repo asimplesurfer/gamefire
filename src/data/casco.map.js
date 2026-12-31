@@ -44,7 +44,7 @@ export default {
     '//////////___ééé____//////////',
     '//////////////////////////////'
   ],
-  // Las tres grietas: need soldaduras cada una, y no entra más de una por turno. Al salir hay
+  // Las tres grietas: need soldaduras cada una, las haga quien las haga. Al salir hay
   // dos; la que tiene tras no está todavía, y se abre al cerrar la de esa casilla. Es la que
   // queda junto a la antena, para que se llegue ahí al final, cuando toca revisarla.
   breaches: [
@@ -144,7 +144,7 @@ export default {
 
   pantry: { cajas: 4 },
   relief: { id: 'nico', cls: 'relevo' },
-  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'vera', x: 14, y: 20 },
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 14, y: 20 },
   adrenaline: { sin: 'noemi' },
 
   units: [

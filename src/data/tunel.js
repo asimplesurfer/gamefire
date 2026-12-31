@@ -48,7 +48,7 @@ export const tunel = {
   kind: 'tunel',
   fallPerTurn: 0,
   npcNeeded: 0,
-  voices: { vera: { name: 'Vera', look: 'vera' } },
+  voices: { vera: { name: 'Vera', look: 'veraCasco' } },
   script: {
     // Antes del nivel, al borde del hoyo que dejó el perforador en la sala de agricultura.
     intro: [

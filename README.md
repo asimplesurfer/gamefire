@@ -87,7 +87,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `src/editor/` | El editor de mapas |
 | `assets/` | La figura de Lena en origami, las láminas de retrato (`lena-origami.webp`, `cayo-origami.webp`, `greta-origami.webp`, `noemi-origami.webp` y su gesto, `noemi-alegre-origami.webp`) y los originales de Lena en pixel art |
 | `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
-| `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
+| `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`), dibuja las insignias de las habilidades (`insignias.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
 | `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) y exporta el juego para navegador (`web.sh`, que después corrige lo exportado con `parche-web.mjs`) |
 | `tools/sonido/` | Sintetiza los efectos de sonido del juego de Godot (`sonidos.py`), sin grabaciones |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |

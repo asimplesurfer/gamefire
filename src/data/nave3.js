@@ -54,7 +54,7 @@ export const nave3 = {
   fallPerTurn: 0,
   npcNeeded: 0,
   // quien habla sin estar en el tablero: la agrónoma, que reparte la comida (ver cosecha.js)
-  voices: { vera: { name: 'Vera', look: 'vera' } },
+  voices: { vera: { name: 'Vera', look: 'veraCasco' } },
   script: {
     // Antes del nivel: la mesa. Cuánta tensión hay depende de las bajas y de las salas
     // perdidas. Quien robó la tarjeta se levanta y se va antes de que empiece el turno.

@@ -292,6 +292,10 @@
 				"spd": 95,
 				"def": 80
 			},
+			"sabe": [
+				"arremetida",
+				"aprendiz"
+			],
 			"skills": [
 				[
 					"escurridizo",
@@ -327,6 +331,10 @@
 				"spd": 35,
 				"def": 25
 			},
+			"sabe": [
+				"arremetida",
+				"aprendiz"
+			],
 			"primero": "oficio",
 			"skills": [
 				[
@@ -748,168 +756,219 @@
 	},
 	"skills": {
 		"mando": {
+			"tipo": "apoyo",
 			"name": "Voz de mando",
 			"text": "Los aliados de al lado tienen +10 de golpe."
 		},
 		"guardia": {
+			"tipo": "defensa",
 			"name": "Guardia",
 			"text": "+2 de defensa mientras tenga un aliado al lado."
 		},
 		"temple": {
+			"tipo": "ataque",
 			"name": "Temple",
 			"text": "+2 de daño con media vida o menos."
 		},
 		"aplomo": {
+			"tipo": "defensa",
 			"name": "Aplomo",
 			"text": "Ningún enemigo lo golpea dos veces en un mismo combate."
 		},
 		"avance": {
+			"tipo": "apoyo",
 			"name": "Orden de avance",
 			"text": "Los aliados que empiezan el turno a su lado tienen +1 de movimiento."
 		},
 		"vigor": {
+			"tipo": "defensa",
 			"name": "Vigor",
 			"text": "+3 de vida."
 		},
 		"anticipo": {
+			"tipo": "ataque",
 			"name": "Anticipo",
 			"text": "Cuando lo atacan, golpea primero."
 		},
 		"cobertura": {
+			"tipo": "defensa",
 			"name": "Cobertura",
 			"text": "Los aliados de al lado reciben 2 menos de daño."
 		},
 		"empuje": {
+			"tipo": "ataque",
 			"name": "Empuje",
 			"text": "Al golpear, corre al enemigo una casilla."
 		},
 		"zancada": {
+			"tipo": "movimiento",
 			"name": "Zancada",
 			"text": "+1 de movimiento."
 		},
 		"remate": {
+			"tipo": "ataque",
 			"name": "Remate",
 			"text": "Si derriba a un enemigo, puede atacar otra vez sin moverse (una vez por turno)."
 		},
 		"punteria": {
+			"tipo": "ataque",
 			"name": "Puntería",
 			"text": "+15 de golpe."
 		},
 		"curaPropia": {
+			"tipo": "apoyo",
 			"name": "Cura propia",
 			"text": "Puede curarse a sí misma."
 		},
 		"curaFuerte": {
+			"tipo": "apoyo",
 			"name": "Cura fuerte",
 			"text": "Cura un 50% más."
 		},
 		"curaYPaso": {
+			"tipo": "apoyo",
 			"name": "Cura y sigue",
 			"text": "Después de curar se mueve lo que le quedaba."
 		},
 		"cuidado": {
+			"tipo": "apoyo",
 			"name": "Cuidados",
 			"text": "Los aliados de al lado recuperan 2 de vida al empezar el turno."
 		},
 		"alcance": {
+			"tipo": "ataque",
 			"name": "Tiro largo",
 			"text": "+1 de alcance con la pistola."
 		},
 		"reflejos": {
+			"tipo": "movimiento",
 			"name": "Reflejos",
 			"text": "+2 de velocidad."
 		},
 		"llama": {
+			"tipo": "ataque",
 			"name": "Llama larga",
 			"text": "El soplete ataca desde lejos: llega a 2 casillas."
 		},
 		"pulso": {
+			"tipo": "ataque",
 			"name": "Pulso firme",
 			"text": "Acierta más: +20 de golpe."
 		},
 		"blindaje": {
+			"tipo": "defensa",
 			"name": "Blindaje",
 			"text": "+2 de defensa."
 		},
 		"puesta": {
+			"tipo": "apoyo",
 			"name": "Puesta a punto",
 			"text": "Los aliados de al lado hacen +1 de daño."
 		},
 		"fogonazo": {
+			"tipo": "ataque",
 			"name": "Fogonazo",
 			"text": "Al golpear aturde al enemigo: pierde su próximo turno."
 		},
 		"largoAlcance": {
+			"tipo": "apoyo",
 			"name": "Largo alcance",
 			"text": "La burbuja y el señuelo llegan 2 casillas más lejos."
 		},
 		"reserva": {
+			"tipo": "apoyo",
 			"name": "Cargas extra",
 			"text": "Un uso más de la burbuja y uno más del señuelo en cada capítulo."
 		},
 		"enlace": {
+			"tipo": "apoyo",
 			"name": "Enlace",
 			"text": "Los aliados a 2 casillas o menos tienen +10 de golpe."
 		},
 		"dobleCapa": {
+			"tipo": "defensa",
 			"name": "Doble capa",
 			"text": "La burbuja aguanta dos ataques."
 		},
 		"rebote": {
+			"tipo": "defensa",
 			"name": "Rebote",
 			"text": "Quien golpea una burbuja suya recibe 4 de daño."
 		},
 		"paredLarga": {
+			"tipo": "defensa",
 			"name": "Pared larga",
 			"text": "Sus paredes de espuma ocupan cinco casillas en lugar de tres, y duran un turno más."
 		},
 		"apoyoYPaso": {
+			"tipo": "apoyo",
 			"name": "Apoyo y sigue",
 			"text": "Después de poner una burbuja o un señuelo se mueve lo que le quedaba."
 		},
 		"oficio": {
+			"tipo": "oficio",
 			"name": "Oficio",
 			"text": "Ya no tarda el doble: suelda y sella al ritmo de una ingeniera."
 		},
 		"oficioRadio": {
+			"tipo": "oficio",
 			"name": "Oficio",
 			"text": "La burbuja y el señuelo llegan 2 casillas más lejos, igual que los de una operadora."
 		},
 		"tiroLimpio": {
+			"tipo": "ataque",
 			"name": "Tiro limpio",
 			"text": "La lanza no hiere a los compañeros que queden en la línea."
 		},
 		"perforante": {
+			"tipo": "ataque",
 			"name": "Perforante",
 			"text": "+2 de daño a los que la lanza alcanza después del primero."
 		},
 		"linea3": {
+			"tipo": "ataque",
 			"name": "Línea de tres",
 			"text": "La lanza atraviesa tres casillas."
 		},
 		"plantado": {
+			"tipo": "ataque",
 			"name": "Plantado",
 			"text": "+3 de daño si no se movió ese turno."
 		},
 		"escurridizo": {
+			"tipo": "defensa",
 			"name": "Escurridizo",
 			"text": "Los enemigos tienen −15 de golpe contra él."
 		},
 		"pasoLigero": {
+			"tipo": "movimiento",
 			"name": "Paso ligero",
 			"text": "Pasa entre los enemigos."
 		},
 		"golpeYFuga": {
+			"tipo": "ataque",
 			"name": "Golpe y fuga",
 			"text": "Después de atacar se mueve lo que le quedaba."
 		},
 		"dobleFilo": {
+			"tipo": "ataque",
 			"name": "Doble filo",
 			"text": "Ataca dos veces con 3 de velocidad de ventaja, en lugar de 4."
 		},
 		"ensanado": {
+			"tipo": "ataque",
 			"name": "Ensañado",
 			"text": "+3 de daño a enemigos heridos."
+		},
+		"arremetida": {
+			"tipo": "ataque",
+			"name": "Arremetida",
+			"text": "Cuando le toca golpear dos veces, da los dos golpes seguidos, antes de la respuesta."
+		},
+		"aprendiz": {
+			"tipo": "oficio",
+			"name": "Buen aprendiz",
+			"text": "Todo lo que hace le deja una vez y media la experiencia (×1,5)."
 		}
 	}
 }

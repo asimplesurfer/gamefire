@@ -345,17 +345,18 @@ func _correr() -> void:
 	ok(str(hud._menu_items).contains("sin usos"), "y cuando se gastan: %s" % [hud._menu_items])
 	await soltar()
 
-	# --- tocar la grieta la suelda, salvo que ya haya entrado la soldadura del turno ---
+	# --- tocar la grieta la suelda, y en el mismo turno puede soldar más de uno ---
 	var primera: Dictionary = s.breaches[0]
-	primera.turno = s.turn
+	primera.done = 1                                        # como si ya le hubieran dado una en este turno
 	gente("greta").acted = false
 	llevar("greta", primera.x, primera.y + 1)
 	main.click_tile(primera.x, primera.y + 1)
 	await cuadros(20)
 	main.click_tile(primera.x, primera.y)
-	await cuadros(30)
-	ok(main.mode == "idle" and int(primera.done) == 0 and not gente("greta").acted, "con la del turno ya hecha, tocarla no suelda otra (%s)" % main.mode)
-	primera.turno = 0
+	ok(await hasta_que(func(): return int(primera.done) == 2), "soldada una vez en el turno, tocarla la suelda otra (%s)" % main.mode)
+	await hasta("idle")
+	primera.done = 0
+	gente("greta").acted = false
 
 	# --- la primera grieta: la radio ---
 	respuestas = {"¿Qué contesta el capitán?": 2}

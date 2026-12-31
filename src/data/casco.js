@@ -57,7 +57,7 @@ export const casco = {
   // quien está preso sale con los demás: hacen falta manos
   prisoners: true,
   // quien habla sin estar en el tablero: Vera queda adentro, a cargo de la esclusa
-  voices: { vera: { name: 'Vera', look: 'vera' } },
+  voices: { vera: { name: 'Vera', look: 'veraCasco' } },
   script: {
     intro: [
       { fx: 'telon', lugar: 'Esclusa de servicio' },

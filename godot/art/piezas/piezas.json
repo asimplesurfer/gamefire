@@ -109,6 +109,11 @@
 		"vertices": 8048,
 		"triangulos": 10603
 	},
+	"veraCasco": {
+		"alto": 1.15968,
+		"vertices": 10968,
+		"triangulos": 13941
+	},
 	"cortador": {
 		"alto": 0.84718,
 		"vertices": 4231,

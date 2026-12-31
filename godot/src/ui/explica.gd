@@ -8,6 +8,7 @@ extends RefCounted
 
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
+const Insignia = preload("res://src/ui/insignia.gd")
 
 const NOMBRE := {"hp": "Vida", "str": "Fuerza", "skl": "Precisión", "spd": "Velocidad", "def": "Defensa"}
 # las habilidades que cambian la cuenta de cada número, y las que ya vienen sumadas en él
@@ -15,7 +16,7 @@ const TOCAN := {
 	"vida": ["temple", "cuidado"],
 	"fuerza": ["temple", "plantado", "ensanado", "perforante"],
 	"precision": ["punteria", "pulso"],
-	"velocidad": ["dobleFilo", "escurridizo", "aplomo"],
+	"velocidad": ["dobleFilo", "arremetida", "escurridizo", "aplomo"],
 	"defensa": ["guardia"],
 	"movimiento": ["golpeYFuga", "curaYPaso", "apoyoYPaso", "pasoLigero"]}
 const SUMADAS := {"vida": ["vigor"], "velocidad": ["reflejos"], "defensa": ["blindaje"], "movimiento": ["zancada"]}
@@ -78,7 +79,10 @@ static func _clase(u: Dictionary, e: Dictionary) -> void:
 	if not u.has("xp"): return
 	var faltan: int = cls.get("skills", []).size() - int(u.get("picks", 0)) - int(u.get("pend", 0))
 	if faltan > 0:
-		e.parrafos.append("Todavía puede aprender %s: elige una en %s." % (["una habilidad más", "el próximo nivel"] if faltan == 1 else ["%d habilidades más" % faltan, "cada uno de los próximos niveles"]))
+		e.parrafos.append("Todavía puede aprender %s: elige una en %s." % (["una habilidad nueva", "el próximo nivel"] if faltan == 1 else ["%d habilidades nuevas" % faltan, "cada uno de los próximos niveles"]))
+	var dejadas: Array = Game.discarded(u).map(func(id): return Insignia.nombre(id))
+	if not dejadas.is_empty():
+		e.parrafos.append("%s lo que dejó de lado, una por nivel: %s." % ["Después puede aprender" if faltan > 0 else "En los próximos niveles puede aprender", ", ".join(dejadas)])
 	var crece: Dictionary = cls.get("grow", {})
 	for k in NOMBRE:
 		if crece.has(k): e.filas.append(["%s, al subir de nivel" % NOMBRE[k], _cuanto_crece(int(crece[k]))])
@@ -105,7 +109,8 @@ static func _vida(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 static func _exp(u: Dictionary, e: Dictionary) -> void:
 	e.titulo = "Experiencia"
 	e.valor = "%d/%d" % [int(u.xp), Game.XP_NIVEL]
-	e.parrafos.append("Con %d más pasa al nivel %d: suben sus números y, en los primeros niveles, aprende una habilidad." % [Game.XP_NIVEL - int(u.xp), int(u.lvl) + 1])
+	e.parrafos.append("Con %d más pasa al nivel %d: suben sus números y, mientras le quede alguna, aprende una habilidad." % [Game.XP_NIVEL - int(u.xp), int(u.lvl) + 1])
+	if Game._sabe(u, "aprendiz"): e.parrafos.append("Por «Buen aprendiz», todo lo que gana vale una vez y media.")
 	e.filas.append(["Derribar a alguien de su nivel", str(Game.XP_BAJA)])
 	e.filas.append(["Por cada nivel que el otro le lleve", "+%d" % Game.XP_POR_NIVEL])
 	e.filas.append(["Por cada nivel que le lleve al otro", "−%d" % Game.XP_POR_NIVEL])
@@ -204,7 +209,7 @@ static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
 	var id: String = habs[n]
 	var h: Dictionary = Data.SKILLS.get(id, {})
 	e.titulo = str(h.get("name", id))
-	e.valor = "Habilidad"
+	e.valor = Insignia.tipo(id)
 	e.parrafos.append(str(h.get("text", "")))
 	e.parrafos.append("Funciona sola: no hay que usarla ni gasta el turno.")
 	var cls: Dictionary = Game.class_of(u)
@@ -212,6 +217,6 @@ static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
 	elif str(cls.get("primero", "")) == id: e.parrafos.append("Es lo primero que aprende en su puesto nuevo.")
 	else:
 		for par in cls.get("skills", []):
-			if par.has(id):
-				var otra: Dictionary = Data.SKILLS.get(par[1 - par.find(id)], {})
-				if not habs.has(par[1 - par.find(id)]): e.parrafos.append("La otra que podía aprender era %s: %s" % [otra.name, _minuscula(str(otra.text))])
+			if not par.has(id): continue
+			for otra in par:
+				if not habs.has(otra): e.parrafos.append("Al elegirla dejó de lado «%s»: %s Podrá aprenderla más adelante." % [Insignia.nombre(otra), _minuscula(Insignia.que_hace(otra))])

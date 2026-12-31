@@ -35,7 +35,8 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
   la tecla F): la cámara baja y deja la pieza justo en el medio de la pantalla, de frente y
   sola. A la izquierda, quién es: el retrato en grande, el nombre y su historia. A la derecha,
   lo que sirve para jugar: la clase, el nivel, la vida, la experiencia, los números, el arma,
-  lo que lleva encima y las habilidades. Los dos lados van directo sobre el mapa, cada uno
+  lo que lleva encima y las insignias de sus habilidades (`insignia.gd`), que al pasar por
+  encima dicen qué hacen. Los dos lados van directo sobre el mapa, cada uno
   en una sombra casi negra y desenfocada que ocupa todo el alto y se deshace hacia el
   centro: no hay tarjetas. N (o las flechas) pasa a la ficha del que sigue. En una pantalla
   angosta la sombra sube desde abajo con todo, y la pieza queda en el lugar que sobra.
@@ -354,9 +355,9 @@ turno. Al subir de nivel se queda con la primera de las dos habilidades.
 godot --headless --path godot --script res://tests/experiencia.gd
 ```
 
-Comprueba la experiencia (288 cosas): los niveles con que arranca cada uno, lo que deja
+Comprueba la experiencia (unas 310 cosas): los niveles con que arranca cada uno, lo que deja
 derribar a cada bicho, golpear, curar y sellar, la subida de nivel con sus números, las tres elecciones
-de habilidad, lo que hace cada una de las 41 habilidades, el relevo, las partidas guardadas
+de habilidad y las que vienen después, entre las que se dejaron de lado, lo que hace cada una de las 43 habilidades, el relevo, las partidas guardadas
 y que Lastre no junte experiencia.
 
 ```bash
@@ -504,7 +505,7 @@ godot --headless --path godot --script res://tests/casco.gd -- medir 14
 Comprueba las reglas del casco, el capítulo 6 (4317 cosas: el mapa, las parejas y el que sale
 sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
 sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
-zanja, la tercera grieta que se abre al cerrar la de babor, que el enjambre persiga y ataque siempre, que suban tantos como caen, una soldadura por grieta y por turno, sellar con espuma, las paredes de espuma, el nivel con que
+zanja, la tercera grieta que se abre al cerrar la de babor, que el enjambre persiga y ataque siempre, que suban tantos como caen, que en un turno puedan soldar varios, sellar con espuma, las paredes de espuma, el nivel con que
 llegan, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
 capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
 cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega

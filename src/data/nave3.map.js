@@ -191,7 +191,7 @@ export default {
   relief: { id: 'nico', cls: 'relevo' },
   // Vera, si tuvo que tomar el proyector de la operadora de radio, está sentada en (x, y). Y
   // si la operadora cae en este capítulo, se levanta de la mesa y lo toma en el momento.
-  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'vera', x: 13, y: 5, dir: [0, 1] },
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 13, y: 5, dir: [0, 1] },
   adrenaline: { sin: 'noemi' },
 
   // La tripulación arranca sentada a la mesa. Quien todavía duerme (robles, dante, clara:

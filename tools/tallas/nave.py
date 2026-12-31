@@ -560,17 +560,8 @@ def astronauta(t, quien):
             lanza_abordaje(t)
 
 
-def agronoma(t):
-    """Vera, la agrónoma. No pelea y no se pone el casco: vive entre las plantas. El mismo
-    traje, con un delantal de trabajo y un brote en el bolsillo; el pelo, recogido arriba en
-    un rodete, con una vincha de su color."""
-    F.peana(t, 'perla', aro='acento', gema='acento')
-    F.torso(t, 'traje')
-    hombreras(t, vivo=None)
-    # el cuello del traje, abierto y sin el aro del casco
-    t.torno([(0.9, 5.5), (1.62, 5.6), (1.66, 5.86), (1.2, 6.3), (0.86, 6.34), (0.6, 6.1)], 14, 'gris', ez=0.95, bisel=0.06)
-    t.torno([(0.66, 5.9), (0.6, 6.6), (0.56, 7.4)], 14, 'oreja', liso=True)
-    # el delantal: el peto, su bolsillo y los dos tirantes
+def delantal(t):
+    """El delantal de trabajo de Vera: el peto, su bolsillo y los dos tirantes."""
     z = F.sobre_torso()
     t.calco(z, rrect(-1.32, 3.96, 1.32, 5.12, 0.18), 'acento', alto=0.12, bisel=0.03)
     t.calco(z, rrect(-0.78, 4.06, 0.78, 4.66, 0.12), 'delantal', alto=0.22, bisel=0.03)
@@ -578,6 +569,55 @@ def agronoma(t):
     for espejo in (False, True):
         with t.con(espejo=espejo):
             t.calco(z, [(0.86, 5.02), (1.2, 5.02), (1.16, 5.62), (0.86, 5.62)], 'acento', alto=0.14, anillos=2, bisel=0.02)
+
+
+def hoja_casco(t, x0, a0, x1, a1, ancho, mat='acento', n=8, k=1.02):
+    """Una hoja pintada sobre el casco, de (x0, a0) a su punta en (x1, a1): x, a los costados;
+    a, en grados de perfil (ver punto). ancho: su media anchura, en grados."""
+    filas = []
+    for j in range(n + 1):
+        u = j / n
+        w = ancho * math.sin(math.pi * u) ** 0.75 * (1.15 - 0.4 * u)
+        filas.append([punto(CASCO, x0 + (x1 - x0) * u, a0 + (a1 - a0) * u + w * s, k) for s in (-1, 0, 1)])
+    t.malla(filas, mat, cerrada=False, grosor=0.14, ref=CASCO.c, bisel=0.03)
+
+
+def agronoma_casco(t):
+    """Vera fuera de su sala: donde ya no hay plantas que hagan aire, con el casco puesto y la
+    mochila, como los demás. Conserva el delantal, la vincha y las canas; sobre el casco, un
+    brote pintado: el tallo por el medio y sus hojas."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje')
+    delantal(t)
+    hombreras(t)
+    aro_cuello(t)
+    mochila(t)
+    with F.con_cabeza(t):
+        cab = Cabeza()
+        cara(t, cab, ojo=((0.6, 1.44), (7.86, 8.62)))
+        cofia(t, cab, 'pelo', frente=9.86)
+        F.banda(t, cab, 9.4, 9.84, 'acento', k=1.09, grosor=0.16, pasos=2, bisel=0.04)
+        for x0, x1 in ((-1.15, -0.72), (0.5, 0.78)):      # las canas, que salen de la vincha para atrás
+            pts = [[(x0 + (x1 - x0) * i, 9.86 + j * 0.2, cab.z(x0 + (x1 - x0) * i, 9.86 + j * 0.2) * 1.1 + 0.1) for i in (0, 1)] for j in range(3)]
+            t.malla(pts, 'cana', cerrada=False, grosor=0.1, ref=cab.c, bisel=0.02)
+        casco(t)
+        franja(t, CASCO, -0.13, 0.13, 46, 142, 'acento', nx=1)
+        for s in (-1, 1):
+            hoja_casco(t, s * 0.12, 62, s * 1.5, 82, 11)
+            hoja_casco(t, s * 0.12, 98, s * 1.5, 118, 11)
+
+
+def agronoma(t):
+    """Vera, la agrónoma, en la sala de agricultura: no pelea y no se pone el casco, porque
+    vive entre las plantas. El mismo traje, con un delantal de trabajo y un brote en el
+    bolsillo; el pelo, recogido arriba en un rodete, con una vincha de su color."""
+    F.peana(t, 'perla', aro='acento', gema='acento')
+    F.torso(t, 'traje')
+    hombreras(t, vivo=None)
+    # el cuello del traje, abierto y sin el aro del casco
+    t.torno([(0.9, 5.5), (1.62, 5.6), (1.66, 5.86), (1.2, 6.3), (0.86, 6.34), (0.6, 6.1)], 14, 'gris', ez=0.95, bisel=0.06)
+    t.torno([(0.66, 5.9), (0.6, 6.6), (0.56, 7.4)], 14, 'oreja', liso=True)
+    delantal(t)
     # el brote que asoma del bolsillo
     F.vara(t, (0.34, 4.6, 2.3), (0.42, 5.3, 2.42), 0.05, 'hoja', n=5, bisel=0.01)
     for a, b in (((0.42, 5.24, 2.42), (0.92, 5.62, 2.6)), ((0.42, 5.2, 2.42), (0.02, 5.68, 2.62))):
@@ -929,6 +969,9 @@ def capsula(t, caliente=True):
 
 # ---------- cada pieza ----------
 
+VERA = dict(tripulante('#8f5f40', '#6fa84a', ('#7a8a3c', '#434d1e', '#b7c67a'), ceja='#2f2729', pelo='#453b3f'),
+            oreja=L('#7a4e34', rugoso=0.55), cana=L('#9c97a0', rugoso=0.5), delantal=L('#5b8c3d', rugoso=0.5), hoja=L('#8fce5a', rugoso=0.45))
+
 NAVE = {
     'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#cf9f70', '#e0a530', ('#6d8496', '#3c4c59', '#a9bccb'), ceja='#a7a9ad')),
     'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
@@ -939,8 +982,8 @@ NAVE = {
     'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
     'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'clara': (lambda t: astronauta(t, 'clara'), tripulante('#d6a37a', '#a274e6', ('#7a5fc4', '#3e2f6c', '#bcaae8'), ceja='#2a2230', pelo='#2e2636')),
-    'vera': (agronoma, dict(tripulante('#8f5f40', '#6fa84a', ('#7a8a3c', '#434d1e', '#b7c67a'), ceja='#2f2729', pelo='#453b3f'),
-                            oreja=L('#7a4e34', rugoso=0.55), cana=L('#9c97a0', rugoso=0.5), delantal=L('#5b8c3d', rugoso=0.5), hoja=L('#8fce5a', rugoso=0.45))),
+    'vera': (agronoma, VERA),
+    'veraCasco': (agronoma_casco, VERA),
     'cortador': (cortador, {}),
     'perforador': (perforador, {}),
     'roedor': (roedor, {}),

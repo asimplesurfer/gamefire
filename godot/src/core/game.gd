@@ -185,6 +185,7 @@ static func _heredar(u: Dictionary, e) -> void:
 	if not (e is Dictionary): return
 	for k in ["cls", "weapon", "lvl", "xp", "picks", "pend", "maxhp", "str", "skl", "spd", "def", "mov"]:
 		if e.has(k): u[k] = e[k]
+	if e.has("dejo"): u["dejo"] = e.dejo.duplicate()
 	if e.has("skills"):
 		u["skills"] = e.skills.duplicate()
 		_sin_viejas(u.skills)
@@ -251,14 +252,17 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 	return u
 
 
-# Lo que la clase de u trae aprendido desde el principio (sabe). Cuenta como su primera
-# elección, ya hecha. A quien viene de una partida de antes de que lo trajera, se le suma.
+# Lo que la clase de u trae aprendido desde el principio (sabe). Si es una de las que se elegían
+# (Anticipo), cuenta como su primera elección, ya hecha; si no (lo de Nico), viene de regalo. A
+# quien viene de una partida de antes de que lo trajera, se le suma.
 static func _lo_que_sabe(u: Dictionary) -> void:
 	if not u.has("skills"): return
+	var i := 0
 	for id in class_of(u).get("sabe", []):
-		if u.skills.has(id): continue
-		u.skills.push_front(id)
-		if int(u.picks) == 0: u.picks = 1
+		if not u.skills.has(id):
+			u.skills.insert(mini(i, u.skills.size()), id)
+			if int(u.picks) == 0 and class_of(u).get("skills", []).any(func(par): return par.has(id)): u.picks = 1
+		i += 1
 
 
 # ---------- consultas ----------
@@ -805,7 +809,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 				if dosis: c.adre.append(o)                        # y la adrenalina, lo mismo
 		if sella:
 			var b = breach_at(s, tx, ty)
-			if b != null and b.open and can_weld(s, b): c.seal.append(b)
+			if b != null and b.open: c.seal.append(b)
 	if u.hp < u.maxhp:
 		if cura and _sabe(u, "curaPropia"): c.heal.append(u)    # se cura a sí misma
 		if dosis: c.adre.append(u)
@@ -888,13 +892,7 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	var en := aim_at(s, a, d, a.x, a.y)
 	face(a, en[0], en[1])
 	if f.back != null: face(d, a.x, a.y)      # quien contesta se da vuelta
-	var order := []
-	var antes: bool = f.get("first", false)       # d se anticipa: su respuesta va primero
-	if antes: order.append([d, a, f.back])
-	if f.out != null: order.append([a, d, f.out])
-	if f.back != null and not antes: order.append([d, a, f.back])
-	if f.out != null and f.out.times == 2: order.append([a, d, f.out])
-	if f.back != null and f.back.times == 2: order.append([d, a, f.back])
+	var order := _orden_de_golpes(a, d, f)
 	var dio := {}                                 # a quién le entró el golpe,
 	var toco := {}                                # quién lastimó al otro, y quién lo derribó
 	var bajo := {}
@@ -936,6 +934,21 @@ static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	if f.back != null: _premiar(s, d, [[a, toco.has(d.id), bajo.has(d.id)]] + tras, ev)
 	_seguir(s, a, bajo.has(a.id), ev)
 	return ev
+
+
+# En qué orden se dan los golpes de un combate (f: su pronóstico): uno cada uno, primero quien
+# ataca, o quien se anticipa. Quien tiene dos los da en dos veces, salvo con Arremetida: seguidos.
+static func _orden_de_golpes(a: Dictionary, d: Dictionary, f: Dictionary) -> Array:
+	var faltan := [f.out.times if f.out != null else 0, f.back.times if f.back != null else 0]
+	var golpe := [[a, d, f.out], [d, a, f.back]]
+	var order := []
+	var i := 1 if f.get("first", false) else 0
+	while faltan[0] > 0 or faltan[1] > 0:
+		for n in (faltan[i] if _sabe(golpe[i][0], "arremetida") else mini(1, faltan[i])):
+			order.append(golpe[i])
+			faltan[i] -= 1
+		i = 1 - i
+	return order
 
 
 # La respuesta de d con la lanza que atraviesa: el mismo lanzazo que cuando ataca, con todo lo
@@ -1420,7 +1433,8 @@ static func end_phase(s: Dictionary) -> Array:
 # La juntan las unidades cuya clase trae grow (la tripulación de la nave); el resto no cambia.
 # La barra va de 0 a XP_NIVEL: al llenarse se sube de nivel, suben los números (_crecer) y,
 # en las tres primeras subidas, queda pendiente elegir una de dos habilidades de la clase
-# (skill_options y pick_skill). Lo que se gana sale de la diferencia de nivel con el enemigo,
+# (skill_options y pick_skill). Hechas esas tres, cada subida vuelve sobre las que dejó de lado
+# (discarded), hasta que no le quede ninguna por aprender. Lo que se gana sale de la diferencia de nivel con el enemigo,
 # como en Fire Emblem: derribarlo da XP_BAJA + XP_POR_NIVEL por cada nivel que el enemigo le
 # lleve a quien lo derriba (entre XP_MIN y XP_MAX), y golpearlo sin derribarlo, la décima
 # parte. Con el perforador en nivel 4: Nico (nivel 1) se lleva 100 y el capitán (nivel 4), 40.
@@ -1485,15 +1499,16 @@ static func _premiar(s: Dictionary, u: Dictionary, hechos: Array, ev: Array) -> 
 static func gain_xp(s: Dictionary, u: Dictionary, n: int, ev: Array) -> void:
 	if n <= 0 or not u.has("xp") or not u.alive or int(u.lvl) >= NIVEL_MAX: return
 	n = mini(n, XP_MAX)
+	if _sabe(u, "aprendiz"):                      # buen aprendiz: una vez y media, para arriba
+		@warning_ignore("integer_division")
+		n = (n * 3 + 1) / 2
 	ev.append({"t": "xp", "id": u.id, "n": n, "from": u.xp, "lvl": u.lvl})
 	u.xp += n
 	while u.xp >= XP_NIVEL and u.lvl < NIVEL_MAX:
 		u.xp -= XP_NIVEL
 		u.lvl += 1
 		var sube := _crecer(s, u)
-		var elige: bool = int(u.picks) + int(u.pend) < class_of(u).get("skills", []).size()
-		# lo primero que aprende su clase (el oficio del relevo) va antes que cualquier elección
-		if int(u.pend) == 0 and _falta_lo_primero(u): elige = true
+		var elige: bool = int(u.pend) < left_to_learn(u)
 		if elige: u.pend += 1
 		ev.append({"t": "level", "id": u.id, "lvl": u.lvl, "up": sube, "pick": elige,
 			"now": {"hp": u.maxhp, "str": u.str, "skl": u.skl, "spd": u.spd, "def": u.def}})
@@ -1557,23 +1572,43 @@ static func _falta_lo_primero(u: Dictionary) -> bool:
 	return p != null and u.has("xp") and not u.skills.has(p)
 
 
-# Las habilidades entre las que u tiene que elegir ahora; vacío si no le toca. Son dos (o tres),
-# salvo lo primero que aprende su clase (el oficio del relevo), que va solo.
+# Las habilidades entre las que u tiene que elegir ahora; vacío si no le toca. Lo primero que
+# aprende su clase (el oficio del relevo) va antes que cualquier elección, y solo. Después, de a
+# dos (o tres), las de su clase; y con esas elecciones ya hechas, todas las que dejó de lado.
 static func skill_options(u: Dictionary) -> Array:
 	if int(u.get("pend", 0)) <= 0: return []
 	if _falta_lo_primero(u): return [class_of(u).primero]
 	var bifurcaciones: Array = class_of(u).get("skills", [])
 	var i := int(u.picks)
-	return bifurcaciones[i] if i < bifurcaciones.size() else []
+	return bifurcaciones[i] if i < bifurcaciones.size() else discarded(u)
+
+
+# Las que u dejó de lado al elegir otra, en el orden en que se le ofrecieron. dejo: las de su
+# oficio anterior, si cambió de puesto (ver _relevar).
+static func discarded(u: Dictionary) -> Array:
+	var out: Array = u.get("dejo", []).filter(func(id): return not u.skills.has(id))
+	var bifurcaciones: Array = class_of(u).get("skills", [])
+	for i in range(mini(int(u.picks), bifurcaciones.size())):
+		for id in bifurcaciones[i]:
+			if not u.skills.has(id) and not out.has(id): out.append(id)
+	return out
+
+
+# Cuántas le quedan por aprender en total: una por cada nivel que suba.
+static func left_to_learn(u: Dictionary) -> int:
+	var bifurcaciones: Array = class_of(u).get("skills", [])
+	var n: int = discarded(u).size() + (1 if _falta_lo_primero(u) else 0)
+	for i in range(int(u.picks), bifurcaciones.size()): n += bifurcaciones[i].size()
+	return n
 
 
 # u se queda con la habilidad id (una de skill_options). Las que son un número más (vida,
 # defensa, movimiento, velocidad) se suman acá; lo que hacen las demás está donde se usa.
 static func pick_skill(s: Dictionary, u: Dictionary, id: String) -> Array:
 	if not skill_options(u).has(id): return []
-	var primero: bool = _falta_lo_primero(u)
+	# lo primero no gasta ninguna de sus elecciones, y lo que había dejado de lado, tampoco
+	if not _falta_lo_primero(u) and int(u.picks) < class_of(u).get("skills", []).size(): u.picks += 1
 	u.skills.append(id)
-	if not primero: u.picks += 1                  # lo primero no gasta ninguna de sus elecciones
 	u.pend -= 1
 	if id == "oficio": _tomar_oficio(s)
 	match id:
@@ -1602,6 +1637,7 @@ static func al_dia(s: Dictionary) -> void:
 		if u.has("skills"):
 			_sin_viejas(u.skills)
 			_lo_que_sabe(u)
+		if u.id == "vera" and u.look == "vera" and s.get("kind", "") != "cosecha": u.look = "veraCasco"      # fuera de su sala, con casco
 		if c.has("lvl") and not u.has("lvl"): u["lvl"] = int(c.lvl)
 		if c.has("grow") and u.team == "player" and not u.has("xp"):
 			u["xp"] = 0
@@ -1932,19 +1968,12 @@ static func _spawn(s: Dictionary, ev: Array) -> void:
 		ev.append({"t": "spawn", "id": u.id, "x": p[0], "y": p[1], "breach": b.id})
 
 
-# ¿se puede soldar b en este turno? En el casco entra una sola soldadura por turno en cada
-# grieta, la haga el soplete o la espuma.
-static func can_weld(s: Dictionary, b: Dictionary) -> bool:
-	return int(b.get("turno", 0)) != int(s.turn)
-
-
 # La ingeniera suelda la abertura b (una de commands_at().seal).
 static func act_seal(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 	if int(s.flags.get("chapas", 0)) > 0 and int(b.need) - int(b.done) > 1:
 		b.done = int(b.need) - 1                  # una chapa de parche: lo que falte, de una vez
 		s.flags.chapas = int(s.flags.chapas) - 1
 	b.done += 1
-	if b.has("turno"): b.turno = int(s.turn)
 	face(u, b.x, b.y)
 	u.acted = true
 	if b.done >= b.need:
@@ -1966,6 +1995,7 @@ static func _relevar(s: Dictionary, ev: Array) -> Variant:
 	var r = unit_by_id(s, s.relief.id)
 	if r == null or not r.alive or r.team == "enemy": return null
 	s.flags["relief"] = true
+	if r.has("skills"): r.dejo = discarded(r)  # lo que no eligió en su oficio anterior se le vuelve a ofrecer
 	r.cls = s.relief.cls
 	r.weapon = Data.CLASSES[r.cls].weapon
 	if _sabe(r, "oficio"): s.flags["oficio"] = true
@@ -2045,7 +2075,7 @@ static func murio(s: Dictionary, id: String) -> bool:
 
 
 # Quien suelda es el relevo y todavía no aprendió el oficio: todo le lleva el doble. (En el
-# casco no: ahí cada grieta ya lleva una soldadura por turno, suelde quien suelde.)
+# casco no: ahí cada soldadura vale una, suelde quien suelde.)
 static func lento(s: Dictionary) -> bool:
 	return not s.has("empujon") and s.flags.get("relief", false) and not s.flags.get("oficio", false)
 
@@ -4380,7 +4410,7 @@ static func _comandos_de_espuma(s: Dictionary, u: Dictionary, x: int, y: int, c:
 		for tx in range(maxi(0, x - lejos), mini(int(s.w) - 1, x + lejos) + 1):
 			if absi(tx - x) + absi(ty - y) > lejos or (tx == x and ty == y): continue
 			if _para_espuma(s, tx, ty, cab) and (unit_at(s, tx, ty) == null): tiles[key(tx, ty)] = true
-	var grietas: Array = s.breaches.filter(func(b): return b.open and can_weld(s, b) and absi(int(b.x) - x) + absi(int(b.y) - y) <= lejos)
+	var grietas: Array = s.breaches.filter(func(b): return b.open and absi(int(b.x) - x) + absi(int(b.y) - y) <= lejos)
 	if not tiles.is_empty() or not grietas.is_empty(): c.espuma = {"breaches": grietas, "tiles": tiles}
 
 
@@ -4446,7 +4476,6 @@ static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int, eje: String =
 			b.open = false
 			b["sealed"] = true
 			s.tiles[y][x] = b.get("shut", ">")
-		if b.has("turno"): b.turno = int(s.turn)
 		ev.append({"t": "foam", "id": u.id, "tiles": [[x, y]], "breach": b.id, "left": s.espuma})
 		ev.append({"t": "seal", "id": b.id, "x": x, "y": y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open, "espuma": true})
 		_cede_la_chapa(s, b, ev)
@@ -5232,10 +5261,10 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 #               se puede alejar. Si a este también lo sacan de la nave, se pierden los dos. Si
 #               muere de un golpe, el que flotaba trepa por el cable hasta donde cayó. El que
 #               se queda sin compañero, o se suelta, no se vuelve a atar a nadie.
-#   las grietas (s.breaches) son tres y llevan cuatro turnos de soldadura cada una. Al salir hay
-#               dos: la otra (s.tardias) se abre al cerrar la que tiene por delante. Suelda la
-#               ingeniera (o su relevo) desde al lado, o la espuma de la operadora; en cada
-#               grieta entra una sola soldadura por turno, la haga quien la haga (b.turno).
+#   las grietas (s.breaches) son tres y llevan cuatro soldaduras cada una. Al salir hay dos: la
+#               otra (s.tardias) se abre al cerrar la que tiene por delante. Suelda la ingeniera
+#               (o su relevo) desde al lado, y cada carga de espuma cuenta como una soldadura:
+#               cuantos más suelden en un turno, antes se cierra.
 #   el grueso   (s.marea) al terminar el turno marea.llega el enjambre cubre el casco: quien
 #               siga afuera muere.
 # El enjambre no espera a nadie: todos cazan, pegan siempre que tengan a quién, y por cada uno
@@ -5254,7 +5283,7 @@ const BOCAS := 8                                  # por cuántos lados, los más
 
 
 static func _hacer_grieta(s: Dictionary, b: Dictionary) -> Dictionary:
-	var g := {"id": s.breaches.size(), "x": int(b.x), "y": int(b.y), "need": int(b.need), "cargas": int(b.need), "done": 0, "turno": 0, "open": true, "shut": ")"}
+	var g := {"id": s.breaches.size(), "x": int(b.x), "y": int(b.y), "need": int(b.need), "cargas": int(b.need), "done": 0, "open": true, "shut": ")"}
 	s.breaches.append(g)
 	return g
 
@@ -5361,7 +5390,7 @@ static func _hacer_veteranos(s: Dictionary, niveles: Dictionary) -> void:
 		while int(u.lvl) < int(niveles.get(u.id, 1)):
 			u.lvl += 1
 			_crecer(s, u)
-			if int(u.picks) + int(u.pend) < class_of(u).get("skills", []).size(): u.pend += 1
+			if int(u.pend) < left_to_learn(u): u.pend += 1
 			while not skill_options(u).is_empty(): pick_skill(s, u, skill_options(u)[0])
 		u.hp = u.maxhp
 
@@ -6280,6 +6309,7 @@ static func _ficha(u: Dictionary) -> Dictionary:
 		e["skills"] = u.skills.duplicate()
 		e["picks"] = u.picks
 		e["pend"] = u.pend
+		if u.has("dejo"): e["dejo"] = u.dejo.duplicate()
 	return e
 
 

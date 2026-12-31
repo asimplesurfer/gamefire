@@ -525,13 +525,24 @@ func _marcar() -> void:
 	if embestida != null:
 		_marcar_embestida(b)
 	if pared != null:
-		for c in pared:
-			t._rect(b, c[0], c[1], 0.05, 0.05, 0.95, 0.95, 0.03, Color(ESPUMA, 0.42))
-			for r in [[0.05, 0.05, 0.95, 0.1], [0.05, 0.9, 0.95, 0.95], [0.05, 0.1, 0.1, 0.9], [0.9, 0.1, 0.95, 0.9]]:
-				t._rect(b, c[0], c[1], r[0], r[1], r[2], r[3], 0.034, Color(1.0, 0.9, 0.9, 0.95))
+		marcar_pared(b, false)
 	for c in boca:
 		_marcar_boca(b, c)
 	t._poner(_marca, b)
+
+
+# Dónde caería la espuma: de un solo trazo, con el borde por fuera, para que se vea de una mirada
+# hacia qué lado va la pared. sella: cae en una grieta.
+func marcar_pared(b, sella: bool) -> void:
+	var borde := Color(1.0, 0.93, 0.78, 1.0) if sella else Color(1.0, 0.95, 0.95, 1.0)
+	for c in pared:
+		var x: int = c[0]
+		var y: int = c[1]
+		t._rect(b, x, y, 0.0, 0.0, 1.0, 1.0, 0.05, Color(1.0, 0.86, 0.55, 0.5) if sella else Color(ESPUMA, 0.8))
+		if not pared.has([x, y - 1]): t._rect(b, x, y, 0.0, 0.0, 1.0, 0.07, 0.054, borde)
+		if not pared.has([x, y + 1]): t._rect(b, x, y, 0.0, 0.93, 1.0, 1.0, 0.054, borde)
+		if not pared.has([x - 1, y]): t._rect(b, x, y, 0.0, 0.0, 0.07, 1.0, 0.054, borde)
+		if not pared.has([x + 1, y]): t._rect(b, x, y, 0.93, 0.0, 1.0, 1.0, 0.054, borde)
 
 
 # Las casillas de la boca mientras se le puede pegar (aturdido, y ya en el piso); si no, ninguna.

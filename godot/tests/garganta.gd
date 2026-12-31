@@ -304,6 +304,7 @@ func _correr() -> void:
 	main.pick_menu("espuma")
 	await cuadros(5)
 	ok(main.mode == "espuma" and hud.orden_open() and not hud._orden_ok.visible, "la espuma pide dónde: %s" % hud._orden_titulo.text)
+	ok(tab.tunel.pared != null and hud._orden_otro.visible and hud._orden_teclas.text.contains("girar la pared"), "desde el principio se ve una, y se puede girar: %s" % hud._orden_teclas.text)
 	var donde = null
 	for k in Game.commands_at(s, gente("clara")).espuma.tiles:
 		if Game.key_x(k) > int(s.carro.x) + 3:
@@ -312,14 +313,38 @@ func _correr() -> void:
 	main.click_tile(donde[0], donde[1])
 	await cuadros(3)
 	ok(tab.tunel.pared != null and hud._orden_ok.visible and hud._orden_titulo.text.begins_with("Pared de espuma"), "un toque muestra cómo quedaría: %s, %s" % [hud._orden_titulo.text, hud._orden_nota.text])
+	var parada: Array = tab.tunel.pared
+	var miraba: float = tab.cam.yaw_to
+	await tecla(KEY_E)
+	var acostada: Array = tab.tunel.pared
+	ok(parada != acostada and acostada == Game.foam_tiles(s, gente("clara"), donde[0], donde[1], "x" if Game.foam_axis(gente("clara"), donde[0], donde[1]) == "y" else "y"), "E gira la pared: de %s a %s" % [parada, acostada])
+	ok(tab.cam.yaw_to == miraba and main.mode == "espuma" and hud._orden_ok.visible, "y no la cámara, ni la echa")
+	await tecla(KEY_Q)
+	ok(tab.tunel.pared == parada, "Q la devuelve")
+	for cual in [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
+		for baja in [true, false]:
+			var e := InputEventJoypadButton.new()
+			e.button_index = cual
+			e.pressed = baja
+			root.push_input(e)
+			await cuadros(2)
+		ok(tab.tunel.pared == (acostada if cual == JOY_BUTTON_RIGHT_SHOULDER else parada) and tab.cam.yaw_to == miraba, "con el mando, %s también" % ("R1" if cual == JOY_BUTTON_RIGHT_SHOULDER else "L1"))
 	main.cancel()
 	await cuadros(3)
 	ok(hud.menu_open() and tab.tunel.pared == null, "cancelar vuelve al menú")
+	await tecla(KEY_E)
+	ok(tab.cam.yaw_to != miraba, "sin pared por echar, E gira la cámara")
+	await tecla(KEY_Q)
 	main.pick_menu("espuma")
 	await cuadros(3)
+	main.point_at(donde[0], donde[1])
+	hud._orden_otro.pressed.emit()
+	ok(tab.tunel.pared == acostada, "el botón Girar hace lo mismo, antes de elegir la casilla")
 	main.click_tile(donde[0], donde[1])
+	ok(tab.tunel.pared == acostada, "y queda girada al elegirla")
 	main.click_tile(donde[0], donde[1])
 	await hasta("idle")
+	ok(s.chicle[0].tiles == acostada, "y al echarla: %s" % [s.chicle[0].tiles])
 	ok(int(s.espuma) == 3 and s.tiles[donde[1]][donde[0]] == "$" and gente("clara").acted and marcador().contains("Espuma 3 cargas"), "el segundo la echa: %s" % marcador())
 	ok(tab.tunel._puestas.values().filter(func(p): return p.look == "espuma").size() == s.chicle[0].tiles.size(), "y queda en el tablero")
 	# en una grieta, con el carro pegado a la pared
@@ -337,6 +362,7 @@ func _correr() -> void:
 	main.click_tile(int(tapa[0].x), int(tapa[0].y))
 	await cuadros(3)
 	ok(hud._orden_titulo.text == "Sellar la grieta con espuma", "sobre una grieta, la sella: %s" % hud._orden_nota.text)
+	ok(not hud._orden_otro.visible and hud._orden_teclas.text == "", "y ahí no hay nada que girar")
 	hud.confirmar_orden()
 	await hasta("idle")
 	ok(not tapa[0].open and int(s.espuma) == 2, "y queda cerrada")

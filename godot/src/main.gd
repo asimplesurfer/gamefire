@@ -3480,6 +3480,8 @@ func conversar(id: String) -> void:
 var _opciones: Array = []                   # las maneras de manejar el carro este turno
 var _manejo_firme = false                   # la opción señalada se eligió con un toque: otro toque la confirma
 var _donde_espuma = null                    # la casilla elegida para echar la espuma
+const TECLAS_ESPUMA := "{moverse} para elegir, {girar} para girar la pared, {confirmar} para echarla"
+var _eje_espuma := ""                       # hacia dónde se la giró ("x" o "y"), o vacío: de través a quien la echa
 var _clave_embestida = null
 
 # ¿Falta manejar el carro este turno?
@@ -3627,7 +3629,8 @@ func _manejar() -> void:
 
 
 # La espuma: en azul, dónde se puede echar; con esquinas, las grietas que tapa. Se toca una
-# vez para ver cómo quedaría, y otra (o el botón) para echarla.
+# vez para ver cómo quedaría, y otra (o el botón) para echarla. Lo que gira la cámara, acá gira
+# la pared.
 func apuntar_espuma() -> void:
 	var c = Game.commands_at(s, sel).espuma
 	if c == null:
@@ -3635,10 +3638,57 @@ func apuntar_espuma() -> void:
 	hud.hide_menu()
 	hud.toast("")
 	_donde_espuma = null
+	_eje_espuma = ""
 	tablero.hl.move = c.tiles
 	tablero.hl.targets = c.breaches.map(func(b): return [int(b.x), int(b.y)]) if not c.breaches.is_empty() else null
 	set_mode("espuma")
-	hud.show_orden("¿Dónde echar la espuma?", "%s En el piso levanta una pared de %s casillas que dura %d turnos. %s." % ["Sobre una grieta, cuenta como una soldadura." if _casco() else "Sobre una grieta, la sella.", "cinco" if Game.foam_long(s, sel) == 5 else "tres", Game.foam_lasts(s, sel), "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "", Callable(), cerrar_espuma)
+	hud.show_orden("¿Dónde echar la espuma?", "%s En el piso levanta una pared de %s casillas que dura %d turnos. %s." % ["Sobre una grieta, cuenta como una soldadura." if _casco() else "Sobre una grieta, la sella.", "cinco" if Game.foam_long(s, sel) == 5 else "tres", Game.foam_lasts(s, sel), "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "", Callable(), cerrar_espuma, Hud.TINTA, "" if c.tiles.is_empty() else TECLAS_ESPUMA, "" if c.tiles.is_empty() else "Girar", girar_espuma)
+	var p = tablero.hl.cursor
+	if not c.tiles.is_empty() and (p == null or _espuma_en(p[0], p[1]) == null):      # que se vea una desde el principio
+		p = _cerca_para_espuma(c.tiles)
+	if p != null:
+		point_at(p[0], p[1])
+
+
+# De esas casillas, la más cercana a quien la echa; entre iguales, la del fondo de la pantalla.
+func _cerca_para_espuma(tiles: Dictionary) -> Array:
+	var d: Dictionary = tablero.screen_dirs()
+	var mejor := []
+	var cuanto := INF
+	for k in tiles:
+		var dx: int = Game.key_x(k) - int(sel.x)
+		var dy: int = Game.key_y(k) - int(sel.y)
+		var n: float = absi(dx) + absi(dy) - 0.1 * (dx * d.up[0] + dy * d.up[1])
+		if n < cuanto:
+			cuanto = n
+			mejor = [Game.key_x(k), Game.key_y(k)]
+	return mejor
+
+
+# Un cuarto de vuelta a la pared que se está por echar. Queda así aunque se cambie de casilla.
+func girar_espuma() -> void:
+	if mode != "espuma":
+		return
+	var p = _donde_espuma if _donde_espuma != null else tablero.hl.cursor
+	var estaba := _eje_espuma
+	if estaba == "":
+		estaba = Game.foam_axis(sel, p[0], p[1]) if p != null else "x"
+	_eje_espuma = "x" if estaba == "y" else "y"
+	sonido.tocar("cursor")
+	if _donde_espuma != null:
+		_mostrar_espuma()
+	elif p != null:
+		point_at(p[0], p[1])
+
+
+# Lo que hacen los botones de girar: la pared de espuma, si hay una por echar, o la cámara.
+func girar(dir: int) -> void:
+	if mode == "espuma":
+		var p = _donde_espuma if _donde_espuma != null else tablero.hl.cursor
+		if p == null or not _hay_grieta(p[0], p[1]):
+			girar_espuma()
+			return
+	tablero.rotate_step(dir)
 
 
 func cerrar_espuma() -> void:
@@ -3664,7 +3714,7 @@ func _espuma_en(x: int, y: int):
 	for b in c.breaches:
 		if int(b.x) == x and int(b.y) == y:
 			return [[x, y]]
-	return Game.foam_tiles(s, sel, x, y) if c.tiles.has(Game.key(x, y)) else null
+	return Game.foam_tiles(s, sel, x, y, _eje_espuma) if c.tiles.has(Game.key(x, y)) else null
 
 
 func _senalar_espuma(x: int, y: int) -> void:
@@ -3676,16 +3726,28 @@ func _senalar_espuma(x: int, y: int) -> void:
 		_echar_espuma()
 		return
 	_donde_espuma = [x, y]
-	tablero.tunel.pared = tiles
 	sonido.tocar("cursor")
-	var grieta: bool = Game.breach_at(s, x, y) != null
+	_mostrar_espuma()
+
+
+func _hay_grieta(x: int, y: int) -> bool:
+	var b = Game.breach_at(s, x, y)
+	return b != null and b.open
+
+
+func _mostrar_espuma() -> void:
+	var x: int = _donde_espuma[0]
+	var y: int = _donde_espuma[1]
+	var tiles: Array = _espuma_en(x, y)
+	tablero.tunel.pared = tiles
+	var grieta := _hay_grieta(x, y)
 	var dura := Hud._plural(Game.foam_lasts(s, sel), "turno", "turnos")
 	var nota := "La grieta queda sellada." if grieta else "Nadie puede pasar por ahí en %s. Si el perforador corre contra ella, se estrella." % dura
 	if _casco():
 		var b = Game.breach_at(s, x, y)
 		var faltan: int = int(b.need) - int(b.done) - 1 if grieta else 0
 		nota = ("La grieta queda sellada." if faltan <= 0 else "Cuenta como la soldadura de este turno: a la grieta le quedan %d." % faltan) if grieta else "Nadie puede pasar por ahí en %s, y frena a quien un golpe empuje contra ella." % dura
-	hud.show_orden("Sellar la grieta con espuma" if grieta else "Pared de espuma, de %s" % Hud._plural(tiles.size(), "casilla", "casillas"), "%s %s." % [nota, "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "Echar la espuma", _echar_espuma, cerrar_espuma)
+	hud.show_orden("Sellar la grieta con espuma" if grieta else "Pared de espuma, de %s" % Hud._plural(tiles.size(), "casilla", "casillas"), "%s %s." % [nota, "Es la última carga" if int(s.espuma) == 1 else "Quedan %d cargas" % int(s.espuma)], "Echar la espuma", _echar_espuma, cerrar_espuma, Hud.TINTA, "" if grieta else TECLAS_ESPUMA, "" if grieta else "Girar", girar_espuma)
 
 
 func _echar_espuma() -> void:
@@ -3693,9 +3755,10 @@ func _echar_espuma() -> void:
 		return
 	var p: Array = _donde_espuma
 	var u: Dictionary = sel
+	var eje := _eje_espuma
 	sonido.tocar("confirmar")
 	_soltar_espuma()
-	act(func(): return Game.act_foam(s, u, p[0], p[1]))
+	act(func(): return Game.act_foam(s, u, p[0], p[1], eje))
 
 
 # Lo que pasa si se rocía a t, dicho antes de confirmarlo.
@@ -4381,9 +4444,9 @@ func _pedido(nombre: String) -> void:
 			danger = not danger
 			refresh()
 		"rot_left":
-			tablero.rotate_step(-1)
+			girar(-1)
 		"rot_right":
-			tablero.rotate_step(1)
+			girar(1)
 		"zoom_in":
 			zoom(1)
 		"zoom_out":
@@ -4633,9 +4696,9 @@ func _tecla(e: InputEventKey) -> void:
 	elif k == KEY_MINUS or k == KEY_KP_SUBTRACT:
 		zoom(-1)
 	elif k == KEY_Q:
-		tablero.rotate_step(-1)
+		girar(-1)
 	elif k == KEY_E:
-		tablero.rotate_step(1)
+		girar(1)
 	elif k == KEY_M:
 		_menu_con_tecla()
 	elif k == KEY_P and mode in ["idle", "move"]:

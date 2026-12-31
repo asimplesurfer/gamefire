@@ -4361,13 +4361,17 @@ static func foam_lasts(s: Dictionary, u: Dictionary) -> int:
 	return int(s.gomas.dura) + (1 if _sabe(u, "paredLarga") else 0)
 
 
-# Las casillas que taparía una pared de espuma echada en (x, y) por u: hasta foam_long(), de
-# través a la línea que va de u a (x, y). Se saltea lo ocupado.
-static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+# Hacia dónde se extiende la pared si nadie la gira ("x" o "y"): de través a la línea que va de
+# u a (x, y).
+static func foam_axis(u: Dictionary, x: int, y: int) -> String:
+	return "y" if absi(x - int(u.x)) >= absi(y - int(u.y)) else "x"
+
+
+# Las casillas que taparía una pared de espuma echada en (x, y) por u: hasta foam_long(), a lo
+# largo de eje (vacío: el de foam_axis). Se saltea lo ocupado.
+static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int, eje: String = "") -> Array:
 	var cab := cart_tiles(s)
-	var dx: int = absi(x - int(u.x))
-	var dy: int = absi(y - int(u.y))
-	var paso := [0, 1] if dx >= dy else [1, 0]
+	var paso := [0, 1] if (eje if eje != "" else foam_axis(u, x, y)) == "y" else [1, 0]
 	var out := []
 	@warning_ignore("integer_division")
 	var medio: int = foam_long(s, u) / 2
@@ -4379,8 +4383,8 @@ static func foam_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 
 
 # u echa una carga de espuma: sobre una grieta abierta la sella; en el piso levanta una
-# pared, que dura foam_lasts() turnos.
-static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+# pared a lo largo de eje (ver foam_tiles), que dura foam_lasts() turnos.
+static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int, eje: String = "") -> Array:
 	var ev := []
 	var b = breach_at(s, x, y)
 	face(u, x, y)
@@ -4397,7 +4401,7 @@ static func act_foam(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 		ev.append({"t": "seal", "id": b.id, "x": x, "y": y, "by": u.id, "done": b.done, "need": b.need, "closed": not b.open, "espuma": true})
 		if s.has("cuerdas"): _check_result(s, ev)
 	else:
-		var tiles := foam_tiles(s, u, x, y)
+		var tiles := foam_tiles(s, u, x, y, eje)
 		var bajo := tiles.map(func(t): return s.tiles[t[1]][t[0]])
 		for t in tiles: s.tiles[t[1]][t[0]] = "$"
 		s.chicle.append({"tiles": tiles, "bajo": bajo, "hasta": int(s.turn) + foam_lasts(s, u)})

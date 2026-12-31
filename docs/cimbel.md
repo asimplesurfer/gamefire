@@ -986,7 +986,9 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 - **La espuma.** Cuatro cargas para todo el capítulo. Tapa una grieta de una vez, o levanta
   una **pared de tres casillas** que dura tres turnos: corta el paso, y si el perforador se
   estrella contra ella también se aturde, aunque le duele menos (8). También choca contra el
-  carro. Con la habilidad «Pared larga», cinco casillas y cuatro turnos.
+  carro. Con la habilidad «Pared larga», cinco casillas y cuatro turnos. Sale de través
+  a quien la echa, pero **se la puede girar antes de echarla**, con lo mismo que gira la cámara (Q y
+  E, L1 y R1) o con el botón «Girar»; queda así aunque se cambie de casilla.
 - **El límite.** Son seis columnas y cada una aguanta **un solo choque**: al caer abre una
   grieta. Usarlas todas parte la nave si nadie suelda. Si el perforador muere de ese choque
   la columna cae, pero no se abre ninguna grieta: ya no habría turno para sellarla.

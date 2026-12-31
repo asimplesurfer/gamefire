@@ -122,11 +122,13 @@ var _pron_filas := {}                       # por dato: sus tres celdas (un lado
 var _pron_ok: Button
 var _al_ok: Callable
 var _al_volver: Callable
+var _al_otro: Callable
 
 var _orden: PanelContainer                  # lo que se confirma sin nadie enfrente: manejar el carro, echar la espuma
 var _orden_titulo: Label
 var _orden_nota: Label
 var _orden_ok: Button
+var _orden_otro: Button
 var _orden_teclas: Label
 var _jefe: PanelContainer                   # la vida del perforador mayor, arriba al medio
 var _jefe_nombre: Label
@@ -924,14 +926,18 @@ func _armar_orden() -> void:
 	var volver := _boton("Volver")
 	volver.pressed.connect(func(): if _al_volver.is_valid(): _al_volver.call())
 	b.add_child(volver)
+	_orden_otro = _boton("")
+	_orden_otro.pressed.connect(func(): if _al_otro.is_valid(): _al_otro.call())
+	b.add_child(_orden_otro)
 	_orden_ok = _boton("Manejar", "", true)
 	_orden_ok.pressed.connect(confirmar_orden)
 	b.add_child(_orden_ok)
 
 
 # color: el del título, si lo que va a pasar es bueno o malo. teclas: cómo se elige sin ratón, con
-# los nombres de los botones entre llaves (ver BOTONES en src/mando.gd).
-func show_orden(titulo: String, nota: String, ok: String, on_ok: Callable, on_back: Callable, color: Color = TINTA, teclas: String = "") -> void:
+# los nombres de los botones entre llaves (ver BOTONES en src/mando.gd). otro: un botón más, que no
+# cierra nada (vacío: no está).
+func show_orden(titulo: String, nota: String, ok: String, on_ok: Callable, on_back: Callable, color: Color = TINTA, teclas: String = "", otro: String = "", on_otro: Callable = Callable()) -> void:
 	_orden_titulo.text = titulo
 	_orden_titulo.add_theme_color_override("font_color", color)
 	_orden_nota.text = nota
@@ -940,6 +946,9 @@ func show_orden(titulo: String, nota: String, ok: String, on_ok: Callable, on_ba
 	_orden_teclas.visible = teclas != "" and _raiz.size.x >= 600
 	_orden_ok.text = ok
 	_orden_ok.visible = ok != ""
+	_orden_otro.text = otro
+	_orden_otro.visible = otro != ""
+	_al_otro = on_otro
 	_al_ok = on_ok
 	_al_volver = on_back
 	if not _orden.visible:
@@ -2660,7 +2669,7 @@ func show_help() -> void:
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
 			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
 			"• Todo el enjambre del casco viene a buscar a la tripulación, y ataca siempre que tenga a alguien a mano. Por cada uno que cae sube otro, por la punta más lejana. Lo que busca es sacarla de la nave: sus golpes, afuera, lastiman bastante menos.",
-			"• Las grietas llevan cuatro soldaduras cada una, y cada grieta admite una sola por turno. Suelda la ingeniera desde al lado, y una carga de espuma cuenta como una soldadura. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella.",
+			"• Las grietas llevan cuatro soldaduras cada una, y cada grieta admite una sola por turno. Suelda la ingeniera desde al lado, y una carga de espuma cuenta como una soldadura. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella; antes de echarla se la puede girar.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",
 			"• Al dejar el cursor medio segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
@@ -2739,7 +2748,7 @@ func show_help() -> void:
 			"• Con la coraza cerrada, nada lastima al perforador. Hay que hacer que se estrelle: Clara rocía a alguien con el señuelo y, al terminar el turno, el perforador corre hacia esa persona en línea recta. Si hay una columna en el medio, se estrella, pierde vida y pasa el turno siguiente aturdido, con la garganta a la vista: se lo puede atacar en cualquiera de las tres casillas que ocupa la boca, marcadas en el piso.",
 			"• El camino que va a hacer se ve en ámbar en el piso, y el estallido marca contra qué choca. Necesita tres casillas de carrera; más cerca, el choque no lo aturde. A quien alcance, y a quien se le cruce, lo golpea.",
 			"• Todo el enjambre va también detrás de quien lleva el señuelo.",
-			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar, salvo que el choque mate al perforador. Una pared de espuma también lo frena, con menos daño, y dura tres turnos. El carro sirve una vez.",
+			"• Cada columna aguanta un solo choque: se derrumba y abre una grieta que hay que soldar, salvo que el choque mate al perforador. Una pared de espuma también lo frena, con menos daño, y dura tres turnos; antes de echarla se la puede girar. El carro sirve una vez.",
 			"• Sin nadie rociado, vuelve a la puerta de la bodega y la golpea. Los golpes que le quedan están en el cartel de la puerta.",
 			"• Los mosquitos caen de un golpe pero son rápidos y se curan con lo que pican. Contra una burbuja no sacan nada.",
 			"• En cada turno, Clara elige una sola cosa: señuelo, burbuja o espuma.",

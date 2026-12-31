@@ -48,6 +48,7 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.titulo = "Espuma de sellado"
 			e.valor = "a %d casillas" % Game.foam_of(s, u)
 			e.parrafos.append("Tapa grietas sin tener que llegar hasta ellas, y en el piso levanta una pared de %d casillas que frena al enjambre durante %d turnos%s." % ([Game.foam_long(s, u), Game.foam_lasts(s, u), " (dos casillas y un turno más por «Pared larga»)" if Game._sabe(u, "paredLarga") else ""] if s.has("gomas") else [3, 3, ""]))
+			e.parrafos.append("La pared se puede girar antes de echarla.")
 			e.filas.append(["Cargas que quedan", str(int(s.get("espuma", 0)))])
 		"adrenalina":
 			e.titulo = "Adrenalina"

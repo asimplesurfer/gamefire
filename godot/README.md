@@ -76,13 +76,13 @@ una casilla vacía abre el menú del mapa; con un menú abierto, las flechas eli
 entrada), Esc para cancelar, F para la ficha de detalle (y, con ella abierta, para recorrer sus
 datos con las flechas), N (o Tab) para la siguiente pieza
 que falte mover (y, en «Puertas adentro», para la consola mientras le queden órdenes), P para la zona de peligro, M para el menú, I para los números de la mini
-ficha, Q y E para girar la cámara, + y − para el zoom. En una pantalla táctil: un toque,
+ficha, Q y E para girar la cámara (o la pared de espuma, mientras se elige dónde echarla), + y − para el zoom. En una pantalla táctil: un toque,
 arrastrar y pellizcar.
 
 **Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
 el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
 detalle (y, con ella abierta, deja recorrer sus datos con la cruceta), □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover (o a la consola, si le quedan órdenes) o, con la
-ficha abierta, a la del que sigue, L1 y R1 giran la cámara, la palanca derecha, hacia arriba,
+ficha abierta, a la del que sigue, L1 y R1 giran la cámara (o la pared de espuma), la palanca derecha, hacia arriba,
 la acerca y, hacia abajo, la aleja (o desliza un texto largo); Options abre el menú y salta
 una escena. En
 un mando de Xbox o de Nintendo valen los mismos lugares, y la interfaz nombra los botones
@@ -431,7 +431,7 @@ que Cimbel deja guardado, como `nave.gd`.
 godot --headless --path godot --script res://tests/tunel.gd -- 20
 ```
 
-Comprueba las reglas de la garganta, el capítulo 4 (472 cosas: quién va en el carro y quién
+Comprueba las reglas de la garganta, el capítulo 4 (478 cosas: quién va en el carro y quién
 va por refuerzos, a quién despierta y que nadie que duerma aparezca solo, manejar, chocar y
 aplastar, el túnel que se abre a medida que avanza el perforador, las grietas y la nave que se parte, la espuma, el paso a la sala, el cuerpo del perforador (siempre entero, sin nadie debajo y con la boca libre), la carnada y
 cómo termina cada carrera, las columnas (y que no quede grieta si el choque lo mata), las tres casillas de la boca, lo que persigue al carro, los mosquitos, la furia, la
@@ -445,9 +445,9 @@ otra gente en el carro.
 godot --headless --path godot --fixed-fps 60 --script res://tests/garganta.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 93 cosas: el título, el borde del hoyo, la
+Juega ese capítulo por la interfaz y comprueba 104 cosas: el título, el borde del hoyo, la
 comida, elegir quiénes suben, manejar el carro (con el botón, la tecla C y el ratón), soldar
-desde el carro, la espuma, la radio, el paso a la sala con los refuerzos, el señuelo con el
+desde el carro, la espuma (y girar la pared), la radio, el paso a la sala con los refuerzos, el señuelo con el
 camino que va a hacer el perforador, el choque, la garganta a la vista, guardar y
 continuar, los dos finales y lo que queda para la campaña. Con `-- entera` juega seis partidas
 enteras con el bot de `tunel.gd` y compara en cada paso lo que muestra el tablero con lo que

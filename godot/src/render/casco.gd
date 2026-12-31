@@ -123,7 +123,7 @@ func poner_estado(estado: Dictionary) -> void:
 	_el_enjambre()
 	_a_la_deriva()
 	_marca = MeshInstance3D.new()
-	_marca.material_override = t._material(t.SH_SOBRE, t._tex_muros, 2)
+	_marca.material_override = t._material(t.SH_SOBRE, t._tex_muros, 3)
 	_marca.mesh = ArrayMesh.new()
 	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marca.extra_cull_margin = 1000.0
@@ -701,10 +701,8 @@ func _marcar() -> void:
 	_firma = firma
 	var b := Terreno.Buf.new()
 	if pared != null:
-		for c in pared:
-			var en_grieta: bool = Game.breach_at(s, c[0], c[1]) != null
-			var tono := Color(1.0, 0.86, 0.55, 0.5) if en_grieta else Color(0.96, 0.72, 0.76, 0.46)
-			t._rect(b, c[0], c[1], 0.04, 0.04, 0.96, 0.96, 0.05, tono)
+		var g = Game.breach_at(s, pared[0][0], pared[0][1])
+		t.tunel.marcar_pared(b, pared.size() == 1 and g != null and g.open)
 	if atado != null and puede != null:                        # donde podría dar un paso más si no fuera por el cable
 		var dentro := func(x: int, y: int) -> bool: return absi(x - int(atado[0])) + absi(y - int(atado[1])) <= int(atado[2])
 		var frena := func(x: int, y: int) -> bool: return not dentro.call(x, y) and Game.walkable(s, x, y)

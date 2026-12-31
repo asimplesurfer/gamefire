@@ -47,8 +47,8 @@ export default {
   ],
 
   // El hielo. Cada bicho congelado lleva encima lo que dice hielo, según su clase. Al terminar el
-  // turno de la tripulación recibe calor: cuerpo por cada uno que esté despierto (de los dos
-  // bandos) a cerca casillas o menos; golpe por cada golpe caliente que se haya dado ahí ese
+  // turno de la tripulación recibe calor: cuerpo por cada tripulante a cerca casillas o
+  // menos (el enjambre no calienta); golpe por cada golpe caliente que se haya dado ahí ese
   // turno (láser, fusil, remaches, soplete, minas), y cuna si hay una cuna encendiéndose. Eso es
   // lo que pierde de hielo, y se acumula: cada turno seguido que le llega calor pierde sube más
   // que el anterior. Un turno sin nada cerca corta la cuenta, y vuelve a juntar enfria. Sin

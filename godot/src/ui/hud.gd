@@ -2809,7 +2809,7 @@ func show_help() -> void:
 			"Hay que despertar a los tres que duermen en la cubierta de carga, limpiar el depósito del fondo y no dejar ningún bicho despierto. Es un camino largo y de ida, sin límite de turnos y sin refuerzos: no llega nadie que no esté ya ahí.",
 			"",
 			"• Casi todo el enjambre está congelado. Un congelado no se mueve, no esquiva y no responde. Romperlo es fácil, pero enseña cuatro veces menos.",
-			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada uno que esté despierto a cuatro casillas o menos, de los dos bandos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una mina), y 2 si hay una cuna encendida.",
+			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada tripulante a cuatro casillas o menos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una mina), y 2 si hay una cuna encendida.",
 			"• El calor se acumula: por cada turno seguido que le llega algo, pierde 1 más que en el anterior. Con las mismas tres personas al lado pierde 3, después 4, después 5. Si pasa un turno sin nada cerca, la cuenta vuelve a empezar y junta 1 de hielo.",
 			"• Sin hielo, despierta: ese turno queda aturdido, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya muestra cuánto le va a quedar a cada uno si se la deja ahí, y en rojo los que despertarían.",
 			"• Las cunas: cualquiera las enciende desde al lado, y en otro turno cualquiera saca a quien duerme. Una misma persona puede despertar a todos. Nadie muere adentro de una cuna. Quien despierta no pelea ese turno, y en el siguiente solo camina.",

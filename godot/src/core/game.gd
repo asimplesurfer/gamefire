@@ -6063,8 +6063,8 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # Casi todo el enjambre está congelado: u.hielo es { n, max, racha, golpes }. Un bicho congelado
 # no actúa, no contesta, no esquiva y es frágil (_golpe); roto así deja poca experiencia. Lo
 # que lo despierta es el calor, y nada más. Al terminar el turno de la tripulación (heat_of):
-#   - suma ice.cuerpo por cada uno que esté despierto, de cualquier bando, a ice.cerca pasos o
-#     menos, sin atravesar muros;
+#   - suma ice.cuerpo por cada tripulante a ice.cerca pasos o menos, sin atravesar muros. El
+#     enjambre no calienta: los que montan guardia al lado de uno congelado no lo despiertan;
 #   - ice.golpe por cada golpe caliente dado ahí ese turno (las armas con calor, y las minas); y
 #     ice.cuna si hay una cuna encendida.
 #   - Si no llegó nada, corta la racha y vuelve a juntar ice.enfria de hielo. Si llegó algo, pierde
@@ -6257,7 +6257,7 @@ static func heat_of(s: Dictionary, u: Dictionary, donde: Dictionary = {}, mas: i
 	var cerca := warm_tiles(s, u.x, u.y)
 	var cuerpos := 0
 	for o in s.units:
-		if not on_map(o) or o.has("hielo") or o.has("cosa"): continue
+		if o.team == "enemy" or not on_map(o) or o.has("cosa"): continue
 		var p: Array = donde.get(o.id, [o.x, o.y])
 		if cerca.has(key(int(p[0]), int(p[1]))): cuerpos += int(s.ice.cuerpo)
 	var cuna := 0

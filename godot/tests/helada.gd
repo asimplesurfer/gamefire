@@ -207,12 +207,15 @@ func el_hielo() -> void:
 	for u in nuestros(s): poner(s, u.id, 1, 3 + nuestros(s).find(u))
 	poner(s, "nico", 8, 6)
 	ok(Game.heat_of(s, e).calor == 0, "del otro lado del mamparo no llega: %s" % [Game.heat_of(s, e)])
-	# los bichos despiertos también calientan
+	# el enjambre no calienta, ni despierto ni congelado
 	bicho(s, "cortador", 12, 6)
-	ok(Game.heat_of(s, e).cuerpos == 1, "un bicho despierto calienta lo mismo que una persona")
-	# el resto del enjambre congelado, no
 	bicho(s, "cortador", 11, 7, 10)
-	ok(Game.heat_of(s, e).cuerpos == 1, "y uno congelado, no")
+	ok(Game.heat_of(s, e).calor == 0, "un bicho despierto al lado no le quita hielo: %s" % [Game.heat_of(s, e)])
+	# los que esperan despiertos en el fondo del pasillo no despiertan a los congelados que tienen al lado
+	s = nueva()
+	var quietos: int = Game.statues(s).size()
+	for i in range(12): Game._corre_el_calor(s, [])
+	ok(Game.statues(s).size() == quietos and quietos > 15, "sin acercarse nadie, en doce turnos no despierta ninguno: %d de %d" % [Game.statues(s).size(), quietos])
 
 
 func los_golpes() -> void:

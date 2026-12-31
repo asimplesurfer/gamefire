@@ -145,7 +145,7 @@ static func _estado(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	e.titulo = "Estado"
 	if Game.frozen(u):
 		e.parrafos.append("Congelado: no se mueve, no esquiva y no responde. Romperlo enseña cuatro veces menos que derribarlo despierto.")
-		e.parrafos.append("El calor de cada uno que esté despierto a %d casillas o menos le quita hielo al terminar el turno, y cada turno seguido le quita más. Sin hielo, despierta." % int(s.ice.cerca))
+		e.parrafos.append("El calor de cada tripulante a %d casillas o menos le quita hielo al terminar el turno, y cada turno seguido le quita más. Sin hielo, despierta." % int(s.ice.cerca))
 		e.filas.append(["Hielo que le queda", "%d de %d" % [int(u.hielo.n), int(u.hielo.max)]])
 		if int(u.hielo.racha) > 0: e.filas.append(["Turnos seguidos con calor cerca", str(int(u.hielo.racha))])
 	elif Game.dizzy(s, u) and u.team == "player": e.parrafos.append("Recién sale de la cuna: en este turno solo puede caminar.")

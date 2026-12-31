@@ -5,7 +5,6 @@ render_mode unshaded, cull_disabled, skip_vertex_transform;
 // hora: nada de esto se calcula fuera del dibujo.
 
 uniform float frente = -40.0;             // hasta dónde llegó la corriente (z): la popa está en 0
-uniform float cubre = 0.0;                // 1: ya están encima del casco
 uniform float cerca = 0.0;                // cuántos acompañan a la nave por los costados
 uniform float hora = 0.0;
 uniform float punto = 0.0005;             // cuánto mide una unidad de pantalla a distancia 1
@@ -42,30 +41,25 @@ void vertex() {
 		p = corriente(d, r);
 		va = normalize(corriente(max(0.0, d - 1.5), r) - corriente(d + 1.5, r));
 		talla *= smoothstep(0.0, 0.03, paso);
-		talla *= mix(smoothstep(1.0, 0.985, paso), 1.0, step(0.01, cubre));
+		talla *= smoothstep(1.0, 0.985, paso);
 	}
 	float t = hora * mix(3.0, 6.0, r.w) + r.y * 90.0;
 	p += vec3(sin(t), cos(t * 1.31), sin(t * 0.7)) * 0.28;
-	// cuando llegan: cada uno cae sobre un punto del casco, de popa a proa
-	float turno = fract(r.y * 13.7);
-	vec3 encima = vec3(mix(-1.0, 31.0, fract(r.z * 31.7)), 0.35 + 1.5 * fract(r.w * 9.1), mix(-2.0, 25.0, turno));
-	float k = smoothstep(turno * 0.7, turno * 0.7 + 0.3, cubre * 1.02);
-	vec3 medio = mix(p, encima, k) + vec3(0.0, sin(k * 3.1416) * 5.0, 0.0);
-	va = normalize(mix(va, vec3(sin(t * 0.2), 0.0, 1.0), k) + vec3(sin(t * 0.9), cos(t * 0.8), 0.0) * 0.22);
+	va = normalize(va + vec3(sin(t * 0.9), cos(t * 0.8), 0.0) * 0.22);
 
-	vec4 c = VIEW_MATRIX * vec4(medio, 1.0);
+	vec4 c = VIEW_MATRIX * vec4(p, 1.0);
 	float lejos = max(1.0, -c.z);
 	float chico = lejos * punto * mix(1.0, 2.1, r.w);          // de lejos no baja de un punto
-	float g = max(talla * mix(1.0, 0.72, k), chico * step(0.001, talla));
+	float g = max(talla, chico * step(0.001, talla));
 	vec3 dx = normalize(cross(vec3(0.0, 1.0, 0.0), va));
 	vec3 dy = cross(va, dx);
 	vec3 v = VERTEX;
 	v.x *= 1.0 + 0.35 * sin(t * 3.0) * step(0.2, abs(v.x));     // las alas
-	vec3 mundo = medio + (dx * v.x + dy * v.y + va * v.z) * g;
+	vec3 mundo = p + (dx * v.x + dy * v.y + va * v.z) * g;
 	vec3 n = normalize(dx * NORMAL.x + dy * NORMAL.y + va * NORMAL.z);
 	float l = max(0.0, dot(n, normalize(sol)));
 	float puntito = clamp(chico / max(talla, 0.001) - 0.5, 0.0, 1.0);
-	vec3 cuerpo = COLOR.rgb * mix(0.14 + 1.25 * l, 0.05 + 0.5 * l, k);
+	vec3 cuerpo = COLOR.rgb * (0.14 + 1.25 * l);
 	vec3 brillo = mix(vec3(0.31, 0.21, 0.40), vec3(0.93, 0.58, 0.72), r.w * r.w) * mix(0.5, 1.0, r.z);
 	v_color = mix(cuerpo, brillo * mix(1.0, 0.42, smoothstep(160.0, 560.0, lejos)), puntito);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(mundo, 1.0);

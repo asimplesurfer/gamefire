@@ -204,14 +204,11 @@ static func _anclas(s: Dictionary) -> Dictionary:
 
 static func turno(s: Dictionary) -> void:
 	var exits := Game.exit_tiles(s, "á")
-	var vuelta := Game.distance_field(s, exits)
 	var abiertas: Array = Game.open_breaches(s)
 	for u in nuestros(s):                           # primero, traer a quien flota
 		if s.result == null and Game.holding(s, u) != null: Game.act_haul(s, u)
 	var gente: Array = nuestros(s).filter(func(u): return not u.acted)
-	var lejos := 0
-	for u in gente: lejos = maxi(lejos, int(ceil(float(vuelta.get(Game.key(u.x, u.y), 0)) / float(u.mov))))
-	var volver: bool = abiertas.is_empty() or Game.tide_in(s) <= lejos + 1
+	var volver: bool = abiertas.is_empty()
 	var meta = null
 	var md := 9999
 	var quien = null
@@ -241,13 +238,11 @@ static func turno(s: Dictionary) -> void:
 	var a_la_antena: Array = _junto_a(s, int(s.antena.x), int(s.antena.y))
 	var debe = null                                 # quien le discute al capitán no entra sin haberla visto
 	for u in gente: if Game.owes_antenna(s, u): debe = u
-	# mientras haya muchos encima y sobre tiempo, todos a la zanja, a dejar que vengan
-	var faltan := 0
-	for b in abiertas: faltan += int(b.need) - int(b.done) + 2
+	# al salir, mientras haya muchos encima, todos a la zanja, a dejar que vengan
 	var encima := 0
 	for e in enjambre(s):
 		if gente.any(func(u): return absi(u.x - e.x) + absi(u.y - e.y) <= 7): encima += 1
-	var aguantar: bool = not volver and s.turn <= 3 and encima > gente.size() and Game.tide_in(s) > faltan + 5
+	var aguantar: bool = not volver and s.turn <= 3 and encima > gente.size()
 	for u in gente:
 		if s.result != null: return
 		if not Game.on_map(u) or u.acted: continue
@@ -271,7 +266,7 @@ static func turno(s: Dictionary) -> void:
 				Game.move_unit(s, u, sale.x, sale.y)
 				Game.act_escape(s, u)
 				continue
-			_acercar(s, u, exits, threat, (0.15 if Game.holder_of(s, u) != null else 0.4) if Game.tide_in(s) < lejos + 5 else 0.8)      # a los que vienen no se les gana: se vuelve
+			_acercar(s, u, exits, threat, 0.8)
 			var cerca: Array = Game.targets_from(s, u, u.x, u.y)
 			if not cerca.is_empty() and Game.forecast(s, u, cerca[0]).out != null: Game.act_attack(s, u, cerca[0])
 			else: Game.act_wait(s, u)
@@ -355,13 +350,13 @@ static func jugar(semilla: int, legado, ver: bool = false) -> Dictionary:
 		turno(s)
 		s.tirados += s.units.filter(func(u): return u.team == "enemy" and u.get("vacio", false) and not u.has("contado")).size()
 		for u in s.units: if u.team == "enemy" and u.get("vacio", false): u["contado"] = true
-		if ver: print("— turno %d · grietas %s · espuma %d · llega en %d\n%s" % [s.turn, s.breaches.map(func(b): return "%d/%d" % [b.done, b.need]), s.espuma, Game.tide_in(s), dibujo(s)])
+		if ver: print("— turno %d · grietas %s · espuma %d\n%s" % [s.turn, s.breaches.map(func(b): return "%d/%d" % [b.done, b.need]), s.espuma, dibujo(s)])
 		if s.result != null: break
 		var ev := enemigos(s)
 		for e in ev:
 			if e.t == "fling" and antes.has(e.id): s.vuelos += 1
 			if e.t == "die" and antes.has(e.id): s.muertes[e.cause] = int(s.muertes.get(e.cause, 0)) + 1
-			if ver and e.t in ["fling", "haul", "die", "cable", "relief", "stand", "result", "tide"]: print("     ", e)
+			if ver and e.t in ["fling", "haul", "die", "cable", "relief", "stand", "result"]: print("     ", e)
 		Tunel._aprender(s)
 	return s
 
@@ -822,16 +817,19 @@ func con_pocos() -> void:
 	ok(todos == 35 and seis < todos and dos < seis and dos > 0, "con todos, %d; con seis, %d; con dos, %d" % [todos, seis, dos])
 
 
-func la_marea() -> void:
+# No hay cuenta de turnos: pase lo que pase con el reloj, quien está afuera sigue afuera.
+func sin_reloj() -> void:
 	var s := nueva(9)
-	sin_enjambre(s)
 	for u in nuestros(s): if u.id != "robles": u.escaped = true
-	s.turn = int(s.marea.llega)
-	ok(Game.tide_in(s) == 0, "llega al final de este turno")
-	s.phase = "enemy"
-	var ev := Game.end_phase(s)
-	ok(evento(ev, "tide") != null and not Game.unit_by_id(s, "robles").alive, "quien sigue afuera muere")
-	ok(evento(ev, "die").cause == "tide", "debajo del enjambre")
+	for t in [32, 33, 60, 200]:
+		sin_enjambre(s)
+		s.turn = t
+		s.phase = "enemy"
+		var ev := Game.end_phase(s)
+		ok(s.result == null and Game.unit_by_id(s, "robles").alive and s.turn == t + 1, "turno %d: sigue" % t)
+		ok(evento(ev, "die") == null, "y nadie muere por la hora")
+	var c: Dictionary = Data.chapter(CAPITULO)
+	ok(not c.has("tide") and not c.script.has("cerca") and not c.script.has("ultimo"), "ni quedan los avisos de que se acaba el tiempo")
 
 
 # Suben de nivel, y pegan más que los de la garganta.
@@ -843,11 +841,12 @@ func mas_fuertes() -> void:
 		var otros: Array = tun.units.filter(func(u): return u.cls == cls)
 		ok(int(a.lvl) == 6, "el %s llega en nivel 6" % cls)
 		if not otros.is_empty(): ok(a.maxhp >= otros[0].maxhp and a.str >= otros[0].str and a.lvl > otros[0].lvl, "y es más fuerte que el del capítulo anterior")
-	s.turn = 20
-	var ev := []
-	sin_enjambre(s)
-	Game._suben_al_casco(s, ev)
-	ok(ev.size() > 0 and int(s.units[-1].lvl) == 8, "los que suben más tarde vienen con más nivel")
+	for t in [1, 20, 90]:
+		s.turn = t
+		var ev := []
+		sin_enjambre(s)
+		Game._suben_al_casco(s, ev)
+		ok(ev.size() > 0 and int(s.units[-1].lvl) == 6, "los que suben en el turno %d vienen con el mismo nivel" % t)
 
 
 static func _legado(pruebas_de: Array, caidos: Array = [], salas: Array = []) -> Dictionary:
@@ -936,8 +935,8 @@ func la_antena() -> void:
 		poner(s, "ibarra", 14, 21)
 		var c1 := Game.commands_at(s, i)
 		ok(not c1.escape and c1.debe, "%s: Ibarra no entra todavía" % modo)
-		s.turn = int(s.marea.llega) - Game.ANTENA_YA_NO
-		ok(Game.commands_at(s, i).escape, "%s: sin tiempo, sí" % modo)
+		s.turn = 90
+		ok(not Game.commands_at(s, i).escape, "%s: por tarde que sea" % modo)
 		s.turn = 1
 		poner(s, "ibarra", 24, 3)
 		if modo == "juntos":
@@ -965,7 +964,7 @@ func la_antena() -> void:
 
 func el_guion() -> void:
 	var cap: Dictionary = Data.chapter(CAPITULO)
-	for e in ["intro", "charla1", "charla2", "charla3", "antena", "cerca", "ultimo", "final", "retirada"]:
+	for e in ["intro", "charla1", "charla2", "charla3", "antena", "final", "retirada"]:
 		ok(cap.script.has(e) and cap.script[e].size() > 0, "el guion tiene la escena " + e)
 	var prohibidas := ["acá", "vos", "ustedes", "tenés", "podés", "querés", "sabés", "mirá", "andá", "vení", "hacé", "decí", "che", "allá", "sos", "tenéis"]
 	var textos := []
@@ -1009,7 +1008,6 @@ func _init() -> void:
 		elif a.begins_with("olas="): Data.chapter(CAPITULO).waves.merge(JSON.parse_string(a.substr(5)), true)
 		elif a.begins_with("golpe="): Data.chapter(CAPITULO).push.merge(JSON.parse_string(a.substr(6)), true)
 		elif a.begins_with("cable="): Data.chapter(CAPITULO).cable["largo"] = int(a.substr(6))
-		elif a.begins_with("llega="): Data.chapter(CAPITULO).tide["llega"] = int(a.substr(6))
 		elif a.begins_with("solo="): cuales = Array(a.substr(5).split(",")).map(func(x): return int(x))
 		elif a.begins_with("quita="):
 			var c := Data.chapter(CAPITULO)
@@ -1039,7 +1037,7 @@ func _init() -> void:
 	la_lanza_contesta()
 	los_rodean()
 	con_pocos()
-	la_marea()
+	sin_reloj()
 	mas_fuertes()
 	la_discusion()
 	los_cuerpos()

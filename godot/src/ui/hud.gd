@@ -759,8 +759,7 @@ func _filas_del_tunel(s: Dictionary) -> Array:
 	return filas
 
 
-# El casco: las tres grietas, volver todos, y cuánto falta para que llegue el resto del
-# enjambre. La antena, solo si se decidió ir.
+# El casco: las tres grietas y volver todos. La antena, solo si se decidió ir.
 func _filas_del_casco(s: Dictionary) -> Array:
 	var filas := []
 	var total: int = s.breaches.size()
@@ -775,8 +774,6 @@ func _filas_del_casco(s: Dictionary) -> Array:
 			afuera += 1
 	var toca: bool = cerradas == total
 	filas.append({"marca": "pend", "texto": "Volver a la esclusa", "valor": ("falta 1" if afuera == 1 else "faltan %d" % afuera) if toca else "", "valor_color": AMBAR})
-	var llega: int = Game.tide_in(s)
-	filas.append({"icono": "reloj", "aparte": true, "texto": "Llega el enjambre", "valor": "este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"), "valor_color": ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA)})
 	return filas
 
 
@@ -2773,7 +2770,7 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 5:
 		_ayuda_txt.text = "\n".join([
-			"Afuera no hay peso ni paredes. Hay que soldar las grietas del casco y volver todos por la esclusa antes de que llegue el resto del enjambre. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual. Quien siga afuera cuando el enjambre cubre la nave, muere.",
+			"Afuera no hay peso ni paredes. Hay que soldar las grietas del casco y volver todos por la esclusa. No hay límite de turnos. Si se entra con alguna sin soldar, el casco de la bodega se da por perdido y el capitán pierde prestigio. La campaña sigue igual.",
 			"",
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
 			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
@@ -3332,19 +3329,17 @@ func _llenar_objetivo(s: Dictionary) -> void:
 	if s.get("kind") == "casco":
 		var total: int = s.breaches.size()
 		var cerradas: int = total - Game.open_breaches(s).size()
-		var llega: int = Game.tide_in(s)
 		_meta_cayo.visible = true
-		_meta_lena.visible = true
-		_meta_suelo.visible = true
+		_meta_suelo.visible = false
 		_meta_cayo.text = "%s Soldar las grietas del casco (%d de %d)" % ["✔" if cerradas == total else "·", cerradas, total]
 		_meta_cayo.add_theme_color_override("font_color", VERDE if cerradas == total else TINTA)
-		_meta_lena.text = "· Volver todos a la esclusa"
-		_meta_lena.add_theme_color_override("font_color", TINTA)
-		_meta_vecinos.text = "· El enjambre cubre el casco %s" % ("al final de este turno" if llega <= 0 else "en %s" % _plural(llega, "turno", "turnos"))
-		_meta_vecinos.add_theme_color_override("font_color", ROJO if llega <= 2 else (AMBAR if llega <= 5 else TINTA))
+		var vista: bool = s.flags.get("antena", false)
+		_meta_lena.visible = s.flags.get("ir_antena", false)
+		_meta_lena.text = "%s Revisar la antena de popa" % ("✔" if vista else "·")
+		_meta_lena.add_theme_color_override("font_color", VERDE if vista else TINTA)
+		_meta_vecinos.text = "· Volver todos a la esclusa"
+		_meta_vecinos.add_theme_color_override("font_color", TINTA)
 		_meta_pie.text = "Un golpe empuja cuatro casillas, el de un cortador seis, y hay vacío alrededor. En la zanja nada mueve a nadie. A quien sale despedido lo sostiene su compañero mientras tenga los pies en la nave, pero el tirón también lo arrastra a él. El cable da siete casillas."
-		_meta_suelo.text = "Quien siga afuera cuando llegue el enjambre, muere."
-		_meta_suelo.add_theme_color_override("font_color", ROJO if llega <= 2 else TENUE)
 		return
 	if s.get("kind") == "tunel":
 		var abiertas: int = Game.open_breaches(s).size()
@@ -4126,11 +4121,11 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 	var total: int = s.breaches.size()
 	var cerradas: int = total - Game.open_breaches(s).size()
 	if win:
-		_fin_txt.text = "Las tres grietas quedaron cerradas por afuera, y la esclusa se cerró a tiempo. Lo que viene detrás de la nave ya no cabe en ninguna cuenta."
+		_fin_txt.text = "Las tres grietas quedaron cerradas por afuera, y la esclusa se cerró. Lo que viene detrás de la nave ya no cabe en ninguna cuenta."
 	elif retirada:
 		_fin_txt.text = "La esclusa se cerró con %s sin soldar. El casco de la bodega se da por perdido." % ("una grieta" if total - cerradas == 1 else "%d grietas" % (total - cerradas))
 	else:
-		_fin_txt.text = "Nadie volvió a la esclusa. El enjambre cubre la nave de punta a punta."
+		_fin_txt.text = "Nadie volvió a la esclusa."
 	for c in _fin_stats.get_children():
 		_fin_stats.remove_child(c)
 		c.queue_free()
@@ -4149,7 +4144,7 @@ func _fin_del_casco(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("La campaña sigue en el capítulo 7, que todavía no está hecho.")
 	else:
-		notas.append("Los turnos hasta que llega el enjambre alcanzan para todas las grietas si alguien cubre a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro. Para volver hay que contar los pasos desde la más lejana.")
+		notas.append("No hay límite de turnos: se puede ir de a una grieta, con alguien que cubra a quien suelda. Conviene que de cada cable uno se quede en la zanja, donde ningún golpe lo mueve, y que trabaje el otro. No hace falta acabar con el enjambre: por cada uno que cae sube otro.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win or retirada else "Reintentar"
 	_aparecer(_fin)

@@ -64,18 +64,14 @@ export default {
   // despedido.
   push: { n: 4, fuerte: { cortador: 6 }, salvo: ['perforador'], flojo: 2 },
 
-  // El grueso del enjambre: al terminar el turno llega cubre el casco, la esclusa se cierra
-  // y quien quede afuera se queda afuera.
-  tide: { llega: 32 },
-
   // La avanzada que ya anda por el casco: todos salen a buscar a la tripulación, y siempre son
   // los mismos. Al final de cada turno, por cada uno que cayó sube otro, de los de cls por
-  // orden, por alguno de los bordes que más lejos le queden a la tripulación. nivel: con qué
-  // nivel llegan, y cada cuántos turnos sube uno. sala: cuántos más hay por cada sala que se
-  // perdió. final: cuántos más desde que se cierra la última grieta: hay que volver con todos
+  // orden, por alguno de los bordes que más lejos le queden a la tripulación. No hay cuenta de
+  // turnos: quien se toma su tiempo no paga nada por eso. nivel: con qué nivel llegan, los
+  // primeros y los últimos. sala: cuántos más hay por cada sala que se perdió. final: cuántos más desde que se cierra la última grieta: hay que volver con todos
   // encima.
   waves: {
-    nivel: 6, sube: 10, sala: 1, final: 0,
+    nivel: 6, sala: 1, final: 0,
     cls: ['perforador', 'cortador', 'mosquito', 'roedor', 'perforador', 'cortador', 'roedor', 'mosquito', 'perforador', 'cortador', 'roedor', 'perforador'],
     bordes: [
       [6, 3], [24, 4], [3, 9], [26, 15], [15, 2], [27, 9], [1, 11], [22, 20], [20, 2], [2, 17],

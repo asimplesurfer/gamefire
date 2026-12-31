@@ -5265,11 +5265,10 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 #               otra (s.tardias) se abre al cerrar la que tiene por delante. Suelda la ingeniera
 #               (o su relevo) desde al lado, y cada carga de espuma cuenta como una soldadura:
 #               cuantos más suelden en un turno, antes se cierra.
-#   el grueso   (s.marea) al terminar el turno marea.llega el enjambre cubre el casco: quien
-#               siga afuera muere.
 # El enjambre no espera a nadie: todos cazan, pegan siempre que tengan a quién, y por cada uno
 # que cae sube otro al terminar el turno, por la punta más lejos de la tripulación. Siempre son
-# los mismos (s.olas.max).
+# los mismos (s.olas.max), y del mismo nivel. No hay cuenta de turnos: afuera se está lo que
+# haga falta.
 #
 # Se gana cuando las tres están cerradas y no queda nadie afuera. Si entran todos con alguna
 # abierta, el casco se da por perdido (result "retreat").
@@ -5317,7 +5316,6 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	s["cable"] = Data.ints(chapter.cable.duplicate(true))
 	s["cuerdas"] = []                             # quiénes van en cada cable: { ids: [...] }
 	s["empujon"] = Data.ints(chapter.push.duplicate(true))
-	s["marea"] = Data.ints(chapter.tide.duplicate(true))
 	s["olas"] = Data.ints(chapter.waves.duplicate(true))
 	s["antena"] = Data.ints(chapter.antena.duplicate(true))
 	s["respuestas"] = Data.ints(chapter.answers.duplicate(true))
@@ -5823,12 +5821,9 @@ static func respected(s: Dictionary) -> bool:
 	return muertos.size() < 2
 
 
-# ¿u es quien le discute al capitán y todavía no vio la antena? No entra en la nave hasta verla,
-# salvo que ya no le quede tiempo (ANTENA_YA_NO turnos o menos).
-const ANTENA_YA_NO := 2
-
+# ¿u es quien le discute al capitán y todavía no vio la antena? No entra en la nave hasta verla.
 static func owes_antenna(s: Dictionary, u: Dictionary) -> bool:
-	return s.has("antena") and u.id == str(s.get("contra", "")) and _capitan_vivo(s) and s.flags.get("ir_antena", false) and not s.flags.get("antena", false) and tide_in(s) > ANTENA_YA_NO
+	return s.has("antena") and u.id == str(s.get("contra", "")) and _capitan_vivo(s) and s.flags.get("ir_antena", false) and not s.flags.get("antena", false)
 
 
 # Si cayó quien le discutía al capitán, otro toma la palabra (ya sin cable de por medio).
@@ -5904,18 +5899,10 @@ static func sides(s: Dictionary) -> Dictionary:
 
 # --- el turno ---
 
-# Cuántos turnos faltan para que el grueso del enjambre cubra el casco (0: al final de este).
-static func tide_in(s: Dictionary) -> int:
-	return int(s.marea.llega) - int(s.turn)
-
-
 static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
 	if s.phase != "enemy":
 		start_phase(s, "enemy")
 		ev.append({"t": "phase", "team": "enemy"})
-		return ev
-	if tide_in(s) <= 0:
-		_cubren_el_casco(s, ev)
 		return ev
 	_suben_al_casco(s, ev)
 	_se_deshace_la_espuma(s, ev)
@@ -5929,9 +5916,6 @@ static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
 # bordes o los huecos (el de la sala de agricultura y los de las salas perdidas) que más lejos le
 # queden a la tripulación. Con la última grieta cerrada vienen olas.final más.
 static func _suben_al_casco(s: Dictionary, ev: Array) -> void:
-	var t: int = int(s.turn)
-	@warning_ignore("integer_division")
-	var nivel: int = int(s.olas.nivel) + t / maxi(1, int(s.olas.sube))
 	var tope: int = int(s.olas.max) + (int(s.olas.get("final", 0)) if s.flags.get("soldadas", false) and not s.flags.get("pocos", false) else 0)
 	var faltan: int = tope - _bichos_en_pie(s)
 	if faltan <= 0: return
@@ -5947,15 +5931,7 @@ static func _suben_al_casco(s: Dictionary, ev: Array) -> void:
 		var van: int = int(s.olas.get("van", 0))
 		s.olas["van"] = van + 1
 		_nace(s, str(s.olas.cls[van % s.olas.cls.size()]), p, ev, b.de)
-		level_up(s.units[-1], nivel)
-
-
-static func _cubren_el_casco(s: Dictionary, ev: Array) -> void:
-	s.flags["marea"] = true
-	ev.append({"t": "tide"})
-	for u in s.units:
-		if u.team == "player" and on_map(u): _kill(s, u, ev, "tide")
-	_check_result(s, ev)
+		level_up(s.units[-1], int(s.olas.nivel))
 
 
 static func _check_casco(s: Dictionary, ev: Array) -> void:
@@ -5971,9 +5947,8 @@ static func _check_casco(s: Dictionary, ev: Array) -> void:
 	_revisar_quien_discute(s)
 	if afuera > 0:
 		if abiertas > 0 and not ingeniera: _relevar(s, ev)
-		if not s.flags.get("marea", false):
-			_suplir(s, ev)
-			_pasar_aerosol(s, ev)
+		_suplir(s, ev)
+		_pasar_aerosol(s, ev)
 		if abiertas == 0 and not s.flags.get("soldadas", false):
 			s.flags["soldadas"] = true
 			if not _capitan_vivo(s): s.flags["ir_antena"] = true

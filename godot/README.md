@@ -502,11 +502,11 @@ deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 godot --headless --path godot --script res://tests/casco.gd -- medir 14
 ```
 
-Comprueba las reglas del casco, el capítulo 6 (4317 cosas: el mapa, las parejas y el que sale
+Comprueba las reglas del casco, el capítulo 6 (4345 cosas: el mapa, las parejas y el que sale
 sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
 sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
 zanja, la tercera grieta que se abre al cerrar la de babor, que el enjambre persiga y ataque siempre, que suban tantos como caen, que en un turno puedan soldar varios, sellar con espuma, las paredes de espuma, el nivel con que
-llegan, los huecos de las salas perdidas, el enjambre que cubre el casco, quién le discute al
+llegan, los huecos de las salas perdidas, que no haya cuenta de turnos, quién le discute al
 capitán, cuánto mueve cada respuesta, la antena, los cuerpos, quien sale preso, de qué lado queda
 cada uno, lo que pasa al capítulo siguiente y que los diálogos estén en español neutro) y juega
 14 partidas por caso con un bot. Sin `medir` solo comprueba las reglas; `ver="con todos"` muestra
@@ -516,7 +516,7 @@ una partida, `parte=0/2` reparte los casos y `legado=/ruta.json` juega con esa c
 godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 81 cosas: el título, la comida, elegir las
+Juega ese capítulo por la interfaz y comprueba 85 cosas: el título, la comida, elegir las
 parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), hasta dónde deja ir el
 cable, el pronóstico con el empujón, quien sale despedido (y no flota antes del golpe), arrastra al
 otro y vuelve, los enemigos que ya actuaron en gris, los refuerzos que suben todos a la vez, la velocidad del turno enemigo, soldar, las tres respuestas del

@@ -8,8 +8,8 @@ extends Node3D
 #   los cables  uno por pareja (s.cuerdas), flojo si están cerca y tirante si están lejos.
 #               Quien salió despedido flota al otro lado del suyo.
 #   el fondo    las estrellas, el planeta, los cuerpos de los que se llevó la racha y el
-#               enjambre: miles en una corriente que viene por popa y llega un poco más
-#               cerca cada turno. Cuando llega, cubre el casco (anim_cubre).
+#               enjambre: miles en una corriente que viene por popa y queda un poco más
+#               cerca con cada grieta que se cierra.
 #   la vista    mirar(qué) levanta la cámara del casco para ver lo que hay lejos;
 #               bajar_la_vista() la devuelve al tablero.
 
@@ -381,9 +381,11 @@ func _mover_enormes() -> void:
 			e.nodo.multimesh.set_instance_transform(k, Transform3D(b.scaled_local(Vector3.ONE * Perforador.grueso(i) * g[3]), _en_el_enorme(g, a)))
 
 
-# Hasta dónde llega la corriente en este turno: al último, está pegada a la popa.
+# Hasta dónde llega la corriente: se acerca con cada grieta que se cierra, y nunca a la popa. Es
+# solo el fondo; no hay cuenta de turnos.
 func _frente_meta() -> float:
-	var falta := clampf(float(Game.tide_in(s)) / float(maxi(1, int(s.marea.llega))), 0.0, 1.0)
+	var cerradas: int = s.breaches.size() - Game.open_breaches(s).size()
+	var falta := clampf(1.0 - 0.22 * cerradas, 0.2, 1.0)
 	return -5.0 - (LEJOS - 5.0) * pow(falta, 1.25)
 
 
@@ -937,15 +939,10 @@ func anim_recoge(ev: Dictionary) -> void:
 	await t.pause(160)
 
 
-# Se perdió quien lo sujetaba, o quedó debajo de todos: se aleja girando. ev: { id }.
+# Se perdió quien lo sujetaba: se aleja girando. ev: { id }.
 func anim_se_pierde(ev: Dictionary) -> void:
 	var v = t.views.get(ev.id)
 	if v == null or v.alpha <= 0.0:
-		return
-	if ev.get("cause") == "tide":
-		var tapa := func(k: float) -> void: v.alpha = 1.0 - k
-		await t.tween(260, tapa)
-		v.alpha = 0.0
 		return
 	var de := Vector3(v.x, v.hy, v.y)
 	var d := Vector3(v.ox, 0, v.oz)
@@ -1011,17 +1008,6 @@ func anim_sube(ev: Dictionary) -> void:
 	v.y = float(ev.y)
 	v.hy = h1
 	v.alpha = 1.0
-
-
-# Llegó el resto: caen sobre el casco de popa a proa y no queda chapa a la vista.
-func anim_cubre() -> void:
-	await mirar("estela")
-	t._son("enjambre", 3.0, 0.8)
-	t.shake(1600)
-	var baja := func(k: float) -> void: _mat_enjambre.set_shader_parameter("cubre", k)
-	await t.tween(3000, baja)
-	await t.pause(400)
-	bajar_la_vista()
 
 
 # La espuma: un chorro, y la pared que se hincha y queda dura. ev: { id, tiles, breach }.

@@ -608,7 +608,7 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   e.seis.ibarra = 'asedio'; e.pruebas = 0;
   g = de(e);
-  ok(g.hechos.contra.asedio === 'clara' && !g.hechos.atados && dijo(dichos(g, 'charla1'), 'Clara: Capitán, con el canal abierto:') && dijo(dichos(g, 'charla3'), 'Quiroga: Si hay tiempo, vaya.') && g.hechos.dichos.antena === 'libre' && dijo(dichos(g, 'final'), 'Cayó Ibarra. Por tres grietas.'), 'si Ibarra cae, Clara toma la palabra, pero no el cable');
+  ok(g.hechos.contra.asedio === 'clara' && !g.hechos.atados && dijo(dichos(g, 'charla1'), 'Clara: Capitán, con el canal abierto:') && dijo(dichos(g, 'charla3'), 'Quiroga: Vaya. Y después vuelve.') && g.hechos.dichos.antena === 'libre' && dijo(dichos(g, 'final'), 'Cayó Ibarra. Por tres grietas.'), 'si Ibarra cae, Clara toma la palabra, pero no el cable');
 
   // sin capitán no hay discusión
   e = nuevo();
@@ -626,7 +626,7 @@ for (const cap of DATOS.capitulos) {
   e = nuevo();
   e.tropa.clara = 'muerta';
   g = de(e);
-  ok(g.hechos.suplente.desde === 'antes' && g.hechos.aBordo.includes('vera') && dijo(dichos(g, 'intro'), 'Vera: La espuma la llevo yo.') && !dijo(dichos(g, 'cerca'), 'Vera:'), 'sin Clara, sale Vera con la espuma');
+  ok(g.hechos.suplente.desde === 'antes' && g.hechos.aBordo.includes('vera') && dijo(dichos(g, 'intro'), 'Vera: La espuma la llevo yo.'), 'sin Clara, sale Vera con la espuma');
 
   let armadas = 0;
   const A = AJUSTES.casco, E = ESTADOS.casco, seis = Object.keys(e.seis), tropa = Object.keys(e.tropa);

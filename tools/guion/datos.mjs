@@ -75,7 +75,7 @@ function capitulo(c) {
     out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
     out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo }));
     out.casco = {
-      turnos: c.tide.llega, grietas: c.breaches.length, tardias: c.breaches.filter(b => b.tras).length,
+      grietas: c.breaches.length, tardias: c.breaches.filter(b => b.tras).length,
       contra: c.cable.contra,                         // quién le discute al capitán: el primero que esté
       intruso: nave3.intruder.quien, consola: nave3.console.quien,      // y quién pudo llevarse la tarjeta
       pruebas: nave3.terminals.map(x => x.id),        // los registros, en el orden en que se leen

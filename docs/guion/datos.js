@@ -6434,7 +6434,7 @@ export const DATOS = {
        "contra",
        "atados"
       ],
-      "text": "No hay tiempo. Volvemos."
+      "text": "Ya cerramos las tres. Volvemos."
      },
      {
       "who": "@contra",
@@ -6460,7 +6460,7 @@ export const DATOS = {
        "contra",
        "!atados"
       ],
-      "text": "Si hay tiempo, vaya. Si no hay, vuelve. Eso no lo discuto."
+      "text": "Vaya. Y después vuelve. Eso no lo discuto."
      },
      {
       "elige": "antena",
@@ -6487,7 +6487,7 @@ export const DATOS = {
        "!harto"
       ],
       "titulo": "La antena de popa",
-      "nota": "Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto, salvo que ya no quede tiempo.",
+      "nota": "Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto.",
       "opciones": [
        {
         "v": "juntos",
@@ -6614,7 +6614,7 @@ export const DATOS = {
       "si": [
        "sin:quiroga"
       ],
-      "text": "La antena de popa está encendida. ¿Alguien la encendió? Si hay tiempo, habría que verla."
+      "text": "La antena de popa está encendida. ¿Alguien la encendió? Habría que verla antes de entrar."
      },
      {
       "elige": "antena",
@@ -6696,57 +6696,6 @@ export const DATOS = {
        "sin:quiroga"
       ],
       "text": "Hacia atrás. Hacia ellos."
-     }
-    ],
-    "cerca": [
-     {
-      "who": "vera",
-      "si": [
-       "!murio:clara"
-      ],
-      "text": "Desde el ojo de buey ya les distingo las patas. Vayan volviendo."
-     },
-     {
-      "who": [
-       "nico",
-       "clara",
-       "noemi",
-       "dante",
-       "greta",
-       "robles",
-       "maidana",
-       "ibarra"
-      ],
-      "si": [
-       "murio:clara"
-      ],
-      "text": "Ya se les distinguen las patas. Hay que ir volviendo."
-     }
-    ],
-    "ultimo": [
-     {
-      "who": "vera",
-      "si": [
-       "!murio:clara"
-      ],
-      "text": "Los tengo encima. Voy a cerrar la esclusa. ¡Ahora!"
-     },
-     {
-      "who": [
-       "robles",
-       "maidana",
-       "noemi",
-       "greta",
-       "dante",
-       "nico",
-       "clara",
-       "ibarra",
-       "quiroga"
-      ],
-      "si": [
-       "murio:clara"
-      ],
-      "text": "Los tenemos encima. ¡Adentro, ahora!"
      }
     ],
     "final": [
@@ -6992,7 +6941,6 @@ export const DATOS = {
     }
    ],
    "casco": {
-    "turnos": 32,
     "grietas": 3,
     "tardias": 1,
     "contra": [

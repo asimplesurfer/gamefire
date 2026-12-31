@@ -971,11 +971,10 @@ func cartel_de_turno() -> void:
 		return
 	if _casco():
 		var cerradas: int = s.breaches.size() - Game.open_breaches(s).size()
-		var llega: int = Game.tide_in(s)
 		var texto := "Grietas soldadas: %d de %d" % [cerradas, s.breaches.size()]
 		if s.flags.get("soldadas", false):
 			texto = "Las tres grietas están soldadas · Afuera todavía: %d" % _afuera().size()
-		await hud.banner("Turno %d" % s.turn, "player", "%s · %s" % [texto, "El enjambre cubre el casco al final de este turno" if llega <= 0 else "El enjambre llega en %s" % Hud._plural(llega, "turno", "turnos")])
+		await hud.banner("Turno %d" % s.turn, "player", texto)
 		return
 	if _nave():
 		var racha: int = Game.gust_in(s) if s.flags.get("sawGust", false) else -1      # de la racha no se habla hasta que la avisan
@@ -1693,9 +1692,9 @@ func play(events: Array) -> void:
 					await tablero.anim_strikes([ev], a)
 			"die":
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
-				if _casco() and str(ev.get("cause", "")) in ["space", "tide"]:
-					if ev.cause == "tide" or not events.slice(0, i).any(func(e): return e.t == "fling" and e.id == ev.id and not e.cable):
-						await tablero.casco.anim_se_pierde(ev)      # se fue quien lo sujetaba, o quedó debajo del enjambre
+				if _casco() and str(ev.get("cause", "")) == "space":
+					if not events.slice(0, i).any(func(e): return e.t == "fling" and e.id == ev.id and not e.cable):
+						await tablero.casco.anim_se_pierde(ev)      # se fue quien lo sujetaba
 					if u.team == "player":
 						await _ultima_linea(u, false)
 						await _duelo(str(u.id), "cae")
@@ -1772,10 +1771,6 @@ func play(events: Array) -> void:
 			"antenna":
 				sonido.tocar("radio")
 				await scene("antena")
-			"tide":
-				hud.toast("")
-				await tablero.casco.anim_cubre()
-				await hud.banner("El enjambre cubre el casco", "enemy")
 			"welded":
 				pass                                                # lo dice la tripulación (ver _hablan_en_el_casco)
 			"shove":                                                # el empuje: la corre
@@ -3263,19 +3258,13 @@ func after_action(_u: Dictionary, ev: Array) -> void:
 			open_menu()
 
 
-# Lo que se dice por la radio abierta: una charla por cada grieta que se cierra, y los avisos
-# de Vera cuando el grueso del enjambre está por llegar. Cada cosa, una sola vez.
+# Lo que se dice por la radio abierta: una charla por cada grieta que se cierra, una sola vez.
 func _hablan_en_el_casco() -> void:
 	var cerradas: int = s.breaches.size() - Game.open_breaches(s).size()
 	for n in range(int(s.get("charlas_dichas", 0)) + 1, cerradas + 1):
 		s["charlas_dichas"] = n
 		hud.toast("")
 		await scene("charla%d" % n)
-	for aviso in [["cerca", 4], ["ultimo", 0]]:
-		if Game.tide_in(s) <= int(aviso[1]) and not s.flags.get("dijo_" + aviso[0], false):
-			s.flags["dijo_" + aviso[0]] = true
-			if s.turn > 1:
-				await scene(aviso[0])
 
 
 func do_lever() -> void:
@@ -4117,9 +4106,7 @@ func _menu_del_mapa(elegido: int) -> void:
 			cabecera.append(["Puerta de la bodega: %s" % Hud._plural(int(s.puerta.hp), "golpe", "golpes"), Hud.ROJO if int(s.puerta.hp) <= 3 else Hud.TINTA])
 	elif _casco():
 		var abiertas: int = Game.open_breaches(s).size()
-		var llega: int = Game.tide_in(s)
-		cabecera = [["Turno %d" % s.turn, Hud.TINTA], ["Grietas sin soldar: %d" % abiertas, Hud.VERDE if abiertas == 0 else Hud.TINTA],
-			["El enjambre cubre el casco al final de este turno" if llega <= 0 else "El enjambre llega en %s" % Hud._plural(llega, "turno", "turnos"), Hud.ROJO if llega <= 2 else (Hud.AMBAR if llega <= 5 else Hud.TINTA)]]
+		cabecera = [["Turno %d" % s.turn, Hud.TINTA], ["Grietas sin soldar: %d" % abiertas, Hud.VERDE if abiertas == 0 else Hud.TINTA]]
 	elif _nave():
 		var racha: int = Game.gust_in(s)
 		var abiertas: int = Game.open_breaches(s).size()
@@ -4360,9 +4347,6 @@ func end_turn() -> void:
 # En el último turno de la cosecha, quien siga en la sala muere al cerrarse la compuerta:
 # antes de pasarlo hay que confirmarlo.
 func _dejar_a_alguien() -> bool:
-	if _casco() and Game.tide_in(s) <= 0 and (mode == "idle" or mode == "move"):
-		var fuera: Array = _afuera().map(func(u): return str(u.name))
-		return await hud.ask("El enjambre cubre el casco al final de este turno, y %s: %s. Quien quede afuera, muere." % ["falta entrar uno" if fuera.size() == 1 else "faltan entrar %d" % fuera.size(), _lista(fuera)], "Terminar el turno", "Seguir jugando")
 	if not _cosecha() or Game.closing_in(s) != 1 or (mode != "idle" and mode != "move"):
 		return true
 	var adentro: Array = Game.still_inside(s).map(func(u): return str(u.name))

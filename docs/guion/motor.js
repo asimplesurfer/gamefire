@@ -113,11 +113,7 @@ export const ESCENAS = {
     { id: 'charla3', titulo: 'Tercera grieta: el planeta', momento: 'despertar', grieta: 3,
       cuando: 'Al cerrar la tercera. Desde ahí el enjambre sube por todos los bordes y hay que volver.' },
     { id: 'antena', titulo: 'La antena de popa', momento: 'despertar',
-      cuando: 'Si alguien llega hasta la antena y la revisa. Quien le discute al capitán no entra sin verla, salvo que ya no quede tiempo.' },
-    { id: 'cerca', titulo: 'Se les distinguen las patas', momento: 'despertar',
-      cuando: 'Cuatro turnos antes de que llegue el enjambre (al empezar el turno {cerca}), esté como esté la soldadura.' },
-    { id: 'ultimo', titulo: 'Se cierra la esclusa', momento: 'despertar',
-      cuando: 'Al empezar el turno {ultimo}: al terminarlo, el enjambre cubre el casco y quien quede afuera se queda afuera.' },
+      cuando: 'Si alguien llega hasta la antena y la revisa. Quien le discute al capitán no entra sin verla.' },
     { id: 'final', titulo: 'Los que entran', momento: 'final',
       cuando: 'Con las tres grietas cerradas y la esclusa también: quién sale con el capitán y quién espera a quien le discute.' },
     { id: 'retirada', titulo: 'Quedan grietas abiertas', momento: 'final',
@@ -180,7 +176,7 @@ export const AJUSTES = {
     previa: ['alta', 'media', 'baja'],
     radio: ['confiesa', 'calla', 'niega'], carga: ['confiesa', 'calla', 'niega'], planeta: ['mision', 'seguir', 'despues'],
     antena: ['juntos', 'suelta', 'no'], revisa: ['nadie', 'contra', 'capitan'],
-    cerradas: [0, 1, 2, 3], hora: ['temprano', 'cerca', 'ultimo']
+    cerradas: [0, 1, 2, 3]
   }
 };
 
@@ -243,7 +239,7 @@ export function estadoInicial(datos) {
         tropa: Object.fromEntries(c.tropa.map(x => [x.id, x.protocolo ? 'despierta' : 'dormida'])),
         relevos: { [c.suplente.quien]: 'vivo' },
         despensa: 3, racion: 'media', popa: false, relevo: false, pruebas: 2, trato: 'nada', previa: 'alta',
-        radio: 'confiesa', carga: 'confiesa', planeta: 'mision', antena: 'juntos', revisa: 'contra', cerradas: 3, hora: 'cerca'
+        radio: 'confiesa', carga: 'confiesa', planeta: 'mision', antena: 'juntos', revisa: 'contra', cerradas: 3
       });
     }
   }
@@ -492,7 +488,6 @@ function hechosDelCasco(datos, cap, e, h) {
   if (h.cerradas > 2 && (discuten || !h.afuera.includes(capitan))) dicho.antena = discuten && h.atados ? e.antena : 'libre';      // o 'harto': ver abajo
   h.dichos = dicho;
   h.discuten = discuten;
-  h.hora = e.hora;
   // la despensa: con ella vacía no se come, y la ración entera pide dos cajas
   h.racion = e.despensa < 1 ? 'ayuno' : e.racion === 'entera' && e.despensa < RACIONES.entera ? 'media' : e.racion;
   h.despensa = e.despensa;
@@ -1176,13 +1171,10 @@ function ocurre(datos, capId, e, esc, c) {
     if (esc.id === 'intro') return '';
     if (!h.afuera.length) return 'no queda nadie afuera: la partida se pierde';
     if (esc.grieta) return h.cerradas >= esc.grieta ? '' : 'esa grieta queda abierta';
-    const deDia = { temprano: 0, cerca: 1, ultimo: 2 }[h.hora];
     switch (esc.id) {
       case 'antena':
         if (h.revisa) return '';
         return h.cerradas < cap.casco.grietas ? 'nadie va mientras queden grietas abiertas' : 'nadie llega a revisarla';
-      case 'cerca': return deDia > 0 ? '' : 'todos entran antes';
-      case 'ultimo': return deDia > 1 ? '' : 'todos entran antes';
       case 'final':
         if (h.cerradas < cap.casco.grietas) return 'quedan grietas abiertas';
         return h.quedan.length ? '' : 'no vuelve nadie: la partida se pierde';
@@ -1295,8 +1287,7 @@ function escena(datos, capId, e, esc) {
   if (!porque && (cap.descanso || cap.tunel || cap.casco) && !dichas.some(l => l.dicha)) porque = 'no queda quién diga nada';
   return {
     tipo: 'escena', id: esc.id, version: nombre, titulo: esc.titulo, momento: esc.momento,
-    cuando: esc.cuando.replace('{avisa}', cap.registro?.avisa ?? cap.cosecha?.avisa ?? '').replace('{cierra}', NUMEROS[cap.cosecha?.turnos] ?? '').replace('{llega}', cap.intruso?.llega ?? '')
-      .replace('{cerca}', cap.casco ? cap.casco.turnos - 4 : '').replace('{ultimo}', cap.casco?.turnos ?? ''),
+    cuando: esc.cuando.replace('{avisa}', cap.registro?.avisa ?? cap.cosecha?.avisa ?? '').replace('{cierra}', NUMEROS[cap.cosecha?.turnos] ?? '').replace('{llega}', cap.intruso?.llega ?? ''),
     ocurre: !porque, porque, lineas: dichas
   };
 }
@@ -1462,7 +1453,7 @@ export function guion(datos, capId, e) {
     const caen = (ids, momento) => { for (const id of ids) bloques.push(caida(datos, capId, e, id, momento, 'cae')); };
     bloques.push(de('intro'));
     caen(h.caen, 'asedio');
-    for (const id of ['charla1', 'charla2', 'charla3', 'antena', 'cerca', 'ultimo']) bloques.push(de(id));
+    for (const id of ['charla1', 'charla2', 'charla3', 'antena']) bloques.push(de(id));
     caen(h.caenFinal, 'final');
     bloques.push(de('final'), de('retirada'));
   } else if (capId === 'nave1') {

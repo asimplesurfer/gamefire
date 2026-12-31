@@ -1447,11 +1447,11 @@ Están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se 
   chapas de parche del descanso no adelantan soldaduras: suman cargas de espuma. Vera, si está en su puesto, la tira una casilla
   más lejos.
 - **Sin nadie que sepa soldar**, cada uno sale con su mochila de espuma.
-- **El enjambre llega en el turno 32**: cubre el casco, la esclusa se cierra y quien quede
-  afuera se queda afuera. La cuenta está a la vista desde el principio.
+- **No hay límite de turnos.** El capítulo ya es difícil: quien quiera ir de a una grieta y con
+  cuidado, puede. Nada empeora por tardar.
 - **Al cerrar la tercera** hay que volver, con todo el enjambre detrás.
 - **La antena de popa** está encendida y nadie la encendió. Quien le discute al capitán **no entra
-  en la nave sin haberla visto**, conteste lo que conteste el capitán, salvo en el último turno. Si
+  en la nave sin haberla visto**, conteste lo que conteste el capitán. Si
   el capitán le dice que no, se suelta del cable y va igual. Y si desconfía mucho de él (−2 o menos)
   y al capitán le queda poco prestigio (una sala perdida, o dos muertos), ni espera la respuesta.
 
@@ -1466,10 +1466,10 @@ vacío; los chicos muerden donde más duele.
 vez, por los bordes o los huecos que más lejos le queden a la tripulación. No se vacía el casco ni se llena.
 Con cuatro, cinco o seis tripulantes son 21, y con tres o menos, 7; y uno más por cada sala perdida.
 
-Llegan en **nivel 6**, y desde el turno 10 uno más cada diez. Lo
+Llegan en **nivel 6**, los primeros y los últimos. Lo
 que gana cada bicho por nivel está en `crece`, en `src/data/classes.js`: un cortador llega con 17 de
-vida y 6 de fuerza en lugar de 14 y 5, y un perforador, con 37 y 9 en lugar de 30 y 8. Detrás, en el fondo, está el resto: miles, y se los ve venir
-durante todo el capítulo.
+vida y 6 de fuerza en lugar de 14 y 5, y un perforador, con 37 y 9 en lugar de 30 y 8. Detrás, en el fondo, está el resto: miles, y se ven
+más cerca con cada grieta que se cierra.
 
 ### La discusión
 
@@ -1514,15 +1514,15 @@ antena, las grietas que quedaron y de qué lado está cada uno.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/casco.gd -- medir 7`), siete partidas por caso, con lo
+Un jugador automático sencillo (`godot/tests/casco.gd -- medir 2`), dos partidas por caso y ya sin límite de turnos, con lo
 que deja cada campaña:
 
 | Con qué se llega | Bichos | Gana | Vuelve con grietas abiertas | Pierde |
 | --- | --- | --- | --- | --- |
-| Los nueve casos, de nueve tripulantes a uno solo | 35, 21 o 7 (y las salas perdidas) | 0 % | 0 % | 100 % |
+| Los nueve casos, de nueve tripulantes a uno solo | 35, 21 o 7 (y las salas perdidas) | 0 de 18 | 0 de 18 | 17 de 18 |
 
-Pierde siempre, en el turno 12 de media, y con unas cuatro soldaduras como mucho de las doce que hacen
-falta. **Es a propósito:** la dificultad de este capítulo se ajusta jugándolo, no con el bot, que suelda donde
+Pierde, en el turno 14 de media. La que falta se cortó en el turno 40 con uno solo aguantando en la
+zanja: el bot no sabe salir de ahí, un jugador sí. **Es a propósito:** la dificultad de este capítulo se ajusta jugándolo, no con el bot, que suelda donde
 puede, no usa la espuma para hacer paredes ni busca tirar bichos afuera. Para comparar: con 15
 bichos en nivel 5 que hacen la tercera parte del daño (`waves` y `push`, en
 `src/data/casco.map.js`), el mismo bot gana de 43 a 100 % con cinco tripulantes o más.

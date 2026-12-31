@@ -38,8 +38,8 @@
 //   {abiertas} ("dos grietas").
 //
 // Escenas: intro; tercera, al abrirse la que falta (cuando se cierra la de babor); charla1,
-// charla2 y charla3, al cerrar la primera, la segunda y la tercera grieta (sea cual sea); antena, al revisarla; cerca, cuando faltan cuatro turnos para que
-// llegue el enjambre, y ultimo, en el turno en que se cierra la esclusa; final y retirada.
+// charla2 y charla3, al cerrar la primera, la segunda y la tercera grieta (sea cual sea);
+// antena, al revisarla; final y retirada.
 
 import map from './casco.map.js';
 
@@ -249,13 +249,13 @@ export const casco = {
       { who: '@contra', si: ['contra', '!contra:clara', 'con:clara'], text: 'Quiero verla de cerca.' },
       { who: '@contra', si: ['contra', 'contra:clara'], text: 'Capitán, esa antena de popa está caliente. Mi radio está apagada, pero eso está transmitiendo. Quiero verla de cerca.' },
       { who: '@contra', si: ['contra', 'sin:clara'], text: 'Esa antena de popa está encendida, capitán. No la encendió ninguno de nosotros. Quiero verla de cerca.' },
-      { who: 'quiroga', si: ['contra', 'atados'], text: 'No hay tiempo. Volvemos.' },
+      { who: 'quiroga', si: ['contra', 'atados'], text: 'Ya cerramos las tres. Volvemos.' },
       { who: '@contra', si: ['contra', 'atados', 'harto'], text: 'No le estaba preguntando, capitán. Hace rato que dejé de preguntarle.' },
       { who: '@contra', si: ['contra', 'atados', '!harto'], text: 'Vamos en el mismo cable. O viene conmigo, o me suelto.' },
-      { who: 'quiroga', si: ['contra', '!atados'], text: 'Si hay tiempo, vaya. Si no hay, vuelve. Eso no lo discuto.' },
+      { who: 'quiroga', si: ['contra', '!atados'], text: 'Vaya. Y después vuelve. Eso no lo discuto.' },
       { elige: 'antena', si: ['contra', '!atados'], solo: 'libre' },
       { elige: 'antena', si: ['contra', 'atados', 'harto'], solo: 'harto' },
-      { elige: 'antena', si: ['contra', 'atados', '!harto'], titulo: 'La antena de popa', nota: 'Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto, salvo que ya no quede tiempo.',
+      { elige: 'antena', si: ['contra', 'atados', '!harto'], titulo: 'La antena de popa', nota: 'Está en el borde de popa, a la derecha de los motores. {contra} no entra en la nave sin haberla visto.',
         opciones: [
           { v: 'juntos', name: 'Van los dos', text: 'Siguen atados. Cualquiera de los dos puede revisar la antena.', marca: true },
           { v: 'suelta', name: 'Suelta el cable', text: '{contra} va sin cable, y el capitán también queda suelto. Si un golpe los manda al vacío, nadie los trae.' },
@@ -273,7 +273,7 @@ export const casco = {
       { who: 'ibarra', si: ['sin:quiroga'], text: 'Ya está. Cuando estemos adentro, fijo el rumbo a ese planeta.' },
       { who: ['maidana', 'robles'], si: ['sin:quiroga', 'con:ibarra'], text: 'El capitán murió para que llegáramos adonde íbamos.' },
       { who: 'ibarra', si: ['sin:quiroga', 'con:maidana'], text: 'El capitán murió sin decirnos adónde íbamos, Maidana.' },
-      { who: ['clara', 'greta', 'noemi', 'nico', 'dante'], si: ['sin:quiroga'], text: 'La antena de popa está encendida. ¿Alguien la encendió? Si hay tiempo, habría que verla.' },
+      { who: ['clara', 'greta', 'noemi', 'nico', 'dante'], si: ['sin:quiroga'], text: 'La antena de popa está encendida. ¿Alguien la encendió? Habría que verla antes de entrar.' },
       { elige: 'antena', si: ['sin:quiroga'], solo: 'libre' },
 
       { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'ibarra', 'quiroga'], text: 'Suben por todos los bordes. ¡A la esclusa!' }
@@ -287,16 +287,6 @@ export const casco = {
       { who: 'quiroga', si: ['antena:quiroga', 'contra'], text: 'Es una baliza de posición. Para que nos encuentren, si algo sale mal.' },
       { who: '@contra', si: ['antena:quiroga', 'contra'], text: 'Ya nos encontraron.' },
       { who: ['maidana', 'robles', 'noemi', 'greta', 'dante', 'nico', 'clara'], si: ['sin:quiroga'], text: 'Hacia atrás. Hacia ellos.' }
-    ],
-
-    cerca: [
-      { who: 'vera', si: ['!murio:clara'], text: 'Desde el ojo de buey ya les distingo las patas. Vayan volviendo.' },
-      { who: ['nico', 'clara', 'noemi', 'dante', 'greta', 'robles', 'maidana', 'ibarra'], si: ['murio:clara'], text: 'Ya se les distinguen las patas. Hay que ir volviendo.' }
-    ],
-
-    ultimo: [
-      { who: 'vera', si: ['!murio:clara'], text: 'Los tengo encima. Voy a cerrar la esclusa. ¡Ahora!' },
-      { who: ['robles', 'maidana', 'noemi', 'greta', 'dante', 'nico', 'clara', 'ibarra', 'quiroga'], si: ['murio:clara'], text: 'Los tenemos encima. ¡Adentro, ahora!' }
     ],
 
     final: [

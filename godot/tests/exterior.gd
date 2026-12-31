@@ -251,7 +251,7 @@ func _correr() -> void:
 	ok(tab.casco.vista == "" and tab.casco._cuerpos.size() == 1, "la vista vuelve al tablero, y el cuerpo sigue ahí")
 	ok(tab.casco._cables.size() >= 3, "los cables se ven: %s" % [tab.casco._cables.keys()])
 	ok(not dichos.any(func(l): return l.contains("{") or l.contains("@")), "sin datos sin completar: %s" % [dichos.filter(func(l): return l.contains("{") or l.contains("@"))])
-	ok(marcador().contains("Soldar las grietas 0/2") and marcador().contains("Llega el enjambre en 31 turnos"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Soldar las grietas 0/2") and not marcador().contains("turno"), "el marcador: %s" % marcador())
 	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
 
 	ok(dijo("Y atrás vienen más.") and dijo("Uno solo casi parte la nave en dos."), "se ven los perforadores enormes, y se dice")
@@ -432,18 +432,15 @@ func _correr() -> void:
 	await hasta_que(func(): return main.mode == "over")
 	ok(s.result == "retreat" and hud.end_open(), "con grietas abiertas, es una retirada: %s" % s.result)
 
-	# --- el enjambre los cubre ---
+	# --- no hay cuenta de turnos ---
 	await empezar(6, legado())
 	s = main.s
 	sin_enjambre()
-	s.turn = int(s.marea.llega) - 1
+	s.turn = 40
 	dichos.clear()
 	await pasar()
-	sin_enjambre()
-	ok(dijo("Los tengo encima.") and marcador().contains("Llega el enjambre"), "avisa el último turno: %s" % marcador())
-	main.end_turn()
-	await hasta_que(func(): return main.mode == "over")
-	ok(s.result == "defeat" and hud.end_open(), "y los cubre: %s" % s.result)
+	ok(s.result == null and int(s.turn) == 41 and main.mode == "idle", "en el turno 41 se sigue jugando: %s" % s.result)
+	ok(not marcador().to_lower().contains("enjambre") and dichos.is_empty(), "y nada apura: %s %s" % [marcador(), dichos])
 
 	# --- el capitán le dice que no: Ibarra se suelta igual, y ya no se vuelve a atar ---
 	respuestas = {}

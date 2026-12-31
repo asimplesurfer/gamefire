@@ -268,8 +268,7 @@ function ajustesDelCasco(cap, e, hch) {
       segmento('Grietas que se cierran', 'cerradas', [0, 1, 2, 3].map(n => [n, String(n)]), e.cerradas, v => { e.cerradas = v; }, false,
         hch.grietas ? 'La bodega se pierde y el capitán pierde prestigio. La campaña sigue.' : ''),
       segmento('Quién revisa la antena', 'revisa', [['nadie', 'Nadie'], ['contra', callado ? 'Alguien' : quien], ['capitan', 'El capitán']], hch.revisa ? (hch.revisa === 'quiroga' ? 'capitan' : 'contra') : 'nadie', v => { e.revisa = v; }, !hch.dichos.antena,
-        !hch.dichos.antena ? 'Se habla de ella al cerrar la tercera.' : hch.solto ? `Sin cable, solo va ${quien}.` : ''),
-      segmento('Entran', 'hora', [['temprano', 'Con tiempo'], ['cerca', 'Justo'], ['ultimo', 'En el último turno']], e.hora, v => { e.hora = v; }))
+        !hch.dichos.antena ? 'Se habla de ella al cerrar la tercera.' : hch.solto ? `Sin cable, solo va ${quien}.` : ''))
   ];
 }
 

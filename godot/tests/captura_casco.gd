@@ -7,7 +7,7 @@ extends SceneTree
 #   a  el casco al empezar, de cerca y de lejos      b  girado
 #   c  los cuerpos a la deriva    d  la estela    e  el planeta
 #   f  un golpe que saca a alguien, y el cable que lo sujeta    g  la elección de parejas
-#   h  salas perdidas y espuma    i  el enjambre encima
+#   h  salas perdidas y espuma
 #   k  el título    l  la salida, con lo que se dice    m  el menú, el pronóstico y una respuesta    o  los finales
 
 const Game = preload("res://src/core/game.gd")
@@ -15,7 +15,7 @@ const Data = preload("res://src/data/data.gd")
 
 var main
 var carpeta := "."
-var cuales := "abcdefghiklmo"
+var cuales := "abcdefghklmo"
 
 
 func esperar(n: int) -> void:
@@ -96,11 +96,8 @@ func correr() -> void:
 		await esperar(4)
 		await foto("a3-zanja")
 		mirar_a(14.5, 4, 56)
-		main.s.turn = 22
-		main.hud.sync(main.s)
 		await esperar(4)
-		await foto("a4-popa-turno22")
-		main.s.turn = 1
+		await foto("a4-popa")
 	if "b" in cuales:
 		for i in [1, 2, 3]:
 			mirar_a(14.5, 12, 44, i * PI / 2)
@@ -113,10 +110,10 @@ func correr() -> void:
 	if "d" in cuales:
 		await t.casco.mirar("estela")
 		await foto("d-estela")
-		main.s.turn = 28
-		await esperar(4)
-		await foto("d-estela-turno28")
-		main.s.turn = 1
+		for b in main.s.breaches: b.open = false         # se acerca con cada grieta que se cierra
+		await esperar(240)
+		await foto("d-estela-cerradas")
+		for b in main.s.breaches: b.open = true
 	if "e" in cuales:
 		await t.casco.mirar("planeta")
 		await foto("e-planeta")
@@ -165,12 +162,6 @@ func correr() -> void:
 		await foto("g-parejas")
 	if "k" in cuales or "l" in cuales or "m" in cuales or "o" in cuales:
 		await _jugando()
-	if "i" in cuales:
-		t.casco._mat_enjambre.set_shader_parameter("cubre", 1.0)
-		main.s.turn = 31
-		mirar_a(14.5, 12, 44)
-		await esperar(4)
-		await foto("i-cubierto")
 	quit(0)
 
 

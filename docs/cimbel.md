@@ -291,6 +291,14 @@ capítulo sin pasar por los anteriores. Se guarda de dos maneras: con **Guardar 
 la pantalla del final de un capítulo, o desde el título, con el botón **Elencos**, que hace
 una copia de cómo viene la campaña. En ese panel se elige con cuál se juega y se borran.
 
+- **Elegirlo y soltarlo.** Con alguno guardado, el título tiene la fila **Elenco**: «Ninguno»
+  (la campaña), los tres últimos y el que esté en uso. Tocar el que está en uso lo suelta,
+  igual que «Dejar de usar» en el panel. El elegido se recuerda de una vez a la otra.
+- **Empezar la historia de nuevo.** Con la campaña avanzada, el panel ofrece «Historia nueva»,
+  y empezar el capítulo 1 sin elenco es lo mismo: pregunta, borra el avance y las partidas a
+  medias de la campaña y arranca con la tripulación del principio, con sus niveles de
+  entonces. Los elencos guardados y los logros conseguidos quedan. Si la tripulación de ese
+  momento no está guardada, ofrece guardarla antes.
 - **Jugar con un elenco no toca la campaña**: sus partidas y su avance van en archivos aparte
   (`user://elenco<n>.…`). El elenco tampoco cambia al usarlo.
 - **Si se sigue de un capítulo al otro**, el que sigue arranca con lo que quedó. Al empezarlo

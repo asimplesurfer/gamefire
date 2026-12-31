@@ -10,7 +10,9 @@ garganta (un túnel y una sala grande), la cubierta central y el casco, por afue
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
 `user://cimbel.avance.v1.json` y sigue en el otro. El botón **Elencos** guarda la tripulación
-que se consiguió y deja empezar cualquier capítulo con ella, sin tocar la campaña.
+que se consiguió y deja empezar cualquier capítulo con ella, sin tocar la campaña; la fila
+**Elenco** del título lo elige y lo suelta («Ninguno»). Empezar el capítulo 1 sin elenco, con la
+campaña avanzada, es empezar la historia de nuevo: lo pregunta y conserva los elencos.
 
 ## Abrir y jugar
 
@@ -276,6 +278,9 @@ Hacen falta las plantillas de exportación Web de la misma versión de Godot (en
 *Proyecto → Exportar*, con el preajuste Web, a `docs/jugar/index.html`. Después se suben los
 archivos de `docs/jugar/` y GitHub Pages los publica solo en un minuto o dos.
 
+- Lo que se guarda en `user://` va a la base de datos del navegador, que en cada cambio repasa todos
+  los archivos, a uno por cuadro. Por eso en la web no se crean las carpetas de sombreados de Godot
+  (`shader_cache/enabled.web`): eran casi todo, y si la página se cerraba enseguida se perdía el cambio.
 - `web.sh` corrige lo exportado con `tools/godot/parche-web.mjs`: hace que el motor reutilice los
   números de lo que borra de la placa (sin eso, sus tablas crecen toda la partida hasta agotar la
   memoria de la pestaña) y cambia el aviso en inglés de cuando el navegador corta la imagen por
@@ -631,9 +636,11 @@ dificultad, que el panel de objetivos le haga lugar y vuelva, y que dos seguidos
 godot --headless --path godot --fixed-fps 60 --script res://tests/elencos.gd
 ```
 
-Comprueba los elencos guardados (186 cosas): con quiénes arranca cada capítulo según de dónde
+Comprueba los elencos guardados (225 cosas): con quiénes arranca cada capítulo según de dónde
 venga el elenco, quién se suma y quién no vuelve, lo que recuerdan al despertar y, por la
-interfaz, guardarlo, usarlo, seguir de un capítulo al otro y borrarlo sin que cambie la campaña.
+interfaz, guardarlo, usarlo, soltarlo, seguir de un capítulo al otro y borrarlo sin que cambie la
+campaña. También, empezar la historia de nuevo sin perderlos, y que el título entre entero, con sus
+botones, desde un teléfono hasta una ventana de escritorio.
 
 ```bash
 godot --headless --path godot --script res://tests/lealtad.gd

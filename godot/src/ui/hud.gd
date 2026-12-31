@@ -102,6 +102,7 @@ var _elec_caja: GridContainer
 var _elec_rollo: ScrollContainer
 var _elec_ancho: Dictionary                 # su lugar en _pantallas: con muchas opciones es más ancha
 var _elec_opciones: Array = []              # los ids de las dos habilidades
+var _elec_salida := ""                      # la que deja todo como está, si hay una (ver no_elegir)
 var _elec_i := 0
 var _elegida = null
 
@@ -202,6 +203,8 @@ var _titulo_nombre: Label
 var _titulo_ante: Label
 var _titulo_sub: Label
 var _titulo_txt: Label
+var _titulo_medidas: Dictionary             # su entrada en _pantallas
+var _titulo_cols: BoxContainer              # en una pantalla baja, dos columnas: qué se juega y con qué empezar
 var _btn_camp := {}                         # id de campaña -> su botón en la pantalla de título
 var _fila_caps: HFlowContainer              # los capítulos de la campaña elegida, si tiene más de uno
 var _btn_cap: Array = []
@@ -221,6 +224,7 @@ var _elencos: Control                       # los elencos guardados, para elegir
 var _elencos_rollo: ScrollContainer
 var _elencos_caja: VBoxContainer
 var _btn_elencos: Button
+var _fila_elencos: HFlowContainer           # con qué elenco se juega, si hay alguno guardado
 var _fin_guarda: Button                     # al terminar un capítulo, guardar el elenco que quedó
 var _btn_mando: Button                      # configurar el mando: está solo si hay uno
 var _fin_logros: VBoxContainer              # y, al terminar un capítulo, lo que sumó a alguno
@@ -1575,8 +1579,13 @@ func _armar_ayuda() -> void:
 func _armar_titulo() -> void:
 	var r := _pantalla(420, 0.35)
 	_titulo = r[0]
-	var v: VBoxContainer = r[1]
-	v.add_theme_constant_override("separation", 6)
+	_titulo_medidas = _pantallas[-1]
+	_titulo_cols = BoxContainer.new()
+	_titulo_cols.vertical = true
+	r[1].add_child(_titulo_cols)
+	var v := _columna(6)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titulo_cols.add_child(v)
 	# las campañas: el juego es un contenedor, se elige cuál jugar
 	var camps := _fila(6)
 	v.add_child(camps)
@@ -1598,9 +1607,15 @@ func _armar_titulo() -> void:
 		bk.add_theme_font_size_override("font_size", 13)
 		_fila_caps.add_child(bk)
 		_btn_cap.append(bk)
-	var aire := Control.new()
-	aire.custom_minimum_size.y = 6
-	v.add_child(aire)
+	# y con qué elenco: ninguno (la campaña) o uno de los guardados
+	_fila_elencos = HFlowContainer.new()
+	_fila_elencos.add_theme_constant_override("h_separation", 6)
+	_fila_elencos.add_theme_constant_override("v_separation", 6)
+	_fila_elencos.visible = false
+	v.add_child(_fila_elencos)
+	_fila_elencos.add_child(_texto("ELENCO", 11, TENUE))
+	v = _columna(6)
+	_titulo_cols.add_child(v)
 	_titulo_ante = _texto("CAPÍTULO 1", 12, ORO)
 	v.add_child(_titulo_ante)
 	_titulo_nombre = _texto("LASTRE", 60)
@@ -1709,6 +1724,7 @@ func _acomodar() -> void:
 	_dlg_txt.custom_minimum_size.y = 66 if chica else 80
 	_dlg_txt.add_theme_font_size_override("font_size", 16 if chica else 17)
 	_titulo_nombre.add_theme_font_size_override("font_size", 46 if chica else 60)
+	_acomodar_titulo(w, h)
 	_fin_titulo.add_theme_font_size_override("font_size", 32 if chica else 40)
 	_fin_stats.columns = 2 if w < 520 else 4
 	for c in _pron_caras:
@@ -1724,6 +1740,24 @@ func _acomodar() -> void:
 	_acomodar_telon()
 	_det.acomodar()
 	_nombrar_teclas()
+
+
+# La pantalla de título entera, con sus botones, tiene que entrar siempre. En una baja (un
+# teléfono apaisado) va en dos columnas: a la izquierda qué se juega, con su texto, y a la
+# derecha el nombre y los botones.
+func _acomodar_titulo(w: float, h: float) -> void:
+	var dos := h < 720 and w >= 700
+	var columnas := _titulo_cols.get_children()
+	_titulo_cols.vertical = not dos
+	_titulo_cols.add_theme_constant_override("separation", 26 if dos else 12)
+	columnas[1].custom_minimum_size.x = 284.0 if dos else 0.0
+	_titulo_medidas.v.custom_minimum_size.x = minf(780.0 if dos else float(_titulo_medidas.ancho), w - 2 * MARGEN - 40)
+	var va: Node = columnas[0] if dos else columnas[1]
+	if _titulo_txt.get_parent() != va:
+		_titulo_txt.reparent(va, false)
+		if not dos:
+			va.move_child(_titulo_txt, _titulo_sub.get_index() + 1)
+	_titulo_txt.add_theme_font_size_override("font_size", 13 if h < 520 else (14 if w < 600 else 15))
 
 
 # El texto de la ayuda va en un rollo, y un rollo no sabe cuánto mide lo que lleva: acá se
@@ -2692,7 +2726,8 @@ func choose_skill(u: Dictionary, opciones: Array) -> String:
 # Una decisión: un título, una nota y las opciones ({ id, name, text, insignia? }), una debajo de
 # la otra; si son más de cuatro y hay lugar, en dos columnas. marca: cuál queda señalada al
 # abrir. Devuelve el id de la elegida.
-func decide(titulo: String, nota: String, opciones: Array, marca: int = 0) -> String:
+func decide(titulo: String, nota: String, opciones: Array, marca: int = 0, salida: String = "") -> String:
+	_elec_salida = salida
 	_elec_titulo.text = titulo
 	_elec_nota.text = nota
 	_elec_nota.visible = nota != ""
@@ -2792,6 +2827,14 @@ func elegir_habilidad(i: int = -1) -> void:
 		i = _elec_i
 	_son("confirmar")
 	_elegida = str(_elec_opciones[i])
+
+
+# Esc (o el botón de volver del mando) en una decisión: vale solo si una de las opciones es
+# dejar todo como está.
+func no_elegir() -> void:
+	var i := _elec_opciones.find(_elec_salida)
+	if i >= 0:
+		elegir_habilidad(i)
 
 
 func ask(text: String, yes: String, no: String) -> bool:
@@ -3323,12 +3366,33 @@ func _armar_elencos() -> void:
 	v.add_child(cerrar)
 
 
-# hay: la campaña elegida pasa su tripulación de un capítulo al otro. cual: el elenco con el
-# que se juega ("" es la campaña): el botón lo dice.
-func con_elencos(hay: bool, cual: String) -> void:
+const ELENCOS_A_MANO := 3        # cuántos se eligen desde el título; los demás, en su pantalla
+
+# hay: la campaña elegida pasa su tripulación de un capítulo al otro. lista: los elencos
+# guardados, del más nuevo al más viejo. uso: el id del que se está usando (0, ninguno).
+func con_elencos(hay: bool, lista: Array, uso: int) -> void:
 	_btn_elencos.visible = hay
-	_btn_elencos.text = "Elencos" if cual == "" else cual
-	_btn_elencos.add_theme_color_override("font_color", TINTA if cual == "" else Color("f1dcae"))
+	_fila_elencos.visible = hay and not lista.is_empty()
+	for viejo in _fila_elencos.get_children().slice(1):
+		_fila_elencos.remove_child(viejo)
+		viejo.queue_free()
+		if viejo == _foco:
+			_foco = null
+	var a_mano := lista.slice(0, ELENCOS_A_MANO)
+	for e in lista.slice(ELENCOS_A_MANO):
+		if int(e.id) == uso:                                # el que está en uso, siempre
+			a_mano[-1] = e
+	for e in [{"id": 0, "name": "Ninguno"}] + a_mano:
+		var b := _boton(str(e.name), "elenco_usar_%d" % int(e.id))
+		b.add_theme_font_size_override("font_size", 13)
+		_ficha_de_titulo(b, int(e.id) == uso)
+		_fila_elencos.add_child(b)
+
+
+# El nombre de un capítulo de la campaña elegida, por su lugar (desde 0).
+func nombre_de_capitulo(n: int) -> String:
+	var lista: Array = TITULOS.get(campania, [])
+	return str(lista[n][2]) if n >= 0 and n < lista.size() else ""
 
 
 # lista: ver elencos_para_elegir() en main.gd.
@@ -3360,12 +3424,13 @@ func close_elencos() -> void:
 
 func _acomodar_elencos() -> void:
 	var ancho: float = minf(640, _raiz.size.x - 2 * MARGEN - 40)
-	_elencos_rollo.custom_minimum_size = Vector2(ancho, minf(_elencos_caja.get_combined_minimum_size().y + 2, maxf(80, _tope_ayuda() - 40)))
+	_elencos_rollo.custom_minimum_size = Vector2(ancho, minf(_elencos_caja.get_combined_minimum_size().y + 2, maxf(80, _tope_ayuda() - (90 if _raiz.size.x < 600 else 40))))      # en un teléfono, la explicación ocupa más renglones
 
 
 # Un elenco: de qué capítulo viene, quiénes lo forman y con qué nivel, y qué se puede hacer con él.
 func _ficha_de_elenco(it: Dictionary) -> Control:
 	var campana: bool = int(it.id) == 0
+	var nueva: bool = int(it.id) < 0                        # la historia desde el principio
 	var caja := PanelContainer.new()
 	caja.add_theme_stylebox_override("panel", _caja(Color(ORO, 0.08) if it.en_uso else Color(1, 1, 1, 0.04), Color(ORO, 0.55) if it.en_uso else Color(1, 1, 1, 0.08), 3, 12))
 	var v := _columna(9)
@@ -3373,33 +3438,43 @@ func _ficha_de_elenco(it: Dictionary) -> Control:
 	var cab := _fila(10)
 	v.add_child(cab)
 	cab.add_child(_texto(str(it.name), 17, Color("f1dcae") if it.en_uso else TINTA))
-	var capitulos: Array = TITULOS.get(campania, [])
+	var capitulo := nombre_de_capitulo(it.de)
 	var de := _texto_corto(13, TENUE)
-	de.text = " · ".join([("después de «%s»" % capitulos[it.de][2]) if it.de >= 0 and it.de < capitulos.size() else "", str(it.fecha)].filter(func(x): return x != ""))
+	de.text = " · ".join(["desde el capítulo 1" if nueva else "", ("después de «%s»" % capitulo) if capitulo != "" else "", str(it.fecha)].filter(func(x): return x != ""))
 	de.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	de.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cab.add_child(de)
-	if campana and not it.gente.is_empty():
-		cab.add_child(_boton("Guardar una copia", "elenco_guardar"))
-	elif not campana:
-		cab.add_child(_boton("Borrar", "elenco_borrar_%d" % it.id))
-	if it.en_uso:
-		var uso := _texto("En uso", 14, ORO)
-		uso.custom_minimum_size = Vector2(70, 40)
-		uso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		uso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cab.add_child(uso)
+	var fila := cab
+	if _raiz.size.x < 600:                                  # en un teléfono, los botones van en su renglón
+		fila = _fila(10)
+		fila.alignment = BoxContainer.ALIGNMENT_END
+		v.add_child(fila)
+	if nueva:
+		fila.add_child(_boton("Empezar", "reiniciar", true))
+		v.add_child(_texto("La tripulación del principio, con sus niveles de entonces. Los elencos guardados quedan.", 13, TENUE, true))
 	else:
-		cab.add_child(_boton("Usar", "elenco_usar_%d" % it.id, true))
-	if it.gente.is_empty():
+		if not campana:
+			fila.add_child(_boton("Borrar", "elenco_borrar_%d" % it.id))
+		elif it.avanzo:
+			fila.add_child(_boton("Guardar una copia", "elenco_guardar"))
+		if not it.en_uso:
+			fila.add_child(_boton("Usar", "elenco_usar_%d" % it.id, true))
+		elif not campana:
+			fila.add_child(_boton("Dejar de usar", "elenco_usar_0"))
+		else:
+			var uso := _texto("En uso", 14, ORO)
+			uso.custom_minimum_size = Vector2(70, 40)
+			uso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			uso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			fila.add_child(uso)
+	if campana and not it.avanzo:
 		v.add_child(_texto("Todavía no terminó ningún capítulo. Cuando termine uno, su tripulación se puede guardar.", 13, TENUE, true))
-	else:
-		var caras := HFlowContainer.new()
-		caras.add_theme_constant_override("h_separation", 8)
-		caras.add_theme_constant_override("v_separation", 6)
-		v.add_child(caras)
-		for p in it.gente:
-			caras.add_child(_cara_de_elenco(p))
+	var caras := HFlowContainer.new()
+	caras.add_theme_constant_override("h_separation", 8)
+	caras.add_theme_constant_override("v_separation", 6)
+	v.add_child(caras)
+	for p in it.gente:
+		caras.add_child(_cara_de_elenco(p))
 	return caja
 
 

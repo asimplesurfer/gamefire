@@ -92,6 +92,8 @@ var _ancla_mapa: Array = [0.0, 0.0, 0.0]    # dónde se abrió el menú del mapa
 # ---------- arranque ----------
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		_sacar_carpeta("user://shader_cache")
 	campania = _campania_preferida()
 	elenco = _elenco_preferido()
 	cap = _capitulo_sugerido()
@@ -116,6 +118,20 @@ func _ready() -> void:
 	hud.set_claro(claro)
 	prisa = _preferencias().get("prisa", false) == true
 	show_title()
+
+
+# En el navegador, cada vez que se guarda algo se compara uno por uno todo lo que hay en user://,
+# a un archivo por cuadro: con mucho guardado, el cambio tarda en quedar, y se pierde si antes se
+# cierra la página. Las carpetas de los sombreados de Godot eran casi todo, y en la web no se usan:
+# ya no se crean (shader_cache/enabled.web, en project.godot) y acá se borran las que quedaron.
+static func _sacar_carpeta(ruta: String) -> void:
+	if not DirAccess.dir_exists_absolute(ruta):
+		return
+	for d in DirAccess.get_directories_at(ruta):
+		_sacar_carpeta(ruta.path_join(d))
+	for a in DirAccess.get_files_at(ruta):
+		DirAccess.remove_absolute(ruta.path_join(a))
+	DirAccess.remove_absolute(ruta)
 
 
 # ---------- campañas ----------
@@ -321,13 +337,57 @@ func _ultimo_de_la_campania():
 	return legados.get(str(ultimo))
 
 
-# La campaña y los elencos guardados, para elegir con cuál se juega.
+# La campaña y los elencos guardados, para elegir con cuál se juega. Si la campaña ya avanzó,
+# arriba de todo va la historia desde el principio (id -1).
 func elencos_para_elegir() -> Array:
 	var l = _ultimo_de_la_campania()
-	var out := [{"id": 0, "name": "La campaña", "fecha": "", "en_uso": elenco == null, "gente": Elenco.gente(l) if l != null else [], "de": _como_se_llama(l)}]
+	var out := []
+	if _hay_avance():
+		out.append({"id": -1, "name": "Historia nueva", "fecha": "", "en_uso": false, "gente": _los_del_principio(), "de": -1})
+	out.append({"id": 0, "name": "La campaña", "fecha": "", "en_uso": elenco == null, "gente": Elenco.gente(l) if l != null else _los_del_principio(), "de": _como_se_llama(l), "avanzo": l != null})
 	for e in Elenco.lista(campania.id):
 		out.append({"id": int(e.id), "name": str(e.name), "fecha": str(e.get("fecha", "")), "en_uso": elenco != null and int(elenco.id) == int(e.id), "gente": Elenco.gente(e.legado), "de": _como_se_llama(e.legado)})
 	return out
+
+
+# La tripulación con la que empieza la historia, con los niveles de entonces.
+func _los_del_principio() -> Array:
+	var gente := {}
+	for u in Game.create_game(Data.chapter(campania.capitulos[0].datos), 1).units:
+		if u.team == "player":
+			gente[str(u.id)] = u
+	return Elenco.gente({"tripulacion": gente})
+
+
+# Si la campaña (no la partida de un elenco) ya pasó del capítulo 1: terminó alguno, o hay una
+# partida a medias en otro.
+func _hay_avance() -> bool:
+	return campania.has("avance") and (_ultimo_de_la_campania() != null
+		or campania.capitulos.slice(1).any(func(c): return FileAccess.file_exists(c.save)))
+
+
+# La historia desde el principio: el capítulo 1 con la tripulación de entonces. Se borra el
+# avance de la campaña, y por eso pregunta antes; los elencos guardados quedan.
+func reiniciar() -> void:
+	hud.close_elencos()
+	hud.show_title(false)
+	var l = _ultimo_de_la_campania()
+	var opciones := [{"id": "nueva", "name": "Empezar de nuevo", "text": "Desde el capítulo 1, con la tripulación del principio."}]
+	if l != null and not Elenco.lista(campania.id).any(func(e): return e.legado == l):
+		opciones.append({"id": "guardar", "name": "Guardar la tripulación y empezar", "text": "La de ahora queda como un elenco más."})
+	opciones.append({"id": "no", "name": "Volver", "text": "La campaña queda como está."})
+	var hasta: int = _como_se_llama(l)
+	var que: String = await hud.decide("¿Empezar la historia de nuevo?", "Se borra el avance de la campaña%s. Los elencos guardados y los logros conseguidos quedan." % (", que llegó hasta «%s»" % hud.nombre_de_capitulo(hasta) if hasta >= 0 else ""), opciones, 0, "no")
+	if que == "no" or (que == "guardar" and not guardar_elenco(l)):
+		show_title()
+		return
+	for ruta in [campania.avance] + campania.capitulos.map(func(c): return c.save):
+		if FileAccess.file_exists(ruta):
+			DirAccess.remove_absolute(ruta)
+	elenco = null
+	_recordar()
+	elegir_capitulo(0)
+	new_game()
 
 
 # El capítulo que dejó ese legado, por su lugar en la campaña (desde 0); -1 si no hay.
@@ -359,8 +419,12 @@ func borrar_elenco(id: int) -> void:
 
 
 # Empezar el capítulo elegido. Con un elenco guardado que ya terminó el anterior, hay dos
-# tripulaciones posibles: la que quedó de ahí y la que se guardó.
+# tripulaciones posibles: la que quedó de ahí y la que se guardó. El capítulo 1 de una campaña
+# que ya avanzó es empezar la historia de nuevo.
 func empezar() -> void:
+	if elenco == null and cap == 0 and _hay_avance():
+		reiniciar()
+		return
 	if elenco != null and _legado_anotado(cap) != null:
 		hud.show_title(false)
 		var con: String = await hud.decide("¿Con quiénes empieza?", "", [
@@ -430,7 +494,7 @@ func _nota_del_legado() -> String:
 			return "Sigue la partida con el %s: %s." % [elenco.name, _quienes(l)]
 		return "Se juega con el %s. La campaña queda como está." % elenco.name
 	if cap == 0:
-		return ""
+		return "La historia empieza de nuevo, con la tripulación del principio." if _hay_avance() else ""
 	if l == null:
 		return "Sin partida anterior: se juega con la tripulación entera."
 	return "Sigue la partida anterior: %s." % _quienes(l)
@@ -540,7 +604,7 @@ func show_title() -> void:
 	mode = "title"
 	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
 	hud.con_logros(not Logros.de(campania.id).is_empty())
-	hud.con_elencos(campania.has("avance"), "" if elenco == null else str(elenco.name))
+	hud.con_elencos(campania.has("avance"), Elenco.lista(campania.id), 0 if elenco == null else int(elenco.id))
 	hud.show_title(true, load_save() != null)
 
 
@@ -5013,9 +5077,15 @@ func _pedido(nombre: String) -> void:
 			if mode == "title":
 				sonido.tocar("pagina")
 				elegir_capitulo(int(nombre.trim_prefix("cap_")))
-		_ when nombre.begins_with("elenco_usar_"):
-			hud.close_elencos()
-			usar_elenco(int(nombre.trim_prefix("elenco_usar_")))
+		_ when nombre.begins_with("elenco_usar_"):              # tocar el que está en uso lo suelta
+			var cual := int(nombre.trim_prefix("elenco_usar_"))
+			if hud.elencos_open():
+				hud.close_elencos()
+			else:
+				sonido.tocar("pagina")
+			usar_elenco(0 if elenco != null and int(elenco.id) == cual else cual)
+		"reiniciar":
+			reiniciar()
 		_ when nombre.begins_with("elenco_borrar_"):
 			var id := int(nombre.trim_prefix("elenco_borrar_"))
 			if await hud.ask("¿Borrar el Elenco %d? También se borran las partidas empezadas con él." % id, "Borrar", "Conservar"):
@@ -5172,8 +5242,10 @@ func atras() -> void:
 		hud.responder(false)
 	elif hud.leveling():
 		hud.avanzar()
-	elif hud.choosing() or hud.riders_open() or hud.pairs_open():
-		pass                                            # la habilidad hay que elegirla
+	elif hud.choosing():
+		hud.no_elegir()                                 # si no hay con qué salir, hay que elegir
+	elif hud.riders_open() or hud.pairs_open():
+		pass
 	else:
 		cancel()
 

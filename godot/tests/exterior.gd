@@ -506,6 +506,21 @@ func _correr() -> void:
 	await cuadros(200)
 	main.set_mode("idle")
 
+	# --- en el turno enemigo, los que ya actuaron van en gris ---
+	await empezar(11, legado())
+	s = main.s
+	for u in Reglas.enjambre(s).slice(6): u.alive = false
+	s.olas.max = 6
+	Reglas.enjambre(s)[-1].stun = 2                 # aturdido: hoy no hace nada
+	tab.sync_views()
+	var hay_gris: Array = [0]
+	main.end_turn()
+	await hasta_que(func():
+		if s.phase == "enemy" and tab.actuaron.size() > hay_gris[-1]: hay_gris.append(tab.actuaron.size())
+		return s.phase == "player" and main.mode == "idle")
+	ok(hay_gris[-1] == 6 and hay_gris.size() >= 5, "de a uno, quedan en gris cuando se los vio terminar: %s" % [hay_gris])
+	ok(tab.actuaron.is_empty() and not Reglas.enjambre(s).any(func(e): return tab.ya_actuo(e)), "y al volver el turno del jugador, todos en color")
+
 	# --- los refuerzos suben todos a la vez ---
 	await empezar(10, legado())
 	s = main.s

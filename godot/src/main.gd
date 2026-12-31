@@ -2076,6 +2076,7 @@ func play(events: Array) -> void:
 				elif ev.team == "enemy" and _queda("enemy"):
 					await hud.banner("El enjambre" if _nave() else "La Guardia", "enemy")
 				elif ev.team == "player":
+					tablero.actuaron.clear()
 					hud.toast("")
 					await cartel_de_turno()
 		hud.sync(s)
@@ -2282,6 +2283,7 @@ func elegir_habilidad(u: Dictionary) -> void:
 # ---------- turnos ----------
 
 func begin_player_phase(first: bool) -> void:
+	tablero.actuaron.clear()
 	refresh()
 	if s.result != null:
 		await finish()
@@ -2440,6 +2442,11 @@ func run_ai(team: String) -> void:
 	if prisa and team == "enemy":                           # se elige en el menú del mapa: el turno del enemigo, al doble
 		tablero.speed = speed * 2.0
 	var a_oscuras := false                                  # si algo se movió donde no se ve
+	tablero.actuaron.clear()
+	var listo := func(cual: String) -> void:                # en gris recién cuando se lo vio terminar
+		if team == "enemy": tablero.actuaron[cual] = true
+	for u in s.units:
+		if u.team == team and Game.on_map(u) and u.acted: listo.call(u.id)      # los aturdidos, que hoy no hacen nada
 	while s.result == null:
 		var orden: Array = AI.ai_order(s, team)
 		if orden.is_empty():
@@ -2458,6 +2465,7 @@ func run_ai(team: String) -> void:
 			if moved:
 				await tablero.anim_move(id, camino, 55)
 			await play(Game.act_attack(s, u, Game.unit_by_id(s, accion.target)))
+			listo.call(id)
 		elif tipo == "escape":
 			var ev: Array = Game.act_escape(s, u)
 			var salida := func() -> void:
@@ -2471,16 +2479,22 @@ func run_ai(team: String) -> void:
 			if moved and not tablero.a_la_vista(u):              # detrás de una compuerta cerrada: se mueve y no se ve
 				tablero.place(id, plan.x, plan.y)
 				a_oscuras = true
+				listo.call(id)
 			elif moved:
 				var paseo := func() -> void:
 					await tablero.anim_move(id, camino, 50)
+					listo.call(id)
 				caminando.lanzar(paseo)
 				await tablero.pause(45)
+			else:
+				listo.call(id)
 	await caminando.esperar()
 	tablero.speed = speed
 	if a_oscuras:                                           # se lo oye, eso sí
 		sonido.tocar("enjambre", -17.0, 0.8)
 		await tablero.pause(260)
+	elif not tablero.actuaron.is_empty():                   # que se alcance a ver apagado al último
+		await tablero.pause(200)
 	hud.sync(s)
 
 

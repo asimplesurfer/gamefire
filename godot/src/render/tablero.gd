@@ -697,6 +697,7 @@ func _subir_vista() -> void:
 func set_state(state: Dictionary) -> void:
 	s = state
 	todavia.clear()
+	actuaron.clear()
 	view_fallen = s.fallen
 	_tapadas = int(s.h) - Game.rows_shown(s)
 	_fx.clear()
@@ -1025,6 +1026,10 @@ func anim_arrive(id: String) -> void:
 # todavía no se contó no se tiene que notar: main anota acá, al empezar a contar, cómo se ve cada
 # pieza hasta que le llegue su turno ("flota:id" o "stun:id" -> true o false), y lo va borrando.
 var todavia := {}
+
+# Los del enjambre (o la Guardia) que ya hicieron lo suyo en este turno, y se los vio terminar: van
+# en gris, como los propios, hasta que le toca de nuevo al jugador. Los anota main (id -> true).
+var actuaron := {}
 
 func aturdida(u: Dictionary) -> bool:
 	return todavia.get("stun:" + str(u.id), u.stun > 0)
@@ -2426,6 +2431,11 @@ func _luz_de_la_camara() -> Vector3:            # de dónde viene: siempre de ar
 	return Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
 
 
+# ¿Se la ve en gris, porque ya no hace nada más en este turno?
+func ya_actuo(u: Dictionary) -> bool:
+	return actuaron.has(u.id) or (u.acted and u.team == "player" and s.phase == "player")
+
+
 func _poner_unidades(f: float) -> void:
 	var luz: Vector3 = casco.luz() if casco.visible else _luz_de_la_camara()
 	for it in _visibles:
@@ -2437,10 +2447,10 @@ func _poner_unidades(f: float) -> void:
 		v["down"] = down
 		var mine: bool = u.team == s.phase
 		var destello := 1.0 if now < v.flash else 0.0
-		var apagado := 1.0 if u.acted and u.team == "player" and s.phase == "player" else 0.0
+		var apagado := 0.0 if not ya_actuo(u) else (2.0 if actuaron.has(u.id) else 1.0)      # 2: ver apagar, en comun.gdshaderinc
 
 		v.ficha.position = Vector3(p.x, v.hy + 0.02, p.z)
-		v.mat_ficha.set_shader_parameter("alfa", alpha)
+		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else 1.0))
 
 		var cuerpo: MeshInstance3D = v.cuerpo
 		if v.pieza != null:

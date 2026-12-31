@@ -48,6 +48,9 @@ Mientras se juega no hay nada fijo en la pantalla: solo el tablero. Todo aparece
 - **En un combate** la cámara se acerca un poco a los dos que pelean. La experiencia que
   se gana es una barra azul sobre la de vida de la pieza, del mismo tamaño; el zoom vuelve
   cuando termina (si hubo subida de nivel, cuando se cierra).
+- **Quién ya actuó.** Una pieza queda en gris cuando no le queda nada que hacer en ese turno. En
+  el turno enemigo también: cada uno se apaga recién cuando se lo vio terminar, así se sabe cuántos
+  faltan, y todos vuelven a su color cuando le toca al jugador.
 - **Los carteles del centro** (el turno, de quién es la fase, «Sin ingenieros») se quedan
   hasta que el jugador sigue con espacio, Enter o un toque. Arriba ya no salen avisos de
   quién cayó: quien cae dice su última línea.
@@ -506,10 +509,10 @@ una partida, `parte=0/2` reparte los casos y `legado=/ruta.json` juega con esa c
 godot --headless --path godot --fixed-fps 60 --script res://tests/exterior.gd
 ```
 
-Juega ese capítulo por la interfaz y comprueba 79 cosas: el título, la comida, elegir las
+Juega ese capítulo por la interfaz y comprueba 81 cosas: el título, la comida, elegir las
 parejas, lo que se ve al salir y en qué orden (el enjambre no se adelanta), hasta dónde deja ir el
 cable, el pronóstico con el empujón, quien sale despedido (y no flota antes del golpe), arrastra al
-otro y vuelve, los refuerzos que suben todos a la vez, la velocidad del turno enemigo, soldar, las tres respuestas del
+otro y vuelve, los enemigos que ya actuaron en gris, los refuerzos que suben todos a la vez, la velocidad del turno enemigo, soldar, las tres respuestas del
 capitán y a quién le cambian la confianza, la antena, el aviso de Vera, los dos finales, guardar
 y continuar y lo que queda para la campaña. Con `-- entera` juega seis partidas enteras con el
 bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0` a

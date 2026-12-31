@@ -13,7 +13,8 @@
 //   K: las cunas vacías (las de quienes están despiertos o ya en la tarima) y Q: las que
 //      todavía tienen a alguien dormido. Son bajas: cortan el paso y arman pasillos, pero se dispara por encima
 //   V: los conductos por donde sale el enjambre: tres en el mamparo de popa, dos en el de
-//      proa y uno a cada costado de cada punta · G: el registro del piso, al fondo de proa
+//      proa y uno a cada costado de cada punta · G: el registro del piso, al fondo de proa,
+//      a una casilla del mamparo: pegado a él, el muro de adelante lo taparía
 //   No hay salida: de esta sala nadie se retira.
 
 export default {
@@ -34,8 +35,8 @@ export default {
     'WiiiiiiiiiiiiiiiW',
     'WiiKiKiiiiiQiKiiW',
     'WiiKiKiiiiiQiKiiW',
-    'ViiiiiiiiiiiiiiiV',
-    'WiiiiiiiGiiiiiiiW',
+    'ViiiiiiiGiiiiiiiV',
+    'WiiiiiiiiiiiiiiiW',
     'WWWVWWWWWWWWWVWWW'
   ],
   // Los conductos. Mientras dura el deshielo, de cada uno que siga abierto sale un bicho
@@ -60,7 +61,7 @@ export default {
     { x: 13, y: 18, need: 1, cls: ['roedor'], first: 2, every: 2 },
     { x: 0, y: 16, need: 1, cls: ['roedor', 'cortador'], first: 3, every: 3 },
     { x: 16, y: 16, need: 1, cls: ['roedor'], first: 2, every: 3 },
-    { x: 8, y: 17, need: 2, cls: ['perforador'], burst: 5, warn: 2, floor: true, sense: 'greta' }
+    { x: 8, y: 16, need: 2, cls: ['perforador'], burst: 5, warn: 2, floor: true, sense: 'greta' }
   ],
 
   // max: el tope de enjambre en la sala. calor: el enjambre viene al calor de las

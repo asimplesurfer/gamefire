@@ -388,7 +388,7 @@ Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de
 godot --headless --path godot --fixed-fps 60 --script res://tests/relevo.gd
 ```
 
-Juega la sala de relevo por la interfaz y comprueba 218 cosas: los capítulos en el título,
+Juega la sala de relevo por la interfaz y comprueba 220 cosas: los capítulos en el título,
 la charla del pasillo de retrato a retrato (sin mapa), la llegada con la luz encendida y
 el apagón, el marcador, la sala a oscuras y lo que la alumbra, los mamparos enteros
 en los cuatro giros de cámara y el tramo que baja donde está el cursor, la ficha de una cápsula, soldar un conducto desde

@@ -310,7 +310,7 @@ func _correr() -> void:
 		await foto("30-turno-5")
 		despejar()
 		main.end_turn()
-		await hasta_que(func(): return main.s.tiles[17][8] == "O")
+		await hasta_que(func(): return main.s.tiles[16][8] == "O")
 		await cuadros(25)
 		await foto("31-revienta")
 		await hasta_que(func(): return main.s.turn >= 6)

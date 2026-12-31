@@ -116,26 +116,26 @@
 		{
 			"cuando": "sellada",
 			"x": 8,
-			"y": 17,
+			"y": 16,
 			"rect": [
 				648,
-				1368,
+				1288,
 				64,
 				64
 			],
-			"archivo": "nave2_sellada_8_17_9.webp"
+			"archivo": "nave2_sellada_8_16_9.webp"
 		},
 		{
 			"cuando": "reventado",
 			"x": 8,
-			"y": 17,
+			"y": 16,
 			"rect": [
 				639,
-				1359,
+				1279,
 				81,
 				81
 			],
-			"archivo": "nave2_reventado_8_17_10.webp"
+			"archivo": "nave2_reventado_8_16_10.webp"
 		}
 	]
 }

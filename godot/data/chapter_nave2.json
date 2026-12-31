@@ -1017,8 +1017,8 @@
 		"WiiiiiiiiiiiiiiiW",
 		"WiiKiKiiiiiQiKiiW",
 		"WiiKiKiiiiiQiKiiW",
-		"ViiiiiiiiiiiiiiiV",
-		"WiiiiiiiGiiiiiiiW",
+		"ViiiiiiiGiiiiiiiV",
+		"WiiiiiiiiiiiiiiiW",
 		"WWWVWWWWWWWWWVWWW"
 	],
 	"breaches": [
@@ -1115,7 +1115,7 @@
 		},
 		{
 			"x": 8,
-			"y": 17,
+			"y": 16,
 			"need": 2,
 			"cls": [
 				"perforador"

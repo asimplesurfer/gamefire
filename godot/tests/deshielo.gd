@@ -125,7 +125,7 @@ func reglas() -> void:
 		ok(s.tiles[b.y][b.x] == ("G" if b.floor else "V"), "conducto %d sobre su casilla" % b.id)
 		ok(Game._free_near(s, b) != null, "conducto %d con sitio por donde salir" % b.id)
 	var registro: Dictionary = s.breaches[9]
-	ok(registro.floor and registro.x == 8 and registro.y == 17 and registro.burst == 5 and registro.warn == 2, "el registro está al fondo de proa: revienta en el turno 5 y se avisa desde el 2")
+	ok(registro.floor and registro.x == 8 and registro.y == 16 and registro.burst == 5 and registro.warn == 2, "el registro está al fondo de proa: revienta en el turno 5 y se avisa desde el 2")
 	var caps: Array = Game.pods(s)
 	ok(caps.size() == 2, "dos cápsulas en deshielo")
 	var c1: Dictionary = Game.unit_by_id(s, "capsula1")
@@ -297,16 +297,16 @@ func reglas() -> void:
 	ok(not s.breaches[2].open and s.tiles[0][8] == "v", "con dos queda soldado")
 	# el registro del piso lleva dos pasadas, y soldado aguanta
 	Game.start_phase(s, "player")
-	greta = poner(s, "greta", 8, 16)
+	greta = poner(s, "greta", 8, 15)
 	cmd = Game.commands_at(s, greta)
 	ok(cmd.seal.size() == 1 and cmd.seal[0].floor, "el registro del piso también se suelda")
 	Game.act_seal(s, greta, s.breaches[9])
-	ok(s.breaches[9].open and s.tiles[17][8] == "G", "con una pasada todavía no")
+	ok(s.breaches[9].open and s.tiles[16][8] == "G", "con una pasada todavía no")
 	Game.start_phase(s, "player")
 	Game.act_seal(s, greta, s.breaches[9])
-	ok(not s.breaches[9].open and s.tiles[17][8] == "Z", "con dos queda soldado")
+	ok(not s.breaches[9].open and s.tiles[16][8] == "Z", "con dos queda soldado")
 	for i in range(6): pasar(s)
-	ok(s.tiles[17][8] == "Z" and not enjambre(s).any(func(e): return e.cls == "perforador"), "y el perforador no sale")
+	ok(s.tiles[16][8] == "Z" and not enjambre(s).any(func(e): return e.cls == "perforador"), "y el perforador no sale")
 
 	# lo que sale por los conductos, turno por turno
 	s = nueva()
@@ -320,7 +320,7 @@ func reglas() -> void:
 	var espera := _lo_que_toca(7)
 	ok(salio == espera, "por cada conducto sale lo que toca, cuando toca: %s (se esperaba %s)" % [salio, espera])
 	ok(salio.get("5:9") == "perforador", "el perforador sube por el registro al final del turno 5")
-	ok(s.tiles[17][8] == "O" and not s.breaches[9].open and Game.commands_at(s, poner(s, "greta", 8, 16)).seal.is_empty(), "el registro reventó: ya no hay qué soldar")
+	ok(s.tiles[16][8] == "O" and not s.breaches[9].open and Game.commands_at(s, poner(s, "greta", 8, 15)).seal.is_empty(), "el registro reventó: ya no hay qué soldar")
 	# el perforador sale a cazar
 	s = nueva()
 	sin_enjambre(s)

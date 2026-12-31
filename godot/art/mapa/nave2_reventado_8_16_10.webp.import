@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kqh6te2jwqbk"
-path="res://.godot/imported/nave2_reventado_8_17_10.webp-0a689557f11bc50be90390ac89c79dc4.ctex"
+uid="uid://dn4tleq2fe04l"
+path="res://.godot/imported/nave2_reventado_8_16_10.webp-099d8d1edc6941bfc154d94a32431aea.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/mapa/nave2_reventado_8_17_10.webp"
-dest_files=["res://.godot/imported/nave2_reventado_8_17_10.webp-0a689557f11bc50be90390ac89c79dc4.ctex"]
+source_file="res://art/mapa/nave2_reventado_8_16_10.webp"
+dest_files=["res://.godot/imported/nave2_reventado_8_16_10.webp-099d8d1edc6941bfc154d94a32431aea.ctex"]
 
 [params]
 

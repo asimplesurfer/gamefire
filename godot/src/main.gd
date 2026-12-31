@@ -779,10 +779,31 @@ func valid(d) -> bool:
 	return filas.is_empty() or (int(d.get("h", 0)) == filas.size() and int(d.get("w", 0)) == str(filas[0]).length())
 
 
-# Una partida a medio jugar de cuando la lealtad se llevaba de otra manera.
+# Una partida a medio jugar de antes: de cuando la lealtad se llevaba de otra manera, o de
+# cuando el registro del piso estaba en otra casilla (el dibujo ya lo muestra en la nueva).
 func _al_dia(d: Dictionary) -> Dictionary:
 	if d.has("legado") and not d.legado.has("leal"):
 		Game._rehacer_lealtad(d.legado)
+	var bocas: Array = chapter.get("breaches", [])
+	for b in d.get("breaches", []):
+		if not b.get("floor", false) or int(b.id) >= bocas.size():
+			continue
+		var x := int(bocas[int(b.id)].x)
+		var y := int(bocas[int(b.id)].y)
+		if x == b.x and y == b.y:
+			continue
+		var piso = d.tiles[y][x]                              # las dos casillas se cambian, con quien esté parado en ellas
+		d.tiles[y][x] = d.tiles[b.y][b.x]
+		d.tiles[b.y][b.x] = piso
+		for u in d.units:
+			if u.x == x and u.y == y:
+				u.x = b.x
+				u.y = b.y
+			elif u.x == b.x and u.y == b.y:
+				u.x = x
+				u.y = y
+		b.x = x
+		b.y = y
 	return d
 
 

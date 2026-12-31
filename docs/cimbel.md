@@ -451,8 +451,8 @@ W . . . . . . . . . . . . . . . W
 W . . . . . . . . . . . . . . . W
 W . . K . Q . . . . . Q . K . . W
 W . . K . Q . . . . . Q . K . . W
-V . . . . . . . . . . . . . . . V
-W . . . . . . . . G . . . . . . W
+V . . . . . . . G . . . . . . . V
+W . . . . . . . . . . . . . . . W
 W W W V W W W W W W W W W V W W W
 ```
 
@@ -496,7 +496,8 @@ tripulación sí es el final.
 
   Greta los suelda desde la casilla de al lado, pero las bocas están en las puntas de la
   sala: soldar es **salir de la luz**. No es obligatorio: es una salida que cuesta.
-- **El registro del piso** está al fondo de proa, bien abajo. Al final del **turno 5** lo
+- **El registro del piso** está al fondo de proa, a una casilla del mamparo: pegado a él, el
+  muro de adelante lo taparía y no se vería a simple vista. Al final del **turno 5** lo
   revienta un perforador, que sale a cazar. Soldado antes (dos turnos), aguanta. Que algo
   empuja desde abajo **lo nota Greta y nadie más** (ver «Lo que solo percibe cierto
   personaje»): con ella en la sala, al empezar el **turno 2** avisa, y desde ahí la

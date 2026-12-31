@@ -383,7 +383,7 @@ func _correr() -> void:
 	main.end_turn()
 	await hasta_que(func(): return s.turn >= 6)
 	await hasta("idle")
-	ok(s.tiles[17][8] == "O" and tab.H.at(8, 17) < -0.4, "el registro reventó: queda el boquete, hundido")
+	ok(s.tiles[16][8] == "O" and tab.H.at(8, 16) < -0.4, "el registro reventó: queda el boquete, hundido")
 	ok(s.units.any(func(u): return u.cls == "perforador" and Game.on_map(u) and u.ai == "hunt"), "y subió el perforador, que sale a cazar")
 	ok(not marcador().contains("registro"), "ya no hay qué avisar")
 
@@ -670,6 +670,16 @@ func _decisiones() -> void:
 	ok(main.s.tiles[8][8] == "P" and main.s.tiles[3][5] == "K" and Game.unit_by_id(main.s, "maidana") == null, "el tercer muelle, en la tarima; la cuna de Robles, vacía")
 	var guardada = main.load_save()
 	ok(guardada != null and guardada.decisiones == {"capsulas": 3, "deshielo": "corto"} and Game.pods(guardada).size() == 3 and int(guardada.thaw.turns) == 5, "y la partida guardada lo recuerda")
+	# una partida de cuando el registro estaba pegado al mamparo (8, 17): al abrirla se acomoda
+	var de_antes: Dictionary = guardada.duplicate(true)
+	de_antes.tiles[16][8] = "i"
+	de_antes.tiles[17][8] = "O"
+	de_antes.breaches[9].y = 17
+	Game.unit_by_id(de_antes, "greta").merge({"x": 8, "y": 16}, true)
+	de_antes = main._al_dia(de_antes)
+	var g1: Dictionary = Game.unit_by_id(de_antes, "greta")
+	ok(de_antes.tiles[16][8] == "O" and de_antes.tiles[17][8] == "i" and de_antes.breaches[9].y == 16 and [g1.x, g1.y] == [8, 17], "una partida guardada con el registro en su lugar de antes lo pasa al nuevo, y nadie queda en el boquete")
+	ok(main._al_dia(guardada.duplicate(true)) == guardada, "y una de ahora queda como estaba")
 
 	# con el ciclo cortado el registro no llega a reventar: nadie avisa de nada
 	dichos.clear()
@@ -833,7 +843,7 @@ func _sin_greta() -> void:
 		main.end_turn()
 		await hasta_que(func(): return s.turn >= turno)
 		await hasta("idle")
-	ok(s.tiles[17][8] == "O" and not dijo("Vino de abajo") and not marcador().contains("registro"), "el registro revienta igual, sin más aviso")
+	ok(s.tiles[16][8] == "O" and not dijo("Vino de abajo") and not marcador().contains("registro"), "el registro revienta igual, sin más aviso")
 	# el final, sin Greta: nadie pregunta por el piso
 	sin_enjambre()
 	for b in s.breaches:

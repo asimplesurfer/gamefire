@@ -52,14 +52,17 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.parrafos.append("Alcanza en línea recta, y a quien golpea lo arrastra hacia sí. A un perforador, la mitad.")
 			e.parrafos.append("Si en el camino hay un hueco del piso, el enemigo se cae y no vuelve.")
 			e.parrafos.append("También trae a un compañero sin lastimarlo, por encima de los huecos. El compañero conserva su turno.")
-		"minas":
-			e.titulo = "Minas"
-			e.valor = "%d de %d" % [Game.mines_left(u), Game.mines_total(u)]
-			e.parrafos.append("Se ponen en una casilla libre, a 2 pasos o menos. Estallan cuando las pisa un enemigo, por su cuenta o arrastrado, y ahí mismo se frena.")
-			var mas := 5 if Game._sabe(u, "cargaDoble") else 0
-			var polvora: Dictionary = s.get("polvora", {"dmg": 12, "lado": 7})
-			e.filas.append(["A quien la pisa", "%d de daño" % (int(polvora.dmg) + mas)])
-			e.filas.append(["A quien esté al lado%s" % ("" if Game._sabe(u, "minaAmiga") else ", compañeros incluidos"), "%d de daño" % (int(polvora.lado) + mas)])
+		"bomba":
+			var carga: Dictionary = Game.charge_of(u)
+			var saca: Array = Game.charge_damage(u)
+			e.titulo = "Cargas"
+			e.valor = "%d de %d" % [Game.charges_left(u), Game.charges_total(u)]
+			e.parrafos.append("Se lanzan a una casilla a la vista, a %d pasos o menos, y estallan en el acto. No fallan." % int(carga.lejos))
+			e.filas.append(["A quien esté en el centro", "%d de daño" % saca[0]])
+			e.filas.append(["A los de alrededor", "%d de daño" % saca[1]])
+			e.filas.append(["Y los empuja", "%d casillas" % int(carga.empuja)])
+			e.parrafos.append("El empujón es hacia afuera, alejándolos del centro. A un perforador, la mitad. Si llegan a un hueco del piso, el enemigo se cae y no vuelve; un compañero se agarra del borde.")
+			e.parrafos.append("A los compañeros no los hiere ni los mueve, por «Mecha segura»." if Game._sabe(u, "cargaAmiga") else "También alcanza a los compañeros.")
 		"escudo":
 			e.titulo = "Escudo"
 			e.valor = "a quien tenga al lado"

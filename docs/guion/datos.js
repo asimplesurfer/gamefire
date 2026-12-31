@@ -7946,6 +7946,27 @@ export const DATOS = {
       "text": "Los dejó quietos. Quietos no es muertos."
      },
      {
+      "who": [
+       "nico",
+       "clara",
+       "vera",
+       "dante",
+       "noemi"
+      ],
+      "text": "¿Y para volver a subir?"
+     },
+     {
+      "who": [
+       "greta",
+       "robles",
+       "maidana",
+       "noemi",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Por donde se baja, no. Con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
+     },
+     {
       "who": "quiroga",
       "si": [
        "con:ibarra"
@@ -8111,7 +8132,7 @@ export const DATOS = {
      },
      {
       "fx": "mapa",
-      "text": "La compuerta se cierra detrás. La cubierta está a oscuras, y el aliento se queda flotando."
+      "text": "La compuerta se cierra detrás y el hielo la traba. La cubierta está a oscuras, y el aliento se queda flotando."
      },
      {
       "who": [
@@ -8340,7 +8361,7 @@ export const DATOS = {
       "si": [
        "cuna:amparo"
       ],
-      "text": "Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces."
+      "text": "Un pasillo. Bien. Un pasillo es bueno. Ahí van todos juntos, y a mí me gustan juntos. Lo digo por las cargas."
      },
      {
       "who": [
@@ -8400,7 +8421,7 @@ export const DATOS = {
      },
      {
       "who": "duarte",
-      "text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
+      "text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado."
      },
      {
       "who": [
@@ -8420,7 +8441,49 @@ export const DATOS = {
       "si": [
        "sin:duarte"
       ],
-      "text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
+      "text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado."
+     },
+     {
+      "who": "duarte",
+      "text": "El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo la última vez que lo usé, y el mando tiene luz."
+     },
+     {
+      "who": [
+       "clara",
+       "nico",
+       "noemi",
+       "vera",
+       "greta",
+       "dante",
+       "robles",
+       "maidana",
+       "lucio",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "sin:duarte"
+      ],
+      "text": "El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo, y el mando tiene luz."
+     },
+     {
+      "who": [
+       "greta",
+       "lucio",
+       "robles",
+       "noemi",
+       "maidana",
+       "clara",
+       "dante",
+       "nico",
+       "vera",
+       "duarte",
+       "amparo",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Ese motor va a calentar todo el depósito. En cuanto arranque empiezan a despertar. Y si queda uno solo, sube detrás de nosotros por el hueco."
      },
      {
       "who": "amparo",
@@ -8439,11 +8502,30 @@ export const DATOS = {
        "greta",
        "noemi"
       ],
-      "text": "Esto se limpia por partes. De a uno, y sin amontonarse."
+      "text": "Se puede limpiar de a uno y encenderlo al final. O encenderlo ya, y que vengan todos juntos."
+     }
+    ],
+    "montacargas": [
+     {
+      "text": "El motor tose, se para y arranca. El calor sale por la rejilla y cruza todo el depósito."
      },
      {
-      "who": "duarte",
-      "text": "A la bodega se entra por un solo lado, y no es este. Pero ni uno puede quedar aquí: si despiertan todos juntos, esa pared no aguanta otra vez."
+      "who": [
+       "duarte",
+       "greta",
+       "robles",
+       "lucio",
+       "maidana",
+       "noemi",
+       "clara",
+       "amparo",
+       "nico",
+       "dante",
+       "vera",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Funciona. Cuando aquí no quede ninguno, subimos todos."
      }
     ],
     "despierta_duarte": [
@@ -9178,6 +9260,10 @@ export const DATOS = {
      {
       "who": "duarte",
       "text": "Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también."
+     },
+     {
+      "who": "duarte",
+      "text": "¿Bajaron por la compuerta? Entonces ya está trabada. Se vuelve por el montacargas, al fondo de todo."
      }
     ],
     "despierta_amparo": [
@@ -9911,7 +9997,7 @@ export const DATOS = {
      },
      {
       "who": "amparo",
-      "text": "Sé de cargas, eso sí. De las que explotan. Tengo {minas}. Se ponen en el piso y se dejan. No las pisen. Los de ellos no saben leer el cartel."
+      "text": "Sé de cargas, eso sí. De las que explotan. Tengo {cargas}. Las lanzo y explotan ahí mismo: al del medio lo rompen, y a los de al lado los mandan lejos. A los nuestros también, así que avísenme."
      }
     ],
     "despierta_lucio": [
@@ -10718,6 +10804,9 @@ export const DATOS = {
     ],
     "final": [
      {
+      "text": "El montacargas sube a los tirones. Nadie habla hasta que se ve luz arriba."
+     },
+     {
       "fx": "telon",
       "lugar": "Comedor"
      },
@@ -10973,7 +11062,7 @@ export const DATOS = {
      "contra": -2,
      "duda": 0
     },
-    "minas": 4
+    "cargas": 4
    },
    "suplente": {
     "de": "clara",

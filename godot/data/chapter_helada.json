@@ -356,6 +356,27 @@
 				"text": "Los dejó quietos. Quietos no es muertos."
 			},
 			{
+				"who": [
+					"nico",
+					"clara",
+					"vera",
+					"dante",
+					"noemi"
+				],
+				"text": "¿Y para volver a subir?"
+			},
+			{
+				"who": [
+					"greta",
+					"robles",
+					"maidana",
+					"noemi",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Por donde se baja, no. Con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito."
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"con:ibarra"
@@ -521,7 +542,7 @@
 			},
 			{
 				"fx": "mapa",
-				"text": "La compuerta se cierra detrás. La cubierta está a oscuras, y el aliento se queda flotando."
+				"text": "La compuerta se cierra detrás y el hielo la traba. La cubierta está a oscuras, y el aliento se queda flotando."
 			},
 			{
 				"who": [
@@ -750,7 +771,7 @@
 				"si": [
 					"cuna:amparo"
 				],
-				"text": "Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces."
+				"text": "Un pasillo. Bien. Un pasillo es bueno. Ahí van todos juntos, y a mí me gustan juntos. Lo digo por las cargas."
 			},
 			{
 				"who": [
@@ -810,7 +831,7 @@
 			},
 			{
 				"who": "duarte",
-				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
+				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado."
 			},
 			{
 				"who": [
@@ -830,7 +851,49 @@
 				"si": [
 					"sin:duarte"
 				],
-				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega."
+				"text": "Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado."
+			},
+			{
+				"who": "duarte",
+				"text": "El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo la última vez que lo usé, y el mando tiene luz."
+			},
+			{
+				"who": [
+					"clara",
+					"nico",
+					"noemi",
+					"vera",
+					"greta",
+					"dante",
+					"robles",
+					"maidana",
+					"lucio",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:duarte"
+				],
+				"text": "El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo, y el mando tiene luz."
+			},
+			{
+				"who": [
+					"greta",
+					"lucio",
+					"robles",
+					"noemi",
+					"maidana",
+					"clara",
+					"dante",
+					"nico",
+					"vera",
+					"duarte",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Ese motor va a calentar todo el depósito. En cuanto arranque empiezan a despertar. Y si queda uno solo, sube detrás de nosotros por el hueco."
 			},
 			{
 				"who": "amparo",
@@ -849,11 +912,30 @@
 					"greta",
 					"noemi"
 				],
-				"text": "Esto se limpia por partes. De a uno, y sin amontonarse."
+				"text": "Se puede limpiar de a uno y encenderlo al final. O encenderlo ya, y que vengan todos juntos."
+			}
+		],
+		"montacargas": [
+			{
+				"text": "El motor tose, se para y arranca. El calor sale por la rejilla y cruza todo el depósito."
 			},
 			{
-				"who": "duarte",
-				"text": "A la bodega se entra por un solo lado, y no es este. Pero ni uno puede quedar aquí: si despiertan todos juntos, esa pared no aguanta otra vez."
+				"who": [
+					"duarte",
+					"greta",
+					"robles",
+					"lucio",
+					"maidana",
+					"noemi",
+					"clara",
+					"amparo",
+					"nico",
+					"dante",
+					"vera",
+					"ibarra",
+					"quiroga"
+				],
+				"text": "Funciona. Cuando aquí no quede ninguno, subimos todos."
 			}
 		],
 		"despierta_duarte": [
@@ -1588,6 +1670,10 @@
 			{
 				"who": "duarte",
 				"text": "Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también."
+			},
+			{
+				"who": "duarte",
+				"text": "¿Bajaron por la compuerta? Entonces ya está trabada. Se vuelve por el montacargas, al fondo de todo."
 			}
 		],
 		"despierta_amparo": [
@@ -2321,7 +2407,7 @@
 			},
 			{
 				"who": "amparo",
-				"text": "Sé de cargas, eso sí. De las que explotan. Tengo {minas}. Se ponen en el piso y se dejan. No las pisen. Los de ellos no saben leer el cartel."
+				"text": "Sé de cargas, eso sí. De las que explotan. Tengo {cargas}. Las lanzo y explotan ahí mismo: al del medio lo rompen, y a los de al lado los mandan lejos. A los nuestros también, así que avísenme."
 			}
 		],
 		"despierta_lucio": [
@@ -3128,6 +3214,9 @@
 		],
 		"final": [
 			{
+				"text": "El montacargas sube a los tirones. Nadie habla hasta que se ve luz arriba."
+			},
+			{
 				"fx": "telon",
 				"lugar": "Comedor"
 			},
@@ -3346,8 +3435,8 @@
 		"                              üüññü ",
 		"                              üÉññü ",
 		"   üüüüüüüüüüüüüüüüüüüüüüü    üñññüü",
-		"   üÉÉñññññññÉÉñññññññÉÉÉü    üüñññü",
-		"   üÉñññññññññññññññññññÉü     üññÉü",
+		"   üÓÓÓÑñññññÉÉñññññññÉÉÉü    üüñññü",
+		"   üÓÓÓñññññññññññññññññÉü     üññÉü",
 		"   üñññññÉÉññññññÉÉññññññüüüüüüüññüü",
 		"   üñññññÉÉññññññÉÉñññññññññññññññü ",
 		"   üñññññññññññññññññññññññññññññÉü ",
@@ -3510,6 +3599,17 @@
 		"x1": 24,
 		"y1": 22
 	},
+	"lift": {
+		"x0": 4,
+		"y0": 13,
+		"x1": 6,
+		"y1": 14,
+		"mando": [
+			7,
+			13
+		],
+		"calor": 2
+	},
 	"extra_relevo": [
 		{
 			"cls": "cortador",
@@ -3547,11 +3647,6 @@
 		"robles": 6,
 		"quiroga": 7,
 		"ibarra": 7
-	},
-	"mines": {
-		"cerca": 2,
-		"dmg": 12,
-		"lado": 7
 	},
 	"pantry": {
 		"cajas": 3
@@ -3703,6 +3798,27 @@
 			"hielo": true
 		},
 		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 6,
+			"y": 2,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 4,
+			"y": 8,
+			"hielo": true
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 9,
+			"y": 6,
+			"hielo": true
+		},
+		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 13,
@@ -3714,6 +3830,27 @@
 			"team": "enemy",
 			"x": 12,
 			"y": 8,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 11,
+			"y": 7,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 13,
+			"y": 6,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 14,
+			"y": 3,
 			"hielo": true
 		},
 		{
@@ -3738,6 +3875,34 @@
 			"hielo": true
 		},
 		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 20,
+			"y": 2,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 17,
+			"y": 5,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 16,
+			"y": 7,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 19,
+			"y": 7,
+			"hielo": true
+		},
+		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 23,
@@ -3759,6 +3924,34 @@
 			"hielo": true
 		},
 		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 22,
+			"y": 2,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 24,
+			"y": 3,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 26,
+			"y": 7,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 23,
+			"y": 8,
+			"hielo": true
+		},
+		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 30,
@@ -3777,6 +3970,34 @@
 			"team": "enemy",
 			"x": 33,
 			"y": 12,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 28,
+			"y": 7,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 32,
+			"y": 6,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 33,
+			"y": 9,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 32,
+			"y": 13,
 			"hielo": true
 		},
 		{
@@ -3806,6 +4027,20 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
+			"x": 31,
+			"y": 17,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 26,
+			"y": 16,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
 			"x": 21,
 			"y": 15,
 			"hielo": true
@@ -3822,6 +4057,55 @@
 			"team": "enemy",
 			"x": 19,
 			"y": 16,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 22,
+			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 20,
+			"y": 20,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 23,
+			"y": 20,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 18,
+			"y": 14,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 20,
+			"y": 14,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 22,
+			"y": 16,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 21,
+			"y": 21,
 			"hielo": true
 		},
 		{
@@ -3850,6 +4134,62 @@
 			"team": "enemy",
 			"x": 13,
 			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 16,
+			"y": 15,
+			"hielo": true
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 16,
+			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 14,
+			"y": 19,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 13,
+			"y": 21,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 12,
+			"y": 14,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 16,
+			"y": 13,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 15,
+			"y": 22,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 12,
+			"y": 17,
 			"hielo": true
 		},
 		{
@@ -3885,6 +4225,83 @@
 			"team": "enemy",
 			"x": 6,
 			"y": 16,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 8,
+			"y": 17,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 9,
+			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 5,
+			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 4,
+			"y": 17,
+			"hielo": true
+		},
+		{
+			"cls": "perforador",
+			"team": "enemy",
+			"x": 5,
+			"y": 20,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 8,
+			"y": 21,
+			"hielo": true
+		},
+		{
+			"cls": "cortador",
+			"team": "enemy",
+			"x": 7,
+			"y": 22,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 10,
+			"y": 14,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 6,
+			"y": 18,
+			"hielo": true
+		},
+		{
+			"cls": "mosquito",
+			"team": "enemy",
+			"x": 4,
+			"y": 20,
+			"hielo": true
+		},
+		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 11,
+			"y": 21,
 			"hielo": true
 		}
 	]

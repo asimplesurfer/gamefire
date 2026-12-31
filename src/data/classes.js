@@ -124,16 +124,18 @@ export const CLASSES = {
   // Cada uno trae lo suyo, lo despierte quien lo despierte: nivel, números, arma y oficio.
   //   gancho   su arma llega a tres casillas en línea recta y trae a quien engancha, enemigo o
   //            compañero, esa cantidad de casillas hacia él (ver «el gancho» en game.gd)
-  //   minas    cuántas lleva por capítulo (ver «las minas»)
+  //   bomba    la carga que lanza y estalla en el acto (ver «la carga de Amparo»): cuántas lleva por
+  //            capítulo, hasta dónde llega, cuánto hiere en el centro y alrededor, y cuántas
+  //            casillas empuja hacia afuera a los de alrededor
   //   escudo   recibe él los golpes dirigidos a quien tenga al lado (ver «el escudo»)
   contramaestre: { name: 'Contramaestre de bodega', hp: 29, str: 9, skl: 7, spd: 4, def: 6, mov: 5, weapon: 'gancho', gancho: 2,
     lvl: 5, grow: { hp: 55, str: 45, skl: 30, spd: 20, def: 35 },
     skills: [['cadenaLarga', 'tironFuerte'], ['blindaje', 'plantado'], ['remate', 'vigor']],
     note: 'Su gancho llega a 3 casillas en línea recta y trae 2 casillas hacia él a quien engancha: un enemigo o un compañero.' },
-  tecnica: { name: 'Técnica de carga', hp: 20, str: 5, skl: 10, spd: 9, def: 3, mov: 5, weapon: 'remachadora', minas: 4,
+  tecnica: { name: 'Técnica de carga', hp: 20, str: 5, skl: 10, spd: 9, def: 3, mov: 5, weapon: 'remachadora', bomba: { lleva: 4, lejos: 4, centro: 15, lado: 8, empuja: 2 },
     lvl: 4, grow: { hp: 40, str: 35, skl: 45, spd: 45, def: 20 },
-    skills: [['cargaDoble', 'minasExtra'], ['minaYPaso', 'reflejos'], ['minaAmiga', 'pulso']],
-    note: 'Pone minas en el piso, a 2 casillas o menos: estallan cuando un enemigo las pisa, y hieren a todo el que esté al lado. O dispara a 1 o 2 casillas: una cosa por turno.' },
+    skills: [['cargaDoble', 'cargasExtra'], ['cargaYPaso', 'reflejos'], ['cargaAmiga', 'pulso']],
+    note: 'Lanza una carga a 4 casillas o menos, que estalla en el acto: hiere más a quien esté en el centro, y a los de alrededor los empuja 2 casillas hacia afuera. O dispara a 1 o 2 casillas: una cosa por turno.' },
   reemplazo: { name: 'Capitán de reemplazo', hp: 28, str: 6, skl: 9, spd: 6, def: 7, mov: 5, weapon: 'escudo', escudo: true,
     lvl: 5, grow: { hp: 55, str: 30, skl: 40, spd: 30, def: 50 },
     skills: [['escudoFirme', 'contragolpe'], ['aplomo', 'vigor'], ['mando', 'guardia']],
@@ -210,10 +212,10 @@ export const SKILLS = {
   cadenaLarga: { tipo: 'ataque', name: 'Cadena larga', text: 'El gancho llega una casilla más lejos.' },
   tironFuerte: { tipo: 'ataque', name: 'Tirón fuerte', text: 'El gancho trae 3 casillas en lugar de 2.' },
   // técnica
-  cargaDoble: { tipo: 'ataque', name: 'Carga doble', text: 'Sus minas hacen 5 más de daño.' },
-  minasExtra: { tipo: 'apoyo', name: 'Bolsillos llenos', text: 'Dos minas más en cada capítulo.' },
-  minaYPaso: { tipo: 'movimiento', name: 'Mina y sigue', text: 'Después de poner una mina se mueve lo que le quedaba.' },
-  minaAmiga: { tipo: 'apoyo', name: 'Mecha segura', text: 'Sus minas no hieren a los compañeros.' },
+  cargaDoble: { tipo: 'ataque', name: 'Carga doble', text: 'Sus cargas hacen 5 más de daño.' },
+  cargasExtra: { tipo: 'apoyo', name: 'Bolsillos llenos', text: 'Dos cargas más en cada capítulo.' },
+  cargaYPaso: { tipo: 'movimiento', name: 'Lanza y sigue', text: 'Después de lanzar una carga se mueve lo que le quedaba.' },
+  cargaAmiga: { tipo: 'apoyo', name: 'Mecha segura', text: 'Sus cargas no hieren ni empujan a los compañeros.' },
   // capitán de reemplazo
   escudoFirme: { tipo: 'defensa', name: 'Escudo firme', text: 'Recibe 3 menos de daño cuando cubre a un compañero.' },
   contragolpe: { tipo: 'defensa', name: 'Contragolpe', text: 'Quien golpea su escudo cuerpo a cuerpo recibe 3 de daño.' }

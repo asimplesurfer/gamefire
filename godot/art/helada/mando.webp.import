@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bg43tril4bdsq"
+path="res://.godot/imported/mando.webp-84041d3c4fdff8af6880228bdefc3da3.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/helada/mando.webp"
+dest_files=["res://.godot/imported/mando.webp-84041d3c4fdff8af6880228bdefc3da3.image"]
+
+[params]
+

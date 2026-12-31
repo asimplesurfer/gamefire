@@ -780,14 +780,17 @@ func _filas_del_casco(s: Dictionary) -> Array:
 	return filas
 
 
-# La cubierta de carga: a cuántos falta despertar, cuántos bichos hay despiertos y cuántos
-# quedan en el depósito, congelados o no.
+# La cubierta de carga: a cuántos falta despertar, cuántos bichos quedan en el depósito,
+# congelados o no, si el montacargas está en marcha y, si los hay, cuántos bichos hay despiertos.
 func _filas_de_la_helada(s: Dictionary) -> Array:
 	var f: Dictionary = Game.frost_left(s)
 	var total: int = s.cunas.filter(func(c): return c.get("hace_falta", false)).size()
 	var filas := [{"marca": "hecho" if f.duermen == 0 else "pend", "texto": "Despertar a los dormidos", "valor": "%d/%d" % [total - f.duermen, total], "valor_color": VERDE if f.duermen == 0 else TINTA}]
 	filas.append({"marca": "hecho" if f.deposito == 0 else "pend", "texto": "Limpiar el depósito", "valor": "limpio" if f.deposito == 0 else ("queda 1" if f.deposito == 1 else "quedan %d" % f.deposito), "valor_color": VERDE if f.deposito == 0 else TINTA})
-	filas.append({"marca": "hecho" if f.despiertos == 0 else "pend", "texto": "Que no quede ninguno despierto", "valor": "" if f.despiertos == 0 else str(f.despiertos), "valor_color": ROJO})
+	if s.has("lift"):
+		filas.append({"marca": "hecho" if f.marcha else "pend", "texto": "Encender el montacargas", "valor": "en marcha" if f.marcha else "", "valor_color": VERDE})
+	if f.despiertos > 0:
+		filas.append({"marca": "pend", "texto": "Que no quede ninguno despierto", "valor": str(f.despiertos), "valor_color": ROJO})
 	return filas
 
 
@@ -799,6 +802,8 @@ static func lo_que_falta_del_frio(s: Dictionary) -> String:
 		dichos.append("Falta despertar a %s" % ["", "uno", "dos", "tres"][mini(f.duermen, 3)])
 	elif f.deposito > 0:
 		dichos.append("En el depósito %s" % ("queda 1" if f.deposito == 1 else "quedan %d" % f.deposito))
+	elif not f.marcha:
+		dichos.append("Falta encender el montacargas")
 	dichos.append("Ningún bicho despierto" if f.despiertos == 0 else _plural(f.despiertos, "bicho despierto", "bichos despiertos"))
 	return " · ".join(dichos)
 
@@ -1628,7 +1633,7 @@ const TITULOS := {
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
-		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan dos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Quienes despierten ahí se suman."]]
+		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan dos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."]]
 }
 
 
@@ -2809,16 +2814,17 @@ func show_help() -> void:
 	_son("menu")
 	if campania == "cimbel" and capitulo == 6:
 		_ayuda_txt.text = "\n".join([
-			"Hay que despertar a los que duermen en la cubierta de carga, limpiar el depósito del fondo y no dejar ningún bicho despierto. Es un camino largo y de ida, sin límite de turnos y sin refuerzos: no llega nadie que no esté ya ahí.",
+			"Hay que despertar a los que duermen en la cubierta de carga y llegar al montacargas del fondo del depósito, la única forma de volver a subir. Sube cuando está encendido, el depósito quedó limpio y no hay ningún bicho despierto. No hay límite de turnos ni refuerzos: no llega nadie que no esté ya ahí.",
 			"",
 			"• Casi todo el enjambre está congelado. Un congelado no se mueve, no esquiva y no responde. Romperlo es fácil, pero enseña cuatro veces menos.",
-			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada tripulante a cuatro casillas o menos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una mina), y 2 si hay una cuna encendida.",
+			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada tripulante a cuatro casillas o menos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una carga), y 2 si hay una cuna encendida.",
 			"• El calor se acumula: por cada turno seguido que le llega algo, pierde 1 más que en el anterior. Con las mismas tres personas al lado pierde 3, después 4, después 5. Si pasa un turno sin nada cerca, la cuenta vuelve a empezar y junta 1 de hielo.",
 			"• Sin hielo, despierta: ese turno queda aturdido, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya muestra cuánto le va a quedar a cada uno si se la deja ahí, y en rojo los que despertarían.",
 			"• Las cunas: cualquiera las enciende desde al lado, y en otro turno cualquiera saca a quien duerme. Una misma persona puede despertar a todos. Nadie muere adentro de una cuna. Quien despierta no pelea ese turno, y en el siguiente solo camina.",
 			"• Quien lo saca le cuenta lo que pasó. Si confía en el capitán, el nuevo empieza con 2 más de lealtad; si desconfía, con 2 menos.",
+			"• El montacargas se enciende una vez, desde al lado de su mando. Desde entonces el motor les saca 2 más por turno a todos los congelados del depósito, estén donde estén: se puede limpiar primero y encenderlo al final, o encenderlo y que vengan todos juntos.",
 			"• Por los huecos del piso no se pasa: hay una sola plancha sana en cada corte. Se dispara por encima.",
-			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima: antes de confirmar se ve hasta dónde. Amparo pone minas que estallan cuando las pisa un bicho y hieren a todo el que esté al lado. Lucio recibe los golpes dirigidos a quien tenga pegado.",
+			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima: antes de confirmar se ve hasta dónde. Amparo lanza cargas que estallan en el acto: hieren más a quien está en el centro, y a los de alrededor los empujan dos casillas hacia afuera, también a los compañeros. Antes de confirmar se ve a quién alcanzan y adónde va a parar cada uno. Lucio recibe los golpes dirigidos a quien tenga pegado.",
 			"• El capitán y el segundo no bajan. Los que se quedan arriba no se pueden llamar.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -3398,8 +3404,8 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_cayo.add_theme_color_override("font_color", VERDE if f.duermen == 0 else TINTA)
 		_meta_lena.text = "%s Limpiar el depósito, congelados incluidos (quedan %d)" % ["✔" if f.deposito == 0 else "·", f.deposito]
 		_meta_lena.add_theme_color_override("font_color", VERDE if f.deposito == 0 else TINTA)
-		_meta_vecinos.text = "%s No dejar ningún bicho despierto (ahora: %d)" % ["✔" if f.despiertos == 0 else "·", f.despiertos]
-		_meta_vecinos.add_theme_color_override("font_color", VERDE if f.despiertos == 0 else TINTA)
+		_meta_vecinos.text = "%s Encender el montacargas, al fondo del depósito. Sube cuando no queda ningún bicho despierto (ahora: %d)" % ["✔" if f.marcha and f.despiertos == 0 else "·", f.despiertos]
+		_meta_vecinos.add_theme_color_override("font_color", VERDE if f.marcha and f.despiertos == 0 else TINTA)
 		_meta_pie.text = "El calor de quien se acerca les quita hielo a los congelados, y cada turno seguido les quita más. Los que queden congelados por el camino no hacen falta, pero siguen ahí."
 		return
 	if s.get("kind") == "casco":
@@ -4245,7 +4251,7 @@ func _fin_de_la_helada(s: Dictionary, sigue: bool) -> void:
 			caidos.append(str(u.name))
 	var quedan: int = Game.statues(s).size()
 	if win:
-		_fin_txt.text = "El depósito quedó limpio y los de la bodega están de pie." + (" Por el camino %s." % ("quedó un bicho congelado, y ahí sigue" if quedan == 1 else "quedaron %d bichos congelados, y ahí siguen" % quedan) if quedan > 0 else " No quedó ni uno congelado por el camino.")
+		_fin_txt.text = "El montacargas subió con todos: el depósito quedó limpio y los de la bodega están de pie." + (" Por el camino %s." % ("quedó un bicho congelado, y ahí sigue" if quedan == 1 else "quedaron %d bichos congelados, y ahí siguen" % quedan) if quedan > 0 else " No quedó ni uno congelado por el camino.")
 	else:
 		_fin_txt.text = "Nadie volvió de la cubierta de carga. La radio no llegaba: arriba se enteraron por el silencio."
 	for c in _fin_stats.get_children():

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buwjy3aiwtat5"
-path="res://.godot/imported/minasExtra.webp-1ba892534b3871dd76a475b7fee5e2e6.ctex"
+uid="uid://ck3ivoedl1owx"
+path="res://.godot/imported/cargaYPaso.webp-ab7f617a72030a64f3b29af945bd3165.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/insignias/minasExtra.webp"
-dest_files=["res://.godot/imported/minasExtra.webp-1ba892534b3871dd76a475b7fee5e2e6.ctex"]
+source_file="res://art/insignias/cargaYPaso.webp"
+dest_files=["res://.godot/imported/cargaYPaso.webp-ab7f617a72030a64f3b29af945bd3165.ctex"]
 
 [params]
 

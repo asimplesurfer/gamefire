@@ -6,7 +6,9 @@ extends "res://tests/captura_casco.gd"
 #   a  el mapa entero, desde los cuatro lados     b  las cuatro zonas, de cerca
 #   c  las cunas: cerrada, encendida y vacía       d  el calor antes de mover, y al terminar el turno
 #   h  la pared del fondo, la que no pudieron tirar
-#   e  un hielo que se parte     f  el gancho, el hueco y una mina     g  elegir quiénes bajan
+#   e  un hielo que se parte     f  el gancho y el hueco     g  elegir quiénes bajan
+#   i  la carga de Amparo: antes de lanzarla, y cómo estalla     j  el montacargas, apagado y en marcha
+#   k  cuánto se dibuja en cada cuadro, mirando el depósito
 
 const Frio = preload("res://tests/helada.gd")
 const GRUPO := ["maidana", "noemi", "greta", "clara"]
@@ -81,9 +83,82 @@ func correr() -> void:
 		await foto("g-eligen")
 		main.hud.listos_para_subir()
 		await esperar(20)
+	if "k" in cuales:
+		RenderingServer.render_loop_enabled = true
+		for z in [["entero", 18, 11.5, 40], ["deposito", 14, 18, 84]]:
+			mirar_a(z[1], z[2], z[3])
+			for i in 8:
+				await process_frame
+			print("%s: %d triángulos, %d dibujos" % [z[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		RenderingServer.render_loop_enabled = false
+	if "j" in cuales:
+		await montacargas()
+	if "i" in cuales:
+		await carga()
 	if "f" in cuales:
 		await gancho()
 	quit()
+
+
+# El montacargas al fondo del depósito: apagado, y con el motor en marcha.
+func montacargas() -> void:
+	main.hud.visible = false
+	for par in [["j1-apagado", 7, 15.0, 118, 0.35], ["j2-de-frente", 6, 14.6, 150, 0.0]]:
+		mirar_a(par[1], par[2], par[3], par[4])
+		await esperar(40)
+		await foto(par[0])
+	var s: Dictionary = main.s
+	llevar("clara", 8, 13)
+	main.tablero.sync_views()
+	mirar_a(7, 15.0, 118, 0.35)
+	main.tablero.helada.anim_montacargas({})
+	await esperar(260)
+	await foto("j3-en-marcha")
+	main.hud.visible = true
+	assert(s.result == null)
+
+
+# La carga: qué alcanza y adónde manda a cada uno, y el estallido.
+func carga() -> void:
+	poner_helada(legado_helada({"caidos": [], "salas": []}))
+	var s: Dictionary = main.s
+	Frio.despertar(s, "amparo", "greta")
+	for u in Frio.nuestros(s):
+		u.acted = false
+		u.erase("mareado")
+	s.turn += 3
+	main.tablero.rebuild()
+	main.tablero.sync_views()
+	llevar("amparo", 22, 18) if Game.unit_at(s, 22, 18) == null else llevar("amparo", 22, 17)
+	llevar("maidana", 21, 16)
+	for p in [["perforador", 19, 18], ["cortador", 18, 18], ["cortador", 18, 17], ["cortador", 20, 19], ["cortador", 19, 19]]:
+		if Game.unit_at(s, p[1], p[2]) == null:
+			Frio.bicho(s, p[0], p[1], p[2])
+	main.tablero.sync_views()
+	main.refresh()
+	var a: Dictionary = Game.unit_by_id(s, "amparo")
+	mirar_a(19, 18.0, 118, 0.3)
+	main.click_tile(a.x, a.y)
+	await esperar(30)
+	main.click_tile(a.x, a.y)
+	await esperar(50)
+	await foto("i0-menu")
+	main.pick_menu("bomba")
+	await esperar(20)
+	mirar_a(19, 18.0, 118, 0.3)
+	main.click_tile(19, 18)
+	await esperar(70)
+	await foto("i1-antes")
+	main._lanzar_la_bomba()
+	var n := 0
+	while main.tablero.helada._fogonazo == null and n < 400:
+		await esperar(1)
+		n += 1
+	for i in 5:
+		await esperar(5)
+		await foto("i2-estalla-%d" % i)
+	await esperar(90)
+	await foto("i3-despues")
 
 
 # El gancho de Duarte: a quiénes les llega, el recorrido antes de confirmar, y un bicho hacia el hueco.

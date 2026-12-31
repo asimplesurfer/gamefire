@@ -384,8 +384,8 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 		_renglon("apoyo", "Apoyo", "burbuja láser o señuelo, a %d casillas o menos" % Game.apoyo_of(u), LILA)
 	if cls.has("gancho"):
 		_renglon("gancho", "Gancho", "trae a quien engancha, enemigo o compañero", LILA)
-	if Game.mines_total(u) > 0:
-		_renglon("minas", "Minas", "quedan %d de %d" % [Game.mines_left(u), Game.mines_total(u)], LILA)
+	if Game.charges_total(u) > 0:
+		_renglon("bomba", "Cargas", "quedan %d de %d" % [Game.charges_left(u), Game.charges_total(u)], LILA)
 	if cls.get("escudo", false):
 		_renglon("escudo", "Escudo", "recibe los golpes de quien tenga al lado", LILA)
 	if s.has("espuma") and Game.foam_of(s, u) > 0:

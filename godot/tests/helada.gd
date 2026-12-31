@@ -1,6 +1,7 @@
 extends SceneTree
 # Prueba del capítulo de la cubierta de carga (Todos arriba): quiénes bajan, el hielo y el calor
-# que se acumula, las cunas y lo que se les cuenta, el gancho, las minas, el escudo, y cómo termina.
+# que se acumula, las cunas y lo que se les cuenta, el gancho, las cargas, el escudo, el
+# montacargas y cómo termina.
 #
 #   $GODOT --headless --path godot --script res://tests/helada.gd
 #   $GODOT --headless --path godot --script res://tests/helada.gd -- medir 10          juega 10 partidas de cada caso
@@ -83,18 +84,13 @@ static func nombres(s: Dictionary) -> Array:
 	return nuestros(s).map(func(u): return str(u.id))
 
 
-# El turno enemigo entero, como lo juega main.run_ai: con las minas.
+# El turno enemigo entero, como lo juega main.run_ai.
 static func enemigos(s: Dictionary) -> Array:
 	var ev: Array = Game.end_phase(s)
 	if s.result != null or s.phase != "enemy": return ev
 	for e in AI.ai_order(s, "enemy"):
 		if not Game.on_map(e) or s.result != null: continue
 		var plan: Dictionary = AI.plan_enemy(s, e)
-		var i: int = Game.mine_on(s, e, plan.path)
-		if i >= 0:
-			Game.move_unit(s, e, int(plan.path[i][0]), int(plan.path[i][1]), plan.path.slice(0, i + 1))
-			ev.append_array(Game.act_boom(s, e))
-			continue
 		Game.move_unit(s, e, plan.x, plan.y, plan.path)
 		if plan.action != null and plan.action.type == "attack": ev.append_array(Game.act_attack(s, e, Game.unit_by_id(s, plan.action.target)))
 		else: Game.act_wait(s, e)
@@ -169,7 +165,7 @@ func el_hielo() -> void:
 	print("el hielo")
 	var s := nueva(1, null, CUATRO)
 	var congelados := Game.statues(s)
-	ok(enjambre(s).size() == 31 and congelados.size() == 25, "treinta y uno, veinticinco congelados: %d y %d" % [enjambre(s).size(), congelados.size()])
+	ok(enjambre(s).size() == 77 and congelados.size() == 71, "setenta y siete, setenta y uno congelados: %d y %d" % [enjambre(s).size(), congelados.size()])
 	ok(congelados.all(func(u): return AI.plan_enemy(s, u).action == null), "un congelado no hace nada")
 	ok(enjambre(s).all(func(u): return int(u.lvl) == 5), "todos de nivel 5")
 	sin_enjambre(s)
@@ -378,8 +374,8 @@ func el_gancho() -> void:
 	ok(not e.alive, "a uno congelado también se lo lleva")
 
 
-func las_minas() -> void:
-	print("las minas")
+func las_cargas() -> void:
+	print("las cargas")
 	var s := nueva(1, null, ["noemi", "nico", "maidana", "greta"])
 	sin_enjambre(s)
 	bicho(s, "perforador", 24, 4, 16)
@@ -388,43 +384,97 @@ func las_minas() -> void:
 	for id in ["nico", "maidana", "greta", "noemi"]: poner(s, id, 1, 3 + ["nico", "maidana", "greta", "noemi"].find(id))
 	var a := poner(s, "amparo", 3, 4)
 	a.acted = false
-	ok(Game.mines_left(a) == 4, "lleva cuatro")
-	var donde: Array = Game.commands_at(s, a).mina
-	ok(donde.has([5, 4]) and donde.has([4, 5]) and not donde.has([6, 4]) and not donde.has([3, 4]), "las pone a dos casillas o menos: %s" % [donde])
-	Game.act_mine(s, a, 5, 4)
-	ok(Game.mine_at(s, 5, 4) != null and Game.mines_left(a) == 3 and a.acted, "puesta")
-	ok(not Game.commands_at(s, a).mina.has([5, 4]), "no hay dos en el mismo lugar")
-	var e := bicho(s, "cortador", 8, 4)
-	var o := bicho(s, "roedor", 5, 5)
-	var hielo := bicho(s, "perforador", 6, 6, 16)
-	var vida: int = e.hp
-	ok(Game.mine_on(s, e, [[8, 4], [7, 4], [6, 4], [5, 4], [4, 4]]) == 3, "el camino se corta en la mina")
-	Game.move_unit(s, e, 5, 4, [[8, 4], [7, 4], [6, 4], [5, 4]])
-	var ev := Game.act_boom(s, e)
-	ok(evento(ev, "boom") != null and Game.mine_at(s, 5, 4) == null, "estalla, y se gasta")
-	ok(vida - e.hp == 12 or not e.alive, "12 a quien la pisa: %d" % (vida - e.hp))
-	ok(o.hp <= o.maxhp - 7 or not o.alive, "7 a quien está al lado")
+	ok(Game.charges_left(a) == 4 and Game.charge_damage(a) == [15, 8], "lleva cuatro: %s" % [Game.charge_damage(a)])
+	var donde: Dictionary = Game.commands_at(s, a).bomba
+	ok(donde.has(Game.key(7, 4)) and donde.has(Game.key(4, 4)) and not donde.has(Game.key(8, 4)) and not donde.has(Game.key(3, 4)), "las lanza a cuatro casillas o menos, a la vista")
+	ok(donde.has(Game.key(1, 4)), "también adonde hay alguien")
+	# el del centro y los de alrededor
+	var medio := bicho(s, "cortador", 6, 5)
+	var este := bicho(s, "roedor", 7, 5)
+	var sur := bicho(s, "cortador", 5, 6)
+	var hielo := bicho(s, "perforador", 6, 4, 16)
+	var fuera := bicho(s, "roedor", 8, 4)
+	for u in [medio, este, sur, hielo, fuera]:
+		u.maxhp = 60
+		u.hp = 60
+	var plan := Game.blast(s, a, 6, 5)
+	ok(plan.size() == 4 and plan[0].id == medio.id and plan[0].centro and plan[0].va == null, "alcanza a cuatro, y primero dice el del centro: %s" % [plan])
+	ok(medio.hp == 60 and Game.charges_left(a) == 4, "mirar no hace nada")
+	var ev := Game.act_charge(s, a, 6, 5)
+	ok(evento(ev, "boom") != null and a.acted and Game.charges_left(a) == 3, "estalla en el acto, y gasta una")
+	ok(medio.hp == 45 and medio.x == 6 and medio.y == 5, "15 al del centro, que no se mueve: %d" % medio.hp)
+	ok(este.hp == 52 and [este.x, este.y] == [9, 5], "8 al de al lado, y dos casillas hacia afuera: %s" % [[este.hp, este.x, este.y]])
+	ok([sur.x, sur.y] == [5, 6] or Game.walkable(s, sur.x, sur.y), "en diagonal, hasta donde se puede: %s" % [[sur.x, sur.y]])
+	ok([hielo.x, hielo.y] == [6, 3] and hielo.has("hielo"), "a un perforador, la mitad, aunque esté congelado: %s" % [[hielo.x, hielo.y]])
+	ok(fuera.hp == 60, "más allá no llega")
 	ok(int(hielo.hielo.golpes) == 2, "y calienta: %s" % [hielo.hielo])
 	ok(ev.any(func(x): return x.t == "xp"), "la experiencia es de Amparo")
-	ok(Game.mine_on(s, u_de(s, "nico"), [[1, 3], [2, 3]]) == -1, "los nuestros las esquivan")
-	# hiere también a los nuestros, salvo con Mecha segura
-	poner(s, "maidana", 4, 5)
+	# hacia un hueco
+	for u in [medio, este, sur, hielo, fuera]: u.alive = false
+	poner(s, "amparo", 11, 4)
+	var cae := bicho(s, "cortador", 13, 4)
+	cae.hp = 60
+	ok(Game.HUECO.has(Game.tile_at(s, 15, 4)) and Game.blast(s, a, 12, 4).any(func(g): return g.id == cae.id and g.va.hoyo), "contra el hueco, avisa que se cae: %s" % [Game.blast(s, a, 12, 4)])
 	a.acted = false
-	Game.act_mine(s, a, 5, 5) if Game.unit_at(s, 5, 5) == null else null
-	o.alive = false
-	if Game.mine_at(s, 5, 5) == null: Game.act_mine(s, a, 5, 5)
-	var m: int = u_de(s, "maidana").hp
-	e = bicho(s, "roedor", 5, 5)
-	Game.act_boom(s, e)
-	ok(u_de(s, "maidana").hp == m - 7, "una mina no distingue: %d" % (m - u_de(s, "maidana").hp))
-	a.skills.append("minaAmiga")
-	Game.act_mine(s, a, 5, 5)
-	m = u_de(s, "maidana").hp
-	e = bicho(s, "roedor", 5, 5)
-	Game.act_boom(s, e)
-	ok(u_de(s, "maidana").hp == m, "salvo que haya aprendido a avisarles")
-	a.skills.append("minasExtra")
-	ok(Game.mines_total(a) == 6, "y puede llevar dos más")
+	a.hp = a.maxhp
+	ev = Game.act_charge(s, a, 12, 4)
+	ok(not cae.alive and evento(ev, "die").cause == "hole", "y se cae: %s" % [evento(ev, "die")])
+	ok(a.hp == a.maxhp - 8 and a.x == 9, "y como estaba al lado, también la alcanzó: %d (%d, %d)" % [a.hp, a.x, a.y])
+	# a los nuestros los frena el borde
+	poner(s, "amparo", 11, 5)
+	poner(s, "nico", 14, 4)
+	var nico := u_de(s, "nico")
+	nico.hp = nico.maxhp
+	var golpe: Dictionary = Game.blast(s, a, 13, 4).filter(func(g): return g.id == "nico")[0]
+	ok(golpe.va == null and golpe.dmg == 8, "un compañero se agarra del borde, y le duele igual: %s" % [golpe])
+	# lo que aprende
+	a.skills.append("cargaAmiga")
+	ok(not Game.blast(s, a, 13, 4).any(func(g): return g.id == "nico"), "con Mecha segura no lo toca")
+	a.skills.append("cargasExtra")
+	a.skills.append("cargaDoble")
+	ok(Game.charges_total(a) == 6 and Game.charge_damage(a) == [20, 13], "y puede llevar dos más, y más fuertes")
+	# los muros la paran, y una burbuja también
+	poner(s, "nico", 11, 5)
+	poner(s, "amparo", 12, 4)
+	ok(not Game.blast_tiles(s, 11, 6).has([10, 6]) and not Game.blast_tiles(s, 11, 6).has([10, 7]), "no atraviesa el mamparo: %s" % [Game.blast_tiles(s, 11, 6)])
+	a.skills.erase("cargaAmiga")
+	nico["burbuja"] = 1
+	golpe = Game.blast(s, a, 11, 5).filter(func(g): return g.id == "nico")[0]
+	ok(golpe.dmg == 0 and golpe.burbuja and golpe.va == null, "la burbuja la para")
+	a.acted = false
+	var vida: int = nico.hp
+	Game.act_charge(s, a, 11, 5)
+	ok(nico.hp == vida and int(nico.get("burbuja", 0)) == 0, "y se gasta")
+	# las partidas guardadas con los nombres de antes
+	a.skills = ["minasExtra", "minaYPaso", "minaAmiga"]
+	Game._sin_viejas(a.skills)
+	ok(a.skills == ["cargasExtra", "cargaYPaso", "cargaAmiga"], "lo aprendido con el nombre viejo sigue valiendo: %s" % [a.skills])
+
+
+func el_montacargas() -> void:
+	print("el montacargas")
+	var s := nueva(1, null, CUATRO)
+	ok(Game.tile_at(s, 5, 14) == "Ó" and Game.walkable(s, 5, 14) and Game.tile_at(s, 7, 13) == "Ñ" and not Game.walkable(s, 7, 13), "la plataforma se pisa y el mando no")
+	var campo := Game.distance_field(s, [[2, 4]])
+	ok(campo.has(Game.key(8, 13)) and campo.has(Game.key(5, 13)), "se llega a pie")
+	var nico := poner(s, "nico", 9, 13)
+	ok(not Game.commands_at(s, nico).montacargas, "a dos casillas no se enciende")
+	nico.x = 8
+	ok(Game.commands_at(s, nico).montacargas, "desde al lado, sí")
+	for id in ["maidana", "noemi", "greta"]: poner(s, id, 1, 4 + ["maidana", "noemi", "greta"].find(id))
+	var lejos: Dictionary = Game.unit_at(s, 21, 21)
+	var arriba: Dictionary = Game.unit_at(s, 13, 3)
+	ok(int(Game.heat_of(s, lejos).calor) == 0, "apagado, a uno que está lejos no le llega nada")
+	var ev := Game.act_lift(s, nico)
+	ok(evento(ev, "lift") != null and nico.acted and Game.lift_on(s) and evento(ev, "xp") != null, "se enciende: %s" % [ev.map(func(e): return e.t)])
+	ok(int(Game.heat_of(s, lejos).motor) == 2 and int(Game.heat_of(s, lejos).calor) == 2, "y desde ahí le llega a todo el depósito")
+	ok(int(Game.heat_of(s, arriba).motor) == 0, "pero no a lo que quedó en la galería")
+	nico.acted = false
+	ok(not Game.commands_at(s, nico).montacargas, "una sola vez")
+	var de: int = lejos.hielo.n
+	Game.end_phase(s)
+	ok(not lejos.has("hielo") or int(lejos.hielo.n) < de, "al terminar el turno ya perdió hielo")
+	ok(s.result == null, "y con el depósito lleno, no sube nadie")
 
 
 func el_escudo() -> void:
@@ -499,13 +549,16 @@ func como_termina() -> void:
 	for id in ["duarte", "amparo", "lucio"]: despertar(s, id, "noemi")
 	ok(s.result == null, "con los tres despiertos y el enjambre en el depósito, sigue")
 	var f := Game.frost_left(s)
-	ok(f.duermen == 0 and f.deposito == 12 and f.despiertos == 6, "lo que falta: %s" % [f])
+	ok(f.duermen == 0 and f.deposito == 38 and f.despiertos == 6 and not f.marcha, "lo que falta: %s" % [f])
 	for u in enjambre(s):
 		if Game.in_depot(s, u.x, u.y) or not u.has("hielo"): u.alive = false
 	pasar(s)
-	ok(s.result == "victory" and enjambre(s).size() == 13, "limpio el depósito y sin ninguno despierto, se gana; lo que quedó congelado, quedó: %d" % enjambre(s).size())
+	ok(s.result == null, "limpio el depósito, falta con qué subir")
+	poner(s, "nico", 8, 13)
+	Game.act_lift(s, u_de(s, "nico"))
+	ok(s.result == "victory" and enjambre(s).size() == 33, "con el montacargas en marcha y sin ninguno despierto, se gana; lo que quedó congelado, quedó: %d" % enjambre(s).size())
 	var l: Dictionary = Game.legado(s)
-	ok(l.heladas.get("cortador", 0) > 0 and int(l.heladas.values().reduce(func(a, b): return a + b, 0)) == 13, "y queda anotado: %s" % [l.heladas])
+	ok(l.heladas.get("cortador", 0) > 0 and int(l.heladas.values().reduce(func(a, b): return a + b, 0)) == 33, "y queda anotado: %s" % [l.heladas])
 	ok(l.relevos.duarte.por == "noemi" and l.relevos.size() == 3, "quién despertó a cada uno: %s" % [l.relevos])
 	for id in ["duarte", "amparo", "lucio", "quiroga", "ibarra", "robles", "clara", "dante", "noemi"]: ok(l.tripulacion.has(id), "%s sigue en la tripulación" % id)
 	ok(l.lealtad.has("duarte") and l.lealtad.has("lucio"), "con su lealtad: %s" % [l.lealtad])
@@ -546,7 +599,7 @@ func los_dormidos() -> void:
 	var l2: Dictionary = Game.legado(s0)
 	l2.salas = ["nave2"]
 	var t := nueva(2, l2)
-	ok(enjambre(t).size() == 35, "si la sala de relevo se había perdido, hay cuatro más: %d" % enjambre(t).size())
+	ok(enjambre(t).size() == 81, "si la sala de relevo se había perdido, hay cuatro más: %d" % enjambre(t).size())
 	ok(enjambre(t).all(func(u): return Game.walkable(t, u.x, u.y)), "todos parados en algún lado")
 
 
@@ -596,6 +649,28 @@ static func _pegar(s: Dictionary, u: Dictionary, threat: Array, congelados: bool
 	return true
 
 
+# Una carga, si alcanza a tres o más del enjambre (o voltea a dos) y a nadie de los nuestros.
+static func _lanzar(s: Dictionary, u: Dictionary) -> bool:
+	if Game.charges_left(u) <= 0 or Game.dizzy(s, u): return false
+	var mejor = null
+	for n in _paradas(s, u):
+		var antes := [u.x, u.y]
+		u.x = n.x
+		u.y = n.y
+		for k in Game.charge_tiles(s, u, n.x, n.y):
+			var sc := 0.0
+			for g in Game.blast(s, u, Game.key_x(k), Game.key_y(k)):
+				if Game.friendly(u, Game.unit_by_id(s, g.id)): sc -= 10.0
+				else: sc += 1.0 + (1.0 if int(g.queda) == 0 or (g.va != null and g.va.hoyo) else 0.0)
+			if sc >= 3.0 and (mejor == null or sc > mejor.sc): mejor = {"sc": sc, "n": n, "k": k}
+		u.x = antes[0]
+		u.y = antes[1]
+	if mejor == null: return false
+	Game.move_unit(s, u, mejor.n.x, mejor.n.y)
+	Game.act_charge(s, u, Game.key_x(mejor.k), Game.key_y(mejor.k))
+	return true
+
+
 static func _hacia(s: Dictionary, u: Dictionary, metas: Array) -> void:
 	var campo := Game.distance_field(s, metas)
 	var mejor = null
@@ -618,7 +693,9 @@ static func turno(s: Dictionary) -> void:
 	_aprender(s)
 	var destino := []
 	var falta: Array = Game.still_asleep(s)
+	var limpio: bool = Game.frost_left(s).deposito == 0
 	if not falta.is_empty(): destino = [[falta[0].x, falta[0].y]]
+	elif limpio and not Game.lift_on(s): destino = [s.lift.mando]
 	else:
 		for e in enjambre(s): if Game.in_depot(s, e.x, e.y) or not e.has("hielo"): destino.append([e.x, e.y])
 	var alrededor := []
@@ -643,6 +720,15 @@ static func turno(s: Dictionary) -> void:
 				continue
 		if not Game.dizzy(s, u) and _pegar(s, u, threat, false): continue
 		var hecho := false
+		if limpio and not Game.dizzy(s, u):
+			for n in _paradas(s, u):
+				if not Game.lift_near(s, n.x, n.y): continue
+				Game.move_unit(s, u, n.x, n.y)
+				Game.act_lift(s, u)
+				hecho = true
+				break
+		if hecho: continue
+		if _lanzar(s, u): continue
 		for n in _paradas(s, u):
 			var c: Array = [] if Game.dizzy(s, u) else Game.berths_near(s, n.x, n.y)
 			if c.is_empty(): continue
@@ -712,9 +798,10 @@ func _init() -> void:
 	las_cunas()
 	lo_que_les_cuentan()
 	el_gancho()
-	las_minas()
+	las_cargas()
 	el_escudo()
 	las_partes()
+	el_montacargas()
 	como_termina()
 	los_dormidos()
 	los_elencos()

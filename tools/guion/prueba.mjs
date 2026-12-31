@@ -694,7 +694,7 @@ for (const cap of DATOS.capitulos) {
   ok(g.bloques[0].lineas.filter(l => l.tipo === 'decision' && l.dicha).length === 2, 'se elige quiénes bajan y cuánto se come');
   ok(!dichos(g, 'galeria').some(l => /^(Quiroga|Ibarra|Clara|Vera|Robles|Dante):/.test(l)), 'abajo no habla nadie que se haya quedado arriba');
   ok(dijo(dichos(g, 'despierta_duarte'), 'Maidana: No, contramaestre. Arriba.') && dijo(dichos(g, 'despierta_duarte'), 'Eso es por el capitán.') && dijo(dichos(g, 'despierta_duarte'), 'Sigo trabajando para él.'), 'a Duarte lo despierta Maidana, que confía en el capitán');
-  ok(dijo(dichos(g, 'galeria'), 'Duarte: Queda una plancha sana') && dijo(dichos(g, 'despierta_amparo'), 'Tengo cuatro minas.') && dijo(dichos(g, 'despierta_lucio'), 'Maidana: Porque no alcanzamos.') && dijo(dichos(g, 'despierta_lucio'), 'Mientras el capitán viva, no lo abro.'), 'los tres despiertan, cada uno con lo suyo');
+  ok(dijo(dichos(g, 'galeria'), 'Duarte: Queda una plancha sana') && dijo(dichos(g, 'despierta_amparo'), 'Tengo cuatro.') && dijo(dichos(g, 'despierta_lucio'), 'Maidana: Porque no alcanzamos.') && dijo(dichos(g, 'despierta_lucio'), 'Mientras el capitán viva, no lo abro.'), 'los tres despiertan, cada uno con lo suyo');
   let fin = dichos(g, 'final');
   ok(dijo(fin, 'Vuelven todos.') && dijo(fin, 'Lucio: Capitán. Me alegra no tener que hacer mi trabajo.') && dijo(fin, 'Duarte: Una pregunta. ¿Quién abrió la bodega?') && dijo(fin, 'El capitán mira a Ibarra. Ibarra mira al capitán.'), 'y en la mesa Duarte pregunta quién abrió la bodega');
 

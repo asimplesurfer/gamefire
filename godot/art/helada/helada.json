@@ -19,9 +19,19 @@
 		"vertices": 1444,
 		"triangulos": 1557
 	},
-	"mina": {
-		"alto": 0.195,
-		"vertices": 1036,
-		"triangulos": 1292
+	"montacargas": {
+		"alto": 2.98,
+		"vertices": 8425,
+		"triangulos": 9256
+	},
+	"mando": {
+		"alto": 1.17384,
+		"vertices": 1358,
+		"triangulos": 1502
+	},
+	"explosivo": {
+		"alto": 0.35084,
+		"vertices": 1310,
+		"triangulos": 1428
 	}
 }

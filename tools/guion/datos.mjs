@@ -109,7 +109,7 @@ function capitulo(c) {
       cunas: c.berths.map(b => b.id),                 // los tres que hay que despertar, en el orden en que se los encuentra
       tropa: c.spare.quien,                           // y los que todavía durmieran, en las cunas que bajó el riel
       versiones: { capitan: c.relay.capitan, contra: c.relay.contra, duda: c.relay.duda },
-      minas: CLASSES.tecnica.minas
+      cargas: CLASSES.tecnica.bomba.lleva
     };
     for (const b of c.berths) out.nombres[b.id] = b.name;
     out.suplente = { de: 'clara', quien: 'vera', entra: false };

@@ -63,7 +63,7 @@ var tapa := Rect2()                         # lo que tapa la mini ficha: los glo
 var con_ficha := ""                        # id de la unidad con la mini ficha abierta: no lleva barra, la ficha ya dice su vida
 var sonar := Callable()                   # (nombre, dB, tono): quien hace sonar los efectos; vacío, el tablero es mudo                 # sube sola cuando las piezas se tapan y aclara las que tapan el cursor
 var views := {}
-var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "tinte": null, "tiro": null, "puertas": null}
+var hl := {"move": null, "attack": null, "heal": null, "danger": null, "path": null, "cursor": null, "targets": null, "tinte": null, "tiro": null, "onda": null, "puertas": null}
 var speed := 1.0
 var reduced := false
 var plain := false                          # sin carteles (pantalla de título)
@@ -122,7 +122,7 @@ var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
-var helada: Helada                          # la cubierta helada, el gancho y las minas (ver helada.gd)
+var helada: Helada                          # la cubierta helada, el gancho, las cargas y el montacargas (ver helada.gd)
 var capsulas: Capsulas                      # las cápsulas y cunas, con quien duerme adentro (ver capsulas.gd)
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
 var _nodo_sueltas: Node3D
@@ -2683,7 +2683,7 @@ func _claves(lista) -> Array:
 func _poner_resaltes() -> void:
 	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
 	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1], str(hl.get("tinte"))]
-	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas", "tiro"]:
+	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas", "tiro", "onda"]:
 		var val = hl[k]
 		firma.append(val)
 		firma.append(-1 if val == null else val.size())
@@ -2721,6 +2721,9 @@ func _poner_resaltes() -> void:
 			for r in [[0.06, 0.06, 0.94, 0.12], [0.06, 0.88, 0.94, 0.94], [0.06, 0.12, 0.12, 0.88], [0.88, 0.12, 0.94, 0.88]]:
 				_rect(b, d[0], d[1], r[0], r[1], r[2], r[3], 0.02, Color(tono, 0.85))
 
+	if hl.onda != null:                                     # lo que alcanza una carga: el centro, más fuerte
+		_rellenar(b, hl.onda.tiles, Color(1.0, 0.46, 0.12, 0.42), Color(1, 0.72, 0.36, 0.8))
+		_casilla_llena(b, hl.onda.x, hl.onda.y, Color("ff6a1a"), 1)
 	if hl.path != null and hl.path.size() > 1:
 		var c := Color(1, 0.96, 0.78, 0.96)
 		var w := 0.07
@@ -2744,8 +2747,8 @@ func _poner_resaltes() -> void:
 				_casilla_llena(b, t[0], t[1], hl.tinte, fase)
 				continue
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
-	if hl.tiro != null:
-		_flecha_del_tiro(b, hl.tiro)
+	for tiro in _tiros():
+		_flecha_del_tiro(b, tiro)
 	if hl.cursor != null:
 		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
 	_mat_resaltes.shader = SH_ENCIMA if hl.puertas != null else SH_SOBRE      # lo que muestra la consola se ve aunque lo tape un muro
@@ -2780,8 +2783,13 @@ func _casilla_llena(b, x: int, y: int, c: Color, fase: int) -> void:
 		_rect(b, x, y, r[0], r[1], r[2], r[3], 0.022, borde)
 
 
-# Lo que va a mover el gancho (hl.tiro: { id, de, a, hoyo, alza }): una flecha desde donde está hasta
-# donde va a parar, y esa casilla enmarcada; en rojo si se cae por un hueco. Va a la altura del piso
+# Lo que va a cambiar de lugar con lo que se está por hacer: a quien trae el gancho (hl.tiro) o a los
+# que empuja una carga (hl.onda.tiros).
+func _tiros() -> Array:
+	return ([] if hl.tiro == null else [hl.tiro]) + ([] if hl.onda == null else hl.onda.tiros)
+
+
+# Uno de ellos ({ id, de, a, hoyo, alza }): una flecha desde donde está hasta donde va a parar, y esa casilla enmarcada; en rojo si se cae por un hueco. Va a la altura del piso
 # de donde sale, porque en el medio puede no haber piso.
 const TIRO := Color("ffa040")
 
@@ -2815,44 +2823,47 @@ func _flecha_del_tiro(b, tiro: Dictionary) -> void:
 
 
 # La misma pieza, tenue, haciendo el recorrido una y otra vez mientras se decide.
-var _ensayo: MeshInstance3D
-var _ensayo_de = null                                       # la hl.tiro que se está mostrando
+var _ensayos := {}                                          # id -> { nodo, de: el tiro que se está mostrando }
 var _ensayo_t := 0.0
 
 func _poner_ensayo(delta: float) -> void:
-	var tiro = hl.tiro
-	var v = null if tiro == null else views.get(tiro.id)
-	if v == null or v.pieza == null or not v.cuerpo.visible:
-		if _ensayo != null:
-			_ensayo.queue_free()
-			_ensayo = null
-			_ensayo_de = null
+	var van := {}
+	for tiro in _tiros():
+		var v = views.get(tiro.id)
+		if v != null and v.pieza != null and v.cuerpo.visible:
+			van[tiro.id] = tiro
+	for id in _ensayos.keys():
+		if not van.has(id) or not is_same(_ensayos[id].de, van[id]):
+			_ensayos[id].nodo.queue_free()
+			_ensayos.erase(id)
+			_ensayo_t = 0.0
+	if van.is_empty():
 		return
-	if _ensayo == null or not is_same(_ensayo_de, tiro):
-		if _ensayo != null:
-			_ensayo.queue_free()
-		_ensayo = MeshInstance3D.new()
-		_ensayo.mesh = v.cuerpo.mesh
-		_ensayo.material_override = _material(SH_PIEZA_TENUE, v.pieza.tex, 4)
-		_ensayo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_ensayo)
-		_ensayo_de = tiro
-		_ensayo_t = 0.0
 	_ensayo_t = fmod(_ensayo_t + delta, 2.6)
 	var q := _smooth(clampf((_ensayo_t - 0.15) / 0.75, 0.0, 1.0)) if not reduced else 1.0
-	var alfa := 0.62 * (1.0 if reduced else minf(clampf(_ensayo_t / 0.3, 0.0, 1.0), clampf((2.6 - _ensayo_t) / 0.3, 0.0, 1.0)))
-	var h0: float = stand(tiro.de[0], tiro.de[1])
-	var h1: float = h0 if tiro.hoyo else stand(tiro.a[0], tiro.a[1])
-	var p := Vector3(lerpf(tiro.de[0], tiro.a[0], q) + 0.5, lerpf(h0, h1, q) + (0.22 * sin(PI * q) if tiro.alza else 0.0) + 0.012, lerpf(tiro.de[1], tiro.a[1], q) + 0.5)
-	if tiro.hoyo:                                              # llega al hueco, y se va
-		var cae := clampf((_ensayo_t - 0.9) / 0.6, 0.0, 1.0) if not reduced else 0.0
-		p.y -= 2.0 * cae * cae
-		alfa *= 1.0 - cae
-	var tr := pose(p, v.yaw if v.yaw != null else 0.0, 0.0, TALLA)
-	_ensayo.transform = tr
-	var mat: ShaderMaterial = _ensayo.material_override
-	mat.set_shader_parameter("luz", tr.basis.orthonormalized().transposed() * _luz_de_la_camara())
-	mat.set_shader_parameter("alfa", alfa)
+	for id in van:
+		var tiro: Dictionary = van[id]
+		var v: Dictionary = views[id]
+		if not _ensayos.has(id):
+			var n := MeshInstance3D.new()
+			n.mesh = v.cuerpo.mesh
+			n.material_override = _material(SH_PIEZA_TENUE, v.pieza.tex, 4)
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(n)
+			_ensayos[id] = {"nodo": n, "de": tiro}
+		var alfa := 0.62 * (1.0 if reduced else minf(clampf(_ensayo_t / 0.3, 0.0, 1.0), clampf((2.6 - _ensayo_t) / 0.3, 0.0, 1.0)))
+		var h0: float = stand(tiro.de[0], tiro.de[1])
+		var h1: float = h0 if tiro.hoyo else stand(tiro.a[0], tiro.a[1])
+		var p := Vector3(lerpf(tiro.de[0], tiro.a[0], q) + 0.5, lerpf(h0, h1, q) + (0.22 * sin(PI * q) if tiro.alza else 0.0) + 0.012, lerpf(tiro.de[1], tiro.a[1], q) + 0.5)
+		if tiro.hoyo:                                          # llega al hueco, y se va
+			var cae := clampf((_ensayo_t - 0.9) / 0.6, 0.0, 1.0) if not reduced else 0.0
+			p.y -= 2.0 * cae * cae
+			alfa *= 1.0 - cae
+		var tr := pose(p, v.yaw if v.yaw != null else 0.0, 0.0, TALLA)
+		_ensayos[id].nodo.transform = tr
+		var mat: ShaderMaterial = _ensayos[id].nodo.material_override
+		mat.set_shader_parameter("luz", tr.basis.orthonormalized().transposed() * _luz_de_la_camara())
+		mat.set_shader_parameter("alfa", alfa)
 
 
 # Cuatro esquineros finos alrededor de una casilla: el cursor y los blancos. Una línea
@@ -2947,7 +2958,8 @@ func _dibujar_carteles() -> void:
 		var aca := [int(u.x), int(u.y)]
 		# una cápsula en deshielo lleva la suya siempre: es lo que hay que cuidar
 		var xp = v.get("xp")                                 # está sumando experiencia: su barra va encima de la de vida
-		var con_barra: bool = xp != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
+		var golpe = null if hl.onda == null else hl.onda.golpes.get(u.id)      # lo que le va a hacer la carga que se está por lanzar
+		var con_barra: bool = xp != null or golpe != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
 		var icono: String = Arma.de(Game.weapon_of(u))
 		var hielo: bool = helada.congelado(u.id)
 		if u.id != con_ficha and (icono != "" or hielo):
@@ -2965,6 +2977,15 @@ func _dibujar_carteles() -> void:
 			if r > 0:
 				g.draw_rect(Rect2(bx, by, maxf(1.5, bw * r), bh), Color("7ed492") if r > 0.5 else (Color("ecc65a") if r > 0.25 else Color("e8604f")))
 			_plano(g, [Vector2(bx - 1.5, by - 1.5), Vector2(bx - 1.5 - bh * 0.9, by + bh / 2), Vector2(bx - 1.5, by + bh + 1.5)], [TEAM_CSS[u.team]])
+			if golpe != null:                                      # el pedazo que se va, y cuánto es
+				var cae: bool = golpe.queda <= 0 or (golpe.va != null and golpe.va.hoyo)
+				var de: float = 0.0 if cae else float(golpe.queda) / u.maxhp
+				g.draw_rect(Rect2(bx + bw * de, by, bw * maxf(0.0, r - de), bh), Color(1.0, 0.55, 0.28, 0.72 + 0.28 * sin(now / 150.0)))
+				var letra2 := int(clampf(0.26 * ppu, 12, 17))
+				var dicho := "cae" if golpe.va != null and golpe.va.hoyo else ("−%d" % int(golpe.dmg))
+				var sitio := Vector2(bx + bw / 2 - 60, by - bh * 0.5 - 4)
+				g.draw_string_outline(_fuente, sitio, dicho, HORIZONTAL_ALIGNMENT_CENTER, 120, letra2, 5, Color(0.063, 0.075, 0.133, 0.92))
+				g.draw_string(_fuente, sitio, dicho, HORIZONTAL_ALIGNMENT_CENTER, 120, letra2, Color("ff9a7a") if cae else Color("ffd9a8"))
 		if xp != null and u.id != con_ficha:                   # del mismo tamaño que la de vida, y se llena ahí mismo
 			var ey := by - bh - 4.5
 			var af: float = xp.alfa

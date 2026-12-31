@@ -660,7 +660,13 @@
 			"def": 3,
 			"mov": 5,
 			"weapon": "remachadora",
-			"minas": 4,
+			"bomba": {
+				"lleva": 4,
+				"lejos": 4,
+				"centro": 15,
+				"lado": 8,
+				"empuja": 2
+			},
 			"lvl": 4,
 			"grow": {
 				"hp": 40,
@@ -672,18 +678,18 @@
 			"skills": [
 				[
 					"cargaDoble",
-					"minasExtra"
+					"cargasExtra"
 				],
 				[
-					"minaYPaso",
+					"cargaYPaso",
 					"reflejos"
 				],
 				[
-					"minaAmiga",
+					"cargaAmiga",
 					"pulso"
 				]
 			],
-			"note": "Pone minas en el piso, a 2 casillas o menos: estallan cuando un enemigo las pisa, y hieren a todo el que esté al lado. O dispara a 1 o 2 casillas: una cosa por turno."
+			"note": "Lanza una carga a 4 casillas o menos, que estalla en el acto: hiere más a quien esté en el centro, y a los de alrededor los empuja 2 casillas hacia afuera. O dispara a 1 o 2 casillas: una cosa por turno."
 		},
 		"reemplazo": {
 			"name": "Capitán de reemplazo",
@@ -1159,22 +1165,22 @@
 		"cargaDoble": {
 			"tipo": "ataque",
 			"name": "Carga doble",
-			"text": "Sus minas hacen 5 más de daño."
+			"text": "Sus cargas hacen 5 más de daño."
 		},
-		"minasExtra": {
+		"cargasExtra": {
 			"tipo": "apoyo",
 			"name": "Bolsillos llenos",
-			"text": "Dos minas más en cada capítulo."
+			"text": "Dos cargas más en cada capítulo."
 		},
-		"minaYPaso": {
+		"cargaYPaso": {
 			"tipo": "movimiento",
-			"name": "Mina y sigue",
-			"text": "Después de poner una mina se mueve lo que le quedaba."
+			"name": "Lanza y sigue",
+			"text": "Después de lanzar una carga se mueve lo que le quedaba."
 		},
-		"minaAmiga": {
+		"cargaAmiga": {
 			"tipo": "apoyo",
 			"name": "Mecha segura",
-			"text": "Sus minas no hieren a los compañeros."
+			"text": "Sus cargas no hieren ni empujan a los compañeros."
 		},
 		"escudoFirme": {
 			"tipo": "defensa",

@@ -26,7 +26,7 @@
 //
 // Escenas: intro; galeria, fondo, pasillo, puerta y deposito, al pisar cada parte; encendida, con
 // la primera cuna; despiertan, la primera vez que un bicho se queda sin hielo; despierta_<id>, al
-// sacar a cada uno de su cuna; final, de vuelta en la mesa.
+// sacar a cada uno de su cuna; montacargas, al encenderlo; final, de vuelta en la mesa.
 
 import map from './helada.map.js';
 
@@ -81,6 +81,8 @@ export const helada = {
       { who: ['nico', 'noemi', 'robles', 'clara', 'maidana', 'vera', 'dante', 'ibarra', 'quiroga'], si: ['sin:greta'], text: 'A esa cubierta se le cortó la calefacción para que el casco no terminara de abrirse. Está bajo cero. Y no estaba vacía: el enjambre ya andaba por ahí.' },
       { who: ['nico', 'dante', 'clara', 'vera'], text: '¿Y qué les hizo el frío?' },
       { who: ['noemi', 'greta', 'robles', 'maidana'], text: 'Los dejó quietos. Quietos no es muertos.' },
+      { who: ['nico', 'clara', 'vera', 'dante', 'noemi'], text: '¿Y para volver a subir?' },
+      { who: ['greta', 'robles', 'maidana', 'noemi', 'ibarra', 'quiroga'], text: 'Por donde se baja, no. Con ese frío la compuerta se traba en cuanto se cierra. Hay un montacargas, pero está en la otra punta, al fondo del depósito.' },
 
       // quién no baja
       { who: 'quiroga', si: ['con:ibarra'], text: 'Bajo yo.' },
@@ -112,7 +114,7 @@ export const helada = {
         ] },
 
       // abajo
-      { fx: 'mapa', text: 'La compuerta se cierra detrás. La cubierta está a oscuras, y el aliento se queda flotando.' },
+      { fx: 'mapa', text: 'La compuerta se cierra detrás y el hielo la traba. La cubierta está a oscuras, y el aliento se queda flotando.' },
       // (bajan dos: las listas están ordenadas para que se turnen al hablar)
       { who: ['nico', 'vera', 'clara', 'dante', 'maidana', 'noemi', 'greta', 'robles', 'amparo', 'ibarra', 'quiroga'], text: 'Están todos aquí. Parados, a mitad de un paso.' },
       { who: ['greta', 'noemi', 'amparo', 'robles', 'maidana', 'clara', 'vera', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa.' },
@@ -145,7 +147,7 @@ export const helada = {
 
     pasillo: [
       { who: ['maidana', 'robles', 'dante', 'greta', 'noemi', 'nico', 'clara', 'vera', 'lucio', 'duarte', 'ibarra', 'quiroga'], text: 'Se estrecha. De frente no pasan más de dos. Ni de los nuestros ni de los suyos.' },
-      { who: 'amparo', si: ['cuna:amparo'], text: 'Un pasillo. Bien. Un pasillo es bueno. Si me dejan ir un poco adelante, el primero que lo cruce no lo cruza dos veces.' },
+      { who: 'amparo', si: ['cuna:amparo'], text: 'Un pasillo. Bien. Un pasillo es bueno. Ahí van todos juntos, y a mí me gustan juntos. Lo digo por las cargas.' },
       { who: ['robles', 'noemi', 'clara', 'nico', 'vera', 'greta', 'dante', 'maidana'], text: 'Oigo a varios. Los de este lado no se congelaron.' }
     ],
 
@@ -156,11 +158,18 @@ export const helada = {
 
     deposito: [
       { who: ['robles', 'greta', 'noemi', 'maidana', 'clara', 'nico', 'dante', 'vera', 'lucio', 'amparo', 'duarte', 'ibarra', 'quiroga'], text: 'El depósito. Se congelaron todos mirando hacia la misma pared.' },
-      { who: 'duarte', text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega.' },
-      { who: ['greta', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'nico', 'vera', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. Un par de salas más atrás está la bodega.' },
+      { who: 'duarte', text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado.' },
+      { who: ['greta', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'nico', 'vera', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado.' },
+      { who: 'duarte', text: 'El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo la última vez que lo usé, y el mando tiene luz.' },
+      { who: ['clara', 'nico', 'noemi', 'vera', 'greta', 'dante', 'robles', 'maidana', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo, y el mando tiene luz.' },
+      { who: ['greta', 'lucio', 'robles', 'noemi', 'maidana', 'clara', 'dante', 'nico', 'vera', 'duarte', 'amparo', 'ibarra', 'quiroga'], text: 'Ese motor va a calentar todo el depósito. En cuanto arranque empiezan a despertar. Y si queda uno solo, sube detrás de nosotros por el hueco.' },
       { who: 'amparo', si: ['con:duarte'], text: 'Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema.' },
-      { who: ['maidana', 'dante', 'robles', 'nico', 'lucio', 'greta', 'noemi'], text: 'Esto se limpia por partes. De a uno, y sin amontonarse.' },
-      { who: 'duarte', text: 'A la bodega se entra por un solo lado, y no es este. Pero ni uno puede quedar aquí: si despiertan todos juntos, esa pared no aguanta otra vez.' }
+      { who: ['maidana', 'dante', 'robles', 'nico', 'lucio', 'greta', 'noemi'], text: 'Se puede limpiar de a uno y encenderlo al final. O encenderlo ya, y que vengan todos juntos.' }
+    ],
+
+    montacargas: [
+      { text: 'El motor tose, se para y arranca. El calor sale por la rejilla y cruza todo el depósito.' },
+      { who: ['duarte', 'greta', 'robles', 'lucio', 'maidana', 'noemi', 'clara', 'amparo', 'nico', 'dante', 'vera', 'ibarra', 'quiroga'], text: 'Funciona. Cuando aquí no quede ninguno, subimos todos.' }
     ],
 
     // ---- Duarte ----
@@ -197,7 +206,8 @@ export const helada = {
       { who: 'duarte', si: ['cuenta:duda'], text: 'O sea que nadie sabe nada. Bien. Yo tampoco: me pagaron para eso.' },
       { who: 'duarte', si: ['cuenta:sola'], text: 'Muerto. Entonces, ¿quién me debe el sueldo?' },
       { who: 'duarte', text: 'La puerta de la bodega pide dos cosas: la tarjeta del capitán y mi llave. Es la única. Duermo con ella puesta.' },
-      { who: 'duarte', text: 'Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también.' }
+      { who: 'duarte', text: 'Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también.' },
+      { who: 'duarte', text: '¿Bajaron por la compuerta? Entonces ya está trabada. Se vuelve por el montacargas, al fondo de todo.' }
     ],
 
     // ---- Amparo ----
@@ -234,7 +244,7 @@ export const helada = {
       { who: 'amparo', si: ['cuenta:duda'], text: 'Entonces no saben qué es. Yo esperaba que alguien supiera. Llevo dormida no sé cuánto con esa pregunta.' },
       { who: 'amparo', si: ['cuenta:sola'], text: 'Era el único que sabía qué encendí. Entonces ahora no lo sabe nadie.' },
       { who: 'amparo', text: 'Fue lo último que hice antes de dormir. Una palanca, una luz verde y a la cuna. No sé qué es. De verdad no sé.' },
-      { who: 'amparo', text: 'Sé de cargas, eso sí. De las que explotan. Tengo {minas}. Se ponen en el piso y se dejan. No las pisen. Los de ellos no saben leer el cartel.' }
+      { who: 'amparo', text: 'Sé de cargas, eso sí. De las que explotan. Tengo {cargas}. Las lanzo y explotan ahí mismo: al del medio lo rompen, y a los de al lado los mandan lejos. A los nuestros también, así que avísenme.' }
     ],
 
     // ---- Lucio ----
@@ -292,6 +302,7 @@ export const helada = {
     ],
 
     final: [
+      { text: 'El montacargas sube a los tirones. Nadie habla hasta que se ve luz arriba.' },
       { fx: 'telon', lugar: 'Comedor' },
       { si: ['!cayeron'], text: 'Vuelven todos. En el comedor hay que traer sillas de otro lado.' },
       { si: ['cayeron'], text: 'Comedor. Hay sillas nuevas y sillas vacías, y nadie sabe bien dónde sentarse.' },

@@ -1703,7 +1703,7 @@ static func al_dia(s: Dictionary) -> void:
 
 
 # Habilidades que cambiaron de nombre: lo guardado antes se lleva lo que hay ahora.
-const HABILIDADES_VIEJAS := {"curaLejos": "curaPropia", "plasma": "pulso"}
+const HABILIDADES_VIEJAS := {"curaLejos": "curaPropia", "plasma": "pulso", "minasExtra": "cargasExtra", "minaYPaso": "cargaYPaso", "minaAmiga": "cargaAmiga"}
 
 static func _sin_viejas(skills: Array) -> void:
 	for i in range(skills.size()):
@@ -6083,8 +6083,9 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # que lo despierta es el calor, y nada más. Al terminar el turno de la tripulación (heat_of):
 #   - suma ice.cuerpo por cada tripulante a ice.cerca pasos o menos, sin atravesar muros. El
 #     enjambre no calienta: los que montan guardia al lado de uno congelado no lo despiertan;
-#   - ice.golpe por cada golpe caliente dado ahí ese turno (las armas con calor, y las minas); y
-#     ice.cuna si hay una cuna encendida.
+#   - ice.golpe por cada golpe caliente dado ahí ese turno (las armas con calor, y las cargas); y
+#     ice.cuna si hay una cuna encendida. En el depósito, además, lift.calor si el montacargas ya
+#     está en marcha, esté donde esté el congelado.
 #   - Si no llegó nada, corta la racha y vuelve a juntar ice.enfria de hielo. Si llegó algo, pierde
 #     eso y además ice.sube por cada turno seguido que ya venía recibiendo calor: con las mismas
 #     tres personas al lado pierde 3, después 4, después 5.
@@ -6096,9 +6097,12 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # lo que pasó, y de eso depende a quién le cree (ver «lo que les cuentan»). Recién despierto
 # solo puede caminar un turno (mareado).
 #
-# Se gana con los tres de la bodega despiertos, nadie del enjambre despierto y el depósito
-# (s.deposito) sin ninguno, tampoco congelado. Lo que quede congelado por el camino queda
-# anotado para el capítulo que sigue. Se pierde si caen todos los que están abajo.
+# Para volver a subir hay que encender el montacargas, al fondo de todo (act_lift). Su motor calienta
+# el depósito entero: encenderlo antes de limpiar los despierta a todos en unos turnos.
+#
+# Se gana con los tres de la bodega despiertos, el montacargas en marcha, nadie del enjambre
+# despierto y el depósito (s.deposito) sin ninguno, tampoco congelado. Lo que quede congelado por el
+# camino queda anotado para el capítulo que sigue. Se pierde si caen todos los que están abajo.
 
 const HUECO := {"ú": true}                        # por ahí se cae a la cubierta de abajo
 const RELEVO := ["duarte", "amparo", "lucio"]     # los que despiertan recién en este capítulo
@@ -6160,8 +6164,8 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 				"def": {"id": def.id, "cls": def.cls, "name": def.name, "look": def.look}})
 			s.tiles[int(p[1])][int(p[0])] = "Ú"
 			i += 1
-	s["minas"] = []
-	s["polvora"] = Data.ints(chapter.mines.duplicate(true))
+	s["lift"] = Data.ints(chapter.lift.duplicate(true))
+	s.lift["on"] = 0                              # en qué turno se encendió (0: todavía no)
 	for u in s.units: u.dir = [-1, 0] if u.team == "enemy" else [1, 0]
 	# quiénes bajan
 	s["arriba"] = []
@@ -6271,10 +6275,11 @@ static func warm_tiles(s: Dictionary, x: int, y: int) -> Dictionary:
 
 
 # El calor que le va a llegar a u (congelado) al terminar este turno: { cuerpos, golpes, cuna,
-# calor, pierde, queda, despierta }. donde: casillas supuestas de algunos ({ id: [x, y] }), para
-# ver qué pasaría antes de mover. mas: calor que se le sumaría (un golpe que todavía no se dio).
+# motor, calor, pierde, queda, despierta }. donde: casillas supuestas de algunos ({ id: [x, y] }),
+# para ver qué pasaría antes de mover. mas: calor que se le sumaría (un golpe que todavía no se dio).
 static func heat_of(s: Dictionary, u: Dictionary, donde: Dictionary = {}, mas: int = 0) -> Dictionary:
-	var cerca := warm_tiles(s, u.x, u.y)
+	var yo: Array = donde.get(u.id, [u.x, u.y])
+	var cerca := warm_tiles(s, int(yo[0]), int(yo[1]))
 	var cuerpos := 0
 	for o in s.units:
 		if o.team == "enemy" or not on_map(o) or o.has("cosa"): continue
@@ -6288,10 +6293,11 @@ static func heat_of(s: Dictionary, u: Dictionary, donde: Dictionary = {}, mas: i
 				cuna += int(s.ice.cuna)
 				break
 	var golpes: int = int(u.hielo.golpes) + mas
-	var calor: int = cuerpos + golpes + cuna
+	var motor: int = int(s.lift.calor) if lift_on(s) and in_depot(s, int(yo[0]), int(yo[1])) else 0
+	var calor: int = cuerpos + golpes + cuna + motor
 	var pierde: int = calor + int(u.hielo.racha) * int(s.ice.sube) if calor > 0 else 0
 	var queda: int = maxi(0, int(u.hielo.n) - pierde) if calor > 0 else mini(int(u.hielo.max), int(u.hielo.n) + int(s.ice.enfria))
-	return {"cuerpos": cuerpos, "golpes": golpes, "cuna": cuna, "calor": calor, "pierde": pierde, "queda": queda, "despierta": queda <= 0}
+	return {"cuerpos": cuerpos, "golpes": golpes, "cuna": cuna, "motor": motor, "calor": calor, "pierde": pierde, "queda": queda, "despierta": queda <= 0}
 
 
 # Lo que le pasa al hielo de cada uno al terminar el turno, con esas casillas supuestas: id -> heat_of.
@@ -6473,8 +6479,7 @@ static func _traer(s: Dictionary, u: Dictionary, o: Dictionary, ev: Array) -> bo
 	if p.hoyo:
 		_kill(s, o, ev, "hole")
 		return true
-	_pisa_una_mina(s, o, ev)
-	return not o.alive
+	return false
 
 
 # u trae a un compañero (uno de commands_at().traer). El otro, si no actuó, puede actuar.
@@ -6489,95 +6494,162 @@ static func act_fetch(s: Dictionary, u: Dictionary, o: Dictionary) -> Array:
 	return ev
 
 
-# --- las minas ---
+# --- la carga de Amparo ---
 
-static func mines_total(u: Dictionary) -> int:
-	var n: int = class_of(u).get("minas", 0)
-	return n + (2 if n > 0 and _sabe(u, "minasExtra") else 0)
+# Una carga que se lanza y estalla en el acto (bomba, en su clase: lleva, lejos, centro, lado y
+# empuja). Hiere a todo el que alcance, sea de quien sea: más a quien está en la casilla donde cae, y
+# menos a los de las ocho de alrededor, que además salen empujados hacia afuera. No atraviesa muros.
 
-
-static func mines_left(u: Dictionary) -> int:
-	return maxi(0, mines_total(u) - int(u.get("usos", {}).get("mina", 0)))
-
-
-static func mine_at(s: Dictionary, x: int, y: int) -> Variant:
-	for m in s.get("minas", []):
-		if m.x == x and m.y == y: return m
-	return null
+static func charge_of(u: Dictionary) -> Dictionary:
+	return class_of(u).get("bomba", {})
 
 
-# Dónde puede poner una mina u desde (x, y).
-static func mine_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
-	var out := []
-	if mines_left(u) <= 0: return out
-	var lejos: int = int(s.get("polvora", {}).get("cerca", 2))
+static func charges_total(u: Dictionary) -> int:
+	var n := int(charge_of(u).get("lleva", 0))
+	return n + (2 if n > 0 and _sabe(u, "cargasExtra") else 0)
+
+
+static func charges_left(u: Dictionary) -> int:
+	return maxi(0, charges_total(u) - int(u.get("usos", {}).get("bomba", 0)))
+
+
+# A cuántos hiere en el centro y alrededor, con lo que sabe: [centro, lado].
+static func charge_damage(u: Dictionary) -> Array:
+	var c := charge_of(u)
+	var mas := 5 if _sabe(u, "cargaDoble") else 0
+	return [int(c.get("centro", 0)) + mas, int(c.get("lado", 0)) + mas]
+
+
+# Dónde puede hacerla caer u desde (x, y): cualquier casilla que se pise, con o sin alguien encima,
+# a la vista y a su alcance. Puede ser al lado suyo: entonces también la alcanza.
+static func charge_tiles(s: Dictionary, u: Dictionary, x: int, y: int) -> Dictionary:
+	var out := {}
+	if charges_left(u) <= 0: return out
+	var lejos := int(charge_of(u).lejos)
 	for dy in range(-lejos, lejos + 1):
 		for dx in range(-(lejos - absi(dy)), lejos - absi(dy) + 1):
-			var tx := x + dx
-			var ty := y + dy
-			if (dx == 0 and dy == 0) or not walkable(s, tx, ty) or mine_at(s, tx, ty) != null or unit_at(s, tx, ty) != null: continue
-			if not line_of_sight(s, x, y, tx, ty): continue
-			out.append([tx, ty])
+			if dx == 0 and dy == 0: continue
+			if walkable(s, x + dx, y + dy) and line_of_sight(s, x, y, x + dx, y + dy): out[key(x + dx, y + dy)] = true
 	return out
 
 
-static func act_mine(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+# ¿La explosión en (cx, cy) llega a la casilla de al lado (x, y)? En diagonal, si no la tapan los dos lados.
+static func _llega_la_onda(s: Dictionary, cx: int, cy: int, x: int, y: int) -> bool:
+	if not in_map(s, x, y) or Data.OPAQUE.has(tile_at(s, x, y)): return false
+	if x == cx or y == cy: return true
+	return not Data.OPAQUE.has(tile_at(s, x, cy)) or not Data.OPAQUE.has(tile_at(s, cx, y))
+
+
+# Las casillas que alcanza una carga en (cx, cy).
+static func blast_tiles(s: Dictionary, cx: int, cy: int) -> Array:
+	var out := []
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if _llega_la_onda(s, cx, cy, cx + dx, cy + dy): out.append([cx + dx, cy + dy])
+	return out
+
+
+# Adónde sale despedido o si lo empujan n casillas hacia (dx, dy): { x, y, hoyo }, o null si no se
+# mueve. Lo frenan un muro, la carga u otra pieza. Un enemigo que llega a un hueco del piso se
+# cae; uno de la tripulación se agarra del borde. A un perforador, la mitad.
+static func thrown_to(s: Dictionary, u: Dictionary, o: Dictionary, dx: int, dy: int, n: int) -> Variant:
+	if o.has("cosa") or o.has("coraza") or o.get("flota", false): return null
+	if o.cls == "perforador":
+		@warning_ignore("integer_division")
+		n = maxi(1, n / 2)
+	var out = null
+	var x: int = o.x
+	var y: int = o.y
+	for i in range(n):
+		var nx := x + dx
+		var ny := y + dy
+		if dx != 0 and dy != 0 and Data.OPAQUE.has(tile_at(s, nx, y)) and Data.OPAQUE.has(tile_at(s, x, ny)): break
+		if HUECO.has(tile_at(s, nx, ny)):
+			if friendly(u, o): break
+			return {"x": nx, "y": ny, "hoyo": true}
+		if not in_map(s, nx, ny) or not can_step(s, x, y, nx, ny) or unit_at(s, nx, ny) != null: break
+		x = nx
+		y = ny
+		out = {"x": x, "y": y, "hoyo": false}
+	return out
+
+
+# Lo que haría la carga de u si cae en (cx, cy), sin hacerlo: por cada uno al que alcanza, { id,
+# centro, dmg, queda (vida), va (thrown_to), burbuja }. Primero el del centro.
+static func blast(s: Dictionary, u: Dictionary, cx: int, cy: int) -> Array:
+	var dmg := charge_damage(u)
+	var out := []
+	for o in s.units:
+		if not on_map(o) or o.has("coraza"): continue
+		var dx: int = o.x - cx
+		var dy: int = o.y - cy
+		if maxi(absi(dx), absi(dy)) > 1 or not _llega_la_onda(s, cx, cy, o.x, o.y): continue
+		if friendly(u, o) and _sabe(u, "cargaAmiga"): continue
+		var centro := dx == 0 and dy == 0
+		var cubre := int(o.get("burbuja", 0)) > 0
+		var n: int = 0 if cubre else int(dmg[0 if centro else 1])
+		var va = null if centro or cubre else thrown_to(s, u, o, dx, dy, int(charge_of(u).empuja))
+		out.append({"id": o.id, "centro": centro, "dmg": n, "queda": maxi(0, int(o.hp) - n), "va": va, "burbuja": cubre})
+	stable_sort(out, func(a, b): return int(b.centro) - int(a.centro))
+	return out
+
+
+# u lanza una carga a (x, y), y estalla. La experiencia, como en un ataque.
+static func act_charge(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	var golpes := blast(s, u, x, y)
 	face(u, x, y)
-	_gastar(u, "mina")
-	if not s.has("minas"): s["minas"] = []
-	s.minas.append({"x": x, "y": y, "por": u.id, "mas": 5 if _sabe(u, "cargaDoble") else 0, "sana": _sabe(u, "minaAmiga")})
+	_gastar(u, "bomba")
 	u.acted = true
-	var ev := [{"t": "mine", "id": u.id, "x": x, "y": y}]
-	gain_xp(s, u, 1, ev)
-	if _sabe(u, "minaYPaso"): _con_resto(s, u, ev)
-	return ev
-
-
-# La primera mina que pisa u, del enjambre, si sigue ese camino: el índice en path, o -1.
-static func mine_on(s: Dictionary, u: Dictionary, path: Array) -> int:
-	if u.team != "enemy" or s.get("minas", []).is_empty(): return -1
-	for i in range(1, path.size()):
-		if mine_at(s, int(path[i][0]), int(path[i][1])) != null and unit_at(s, int(path[i][0]), int(path[i][1])) == null: return i
-	return -1
-
-
-static func _pisa_una_mina(s: Dictionary, u: Dictionary, ev: Array) -> void:
-	if not u.alive or u.team != "enemy": return
-	var m = mine_at(s, u.x, u.y)
-	if m != null: _estalla(s, m, ev)
-
-
-# Estalla la mina que tiene u debajo (lo que sigue a mine_on).
-static func act_boom(s: Dictionary, u: Dictionary) -> Array:
-	var ev := []
-	u.acted = true
-	_pisa_una_mina(s, u, ev)
-	return ev
-
-
-# Estalla la mina m: hiere a quien está encima y a quien esté al lado, sea de quien sea (salvo con
-# Mecha segura), y calienta lo que haya cerca. La experiencia es de quien la puso.
-static func _estalla(s: Dictionary, m: Dictionary, ev: Array) -> void:
-	s.minas.erase(m)
-	var por = unit_by_id(s, m.por)
-	var toca := []
-	var golpes := []
-	for u in s.units:
-		if not on_map(u) or u.has("coraza"): continue
-		var d: int = absi(u.x - m.x) + absi(u.y - m.y)
-		if d > 1 or (u.team == "player" and m.get("sana", false)): continue
-		var dmg: int = int(s.polvora.dmg if d == 0 else s.polvora.lado) + int(m.mas)
-		if int(u.get("burbuja", 0)) > 0: dmg = 0
-		u.hp = maxi(0, u.hp - dmg)
-		golpes.append({"id": u.id, "dmg": dmg, "hp": u.hp})
-		toca.append(u)
-	ev.append({"t": "boom", "x": m.x, "y": m.y, "golpes": golpes})
-	_calienta(s, m.x, m.y)
+	var ev := [{"t": "boom", "id": u.id, "x": x, "y": y, "golpes": golpes}]
+	_calienta(s, x, y)
+	var capas := {}
 	var hechos := []
-	for u in toca:
-		if u.hp == 0: _kill(s, u, ev, "combat")
-		if u.team == "enemy": hechos.append([u, true, not u.alive])
-	if por != null and por.alive and on_map(por) and not hechos.is_empty(): _premiar(s, por, hechos, ev)
+	for g in golpes:
+		var o: Dictionary = unit_by_id(s, g.id)
+		if g.burbuja:
+			capas[o.id] = true
+			continue
+		o.hp = g.queda
+		if g.va == null or (o.hp == 0 and not g.va.hoyo): continue
+		o.x = g.va.x
+		o.y = g.va.y
+		if o.has("sx"):                              # la empujaron: si se mueve, cuenta desde aquí
+			o.sx = o.x
+			o.sy = o.y
+	_gastar_burbujas(s, capas, ev)
+	for g in golpes:
+		var o: Dictionary = unit_by_id(s, g.id)
+		if g.va != null and g.va.hoyo: _kill(s, o, ev, "hole")
+		elif o.hp == 0: _kill(s, o, ev, "combat")
+		if o.team == "enemy": hechos.append([o, not g.burbuja, not o.alive])
+	if u.alive and on_map(u):
+		if hechos.is_empty(): gain_xp(s, u, 1, ev)
+		else: _premiar(s, u, hechos, ev)
+		if _sabe(u, "cargaYPaso"): _con_resto(s, u, ev)
+	_check_result(s, ev)
+	return ev
+
+
+# --- el montacargas ---
+
+# s.lift: la plataforma (x0…y1), su mando y en qué turno se encendió. Es la única salida, y su motor
+# calienta todo el depósito (ver heat_of).
+static func lift_on(s: Dictionary) -> bool:
+	return s.has("lift") and int(s.lift.on) > 0
+
+
+static func lift_near(s: Dictionary, x: int, y: int) -> bool:
+	return s.has("lift") and int(s.lift.on) == 0 and absi(x - int(s.lift.mando[0])) + absi(y - int(s.lift.mando[1])) == 1
+
+
+static func act_lift(s: Dictionary, u: Dictionary) -> Array:
+	face(u, int(s.lift.mando[0]), int(s.lift.mando[1]))
+	u.acted = true
+	s.lift.on = int(s.turn)
+	var ev := [{"t": "lift", "id": u.id, "x": int(s.lift.mando[0]), "y": int(s.lift.mando[1])}]
+	gain_xp(s, u, XP_OBJETIVO, ev)
+	_check_result(s, ev)
+	return ev
 
 
 # --- el escudo ---
@@ -6621,18 +6693,21 @@ static func look_around(s: Dictionary) -> Array:
 # --- lo que se puede hacer ---
 
 # Lo propio de la helada en commands_at: despertar (cunas) y, en cualquier capítulo donde estén
-# ellos, traer (compañeros que alcanza el gancho) y mina (casillas donde poner una).
+# ellos, traer (compañeros que alcanza el gancho) y bomba (casillas adonde lanzar una carga). montacargas:
+# está al lado de su mando, y sigue apagado.
 static func _comandos_del_relevo(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
 	c["traer"] = []
-	c["mina"] = []
+	c["bomba"] = {}
 	c["despertar"] = []
+	c["montacargas"] = false
 	if u.team != "player" or not libre: return
 	if class_of(u).has("gancho"):
 		for o in s.units:
 			if not on_map(o) or is_same(o, u) or not friendly(o, u) or o.has("cosa") or o.get("flota", false): continue
 			if weapon_reaches(s, weapon_of(u), x, y, o.x, o.y) and pull_plan(s, u, o, x, y) != null: c.traer.append(o)
-	if class_of(u).has("minas"): c.mina = mine_tiles(s, u, x, y)
+	if class_of(u).has("bomba"): c.bomba = charge_tiles(s, u, x, y)
 	if s.has("cunas"): c.despertar = berths_near(s, x, y)
+	c.montacargas = lift_near(s, x, y)
 
 
 # --- el turno ---
@@ -6657,9 +6732,10 @@ static func _fin_de_fase_helada(s: Dictionary, ev: Array) -> Array:
 	return ev
 
 
-# Los que faltan para terminar: { duermen, despiertos, deposito }.
+# Los que faltan para terminar: { duermen, despiertos, deposito }, y si el montacargas ya está en
+# marcha (marcha).
 static func frost_left(s: Dictionary) -> Dictionary:
-	var out := {"duermen": still_asleep(s).size(), "despiertos": 0, "deposito": 0}
+	var out := {"duermen": still_asleep(s).size(), "despiertos": 0, "deposito": 0, "marcha": lift_on(s) or not s.has("lift")}
 	for u in s.units:
 		if u.team != "enemy" or not on_map(u): continue
 		if not u.has("hielo"): out.despiertos += 1
@@ -6676,7 +6752,7 @@ static func _check_helada(s: Dictionary, ev: Array) -> void:
 		s.reason = "todos"
 	else:
 		var f := frost_left(s)
-		if f.duermen > 0 or f.despiertos > 0 or f.deposito > 0: return
+		if f.duermen > 0 or f.despiertos > 0 or f.deposito > 0 or not f.marcha: return
 		s.result = "victory"
 		s.reason = "relevo"
 	ev.append({"t": "result", "result": s.result, "reason": s.reason})

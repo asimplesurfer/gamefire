@@ -1,0 +1,15 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dw5ow8cqf0wqj"
+path="res://.godot/imported/explosivo.webp-bc72761cf59581b8f2e7485196181bd0.image"
+generator_parameters={}
+
+[deps]
+
+source_file="res://art/helada/explosivo.webp"
+dest_files=["res://.godot/imported/explosivo.webp-bc72761cf59581b8f2e7485196181bd0.image"]
+
+[params]
+

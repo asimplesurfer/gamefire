@@ -825,7 +825,22 @@
 			"opaque": true,
 			"wall": true,
 			"h": 0.7,
-			"hint": "La compuerta por donde se bajó. Quedó cerrada para que no se escape el calor de arriba."
+			"hint": "La compuerta por donde se bajó. El hielo la trabó: por aquí no se vuelve."
+		},
+		"Ó": {
+			"name": "Montacargas",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0.08,
+			"hint": "La plataforma del montacargas, la única salida de la cubierta. Se enciende desde su mando."
+		},
+		"Ñ": {
+			"name": "Mando del montacargas",
+			"group": "Nave",
+			"nave": true,
+			"h": 0,
+			"hint": "Se enciende desde la casilla de al lado. El motor calienta todo el depósito."
 		}
 	}
 }

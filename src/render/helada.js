@@ -88,7 +88,7 @@ function enCasilla(g, px, py, x, y, fn) {
 
 // Las bahías de carga: un marco con las esquinas marcadas y su número, del mismo naranja
 // gastado en toda la cubierta. [x0, y0, x1, y1, número] en casillas.
-const BAHIAS = [[6, 14, 10, 18, '31'], [11, 18, 15, 22, '32'], [15, 13, 19, 17, '33'], [18, 18, 22, 22, '34'], [12, 2, 14, 5, '21'], [17, 2, 20, 6, '22'], [23, 3, 26, 7, '23'], [31, 9, 34, 13, '24']];
+const BAHIAS = [[6, 15, 10, 19, '31'], [11, 18, 15, 22, '32'], [15, 13, 19, 17, '33'], [18, 18, 22, 22, '34'], [12, 2, 14, 5, '21'], [17, 2, 20, 6, '22'], [23, 3, 26, 7, '23'], [31, 9, 34, 13, '24']];
 
 function chapa(g, X, Y, x, y) {
   const fj = Math.floor(y / 2), corre = (fj % 2) * 1, col = Math.floor((x + corre) / 2);
@@ -212,7 +212,7 @@ function pie(g, px, py, x, y, s) {
 }
 
 export function pintarHelada(g, px, py, x, y, ch, s) {
-  if (ch === 'ñ' || ch === 'É' || (ch === '[' && s.tiles[0][0] === 'ü')) piso(g, px, py, x, y, s, ch);
+  if (ch === 'ñ' || ch === 'É' || ch === 'Ó' || ch === 'Ñ' || (ch === '[' && s.tiles[0][0] === 'ü')) piso(g, px, py, x, y, s, ch);
   else if (ch === 'ú') hueco(g, px, py, x, y, s);
   else if (ch === 'Í') plancha(g, px, py, x, y, s);
   else if (ch === 'ü') mamparo(g, px, py, x, y, s);

@@ -49,7 +49,7 @@ func las_reglas() -> void:
 	Frio.sin_enjambre(s)
 	Game._despertar(s, [])
 	am = Game.unit_by_id(s, "amparo")
-	ok(am.cls == "socorrista" and am.weapon == "pistolaLaser" and Game.heal_of(am) == 5 and not Data.CLASSES.socorrista.has("minas"), "despierta como médica de relevo: cura 5")
+	ok(am.cls == "socorrista" and am.weapon == "pistolaLaser" and Game.heal_of(am) == 5 and not Data.CLASSES.socorrista.has("bomba"), "despierta como médica de relevo: cura 5")
 	var q: Dictionary = Game.unit_by_id(s, "quiroga")
 	q.hp = 3
 	q.x = am.x
@@ -79,7 +79,7 @@ func las_reglas() -> void:
 	s = Game.create_game(datos[6], 1, seguir(6, []))
 	ok(s.cunas.any(func(c): return c.id == "amparo") and not esta(s, "amparo"), "con Noemí viva duerme en su cuna, como siempre")
 	s = Game.create_game(datos[6], 1, seguir(6, ["noemi"], 1))
-	ok(s.cunas.any(func(c): return c.id == "amparo") and str(s.cunas.filter(func(c): return c.id == "amparo")[0].def.cls) == "tecnica", "y si no se la trajo en el 2, también: con sus minas")
+	ok(s.cunas.any(func(c): return c.id == "amparo") and str(s.cunas.filter(func(c): return c.id == "amparo")[0].def.cls) == "tecnica", "y si no se la trajo en el 2, también: con sus cargas")
 	# muerta despierta, no vuelve a dormir
 	var l := seguir(6)
 	l.caidos.append({"id": "amparo", "name": "Amparo", "relevo": true})

@@ -532,17 +532,17 @@ bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0
 godot --headless --path godot --script res://tests/helada.gd -- medir 6
 ```
 
-Comprueba las reglas del capítulo 7 (143 cosas): quiénes bajan, el hielo y el calor que se
-acumula, las cunas y lo que se les cuenta, el gancho, las minas, el escudo, las partes del mapa,
-cómo termina y quienes seguían durmiendo. Con `medir` juega seis partidas por pareja con un bot
+Comprueba las reglas del capítulo 7 (164 cosas): quiénes bajan, el hielo y el calor que se
+acumula, las cunas y lo que se les cuenta, el gancho, las cargas, el escudo, las partes del mapa,
+el montacargas, cómo termina y quienes seguían durmiendo. Con `medir` juega seis partidas por pareja con un bot
 (`parte=0/7` reparte los casos; `ver=0` muestra una).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/cubierta.gd
 ```
 
-Juega ese capítulo por la interfaz (42 cosas): elegir a los dos que bajan, el hielo que se anuncia
-antes de mover, encender y abrir una cuna, el gancho y su aviso, una mina y el final. Con
+Juega ese capítulo por la interfaz (48 cosas): elegir a los dos que bajan, el hielo que se anuncia
+antes de mover, encender y abrir una cuna, el gancho y su aviso, una carga, el montacargas y el final. Con
 `-- entera` juega cuatro partidas enteras con el bot y compara en cada turno el tablero con las
 reglas.
 

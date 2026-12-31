@@ -1,10 +1,11 @@
 extends Node3D
 # Lo que hay de bulto en la cubierta helada (los capítulos con kind "helada"): la carga, las
-# cunas, el hielo que envuelve a los congelados y los bordes del piso roto. También las animaciones de los que despiertan ahí, que van con ellos a los capítulos que
-# siguen: el gancho de Duarte y las minas de Amparo. Lo usa tablero.gd, que pone el piso, los
-# mamparos y las unidades.
+# cunas, el montacargas, el hielo que envuelve a los congelados y los bordes del piso roto. También
+# las animaciones de los que despiertan ahí, que van con ellos a los capítulos que siguen: el
+# gancho de Duarte y las cargas de Amparo. Lo usa tablero.gd, que pone el piso, los mamparos y las
+# unidades.
 #
-# Lo que se ve es una copia (_hielo, _cunas, _minas): cambia cuando el tablero cuenta lo que
+# Lo que se ve es una copia (_hielo, _cunas, _marcha): cambia cuando el tablero cuenta lo que
 # pasó, no cuando las reglas ya lo decidieron.
 #
 # El calor. calor es lo que va a pasar al terminar el turno (id -> Game.heat_of): lo calcula
@@ -38,7 +39,10 @@ var clave = null                             # para qué se calculó (ver _ver_e
 var _piezas := {}                            # look -> { mesh, tex, alto }
 var _hielo := {}                             # id -> { n, max, nodo, mat, frio, k }: los que se ven congelados
 var _cunas := {}                             # clave de la casilla -> { nodo, look }
-var _minas := {}                             # clave de la casilla -> nodo
+var _montacargas: MeshInstance3D            # la plataforma con sus guías y el motor
+var _testigo: StandardMaterial3D            # la luz del mando
+var _marcha := 0.0                           # el motor: 0 apagado, 1 en marcha
+var _fogonazo = null                         # la luz de un estallido mientras dura: [x, z, radio, color]
 var _frias: Array = []                       # los materiales con escarcha, para pasarles la luz
 var _respira := 0.0
 
@@ -71,23 +75,25 @@ func soltar() -> void:
 		n.queue_free()
 	_hielo.clear()
 	_cunas.clear()
-	_minas.clear()
+	_montacargas = null
+	_testigo = null
+	_marcha = 0.0
+	_fogonazo = null
 	_frias.clear()
 	calor = {}
 	clave = null
 	s = {}
 
 
-# Al cambiar de estado. Las minas pueden estar en cualquier capítulo; lo demás es de este.
+# Al cambiar de estado.
 func poner_estado(estado: Dictionary) -> void:
 	soltar()
 	s = estado
-	for m in s.get("minas", []):
-		_poner_mina(int(m.x), int(m.y))
 	if not es_de(s):
 		_piezas = {}
 		return
 	_armar_carga()
+	_armar_montacargas()
 	_armar_bordes()
 	_armar_copos()
 
@@ -197,6 +203,37 @@ func _armar_bordes() -> void:
 	_nodo(malla, t._mat_walls)
 
 
+# El montacargas: la plataforma ocupa sus casillas, con las guías contra el mamparo del fondo, y el
+# mando queda al lado. El testigo es una luz aparte, porque cambia de color al encenderlo.
+func _armar_montacargas() -> void:
+	if not s.has("lift") or not Game.in_map(s, int(s.lift.x0), int(s.lift.y0)) or s.tiles[int(s.lift.y0)][int(s.lift.x0)] != "Ó":
+		return
+	var l: Dictionary = s.lift
+	_marcha = 1.0 if Game.lift_on(s) else 0.0
+	_montacargas = _nodo(_pieza("montacargas").mesh, _fria(_pieza("montacargas").tex, 0.55 - 0.4 * _marcha))
+	_montacargas.transform = Transform3D(Basis().scaled(Vector3(1.012, 1.0, 1.015)), _sitio_del_montacargas())
+	var pie := Vector3(int(l.mando[0]) + 0.5, 0.0, int(l.mando[1]) + 0.5)
+	var caja := _nodo(_pieza("mando").mesh, _fria(_pieza("mando").tex, 0.35))
+	caja.position = pie
+	var bola := SphereMesh.new()
+	bola.radius = 0.05
+	bola.height = 0.1
+	bola.radial_segments = 12
+	bola.rings = 6
+	_testigo = StandardMaterial3D.new()
+	_testigo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_nodo(bola, _testigo).position = pie + Vector3(-0.16, 0.975, -0.165)
+	_pintar_testigo()
+
+
+func _sitio_del_montacargas() -> Vector3:
+	return Vector3((int(s.lift.x0) + int(s.lift.x1) + 1) / 2.0, 0.012, (int(s.lift.y0) + int(s.lift.y1) + 1) / 2.0)
+
+
+func _pintar_testigo() -> void:
+	_testigo.albedo_color = Color("ffb648").lerp(Color("8dffb0"), _marcha)
+
+
 func _armar_copos() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -303,6 +340,10 @@ func poner(delta: float, luz: Vector3) -> void:
 		m.set_shader_parameter("luz", luz)
 	if _hielo.is_empty() and not es_de(s):
 		return
+	if _montacargas != null and _marcha > 0.0 and not t.reduced:      # el motor sacude un poco la plataforma, y echa vapor
+		_montacargas.position = _sitio_del_montacargas() + Vector3(0, 0.004 * _marcha * sin(t.now / 21.0), 0)
+		if randf() < delta * 1.6:
+			t.puff(int(s.lift.x0) + 1.4, 2.95, int(s.lift.y0) + 0.15, 1, 0.3, VAPOR)
 	for id in _hielo:
 		var h: Dictionary = _hielo[id]
 		var v = t.views.get(id)
@@ -367,6 +408,12 @@ func luces() -> Array:
 			out.append([Game.key_x(k) + 0.5, Game.key_y(k) + 0.5, 3.4, LUZ_TIBIA])
 		elif look == "cunaFria":
 			out.append([Game.key_x(k) + 0.5, Game.key_y(k) + 0.5, 1.9, LUZ_CUNA])
+	if _montacargas != null:
+		out.append([int(s.lift.mando[0]) + 0.35, int(s.lift.mando[1]) + 0.6, 2.2, LUZ_TIBIA * (0.42 + 0.3 * _marcha)])
+		if _marcha > 0.0:
+			out.append([int(s.lift.x0) + 1.5, int(s.lift.y0) + 0.7, 5.0, LUZ_TIBIA * _marcha])
+	if _fogonazo != null:
+		out.append(_fogonazo)
 	return out
 
 
@@ -525,7 +572,7 @@ func anim_aparece(ev: Dictionary) -> void:
 	await t.pause(620)
 
 
-# ---------- el gancho y las minas ----------
+# ---------- el gancho y las cargas ----------
 
 # La cadena de Duarte: sale hasta el blanco, lo agarra y lo trae. Si en el camino hay un hueco del
 # piso, se va por ahí. ev: { id, by, from, x, y, hoyo }.
@@ -599,54 +646,142 @@ func anim_gancho(ev: Dictionary) -> void:
 	await t.pause(120)
 
 
-func _poner_mina(x: int, y: int) -> MeshInstance3D:
-	var k := Game.key(x, y)
-	if _minas.has(k):
-		return _minas[k]
-	var mat: ShaderMaterial = t._material(t.SH_PIEZA, _pieza("mina").tex)
-	mat.set_shader_parameter("luz", Vector3(-0.5, 0.72, 0.48))
-	var n := _nodo(_pieza("mina").mesh, mat)
-	n.position = Vector3(x + 0.5, t.stand(x, y) + 0.01, y + 0.5)
-	_minas[k] = n
-	return n
-
-
-func anim_mina(ev: Dictionary) -> void:
+# Una carga de Amparo: la lanza, cae, y estalla en el acto. Hiere más a quien está en el centro, y a
+# los de alrededor los manda hacia afuera. ev: { id (quien la lanza), x, y, golpes (Game.blast) }.
+func anim_estalla(ev: Dictionary) -> void:
 	var a = t.views.get(ev.id)
-	var n := _poner_mina(int(ev.x), int(ev.y))
-	var fin := n.position
-	var de := Vector3(a.x + 0.5, a.hy + 0.6, a.y + 0.5) if a != null else fin
+	var mat: ShaderMaterial = t._material(t.SH_PIEZA, _pieza("explosivo").tex)
+	mat.set_shader_parameter("luz", Vector3(-0.5, 0.72, 0.48))
+	var n := _nodo(_pieza("explosivo").mesh, mat)
+	var fin := Vector3(ev.x + 0.5, t.stand(int(ev.x), int(ev.y)) + 0.02, ev.y + 0.5)
+	var de := Vector3(a.x + 0.5, a.hy + 0.62, a.y + 0.5) if a != null else fin
+	var lejos := de.distance_to(fin)
+	if a != null:
+		a.face = atan2(fin.x - de.x, fin.z - de.z)
 	t._son("toma", -4.0)
 	var vuela := func(q: float) -> void:
-		n.position = de.lerp(fin, q) + Vector3(0, 0.45 * sin(PI * q), 0)
-	await t.tween(300, vuela)
-	n.position = fin
-	t._son("anclaje", -4.0, 1.4)
-	await t.pause(220)
-
-
-func anim_estalla(ev: Dictionary) -> void:
-	var k := Game.key(int(ev.x), int(ev.y))
-	if _minas.has(k):
-		_minas[k].queue_free()
-		_minas.erase(k)
+		n.transform = Transform3D(Basis(Vector3(0.4, 0.3, 0.86).normalized(), (1.0 - q) * 7.0), de.lerp(fin, q) + Vector3(0, (0.35 + 0.16 * lejos) * 4.0 * q * (1.0 - q), 0))
+	await t.tween(220.0 + 55.0 * lejos, vuela)
+	t._son("anclaje", -5.0, 1.5)
+	await t.pause(170)
+	n.queue_free()
+	if a != null:
+		a.face = null
+	_bola_de_fuego(fin)
 	t._son("revienta")
-	t.shake(260)
-	t.puff(ev.x + 0.5, 0.3, ev.y + 0.5, 10, 1.1, Color("ffb066"))
-	t.puff(ev.x + 0.5, 0.6, ev.y + 0.5, 8, 1.3, Color("8d95a0"))
-	for i in 14:
+	t._son("golpe_fuerte", -5.0, 0.8)
+	t.shake(380)
+	t.puff(fin.x, 0.3, fin.z, 9, 1.5, Color("ffb066"))
+	t.puff(fin.x, 0.7, fin.z, 14, 2.0, Color("7f8792"))
+	for i in 26:
 		var g := randf() * TAU
-		var sp := 0.0016 + randf() * 0.0026
-		t._fx.append({"type": "dot", "x": ev.x + 0.5, "y": 0.25, "z": ev.y + 0.5, "vx": cos(g) * sp, "vy": 0.002 + randf() * 0.003, "vz": sin(g) * sp,
-			"color": Color("ffd27a") if i % 2 else Color("ff7f4a"), "t0": t._ahora(), "dur": 380.0 + randf() * 220.0, "size": 0.06, "spin": randf() * 3})
+		var sp := 0.0018 + randf() * 0.0042
+		t._fx.append({"type": "dot", "x": fin.x, "y": 0.25, "z": fin.z, "vx": cos(g) * sp, "vy": 0.002 + randf() * 0.004, "vz": sin(g) * sp,
+			"color": [Color("ffd27a"), Color("ff7f4a"), Color("fff1cf")][i % 3], "t0": t._ahora(), "dur": 420.0 + randf() * 320.0, "size": 0.05 + randf() * 0.04, "spin": randf() * 3})
+	var vuelan := []                                           # { id, v, de dónde sale, va, y si cae o muere }
 	for g in ev.golpes:
 		var v = t.views.get(g.id)
 		if v == null:
 			continue
 		v.flash = t._ahora() + 160
-		v.hp = g.hp
-		if int(g.dmg) < 0 or g.get("sana", false):
-			t.number(v, "+%d" % absi(int(g.dmg)), Color("a8f0bf"))
+		if g.burbuja:
+			continue
+		v.hp = g.queda
+		t.number(v, "-%d" % int(g.dmg), Color("ffb08f") if g.centro else Color("ffd9c9"))
+		var muere: bool = int(g.queda) == 0 and Game.unit_by_id(s, g.id).team == "enemy"      # a los de la tripulación se los despide aparte
+		if muere:
+			romper(g.id)
+		if muere or (g.va != null and (int(g.queda) > 0 or g.va.hoyo)):
+			var va: Dictionary = g.va if g.va != null else {"x": roundi(v.x), "y": roundi(v.y), "hoyo": false}
+			vuelan.append({"id": g.id, "v": v, "x": v.x, "y": v.y, "h": v.hy, "va": va, "h1": v.hy if va.hoyo else t.stand(int(va.x), int(va.y)), "muere": muere and not va.hoyo})
+	if vuelan.is_empty():
+		await t.pause(560)
+		return
+	var salen := func(q: float) -> void:                       # todos a la vez: salen de golpe y se van frenando
+		var e := 1.0 - (1.0 - q) * (1.0 - q)
+		for w in vuelan:
+			w.v.x = lerpf(w.x, w.va.x, e)
+			w.v.y = lerpf(w.y, w.va.y, e)
+			w.v.hy = lerpf(w.h, w.h1, q) + 0.3 * sin(PI * q)
+			if w.muere:
+				w.v.alpha = 1.0 - q
+	await t.tween(430, salen)
+	var caen := []
+	for w in vuelan:
+		if w.muere:
+			w.v.alpha = 0.0
+		elif w.va.hoyo:
+			caen.append(w)
+			romper(w.id)
 		else:
-			t.number(v, "-%d" % int(g.dmg), Color("ffd9c9"))
-	await t.pause(520)
+			t.place(w.id, int(w.va.x), int(w.va.y))
+			t.puff(w.va.x + 0.5, 0.1, w.va.y + 0.5, 3, 0.4, VAPOR)
+	t._son("apoya" if caen.is_empty() else "cae")
+	if not caen.is_empty():
+		var bajan := func(q: float) -> void:
+			for w in caen:
+				w.v.hy = w.h1 - 2.6 * q * q
+				w.v.alpha = 1.0 - q * q
+		await t.tween(520, bajan)
+		for w in caen:
+			w.v.alpha = 0.0
+	await t.pause(240)
+
+
+# El fogonazo: una bola que se infla y se apaga, y la luz que tira sobre lo que haya cerca.
+func _bola_de_fuego(donde: Vector3) -> void:
+	var bola := SphereMesh.new()
+	bola.radius = 1.0
+	bola.height = 2.0
+	bola.radial_segments = 20
+	bola.rings = 10
+	for capa in [[Color("ff7a2a"), 1.45, 0.5], [Color("ffe9b8"), 0.85, 0.85]]:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(capa[0], capa[2])
+		m.render_priority = 4
+		var n := _nodo(bola, m)
+		n.position = donde + Vector3(0, 0.25, 0)
+		n.scale = Vector3.ONE * 0.1
+		var crece := func(q: float) -> void:
+			var e := 1.0 - pow(1.0 - q, 3.0)
+			n.scale = Vector3(1.0, 0.72, 1.0) * maxf(0.05, capa[1] * e)
+			m.albedo_color.a = capa[2] * (1.0 - q) * (1.0 - q)
+			_fogonazo = [donde.x, donde.z, 6.0, Color(1.0, 0.62, 0.3) * (1.0 - q)]
+		var andar := func() -> void:
+			await t.tween(560, crece)
+			n.queue_free()
+			_fogonazo = null
+		andar.call()
+
+
+# ---------- el montacargas ----------
+
+# Alguien lo enciende: el motor tose, arranca, y la escarcha de la plataforma se va.
+func anim_montacargas(_ev: Dictionary) -> void:
+	if _montacargas == null:
+		return
+	var hielo: ShaderMaterial = _montacargas.material_override
+	t._son("palanca")
+	await t.pause(260)
+	for k in 2:
+		t._son("motor", -7.0, 0.7)
+		var tose := func(q: float) -> void:
+			_montacargas.position = _sitio_del_montacargas() + Vector3(0, 0.02 * sin(q * 40.0) * (1.0 - q), 0)
+			_marcha = 0.45 * sin(PI * q)
+			_pintar_testigo()
+		await t.tween(420, tose)
+		await t.pause(160)
+	t._son("motor", 0.0, 0.92)
+	t.shake(260)
+	for i in 5:
+		t.puff(int(s.lift.x0) + 0.4 + i * 0.55, 0.15, int(s.lift.y1) + 0.9, 3, 0.7, VAPOR)
+	var arranca := func(q: float) -> void:
+		_marcha = q
+		_pintar_testigo()
+		hielo.set_shader_parameter("escarcha", 0.55 - 0.4 * q)
+	await t.tween(900, arranca)
+	_marcha = 1.0
+	await t.pause(200)

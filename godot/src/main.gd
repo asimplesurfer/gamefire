@@ -718,7 +718,7 @@ func _poner_en_detalle(u: Dictionary) -> void:
 	# mientras se la mira de cerca, la pieza gira hacia la cámara y el tablero queda sin marcas
 	if _marcas_antes == null:
 		_marcas_antes = {}
-		for k in ["danger", "attack", "move", "heal", "path", "cursor", "targets", "tiro"]:
+		for k in ["danger", "attack", "move", "heal", "path", "cursor", "targets", "tiro", "onda"]:
 			_marcas_antes[k] = tablero.hl[k]
 			tablero.hl[k] = null
 	var v = tablero.views.get(u.id)
@@ -1242,7 +1242,7 @@ func _con_datos(texto: String) -> String:
 		var saco = hud.quien_habla(s, _quien_lo_saco())
 		texto = (texto.replace("{bajan}", _en_letras(mini(int(s.grupo.cupo), Game.can_go(s).size()))).replace("{por}", str(saco.name) if saco != null else "")
 			.replace("{dormidos}", _lista(s.cunas.filter(func(q): return not q.get("hace_falta", false)).map(func(q): return str(q.def.name))))
-			.replace("{minas}", "%s minas" % _en_letras(Game.mines_total(amparo) if amparo != null else 0))
+			.replace("{cargas}", _en_letras(Game.charges_total(amparo) if amparo != null else 0))
 			.replace("{cayeron}", "%s %s" % ["Cayó" if _cayeron().size() == 1 else "Cayeron", _lista(_cayeron())]))
 	if s.has("despensa"):                                   # lo que queda, con lo que ya está en el comedor
 		var hay: String = _cajas_dichas(int(s.despensa) + (int(Game.supplies(s).get("raciones", 0)) if _descanso() else 0)) + " de comida"
@@ -1789,7 +1789,9 @@ func play(events: Array) -> void:
 					if u.team == "player":
 						await _ultima_linea(u, false)
 						await _duelo(str(u.id), "cae")
-				elif str(ev.get("cause", "")) == "hole":            # ya se lo vio caer (ver "hook")
+				elif str(ev.get("cause", "")) == "hole":            # ya se lo vio caer (ver "hook" y "boom")
+					pass
+				elif u.team == "enemy" and tablero.views.has(ev.id) and tablero.views[ev.id].alpha <= 0:      # se lo llevó una carga (ver "boom")
 					pass
 				elif ev.id == "mayor" and _tunel():
 					hud.toast("")
@@ -1833,11 +1835,13 @@ func play(events: Array) -> void:
 				await scene(str(ev.id))
 			"hook":
 				await tablero.helada.anim_gancho(ev)
-			"mine":
-				await tablero.helada.anim_mina(ev)
 			"boom":
 				await tablero.focus(int(ev.x), int(ev.y))
 				await tablero.helada.anim_estalla(ev)
+			"lift":
+				await tablero.focus(int(ev.x), int(ev.y), true)
+				await tablero.helada.anim_montacargas(ev)
+				await scene("montacargas")
 			"escape":
 				await tablero.anim_escape(ev.id)
 			"heal":
@@ -2611,20 +2615,10 @@ func run_ai(team: String) -> void:
 		var moved: bool = plan.x != u.x or plan.y != u.y
 		var camino: Array = plan.path
 		var id: String = u.id
-		var pisa: int = Game.mine_on(s, u, camino)              # se queda en la primera mina que pisa
-		if pisa >= 0:
-			camino = camino.slice(0, pisa + 1)
-			plan = {"x": int(camino[pisa][0]), "y": int(camino[pisa][1]), "path": camino, "action": {"type": "boom"}}
 		Game.move_unit(s, u, plan.x, plan.y, camino)
 		var accion = plan.get("action")
 		var tipo = accion.type if accion != null else null
-		if tipo == "boom":
-			await caminando.esperar()
-			await tablero.focus(plan.x, plan.y)
-			await tablero.anim_move(id, camino, 55)
-			await play(Game.act_boom(s, u))
-			listo.call(id)
-		elif tipo == "attack":
+		if tipo == "attack":
 			await caminando.esperar()
 			await tablero.focus(plan.x, plan.y)
 			if moved:
@@ -2717,7 +2711,7 @@ func refresh() -> void:
 
 
 func _limpiar_resaltes() -> void:
-	for k in ["move", "attack", "heal", "path", "targets", "tinte", "tiro"]:
+	for k in ["move", "attack", "heal", "path", "targets", "tinte", "tiro", "onda"]:
 		tablero.hl[k] = null
 	tablero.casco.atado = null
 
@@ -2930,11 +2924,13 @@ func open_menu() -> void:
 		break
 	if not c.get("traer", []).is_empty():
 		items.append({"id": "traer", "label": "Traer con el gancho", "corto": "Traer"})
-	if not c.get("mina", []).is_empty():
-		var minas: int = Game.mines_left(sel)
-		items.append({"id": "mina", "label": "Poner una mina", "corto": "Mina", "nota": "queda 1" if minas == 1 else "quedan %d" % minas})
-	elif Game.mines_total(sel) > 0 and Game.mines_left(sel) == 0 and not Game.dizzy(s, sel):
-		items.append({"id": "mina", "label": "Poner una mina", "corto": "Mina", "gris": true, "nota": "sin minas"})
+	if c.get("montacargas", false):
+		items.append({"id": "montacargas", "label": "Encender el montacargas", "corto": "Encender"})
+	if not c.get("bomba", {}).is_empty():
+		var cargas: int = Game.charges_left(sel)
+		items.append({"id": "bomba", "label": "Lanzar una carga", "corto": "Carga", "nota": "queda 1" if cargas == 1 else "quedan %d" % cargas})
+	elif Game.charges_total(sel) > 0 and Game.charges_left(sel) == 0 and not Game.dizzy(s, sel):
+		items.append({"id": "bomba", "label": "Lanzar una carga", "corto": "Carga", "gris": true, "nota": "sin cargas"})
 	if not c.adre.is_empty():
 		items.append({"id": "adre", "label": "Adrenalina", "nota": "queda 1" if int(sel.get("adre", 0)) == 1 else "quedan %d" % int(sel.get("adre", 0))})
 	if c.supply:
@@ -3123,9 +3119,9 @@ func pick_menu(id: String) -> void:
 		sonido.tocar("cancelar")
 		hud.toast("%s ya usó %s todas las veces que podía en este capítulo." % [u.name, "la burbuja" if id == "burb" else "el señuelo"], 5000.0)
 		return
-	if id == "mina" and c.mina.is_empty():
+	if id == "bomba" and c.bomba.is_empty():
 		sonido.tocar("cancelar")
-		hud.toast("%s ya puso todas las minas que tenía." % u.name, 5000.0)
+		hud.toast("%s ya lanzó todas las cargas que tenía." % u.name, 5000.0)
 		return
 	if id == "charla" and c.charla.is_empty():              # en gris: dice qué falta y sigue en el menú
 		sonido.tocar("cancelar")
@@ -3156,6 +3152,12 @@ func pick_menu(id: String) -> void:
 			return
 		"espuma":
 			apuntar_espuma()
+			return
+		"bomba":
+			apuntar_bomba()
+			return
+		"montacargas":
+			_encender_el_montacargas(u)
 			return
 		"recoger":
 			act(func(): return Game.act_haul(s, u))
@@ -3200,9 +3202,6 @@ func pick_menu(id: String) -> void:
 	elif id == "despertar":
 		for q in c.despertar:
 			lista.append({"x": int(q.x), "y": int(q.y), "cuna": q})
-	elif id == "mina":
-		for p in c.mina:
-			lista.append({"x": int(p[0]), "y": int(p[1])})
 	else:
 		opciones = c[id].size()
 		for t in c[id]:
@@ -3223,7 +3222,7 @@ func pick_menu(id: String) -> void:
 	hud.hide_menu()
 	if _nave():
 		hud.toast({"attack": "¿A quién atacar?", "heal": "¿A quién curar?", "burb": "¿A quién cubrir con la burbuja?", "cebo": "¿A quién rociar con el señuelo?", "adre": "¿A quién aplicarle la adrenalina?", "open": "¿Qué puerta abrir?", "seal": "¿Qué abertura sellar?" if _popa() else ("¿Qué grieta sellar?" if _tunel() or _casco() else "¿Qué conducto soldar?"),
-			"puerta": "¿Qué compuerta mover?", "pasar": "¿A quién pasarle la caja?", "tomar": "¿De quién tomar la caja?", "charla": "¿Con quién conversar?", "registrar": "¿Qué terminal registrar?", "quemar": "¿Qué cantero quemar?", "traer": "¿A quién traer?", "mina": "¿Dónde poner la mina?", "despertar": "¿Qué cuna?"}[id])
+			"puerta": "¿Qué compuerta mover?", "pasar": "¿A quién pasarle la caja?", "tomar": "¿De quién tomar la caja?", "charla": "¿Con quién conversar?", "registrar": "¿Qué terminal registrar?", "quemar": "¿Qué cantero quemar?", "traer": "¿A quién traer?", "despertar": "¿Qué cuna?"}[id])
 	else:
 		hud.toast({"attack": "Elegí a quién atacar.", "heal": "Elegí a quién curar.", "burb": "Elegí a quién cubrir con la burbuja.", "cebo": "Elegí a quién rociar con el señuelo.", "adre": "Elegí a quién aplicarle la adrenalina.", "open": "Elegí qué puerta abrir.", "seal": "¿Qué abertura sellar?"}[id])
 	set_mode("target")
@@ -3232,7 +3231,7 @@ func pick_menu(id: String) -> void:
 # Lo que se le hace a un compañero pinta su casilla entera, cada cosa de su color: se tiene
 # que ver de un vistazo a quiénes les llega.
 const TINTES := {"burb": Color("7d4dff"), "cebo": Color("ff7a1a"), "heal": Color("1fc873"), "adre": Color("1fc873"), "charla": Color("22a6f2"),
-	"pasar": Color("22a6f2"), "tomar": Color("22a6f2"), "traer": Color("ff8a1f"), "mina": Color("e2791f")}
+	"pasar": Color("22a6f2"), "tomar": Color("22a6f2"), "traer": Color("ff8a1f")}
 
 
 func run_target(k: String, t: Dictionary) -> void:
@@ -3257,8 +3256,6 @@ func run_target(k: String, t: Dictionary) -> void:
 		act(func(): return Game.act_search(s, u, t.term))
 	elif k == "despertar":
 		act(func(): return Game.act_wake(s, u, t.cuna))
-	elif k == "mina":
-		act(func(): return Game.act_mine(s, u, t.x, t.y))
 	else:
 		act(func(): return Game.act_open(s, u, t.x, t.y))
 
@@ -3273,6 +3270,16 @@ func _quemar(u: Dictionary, b: Dictionary) -> void:
 			back_to_menu()
 			return
 	act(func(): return Game.act_burn(s, u, b))
+
+
+# El motor del montacargas calienta todo el depósito: si quedan congelados, antes se pregunta.
+func _encender_el_montacargas(u: Dictionary) -> void:
+	var quedan: int = Game.statues(s).filter(func(o): return Game.in_depot(s, o.x, o.y)).size()
+	if quedan > 0:
+		if not await hud.ask("El motor va a calentar todo el depósito, cada turno más: %s. ¿Encenderlo ahora?" % ("despierta el congelado que queda" if quedan == 1 else "despiertan los %d congelados que quedan" % quedan), "Encender", "Todavía no"):
+			back_to_menu()
+			return
+	act(func(): return Game.act_lift(s, u))
 
 
 var _cura := ""                             # qué espera confirmación en el panel: "" un ataque, "heal" una cura, "adre" una dosis, "burb", "cebo" y "traer" lo que dicen
@@ -3485,6 +3492,7 @@ func act(fn: Callable) -> void:
 	tablero.hl.targets = null
 	tablero.hl.path = null
 	tablero.hl.tiro = null
+	tablero.hl.onda = null
 	var ev: Array = fn.call()
 	if not ev.any(func(e): return e.t == "strike"):
 		_alejar()                                           # con un combate, el zoom lo lleva la pelea
@@ -4052,6 +4060,145 @@ func _echar_espuma() -> void:
 	act(func(): return Game.act_foam(s, u, p[0], p[1], eje))
 
 
+# --- lanzar una carga ---
+
+var _donde_bomba = null                     # la casilla elegida para lanzarla
+const TECLAS_BOMBA := "{moverse} para elegir, {confirmar} para lanzarla"
+
+# La carga de Amparo: en azul, hasta dónde llega. Se toca una vez para ver a quiénes alcanza, cuánto
+# les saca y adónde van a parar, y otra (o el botón) para lanzarla.
+func apuntar_bomba() -> void:
+	var c: Dictionary = Game.commands_at(s, sel).bomba
+	if c.is_empty():
+		return
+	hud.hide_menu()
+	hud.toast("")
+	_donde_bomba = null
+	tablero.hl.move = c
+	set_mode("bomba")
+	var d: Array = Game.charge_damage(sel)
+	hud.show_orden("¿Dónde lanzar la carga?", "Estalla en el acto: −%d a quien esté en el centro, y −%d a los de alrededor, que salen despedidos%s. %s." % [d[0], d[1], "" if Game._sabe(sel, "cargaAmiga") else ", compañeros incluidos", _cargas_que_quedan()], "", Callable(), cerrar_bomba, Hud.TINTA, TECLAS_BOMBA)
+	var p := _mejor_para_la_bomba(c)
+	point_at(p[0], p[1])
+
+
+func _cargas_que_quedan() -> String:
+	var n: int = Game.charges_left(sel)
+	return "Es la última carga" if n == 1 else "Quedan %d cargas" % n
+
+
+# Por dónde empezar a mirar: donde alcance a más del enjambre y a nadie de la tripulación.
+func _mejor_para_la_bomba(tiles: Dictionary) -> Array:
+	var mejor := []
+	var cuanto := -INF
+	for k in tiles:
+		var x: int = Game.key_x(k)
+		var y: int = Game.key_y(k)
+		var n: float = -0.1 * (absi(x - int(sel.x)) + absi(y - int(sel.y)))
+		for g in Game.blast(s, sel, x, y):
+			var o: Dictionary = Game.unit_by_id(s, g.id)
+			n += -20.0 if Game.friendly(sel, o) else (2.0 if g.centro else 1.0) + (2.0 if int(g.queda) == 0 or (g.va != null and g.va.hoyo) else 0.0)
+		if n > cuanto:
+			cuanto = n
+			mejor = [x, y]
+	return mejor
+
+
+# Lo que pasaría si cayera en (x, y), para el tablero (ver hl.onda, en tablero.gd); null si no llega.
+func _onda_en(x: int, y: int):
+	if not Game.commands_at(s, sel).bomba.has(Game.key(x, y)):
+		return null
+	var golpes := {}
+	var tiros := []
+	for g in Game.blast(s, sel, x, y):
+		golpes[g.id] = g
+		if g.va != null and (int(g.queda) > 0 or g.va.hoyo):
+			var o: Dictionary = Game.unit_by_id(s, g.id)
+			tiros.append({"id": g.id, "de": [int(o.x), int(o.y)], "a": [int(g.va.x), int(g.va.y)], "hoyo": g.va.hoyo, "alza": true})
+	return {"x": x, "y": y, "tiles": _como_claves(Game.blast_tiles(s, x, y)), "golpes": golpes, "tiros": tiros}
+
+
+func _como_claves(tiles: Array) -> Dictionary:
+	var out := {}
+	for p in tiles:
+		out[Game.key(int(p[0]), int(p[1]))] = true
+	return out
+
+
+func _ver_la_onda(x: int, y: int) -> void:
+	tablero.hl.onda = _onda_en(x, y)
+	if tablero.hl.onda == null:
+		_ver_el_calor(int(sel.x), int(sel.y))
+		return
+	var con := {}
+	var caen := []
+	for id in tablero.hl.onda.golpes:
+		var g: Dictionary = tablero.hl.onda.golpes[id]
+		if int(g.queda) == 0 or (g.va != null and g.va.hoyo):
+			caen.append(id)
+		elif g.va != null:
+			con[id] = [int(g.va.x), int(g.va.y)]
+	if _helada():
+		_ver_el_calor(int(sel.x), int(sel.y), {"x": x, "y": y, "n": int(s.ice.golpe)}, caen, con)
+
+
+func cerrar_bomba() -> void:
+	if mode != "bomba":
+		return
+	_soltar_bomba()
+	sonido.tocar("cancelar")
+	open_menu()
+
+
+func _soltar_bomba() -> void:
+	_donde_bomba = null
+	hud.hide_orden()
+	_limpiar_resaltes()
+
+
+func _senalar_bomba(x: int, y: int) -> void:
+	if not Game.commands_at(s, sel).bomba.has(Game.key(x, y)):
+		cerrar_bomba()
+		return
+	if _donde_bomba != null and _donde_bomba == [x, y]:
+		_lanzar_la_bomba()
+		return
+	_donde_bomba = [x, y]
+	sonido.tocar("cursor")
+	_ver_la_onda(x, y)
+	# a cuántos alcanza; a los de la tripulación, uno por uno
+	var bichos := 0
+	var caen := 0
+	var propios := []
+	var muere := false
+	for id in tablero.hl.onda.golpes:
+		var g: Dictionary = tablero.hl.onda.golpes[id]
+		var o: Dictionary = Game.unit_by_id(s, id)
+		if not Game.friendly(sel, o):
+			bichos += 1
+			caen += 1 if int(g.queda) == 0 or (g.va != null and g.va.hoyo) else 0
+		elif g.burbuja:
+			propios.append("%s: la burbuja lo para" % o.name)
+		else:
+			muere = muere or int(g.queda) == 0
+			propios.append("%s: %s" % [o.name, "muere" if int(g.queda) == 0 else "de %d a %d de vida" % [int(o.hp), int(g.queda)]])
+	var titulo := "No alcanza a nadie" if bichos == 0 and propios.is_empty() else "Alcanza a %s" % (Hud._plural(bichos, "bicho", "bichos") if bichos > 0 else "la tripulación")
+	if bichos > 0 and caen > 0:
+		titulo += ", y %s" % ("cae" if bichos == 1 else ("cae uno" if caen == 1 else ("caen todos" if caen == bichos else "caen %d" % caen)))
+	var nota := ("También alcanza a la tripulación. %s. " % ". ".join(propios)) if not propios.is_empty() and bichos > 0 else (("%s. " % ". ".join(propios)) if not propios.is_empty() else "")
+	hud.show_orden(titulo, "%s%s." % [nota, _cargas_que_quedan()], "Lanzar la carga", _lanzar_la_bomba, cerrar_bomba, Hud.ROJO if muere else (Hud.AMBAR if not propios.is_empty() else Hud.TINTA), TECLAS_BOMBA)
+
+
+func _lanzar_la_bomba() -> void:
+	if mode != "bomba" or _donde_bomba == null:
+		return
+	var p: Array = _donde_bomba
+	var u: Dictionary = sel
+	sonido.tocar("confirmar")
+	_soltar_bomba()
+	act(func(): return Game.act_charge(s, u, p[0], p[1]))
+
+
 # Lo que pasa si se rocía a t, dicho antes de confirmarlo.
 func _aviso_del_senuelo(t: Dictionary) -> String:
 	if _en_el_tunel():
@@ -4202,6 +4349,8 @@ func click_tile(x: int, y: int) -> void:
 				_senalar_manejo(o)
 		"espuma":
 			_senalar_espuma(x, y)
+		"bomba":
+			_senalar_bomba(x, y)
 		"map":
 			close_map_menu()                                # tocar afuera lo cierra
 		"move":
@@ -4401,8 +4550,8 @@ func _menu_del_mapa(elegido: int) -> void:
 				cabecera.append(["Una cuna con alguien adentro" if int(q.fase) == 0 else "La cuna está encendida: ya se puede abrir" if int(q.turno) < int(s.turn) else "La cuna está encendida: se abre en el próximo turno", Hud.AMBAR])
 			elif Game.HUECO.has(Game.tile_at(s, en[0], en[1])):
 				cabecera.append(["El piso cedió: por ahí no se pasa", Hud.AMBAR])
-			elif Game.mine_at(s, en[0], en[1]) != null:
-				cabecera.append(["Hay una mina: estalla cuando la pisa un bicho", Hud.AMBAR])
+			elif Game.in_map(s, en[0], en[1]) and Game.tile_at(s, en[0], en[1]) in ["Ó", "Ñ"]:
+				cabecera.append(["El montacargas ya está en marcha" if Game.lift_on(s) else "El montacargas: se enciende desde al lado de su mando", Hud.VERDE if Game.lift_on(s) else Hud.AMBAR])
 	elif _nave():
 		var racha: int = Game.gust_in(s)
 		var abiertas: int = Game.open_breaches(s).size()
@@ -4506,6 +4655,8 @@ func point_at(x: int, y: int) -> void:
 		_senalar_manejo(_manejo_en(x, y))
 	elif mode == "espuma" and inside and _donde_espuma == null:
 		tablero.tunel.pared = _espuma_en(x, y)
+	elif mode == "bomba" and inside and _donde_bomba == null:
+		_ver_la_onda(x, y)
 	elif mode == "target" and kind == "traer":                  # pasar por encima de uno ya muestra adónde iría
 		var este = targets.filter(func(t): return t.x == x and t.y == y)
 		_ver_el_tiro(sel, null if este.is_empty() else este[0].unit)
@@ -4537,7 +4688,7 @@ func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = [], con: Dicti
 		var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
 		for u in Game.statues(s):
 			if mapa.has(u.id) and cerca.has(Game.key(u.x, u.y)):
-				mapa[u.id] = Game.heat_of(s, u, {} if sel == null else {sel.id: [sel.x, sel.y]}, int(mas.n))
+				mapa[u.id] = Game.heat_of(s, u, con if sel == null else con.merged({sel.id: [sel.x, sel.y]}), int(mas.n))
 	tablero.helada.calor = mapa
 
 
@@ -4591,6 +4742,8 @@ func cancel() -> void:
 			cerrar_manejo()
 		"espuma":
 			cerrar_espuma()
+		"bomba":
+			cerrar_bomba()
 		"idle":
 			if visto != null:
 				sonido.tocar("pagina")
@@ -5056,7 +5209,9 @@ func _tecla(e: InputEventKey) -> void:
 			_mover_manejo(flecha[0], flecha[1])
 	elif mode == "espuma" and acepta and _donde_espuma != null:
 		_echar_espuma()
-	elif flecha != null and mode in ["idle", "move", "target", "forecast", "consola", "espuma"]:
+	elif mode == "bomba" and acepta and _donde_bomba != null and tablero.hl.cursor == _donde_bomba:
+		_lanzar_la_bomba()
+	elif flecha != null and mode in ["idle", "move", "target", "forecast", "consola", "espuma", "bomba"]:
 		step_cursor(flecha[0], flecha[1])
 	elif acepta and tablero.hl.cursor != null:
 		click_tile(tablero.hl.cursor[0], tablero.hl.cursor[1])

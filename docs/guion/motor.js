@@ -151,9 +151,11 @@ export const ESCENAS = {
     { id: 'despierta_lucio', titulo: 'Lucio', momento: 'asedio', cuna: 'lucio',
       cuando: 'Cuando alguien abre su cuna, a la salida del pasillo.' },
     { id: 'deposito', titulo: 'El depósito', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
-      cuando: 'La primera vez que alguien pisa el depósito. Al fondo hay una pared ciega: hasta ahí llegó el enjambre.' },
+      cuando: 'La primera vez que alguien pisa el depósito. Al fondo hay una pared ciega, hasta ahí llegó el enjambre, y en el rincón está el montacargas: la única forma de subir.' },
+    { id: 'montacargas', titulo: 'El montacargas', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
+      cuando: 'Cuando alguien lo enciende. El motor calienta todo el depósito.' },
     { id: 'final', titulo: '¿Quién abrió la bodega?', momento: 'final',
-      cuando: 'Con los tres despiertos, el depósito limpio y nadie del enjambre despierto: de vuelta en el comedor.' }
+      cuando: 'Con los tres despiertos, el montacargas en marcha, el depósito limpio y nadie del enjambre despierto: de vuelta en el comedor.' }
   ]
 };
 
@@ -1271,7 +1273,7 @@ function conDatos(texto, c, p, datos) {
     const nombres = ids => lista(ids.map(id => datos.elenco[id].nombre));
     texto = texto
       .replace('{bajan}', NUMEROS[c.h.bajan.length]).replace('{por}', c.h.por[c.ultimo] ? datos.elenco[c.h.por[c.ultimo]].nombre : '')
-      .replace('{dormidos}', nombres(c.h.dormidos)).replace('{minas}', `${NUMERAS[cap.helada.minas]} minas`)
+      .replace('{dormidos}', nombres(c.h.dormidos)).replace('{cargas}', NUMERAS[cap.helada.cargas])
       .replace('{cayeron}', `${c.h.cayeron.length === 1 ? 'Cayó' : 'Cayeron'} ${nombres(c.h.cayeron)}`);
   }
   const caidos = c.h.bajas.map(id => datos.elenco[id].nombre);

@@ -232,7 +232,7 @@ lo termina aprendiendo.
 |---|---|---|---|---|
 | Greta | Nico, en el momento | El soplete (deja la espada) | Suelda y sella en el doble de turnos | Al ritmo de Greta |
 | Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 (con la espuma, a 4) | Llega a 5, como Clara (con la espuma, a 6) |
-| Noemí, en «La sala de popa» | Amparo, a quien despiertan en «Deshielo» | El botiquín (deja las minas y la remachadora por una pistola láser) | Cura 5 de vida | Cura 10, como Noemí |
+| Noemí, en «La sala de popa» | Amparo, a quien despiertan en «Deshielo» | El botiquín (deja las cargas y la remachadora por una pistola láser) | Cura 5 de vida | Cura 10, como Noemí |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
 una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
@@ -1574,8 +1574,9 @@ experiencia. El número que lleva encima es el hielo que le queda (roedor 3, mos
 
 - 1 por cada tripulante a cuatro casillas o menos, sin atravesar muros. **El enjambre no
   calienta**: los que están despiertos no despiertan a los demás;
-- 2 por cada golpe caliente dado ahí ese turno (láser, fusil, remaches, soplete o una mina);
+- 2 por cada golpe caliente dado ahí ese turno (láser, fusil, remaches, soplete o una carga);
 - 2 si hay una cuna encendida;
+- 2 si está en el depósito y el montacargas ya está en marcha, esté donde esté;
 - y además **1 por cada turno seguido** que ya venía recibiendo calor. Con las mismas tres personas
   al lado pierde 3, después 4, después 5.
 
@@ -1596,11 +1597,17 @@ despertar al siguiente, y cuentan lo que les contaron.
 | Quién | Dónde duerme | Qué hace |
 |---|---|---|
 | Duarte, contramaestre de bodega | En el dormitorio de carga | Su gancho llega a 3 casillas en línea y trae 2 a quien engancha, enemigo o compañero. Si a un bicho le queda un hueco en el camino, se cae |
-| Amparo, técnica de carga | Al fondo de la galería, tapada con cajas (si no la despertaron antes: ver «Los relevos») | Cuatro minas, que estallan cuando un enemigo las pisa y hieren a todo el que esté al lado |
+| Amparo, técnica de carga | Al fondo de la galería, tapada con cajas (si no la despertaron antes: ver «Los relevos») | Cuatro cargas, que lanza a 4 casillas o menos y estallan en el acto: 15 a quien esté en el centro, y 8 a los de alrededor, que además salen empujados |
 | Lucio, capitán de reemplazo | En el pasillo, contra la pared, sin número | Recibe con su escudo los golpes dirigidos a quien tenga al lado. Trae un sobre sellado, que no abre mientras el capitán viva |
 
 Antes de traer a alguien, el gancho lo anuncia: un panel dice cuántas casillas lo mueve y dónde
 queda, y el tablero marca el recorrido en naranja. Recién ahí se confirma.
+
+**La carga de Amparo** alcanza la casilla donde cae y las ocho de alrededor, sea de quien sea la
+pieza que esté ahí. A los de alrededor los empuja 2 casillas alejándolos del centro (a un
+perforador, 1); los frenan un muro, la carga u otra pieza. Un bicho que llega a un hueco del piso
+se cae; un compañero se agarra del borde. No atraviesa muros, y una burbuja la para. Antes de
+lanzarla, el tablero muestra a quién alcanza, cuánto pierde cada uno y adónde va a parar.
 
 Si alguien de la tropa (Dante, Robles o Clara) seguía durmiendo en la sala de relevo, su cuna
 también está acá: cuando esa sala se quedó sin corriente, el riel bajó las que seguían ocupadas.
@@ -1609,15 +1616,22 @@ Se los puede despertar, y no hace falta para terminar.
 ### El recorrido
 
 Un camino largo y de ida, en cuatro partes: el **dormitorio de carga** (tres bichos despiertos y
-dos congelados), la **galería rota** (por los huecos del piso no se pasa: hay una plancha sana en
-cada corte), el **pasillo** (de frente no pasan más de dos) y el **depósito**, con doce
-congelados. Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
+cinco congelados), la **galería rota** (diecinueve; por los huecos del piso no se pasa: hay una
+plancha sana en cada corte), el **pasillo** (nueve, y tres despiertos; de frente no pasan más de
+dos) y el **depósito**, con treinta y ocho, cada vez más juntos a medida que se acerca a la pared
+del fondo. Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
 cuatro bichos más en el dormitorio.
 
 ### Cómo termina
 
-Se gana con todos los nuevos despiertos, el depósito sin ninguno (tampoco congelado) y nadie del
-enjambre despierto. Lo que quede congelado por el camino se anota para el capítulo siguiente. Se
+**El montacargas** es la razón para llegar hasta el fondo: la compuerta por donde se bajó queda
+trabada por el hielo, y no hay otra forma de volver a subir. Está en el rincón del depósito, contra
+la pared ciega, y se enciende una vez desde al lado de su mando. El motor calienta todo el
+depósito: se puede limpiar primero y encenderlo al final, o encenderlo y que vengan todos juntos.
+Si queda uno vivo, sube detrás por el hueco: por eso no sube nadie hasta que no queda ninguno.
+
+Se gana con todos los nuevos despiertos, el montacargas en marcha, el depósito sin ninguno
+(tampoco congelado) y nadie del enjambre despierto. Lo que quede congelado por el camino se anota para el capítulo siguiente. Se
 pierde si caen todos los que están abajo.
 
 En la mesa, Duarte pregunta quién abrió la bodega: el sello de la cerradura está cortado con
@@ -1625,20 +1639,21 @@ herramienta. Ni el capitán ni Ibarra saben quién fue.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/helada.gd -- medir 6`), seis partidas por caso, con
+Un jugador automático sencillo (`godot/tests/helada.gd -- medir 10`), diez partidas por caso, con
 la tripulación en los niveles que trae el mapa:
 
-| Quiénes bajan | Gana | Turnos | Bajas | Despiertan |
-| --- | --- | --- | --- | --- |
-| Maidana y Nico | 6 de 6 | 27,2 | 0,0 | 2,8 |
-| Maidana y Noemí | 6 de 6 | 32,5 | 0,5 | 5,2 |
-| Dante y Robles | 6 de 6 | 31,7 | 0,2 | 6,7 |
-| Noemí y Greta | 6 de 6 | 30,8 | 0,0 | 7,8 |
-| Nico y Clara | 6 de 6 | 27,8 | 0,0 | 4,5 |
-| Greta y Noemí, con los otros muertos | 6 de 6 | 31,3 | 0,0 | 5,0 |
+| Quiénes bajan | Gana | Turnos | Bajas | Despiertan | A la vez, como mucho |
+| --- | --- | --- | --- | --- | --- |
+| Maidana y Nico | 10 de 10 | 36,8 | 0,3 | 24,6 | 5,3 |
+| Maidana y Noemí | 10 de 10 | 41,9 | 0,3 | 33,1 | 6,9 |
+| Dante y Robles | 10 de 10 | 48,1 | 0,8 | 33,0 | 7,4 |
+| Noemí y Greta | 10 de 10 | 39,8 | 0,0 | 39,5 | 8,1 |
+| Nico y Clara | 10 de 10 | 42,4 | 1,9 | 35,4 | 6,7 |
+| Greta y Noemí, con los otros muertos | 9 de 10 | 43,6 | 0,9 | 40,0 | 8,0 |
 
-El bot no tiene apuro: rompe lo congelado de a uno, y como no hay límite de turnos ni refuerzos,
-llega. Con cuatro (como era antes) tardaba 24,7 turnos.
+El bot no tiene apuro: rompe lo congelado de a uno, limpia el depósito y recién entonces enciende
+el montacargas. Como no hay límite de turnos ni refuerzos, casi siempre llega. Con 25 congelados
+en vez de 71 (como era antes) tardaba unos diez turnos menos, y despertaban entre 3 y 8.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»), el mapa en
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con

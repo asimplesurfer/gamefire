@@ -138,7 +138,9 @@ export const TERRAIN = {
   É: { name: 'Carga', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'Cajones de carga, atados al piso. No se pisa y tapa los disparos.' },
   Ú: { name: 'Cuna escarchada', group: 'Nave', nave: true, h: 0, hint: 'Adentro duerme alguien. Se despierta desde la casilla de al lado, en dos turnos. Al enjambre no le interesa.' },
   Ü: { name: 'Cuna vacía', group: 'Nave', nave: true, h: 0, hint: 'Una cuna abierta, sin nadie adentro. No se pisa, pero deja pasar los disparos.' },
-  Á: { name: 'Compuerta helada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'La compuerta por donde se bajó. Quedó cerrada para que no se escape el calor de arriba.' }
+  Á: { name: 'Compuerta helada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'La compuerta por donde se bajó. El hielo la trabó: por aquí no se vuelve.' },
+  Ó: { name: 'Montacargas', group: 'Nave', nave: true, walk: true, h: 0.08, hint: 'La plataforma del montacargas, la única salida de la cubierta. Se enciende desde su mando.' },
+  Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. El motor calienta todo el depósito.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

@@ -22,7 +22,7 @@
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
-//   helada/<look>.glb y .webp      la carga, el hielo y las minas de la cubierta helada
+//   helada/<look>.glb y .webp      la carga, el hielo, el montacargas y la carga de Amparo, en la cubierta helada
 //   capsulas/<look>.glb y .webp    las cápsulas y las cunas, su vidrio y quien duerme adentro
 //
 //   node tools/godot/arte.mjs                    (necesita Playwright; los datos van con datos.mjs)

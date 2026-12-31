@@ -194,11 +194,11 @@ func _correr() -> void:
 	await cuadros(20)
 	var nota: String = main.hud._pron_nota.text
 	ok(main.mode == "forecast" and gente("nico").x == 8 and nota.contains("trae a Nico 2 casillas") and nota.contains("al lado de Duarte") and nota.contains("Conserva su turno"), "antes de traerlo dice qué va a pasar: %s" % nota)
-	ok(tab.hl.tiro != null and tab.hl.tiro.de == [8, 4] and tab.hl.tiro.a == [6, 4] and tab._ensayo != null, "y muestra el recorrido: %s" % [tab.hl.tiro])
+	ok(tab.hl.tiro != null and tab.hl.tiro.de == [8, 4] and tab.hl.tiro.a == [6, 4] and not tab._ensayos.is_empty(), "y muestra el recorrido: %s" % [tab.hl.tiro])
 	ok(main.hud._pron_ok.text == "Traer" and main.hud._pron_caras[1].golpe.text == "2 casillas", "con su botón: %s" % main.hud._pron_ok.text)
 	main.cancel()
 	await cuadros(10)
-	ok(main.mode == "menu" and tab.hl.tiro == null and tab._ensayo == null and gente("nico").x == 8 and not gente("duarte").acted, "volver no hace nada")
+	ok(main.mode == "menu" and tab.hl.tiro == null and tab._ensayos.is_empty() and gente("nico").x == 8 and not gente("duarte").acted, "volver no hace nada")
 	main.pick_menu("traer")
 	await cuadros(10)
 	if main.mode == "target":
@@ -209,29 +209,42 @@ func _correr() -> void:
 	ok(tab.hl.tiro == null, "al confirmar se borra el recorrido")
 	ok(gente("nico").x == 6 and gente("nico").y == 4 and en_su_lugar() == "", "y lo deja a su lado: %s %s" % [[gente("nico").x, gente("nico").y], en_su_lugar()])
 
-	# --- Amparo y sus minas ---
+	# --- Amparo y sus cargas ---
 	Frio.despertar(s, "amparo", "greta")
 	for u in Frio.nuestros(s): u.acted = false
 	s.turn += 3
 	tab.rebuild()
 	tab.sync_views()
-	llevar("greta", 1, 4)
-	llevar("amparo", 6, 6)
-	var minas: int = Game.mines_left(gente("amparo"))
-	await menu_de("amparo")
-	ok(menu().has("mina"), "Amparo puede poner una mina: %s" % [menu()])
-	main.pick_menu("mina")
-	await cuadros(20)
-	var donde: Array = Game.mine_tiles(s, gente("amparo"), 6, 6)
-	main.click_tile(int(donde[0][0]), int(donde[0][1]))
-	await hasta("idle")
-	ok(s.minas.size() == 1 and Game.mines_left(gente("amparo")) == minas - 1, "queda en el piso: %s" % [s.minas])
 	for u in Frio.nuestros(s): llevar(u.id, 1 + Frio.nuestros(s).find(u) % 2, 2 + Frio.nuestros(s).find(u))
-	var pisa := bicho("cortador", int(s.minas[0].x) + 1, int(s.minas[0].y))
-	var vida: int = pisa.hp
-	s.minas[0].x = pisa.x - 1
-	await pasar()
-	ok(s.minas.is_empty() and int(pisa.hp) < vida, "un bicho la pisa y estalla: %d de %d, %s" % [pisa.hp, vida, s.minas])
+	llevar("greta", 5, 6)
+	llevar("amparo", 3, 5)
+	var centro := bicho("cortador", 6, 5)
+	var lado := bicho("cortador", 7, 5)
+	centro.hp = 40
+	lado.hp = 40
+	tab.sync_views()
+	var cargas: int = Game.charges_left(gente("amparo"))
+	await menu_de("amparo")
+	ok(menu().has("bomba"), "Amparo puede lanzar una carga: %s" % [menu()])
+	main.pick_menu("bomba")
+	await cuadros(20)
+	ok(main.mode == "bomba" and tab.hl.move.has(Game.key(6, 5)) and tab.hl.onda != null, "se ve hasta dónde llega, y qué alcanza")
+	main.point_at(6, 5)
+	ok(tab.hl.onda.golpes.size() == 3 and tab.hl.onda.tiros.any(func(t): return t.id == lado.id and t.a == [9, 5]), "al señalar una casilla, a quiénes y adónde van: %s" % [tab.hl.onda.tiros])
+	main.click_tile(6, 5)
+	await cuadros(10)
+	ok(main.mode == "bomba" and hud._orden_ok.text == "Lanzar la carga" and hud._orden_nota.text.contains("Greta: de") and centro.hp == 40, "tocar una vez la elige, y avisa que alcanza a Greta: %s" % hud._orden_nota.text)
+	ok(tab._ensayos.has(lado.id), "y se ve el recorrido")
+	main.cancel()
+	await cuadros(10)
+	ok(main.mode == "menu" and tab.hl.onda == null and Game.charges_left(gente("amparo")) == cargas, "volver no gasta nada")
+	main.pick_menu("bomba")
+	await cuadros(10)
+	main.click_tile(6, 5)
+	await cuadros(10)
+	hud.confirmar_orden()
+	await hasta("idle")
+	ok(centro.hp == 25 and lado.hp == 32 and [lado.x, lado.y] == [9, 5] and Game.charges_left(gente("amparo")) == cargas - 1, "estalla: %s" % [[centro.hp, lado.hp, lado.x, lado.y]])
 	ok(en_su_lugar() == "", "y el tablero lo sigue: %s" % en_su_lugar())
 	sin_enjambre()
 
@@ -245,8 +258,14 @@ func _correr() -> void:
 	ultimo.hp = 1
 	ultimo.def = 0
 	llevar("maidana", 9, 17)
+	llevar("nico", 8, 13)
 	for id in ["noemi", "greta", "nico", "duarte", "amparo", "lucio"]: gente(id).hp = maxi(1, int(gente(id).hp))
 	gente("maidana").skl = 90
+	await menu_de("nico")
+	ok(menu().has("montacargas"), "al lado del mando, se puede encender: %s" % [menu()])
+	main.pick_menu("montacargas")
+	await hasta("idle")
+	ok(Game.lift_on(s) and tab.helada._marcha == 1.0 and s.result == null, "arranca, y con un bicho despierto no sube")
 	dichos.clear()
 	await menu_de("maidana")
 	main.pick_menu("attack")
@@ -257,7 +276,7 @@ func _correr() -> void:
 	if main.mode == "forecast":
 		main._confirmar()
 	await hasta_que(func(): return main.mode == "over")
-	ok(s.result == "victory" and hud.end_open(), "con los tres despiertos y el depósito limpio, termina: %s/%s" % [s.result, s.reason])
+	ok(s.result == "victory" and hud.end_open(), "con todo hecho, termina: %s/%s" % [s.result, s.reason])
 	ok(sin_completar().is_empty() and dichos.size() > 4, "la mesa: %s" % [dichos.slice(-6)])
 	ok(hud._fin_eleccion.text.contains("Es el último capítulo hecho hasta ahora.") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
 	var l = main.legado_de(7)
@@ -276,7 +295,7 @@ func _enteras(caso: int) -> void:
 		await empezar(casos[i][1], Frio.legado_con({"mueren": casos[i][0] if casos[i][0] != null else []}))
 		var s: Dictionary = main.s
 		var mal := []
-		for n in 50:
+		for n in 90:
 			if s.result != null:
 				break
 			var turno: int = s.turn

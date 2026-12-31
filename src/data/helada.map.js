@@ -4,8 +4,10 @@
 // No se parece a los anteriores: es un solo camino, el más largo de la campaña, que da una
 // vuelta entera y termina contra una pared ciega: la que el enjambre no pudo tirar. La bodega está
 // un par de salas más atrás, y por aquí no se entra (el único acceso es el de la antesala, en el
-// capítulo 4). Se recorre una vez, de a dos, y nadie apura. Casi todo el enjambre está congelado
-// donde lo encontró el frío, y lo que despierta es el calor de quienes pasan (ver ice).
+// capítulo 4). La compuerta por donde se baja se traba con el hielo: para volver a subir hay que
+// llegar al montacargas, que está al fondo de todo. Se recorre una vez, de a dos, y nadie apura.
+// Casi todo el enjambre está congelado donde lo encontró el frío, y lo que despierta es el calor de
+// quienes pasan (ver ice).
 //
 //   el dormitorio de carga (arriba, a la izquierda): por donde se baja. No es la sala de relevo del
 //     capítulo 2: acá dormía, aparte, la gente de la bodega. Al fondo, Duarte
@@ -13,10 +15,12 @@
 //     sana, en puntas opuestas. Un gancho acorta el camino. Al final, detrás de la carga, Amparo
 //   el pasillo (a la derecha): dos casillas de ancho, y lo que quedó despierto viene de frente.
 //     Antes de la puerta, Lucio
-//   el depósito (abajo): grande y lleno; hasta ahí llegó el enjambre
+//   el depósito (abajo): grande y lleno; hasta ahí llegó el enjambre. En el rincón del fondo, el
+//     montacargas (ver lift)
 //
 //     ñ  piso helado    ú  hueco del piso    Í  plancha sana    ü  mamparo
 //     É  carga          Ú  cuna con alguien  Ü  cuna vacía      Á  la compuerta por donde se bajó
+//     Ó  la plataforma del montacargas       Ñ  su mando
 
 export default {
   rows: [
@@ -33,8 +37,8 @@ export default {
     '                              üüññü ',
     '                              üÉññü ',
     '   üüüüüüüüüüüüüüüüüüüüüüü    üñññüü',
-    '   üÉÉñññññññÉÉñññññññÉÉÉü    üüñññü',
-    '   üÉñññññññññññññññññññÉü     üññÉü',
+    '   üÓÓÓÑñññññÉÉñññññññÉÉÉü    üüñññü',
+    '   üÓÓÓñññññññññññññññññÉü     üññÉü',
     '   üñññññÉÉññññññÉÉññññññüüüüüüüññüü',
     '   üñññññÉÉññññññÉÉñññññññññññññññü ',
     '   üñññññññññññññññññññññññññññññÉü ',
@@ -49,7 +53,7 @@ export default {
   // El hielo. Cada bicho congelado lleva encima lo que dice hielo, según su clase. Al terminar el
   // turno de la tripulación recibe calor: cuerpo por cada tripulante a cerca casillas o
   // menos (el enjambre no calienta); golpe por cada golpe caliente que se haya dado ahí ese
-  // turno (láser, fusil, remaches, soplete, minas), y cuna si hay una cuna encendiéndose. Eso es
+  // turno (láser, fusil, remaches, soplete, cargas), y cuna si hay una cuna encendiéndose. Eso es
   // lo que pierde de hielo, y se acumula: cada turno seguido que le llega calor pierde sube más
   // que el anterior. Un turno sin nada cerca corta la cuenta, y vuelve a juntar enfria. Sin
   // hielo, despierta. fragil: por cuánto se multiplica lo que lo golpea.
@@ -98,6 +102,11 @@ export default {
   ],
   deposito: { x0: 4, y0: 13, x1: 24, y1: 22 },
 
+  // El montacargas: la única forma de volver a subir. Se enciende una vez, desde al lado de su
+  // mando, y desde entonces su motor le da calor, cada turno, a todo congelado que quede en el
+  // depósito, esté donde esté. Sube cuando no queda ninguno: el que quedara subiría detrás.
+  lift: { x0: 4, y0: 13, x1: 6, y1: 14, mando: [7, 13], calor: 2 },
+
   // Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando hasta acá.
   extra_relevo: [
     { cls: 'cortador', team: 'enemy', x: 6, y: 3 },
@@ -108,7 +117,6 @@ export default {
 
   // Los niveles con que llega la tripulación si no se viene de los capítulos anteriores.
   veterans: { noemi: 6, amparo: 6, greta: 6, maidana: 7, nico: 8, dante: 6, clara: 6, robles: 6, quiroga: 7, ibarra: 7 },
-  mines: { cerca: 2, dmg: 12, lado: 7 },          // hasta dónde se ponen, y cuánto hieren: a quien la pisa y a quien esté al lado
 
   pantry: { cajas: 3 },
   adrenaline: { sin: 'noemi' },
@@ -126,44 +134,90 @@ export default {
     { id: 'quiroga', cls: 'capitan', team: 'player', name: 'Quiroga', x: 3, y: 4, look: 'quiroga' },
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 3, y: 5, look: 'ibarra' },
 
-    // el dormitorio de carga: tres que siguen despiertos, y dos congelados. (hielo: congelado; lair:
+    // el dormitorio de carga: tres que siguen despiertos, y el resto congelado. (hielo: congelado; lair:
     // despierto, pero no sale a buscar a nadie hasta que lo tiene cerca)
     { cls: 'cortador', team: 'enemy', x: 7, y: 4, ai: 'hunt' },
     { cls: 'cortador', team: 'enemy', x: 8, y: 6, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 9, y: 5, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 8, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 6, y: 7, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 6, y: 2, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 4, y: 8, hielo: true },
+    { cls: 'mosquito', team: 'enemy', x: 9, y: 6, hielo: true },
 
-    // la galería
+    // la galería: un montón en cada tramo, donde el piso los obligó a juntarse
     { cls: 'cortador', team: 'enemy', x: 13, y: 3, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 12, y: 8, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 11, y: 7, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 13, y: 6, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 14, y: 3, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 17, y: 3, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 18, y: 6, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 19, y: 4, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 20, y: 2, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 17, y: 5, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 16, y: 7, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 19, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 23, y: 4, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 25, y: 5, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 23, y: 6, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 22, y: 2, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 24, y: 3, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 26, y: 7, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 23, y: 8, hielo: true },
 
-    // el pasillo: tres despiertos en el fondo, y tres que estorban el paso
+    // el pasillo: tres despiertos en el fondo, y los que estorban el paso
     { cls: 'cortador', team: 'enemy', x: 30, y: 7, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 32, y: 10, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 33, y: 12, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 28, y: 7, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 32, y: 6, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 33, y: 9, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 32, y: 13, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 32, y: 15, ai: 'lair', leash: 6 },
     { cls: 'cortador', team: 'enemy', x: 33, y: 14, ai: 'lair', leash: 8 },
     { cls: 'cortador', team: 'enemy', x: 29, y: 16, ai: 'lair', leash: 8 },
+    { cls: 'cortador', team: 'enemy', x: 31, y: 17, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 26, y: 16, hielo: true },
 
-    // el depósito
+    // el depósito: todos iban hacia la misma pared, y cuanto más cerca, más amontonados
     { cls: 'cortador', team: 'enemy', x: 21, y: 15, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 21, y: 19, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 19, y: 16, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 22, y: 18, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 20, y: 20, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 23, y: 20, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 18, y: 14, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 20, y: 14, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 22, y: 16, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 21, y: 21, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 16, y: 20, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 15, y: 17, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 14, y: 14, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 13, y: 18, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 16, y: 15, hielo: true },
+    { cls: 'mosquito', team: 'enemy', x: 16, y: 18, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 14, y: 19, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 13, y: 21, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 12, y: 14, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 16, y: 13, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 15, y: 22, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 12, y: 17, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 11, y: 16, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 10, y: 20, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 8, y: 15, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 7, y: 19, hielo: true },
-    { cls: 'perforador', team: 'enemy', x: 6, y: 16, hielo: true }
+    { cls: 'perforador', team: 'enemy', x: 6, y: 16, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 8, y: 17, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 9, y: 18, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 5, y: 18, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 4, y: 17, hielo: true },
+    { cls: 'perforador', team: 'enemy', x: 5, y: 20, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 8, y: 21, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 7, y: 22, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 10, y: 14, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 6, y: 18, hielo: true },
+    { cls: 'mosquito', team: 'enemy', x: 4, y: 20, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 11, y: 21, hielo: true }
   ]
 };

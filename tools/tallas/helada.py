@@ -1,5 +1,5 @@
 """Lo que va de bulto en la cubierta helada («Todos arriba»): la carga, el hielo que envuelve a los
-bichos y las minas. Las cunas están en capsulas.py. La escarcha que las cubre no va tallada: la pone el sombreador
+bichos, el montacargas con su mando y la carga que lanza Amparo. Las cunas están en capsulas.py. La escarcha que las cubre no va tallada: la pone el sombreador
 (pieza_fria.gdshader), que la junta en lo que mira para arriba.
 
 Las medidas van en décimas de casilla, con el piso en y = 0. Todo mira hacia +z.
@@ -26,7 +26,9 @@ PINTURAS = {
     'cajon': L('#5d6673', rugoso=0.6), 'cajonB': L('#7c5a45', rugoso=0.65), 'cajonC': L('#4e6470', rugoso=0.6), 'canto': L('#343b46', rugoso=0.5),
     'fleje': L('#20252d', rugoso=0.5), 'herraje': L('#a9b3be', rugoso=0.35), 'marca': L('#d9824a', rugoso=0.5), 'rotulo': L('#c9d2da', rugoso=0.5),
     'lona': L('#6f7b70', rugoso=0.8),
-    'cristal': L('#bfe3f2', rugoso=0.2), 'mina': L('#3b424d', rugoso=0.45), 'minaAro': L('#d2a02c', rugoso=0.4), 'minaLuz': L('#ff6b45', rugoso=0.3),
+    'cristal': L('#bfe3f2', rugoso=0.2), 
+    'viga': L('#59636f', rugoso=0.5), 'chapa': L('#454e5a', rugoso=0.55), 'aviso': L('#c1912c', rugoso=0.55), 'cable': L('#14181e', rugoso=0.6), 'motor': L('#8a5a35', rugoso=0.55),
+    'masilla': L('#b9ab86', rugoso=0.75), 'cinta': L('#3a3f35', rugoso=0.6), 'detonador': L('#262c35', rugoso=0.45), 'testigo': L('#ff6b45', rugoso=0.3),
 }
 
 
@@ -117,21 +119,101 @@ def hielo(t):
             t.bloque([(math.cos(j / 5 * TAU) * k, 0, math.sin(j / 5 * TAU) * k) for j in range(5)] + [(math.cos(j / 5 * TAU + 0.4) * k * 0.5, k * r.uniform(0.9, 1.4), math.sin(j / 5 * TAU + 0.4) * k * 0.5) for j in range(5)], 'cristal', bisel=0.05)
 
 
-def mina(t):
-    """Una mina de Amparo: chata, con tres patas y la luz arriba."""
-    t.torno([(0, 0.25), (1.9, 0.25), (2.2, 0.55), (2.2, 0.95), (1.85, 1.35), (0.9, 1.5), (0, 1.5)], 20, 'mina', bisel=0.06)
-    t.torno([(2.28, 0.62), (2.28, 0.88), (2.1, 0.9), (2.1, 0.6)], 20, 'minaAro', bisel=0.02)
-    t.torno([(0.75, 1.45), (0.75, 1.75), (0.45, 1.95), (0, 1.95)], 12, 'minaLuz', liso=True, bisel=0.04)
-    for i in range(3):
-        with t.con(girar=(0, i * 120 + 20, 0)):
-            t.bloque([(-0.35, 0, 1.6), (0.35, 0, 1.6), (-0.45, 0, 3.1), (0.45, 0, 3.1), (-0.35, 0.75, 1.6), (0.35, 0.75, 1.6), (-0.4, 0.22, 3.1), (0.4, 0.22, 3.1)], 'mina', bisel=0.05)
-            caja(t, -0.22, 1.2, 1.0, 0.22, 1.42, 1.7, 'herraje', bisel=0.03)
+# ---------- el montacargas ----------
+
+def doble_t(t, x, z, y0, y1, mat='viga'):
+    """Una guía: un perfil doble T parado."""
+    caja(t, x - 0.75, y0, z - 0.8, x + 0.75, y1, z - 0.45, mat, bisel=0.05)
+    caja(t, x - 0.75, y0, z + 0.45, x + 0.75, y1, z + 0.8, mat, bisel=0.05)
+    caja(t, x - 0.2, y0, z - 0.5, x + 0.2, y1, z + 0.5, 'canto', bisel=0.02)
+
+
+def montacargas(t):
+    """La plataforma, de tres casillas por dos, con sus dos guías contra el mamparo del fondo y el
+    motor arriba, en el travesaño. El frente y el costado del mando quedan abiertos."""
+    caja(t, -14.9, 0, -9.9, 14.9, 0.5, 9.9, 'canto', bisel=0.1)
+    for i in range(3):                              # el piso: seis chapas, con su tira labrada
+        for j in range(2):
+            x, z = -9.7 + i * 9.7, -5.0 + j * 9.1
+            caja(t, x - 4.7, 0.45, z - 4.4, x + 4.7, 0.8, z + 4.4, 'chapa', bisel=0.08)
+            for k in range(5):
+                caja(t, x - 3.9, 0.78, z - 3.4 + k * 1.7 - 0.16, x + 3.9, 0.9, z - 3.4 + k * 1.7 + 0.16, 'viga', bisel=0.04)
+    n = 20                                          # el canto pintado, del lado por donde se sube
+    for i in range(n):
+        x0 = -14.8 + i * 29.6 / n
+        caja(t, x0 + 0.03, 0.45, 8.75, x0 + 29.6 / n - 0.03, 0.84, 9.85, 'aviso' if i % 2 else 'fleje', bisel=0.05)
+    for x in (-1, 1):
+        doble_t(t, x * 13.9, -8.9, 0.4, 25.0)
+        caja(t, x * 13.9 - 1.3, 0.4, -9.9, x * 13.9 + 1.3, 1.6, -7.6, 'canto', bisel=0.1)
+        caja(t, x * 13.9 - 1.05, 2.6, -9.6, x * 13.9 + 1.05, 6.0, -7.5, 'herraje', bisel=0.12)       # el patín que corre por la guía
+        for y in (11.0, 18.5):
+            caja(t, x * 13.9 - 1.0, y, -9.85, x * 13.9 + 1.0, y + 0.7, -8.0, 'canto', bisel=0.06)
+    for y in (5.2, 9.4):                            # la baranda del fondo
+        barra(t, (-13.0, y, -8.7), (13.0, y, -8.7), 0.3, 'herraje', n=8)
+    for x in (-6.5, 0, 6.5):
+        barra(t, (x, 0.7, -8.7), (x, 9.4, -8.7), 0.26, 'herraje', n=8)
+    for y in (5.2, 9.4):                            # y la del costado que da al otro mamparo
+        barra(t, (-14.2, y, -8.0), (-14.2, y, 8.0), 0.3, 'herraje', n=8)
+    for z in (-0.4, 8.0):
+        barra(t, (-14.2, 0.7, z), (-14.2, 9.4, z), 0.32, 'herraje', n=8)
+    caja(t, -14.9, 24.6, -10.0, 14.9, 26.4, -7.8, 'viga', bisel=0.14)                                # el travesaño
+    caja(t, -14.9, 25.1, -7.82, 14.9, 25.9, -7.6, 'canto', bisel=0.04)
+    caja(t, -4.4, 26.3, -10.6, 2.2, 29.8, -6.9, 'motor', bisel=0.24)                                 # el motor, con sus aletas
+    for i in range(6):
+        caja(t, -4.0 + i * 1.05, 26.8, -6.95, -3.55 + i * 1.05, 29.3, -6.6, 'canto', bisel=0.04)
+    with t.con(mover=(2.2, 28.0, -8.8), girar=(0, 0, -90)):                                          # el tambor
+        t.torno([(0, 0), (1.7, 0), (1.7, 0.3), (1.25, 0.4), (1.25, 2.4), (1.7, 2.5), (1.7, 2.8), (0, 2.8)], 20, 'herraje', bisel=0.05)
+    for x in (-9.5, 9.5):                           # las roldanas y los cables que bajan
+        with t.con(mover=(x, 26.6, -9.4), girar=(90, 0, 0)):
+            t.torno([(0, 0), (1.35, 0), (1.35, 0.3), (1.05, 0.45), (1.05, 0.75), (1.35, 0.9), (1.35, 1.2), (0, 1.2)], 18, 'herraje', bisel=0.04)
+        for lado in (-0.35, 0.35):
+            barra(t, (x + lado, 0.8, -8.75), (x + lado, 26.4, -8.75), 0.14, 'cable', n=6, bisel=0.02)
+        caja(t, x - 1.0, 0.7, -9.4, x + 1.0, 2.3, -8.1, 'herraje', bisel=0.1)
+        barra(t, (x, 27.7, -8.8), (math.copysign(3.4, x) if x > 0 else -3.9, 28.2, -8.8), 0.16, 'cable', n=6, bisel=0.02)
+
+
+def mando(t):
+    """El mando del montacargas: un pie, la caja con su tapa inclinada, la palanca y el caño del
+    cable que va hasta la plataforma. El testigo lo pone el juego (ver helada.gd)."""
+    caja(t, -2.6, 0, -2.4, 2.6, 0.5, 2.4, 'canto', bisel=0.1)
+    caja(t, -1.5, 0.4, -1.4, 1.5, 6.0, 1.2, 'viga', bisel=0.16)
+    t.bloque([(-2.5, 5.6, -2.0), (2.5, 5.6, -2.0), (-2.5, 9.6, -2.0), (2.5, 9.6, -2.0), (-2.5, 5.6, 1.9), (2.5, 5.6, 1.9), (-2.5, 7.4, 1.9), (2.5, 7.4, 1.9)], 'cajon', bisel=0.16)
+    inclina = -math.degrees(math.atan2(2.2, 3.9))
+    with t.con(mover=(0, 8.55, -0.05), girar=(-inclina, 0, 0)):
+        caja(t, -2.1, 0, -1.9, 2.1, 0.22, 1.9, 'fleje', bisel=0.05)
+        for i in range(3):
+            caja(t, -1.7 + i * 0.95, 0.2, 0.5, -1.05 + i * 0.95, 0.42, 1.3, 'aviso' if i == 0 else 'rotulo', bisel=0.05)
+        caja(t, -1.75, 0.2, -1.5, 0.35, 0.34, -0.2, 'cristal', bisel=0.04)
+    caja(t, 2.45, 5.9, -0.9, 3.1, 8.0, 0.9, 'canto', bisel=0.08)                                     # la palanca, al costado
+    barra(t, (2.9, 6.6, 0), (3.5, 10.6, -1.5), 0.24, 'herraje', n=8)
+    barra(t, (3.45, 10.3, -1.4), (3.62, 11.6, -1.85), 0.52, 'marca', n=10, bisel=0.1)
+    for a, b in (((-1.4, 1.1, -0.6), (-3.6, 1.1, -0.6)), ((-3.6, 1.1, -0.6), (-4.9, 0.7, -0.6))):
+        barra(t, a, b, 0.42, 'cable', n=8, bisel=0.05)
+
+
+# ---------- la carga de Amparo ----------
+
+def explosivo(t):
+    """Una carga de demolición: tres panes de masilla atados con cinta, y el detonador encima."""
+    for i in (-1, 0, 1):
+        caja(t, i * 1.32 - 0.62, 0.05, -1.75, i * 1.32 + 0.62, 1.25, 1.75, 'masilla', bisel=0.14)
+    for z in (-1.0, 1.0):
+        caja(t, -2.06, 0, z - 0.24, 2.06, 1.34, z + 0.24, 'cinta', bisel=0.05)
+    caja(t, -1.0, 1.25, -0.72, 1.0, 1.95, 0.72, 'detonador', bisel=0.1)
+    caja(t, -0.75, 1.9, -0.1, 0.1, 2.04, 0.5, 'cristal', bisel=0.03)
+    with t.con(mover=(0.58, 1.9, 0.22)):
+        t.torno([(0, 0), (0.26, 0), (0.26, 0.2), (0.12, 0.34), (0, 0.34)], 10, 'testigo', liso=True, bisel=0.03)
+    barra(t, (0.78, 1.9, -0.5), (1.0, 3.5, -0.75), 0.07, 'herraje', n=6, bisel=0.02)
+    for x, m in ((-0.8, 'marca'), (-0.45, 'fleje')):                                                  # los cables que entran en los panes
+        barra(t, (x, 1.6, 0.7), (x - 0.35, 1.45, 1.35), 0.09, m, n=6, bisel=0.02)
+        barra(t, (x - 0.35, 1.45, 1.35), (x - 0.5, 1.1, 1.5), 0.09, m, n=6, bisel=0.02)
 
 
 # look -> (cómo se talla, píxeles de textura, dónde mira la cámara de las fotos, desde qué distancia)
 HELADA = {
     'cargaA': (carga_a, 512, (0, 5, 0), 62), 'cargaB': (carga_b, 512, (0, 4, 0), 62), 'cargaC': (carga_c, 256, (0, 4, 0), 62),
-    'hielo': (hielo, 128, (0, 3.5, 0), 48), 'mina': (mina, 256, (0, 1, 0), 30),
+    'hielo': (hielo, 128, (0, 3.5, 0), 48),
+    'montacargas': (montacargas, 1024, (0, 11, 0), 110), 'mando': (mando, 256, (0, 5, 0), 46), 'explosivo': (explosivo, 256, (0, 1, 0), 26),
 }
 
 

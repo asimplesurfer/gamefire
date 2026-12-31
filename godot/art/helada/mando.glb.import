@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://byi2td11lt7ry"
-path="res://.godot/imported/mina.glb-586923c8356a8aab22dd4b6bd1001d50.scn"
+uid="uid://dotvtfgtmr5mp"
+path="res://.godot/imported/mando.glb-5f7bd1955de8d003cbe608250a14ac90.scn"
 
 [deps]
 
-source_file="res://art/helada/mina.glb"
-dest_files=["res://.godot/imported/mina.glb-586923c8356a8aab22dd4b6bd1001d50.scn"]
+source_file="res://art/helada/mando.glb"
+dest_files=["res://.godot/imported/mando.glb-5f7bd1955de8d003cbe608250a14ac90.scn"]
 
 [params]
 

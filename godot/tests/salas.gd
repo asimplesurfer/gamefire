@@ -89,7 +89,7 @@ func _correr() -> void:
 	main.elegir_capitulo(7)
 	await cuadros(10)
 	ok(main.chapter.id == "peso" and main.cap == 7, "el capítulo 8 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 8, "son ocho capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 9, "son nueve capítulos")
 
 	# --- la mesa ---
 	var de := Peso.legado_con()
@@ -258,7 +258,7 @@ func _correr() -> void:
 	ok(s.result == "victory" and s.reason == "libres" and hud.end_open(), "con la cuarta, la nave se suelta: %s/%s" % [s.result, s.reason])
 	ok(peso._ido and not peso._gigante.visible, "y el gigante queda atrás")
 	ok(dijo("La cuarta sala se va, y la nave salta") and dijo("Mañana hay que abrir esa bodega.") and sin_completar().is_empty(), "la última escena: %s" % [dichos.slice(-4)])
-	ok(hud._fin_eleccion.text.contains("Es el último capítulo hecho hasta ahora.") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
+	ok(not hud._fin_eleccion.text.contains("Es el último capítulo hecho hasta ahora.") and hud.onward_offered(), "y la campaña sigue en el capítulo 9: %s" % hud._fin_eleccion.text)
 	var l = main.legado_de(8)
 	ok(l != null and l.de == "peso" and l.salas_sueltas.size() == 4 and l.fardos.has("botiquin") and l.sello != null, "lo que pasa al que sigue: %s" % [[l.salas_sueltas, l.salas_mordidas, l.fardos, l.sello] if l != null else null])
 	_terminar("peso muerto")

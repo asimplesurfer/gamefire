@@ -230,7 +230,7 @@ func _correr() -> void:
 	main.elegir_capitulo(5)
 	await cuadros(10)
 	ok(main.chapter.id == "casco" and main.cap == 5, "el capítulo 6 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 8, "son ocho capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 9, "son nueve capítulos")
 	var titulo: String = " ".join(_textos(hud._titulo) if hud.get("_titulo") != null else [])
 	ok(titulo == "" or not titulo.to_lower().contains("señuelo de la nave"), "sin adelantar de qué se trata")
 

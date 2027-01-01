@@ -12148,7 +12148,7 @@ export const DATOS = {
       "si": [
        "por:lucio"
       ],
-      "text": "No está en la lista. Yo tampoco. No se preocupe."
+      "text": "No está en la lista, Amparo. Yo tampoco. Conviene que nos llevemos bien."
      },
      {
       "who": "amparo",
@@ -13451,44 +13451,59 @@ export const DATOS = {
      {
       "who": "lucio",
       "si": [
-       "cuenta:capitan"
+       "cuenta:capitan",
+       "por:quiroga"
       ],
-      "text": "Es lo que esperaba oír de él. Mientras esté al mando, me pongo a sus órdenes. Es lo que haría él conmigo."
+      "text": "A mí no hace falta contármelo, capitán. Dígame cuántos quedan, y cuántos hacen preguntas."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "cuenta:capitan",
+       "!por:quiroga"
+      ],
+      "text": "Es lo que esperaba oír. Quiroga hace lo que hay que hacer. Estoy con él, y con quien esté con él."
      },
      {
       "who": "lucio",
       "si": [
        "cuenta:contra"
       ],
-      "text": "Un capitán puede callar. No puede perder a su gente y seguir callando. Tomo nota."
+      "text": "Hace bien en preguntar. Nadie debería morir sin saber por qué. Cuente conmigo."
      },
      {
       "who": "lucio",
       "si": [
        "cuenta:duda"
       ],
-      "text": "Me cuenta lo que vio, y no lo que opina. Se lo agradezco. Voy a hacer lo mismo hasta hablar con él."
+      "text": "Hace bien en no tomar partido. Yo tampoco lo haría, todavía."
      },
      {
       "who": "lucio",
       "si": [
        "cuenta:sola"
       ],
-      "text": "Entonces hay alguien sentado en su lugar. Ya hablaremos de eso arriba."
+      "text": "Entonces hay alguien sentado en su lugar. Cuénteme quién, y qué piensan los demás."
+     },
+     {
+      "si": [
+       "!por:quiroga"
+      ],
+      "text": "Lo dice como si lo hubiera ensayado."
      },
      {
       "who": "lucio",
       "si": [
        "con_capitan"
       ],
-      "text": "Traigo un sobre con órdenes sobre la carga. Está sellado. Mientras el capitán viva, no lo abro. Ni me lo pidan."
+      "text": "Traigo un sobre con órdenes, por si el capitán falta. Está sellado. Mientras él viva, no lo abro. Ni me lo pidan."
      },
      {
       "who": "lucio",
       "si": [
        "!con_capitan"
       ],
-      "text": "Traigo un sobre sellado, con órdenes sobre la carga. Ahora me toca abrirlo. Lo voy a abrir arriba, delante de todos. No aquí."
+      "text": "Traigo un sobre sellado, con órdenes para cuando falte el capitán. Lo voy a abrir arriba. Conviene que lo vean todos."
      },
      {
       "who": "lucio",
@@ -13654,7 +13669,7 @@ export const DATOS = {
       "si": [
        "con:quiroga"
       ],
-      "text": "Capitán. Me alegra no tener que hacer mi trabajo."
+      "text": "Capitán. Me alegra no tener que hacer mi trabajo. Todavía."
      },
      {
       "who": "ibarra",
@@ -14775,6 +14790,14 @@ export const DATOS = {
       "text": "Esa bodega entró con una grúa y se puede sacar con una grúa, capitán. No sostiene nada."
      },
      {
+      "who": "lucio",
+      "si": [
+       "contra",
+       "dec:bodega=mentira"
+      ],
+      "text": "Hace días que nadie duerme. Cualquiera se confunde. A las palancas."
+     },
+     {
       "who": "quiroga",
       "si": [
        "contra",
@@ -14855,7 +14878,7 @@ export const DATOS = {
        "!con_capitan",
        "con:lucio"
       ],
-      "text": "Lucio rompe el sobre. Lee la hoja. La lee otra vez. La dobla en cuatro y se la guarda."
+      "text": "Lucio rompe el sobre delante de todos y lee la hoja. Tarda demasiado para ser una sola hoja. La dobla en cuatro y se la guarda."
      },
      {
       "who": "lucio",
@@ -14899,7 +14922,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Ojalá no hubiera abierto el sobre."
+      "text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Para saber eso no me hizo falta abrir ningún sobre."
      },
      {
       "who": [
@@ -15700,7 +15723,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. La bodega sigue en su sitio, como decía el papel. Yo también."
+      "text": "Bitácora. La bodega sigue en su sitio. Yo también. Es lo que firmé."
      },
      {
       "who": [
@@ -15877,6 +15900,5004 @@ export const DATOS = {
    },
    "despensa": {
     "cajas": 3
+   },
+   "voces": [
+    "vera"
+   ],
+   "suplente": {
+    "de": "clara",
+    "quien": "vera",
+    "entra": true
+   }
+  },
+  {
+   "id": "motin",
+   "numero": 9,
+   "titulo": "Mantener encendido",
+   "lugar": "Nave",
+   "tripulacion": [
+    "quiroga",
+    "ibarra",
+    "maidana",
+    "noemi",
+    "nico",
+    "greta"
+   ],
+   "guion": {
+    "intro": [
+     {
+      "fx": "telon",
+      "lugar": "Camarote del capitán",
+      "si": [
+       "manda:quiroga",
+       "con:lucio",
+       "!contra:lucio"
+      ]
+     },
+     {
+      "si": [
+       "manda:quiroga",
+       "con:lucio",
+       "!contra:lucio"
+      ],
+      "text": "Todavía es de noche. Lucio entra en el camarote del capitán sin llamar."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Hoy le van a pedir que abra la bóveda. No de buena manera."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:lucio",
+       "!contra:lucio"
+      ],
+      "text": "Ya lo sé."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Yo sé quién se levanta de la mesa y quién se queda. Hablé con todos, uno por uno. A un recién llegado le cuentan cualquier cosa."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:lucio",
+       "!contra:lucio"
+      ],
+      "text": "A cada uno le dijo algo distinto. Eso también me lo contaron."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "A cada uno le dije lo que necesitaba oír. Funcionó."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio",
+       "conviene:calla"
+      ],
+      "text": "Hice la cuenta. Si usted se calla, {van_calla}. Si habla, {van_verdad}. Yo no hablaría."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio",
+       "conviene:verdad"
+      ],
+      "text": "Hice la cuenta. Si usted se calla, {van_calla}. Si habla, {van_verdad}. Por una vez, conviene la verdad."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio",
+       "conviene:igual"
+      ],
+      "text": "Hice la cuenta. Hable o se calle, {van_calla}. Si da lo mismo, yo no hablaría."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con:lucio",
+       "!contra:lucio"
+      ],
+      "text": "¿Y qué es lo que no me está diciendo?"
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Que si se calla, esa puerta no se puede abrir nunca. Del sobre no se preocupe. Sigue cerrado, y no habla de la carga. De la carga ya sabemos los dos."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Camarote del capitán",
+      "si": [
+       "manda:lucio",
+       "!solo"
+      ]
+     },
+     {
+      "si": [
+       "manda:lucio",
+       "!solo"
+      ],
+      "text": "El camarote del capitán. La cama está hecha. Lucio no durmió en ella."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:lucio",
+       "!solo",
+       "!conviene:igual"
+      ],
+      "text": "Bitácora. Hoy me van a pedir que abra la bóveda. Hice la cuenta. Si me callo, {van_calla}. Si hablo, {van_verdad}."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:lucio",
+       "!solo",
+       "conviene:igual"
+      ],
+      "text": "Bitácora. Hoy me van a pedir que abra la bóveda. Hice la cuenta. Hable o me calle, {van_calla}."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "manda:lucio",
+       "!solo"
+      ],
+      "text": "Creen que lo que llevamos lo leí en un sobre. Lo sabía antes de subir. Para eso firmé."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Comedor",
+      "si": [
+       "!falta:comedor"
+      ]
+     },
+     {
+      "fx": "telon",
+      "lugar": "Salón central",
+      "si": [
+       "falta:comedor"
+      ]
+     },
+     {
+      "si": [
+       "!falta:comedor",
+       "!solo",
+       "!dos",
+       "hay_manda"
+      ],
+      "text": "Comedor. Están todos sentados. Nadie sirvió nada."
+     },
+     {
+      "si": [
+       "!falta:comedor",
+       "dos",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Comedor. Dos personas, en una mesa para muchas más. Nadie sirvió nada."
+     },
+     {
+      "si": [
+       "falta:comedor",
+       "dos",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Ya no hay comedor. Dos cajones, uno frente al otro, y nada en medio."
+     },
+     {
+      "si": [
+       "falta:comedor",
+       "!solo",
+       "!dos",
+       "hay_manda"
+      ],
+      "text": "Ya no hay comedor. Pusieron una puerta sobre cuatro cajones, y hace de mesa. Están todos sentados."
+     },
+     {
+      "si": [
+       "preso:ibarra",
+       "hay_manda"
+      ],
+      "text": "A Ibarra lo trajeron del calabozo. Nadie dio la orden. Nadie preguntó quién lo hizo."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "hay_contra",
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Capitán. Abra la bóveda."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "hay_contra",
+       "manda:lucio"
+      ],
+      "text": "Lucio. Abra la bóveda."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "No."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "manda:quiroga"
+      ],
+      "text": "Entonces cuento yo lo que dicen sus papeles, capitán. Corríjame si me equivoco."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "!contra:lucio",
+       "manda:lucio"
+      ],
+      "text": "Entonces cuento yo lo que decían los papeles del capitán. Usted corríjame, si se atreve."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "prueba:radio"
+      ],
+      "text": "La radio no se rompió en el abordaje. La apagaron desde el puente el día que salimos."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "prueba:cartas"
+      ],
+      "text": "El rumbo termina en un punto sin nombre. Ahí no hay colonia, ni estación, ni puerto. Ahí no hay nada."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "prueba:manifiesto"
+      ],
+      "text": "En la bodega va un solo bulto. No tiene destinatario. Tiene una instrucción: «mantener encendido»."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "prueba:orden"
+      ],
+      "text": "Y la orden de zarpe dice que la tripulación no será informada. Lo escribieron antes de que subiéramos."
+     },
+     {
+      "who": "@lector",
+      "si": [
+       "hay_contra",
+       "manda:quiroga",
+       "!contra:lucio",
+       "saben_antesala"
+      ],
+      "text": "Y una cosa más. La antesala no se abrió sola. Se cancelaba con la tarjeta del capitán. La consola esperó la tarjeta hasta el final. {adentro} también."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "manda:quiroga",
+       "saben_antesala",
+       "!contra:maidana",
+       "!lector:maidana"
+      ],
+      "text": "Señor. Dígame que eso no es cierto."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "saben_antesala",
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "Es cierto."
+     },
+     {
+      "si": [
+       "con:maidana",
+       "manda:quiroga",
+       "saben_antesala",
+       "!contra:maidana",
+       "!lector:maidana"
+      ],
+      "text": "Maidana no dice nada más. Se mira las manos."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "!lector"
+      ],
+      "text": "No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que vale más que cuatro salas."
+     },
+     {
+      "who": [
+       "noemi",
+       "clara",
+       "vera",
+       "greta",
+       "robles",
+       "nico",
+       "dante",
+       "amparo",
+       "duarte",
+       "maidana"
+      ],
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "bajas"
+      ],
+      "text": "{caidos}. Por lo que hay detrás de esa puerta."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Lo encendí yo. Nadie me dijo qué era. Me dijeron que no lo apagara."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Esa puerta la sellé yo, y una de las dos llaves es mía. Hasta hoy no pregunté."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Abra, o diga qué hay adentro. Una de las dos."
+     },
+     {
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "!dos"
+      ],
+      "text": "{manda} los mira uno por uno. Se toma su tiempo."
+     },
+     {
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio",
+       "dos"
+      ],
+      "text": "{manda} mira las sillas vacías, una por una. Se toma su tiempo."
+     },
+     {
+      "elige": "respuesta",
+      "si": [
+       "hay_contra",
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "titulo": "¿Qué contesta {manda}?",
+      "nota": "De la respuesta depende quién se queda y quién se va.",
+      "opciones": [
+       {
+        "v": "verdad",
+        "name": "Decir la verdad",
+        "text": "Contar qué llevan y para qué. Cada uno elige según si daría la vida por eso. La confianza deja de importar."
+       },
+       {
+        "v": "calla",
+        "name": "No explicar nada",
+        "text": "La bóveda no se abre. Cada uno elige según la confianza que le quede. Se pelea con rabia: a quien quede en el suelo se lo puede matar.",
+        "marca": true
+       }
+      ]
+     },
+     {
+      "elige": "respuesta",
+      "si": [
+       "contra:lucio"
+      ],
+      "solo": "verdad"
+     },
+     {
+      "si": [
+       "contra:lucio"
+      ],
+      "text": "Dos platos. El capitán en una punta, Lucio en la otra."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "contra:lucio"
+      ],
+      "text": "Quedamos los dos que lo sabíamos, capitán. Nadie nos va a pedir explicaciones."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "contra:lucio",
+       "modo:abrir"
+      ],
+      "text": "Entonces vamos a ver si sigue encendida."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Lo voy a decir una sola vez. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:lucio"
+      ],
+      "text": "Prefiero que lo sepan por mí y no por una puerta rota. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "En la bóveda hay una baliza. Llama al enjambre. Mientras esté encendida, la siguen a ella y a nada más."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Detrás de nosotros quedaron mundos habitados. El rumbo se aleja de todos. No termina en ningún puerto porque no hace falta que termine."
+     },
+     {
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Nadie se mueve. Se oye el motor."
+     },
+     {
+      "who": [
+       "clara",
+       "noemi",
+       "greta",
+       "dante",
+       "nico",
+       "vera",
+       "duarte",
+       "robles",
+       "amparo",
+       "maidana",
+       "ibarra"
+      ],
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Somos la carnada."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Sí."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Lo que encendí los llama. Los estuve llamando yo."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "¿Y cuándo pensaba decirlo?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Nunca. Quien lo sabe no duerme. Me pareció que con uno alcanzaba."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Con dos."
+     },
+     {
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:quiroga",
+       "con:lucio",
+       "!contra:lucio"
+      ],
+      "text": "Todos se vuelven hacia Lucio. Él sigue mirando al capitán."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:quiroga",
+       "!contra:lucio"
+      ],
+      "text": "Firmé antes de subir. No le mentí a nadie. Nadie me lo preguntó."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:lucio"
+      ],
+      "text": "Usted lo sabía cuando abrió ese sobre delante de todos."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=verdad",
+       "manda:lucio"
+      ],
+      "text": "Lo sabía antes de subir. Quería verles la cara."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:respuesta=calla"
+      ],
+      "text": "La bóveda no se abre."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=calla",
+       "manda:lucio"
+      ],
+      "text": "La bóveda no se abre. Era la orden del capitán, y es la mía."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=calla"
+      ],
+      "text": "¿Por qué?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:respuesta=calla",
+       "!dos"
+      ],
+      "text": "Prefiero que me odien por callarme. No voy a decir más."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "dec:respuesta=calla",
+       "dos"
+      ],
+      "text": "Prefiero que me odie por callarme. No voy a decir más."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=calla",
+       "manda:lucio"
+      ],
+      "text": "Porque preferirían no haber preguntado."
+     },
+     {
+      "si": [
+       "dec:respuesta=calla"
+      ],
+      "text": "Nadie se mueve. Se oye el motor."
+     },
+     {
+      "fx": "alarma",
+      "si": [
+       "hay_manda",
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "Y después, la alarma. Nadie pregunta de dónde viene. La popa está abierta desde que la mordieron."
+     },
+     {
+      "who": [
+       "clara",
+       "robles",
+       "nico",
+       "dante",
+       "greta",
+       "vera",
+       "noemi",
+       "amparo",
+       "duarte",
+       "maidana"
+      ],
+      "si": [
+       "hay_manda",
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "Están entrando. Por la popa y por los conductos."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "hay_manda",
+       "!contra:lucio"
+      ],
+      "text": "Van a entrar siempre. Así es como nos morimos."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "Si dejamos de volar, entran en otro lado."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "dec:respuesta=calla"
+      ],
+      "text": "¿En qué otro lado?"
+     },
+     {
+      "si": [
+       "dec:respuesta=calla"
+      ],
+      "text": "{manda} no contesta."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=verdad",
+       "modo:timon"
+      ],
+      "text": "Hay un planeta al alcance. Soltamos la bóveda con la baliza encendida, y que la sigan a ella. Nosotros bajamos."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "dec:respuesta=verdad",
+       "modo:timon"
+      ],
+      "text": "Sin nadie que la cuide se apaga en unos días. Y ese día el enjambre queda suelto."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "dec:respuesta=verdad",
+       "modo:timon",
+       "contra:ibarra"
+      ],
+      "text": "El timón está en el puente, y nadie más que yo sabe bajar esta nave. Quien venga conmigo, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=verdad",
+       "modo:timon",
+       "!contra:ibarra"
+      ],
+      "text": "Nunca bajé una nave. Voy a bajar esta. Quien venga conmigo, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "manda:quiroga",
+       "con:duarte",
+       "!contra:duarte"
+      ],
+      "text": "Entonces la abro yo. Hacen falta su tarjeta y la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "modo:boveda",
+       "manda:quiroga",
+       "contra:duarte"
+      ],
+      "text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "manda:quiroga",
+       "sin:duarte"
+      ],
+      "text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "manda:lucio",
+       "con:duarte",
+       "!contra:duarte"
+      ],
+      "text": "Tengo la tarjeta del capitán. Me falta la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "manda:lucio",
+       "sin:duarte"
+      ],
+      "text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "modo:boveda",
+       "manda:lucio",
+       "contra:duarte"
+      ],
+      "text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "modo:timon"
+      ],
+      "text": "De un lado de la mesa, el puente. Del otro, la popa. {contra} se pone de pie."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "modo:boveda"
+      ],
+      "text": "De un lado de la mesa, la bóveda. Del otro, el puente. {contra} se pone de pie."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=dante_murio"
+      ],
+      "fx": "pasa",
+      "text": "Dante murió por esto. Si lo apagamos, murió por nada."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=dante_vive",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Yo no viví casi nada, capitán. Quiero ver qué hay ahí abajo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=dante_vive",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Yo no viví casi nada. Quiero ver qué hay ahí abajo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=confia",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Siempre me sacó de donde me metí. Yo le creo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=confia",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Si el capitán no quería abrirla, sería por algo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Siempre me dicen que después me explican. Ya es después."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "va:nico=duda"
+      ],
+      "fx": "pasa",
+      "text": "No entiendo nada. Voy con los demás."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "va:dante=nico_murio"
+      ],
+      "fx": "pasa",
+      "text": "Quería que Nico llegara a algún lado. Ya no tengo a quién llevar. Que sirva para otros."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "va:dante=nico_vive"
+      ],
+      "fx": "pasa",
+      "text": "Nico baja vivo de esta nave. Lo demás no es asunto mío."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "va:dante=confia"
+      ],
+      "fx": "pasa",
+      "text": "Si él dice que no se abre, no se abre."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "va:dante=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Me despertaron para cuidar esa puerta. Quiero saber qué hay detrás."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "va:dante=duda"
+      ],
+      "fx": "pasa",
+      "text": "No sé quién tiene razón. En el medio no me quedo."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "separados",
+       "lado:dante=mision"
+      ],
+      "text": "Nico. Ven aquí."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "separados",
+       "lado:dante=planeta"
+      ],
+      "text": "Nico, ven conmigo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "separados"
+      ],
+      "text": "No. Esta vez no."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=causa",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Vi morir gente por mucho menos. Me quedo, señor."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=causa",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Vi morir gente por mucho menos. Me quedo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=antesala",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Por esa baliza me quedaría. Por usted, ya no. {adentro}, del otro lado de ese vidrio. Y usted, con la tarjeta en el bolsillo."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=antesala",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Por esa baliza me quedaría. Pero ya vi a un capitán dejar gente detrás de un vidrio para cuidarla."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=confia"
+      ],
+      "fx": "pasa",
+      "text": "Serví con él en cosas peores. No me hacen falta explicaciones."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=desconfia",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Le fui leal muchos años, señor. Me habría bastado con una palabra."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=desconfia",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Al capitán le habría creído. A usted no lo conozco."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "va:maidana=duda"
+      ],
+      "fx": "pasa",
+      "text": "Nunca me gustó elegir. Elijo."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "va:robles=causa"
+      ],
+      "fx": "pasa",
+      "text": "Para esto me alisté. Solo faltaba que alguien lo dijera."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "va:robles=dante_murio"
+      ],
+      "fx": "pasa",
+      "text": "Dante era mi soldado. No pierdo a otro por una luz encendida."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "va:robles=confia"
+      ],
+      "fx": "pasa",
+      "text": "El mando es el mando."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "va:robles=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Yo obedezco órdenes. Esto no es una orden. Es un secreto."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "va:robles=duda"
+      ],
+      "fx": "pasa",
+      "text": "Cuando la orden no está clara, uno va con el grueso de la tropa."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=mundos"
+      ],
+      "fx": "pasa",
+      "text": "Somos {vivos}. Del otro lado hay mundos enteros. Es la cuenta más fácil que hice en mi vida, y la peor."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=muertos"
+      ],
+      "fx": "pasa",
+      "text": "Ya enterré a {muertos}. No voy a cerrarles los ojos a todos para que en otro mundo duerman tranquilos."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=confia",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Nunca me escondió a un herido. Le creo."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=confia",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "El capitán dio su vida por esa puerta. Yo no la abro."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Me pide que cosa y que no pregunte. Ya no."
+     },
+     {
+      "who": "noemi",
+      "si": [
+       "va:noemi=duda"
+      ],
+      "fx": "pasa",
+      "text": "No sé a quién creerle. Sé a quiénes voy a tener que coser."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "va:duarte=deuda"
+      ],
+      "fx": "pasa",
+      "text": "{desperto} me sacó del hielo, y ya no está para cobrármelo. Me quedo en su lugar."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "va:duarte=contrato"
+      ],
+      "fx": "pasa",
+      "text": "Yo firmé para llevar la carga. No firmé para irme con ella."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "va:duarte=confia"
+      ],
+      "fx": "pasa",
+      "text": "La otra llave la tengo yo. Se queda conmigo, y yo me quedo aquí."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "va:duarte=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "La otra llave la tengo yo. Hoy se usa."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "va:duarte=duda"
+      ],
+      "fx": "pasa",
+      "text": "La llave va conmigo. Y yo voy con los demás."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "va:amparo=baliza"
+      ],
+      "fx": "pasa",
+      "text": "La encendí yo. Si hay que cuidarla, la cuido yo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "va:amparo=medica"
+      ],
+      "fx": "pasa",
+      "text": "La encendí yo, sí. Pero después me dieron un botiquín. Ahora me toca que vivan."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "va:amparo=confia"
+      ],
+      "fx": "pasa",
+      "text": "Me pidió que no la apagara. Si no dice por qué, será por algo."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "va:amparo=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Yo la encendí y no sé qué es. Así no puedo seguir."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "va:amparo=duda"
+      ],
+      "fx": "pasa",
+      "text": "Solo quiero que alguien me diga qué encendí."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "va:clara=pruebas"
+      ],
+      "fx": "pasa",
+      "text": "Cuatro registros, y ahora encajan. Apagaron la radio para que nadie viniera a buscarnos. Para no traérselos a nadie. Me quedo."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "va:clara=carnada"
+      ],
+      "fx": "pasa",
+      "text": "Si me lo hubieran preguntado, habría dicho que sí. Nadie preguntó."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "va:clara=confia"
+      ],
+      "fx": "pasa",
+      "text": "Odio que no me conteste. Pero le creo."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "va:clara=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Pregunté por las buenas. Muchas veces."
+     },
+     {
+      "who": "clara",
+      "si": [
+       "va:clara=duda"
+      ],
+      "fx": "pasa",
+      "text": "Que nadie me pida que esté segura."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "va:vera=puesto"
+      ],
+      "fx": "pasa",
+      "text": "Clara murió en su puesto, y ahora es el mío. No me voy."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "va:vera=confia",
+       "manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "Me prometió que iba a volver a plantar. Yo le creo."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "va:vera=confia",
+       "!manda:quiroga"
+      ],
+      "fx": "pasa",
+      "text": "El capitán no quería que se abriera. Para mí alcanza."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "va:vera=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Perdí una sala entera por esa puerta. Quiero verla abierta."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "va:vera=duda"
+      ],
+      "fx": "pasa",
+      "text": "Yo voy donde vayan los demás."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "modo:timon",
+       "!murio:clara"
+      ],
+      "text": "Yo no peleo con nadie. Pero me gustaría plantar algo en tierra de verdad antes de morirme."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "modo:boveda",
+       "!murio:clara"
+      ],
+      "text": "Yo no peleo con nadie. Y no pienso sentarme a mirar."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "va:lucio=causa",
+       "dec:respuesta=verdad"
+      ],
+      "fx": "pasa",
+      "text": "Yo sabía lo que firmaba. No me muevo de aquí."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "va:lucio=causa",
+       "dec:respuesta=calla"
+      ],
+      "fx": "pasa",
+      "text": "La bóveda no se abre. Yo tampoco la abriría."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "va:lucio=cuenta"
+      ],
+      "fx": "pasa",
+      "text": "No me sumo a nadie. Hice la cuenta. No queda quien repare la nave, y no queda comida: el rumbo no se cumple. Prefiero un plan que se pueda cumplir."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "va:greta=cuenta",
+       "lado:greta=mision"
+      ],
+      "fx": "pasa",
+      "text": "Conté cuántos hay de cada lado. Me quedo con los que pueden mantener esto andando."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "va:greta=cuenta",
+       "lado:greta=planeta"
+      ],
+      "fx": "pasa",
+      "text": "No hay motor que aguante para siempre. Conté cuántos hay de cada lado, y voy con los que pueden bajar."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "va:greta=confia"
+      ],
+      "fx": "pasa",
+      "text": "Me dejó hacer mi trabajo y no me preguntó cómo. Yo tampoco le pregunto."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "va:greta=desconfia"
+      ],
+      "fx": "pasa",
+      "text": "Esa puerta pesa más que media nave. Quiero saber qué estoy empujando."
+     },
+     {
+      "who": "greta",
+      "si": [
+       "va:greta=duda"
+      ],
+      "fx": "pasa",
+      "text": "Conté cuántos hay de cada lado. Voy con los más."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "modo:hablar",
+       "!dos"
+      ],
+      "text": "Ibarra se pone de pie. Los mira. Nadie más se levanta."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "modo:hablar",
+       "dos"
+      ],
+      "text": "Ibarra se pone de pie."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "modo:hablar",
+       "dec:respuesta=calla",
+       "!dos"
+      ],
+      "text": "Nadie. Está bien. Entonces la abro yo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "modo:hablar",
+       "dec:respuesta=calla",
+       "dos"
+      ],
+      "text": "Está bien. Entonces la abro yo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "modo:hablar",
+       "dec:respuesta=verdad",
+       "dos"
+      ],
+      "text": "Si me voy a morir por eso, primero quiero verlo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "modo:hablar",
+       "dec:respuesta=verdad",
+       "!dos"
+      ],
+      "text": "Nadie. Está bien. Si me voy a morir por eso, primero quiero verlo."
+     },
+     {
+      "si": [
+       "modo:hablar"
+      ],
+      "text": "Sale por la puerta de popa. Hacia la bóveda. Hacia donde están entrando."
+     },
+     {
+      "who": [
+       "robles",
+       "noemi",
+       "maidana",
+       "greta",
+       "clara",
+       "dante",
+       "nico",
+       "duarte",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "modo:hablar"
+      ],
+      "text": "Solo no llega."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:hablar"
+      ],
+      "text": "Voy a buscarlo. No quiero pelear con él. Quiero hablar."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "modo:abrir",
+       "hay_manda",
+       "hay_contra",
+       "!contra:lucio"
+      ],
+      "text": "Nadie se pone de pie."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "clara",
+       "nico",
+       "duarte",
+       "dante",
+       "robles",
+       "amparo",
+       "vera",
+       "maidana"
+      ],
+      "si": [
+       "modo:abrir",
+       "hay_manda",
+       "dec:respuesta=verdad",
+       "!contra:lucio"
+      ],
+      "text": "Si nos vamos a morir por eso, quiero verlo."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:abrir",
+       "dec:respuesta=verdad",
+       "!contra:lucio",
+       "!solo"
+      ],
+      "text": "Es lo justo. Vamos todos."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:abrir",
+       "dec:respuesta=calla"
+      ],
+      "text": "No me creen. Confían, que no es lo mismo."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:abrir",
+       "dec:respuesta=calla"
+      ],
+      "text": "Vengan. La voy a abrir yo."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "!hay_manda",
+       "!solo"
+      ],
+      "text": "La silla del capitán está vacía. Se sientan alrededor, y nadie la corre."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "!hay_manda",
+       "!solo"
+      ],
+      "text": "Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán, y tengo la otra llave. Hoy se abre."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "!hay_manda",
+       "!solo"
+      ],
+      "otro": true,
+      "text": "¿Y si no nos gusta lo que hay adentro?"
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "!hay_manda",
+       "!solo"
+      ],
+      "text": "Lo que hay afuera tampoco me gusta."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. Puse todos los platos. Hoy bajo a la bóveda. Quiero ver si sigue encendida."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. Soy la tripulación. Hoy bajo a la bóveda, a ver si lo que firmé sigue encendido."
+     },
+     {
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora. Tengo la tarjeta del capitán y la otra llave. Hoy la abro. Alguien tiene que saber por qué murieron todos."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "solo"
+      ],
+      "text": "De camino a la bóveda hay luces apagadas, y ruidos en los conductos."
+     },
+     {
+      "fx": "mapa",
+      "si": [
+       "contra:lucio",
+       "!solo"
+      ],
+      "text": "De camino a la bóveda hay luces apagadas, y ruidos en los conductos."
+     },
+     {
+      "elige": "bando",
+      "si": [
+       "modo:timon"
+      ],
+      "titulo": "¿A quién seguir?",
+      "nota": "Desde aquí se juega con un solo bando.",
+      "opciones": [
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "Con {mision}. Que {contra} no llegue al timón.",
+        "marca": true,
+        "si": [
+         "!sin_mision"
+        ]
+       },
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "Nadie más se queda. Que {contra} no llegue al timón.",
+        "marca": true,
+        "si": [
+         "sin_mision"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "Con {planeta}. Hay que llegar al timón, en la otra punta de la nave.",
+        "si": [
+         "!sin_planeta"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "Nadie más se va. Hay que llegar al timón, en la otra punta de la nave.",
+        "si": [
+         "sin_planeta"
+        ]
+       }
+      ]
+     },
+     {
+      "elige": "bando",
+      "si": [
+       "modo:boveda"
+      ],
+      "titulo": "¿A quién seguir?",
+      "nota": "Desde aquí se juega con un solo bando.",
+      "opciones": [
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "Con {mision}. Que nadie abra la bóveda.",
+        "marca": true,
+        "si": [
+         "!sin_mision"
+        ]
+       },
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "Nadie más se queda. Que nadie abra la bóveda.",
+        "marca": true,
+        "si": [
+         "sin_mision"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "Con {planeta}. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+        "si": [
+         "!sin_planeta"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "Nadie más se va. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+        "si": [
+         "sin_planeta"
+        ]
+       }
+      ]
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:timon"
+      ],
+      "text": "Aquí no se mata a nadie. Quien caiga, queda afuera. Nada más."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:timon"
+      ],
+      "text": "Nada más."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda"
+      ],
+      "text": "No quiero matar a nadie."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:boveda"
+      ],
+      "text": "Entonces siéntese."
+     },
+     {
+      "who": [
+       "robles",
+       "greta",
+       "duarte",
+       "clara",
+       "noemi",
+       "maidana",
+       "dante",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "modo:timon"
+      ],
+      "text": "El enjambre no distingue bandos. A quien quede en el suelo hay que meterlo en una sala, o no dura."
+     },
+     {
+      "who": [
+       "robles",
+       "greta",
+       "duarte",
+       "clara",
+       "noemi",
+       "maidana",
+       "dante",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "modo:boveda"
+      ],
+      "text": "Y el enjambre no distingue bandos. A quien quede en el suelo se lo van a comer."
+     }
+    ],
+    "caido": [
+     {
+      "text": "{caido} cae, y no se levanta. Respira."
+     },
+     {
+      "who": [
+       "noemi",
+       "amparo",
+       "robles",
+       "greta",
+       "clara",
+       "nico",
+       "dante",
+       "duarte",
+       "vera",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "text": "Hay que llevar a {caido} a una sala y cerrar la puerta. Ahí el enjambre no entra."
+     }
+    ],
+    "mordido": [
+     {
+      "text": "Uno de ellos encontró a {caido} en el suelo."
+     },
+     {
+      "who": [
+       "dante",
+       "nico",
+       "noemi",
+       "robles",
+       "clara",
+       "greta",
+       "duarte",
+       "amparo",
+       "maidana",
+       "vera",
+       "ibarra",
+       "quiroga",
+       "lucio"
+      ],
+      "text": "¡Que alguien se lo quite de encima!"
+     }
+    ],
+    "comido": [
+     {
+      "text": "Cuando se apartan, de {caido} no queda nada que levantar."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "caido:dante"
+      ],
+      "text": "No. No, no, no. Dante."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "caido:nico"
+      ],
+      "text": "Estaba ahí. Estaba ahí y no fui."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "caido:dante",
+       "sin:nico"
+      ],
+      "text": "Era mi soldado."
+     },
+     {
+      "who": [
+       "noemi",
+       "clara",
+       "greta",
+       "robles",
+       "duarte",
+       "vera",
+       "amparo",
+       "nico",
+       "dante",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!caido:nico",
+       "!caido:dante"
+      ],
+      "text": "Esto no lo quería nadie."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!caido:nico",
+       "!caido:dante"
+      ],
+      "text": "Uno menos que alimentar. Alguien tenía que pensarlo."
+     }
+    ],
+    "rematado": [
+     {
+      "text": "{remata} no aparta el arma. {caido} no llega a decir nada."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "caido:dante"
+      ],
+      "text": "Estaba en el suelo. ¡Estaba en el suelo!"
+     },
+     {
+      "who": "dante",
+      "si": [
+       "caido:nico"
+      ],
+      "text": "Estaba en el suelo. Era un chico, y estaba en el suelo."
+     },
+     {
+      "who": [
+       "noemi",
+       "clara",
+       "vera",
+       "amparo",
+       "greta",
+       "robles",
+       "duarte",
+       "nico",
+       "dante",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!caido:nico",
+       "!caido:dante"
+      ],
+      "otro": true,
+      "text": "Estaba en el suelo. Ya estaba en el suelo."
+     }
+    ],
+    "final": [
+     {
+      "si": [
+       "gana:mision"
+      ],
+      "text": "{contra} queda en el suelo. Uno por uno, los demás bajan las armas."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Puente",
+      "si": [
+       "gana:mision"
+      ]
+     },
+     {
+      "si": [
+       "gana:mision",
+       "cayeron"
+      ],
+      "text": "Levantan a los que quedaron en el suelo, a los de un lado y a los del otro. Nadie dice nada mientras lo hacen."
+     },
+     {
+      "who": [
+       "noemi",
+       "robles",
+       "clara",
+       "greta",
+       "duarte",
+       "vera",
+       "dante",
+       "nico",
+       "amparo",
+       "maidana",
+       "ibarra",
+       "quiroga"
+      ],
+      "si": [
+       "!gana:nadie",
+       "murieron"
+      ],
+      "text": "{murieron}."
+     },
+     {
+      "who": [
+       "noemi",
+       "clara",
+       "vera",
+       "robles",
+       "greta",
+       "amparo",
+       "nico",
+       "dante",
+       "duarte"
+      ],
+      "si": [
+       "!gana:nadie",
+       "remataron"
+      ],
+      "text": "Eso no lo hizo el enjambre. Lo hicimos nosotros."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "dec:respuesta=verdad"
+      ],
+      "text": "Se va a apagar igual. Usted lo sabe."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "dec:respuesta=verdad"
+      ],
+      "text": "Todo se apaga. Que tarde."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "con_manda",
+       "dec:respuesta=calla"
+      ],
+      "text": "Ni siquiera ahora lo va a decir."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "!con_manda",
+       "dec:respuesta=calla"
+      ],
+      "text": "Se murió sin decirlo. Déjenme verlo, por lo menos."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "dec:respuesta=calla"
+      ],
+      "text": "No."
+     },
+     {
+      "elige": "destino",
+      "si": [
+       "gana:mision",
+       "con_contra",
+       "con_manda"
+      ],
+      "titulo": "¿Qué se hace con {contra}?",
+      "nota": "La nave sigue su rumbo. Lo decide {manda}.",
+      "opciones": [
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Que cada uno vuelva a su puesto, como si no hubiera pasado. Casi todos lo van a agradecer.",
+        "marca": true
+       },
+       {
+        "v": "encierra",
+        "name": "Encerrar",
+        "text": "Al calabozo. No sale a pelear en lo que queda de viaje."
+       },
+       {
+        "v": "espacio",
+        "name": "Lanzar al espacio",
+        "text": "Que nadie vuelva a intentarlo. Muere, y nadie lo va a olvidar."
+       }
+      ]
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:destino=perdona"
+      ],
+      "text": "Vuelva a su puesto. Todos, a su puesto."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:destino=perdona"
+      ],
+      "text": "No le di la razón."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:destino=perdona"
+      ],
+      "text": "No se la pedí."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:destino=encierra"
+      ],
+      "text": "Al calabozo. Con agua, con comida y con una manta. Y que nadie le hable a través de la puerta."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:destino=encierra"
+      ],
+      "text": "Va a necesitar a alguien que baje esta nave. Ya sabe dónde encontrarme."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio"
+      ],
+      "text": "{manda} camina con {contra} hasta la esclusa. Nadie ayuda. Nadie se pone en medio."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio",
+       "dec:respuesta=verdad"
+      ],
+      "text": "Una vida contra mundos enteros. Es su cuenta, no la mía. Empiece por aquí."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio",
+       "dec:respuesta=calla"
+      ],
+      "text": "Pregúntenle qué hay adentro. Pregúntenselo todos los días."
+     },
+     {
+      "fx": "esclusa",
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio"
+      ],
+      "text": "La compuerta se abre y se cierra. Dura menos de lo que parece."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con_manda",
+       "!entra_uno"
+      ],
+      "text": "Ya saben lo que llevamos. Ahora quiero que lo vean."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con_manda"
+      ],
+      "text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "con_manda"
+      ],
+      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "!con_manda"
+      ],
+      "text": "{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "razon:timon"
+      ],
+      "text": "{contra} pone las dos manos en el timón. El suelo se inclina: la nave empieza a girar."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "razon:nadie"
+      ],
+      "text": "Del lado de {manda} no queda nadie de pie. {contra} camina hasta el timón sin apuro, y la nave empieza a girar."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Puente",
+      "si": [
+       "gana:planeta",
+       "modo:timon"
+      ]
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "cayeron"
+      ],
+      "text": "Levantan a los que quedaron en el suelo, a los de un lado y a los del otro."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "modo:timon"
+      ],
+      "text": "Antes de soltarla quiero verla. Por esa cosa murió gente."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "entra_uno"
+      ],
+      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "!entra_uno"
+      ],
+      "text": "Bajan todos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "razon:boveda"
+      ],
+      "text": "Las dos llaves giran a la vez. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "razon:nadie"
+      ],
+      "text": "Del lado de {manda} no queda nadie de pie. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "cayeron"
+      ],
+      "text": "Levantan a los que quedaron en el suelo. Nadie quiere quedarse afuera, ni los que peleaban para que no se abriera."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "razon:habla",
+       "abrio:quiroga"
+      ],
+      "text": "Ibarra. Deje eso un momento. Míreme."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "abrio:quiroga"
+      ],
+      "text": "Vine a pedirle una sola cosa, capitán. La misma de siempre."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "abrio:quiroga"
+      ],
+      "text": "Lo sé. Hizo bien en pedirla. Hice mal en no contestarle."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=verdad",
+       "abrio:quiroga"
+      ],
+      "text": "Ya sé lo que hay adentro. Quería verlo antes de morirme por eso."
+     },
+     {
+      "si": [
+       "razon:habla",
+       "abrio:quiroga"
+      ],
+      "text": "El capitán saca la tarjeta del bolsillo, y se la da."
+     },
+     {
+      "who": "@abrio",
+      "si": [
+       "razon:habla",
+       "manda:quiroga",
+       "!abrio:quiroga",
+       "con:quiroga"
+      ],
+      "text": "El capitán cayó viniendo a buscarlo. Quería hablar con usted. Ayúdeme a levantarlo."
+     },
+     {
+      "si": [
+       "razon:habla",
+       "manda:quiroga",
+       "!abrio:quiroga",
+       "con:quiroga"
+      ],
+      "text": "Lo levantan entre los dos. El capitán no dice nada. Saca la tarjeta del bolsillo, y se la da a Ibarra."
+     },
+     {
+      "who": "@abrio",
+      "si": [
+       "razon:habla",
+       "manda:quiroga",
+       "sin:quiroga"
+      ],
+      "text": "El capitán murió viniendo a buscarlo. Traía esto. Creo que era para usted."
+     },
+     {
+      "si": [
+       "razon:habla",
+       "manda:quiroga",
+       "sin:quiroga"
+      ],
+      "text": "Es la tarjeta. Ibarra la mira un rato antes de usarla."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "razon:habla",
+       "abrio:lucio",
+       "manda:lucio"
+      ],
+      "text": "Ibarra. Espere. Esa puerta no la abre solo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "abrio:lucio",
+       "manda:lucio"
+      ],
+      "text": "Viene a decirme que no, otra vez."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "abrio:lucio",
+       "manda:lucio"
+      ],
+      "text": "Vengo a decirle que sí. Me sirve más de mi lado que muerto contra una puerta."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=verdad",
+       "abrio:lucio",
+       "manda:lucio"
+      ],
+      "text": "Ya sé lo que hay adentro. Quería verlo antes de morirme por eso."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=verdad",
+       "abrio:lucio",
+       "manda:lucio"
+      ],
+      "text": "Es razonable. Véalo, y vuelva a la mesa. Lo necesito en el timón."
+     },
+     {
+      "who": "@abrio",
+      "si": [
+       "razon:habla",
+       "manda:lucio",
+       "!abrio:lucio",
+       "con:lucio"
+      ],
+      "text": "Lucio cayó viniendo a buscarlo. No sé qué iba a decirle. Yo solo quiero que esto termine."
+     },
+     {
+      "who": "@abrio",
+      "si": [
+       "razon:habla",
+       "manda:lucio",
+       "sin:lucio"
+      ],
+      "text": "Lucio murió viniendo a buscarlo. No sé qué iba a decirle. Yo solo quiero que esto termine."
+     },
+     {
+      "si": [
+       "razon:habla",
+       "manda:lucio"
+      ],
+      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "razon:tarde"
+      ],
+      "text": "Cuando llegan a la puerta, ya no hay con quién hablar. Ibarra murió con la mano en la cerradura."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "razon:tarde"
+      ],
+      "text": "Nunca le contesté. Abran. Que alguien vea lo que él quería ver."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "razon:tarde",
+       "manda:lucio"
+      ],
+      "text": "Abran. Ya no tiene sentido seguir callándolo."
+     },
+     {
+      "si": [
+       "razon:tarde"
+      ],
+      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "razon:boveda",
+       "gana:nadie",
+       "hay_manda",
+       "!solo"
+      ],
+      "text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "razon:boveda",
+       "gana:nadie",
+       "hay_manda",
+       "solo"
+      ],
+      "text": "La tarjeta entra. La llave gira. Nadie más oye abrirse la puerta."
+     },
+     {
+      "si": [
+       "razon:boveda",
+       "gana:nadie",
+       "!hay_manda"
+      ],
+      "text": "La tarjeta entra. La llave gira. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+     }
+    ],
+    "adentro": [
+     {
+      "fx": "oscuro",
+      "text": "No se ve nada. Los pasos tardan en volver."
+     },
+     {
+      "fx": "late",
+      "text": "Entonces late."
+     },
+     {
+      "text": "Blindaje de arriba abajo, sin una sola rendija. Adentro no hay nadie. Solo eso, en el medio, encendido."
+     },
+     {
+      "si": [
+       "bodega_perdida"
+      ],
+      "text": "Los que se oían caminar de noche caminaban alrededor, del otro lado del blindaje. Ninguno había entrado."
+     },
+     {
+      "who": [
+       "duarte",
+       "greta",
+       "clara",
+       "noemi",
+       "robles",
+       "vera",
+       "dante",
+       "maidana",
+       "nico",
+       "ibarra",
+       "amparo"
+      ],
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Todo este lugar, para una sola cosa."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "entra_uno",
+       "gana:mision"
+      ],
+      "text": "Más grande que en los planos."
+     },
+     {
+      "who": [
+       "robles",
+       "maidana",
+       "dante",
+       "clara",
+       "greta",
+       "noemi",
+       "duarte",
+       "vera",
+       "nico",
+       "amparo",
+       "ibarra",
+       "quiroga",
+       "lucio"
+      ],
+      "si": [
+       "!entra_uno"
+      ],
+      "otro": true,
+      "text": "En el pasillo ya no se oyen golpes."
+     },
+     {
+      "fx": "entran",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "La puerta quedó abierta. Entran por ahí, uno atrás de otro, y pasan al lado de la tripulación, rozándola. Ninguno la mira."
+     },
+     {
+      "fx": "entran",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "La puerta quedó abierta. Entran por ahí, uno atrás de otro, y pasan rozándole el traje. Ninguno se detiene."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!entra_uno",
+       "dos",
+       "manda:quiroga"
+      ],
+      "text": "No se mueva. No vienen por nosotros. Nunca vinieron por nosotros. Estábamos en el medio."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!entra_uno",
+       "!dos",
+       "manda:quiroga"
+      ],
+      "text": "No se muevan. No vienen por nosotros. Nunca vinieron por nosotros. Estábamos en el medio."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!entra_uno",
+       "manda:lucio"
+      ],
+      "text": "No se muevan. No vienen por nosotros. Para ellos éramos una puerta cerrada."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "ibarra",
+       "clara",
+       "greta",
+       "dante",
+       "duarte",
+       "vera",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "!entra_uno",
+       "sin:quiroga",
+       "sin:lucio"
+      ],
+      "text": "No vienen por nosotros. Nunca vinieron por nosotros. Estábamos en el medio."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=verdad",
+       "con_manda"
+      ],
+      "text": "¿Por esto no se podía abrir?"
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "noemi",
+       "duarte",
+       "robles",
+       "maidana",
+       "dante",
+       "nico",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=verdad",
+       "con_manda",
+       "sin:ibarra"
+      ],
+      "text": "¿Por esto no se podía abrir?"
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=verdad",
+       "con_manda"
+      ],
+      "text": "Cerrada, la sienten a través del blindaje, y nos siguen. Abierta, vienen hasta ella. Si llegan todos, la aplastan."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=calla"
+      ],
+      "text": "Por esto no se abría. Si llegan todos, la aplastan."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=calla",
+       "sin:quiroga"
+      ],
+      "text": "Por esto no se abría. Si llegan todos, la aplastan."
+     },
+     {
+      "fx": "cierra",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Entre varios empujan la puerta, antes de que pasen más. Los que entraron ni se enteran."
+     },
+     {
+      "fx": "cierra",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "La puerta se cierra sola, con su propio peso. Los que entraron ni se enteran."
+     },
+     {
+      "fx": "rodean",
+      "text": "Bajaron al pozo, treparon por las paredes y la rodearon. Ahora están quietos."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "¿Cuántos son?"
+     },
+     {
+      "who": [
+       "robles",
+       "maidana",
+       "clara",
+       "greta",
+       "duarte",
+       "dante",
+       "noemi",
+       "ibarra",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "!entra_uno",
+       "con:nico"
+      ],
+      "text": "Mejor no contarlos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "entra_uno",
+       "gana:mision"
+      ],
+      "text": "Buenas noches."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!entra_uno",
+       "dos",
+       "dec:respuesta=verdad",
+       "manda:quiroga"
+      ],
+      "text": "Camine despacio. Mientras la luz lata, para ellos no hay otra cosa."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!entra_uno",
+       "!dos",
+       "dec:respuesta=verdad",
+       "manda:quiroga"
+      ],
+      "text": "Caminen despacio. Mientras la luz lata, para ellos no hay otra cosa."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!entra_uno",
+       "dec:respuesta=verdad",
+       "manda:lucio"
+      ],
+      "text": "Caminen despacio. Mientras la luz lata, para ellos aquí no hay nadie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "!entra_uno",
+       "!dec:respuesta=verdad"
+      ],
+      "text": "Despacio. Quiero ver qué es eso."
+     }
+    ],
+    "mira_placa": [
+     {
+      "text": "Una chapa de bronce, con una sola línea: «Mantener encendido»."
+     },
+     {
+      "text": "Debajo está el registro. Hay una sola firma, de la noche en que zarparon: Amparo."
+     },
+     {
+      "who": "amparo",
+      "text": "Esa letra es mía. Me temblaba la mano. Se nota, ¿no?"
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "noemi",
+       "robles",
+       "nico",
+       "dante",
+       "duarte",
+       "vera",
+       "maidana",
+       "ibarra"
+      ],
+      "si": [
+       "sin:amparo",
+       "!entra_uno"
+      ],
+      "text": "No dice qué es. No dice para quién. Dice qué hay que hacer, y nada más."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "La primera vez que la leí, pensé que faltaba el resto."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Dos palabras. No hacían falta más."
+     }
+    ],
+    "mira_carga": [
+     {
+      "text": "Cajones de la colonia, con su franja verde y su etiqueta. El primero está vacío. El segundo también."
+     },
+     {
+      "text": "El de atrás ni siquiera es un cajón. Es un frente pintado, sostenido con dos listones."
+     },
+     {
+      "who": "duarte",
+      "text": "Los subí yo. Pesaban poco, y firmé igual."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Yo traía semillas para esa gente."
+     },
+     {
+      "who": [
+       "greta",
+       "noemi",
+       "clara",
+       "robles",
+       "dante",
+       "nico",
+       "maidana",
+       "ibarra",
+       "amparo"
+      ],
+      "si": [
+       "sin:duarte",
+       "sin:vera",
+       "!entra_uno"
+      ],
+      "text": "Le escribieron un número de serie a cada uno. Se tomaron el trabajo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Nadie los miró dos veces. Con eso contaban."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Nadie pregunta por lo que ya tiene etiqueta."
+     }
+    ],
+    "mira_rumbo": [
+     {
+      "text": "Un mapa de luz. La nave es un punto. Muy atrás hay otros, más grandes: cada uno es un mundo con gente."
+     },
+     {
+      "text": "Entre la nave y esos mundos hay una nube que se mueve. Va hacia la nave. Delante de la nave no hay nada."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "clara",
+       "dante",
+       "robles",
+       "maidana",
+       "duarte",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "En ese nací yo."
+     },
+     {
+      "who": [
+       "dante",
+       "robles",
+       "nico",
+       "clara",
+       "ibarra",
+       "maidana",
+       "duarte",
+       "noemi",
+       "vera",
+       "greta",
+       "amparo"
+      ],
+      "otro": true,
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Cada día queda más lejos. Ellos también."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Cada día quedan más lejos. Es lo único que salió bien."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Ninguno de esos puntos sabe que existimos. Así se mide que funciona."
+     }
+    ],
+    "mira_enjambre": [
+     {
+      "text": "Están a un brazo de distancia. Se oye un roce, como de hojas secas. Ninguno se da vuelta."
+     },
+     {
+      "text": "Con cada latido la luz les pasa por los ojos, a todos a la vez."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Podría tocarlo."
+     },
+     {
+      "who": [
+       "dante",
+       "greta",
+       "robles",
+       "maidana",
+       "noemi",
+       "clara",
+       "duarte",
+       "vera",
+       "amparo",
+       "ibarra"
+      ],
+      "si": [
+       "con:nico",
+       "!entra_uno"
+      ],
+      "text": "Ni se te ocurra."
+     },
+     {
+      "who": [
+       "clara",
+       "vera",
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "maidana",
+       "duarte",
+       "amparo",
+       "ibarra"
+      ],
+      "si": [
+       "!entra_uno"
+      ],
+      "otro": true,
+      "text": "No están cazando. Están escuchando."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "En el pasillo nos matan. Aquí parecen dormidos."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "entra_uno"
+      ],
+      "text": "Obedecen mejor que nadie en esta nave."
+     }
+    ],
+    "mira_baliza": [
+     {
+      "text": "De cerca, el latido se siente en el pecho antes que en los ojos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla"
+      ],
+      "text": "Bitácora. Sigue encendida. La siguen a ella. Mientras la sigan, no llegan a ningún lugar donde haya gente."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla"
+      ],
+      "text": "No hay ninguna colonia. Hoy estuve a punto de decirlo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla"
+      ],
+      "text": "Hoy entraron algunos. Que se queden. Si llegaran todos la aplastarían, y los de afuera quedarían sueltos. Por eso no se abre."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "manda:lucio"
+      ],
+      "text": "Bitácora. Sigue encendida, y el enjambre la sigue. Los mundos que dejamos atrás no van a enterarse nunca. Así estaba previsto."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "manda:lucio"
+      ],
+      "text": "Costó más gente de la que había calculado. El resultado es el mismo."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "manda:lucio"
+      ],
+      "text": "Entraron algunos. No alcanzan a dañarla. Todos, sí. Por eso no se abre."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "con_manda"
+      ],
+      "text": "Se queda un rato mirándola. Después sale, y cierra con las dos llaves. Ellos se quedan adentro."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "!entra_uno"
+      ],
+      "text": "Es esta. La encendí yo."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad"
+      ],
+      "text": "¿Y por esto nos vamos a morir?"
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con:nico"
+      ],
+      "text": "Por esto no van a morir ellos. Los del mapa."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "dante",
+       "clara",
+       "duarte",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con_manda"
+      ],
+      "text": "¿Y ahora qué hacemos?"
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "!entra_uno"
+      ],
+      "text": "Lo mismo que ayer. Pero sabiendo."
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "duarte",
+       "robles",
+       "noemi",
+       "dante",
+       "nico",
+       "maidana",
+       "vera",
+       "ibarra"
+      ],
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "!con_manda"
+      ],
+      "text": "No es una carga. Es una baliza. Los está llamando."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "!con_manda"
+      ],
+      "text": "Para que nos sigan a nosotros, y no vayan a los mundos habitados. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": [
+       "noemi",
+       "robles",
+       "clara",
+       "greta",
+       "maidana",
+       "dante",
+       "duarte",
+       "nico",
+       "vera",
+       "amparo",
+       "ibarra"
+      ],
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "!con_manda",
+       "sin:lucio",
+       "!entra_uno"
+      ],
+      "otro": true,
+      "text": "Para que nos sigan a nosotros, y no vayan a donde hay gente. Por eso no había ninguna colonia en el mapa."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "duarte",
+       "greta",
+       "amparo",
+       "dante",
+       "clara",
+       "nico",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "gana:mision",
+       "!con_manda"
+      ],
+      "text": "{manda} murió para que siguiera encendida. Se queda encendida."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "!entra_uno"
+      ],
+      "text": "La luz late despacio. Nadie quiere ser el primero en irse."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "!con_manda",
+       "!entra_uno"
+      ],
+      "text": "La luz late despacio. Nadie quiere ser el primero en irse."
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "duarte",
+       "robles",
+       "noemi",
+       "dante",
+       "nico",
+       "maidana",
+       "vera",
+       "ibarra"
+      ],
+      "si": [
+       "gana:planeta",
+       "modo:boveda"
+      ],
+      "text": "No es una carga. Es una baliza. Los está llamando."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "modo:boveda"
+      ],
+      "text": "Los aleja de los mundos habitados. Mientras late, la siguen a ella. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "sin:quiroga"
+      ],
+      "text": "Los aleja de los mundos habitados. Mientras late, la siguen a ella. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": [
+       "noemi",
+       "robles",
+       "ibarra",
+       "clara",
+       "greta",
+       "maidana",
+       "dante",
+       "duarte",
+       "nico",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "sin:quiroga",
+       "sin:lucio",
+       "!entra_uno"
+      ],
+      "otro": true,
+      "text": "Para que nos sigan a nosotros, y no vayan a donde hay gente. Por eso no había ninguna colonia en el mapa."
+     },
+     {
+      "who": [
+       "noemi",
+       "clara",
+       "dante",
+       "nico",
+       "greta",
+       "robles",
+       "vera",
+       "duarte",
+       "maidana",
+       "amparo",
+       "ibarra"
+      ],
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "!entra_uno"
+      ],
+      "otro": true,
+      "text": "Somos la carnada."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "!entra_uno"
+      ],
+      "text": "Peleamos por no saber esto. Con decirlo alcanzaba."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "guardianes"
+      ],
+      "text": "Ahora lo saben todos. Y vuelven a elegir, uno por uno."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta"
+      ],
+      "text": "La nave baja al planeta. Esto se suelta encendido, con ellos adentro, para que los de afuera lo sigan y no nos sigan a nosotros."
+     },
+     {
+      "who": "amparo",
+      "si": [
+       "gana:planeta",
+       "guardian:amparo"
+      ],
+      "text": "Se apaga sola en unos días si nadie la mantiene. Yo sé mantenerla."
+     },
+     {
+      "who": [
+       "greta",
+       "nico",
+       "clara",
+       "duarte",
+       "robles",
+       "noemi",
+       "dante",
+       "maidana",
+       "quiroga",
+       "lucio"
+      ],
+      "si": [
+       "gana:planeta",
+       "!guardian:amparo"
+      ],
+      "text": "Se apaga sola en unos días si nadie la mantiene."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "gana:planeta",
+       "guardian:maidana"
+      ],
+      "text": "Alguien tiene que quedarse, entonces. Yo no tengo a nadie esperándome."
+     },
+     {
+      "who": "robles",
+      "si": [
+       "gana:planeta",
+       "guardian:robles"
+      ],
+      "text": "Es una guardia. Hice cientos."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "gana:planeta",
+       "guardian:nico"
+      ],
+      "text": "Dante se habría quedado."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "gana:planeta",
+       "guardian:dante"
+      ],
+      "text": "A mí abajo no me espera nadie."
+     },
+     {
+      "elige": "destino",
+      "si": [
+       "gana:planeta",
+       "con_manda",
+       "manda:quiroga"
+      ],
+      "titulo": "¿Qué se hace con el capitán?",
+      "nota": "La nave baja. Lo decide {contra}.",
+      "opciones": [
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Baja con los demás. La baliza se suelta encendida, sin nadie que la cuide.",
+        "marca": true
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "El capitán se queda solo en la bóveda, manteniendo la baliza encendida. Les da tiempo a los que bajan.",
+        "si": [
+         "!guardianes"
+        ]
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "El capitán se queda en la bóveda, manteniendo la baliza encendida, y con él {guardianes}. Les dan tiempo a los que bajan.",
+        "si": [
+         "guardianes"
+        ]
+       },
+       {
+        "v": "encierra",
+        "name": "Encerrar",
+        "text": "Baja como prisionero. La baliza se suelta encendida, sin nadie que la cuide."
+       },
+       {
+        "v": "espacio",
+        "name": "Lanzar al espacio",
+        "text": "Que pague por todos los que no supieron por qué morían."
+       }
+      ]
+     },
+     {
+      "elige": "destino",
+      "si": [
+       "gana:planeta",
+       "con_manda",
+       "manda:lucio"
+      ],
+      "titulo": "¿Qué se hace con Lucio?",
+      "nota": "La nave baja. Lo decide {contra}.",
+      "opciones": [
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Baja con los demás. La baliza se suelta encendida, sin nadie que la cuide.",
+        "marca": true
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "Lucio se queda en la bóveda, manteniendo la baliza encendida. Les da tiempo a los que bajan.",
+        "si": [
+         "!guardianes"
+        ]
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "Lucio se queda en la bóveda, manteniendo la baliza encendida, y con él {guardianes}. Les dan tiempo a los que bajan.",
+        "si": [
+         "guardianes"
+        ]
+       },
+       {
+        "v": "encierra",
+        "name": "Encerrar",
+        "text": "Baja como prisionero. La baliza se suelta encendida, sin nadie que la cuide."
+       },
+       {
+        "v": "espacio",
+        "name": "Lanzar al espacio",
+        "text": "Que pague por todos los que no supieron por qué morían."
+       }
+      ]
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:quiroga"
+      ],
+      "text": "Baja con nosotros, capitán. Aquí arriba ya no manda. Abajo, ya veremos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona"
+      ],
+      "text": "Si se apaga, van a saber dónde estamos."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:lucio"
+      ],
+      "text": "Baja con nosotros, Lucio. Y no vuelva a hablar con nadie a solas."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:lucio"
+      ],
+      "text": "Como prefiera. Ya hablé con todos."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza"
+      ],
+      "text": "Suéltenla conmigo adentro. Mientras yo esté, no se apaga."
+     },
+     {
+      "who": "maidana",
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza",
+       "manda:quiroga",
+       "guardian:maidana"
+      ],
+      "text": "Dos hacen mejor la guardia que uno, señor."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza",
+       "manda:quiroga"
+      ],
+      "text": "No tiene por qué hacerlo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza"
+      ],
+      "text": "Es lo único que tengo por qué hacer."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza",
+       "manda:lucio"
+      ],
+      "text": "Me quedo con ella. No es un sacrificio. Es lo que firmé."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=encierra"
+      ],
+      "text": "Baja con las manos atadas. Ahí abajo va a haber tiempo para que conteste todo."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:planeta",
+       "dec:destino=encierra"
+      ],
+      "text": "Cuando se apague, no va a haber tiempo para nada."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Puente",
+      "si": [
+       "gana:planeta"
+      ]
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio"
+      ],
+      "text": "Lo llevan hasta la esclusa. Camina solo. No pide nada."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio"
+      ],
+      "text": "Cuando se apague, acuérdense de para qué servía."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio",
+       "manda:lucio"
+      ],
+      "text": "Es un error. No por mí. Era el único que sabía lo que viene después."
+     },
+     {
+      "fx": "esclusa",
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio"
+      ],
+      "text": "La compuerta se abre y se cierra."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "!con_manda",
+       "dec:destino="
+      ],
+      "text": "No tenía que terminar así."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "dec:destino=baliza"
+      ],
+      "text": "La bóveda se suelta cerrada, con la baliza encendida. Desde el puente se ve al enjambre abrirse en dos, y seguirla."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "!dec:destino=baliza"
+      ],
+      "text": "La bóveda se suelta cerrada, con la baliza encendida y los que entraron a rodearla. Afuera, el enjambre se abre en dos y la sigue. Nadie sabe por cuántos días."
+     },
+     {
+      "si": [
+       "gana:planeta"
+      ],
+      "text": "Delante crece un planeta rojo y morado, con tormentas del tamaño de un continente."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "gana:planeta",
+       "contra:ibarra",
+       "!entra_uno"
+      ],
+      "text": "Átense a algo. Voy a bajar."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "!contra:ibarra",
+       "!entra_uno"
+      ],
+      "text": "Átense a algo. Es la primera vez que hago esto."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:nadie",
+       "dec:respuesta=calla"
+      ],
+      "text": "Es una baliza. Llama al enjambre, para que nos siga a nosotros y no llegue a los mundos habitados. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:nadie",
+       "dec:respuesta=calla",
+       "sin:quiroga"
+      ],
+      "text": "Es una baliza. Llama al enjambre, para que nos siga a nosotros y no llegue a los mundos habitados. No hay ninguna colonia. No la hubo nunca."
+     },
+     {
+      "who": [
+       "clara",
+       "noemi",
+       "greta",
+       "dante",
+       "nico",
+       "vera",
+       "duarte",
+       "robles",
+       "amparo",
+       "maidana"
+      ],
+      "si": [
+       "gana:nadie",
+       "dec:respuesta=calla",
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Somos la carnada."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "con:quiroga"
+      ],
+      "text": "Me lo podría haber dicho el primer día."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "razon:habla",
+       "dec:respuesta=calla",
+       "con:ibarra"
+      ],
+      "text": "Sí."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "razon:habla",
+       "con_manda"
+      ],
+      "text": "Sigo pensando que hay que bajar. Pero no voy a pelear solo contra todos. El rumbo es suyo."
+     },
+     {
+      "who": [
+       "maidana",
+       "robles",
+       "noemi",
+       "greta",
+       "dante",
+       "nico",
+       "clara",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "gana:nadie",
+       "con_manda",
+       "!solo",
+       "!contra:lucio"
+      ],
+      "text": "¿Y qué hacemos ahora?"
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:nadie",
+       "!solo",
+       "!contra:lucio"
+      ],
+      "text": "Mantenerla encendida."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "contra:lucio",
+       "gana:nadie"
+      ],
+      "text": "Sigue encendida. Le dije que no hacía falta mirar."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "contra:lucio",
+       "gana:nadie"
+      ],
+      "text": "A mí me hacía falta."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "solo",
+       "gana:nadie"
+      ],
+      "text": "Bitácora. Sigue encendida. Murieron todos, y sigue encendida. Me siento al lado. Alguien tiene que mantenerla."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "solo",
+       "gana:nadie"
+      ],
+      "text": "Bitácora. Sigue encendida. Una sola persona alcanza para mantenerla. Eso también estaba calculado."
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "duarte",
+       "robles",
+       "noemi",
+       "ibarra",
+       "dante",
+       "nico",
+       "maidana",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "gana:nadie",
+       "!dec:respuesta=verdad",
+       "sin:quiroga",
+       "sin:lucio",
+       "!solo"
+      ],
+      "text": "No es una carga. Es una baliza. Los está llamando."
+     },
+     {
+      "who": [
+       "noemi",
+       "robles",
+       "ibarra",
+       "clara",
+       "greta",
+       "maidana",
+       "dante",
+       "duarte",
+       "nico",
+       "vera",
+       "amparo"
+      ],
+      "si": [
+       "gana:nadie",
+       "!dec:respuesta=verdad",
+       "sin:quiroga",
+       "sin:lucio",
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Para que nos sigan a nosotros, y no vayan a donde hay gente. Por eso no había ninguna colonia en el mapa."
+     },
+     {
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "solo",
+       "gana:nadie"
+      ],
+      "text": "Bitácora. Es una baliza. Los llama. Nos siguen a nosotros para no ir a donde hay gente. Nadie nos lo dijo."
+     },
+     {
+      "elige": "destino",
+      "si": [
+       "gana:nadie",
+       "!con_manda"
+      ],
+      "titulo": "¿Qué se hace con la baliza?",
+      "nota": "No queda nadie que dé la orden.",
+      "opciones": [
+       {
+        "v": "sigue",
+        "name": "Mantenerla encendida",
+        "text": "Seguir el rumbo. El enjambre no llega a los mundos habitados.",
+        "marca": true
+       },
+       {
+        "v": "baja",
+        "name": "Soltarla y bajar",
+        "text": "Soltar la bóveda con la baliza encendida, y bajar al planeta antes de que se apague."
+       }
+      ]
+     },
+     {
+      "who": [
+       "ibarra",
+       "duarte",
+       "greta",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "dec:destino=sigue",
+       "!solo",
+       "!dec:respuesta=verdad"
+      ],
+      "text": "El capitán murió sin decirlo. Nosotros lo sabemos. Se queda encendida."
+     },
+     {
+      "who": [
+       "ibarra",
+       "duarte",
+       "greta",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "dec:destino=sigue",
+       "!solo",
+       "dec:respuesta=verdad"
+      ],
+      "text": "{manda} la habría mantenido encendida. Se queda encendida."
+     },
+     {
+      "who": [
+       "ibarra",
+       "duarte",
+       "greta",
+       "maidana",
+       "robles",
+       "noemi",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
+      ],
+      "si": [
+       "dec:destino=baja",
+       "!solo"
+      ],
+      "text": "Que la sigan a ella. Nosotros bajamos."
+     },
+     {
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "dec:destino=sigue",
+       "solo"
+      ],
+      "text": "Se queda encendida. Y yo con ella."
+     },
+     {
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "robles",
+       "dante",
+       "clara",
+       "maidana",
+       "nico",
+       "amparo",
+       "duarte",
+       "vera"
+      ],
+      "si": [
+       "dec:destino=baja",
+       "solo"
+      ],
+      "text": "Que la sigan a ella. Yo bajo."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Puente",
+      "si": [
+       "dec:destino=baja"
+      ]
+     },
+     {
+      "si": [
+       "dec:destino=baja"
+      ],
+      "text": "La bóveda se suelta cerrada, con la baliza encendida y los que entraron a rodearla. Afuera, el enjambre se abre en dos y la sigue."
+     },
+     {
+      "si": [
+       "dec:destino=baja"
+      ],
+      "text": "Delante crece un planeta rojo y morado, con tormentas del tamaño de un continente."
+     },
+     {
+      "si": [
+       "gana:nadie",
+       "!dec:destino=baja"
+      ],
+      "text": "La luz late despacio, y los alcanza a todos."
+     }
+    ]
+   },
+   "tropa": [
+    {
+     "id": "lucio",
+     "protocolo": true
+    },
+    {
+     "id": "robles",
+     "protocolo": true
+    },
+    {
+     "id": "dante",
+     "protocolo": true
+    },
+    {
+     "id": "amparo",
+     "protocolo": true
+    },
+    {
+     "id": "clara",
+     "protocolo": true
+    },
+    {
+     "id": "duarte",
+     "protocolo": true
+    }
+   ],
+   "motin": {
+    "nuevos": [
+     "duarte",
+     "amparo",
+     "lucio"
+    ],
+    "intruso": [
+     "ibarra",
+     "clara",
+     "dante",
+     "nico",
+     "noemi"
+    ],
+    "consola": [
+     "greta",
+     "nico"
+    ],
+    "pruebas": [
+     "radio",
+     "cartas",
+     "manifiesto",
+     "orden"
+    ],
+    "muchos": 4,
+    "frente": [
+     "maidana",
+     "dante",
+     "robles",
+     "nico",
+     "duarte",
+     "lucio",
+     "greta",
+     "amparo",
+     "clara",
+     "vera",
+     "noemi"
+    ],
+    "lealtad": {
+     "noemi": -1,
+     "greta": -1.5,
+     "clara": -2,
+     "duarte": -2.5,
+     "robles": -1,
+     "amparo": 0.5
+    },
+    "saco": "noemi",
+    "cruces": {
+     "maidana|nico": {
+      "verdad": [
+       {
+        "who": "maidana",
+        "text": "Vuelve atrás, chico. No quiero ser yo."
+       },
+       {
+        "who": "nico",
+        "text": "Entonces déjeme pasar."
+       }
+      ],
+      "calla": [
+       {
+        "who": "maidana",
+        "text": "Baja la espada, chico."
+       },
+       {
+        "who": "nico",
+        "text": "Usted me enseñó a no bajarla."
+       }
+      ]
+     },
+     "ibarra|quiroga": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Todavía puede venir con nosotros."
+       },
+       {
+        "who": "quiroga",
+        "text": "Y usted todavía puede entenderlo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Dígame una palabra, una sola, y termina aquí."
+       },
+       {
+        "who": "quiroga",
+        "text": "No puedo."
+       }
+      ]
+     },
+     "greta|nico": {
+      "verdad": [
+       {
+        "who": "greta",
+        "text": "Te enseñé a soldar. No te enseñé esto."
+       },
+       {
+        "who": "nico",
+        "text": "También me enseñó a no quedarme mirando."
+       }
+      ],
+      "calla": [
+       {
+        "who": "greta",
+        "text": "Sal del medio, Nico. No te lo digo dos veces."
+       },
+       {
+        "who": "nico",
+        "text": "Siempre me lo dice tres."
+       }
+      ]
+     },
+     "dante|robles": {
+      "verdad": [
+       {
+        "who": "dante",
+        "text": "Teniente, déjeme sacar a Nico de aquí."
+       },
+       {
+        "who": "robles",
+        "text": "No puedo, soldado. Ojalá pudiera."
+       }
+      ],
+      "calla": [
+       {
+        "who": "robles",
+        "text": "Soldado. Es una orden."
+       },
+       {
+        "who": "dante",
+        "text": "Hoy no, teniente."
+       }
+      ]
+     },
+     "amparo|noemi": {
+      "verdad": [
+       {
+        "who": "noemi",
+        "text": "La encendiste sin saber qué era. Ahora lo sabes. Suéltala."
+       },
+       {
+        "who": "amparo",
+        "text": "Ahora que lo sé es cuando no puedo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "noemi",
+        "text": "Si te lastimo, después te coso yo."
+       },
+       {
+        "who": "amparo",
+        "text": "No sé si eso me tranquiliza."
+       }
+      ]
+     },
+     "noemi|quiroga": {
+      "verdad": [
+       {
+        "who": "noemi",
+        "text": "Los tengo a todos anotados, capitán. Uno por uno."
+       },
+       {
+        "who": "quiroga",
+        "text": "Yo también."
+       }
+      ],
+      "calla": [
+       {
+        "who": "noemi",
+        "text": "Curé a todos los que me trajo. Nunca pregunté por qué llegaban así."
+       },
+       {
+        "who": "quiroga",
+        "text": "Se lo agradecí siempre."
+       },
+       {
+        "who": "noemi",
+        "text": "Hoy pregunto."
+       }
+      ]
+     },
+     "maidana|quiroga": {
+      "verdad": [
+       {
+        "who": "maidana",
+        "text": "La tenía en el bolsillo, señor."
+       },
+       {
+        "who": "quiroga",
+        "text": "Sí."
+       },
+       {
+        "who": "maidana",
+        "text": "Defiéndase."
+       }
+      ],
+      "calla": [
+       {
+        "who": "maidana",
+        "text": "No me haga hacer esto, señor."
+       },
+       {
+        "who": "quiroga",
+        "text": "Haga lo que tenga que hacer, Maidana."
+       }
+      ]
+     },
+     "ibarra|maidana": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Usted sabe cómo termina esto."
+       },
+       {
+        "who": "maidana",
+        "text": "Siempre lo supe. Por eso me quedo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Ni siquiera sabe qué está cuidando."
+       },
+       {
+        "who": "maidana",
+        "text": "Sé a quién."
+       }
+      ]
+     },
+     "ibarra|lucio": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Ya lo sabía cuando me dijo que yo tenía razón."
+       },
+       {
+        "who": "lucio",
+        "text": "La tenía. Y trabajaba mejor creyendo que yo estaba de su lado."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Me dijo que yo tenía razón en preguntar."
+       },
+       {
+        "who": "lucio",
+        "text": "La tiene. Nunca le dije que le conviniera."
+       }
+      ]
+     },
+     "lucio|nico": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Me dijiste que tenías miedo de morirte sin haber hecho nada. Vas por buen camino."
+       },
+       {
+        "who": "nico",
+        "text": "Eso se lo conté a usted solo."
+       },
+       {
+        "who": "lucio",
+        "text": "Por eso lo sé."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Me dijiste que tenías miedo de morirte sin haber hecho nada. Vas por buen camino."
+       },
+       {
+        "who": "nico",
+        "text": "Eso se lo conté a usted solo."
+       },
+       {
+        "who": "lucio",
+        "text": "Por eso lo sé."
+       }
+      ]
+     },
+     "dante|lucio": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Te vas a cansar antes que yo. Y cuando te canses, Nico se queda solo.",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "lucio",
+        "text": "A Nico tampoco llegaste a tiempo.",
+        "si": [
+         "murio:nico"
+        ]
+       },
+       {
+        "who": "dante",
+        "text": "No vuelva a decir su nombre."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Te vas a cansar antes que yo. Y cuando te canses, Nico se queda solo.",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "lucio",
+        "text": "A Nico tampoco llegaste a tiempo.",
+        "si": [
+         "murio:nico"
+        ]
+       },
+       {
+        "who": "dante",
+        "text": "No vuelva a decir su nombre."
+       }
+      ]
+     },
+     "greta|lucio": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Siempre va con los más. Por eso nadie le pregunta qué piensa."
+       },
+       {
+        "who": "greta",
+        "text": "Me preguntan cuando algo se rompe. Como ahora."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Siempre va con los más. Por eso nadie le pregunta qué piensa."
+       },
+       {
+        "who": "greta",
+        "text": "Me preguntan cuando algo se rompe. Como ahora."
+       }
+      ]
+     },
+     "lucio|noemi": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Se le murieron en las manos, doctora. Eso no lo hizo una baliza."
+       },
+       {
+        "who": "noemi",
+        "text": "No. Lo hizo gente que saca cuentas como usted."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Se le murieron en las manos, doctora. Eso no lo hizo una puerta cerrada."
+       },
+       {
+        "who": "noemi",
+        "text": "No. Lo hizo gente que calla como usted."
+       }
+      ]
+     },
+     "clara|lucio": {
+      "verdad": [
+       {
+        "who": "clara",
+        "text": "Me mintió."
+       },
+       {
+        "who": "lucio",
+        "text": "Te dejé hablar. Lo demás lo pusiste tú."
+       }
+      ],
+      "calla": [
+       {
+        "who": "clara",
+        "text": "Usted sabe qué hay ahí adentro."
+       },
+       {
+        "who": "lucio",
+        "text": "Y tú sabes que no te lo voy a decir. Ahorremos tiempo."
+       }
+      ]
+     },
+     "duarte|lucio": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Firmó que no me había visto. Le pagaron por eso."
+       },
+       {
+        "who": "duarte",
+        "text": "Me pagaron mal. Y lo vi."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Firmó que no me había visto. Le pagaron por eso."
+       },
+       {
+        "who": "duarte",
+        "text": "Me pagaron mal. Y lo vi."
+       }
+      ]
+     },
+     "lucio|maidana": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Con esa tarjeta en la mano, usted habría hecho lo mismo."
+       },
+       {
+        "who": "maidana",
+        "text": "No. Esa es toda la diferencia."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Tantos años obedeciendo, y se cansa justo hoy."
+       },
+       {
+        "who": "maidana",
+        "text": "Hoy."
+       }
+      ]
+     },
+     "lucio|quiroga": {
+      "verdad": [
+       {
+        "who": "quiroga",
+        "text": "Usted firmó lo mismo que yo."
+       },
+       {
+        "who": "lucio",
+        "text": "Firmé que se cumpliera. Así ya no se cumple."
+       }
+      ],
+      "calla": [
+       {
+        "who": "quiroga",
+        "text": "Usted firmó lo mismo que yo."
+       },
+       {
+        "who": "lucio",
+        "text": "Firmé que se cumpliera. Así ya no se cumple."
+       }
+      ]
+     },
+     "lucio|robles": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "Ya perdió a su soldado, teniente. Ahora pierde el rango."
+       },
+       {
+        "who": "robles",
+        "text": "El rango se lo regalo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Un teniente que desobedece es un hombre con un fusil, nada más."
+       },
+       {
+        "who": "robles",
+        "text": "Alcanza con eso."
+       }
+      ]
+     },
+     "amparo|lucio": {
+      "verdad": [
+       {
+        "who": "lucio",
+        "text": "La encendiste tú, y ahora la dejas sola."
+       },
+       {
+        "who": "amparo",
+        "text": "Alguien tiene que quedar vivo para contarlo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "lucio",
+        "text": "Lo que encendiste nos está matando a todos. Te conviene no saber cómo."
+       },
+       {
+        "who": "amparo",
+        "text": "¿Qué? ¿Qué dijo?"
+       }
+      ]
+     },
+     "clara|quiroga": {
+      "verdad": [
+       {
+        "who": "clara",
+        "text": "Bastaba con preguntar."
+       },
+       {
+        "who": "quiroga",
+        "text": "¿Y si decían que no?"
+       },
+       {
+        "who": "clara",
+        "text": "Entonces ya tenía su respuesta."
+       }
+      ],
+      "calla": [
+       {
+        "who": "clara",
+        "text": "Nunca me contestó. Ni una sola vez."
+       },
+       {
+        "who": "quiroga",
+        "text": "Le contesté. No le gustó la respuesta."
+       }
+      ]
+     },
+     "duarte|quiroga": {
+      "verdad": [
+       {
+        "who": "duarte",
+        "text": "Me hizo sellar una puerta sin decirme qué cerraba."
+       },
+       {
+        "who": "quiroga",
+        "text": "Y la selló bien."
+       }
+      ],
+      "calla": [
+       {
+        "who": "duarte",
+        "text": "Deme la tarjeta, capitán. La llave ya la tengo."
+       },
+       {
+        "who": "quiroga",
+        "text": "Venga a buscarla."
+       }
+      ]
+     },
+     "greta|quiroga": {
+      "verdad": [
+       {
+        "who": "greta",
+        "text": "Le mantuve la nave volando por una mentira."
+       },
+       {
+        "who": "quiroga",
+        "text": "La mantuvo volando. Eso no fue mentira."
+       }
+      ],
+      "calla": [
+       {
+        "who": "greta",
+        "text": "La próxima grieta la suelda usted."
+       },
+       {
+        "who": "quiroga",
+        "text": "Voy a tener que aprender."
+       }
+      ]
+     },
+     "nico|quiroga": {
+      "verdad": [
+       {
+        "who": "nico",
+        "text": "Usted me dijo que íbamos a llegar."
+       },
+       {
+        "who": "quiroga",
+        "text": "Necesitaba que lo creyeras."
+       }
+      ],
+      "calla": [
+       {
+        "who": "nico",
+        "text": "Yo quería creerle."
+       },
+       {
+        "who": "quiroga",
+        "text": "Todavía puedes."
+       }
+      ]
+     },
+     "dante|quiroga": {
+      "verdad": [
+       {
+        "who": "dante",
+        "text": "No meta a Nico en esto."
+       },
+       {
+        "who": "quiroga",
+        "text": "Está en esto desde que subió."
+       }
+      ],
+      "calla": [
+       {
+        "who": "dante",
+        "text": "Si a Nico le pasa algo por esa puerta…",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "quiroga",
+        "text": "Por eso está cerrada.",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "dante",
+        "text": "Nico murió por esa puerta. Dígame qué hay detrás.",
+        "si": [
+         "murio:nico"
+        ]
+       },
+       {
+        "who": "quiroga",
+        "text": "No, Dante.",
+        "si": [
+         "murio:nico"
+        ]
+       }
+      ]
+     },
+     "quiroga|robles": {
+      "verdad": [
+       {
+        "who": "robles",
+        "text": "Dante murió creyendo que íbamos a una colonia."
+       },
+       {
+        "who": "quiroga",
+        "text": "Murió cuidando a los suyos. Eso era cierto."
+       }
+      ],
+      "calla": [
+       {
+        "who": "robles",
+        "text": "Con todo respeto, señor."
+       },
+       {
+        "who": "quiroga",
+        "text": "Con todo respeto, teniente."
+       }
+      ]
+     },
+     "amparo|quiroga": {
+      "verdad": [
+       {
+        "who": "amparo",
+        "text": "Me dejó encenderla sin decirme qué era."
+       },
+       {
+        "who": "quiroga",
+        "text": "Si te lo hubiera dicho, no la habrías encendido."
+       }
+      ],
+      "calla": [
+       {
+        "who": "amparo",
+        "text": "Dígame qué encendí. Por favor."
+       },
+       {
+        "who": "quiroga",
+        "text": "Algo que no se puede apagar."
+       }
+      ]
+     },
+     "quiroga|vera": {
+      "verdad": [
+       {
+        "who": "vera",
+        "text": "Me habló de una tierra donde plantar."
+       },
+       {
+        "who": "quiroga",
+        "text": "Era lo que más me costaba decir."
+       }
+      ],
+      "calla": [
+       {
+        "who": "vera",
+        "text": "Dejé el árbol por usted. ¿Por qué lo dejé?"
+       },
+       {
+        "who": "quiroga",
+        "text": "Ojalá pudiera contestarle."
+       }
+      ]
+     },
+     "ibarra|noemi": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Usted cura gente. Ahí abajo va a hacer falta."
+       },
+       {
+        "who": "noemi",
+        "text": "Y en todos los otros mundos también."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Apártese, doctora. No quiero hacerlo."
+       },
+       {
+        "who": "noemi",
+        "text": "Yo tampoco. Y aquí estamos."
+       }
+      ]
+     },
+     "ibarra|robles": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Ya sirvió bastante, teniente. Puede parar."
+       },
+       {
+        "who": "robles",
+        "text": "Nadie me lo ordenó."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Obedece a un hombre que no le dice qué obedece."
+       },
+       {
+        "who": "robles",
+        "text": "Eso es obedecer."
+       }
+      ]
+     },
+     "ibarra|nico": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Dante no querría verte morir aquí."
+       },
+       {
+        "who": "nico",
+        "text": "Dante no quiere nada. Dante está muerto."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "No tienes que demostrarle nada a nadie, Nico."
+       },
+       {
+        "who": "nico",
+        "text": "Usted tampoco, señor."
+       }
+      ]
+     },
+     "dante|ibarra": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Nico no vuelve porque te quedes."
+       },
+       {
+        "who": "dante",
+        "text": "Tampoco vuelve porque me vaya."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "En unos días Nico podría estar en tierra firme.",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "dante",
+        "text": "Está vivo. Con eso me alcanza.",
+        "si": [
+         "!murio:nico"
+        ]
+       },
+       {
+        "who": "ibarra",
+        "text": "Ya perdiste a Nico por esto. ¿Y no quieres saber qué es?",
+        "si": [
+         "murio:nico"
+        ]
+       },
+       {
+        "who": "dante",
+        "text": "No. No quiero.",
+        "si": [
+         "murio:nico"
+        ]
+       }
+      ]
+     },
+     "clara|ibarra": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Te conté lo que decían esos papeles. Creí que ibas a venir."
+       },
+       {
+        "who": "clara",
+        "text": "Los entendí mejor que usted."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Nadie quería la verdad más que tú."
+       },
+       {
+        "who": "clara",
+        "text": "La sigo queriendo. Así no."
+       }
+      ]
+     },
+     "greta|ibarra": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Abajo voy a necesitar a alguien que entienda de motores."
+       },
+       {
+        "who": "greta",
+        "text": "Aquí también."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Ayúdeme a abrirla."
+       },
+       {
+        "who": "greta",
+        "text": "Esa puerta está mejor hecha que la nave. Por algo será."
+       }
+      ]
+     },
+     "duarte|ibarra": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Usted firmó para cargar bultos, no para morirse con ellos."
+       },
+       {
+        "who": "duarte",
+        "text": "Le debo algo a alguien que ya no está."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Deme la llave, Duarte."
+       },
+       {
+        "who": "duarte",
+        "text": "Pídamela por las buenas."
+       },
+       {
+        "who": "ibarra",
+        "text": "Se la estoy pidiendo por las buenas."
+       }
+      ]
+     },
+     "amparo|ibarra": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "No tienes que cargar con eso."
+       },
+       {
+        "who": "amparo",
+        "text": "La encendí yo. ¿Quién va a cargar, si no?"
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Tú también quieres saber qué encendiste."
+       },
+       {
+        "who": "amparo",
+        "text": "Me da más miedo saberlo."
+       }
+      ]
+     },
+     "ibarra|vera": {
+      "verdad": [
+       {
+        "who": "ibarra",
+        "text": "Ahí abajo hay tierra, Vera."
+       },
+       {
+        "who": "vera",
+        "text": "Ya lo sé. No me lo diga otra vez."
+       }
+      ],
+      "calla": [
+       {
+        "who": "ibarra",
+        "text": "Vera, esto no es lo suyo."
+       },
+       {
+        "who": "vera",
+        "text": "Era de Clara. Ahora es lo mío."
+       }
+      ]
+     },
+     "maidana|robles": {
+      "verdad": [
+       {
+        "who": "maidana",
+        "text": "Nunca pensé que lo iba a tener enfrente, teniente."
+       },
+       {
+        "who": "robles",
+        "text": "Yo sí. Esperaba equivocarme."
+       }
+      ],
+      "calla": [
+       {
+        "who": "maidana",
+        "text": "Nunca pensé que lo iba a tener enfrente, teniente."
+       },
+       {
+        "who": "robles",
+        "text": "Yo sí. Esperaba equivocarme."
+       }
+      ]
+     },
+     "dante|maidana": {
+      "verdad": [
+       {
+        "who": "dante",
+        "text": "Apártese. No es con usted."
+       },
+       {
+        "who": "maidana",
+        "text": "Lo que pase por esta puerta es conmigo."
+       }
+      ],
+      "calla": [
+       {
+        "who": "dante",
+        "text": "Apártese. No es con usted."
+       },
+       {
+        "who": "maidana",
+        "text": "Hoy es con todos."
+       }
+      ]
+     },
+     "nico|noemi": {
+      "verdad": [
+       {
+        "who": "noemi",
+        "text": "No me obligues a curarte dos veces."
+       },
+       {
+        "who": "nico",
+        "text": "Cúreme una, y déjeme pasar."
+       }
+      ],
+      "calla": [
+       {
+        "who": "noemi",
+        "text": "No me obligues a curarte dos veces."
+       },
+       {
+        "who": "nico",
+        "text": "Cúreme una, y déjeme pasar."
+       }
+      ]
+     },
+     "amparo|duarte": {
+      "verdad": [
+       {
+        "who": "duarte",
+        "text": "Dormimos al lado de esa cosa todo el viaje, usted y yo."
+       },
+       {
+        "who": "amparo",
+        "text": "Y ninguno de los dos sabía al lado de qué."
+       }
+      ],
+      "calla": [
+       {
+        "who": "duarte",
+        "text": "Dormimos al lado de esa puerta todo el viaje, usted y yo."
+       },
+       {
+        "who": "amparo",
+        "text": "Yo todavía sueño con ella."
+       }
+      ]
+     }
+    },
+    "gritos": {
+     "quiroga": {
+      "verdad": "No quiero que caiga nadie más.",
+      "calla": "No voy a repetirlo."
+     },
+     "ibarra": {
+      "verdad": "Bajamos todos. Hasta los que no quieren.",
+      "calla": "Solo quiero ver qué hay detrás de esa puerta."
+     },
+     "maidana": {
+      "verdad": "No es nada personal.",
+      "calla": "Ojalá esto fuera contra ellos."
+     },
+     "robles": {
+      "verdad": "Rendirse no es una vergüenza.",
+      "calla": "Última advertencia."
+     },
+     "noemi": {
+      "verdad": "Esto también lo voy a tener que coser yo.",
+      "calla": "A mí me enseñaron a deshacer esto, no a hacerlo."
+     },
+     "greta": {
+      "verdad": "Esta nave ya no aguanta ni que le griten.",
+      "calla": "Esto no lo arregla ninguna soldadura."
+     },
+     "nico": {
+      "verdad": "Yo no quería que fuera así.",
+      "calla": "Alguien me va a tener que explicar todo esto."
+     },
+     "dante": {
+      "verdad": "No me hagan elegir otra vez.",
+      "calla": "Solo quiero que termine."
+     },
+     "amparo": {
+      "verdad": "Cuidado. Esto explota.",
+      "calla": "Cuidado. Esto explota."
+     },
+     "clara": {
+      "verdad": "Ayer comíamos en la misma mesa.",
+      "calla": "Nadie contesta nada, y ahora esto."
+     },
+     "duarte": {
+      "verdad": "Toda la vida cargando bultos. Esto pesa más.",
+      "calla": "Yo solo tenía que cuidar una llave."
+     },
+     "lucio": {
+      "verdad": "No gaste fuerzas. Ya hice la cuenta.",
+      "calla": "Todos tienen un precio. Lo anoté el primer día."
+     },
+     "vera": {
+      "verdad": "Yo planto cosas. No sé qué hago aquí.",
+      "calla": "Yo planto cosas. No sé qué hago aquí."
+     }
+    }
+   },
+   "despensa": {
+    "cajas": 2
    },
    "voces": [
     "vera"

@@ -52,6 +52,9 @@ func _init(s: Dictionary, filas: int = -1) -> void:
 			if ch == "[" or ch == "]":                          # la puerta de la bodega es una pieza (tunel.gd): debajo va el piso
 				_h[i] = 0.0
 				continue
+			if ch == "Ç":                                       # la de la bóveda, también (motin.gd)
+				_h[i] = 0.0
+				continue
 			if ch == "^":                                       # la nave que el perforador todavía no abrió va encima (macizo.gd): debajo ya está el túnel
 				_h[i] = 0.0
 				continue

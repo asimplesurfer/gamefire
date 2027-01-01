@@ -13,7 +13,9 @@ const DE := {
 	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "montacargas": "montacargas", "palanca": "palanca",
-	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro"}
+	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro",
+	"timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "llave", "rematar": "peligro",
+	"mirar_placa": "ojo", "mirar_carga": "ojo", "mirar_rumbo": "ojo", "mirar_enjambre": "ojo", "mirar_baliza": "baliza"}
 
 
 # Dibuja el símbolo en ci, centrado en c, dentro de un cuadro de lado 2r.
@@ -197,6 +199,33 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[-0.6, -0.12], [-0.24, -0.12]], color, w * 0.8)
 			ci.draw_circle(c + Vector2(0.32, -0.02) * r, w * 0.6, color)
 			ci.draw_circle(c + Vector2(0.54, -0.22) * r, w * 0.6, color)
+		"timon":                                            # la rueda, con sus cabillas
+			ci.draw_arc(c, r * 0.5, 0, TAU, 32, color, w, true)
+			for i in 8:
+				var q := Vector2.from_angle(i * TAU / 8.0)
+				ci.draw_line(c + q * r * (0.14 if i % 2 == 0 else 0.5), c + q * r * 0.88, color, w * 0.9, true)
+		"boveda":                                           # una puerta redonda con sus cerrojos
+			ci.draw_arc(c, r * 0.82, 0, TAU, 40, color, w, true)
+			ci.draw_arc(c, r * 0.32, 0, TAU, 24, color, w, true)
+			for i in 4:
+				var q := Vector2.from_angle(PI / 4.0 + i * TAU / 4.0)
+				ci.draw_line(c + q * r * 0.32, c + q * r * 0.66, color, w, true)
+		"llave":
+			ci.draw_arc(c + Vector2(-0.48, 0) * r, r * 0.34, 0, TAU, 28, color, w, true)
+			Arma._linea(ci, c, r, [[-0.14, 0], [0.86, 0], [0.86, 0.36]], color, w)
+			Arma._linea(ci, c, r, [[0.5, 0], [0.5, 0.28]], color, w)
+		"tarjeta":
+			Arma._linea(ci, c, r, [[-0.82, -0.54], [0.82, -0.54], [0.82, 0.54], [-0.82, 0.54], [-0.82, -0.54]], color, w)
+			Arma._linea(ci, c, r, [[-0.8, -0.16], [0.8, -0.16]], color, w * 1.5)
+			Arma._linea(ci, c, r, [[-0.48, 0.22], [0.02, 0.22]], color, w)
+		"ojo":
+			Arma._linea(ci, c, r, [[-0.9, 0], [-0.5, -0.4], [0, -0.54], [0.5, -0.4], [0.9, 0], [0.5, 0.4], [0, 0.54], [-0.5, 0.4], [-0.9, 0]], color, w)
+			ci.draw_circle(c, r * 0.2, color)
+		"baliza":                                           # una luz, y lo que llega de ella
+			ci.draw_circle(c, r * 0.18, color)
+			for k in [0.5, 0.84]:
+				ci.draw_arc(c, r * k, -PI * 0.3, PI * 0.3, 16, color, w, true)
+				ci.draw_arc(c, r * k, PI * 0.7, PI * 1.3, 16, color, w, true)
 		"fuerza":                                           # una pesa
 			Arma._linea(ci, c, r, [[-0.4, 0], [0.4, 0]], color, w)
 			for lado in [-1.0, 1.0]:

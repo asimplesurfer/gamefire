@@ -95,7 +95,7 @@ func _correr() -> void:
 	main.elegir_capitulo(6)
 	await cuadros(10)
 	ok(main.chapter.id == "helada" and main.cap == 6, "el capítulo 7 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 8, "son ocho capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 9, "son nueve capítulos")
 
 	# --- quiénes bajan ---
 	grupo = ["noemi", "nico"]

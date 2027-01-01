@@ -817,6 +817,14 @@
 				"text": "Esa bodega entró con una grúa y se puede sacar con una grúa, capitán. No sostiene nada."
 			},
 			{
+				"who": "lucio",
+				"si": [
+					"contra",
+					"dec:bodega=mentira"
+				],
+				"text": "Hace días que nadie duerme. Cualquiera se confunde. A las palancas."
+			},
+			{
 				"who": "quiroga",
 				"si": [
 					"contra",
@@ -897,7 +905,7 @@
 					"!con_capitan",
 					"con:lucio"
 				],
-				"text": "Lucio rompe el sobre. Lee la hoja. La lee otra vez. La dobla en cuatro y se la guarda."
+				"text": "Lucio rompe el sobre delante de todos y lee la hoja. Tarda demasiado para ser una sola hoja. La dobla en cuatro y se la guarda."
 			},
 			{
 				"who": "lucio",
@@ -941,7 +949,7 @@
 				"si": [
 					"solo"
 				],
-				"text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Ojalá no hubiera abierto el sobre."
+				"text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Para saber eso no me hizo falta abrir ningún sobre."
 			},
 			{
 				"who": [
@@ -1742,7 +1750,7 @@
 				"si": [
 					"solo"
 				],
-				"text": "Bitácora. La bodega sigue en su sitio, como decía el papel. Yo también."
+				"text": "Bitácora. La bodega sigue en su sitio. Yo también. Es lo que firmé."
 			},
 			{
 				"who": [

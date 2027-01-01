@@ -1,0 +1,52 @@
+{
+	"faro": {
+		"alto": 6.04,
+		"vertices": 22733,
+		"triangulos": 25025
+	},
+	"aro": {
+		"alto": 0.12,
+		"vertices": 2679,
+		"triangulos": 3168
+	},
+	"garra": {
+		"alto": 4.64283,
+		"vertices": 3660,
+		"triangulos": 4118
+	},
+	"baranda": {
+		"alto": 0.59439,
+		"vertices": 1267,
+		"triangulos": 1454
+	},
+	"pila": {
+		"alto": -0.24,
+		"vertices": 484,
+		"triangulos": 492
+	},
+	"cajonVacio": {
+		"alto": 0.727,
+		"vertices": 1048,
+		"triangulos": 1058
+	},
+	"cajonFalso": {
+		"alto": 0.86,
+		"vertices": 970,
+		"triangulos": 952
+	},
+	"mesaRumbo": {
+		"alto": 0.72,
+		"vertices": 2802,
+		"triangulos": 3370
+	},
+	"placa": {
+		"alto": 0.90643,
+		"vertices": 788,
+		"triangulos": 832
+	},
+	"costilla": {
+		"alto": 7.42468,
+		"vertices": 2975,
+		"triangulos": 3320
+	}
+}

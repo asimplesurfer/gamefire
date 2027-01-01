@@ -776,6 +776,34 @@ def radio(rng):
     return y
 
 
+def boveda(rng):
+    """La puerta de la bóveda: los dos cerrojos, y las hojas pesadas que corren sin apuro."""
+    y = np.zeros(1)
+    for i, c in enumerate((0.0, 0.34)):                                   # los cerrojos
+        y = poner(y, chapa(rng, [(96 + 14 * i, 1.0, 0.32), (233, 0.7, 0.2), (611, 0.3, 0.1)], 0.5), c, 0.9)
+    dur = 2.1
+    tt = t(dur)
+    env = loma(dur, 0.25, 0.7)
+    f = 41 + 7 * np.sin(2 * np.pi * 0.7 * tt)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = poner(y, (np.sin(fase) + 0.5 * np.sin(2.01 * fase) + 0.25 * np.sin(5.02 * fase)) * env, 0.7, 0.8)
+    y = poner(y, ruido(rng, dur, 70, 1100, -3) * env * _borboteo(rng, dur, 7, 18, 0.4), 0.7, 0.7)
+    return poner(y, tambor(0.8, 70, 31, 0.2), 2.72, 1.0)
+
+
+def baliza(rng):
+    """Lo que había adentro: un pulso hondo que va y viene, tres veces, y nada más."""
+    y = np.zeros(1)
+    for i in range(3):
+        dur = 1.5
+        tt = t(dur)
+        env = np.sin(np.pi * np.minimum(1, tt / dur)) ** 1.5
+        tono = np.sin(2 * np.pi * 110 * tt) + 0.6 * np.sin(2 * np.pi * 110.8 * tt) + 0.35 * np.sin(2 * np.pi * 220.4 * tt) + 0.16 * np.sin(2 * np.pi * 329.2 * tt)
+        y = poner(y, tono * env, i * 1.15, (1.0, 0.8, 0.55)[i])
+    n = len(y)
+    return poner(y, filtrar(y[:n], 90, 700), 0.16, 0.35)
+
+
 def empuje(rng):
     """Afuera no hay aire: un golpe que se oye por dentro del traje, sordo, y las botas que se sueltan."""
     y = tambor(0.5, 96, 40, 0.13)
@@ -798,7 +826,8 @@ def tiron(rng):
 SONIDOS = {
     'vapor': (vapor, -15), 'hielo': (hielo, -8),
     'empuje': (empuje, -7), 'tiron': (tiron, -9),
-    'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4), 'radio': (radio, -15),
+    'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4),
+    'boveda': (boveda, -5), 'baliza': (baliza, -9), 'radio': (radio, -15),
     'cosecha': (cosecha, -11), 'muerde': (muerde, -15), 'infesta': (infesta, -11), 'fuego': (fuego, -9),
     'temblor': (temblor, -6), 'coloso': (coloso, -5), 'arbol': (arbol, -5),
     'racha': (racha, -6), 'soldar': (soldar, -12), 'sellada': (sellada, -8), 'enjambre': (enjambre, -12),

@@ -81,7 +81,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los ocho niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; la cubierta central, `nave3`; el casco, `casco`; la cubierta de carga, `helada`; y la nave en corte con la popa en la boca del gigante, `peso`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los nueve niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; la cubierta central, `nave3`; el casco, `casco`; la cubierta de carga, `helada`; la nave en corte con la popa en la boca del gigante, `peso`; y el motín, `motin`, con la bóveda como segundo mapa, `boveda.map.js`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |

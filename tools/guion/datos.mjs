@@ -1,5 +1,5 @@
 // Arma los datos del visor del guion (docs/guion/) a partir del guion real del juego:
-// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js, casco.js, helada.js y peso.js) y lo que
+// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js, casco.js, helada.js, peso.js y motin.js) y lo que
 // se sabe de cada personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
 //   node tools/guion/datos.mjs            escribe docs/guion/datos.js
 //   node tools/guion/datos.mjs --mirar    no escribe: falla si el archivo quedó viejo
@@ -15,6 +15,7 @@ import { nave3 } from '../../src/data/nave3.js';
 import { casco } from '../../src/data/casco.js';
 import { helada } from '../../src/data/helada.js';
 import { peso } from '../../src/data/peso.js';
+import { motin } from '../../src/data/motin.js';
 import { CLASSES } from '../../src/data/classes.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
@@ -129,6 +130,21 @@ function capitulo(c) {
     };
     out.despensa = c.pantry;
   }
+  if (c.kind === 'motin') {
+    const gente = c.units.filter(u => u.team === 'player');
+    out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
+    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: true }));
+    out.motin = {
+      nuevos: helada.berths.map(b => b.id),           // los del capítulo 7: a esta altura están todos despiertos
+      intruso: nave3.intruder.quien, consola: nave3.console.quien,      // quién pudo leer los registros del capitán
+      pruebas: nave3.terminals.map(x => x.id),        // y en qué orden se leen
+      muchos: c.muchos,                               // desde cuántos muertos la médica ya no quiere seguir
+      frente: c.frente,                               // quién va adelante en la pelea
+      lealtad: c.antes.lealtad, saco: c.antes.relevos.duarte.por,       // lo que se da por pasado si se empieza por aquí
+      cruces: c.cruces, gritos: c.gritos              // lo que se dicen dos al pegarse
+    };
+    out.despensa = c.pantry;
+  }
   // quien habla sin ser una pieza del tablero (Vera): está siempre
   if (c.voices) {
     out.voces = Object.keys(c.voices);
@@ -142,7 +158,7 @@ function capitulo(c) {
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco), capitulo(helada), capitulo(peso)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco), capitulo(helada), capitulo(peso), capitulo(motin)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

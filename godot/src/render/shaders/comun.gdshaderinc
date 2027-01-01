@@ -53,13 +53,31 @@ vec3 alertar(vec3 rgb) {
 	return mix(rgb, rojo * (0.82 + 0.42 * haz) + vec3(0.07, 0.0, 0.0) * haz, alerta * alerta_tope);
 }
 
+// La baliza, adentro de la bóveda (ver boveda.gd): cada latido sale del centro y corre por el piso. Es
+// el centro (x, z), hasta dónde llegó el frente y con cuánta fuerza; con fuerza cero no hay baliza.
+// noche es cuánto queda de la luz de siempre: cero, antes del primer latido.
+uniform vec4 latido = vec4(0.0);
+uniform float noche = 1.0;
+
+vec3 latir(float d) {
+	float cae = 1.0 / (1.0 + d * d * 0.012);
+	float atras = latido.z - d;
+	float onda = atras > 0.0 ? exp(-atras * 0.3) : exp(-atras * atras * 2.4);
+	return vec3(1.0, 0.6, 0.25) * latido.w * (0.62 * cae + 1.7 * onda * (0.42 + 0.58 * cae));
+}
+
 // en fragment(): el color con la luz que le llega
 vec3 alumbrar(vec3 rgb) {
 	if (penumbra_tam.x <= 0.0) {
 		return alertar(rgb);
 	}
 	vec3 l = texture(penumbra, v_penumbra).rgb * 2.0;
-	vec3 con_luz = rgb * min(max(l, penumbra_min * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
+	float minimo = penumbra_min;
+	if (latido.w > 0.0 || noche < 1.0) {
+		l = l * noche + latir(length(v_penumbra * penumbra_tam - latido.xy));
+		minimo *= 0.4 + 0.6 * noche;
+	}
+	vec3 con_luz = rgb * min(max(l, minimo * vec3(0.8, 0.92, 1.12)), vec3(penumbra_max));
 	return mix(TAPADO, alertar(con_luz), texture(vista, v_penumbra).r);
 }
 

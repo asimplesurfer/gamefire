@@ -278,7 +278,7 @@ export const helada = {
       { who: 'amparo', si: ['por:vera'], text: 'No es frío. Bueno, es frío. Pero también soy yo.' },
       { who: 'duarte', si: ['por:duarte'], text: 'Duarte, contramaestre. Yo cargué esta cubierta y a usted no la cargué.' },
       { who: 'amparo', si: ['por:duarte'], text: 'Subí última, de noche, con la máquina. Usted estaba. Firmó un papel sin mirarme.' },
-      { who: 'lucio', si: ['por:lucio'], text: 'No está en la lista. Yo tampoco. No se preocupe.' },
+      { who: 'lucio', si: ['por:lucio'], text: 'No está en la lista, Amparo. Yo tampoco. Conviene que nos llevemos bien.' },
       { who: 'amparo', si: ['por:lucio'], text: '¿Hay lista? ¿Y quién es usted, si no está en la lista?' },
       { who: 'ibarra', si: ['por:ibarra'], text: '¿Encendida qué? Dígamelo despacio.' },
       { who: 'amparo', si: ['por:ibarra'], text: 'La máquina de la bodega. ¿No le contaron? Ay. No le contaron.' },
@@ -319,12 +319,15 @@ export const helada = {
       { who: 'noemi', si: ['por:noemi'], text: 'A usted no lo dormí yo. Me acordaría.' },
       { who: 'lucio', si: ['por:noemi'], text: 'Me durmieron en puerto. Subí con la tapa cerrada, y se le pidió al capitán que no lo comentara.' },
       ...version(),
-      { who: 'lucio', si: ['cuenta:capitan'], text: 'Es lo que esperaba oír de él. Mientras esté al mando, me pongo a sus órdenes. Es lo que haría él conmigo.' },
-      { who: 'lucio', si: ['cuenta:contra'], text: 'Un capitán puede callar. No puede perder a su gente y seguir callando. Tomo nota.' },
-      { who: 'lucio', si: ['cuenta:duda'], text: 'Me cuenta lo que vio, y no lo que opina. Se lo agradezco. Voy a hacer lo mismo hasta hablar con él.' },
-      { who: 'lucio', si: ['cuenta:sola'], text: 'Entonces hay alguien sentado en su lugar. Ya hablaremos de eso arriba.' },
-      { who: 'lucio', si: ['con_capitan'], text: 'Traigo un sobre con órdenes sobre la carga. Está sellado. Mientras el capitán viva, no lo abro. Ni me lo pidan.' },
-      { who: 'lucio', si: ['!con_capitan'], text: 'Traigo un sobre sellado, con órdenes sobre la carga. Ahora me toca abrirlo. Lo voy a abrir arriba, delante de todos. No aquí.' },
+      // firmó sabiendo qué lleva la nave (se descubre en motin.js): a cada uno le contesta lo que quiere oír
+      { who: 'lucio', si: ['cuenta:capitan', 'por:quiroga'], text: 'A mí no hace falta contármelo, capitán. Dígame cuántos quedan, y cuántos hacen preguntas.' },
+      { who: 'lucio', si: ['cuenta:capitan', '!por:quiroga'], text: 'Es lo que esperaba oír. Quiroga hace lo que hay que hacer. Estoy con él, y con quien esté con él.' },
+      { who: 'lucio', si: ['cuenta:contra'], text: 'Hace bien en preguntar. Nadie debería morir sin saber por qué. Cuente conmigo.' },
+      { who: 'lucio', si: ['cuenta:duda'], text: 'Hace bien en no tomar partido. Yo tampoco lo haría, todavía.' },
+      { who: 'lucio', si: ['cuenta:sola'], text: 'Entonces hay alguien sentado en su lugar. Cuénteme quién, y qué piensan los demás.' },
+      { si: ['!por:quiroga'], text: 'Lo dice como si lo hubiera ensayado.' },
+      { who: 'lucio', si: ['con_capitan'], text: 'Traigo un sobre con órdenes, por si el capitán falta. Está sellado. Mientras él viva, no lo abro. Ni me lo pidan.' },
+      { who: 'lucio', si: ['!con_capitan'], text: 'Traigo un sobre sellado, con órdenes para cuando falte el capitán. Lo voy a abrir arriba. Conviene que lo vean todos.' },
       { who: 'lucio', text: 'Y traigo un escudo. El que se pare a mi lado no recibe los golpes: los recibo yo.' }
     ],
 
@@ -362,7 +365,7 @@ export const helada = {
 
       // el capitán y su reemplazo
       { who: 'quiroga', si: ['con:lucio'], text: 'Lucio.' },
-      { who: 'lucio', si: ['con:quiroga'], text: 'Capitán. Me alegra no tener que hacer mi trabajo.' },
+      { who: 'lucio', si: ['con:quiroga'], text: 'Capitán. Me alegra no tener que hacer mi trabajo. Todavía.' },
       { who: 'ibarra', si: ['con:quiroga', 'con:lucio'], text: 'Un reemplazo. Trajo un reemplazo y no se lo dijo a su segundo.' },
       { who: 'quiroga', si: ['con:ibarra', 'con:lucio'], text: 'Se lo digo ahora.' },
       { who: GENTE, si: ['con:quiroga', 'con:lucio', 'sin:ibarra'], text: 'No sabía que hubiera un reemplazo, capitán.' },

@@ -68,7 +68,7 @@ export const ELENCO = {
     lore: 'Cuando se pone nerviosa habla sin parar. Lo último que hizo antes de dormir fue encender una máquina en la bodega, y nadie le dijo para qué era.',
     cae: 'Yo solo… la encendí. Solo eso.' },
   lucio: { cargo: 'Capitán de reemplazo', lealtad: { base: 0 },
-    lore: 'Viaja dormido por si el capitán muere: nadie tendría que haberlo despertado por otra cosa. Lleva un sobre que no puede abrir mientras Quiroga viva.',
+    lore: 'Viaja dormido por si el capitán muere. Escucha más de lo que habla, y nunca le dice lo mismo a dos personas. Lleva un sobre que no puede abrir mientras Quiroga viva.',
     cae: 'El sobre… que no lo abra cualquiera.' },
 
   // Lastre

@@ -28,8 +28,8 @@ const DibujoMando = preload("res://src/ui/dibujo_mando.gd")
 
 signal pedido(nombre: String)
 
-const TEAM_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676")}
-const BANNER_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676"), "floor": Color("e0b050")}
+const TEAM_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676"), "rival": Color("f0b75a")}
+const BANNER_COLOR := {"player": Color("7ea6f0"), "ally": Color("7fd09c"), "enemy": Color("ef8676"), "rival": Color("f0b75a"), "floor": Color("e0b050")}
 
 const TINTA := Color("ece8df")
 const TENUE := Color("9aa2b0")
@@ -601,6 +601,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		return _filas_de_la_helada(s)
 	if s.get("kind") == "peso":
 		return _filas_del_peso(s)
+	if s.get("kind") == "motin":
+		return _filas_del_motin(s)
 	if s.has("kind"):
 		var abiertas: int = Game.open_breaches(s).size()
 		var total: int = s.breaches.size()
@@ -857,6 +859,54 @@ static func lo_que_falta_soltar(s: Dictionary) -> String:
 		dichos.append("%s se suelta %s" % [str(Game.module_by_id(s, str(s.acople.id)).name), "al final de este turno" if n <= 1 else "en %d turnos" % n])
 	dichos.append("La boca avanza al final de este turno" if b <= 1 else "La boca avanza en %d turnos" % b)
 	return " · ".join(dichos)
+
+
+# El motín: qué tiene que lograr el bando del jugador. Adentro de la bóveda, adónde ir.
+func _filas_del_motin(s: Dictionary) -> Array:
+	if Game.in_vault(s):
+		return [{"marca": "pend", "texto": "Acercarse a la baliza"}]
+	var contra := _como_se_llama(s, s.contra)
+	if s.modo == "timon":
+		if s.mio == "planeta":
+			return [{"marca": "pend", "texto": "%s tiene que tomar el timón" % contra}]
+		return [{"marca": "pend", "texto": "Reducir a %s antes de que tome el timón" % contra}]
+	if s.modo == "boveda":
+		if s.mio == "mision":
+			return [{"marca": "pend", "texto": "Reducir a %s antes de que abran la bóveda" % contra}]
+		var filas := [{"marca": "pend", "texto": "Abrir la bóveda"}]
+		for k in s.llaves:
+			var la_tiene: bool = k.por != "" and Game.side_of_crew(s, str(k.por)) == "planeta"
+			filas.append({"marca": "hecho" if la_tiene else "pend", "texto": "%s%s" % [str(k.name).left(1).to_upper(), str(k.name).substr(1)], "valor": "en el suelo" if k.por == "" else _como_se_llama(s, str(k.por)), "valor_color": VERDE if la_tiene else (AMBAR if k.por == "" else TINTA)})
+		return filas
+	if s.modo == "hablar":
+		return [{"marca": "pend", "texto": "Llegar hasta %s y hablar" % contra}]
+	return [{"marca": "pend", "texto": "Llegar a la bóveda y abrirla"}]
+
+
+static func _como_se_llama(s: Dictionary, id: String) -> String:
+	var u = Game.unit_by_id(s, id)
+	return str(u.name) if u != null else ""
+
+
+# Lo mismo, en una línea: lo que dice el cartel de cada turno.
+static func lo_que_falta_del_motin(s: Dictionary) -> String:
+	var contra := _como_se_llama(s, s.contra)
+	match str(s.modo):
+		"timon": return ("%s tiene que tomar el timón" if s.mio == "planeta" else "Reducir a %s antes de que tome el timón") % contra
+		"boveda": return "Abrir la bóveda, con la tarjeta del capitán y la llave de Duarte" if s.mio == "planeta" else "Reducir a %s antes de que abran la bóveda" % contra
+		"hablar": return "Llegar hasta %s y hablar" % contra
+	return "Llegar a la bóveda y abrirla"
+
+
+# Lo que se explica una sola vez, al empezar.
+static func aviso_del_motin(s: Dictionary) -> String:
+	var contra := _como_se_llama(s, s.contra)
+	var cae := " Quien llega a cero queda en el suelo: hay que levantarlo y dejarlo en una sala, o el enjambre lo termina."
+	match str(s.modo):
+		"timon": return ("El timón está en el puente, y solo %s sabe bajar la nave." if s.mio == "planeta" else "%s va hacia el timón, en el puente. Si cae antes de llegar, el motín termina.") % contra + cae
+		"boveda": return ("Hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto a la puerta. Quien las lleve las suelta al caer." if s.mio == "planeta" else "Para abrir la bóveda necesitan la tarjeta del capitán y la llave de Duarte. Quien las lleve las suelta al caer.") + cae
+		"hablar": return "%s está contra la puerta de la bóveda, sin nadie más, y el enjambre ya está adentro.%s" % [contra, cae]
+	return "La bóveda está en la otra punta de la nave, y el enjambre ya está adentro.%s" % cae
 
 
 # Cómo está cada sala, para el plano (ver plano_nave.gd).
@@ -1717,7 +1767,8 @@ const TITULOS := {
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
 		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan dos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
-		["CAPÍTULO 8", "CIMBEL", "Peso muerto", "Uno de los gigantes del enjambre mordió la popa, y el motor no puede con el peso. Para escapar hay que soltar cuatro de las seis salas de la nave, con dos palancas cada una, y salir a tiempo. La boca avanza cada tres turnos, y lo que no se saque en brazos se pierde."]]
+		["CAPÍTULO 8", "CIMBEL", "Peso muerto", "Uno de los gigantes del enjambre mordió la popa, y el motor no puede con el peso. Para escapar hay que soltar cuatro de las seis salas de la nave, con dos palancas cada una, y salir a tiempo. La boca avanza cada tres turnos, y lo que no se saque en brazos se pierde."],
+		["CAPÍTULO 9", "CIMBEL", "Mantener encendido", "Ibarra pone sobre la mesa lo que encontró y pide que se abra la bóveda. Lo que conteste el capitán decide quién se levanta de la mesa y de qué lado se para. Después hay que elegir a quién seguir, y pelear contra la gente con la que se hizo todo el viaje, con el enjambre adentro de la nave."]]
 }
 
 
@@ -2942,6 +2993,29 @@ func continue_offered() -> bool:
 
 func show_help() -> void:
 	_son("menu")
+	if campania == "cimbel" and capitulo == 8:
+		_ayuda_txt.text = "\n".join([
+			"La tripulación se parte en dos, y el enjambre ya está adentro. Cómo termina depende de lo que conteste el capitán en la mesa y de con quién se vaya el jugador. No hay límite de turnos.",
+			"",
+			"• Si el capitán dice la verdad, cada uno elige por lo que piensa de la misión: cuánto confíe en él no cuenta. Quien se le oponga necesita llegar al timón, en el puente. Se pelea para reducir: a quien cae no se lo puede matar.",
+			"• Si se calla, cada uno elige por cuánto confía en él. Los otros van a la bóveda, y para abrirla hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto a la puerta. Quien las lleva las suelta al caer, y cualquiera puede tomarlas. A quien está en el suelo, además, se lo puede matar.",
+			"• Si nadie le discute, o si a Ibarra no lo sigue nadie, no hay motín: hay que cruzar la nave hasta la bóveda.",
+			"• Durante la pelea nadie cambia de bando.",
+			"• Quien llega a cero queda en el suelo. No muere en el momento: si al final del turno del enjambre tiene un bicho al lado, aguanta unos turnos. Cualquiera puede levantarlo, de un bando o del otro, y dejarlo adentro de una sala, donde el enjambre no entra. Cuando todo termina, vuelve a ponerse de pie.",
+			"• El enjambre ataca a quien tenga más cerca, sea del bando que sea, y por cada uno que cae entra otro. Las compuertas lo frenan unos turnos: se abren y se cierran a mano, desde al lado.",
+			"• La enfermería, si no se perdió, cura un poco por turno a quien esté adentro.",
+			"• Nico y Dante no se pueden atacar entre ellos.",
+			"• La derrota de quien encabeza el otro bando termina la pelea. Después, gane quien gane, se entra a la bóveda: ahí no hay turnos, y se puede mirar de cerca lo que hay.",
+			"",
+			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
+			_ayuda_teclado(), _ayuda_mando()
+		])
+		_acomodar_ayuda()
+		_ayuda_rollo.scroll_vertical = 0
+		_aparecer(_ayuda)
+		await get_tree().process_frame
+		_afinar_ayuda()
+		return
 	if campania == "cimbel" and capitulo == 7:
 		_ayuda_txt.text = "\n".join([
 			"Un gigante tiene la popa en la boca, y el motor no puede con el peso. Hay que soltar cuatro de las seis salas antes de que muerda tres.",
@@ -3644,6 +3718,22 @@ func show_goal(s: Dictionary) -> void:
 func _llenar_objetivo(s: Dictionary) -> void:
 	_meta_aparte.visible = false
 	_meta_pie.visible = true
+	if s.get("kind") == "motin":
+		var filas: Array = _filas_del_motin(s)
+		var nodos := [_meta_cayo, _meta_lena, _meta_vecinos]
+		for i in nodos.size():
+			nodos[i].visible = i < filas.size()
+			if i < filas.size():
+				nodos[i].text = "· %s%s" % [filas[i].texto, ": %s" % filas[i].valor if filas[i].has("valor") else ""]
+				nodos[i].add_theme_color_override("font_color", filas[i].get("valor_color", TINTA))
+		_meta_suelo.visible = not Game.in_vault(s)
+		_meta_suelo.add_theme_color_override("font_color", TENUE)
+		if Game.in_vault(s):
+			_meta_pie.text = "Aquí no hay turnos ni peligro. Se puede mirar de cerca lo que hay antes de llegar a la baliza: ahí termina el capítulo."
+			return
+		_meta_pie.text = aviso_del_motin(s)
+		_meta_suelo.text = "No hay límite de turnos. El enjambre ataca a quien tenga más cerca, sea del bando que sea, y por cada uno que cae entra otro."
+		return
 	if s.get("kind") == "peso":
 		var sueltas: int = Game.modules_in(s, "suelta").size()
 		var perdidas: int = Game.modules_in(s, "mordida").size()
@@ -4118,6 +4208,9 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 		return
 	if s.get("kind") == "peso":
 		_fin_del_peso(s, sigue)
+		return
+	if s.get("kind") == "motin":
+		_fin_del_motin(s, sigue)
 		return
 	if s.has("kind"):
 		_fin_de_la_sala(s)
@@ -4628,6 +4721,65 @@ func _fin_del_peso(s: Dictionary, sigue: bool) -> void:
 			notas.append("Es el último capítulo hecho hasta ahora.")
 	else:
 		notas.append("La sala más cercana a la boca es la primera que se pierde. Conviene bajar la palanca del pasillo de la siguiente mientras otra se está soltando: así, apenas se va, alcanza con la de adentro.")
+	_fin_eleccion.text = " ".join(notas)
+	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
+	_aparecer(_fin)
+	_ver_marcador()
+
+
+# El motín: con qué rumbo quedó la nave, qué se hizo con quien perdió y quiénes no llegaron.
+func _fin_del_motin(s: Dictionary, sigue: bool) -> void:
+	var win: bool = s.result == "victory"
+	var destino := str(s.decisiones.get("destino", ""))
+	var manda := _como_se_llama(s, s.manda)
+	var contra := _como_se_llama(s, s.contra)
+	var baja: bool = s.gana == "planeta" or destino == "baja"
+	_fin_antetitulo.text = "CIMBEL · MANTENER ENCENDIDO"
+	_fin_titulo.text = ("Rumbo al planeta" if baja else "Sigue encendida") if win else "Sin sobrevivientes"
+	_fin_titulo.add_theme_color_override("font_color", VERDE if win else ROJO)
+	var muertos := []
+	for u in s.units:
+		if u.team != "enemy" and not u.alive and not u.get("caido", false):
+			muertos.append(str(u.name))
+	if not win:
+		_fin_txt.text = "No quedó nadie en pie. La baliza siguió latiendo unos días más, y después se apagó."
+	elif s.gana == "planeta":
+		_fin_txt.text = "La nave baja. La baliza %s." % ("se queda arriba, con quien la mantenga encendida" if destino == "baliza" else "se queda arriba, sin nadie que la cuide")
+	elif s.gana == "mision":
+		_fin_txt.text = "%s conserva la nave, y la nave conserva el rumbo: lejos de todos, con el enjambre detrás." % manda
+	elif s.reason == "tarde":
+		_fin_txt.text = "Ibarra murió sin ver lo que había adentro. Los demás ahora lo saben, y siguen."
+	elif destino == "baja":
+		_fin_txt.text = "No quedaba nadie que diera la orden. La nave baja."
+	else:
+		_fin_txt.text = "Nadie ganó, porque nadie peleó. Ahora todos saben qué llevan, y siguen." if Game.crew(s).size() > 1 else "No quedaba con quién discutirlo. La nave sigue."
+	for c in _fin_stats.get_children():
+		_fin_stats.remove_child(c)
+		c.queue_free()
+	for par in [["Turno", s.turn], ["Quedaron en el suelo", s.get("cayeron", []).size() + muertos.size()], ["Bajas", muertos.size()]]:
+		_fin_stats.add_child(_dato(par[0], str(par[1])))
+	var notas := []
+	if not muertos.is_empty():
+		notas.append("No sobrevivieron: %s." % _enumerar(muertos))
+	if win and s.modo in ["timon", "boveda"]:
+		var nombres := func(lado: String) -> Array: return Game.side_ids(s, lado).filter(func(id): return id != s.manda and id != s.contra).map(func(id): return _como_se_llama(s, id))
+		for lado in [[manda if manda != "" else "la misión", nombres.call("mision")], [contra, nombres.call("planeta")]]:
+			notas.append("Con %s: %s." % [lado[0], _enumerar(lado[1])] if not lado[1].is_empty() else "Con %s, nadie más." % lado[0])
+	var reo: String = contra if s.gana == "mision" else manda
+	if win and reo != "":
+		match destino:
+			"perdona": notas.append(("%s baja con los demás." if s.gana == "planeta" else "%s sigue a bordo, sin castigo.") % reo)
+			"encierra": notas.append(("%s baja en el calabozo." if s.gana == "planeta" else "%s queda en el calabozo.") % reo)
+			"espacio": notas.append("A %s lo sacaron por la esclusa." % reo)
+			"baliza":
+				var con: Array = Game.keepers(s).map(func(id): return _como_se_llama(s, id))
+				notas.append("%s se queda a cuidar la baliza%s." % [reo, ", con %s" % _enumerar(con) if not con.is_empty() else ""])
+	if win:
+		notas.append_array(_notas_de_lealtad(s))
+		if not sigue:
+			notas.append("Es el último capítulo hecho hasta ahora.")
+	else:
+		notas.append("Quien cae no muere en el momento: si se lo levanta y se lo deja en una sala, vuelve a ponerse de pie cuando todo termina.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)

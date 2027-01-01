@@ -23,6 +23,8 @@ const Tunel = preload("res://src/render/tunel.gd")
 const Casco = preload("res://src/render/casco.gd")
 const Helada = preload("res://src/render/helada.gd")
 const Peso = preload("res://src/render/peso.gd")
+const Motin = preload("res://src/render/motin.gd")
+const Boveda = preload("res://src/render/boveda.gd")
 const Capsulas = preload("res://src/render/capsulas.gd")
 const Sellos = preload("res://src/render/sellos.gd")
 
@@ -51,8 +53,8 @@ const ESPACIO_TOP := Color(0.012, 0.018, 0.045)
 const ESPACIO_BOTTOM := Color(0.035, 0.05, 0.1)
 const ESPACIO_FOG := Vector3(0.03, 0.045, 0.085)
 const TALLA := 1.05                         # tamaño de las piezas 3D sobre el tablero
-const TEAM := {"player": Color(0.31, 0.5, 0.9), "ally": Color(0.33, 0.7, 0.48), "enemy": Color(0.86, 0.33, 0.26)}
-const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": Color("db5443")}
+const TEAM := {"player": Color(0.31, 0.5, 0.9), "ally": Color(0.33, 0.7, 0.48), "enemy": Color(0.86, 0.33, 0.26), "rival": Color(0.92, 0.66, 0.2)}
+const TEAM_CSS := {"player": Color("4f80e6"), "ally": Color("55b37b"), "enemy": Color("db5443"), "rival": Color("e8a835")}
 
 var s: Dictionary = {}
 var cam := {"x": 0.0, "z": 0.0, "yaw": 0.0, "yaw_to": 0.0, "sway": 0.0, "zoom": 48.0, "tx": null, "tz": null, "pitch": PITCH}
@@ -124,6 +126,8 @@ var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
 var peso: Peso                              # la nave en corte y el gigante que la muerde (ver peso.gd)
+var motin: Motin                            # la puerta de la bóveda, el puente y los que están en el piso (ver motin.gd)
+var boveda: Boveda                          # lo que hay adentro (ver boveda.gd)
 var helada: Helada                          # la cubierta helada, el gancho, las cargas y el montacargas (ver helada.gd)
 var capsulas: Capsulas                      # las cápsulas y cunas, con quien duerme adentro (ver capsulas.gd)
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
@@ -214,6 +218,10 @@ func _ready() -> void:
 	add_child(helada)
 	peso = Peso.new(self)
 	add_child(peso)
+	motin = Motin.new(self)
+	add_child(motin)
+	boveda = Boveda.new(self)
+	add_child(boveda)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -495,7 +503,7 @@ func _de_descanso() -> bool:
 
 # Las que llevan la textura de la luz.
 func _con_penumbra() -> bool:
-	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s) or Peso.es_de(s)
+	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s) or Peso.es_de(s) or Motin.es_de(s)
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -552,6 +560,8 @@ func _luces_fijas() -> Array:
 		return helada.luces_fijas()
 	if Peso.es_de(s):
 		return peso.luces_fijas()
+	if Motin.es_de(s):
+		return motin.luces_fijas()
 	for u in Game.pods(s):
 		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
 	return out
@@ -591,7 +601,7 @@ func _poner_penumbra(delta: float) -> void:
 	if _pen_tam == Vector2.ZERO or _pen_tex == null:
 		return
 	var cambio := false
-	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma()])
+	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma(), motin.firma()])
 	if firma != _pen_firma:
 		_pen_firma = firma
 		_pen_luz.resize(_pen_w * _pen_h * 3)
@@ -612,6 +622,8 @@ func _poner_penumbra(delta: float) -> void:
 			fondo = Helada.FONDO
 		elif Peso.es_de(s):
 			fondo = Peso.FONDO
+		elif Motin.es_de(s):
+			fondo = Boveda.FONDO_LUZ if Boveda.es_de(s) else Motin.FONDO
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
@@ -629,7 +641,7 @@ func _poner_penumbra(delta: float) -> void:
 		else:
 			lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
 		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
-	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else (peso.luces() if Peso.es_de(s) else []))
+	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else (peso.luces() if Peso.es_de(s) else (motin.luces() if Motin.es_de(s) else [])))
 	for l in moviles:
 		firma_l += "%d,%d,%d;" % [roundi(l[0] * 12), roundi(l[1] * 12), roundi(l[3].r * 40)]
 	if not cambio and firma_l == _pen_lamparas:
@@ -643,7 +655,7 @@ func _poner_penumbra(delta: float) -> void:
 		k = 0.4
 	elif Helada.es_de(s):
 		k = 1.0
-	elif Peso.es_de(s):
+	elif Peso.es_de(s) or Motin.es_de(s):
 		k = 0.14
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
@@ -714,7 +726,7 @@ func _medir_vista() -> void:
 	for k in _vista:
 		var x := Game.key_x(k)
 		var y := Game.key_y(k)
-		var piso: bool = Game.walkable(s, x, y)
+		var piso: bool = Game.walkable(s, x, y) or Motin.es_de(s)      # ahí lo único que no se ve es la bóveda, y se ve entera o nada
 		var cerca := []
 		if not piso:
 			for dy in [-1, 0, 1]:
@@ -777,7 +789,7 @@ func set_state(state: Dictionary) -> void:
 	_haz_t0 = -1.0e12
 	_viento_hasta = 0.0
 	_racha_t0 = -1.0e12
-	var mapa := str(s.chapter) + ("_sala" if s.get("parte", "") == "sala" else "")      # la garganta tiene dos tableros
+	var mapa := str(s.chapter) + str({"sala": "_sala", "boveda": "_boveda"}.get(str(s.get("parte", "")), ""))      # la garganta y el motín tienen dos tableros
 	if _capitulo != mapa:
 		_capitulo = mapa
 		if Casco.es_de(s):                                    # no lleva el plano pintado: la nave es una sola malla
@@ -811,6 +823,8 @@ func set_state(state: Dictionary) -> void:
 	casco.poner_estado(s)
 	helada.poner_estado(s)
 	peso.poner_estado(s)
+	motin.poner_estado(s)
+	boveda.poner_estado(s)
 	_estrellas.visible = _en_nave and not casco.visible     # afuera, las estrellas giran con la cámara
 	_suelo.visible = not casco.visible
 	rebuild()
@@ -924,6 +938,7 @@ func repaint() -> void:
 		elif p.cuando == "abierta": va = s.tiles[int(p.y)][int(p.x)] == "J"
 		elif p.cuando == "trabada": va = s.tiles[int(p.y)][int(p.x)] == "Y"
 		elif p.cuando == "casilla": va = (Game.floor_at(s, int(p.x), int(p.y)) if s.has("mayor") else s.tiles[int(p.y)][int(p.x)]) == p.letra
+		elif p.cuando == "sala": va = s.modulos.any(func(m): return str(m.id) == str(p.letra) and int(m.x0) == int(p.x) and int(m.y0) == int(p.y))
 		elif p.cuando == "conducto": va = s.tiles[int(p.y)][int(p.x)] == "V"
 		elif p.cuando in ["cantero", "coloso", "arrasada"]: va = huerta.se_pinta(p)
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
@@ -1021,6 +1036,8 @@ var cajas_de_mas: Array = []                # cajas que las reglas ya sacaron y 
 
 func _poner_cajas() -> void:
 	var lista: Array = s.get("cajas", []) + cajas_de_mas
+	if Motin.es_de(s):                                     # en el motín lo que se carga es gente (ver motin.gd)
+		return
 	if lista.is_empty() and _cajas.is_empty():
 		return
 	var vivas := {}
@@ -1157,7 +1174,7 @@ func sync_views() -> void:
 	views.clear()
 	for u in s.units:
 		var v := {
-			"x": float(u.x), "y": float(u.y), "hy": stand(u.x, u.y), "hp": u.hp, "alpha": 1.0 if Game.on_map(u) else 0.0,
+			"x": float(u.x), "y": float(u.y), "hy": stand(u.x, u.y), "hp": u.hp, "alpha": 1.0 if Game.on_map(u) or u.get("caido", false) else 0.0,
 			"ox": 0.0, "oz": 0.0, "lift": 0.0, "flash": 0.0, "fall": null, "face": null, "yaw": null, "held": null,
 			"vx": 0.0, "vy": 0.0, "lx": 0.0, "lz": 0.0, "lvx": 0.0, "lvz": 0.0, "gen": 0, "xp": null
 		}
@@ -1520,9 +1537,24 @@ func mirar_de_cerca(quien: String, x: int, y: int, alza: float, z: float, lugar:
 	cam.tz = ojo.z + mira.z * lejos
 
 
+# Baja la cámara, para ver un lugar entero en vez del piso (la bóveda, al entrar y al final). giro: hacia
+# dónde, si no es hacia donde miraba.
+func mirar_de_lejos(x: float, z: float, zoom: float, cabeceo: float, giro = null) -> void:
+	stop_glide()
+	_libre = true
+	boveda.vista = {"cabeceo": cabeceo, "giro": boveda.vista.giro if boveda.vista != null else cam.yaw_to}
+	cam.yaw_to = float(giro) if giro != null else float(boveda.vista.giro)
+	cam.tx = x
+	cam.tz = z
+	zoom_to(zoom, zoom)
+
+
 # La cámara vuelve a respetar los bordes del mapa.
 func soltar_camara() -> void:
 	de_cerca = null
+	if boveda.vista != null:
+		cam.yaw_to = boveda.vista.giro
+	boveda.vista = null
 	a_solas = ""
 	if not _libre:
 		return
@@ -1612,7 +1644,7 @@ func _span(size: float, e: float, lo: float, hi: float) -> Vector2:
 func bounds() -> Dictionary:
 	var e := _extent()
 	var bx := _span(s.w, e.x, 9.0 if Peso.es_de(s) else 3.2, 3.2)      # a la izquierda está el gigante
-	var bz := _span(filas(), e.y, 2.6, 3.4)
+	var bz := _span(filas(), e.y, 2.6, 7.0 if s.get("kind") == "motin" else 3.4)      # abajo, lugar para ver entera a la tripulación al entrar en la bóveda
 	return {"min_x": bx.x, "max_x": bx.y, "min_z": bz.x, "max_z": bz.y}
 
 
@@ -2385,7 +2417,7 @@ func _process(delta: float) -> void:
 			stop_glide()
 	_step_zoom(f)
 	if cam.yaw != cam.yaw_to:
-		cam.yaw += (cam.yaw_to - cam.yaw) * (1.0 if reduced else 1 - pow(0.84, f))
+		cam.yaw += (cam.yaw_to - cam.yaw) * (1.0 if reduced else 1 - pow(0.84 if boveda.vista == null else 0.93, f))
 		if absf(cam.yaw_to - cam.yaw) < 0.002:
 			cam.yaw = cam.yaw_to
 		clamp_cam()
@@ -2417,6 +2449,8 @@ func _process(delta: float) -> void:
 	casco.poner_piezas(_visibles)
 	helada.poner(delta, _luz_de_la_camara())
 	peso.poner(delta, _luz_de_la_camara())
+	motin.poner(delta, _luz_de_la_camara())
+	boveda.poner(delta)
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2437,6 +2471,8 @@ func _process(delta: float) -> void:
 # se levantaba sola cuando las piezas se amontonaban, y en la partida eso se sentía como un
 # salto de la vista.
 func _cabeceo_meta() -> float:
+	if boveda.vista != null:
+		return float(boveda.vista.cabeceo)
 	return DE_CERCA if de_cerca != null else PITCH
 
 
@@ -2545,9 +2581,11 @@ func _poner_unidades(f: float) -> void:
 		v["down"] = down
 		var mine: bool = u.team == s.phase
 		var destello := 1.0 if now < v.flash else 0.0
-		var apagado := 0.0 if not ya_actuo(u) else (2.0 if actuaron.has(u.id) else 1.0)      # 2: ver apagar, en comun.gdshaderinc
+		var apagado: float = 0.0 if not ya_actuo(u) else (2.0 if actuaron.has(u.id) else 1.0)      # 2: ver apagar, en comun.gdshaderinc
 
+		if v.get("tumba", 0.0) >= 1.0: apagado = 2.0
 		v.ficha.position = Vector3(p.x, v.hy + 0.02, p.z)
+		v.ficha.visible = v.ficha.visible and v.get("lomo") == null
 		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else (0.22 if helada.congelado(u.id) else 1.0)))
 
 		var cuerpo: MeshInstance3D = v.cuerpo
@@ -2563,7 +2601,10 @@ func _poner_unidades(f: float) -> void:
 			var bob := 0.0
 			if v.held != null:
 				bob = 0.03 * sin(now / 380.0)
-			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012), p.z), v.yaw, 0.62 if down else 0.0, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
+			var tumba: float = v.get("tumba", 0.0)            # en el piso: la misma pieza, acostada (ver motin.gd)
+			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012) + 0.2 * tumba, p.z), v.get("lomo", v.yaw), 0.62 if down else Motin.ACOSTADO * tumba, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
+			if tumba > 0.0:                                     # al volcarse, queda centrada en su casilla
+				t.origin += t.basis.y * (-0.42 * v.pieza.alto * tumba)
 			cuerpo.transform = t
 			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else (helada.material_de(u.id) if helada.congelado(u.id) else v.mat)
 			if cuerpo.material_override != mat:
@@ -2697,7 +2738,7 @@ func _claves(lista) -> Array:
 # Los resaltados solo se rearman cuando cambian (o cuando titilan los blancos).
 func _poner_resaltes() -> void:
 	var fase := floori(now / 180.0) % 3 if hl.targets != null else 0
-	var firma := [fase, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1], str(hl.get("tinte"))]
+	var firma := [fase, boveda.vista == null, -1 if hl.cursor == null else hl.cursor[0], -1 if hl.cursor == null else hl.cursor[1], str(hl.get("tinte"))]
 	for k in ["danger", "attack", "move", "heal", "path", "targets", "puertas", "tiro", "onda"]:
 		var val = hl[k]
 		firma.append(val)
@@ -2764,7 +2805,7 @@ func _poner_resaltes() -> void:
 			_esquinas(b, t[0], t[1], 0.05 + 0.03 * fase, Color(1, 0.95, 0.76, 1))
 	for tiro in _tiros():
 		_flecha_del_tiro(b, tiro)
-	if hl.cursor != null:
+	if hl.cursor != null and boveda.vista == null:          # mirando la bóveda entera no hay casilla que marcar
 		_esquinas(b, hl.cursor[0], hl.cursor[1], 0.035, Color(1.0, 0.93, 0.72, 1))
 	_mat_resaltes.shader = SH_ENCIMA if hl.puertas != null else SH_SOBRE      # lo que muestra la consola se ve aunque lo tape un muro
 	_poner(_capa_resaltes, b)
@@ -2926,6 +2967,13 @@ static func _pintar_icono(g: CanvasItem, c: Vector2, icono: String, tinta: Color
 	Arma.dibujar(g, icono, c, r * 0.68, tinta.lerp(Color.WHITE, 0.72))
 
 
+# Lo que lleva encima, además del arma: la tarjeta del capitán, la llave de la bóveda.
+static func _pintar_llave(g: CanvasItem, c: Vector2, icono: String, r: float) -> void:
+	Arma.chapa(g, c, r + 1.5, Color(0.063, 0.075, 0.133, 0.82))
+	Arma.chapa(g, c, r, Color("e9b64a"))
+	IconoMenu.dibujar(g, icono, c, r * 0.72, Color(0.13, 0.09, 0.03))
+
+
 static func _pintar_charla(g: CanvasItem, c: Vector2, puede: bool) -> void:
 	Arma.chapa(g, c, 23.0, Color(0.03, 0.05, 0.1, 0.9))
 	Arma.chapa(g, c, 21.0, Color("58c4ff") if puede else Color(0.33, 0.37, 0.45, 1.0))
@@ -2946,7 +2994,8 @@ func _dibujar_carteles() -> void:
 		_plano(g, [Vector2(0, _css.y - borde), Vector2(_css.x, _css.y - borde), Vector2(_css.x, _css.y), Vector2(0, _css.y)], [claro, claro, lleno, lleno])
 	huerta.dibujar(g)
 	tunel.dibujar(g)
-	for it in _visibles:
+	var en_paz := str(s.get("parte", "")) == "boveda"          # en la bóveda no se pelea: ni armas ni barras sobre las piezas
+	for it in ([] if en_paz else _visibles):
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
 		if v.fall != null or it.alpha < 0.5 or plain or v.get("aparte", false) or v.has("sube"):           # el perforador mayor lleva su barra en la interfaz; plain: sin carteles (pantalla de título)
@@ -2956,6 +3005,9 @@ func _dibujar_carteles() -> void:
 		if q.z <= 0:
 			continue
 		var ppu := _focal / q.z
+		if v.get("tumba", 0.0) > 0.0:
+			motin.dibujar_caido(g, u, v, q, ppu)
+			continue
 		var top: float
 		if v.pieza != null:
 			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if aturdida(u) else 1.0), p.z).y - 0.2 * ppu
@@ -2981,11 +3033,15 @@ func _dibujar_carteles() -> void:
 			var ir := clampf(0.15 * ppu, 6.5, 11.0)             # medio lado de la chapita
 			if con_barra:
 				bx -= ir + 1.5                                     # la barra le hace lugar
-			var ic := Vector2(bx + bw + ir + 3.5, by + bh / 2) if con_barra else Vector2(q.x, by + bh / 2 - ir * 0.3)
+			var encima := motin.lleva(str(u.id))
+			var paso := ir * 2.0 + 3.5
+			var ic := Vector2(bx + bw + ir + 3.5, by + bh / 2) if con_barra else Vector2(q.x - encima.size() * paso / 2.0, by + bh / 2 - ir * 0.3)
 			var base := 7.5 if ir < 9.0 else 11.0                  # pintado en dos tamaños: de lejos, con el trazo más grueso
 			if hielo:                                              # congelado: en vez del arma, el hielo que le queda
 				helada.dibujar_hielo(u.id, ic, ir * 1.12, it.alpha)
 			else: sellos.estampar(_estampas, "%s|%s|%s" % [icono, u.team, base], ic, ir / base, it.alpha, base + 1.5, _pintar_icono.bind(icono, TEAM_CSS[u.team], base))
+			for i in encima.size():
+				sellos.estampar(_estampas, "encima|%s|%s" % [encima[i], base], ic + Vector2(paso * (i + 1), 0), ir / base, it.alpha, base + 1.5, _pintar_llave.bind(encima[i], base))
 		if u.id != con_ficha and con_barra:
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
@@ -3391,6 +3447,10 @@ func anim_spawn(lista: Array) -> void:
 		var b = {"x": 0, "y": 8} if ev.has("boca") else _abertura_de(ev.get("breach", -1))      # por la boca del túnel, o por una abertura
 		if ev.has("boca") and s.get("kind") == "peso":                   # por entre los dientes, a la altura a la que entra
 			b = {"x": int(s.boca.f) - 1, "y": ev.y}
+		if b == null and s.get("kind") == "motin":                       # por la popa rota, o por un conducto
+			for d in [[0, -1], [0, 1], [1, 0], [-1, 0]]:
+				if b == null and Game.in_map(s, ev.x + d[0], ev.y + d[1]) and "BV".contains(Game.tile_at(s, ev.x + d[0], ev.y + d[1])):
+					b = {"x": ev.x + d[0], "y": ev.y + d[1]}
 		if b == null and (tunel.visible or ev.has("sube")):              # lo que el perforador deja a su paso; lo que se descongeló, de abajo
 			b = {"x": ev.x, "y": ev.y, "floor": true}
 		if u != null and (ev.has("bed") or ev.has("hoyo")):              # nace de un cantero, o sube por el hoyo

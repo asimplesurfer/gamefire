@@ -23,6 +23,8 @@
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
 //   peso/<look>.glb y .webp        las palancas, los muebles y el gigante, en la nave en corte
+//   motin/<look>.glb y .webp       la puerta de la bóveda, el timón, la mesa y las dos llaves
+//   boveda/<look>.glb y .webp      lo que hay adentro: la baliza, la pasarela, los cajones, el rumbo
 //   helada/<look>.glb y .webp      la carga, el hielo, el montacargas y la carga de Amparo, en la cubierta helada
 //   capsulas/<look>.glb y .webp    las cápsulas y las cunas, su vidrio y quien duerme adentro
 //
@@ -44,13 +46,15 @@ import { TALLAS_GARGANTA } from '../../src/art/tallas_garganta.js';
 import { TALLAS_CASCO } from '../../src/art/tallas_casco.js';
 import { TALLAS_HELADA } from '../../src/art/tallas_helada.js';
 import { TALLAS_PESO } from '../../src/art/tallas_peso.js';
+import { TALLAS_MOTIN } from '../../src/art/tallas_motin.js';
+import { TALLAS_BOVEDA } from '../../src/art/tallas_boveda.js';
 import { TALLAS_CAPSULAS, PUESTO } from '../../src/art/tallas_capsulas.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
-// tunel_sala es el segundo tablero del capítulo tunel (Game lo pone en juego a mitad de camino)
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada', 'peso'];
+// tunel_sala y motin_boveda son el segundo tablero de su capítulo (Game lo pone en juego a mitad de camino)
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada', 'peso', 'motin', 'motin_boveda'];
 const MIRAR = process.argv.includes('--mirar');
 const SOLO = process.argv.slice(2).filter(a => a !== '--mirar');
 const CALIDAD = 0.92;                     // de los .webp
@@ -114,12 +118,27 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   const m = await pagina.evaluate(async ({ nombre, q, calidad }) => {
     const { renderMap, drawCracks, T } = await import('/src/render/tiles.js');
     const { createGame } = await import('/src/core/game.js');
-    const sala = nombre === 'tunel_sala', entero = (await import(`/src/data/${sala ? 'tunel' : nombre}.js`))[sala ? 'tunel' : nombre];
-    const capitulo = sala ? { ...entero, id: 'tunel_sala', rows: entero.sala.rows, breaches: [], units: [] } : entero;
+    const [de, parte] = { tunel_sala: ['tunel', 'sala'], motin_boveda: ['motin', 'adentro'] }[nombre] || [nombre];
+    const sala = parte === 'sala';
+    const entero = (await import(`/src/data/${de}.js`))[de];
+    const capitulo = parte ? { ...entero, id: nombre, rows: entero[parte].rows, breaches: [], units: [], ...(entero.doors ? { doors: [], slots: [] } : {}) } : entero;
     // Un capítulo con kind (la nave) no pasa por las reglas de la web: para pintarlo
     // alcanza con el tablero.
     const plano = () => ({ w: capitulo.rows[0].length, h: capitulo.rows.length, tiles: capitulo.rows.map(r => [...r]), fallen: 0, fallPerTurn: 0, leverPulled: false, units: [] });
-    const nuevo = () => (capitulo.kind ? plano() : createGame(capitulo, 1));
+    // Lo que queda de la nave se pinta con las compuertas cerradas y sin ninguna de las dos salas de
+    // arriba (las puertas, selladas): qué sala hay en cada lugar depende de la partida, y va en parches.
+    const motin = capitulo.kind === 'motin';
+    const sinSala = (s, m) => {
+      for (const [x, y] of m.puerta) s.tiles[y][x] = 'û';
+      for (let y = m.y0 - 1; y <= m.y1; y++) for (let x = m.x0 - 1; x <= m.x1 + 1; x++) s.tiles[y][x] = ' ';
+    };
+    const pelado = (con = null) => {
+      const s = { ...plano(), motin: true, adentro: parte === 'adentro', modulos: con ? [con] : [] };
+      for (const d of capitulo.doors) for (const [x, y] of d.tiles) s.tiles[y][x] = 'I';
+      for (const m of capitulo.slots) if (!con || m.x0 !== con.x0) sinSala(s, m);
+      return s;
+    };
+    const nuevo = () => (motin ? pelado() : capitulo.kind ? plano() : createGame(capitulo, 1));
     const pintar = s => {
       const c = document.createElement('canvas');
       c.width = Math.round(s.w * T * q); c.height = Math.round(s.h * T * q);
@@ -209,7 +228,7 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
 
     // Las compuertas de la cubierta central: un parche por compuerta abierta y otro por
     // cada una que puede venir trabada, anotados en su primera casilla.
-    const trabadas = new Set((capitulo.damage || []).map(d => d.door));
+    const trabadas = new Set(motin ? capitulo.doors.map(d => d.id) : (capitulo.damage || []).map(d => d.door));
     for (const d of capitulo.doors || []) {
       const [x, y] = d.tiles[0];
       for (const [letra, cuando] of [['J', 'abierta'], ['Y', 'trabada']]) {
@@ -263,6 +282,10 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
       for (const [tx, ty] of r.puerta) sg.tiles[ty][tx] = 'û';
       lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra: 'û' }, [x, y]));
     }
+    // El motín: cada sala, en cada uno de los dos lugares, y la bóveda abierta.
+    if (motin) {
+      for (const m of capitulo.slots) for (const id of Object.keys(capitulo.rooms)) lista.push(...parches(pintar(pelado({ ...m, id })), { cuando: 'sala', x: m.x0, y: m.y0, letra: id }));
+    }
     if (capitulo.colossus) {
       const c = capitulo.colossus, sr = nuevo(), sa = nuevo();
       for (const [x, y] of rect(c.boca)) sr.tiles[y][x] = sa.tiles[y][x] = 'B';
@@ -291,7 +314,7 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
     borde.width = W; borde.height = H;
     const gb = borde.getContext('2d');
     gb.drawImage(base.c, 0, 0);
-    const entera = capitulo.kind === 'helada' || capitulo.kind === 'peso';              // donde no se cae nada, ni el canto ni las grietas
+    const entera = ['helada', 'peso', 'motin'].includes(capitulo.kind);              // donde no se cae nada, ni el canto ni las grietas
     for (let y = entera ? -1 : s0.h - 2; y >= 0; y--) {
       const sf = nuevo(); sf.fallen = s0.h - 1 - y;
       gb.drawImage(pintar(sf).c, 0, y * lado, W, lado, 0, y * lado, W, lado);
@@ -324,7 +347,7 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   json(`mapa/${m.id}.json`, { ancho: m.ancho, alto: m.alto, casilla: m.casilla, q: m.q, props: m.props, parches });
   // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
   const vigentes = new Set(parches.map((p) => p.archivo));
-  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada|casilla)_.*\\.webp(\\.import)?$`);
+  const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada|casilla|sala)_.*\\.webp(\\.import)?$`);
   for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
     if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
   }
@@ -383,9 +406,9 @@ console.log('figuras', Object.keys(marcos).join(' '));
 
 // Lo que los capítulos ponen de bulto: piezas sin retrato, que el tablero carga solo cuando el
 // mapa las usa (por eso cada carpeta lleva su propia lista). La sala de agricultura, el túnel y la
-// antesala de la bodega, la nave por fuera, la cubierta helada, la nave en corte y las cápsulas con quien duerme adentro.
+// antesala de la bodega, la nave por fuera, la cubierta helada, la nave en corte, la bóveda y el puente, y las cápsulas con quien duerme adentro.
 function de_bulto() {
-  for (const [carpeta, tallas] of Object.entries({ huerta: TALLAS_HUERTA, garganta: TALLAS_GARGANTA, casco: TALLAS_CASCO, helada: TALLAS_HELADA, peso: TALLAS_PESO, capsulas: TALLAS_CAPSULAS })) {
+  for (const [carpeta, tallas] of Object.entries({ huerta: TALLAS_HUERTA, garganta: TALLAS_GARGANTA, casco: TALLAS_CASCO, helada: TALLAS_HELADA, peso: TALLAS_PESO, motin: TALLAS_MOTIN, boveda: TALLAS_BOVEDA, capsulas: TALLAS_CAPSULAS })) {
     const lista = {};
     for (const [look, mod] of Object.entries(tallas)) {
       const { vert, idx, alto } = desempacar(mod.malla);

@@ -1,0 +1,37 @@
+{
+	"bovedaMarco": {
+		"alto": 1.76,
+		"vertices": 1000,
+		"triangulos": 1054
+	},
+	"bovedaIzq": {
+		"alto": 1.57,
+		"vertices": 2021,
+		"triangulos": 1996
+	},
+	"bovedaDer": {
+		"alto": 1.57,
+		"vertices": 2021,
+		"triangulos": 1996
+	},
+	"timon": {
+		"alto": 0.9,
+		"vertices": 3983,
+		"triangulos": 4452
+	},
+	"mesaGrande": {
+		"alto": 0.76,
+		"vertices": 5007,
+		"triangulos": 5703
+	},
+	"tarjeta": {
+		"alto": 0.08355,
+		"vertices": 1038,
+		"triangulos": 1106
+	},
+	"llave": {
+		"alto": 0.09304,
+		"vertices": 1872,
+		"triangulos": 2080
+	}
+}

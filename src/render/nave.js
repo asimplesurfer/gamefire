@@ -11,6 +11,7 @@ import { pintarHuerta } from './huerta.js';
 import { pintarGarganta } from './garganta.js';
 import { pintarHelada } from './helada.js';
 import { pintarPeso } from './peso.js';
+import { pintarMotin } from './motin.js';
 
 const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 
@@ -169,7 +170,7 @@ function abertura(g, px, py, x, y, s) {
     g.fillStyle = `rgba(255,255,255,${0.5 + hash(i, x, 34) * 0.5})`;
     g.beginPath(); g.arc(px + sx, py + sy, r, 0, 7); g.fill();
   }
-  const muro = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && 'HBb'.includes(s.tiles[yy][xx]); };
+  const muro = (dx, dy) => { const yy = y + dy, xx = x + dx; return yy >= 0 && yy < s.h && xx >= 0 && xx < s.w && 'HBbù'.includes(s.tiles[yy][xx]); };
   // cada borde: [dx, dy, origen, a lo largo, hacia adentro]
   const bordes = [[0, -1, [0, 0], [1, 0], [0, 1]], [0, 1, [0, T], [1, 0], [0, -1]], [-1, 0, [0, 0], [0, 1], [1, 0]], [1, 0, [T, 0], [0, 1], [-1, 0]]];
   for (const [dx, dy, o, u, v] of bordes) {
@@ -633,7 +634,7 @@ function mesa(g, px, py, x, y, s) {
 // bloque de grafito; abierta (J), el umbral con sus rieles y el testigo en verde; trabada
 // (Y), la hoja torcida a medio camino y el testigo en rojo.
 function compuertaCentral(g, px, py, x, y, s, ch) {
-  const pared = c => 'HWIJYVv'.includes(c);
+  const pared = c => 'HWIJYVvù'.includes(c);
   const aLoAncho = pared(letra(s, x - 1, y)) || pared(letra(s, x + 1, y));
   const oscura = enDormitorio(s, x, y);
   if (ch !== 'I') { if (oscura) cubierta(g, px, py, x, y, null); else central(g, px, py, x, y, null); }
@@ -752,7 +753,7 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'U' || ch === 'N' || ch === '?') puesto(g, px, py, x, y, ch !== 'U');
   else if (!(ch === '!' && '={'.includes(s.tiles[0][0])) && pintarHuerta(g, px, py, x, y, ch, s)) ;
   else if (pintarHelada(g, px, py, x, y, ch, s)) ;
-  else if (pintarPeso(g, px, py, x, y, ch, s)) ;
+  else if (s.motin ? pintarMotin(g, px, py, x, y, ch, s) : pintarPeso(g, px, py, x, y, ch, s)) ;
   else if (!pintarGarganta(g, px, py, x, y, ch, s)) return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

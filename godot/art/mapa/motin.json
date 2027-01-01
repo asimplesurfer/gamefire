@@ -1,0 +1,259 @@
+{
+	"ancho": 44,
+	"alto": 17,
+	"casilla": 40,
+	"q": 2,
+	"props": [],
+	"parches": [
+		{
+			"cuando": "abierta",
+			"x": 13,
+			"y": 7,
+			"rect": [
+				1039,
+				559,
+				123,
+				196
+			],
+			"archivo": "motin_abierta_13_7_0.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 13,
+			"y": 7,
+			"rect": [
+				1039,
+				559,
+				123,
+				196
+			],
+			"archivo": "motin_trabada_13_7_1.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 35,
+			"y": 7,
+			"rect": [
+				2799,
+				559,
+				102,
+				178
+			],
+			"archivo": "motin_abierta_35_7_2.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 35,
+			"y": 7,
+			"rect": [
+				2799,
+				559,
+				102,
+				178
+			],
+			"archivo": "motin_trabada_35_7_3.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 8,
+			"y": 13,
+			"rect": [
+				639,
+				1039,
+				205,
+				117
+			],
+			"archivo": "motin_abierta_8_13_4.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 8,
+			"y": 13,
+			"rect": [
+				639,
+				1039,
+				205,
+				117
+			],
+			"archivo": "motin_trabada_8_13_5.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 23,
+			"y": 13,
+			"rect": [
+				1839,
+				1039,
+				205,
+				117
+			],
+			"archivo": "motin_abierta_23_13_6.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 23,
+			"y": 13,
+			"rect": [
+				1839,
+				1039,
+				205,
+				117
+			],
+			"archivo": "motin_trabada_23_13_7.webp"
+		},
+		{
+			"cuando": "abierta",
+			"x": 38,
+			"y": 13,
+			"rect": [
+				3039,
+				1039,
+				161,
+				98
+			],
+			"archivo": "motin_abierta_38_13_8.webp"
+		},
+		{
+			"cuando": "trabada",
+			"x": 38,
+			"y": 13,
+			"rect": [
+				3039,
+				1039,
+				161,
+				98
+			],
+			"archivo": "motin_trabada_38_13_9.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 14,
+			"y": 2,
+			"letra": "carga",
+			"rect": [
+				1011,
+				80,
+				713,
+				516
+			],
+			"archivo": "motin_sala_14_2_10.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 14,
+			"y": 2,
+			"letra": "taller",
+			"rect": [
+				1011,
+				80,
+				713,
+				516
+			],
+			"archivo": "motin_sala_14_2_11.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 14,
+			"y": 2,
+			"letra": "enfermeria",
+			"rect": [
+				1011,
+				80,
+				713,
+				516
+			],
+			"archivo": "motin_sala_14_2_12.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 14,
+			"y": 2,
+			"letra": "despensa",
+			"rect": [
+				1011,
+				80,
+				713,
+				516
+			],
+			"archivo": "motin_sala_14_2_13.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 14,
+			"y": 2,
+			"letra": "dormitorio",
+			"rect": [
+				1011,
+				80,
+				713,
+				516
+			],
+			"archivo": "motin_sala_14_2_14.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 29,
+			"y": 2,
+			"letra": "carga",
+			"rect": [
+				2210,
+				80,
+				714,
+				516
+			],
+			"archivo": "motin_sala_29_2_15.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 29,
+			"y": 2,
+			"letra": "taller",
+			"rect": [
+				2210,
+				80,
+				714,
+				516
+			],
+			"archivo": "motin_sala_29_2_16.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 29,
+			"y": 2,
+			"letra": "enfermeria",
+			"rect": [
+				2210,
+				80,
+				714,
+				516
+			],
+			"archivo": "motin_sala_29_2_17.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 29,
+			"y": 2,
+			"letra": "despensa",
+			"rect": [
+				2210,
+				80,
+				714,
+				516
+			],
+			"archivo": "motin_sala_29_2_18.webp"
+		},
+		{
+			"cuando": "sala",
+			"x": 29,
+			"y": 2,
+			"letra": "dormitorio",
+			"rect": [
+				2210,
+				80,
+				714,
+				516
+			],
+			"archivo": "motin_sala_29_2_19.webp"
+		}
+	]
+}

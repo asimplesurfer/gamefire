@@ -5,6 +5,7 @@ extends RefCounted
 # Es src/core/ai.js pasado a GDScript, con los mismos nombres en snake_case. Un plan es
 #   { x, y, path: [[x, y], ...], action }      action: null, { type: "attack", target: id }
 #                                                       o { type: "escape" }
+# (en el motín hay más: ver plan_mutiny)
 #
 #   const AI = preload("res://src/core/ai.gd")
 
@@ -99,7 +100,7 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 	var hay_capsulas: bool = s.has("thaw") and not Game.pods(s).is_empty()
 	var hay_canteros: bool = Game.beds_in(s, "sano") > 0
 	for e in s.units:
-		if not Game.on_map(e) or e.team != "enemy" or e.has("coraza"): continue
+		if not Game.on_map(e) or not e.team in ["enemy", "rival"] or e.has("coraza"): continue
 		if hay_capsulas and e.ai == "roe": continue     # mientras haya cápsulas, el roedor no ataca a la gente
 		if hay_canteros and e.ai == "plaga": continue   # ni mientras haya un cantero sano que morder
 		var arma = Game.weapon_of(e)
@@ -159,6 +160,7 @@ static func danger_tiles(s: Dictionary, seen = null) -> Dictionary:
 
 static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	if not Game.on_map(e) or e.stun > 0 or e.has("coraza"): return _stay(e)
+	if e.team == "rival": return plan_mutiny(s, e)
 	var cebo := _plan_senuelo(s, e)
 	if not cebo.is_empty(): return cebo
 	if e.ai == "roe": return _plan_roedor(s, e)
@@ -273,6 +275,9 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 				var x: int = u.x + Game.DIR_X[j]
 				var y: int = u.y + Game.DIR_Y[j]
 				if Game.can_step(s, u.x, u.y, x, y): lista.append([x, y])
+		if s.get("kind") == "motin":                # quien está en el piso no se defiende: también van por él
+			for u in Game.fallen_units(s):
+				if Game.exposed(s, u): metas.append([u.x, u.y])
 		if metas.is_empty(): metas = a_salvo
 	return _acercarse(s, e, reach, stops, metas)
 
@@ -553,6 +558,7 @@ static func _plan_milicia(s: Dictionary, u: Dictionary, c: Dictionary) -> Dictio
 
 static func plan_ally(s: Dictionary, u: Dictionary) -> Dictionary:
 	if not Game.on_map(u) or u.stun > 0: return _stay(u)
+	if s.get("kind") == "motin": return plan_mutiny(s, u)
 	var c := _context(s)
 	return _plan_milicia(s, u, c) if u.ai == "milicia" else _plan_civil(s, u, c)
 
@@ -562,6 +568,11 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 	var list := []
 	for u in s.units:
 		if u.team == team and Game.on_map(u) and not u.acted and not u.has("coraza"): list.append(u)
+	if s.get("kind") == "motin":                    # primero quien tenga a alguien más cerca; quien los encabeza, al final
+		var frente := {}
+		for e in list: frente[e.id] = s.units.reduce(func(m, u): return m if not Game.on_map(u) or Game.friendly(u, e) else mini(m, absi(u.x - e.x) + absi(u.y - e.y)), 99) + (100 if e.id == s.contra and team != "enemy" else 0)
+		Game.stable_sort(list, func(a, b): return frente[a.id] - frente[b.id])
+		return list
 	if team == "ally":
 		Game.stable_sort(list, func(a, b): return a.y - b.y if a.ai == b.ai else (-1 if a.ai == "milicia" else 1))
 	elif s.has("empujon"):                          # en el casco, primero los que ya están encima
@@ -572,3 +583,219 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 	else:
 		Game.stable_sort(list, func(a, b): return b.y - a.y)
 	return list
+
+
+# ---------- el motín ----------
+#
+# Cómo juega la mitad de la tripulación que no maneja el jugador (ver «la nave: el motín» en game.gd).
+# Sirve para los dos lados, y también para probar el capítulo con las dos mitades jugando solas.
+#
+#   del lado del planeta  van hacia el timón o la bóveda por el camino que tenga menos gente encima, y
+#                         abren lo que encuentren cerrado. Quien los encabeza va detrás de los suyos.
+#   del lado de la misión cada uno cuida un puesto, entre la gente del otro lado y lo que quieren. Sale a
+#                         pegar, pero sin dejar que le pasen por detrás.
+#
+# Nadie remata a los que están en el piso. Además de atacar, las acciones que puede traer el plan son
+# { type: "timon" | "boveda" | "llaves" }, { type: "puerta", id }, { type: "heal" | "burb", target }.
+
+const TEMOR := 2.0                                # cuánto se cuida quien los encabeza, mientras tenga a alguien con él
+const SENUELO := 3                                # cuál de los que atacan va por el otro lado, para distraer
+const CORREA := 6                                 # hasta dónde se aleja de su puesto quien defiende
+
+
+static func plan_mutiny(s: Dictionary, u: Dictionary) -> Dictionary:
+	if u.stun > 0: return _stay(u)
+	var occ := Game.occupancy(s)
+	var reach := Game.reachable(s, u, occ)
+	var stops := []
+	for n in reach.values():
+		if Game.can_stop(occ, u, n.x, n.y): stops.append(n)
+	if stops.is_empty(): return _stay(u)
+	var pelea: bool = s.modo in ["timon", "boveda"]
+	var ataca: bool = Game.side_of_crew(s, str(u.id)) == "planeta" if pelea else u.team == "player"
+	var libre: bool = not u.has("resto") and not u.get("fijo", false)
+	var jefe: bool = str(u.id) == s.contra
+	# lo que termina el capítulo, si llega
+	if libre:
+		for p in stops:
+			if Game.at_helm(s, u, p.x, p.y): return _go(reach, p, {"type": "timon"})
+			if Game.can_open_vault(s, u, p.x, p.y): return _go(reach, p, {"type": "boveda"})
+			if Game.can_talk(s, u, p.x, p.y): return _go(reach, p, {"type": "hablar"})
+		if s.modo == "boveda":
+			var p = _mas_barata(stops, func(n): return not Game.loose_keys(s, n.x, n.y).is_empty())
+			if p != null: return _go(reach, p, {"type": "llaves"})
+	var metas := _metas_del_motin(s, u)
+	var field := _campo_abierto(s, metas)
+	var aqui: int = field.get(Game.key(u.x, u.y), 99)
+	if libre:
+		var cura = _a_quien_curar(s, u, stops)
+		if cura != null: return _go(reach, cura.p, {"type": "heal", "target": cura.t.id})
+		var burb = _a_quien_cubrir(s, u)
+		if burb != null: return {"x": u.x, "y": u.y, "path": [[u.x, u.y]], "action": {"type": "burb", "target": burb.id}}
+	# pegar, si vale la pena desde donde queda parado
+	var limite := 99 if ataca or not pelea else CORREA               # quien defiende no se aleja de su puesto
+	var best = null
+	if not u.has("resto"):
+		for p in stops:
+			var d: int = field.get(Game.key(p.x, p.y), 99)
+			if d > limite and d >= aqui + (1 if aqui <= limite else 0): continue
+			for t in Game.targets_from(s, u, p.x, p.y):
+				var f := Game.forecast(s, u, t, p.x, p.y)
+				if f.out == null or f.out.dmg <= 0: continue
+				var sc: float = Game.expected_damage(f.out)
+				if f.out.dmg * f.out.times >= t.hp: sc += float(8 * f.out.hit) / 100.0
+				if t.team == "enemy": sc -= 3.0
+				elif str(t.id) == s.contra: sc += 6.0
+				elif not Game.keys_of(s, str(t.id)).is_empty(): sc += 5.0
+				if t.team == "enemy" and Game.fallen_units(s).any(func(o): return Game.friendly(o, u) and Game.exposed(s, o) and absi(o.x - t.x) + absi(o.y - t.y) <= 1): sc += 6.0
+				if f.has("also"):
+					for g in f.also: sc += Game.expected_damage(g.st) * (-1.5 if Game.friendly(g.u, u) else 1.0)
+				sc -= Game.expected_damage(f.back) * (0.9 if jefe else 0.4)
+				sc -= p.cost * 0.05 + d * (0.5 if ataca else 0.2)
+				if jefe: sc -= 2.5 * (_peligro(s, u, p.x, p.y) - (1 if t.team != "enemy" and f.out.dmg * f.out.times >= t.hp else 0))
+				if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t, "d": d}
+	# quien los encabeza no se para a pelear si tiene camino
+	var n = _mejor_parada(s, u, stops, field, ataca, jefe)
+	if best != null and jefe and ataca and n != null and aqui - int(field.get(Game.key(n.x, n.y), 99)) >= 3: best = null
+	if best != null: return _go(reach, best.p, {"type": "attack", "target": best.t.id})
+	if n == null: return _stay(u)
+	if libre and ataca:                               # lo cerrado que le corta el paso
+		for d in s.doors:
+			if d.open or d.stuck or not Game.can_toggle(s, d): continue
+			for t in d.tiles:
+				if absi(t[0] - n.x) + absi(t[1] - n.y) == 1 and int(field.get(Game.key(t[0], t[1]), 99)) < int(field.get(Game.key(n.x, n.y), 99)):
+					return _go(reach, n, {"type": "puerta", "id": d.id})
+	return _go(reach, n, null) if n.x != u.x or n.y != u.y else _stay(u)
+
+
+# Cuántos le pueden llegar en el turno que viene si se queda en (x, y): los bichos cuentan la mitad.
+static func _peligro(s: Dictionary, u: Dictionary, x: int, y: int) -> float:
+	var n := 0.0
+	for o in s.units:
+		if not Game.on_map(o) or Game.friendly(o, u): continue
+		var w = Game.weapon_of(o)
+		if absi(o.x - x) + absi(o.y - y) <= int(o.mov) + (int(w.max) if w != null else 0): n += 0.5 if o.team == "enemy" else 1.0
+	return n
+
+
+static func _mas_barata(stops: Array, sirve: Callable) -> Variant:
+	var mejor = null
+	for n in stops:
+		if (mejor == null or n.cost < mejor.cost) and sirve.call(n): mejor = n
+	return mejor
+
+
+# El campo de distancias como si todas las compuertas estuvieran abiertas: la tripulación las abre.
+static func _campo_abierto(s: Dictionary, metas: Array) -> Dictionary:
+	var cerradas := []
+	for d in s.doors:
+		if d.open: continue
+		for t in d.tiles:
+			cerradas.append(t)
+			s.tiles[t[1]][t[0]] = "J"
+	var field := Game.distance_field(s, metas)
+	for t in cerradas: s.tiles[t[1]][t[0]] = "I"
+	return field
+
+
+# Adónde va cada uno.
+static func _metas_del_motin(s: Dictionary, u: Dictionary) -> Array:
+	if s.modo == "hablar":
+		var c = Game.unit_by_id(s, s.contra)
+		return _al_lado_de(s, c.x, c.y) if u.team == "player" and c != null else [[u.x, u.y]]
+	if s.modo == "abrir": return s.boveda.puerta.map(func(p): return [int(p[0]) + 1, int(p[1])])
+	if Game.side_of_crew(s, str(u.id)) == "mision":
+		var fila: Array = s.frente.filter(func(id): return Game.side_of_crew(s, id) == "mision")
+		if s.manda != "": fila.erase(s.manda)
+		if s.manda != "": fila.insert(mini(2, fila.size()), s.manda)
+		var puestos: Array = s.puestos[s.modo] if s.puestos.has(s.modo) else []
+		var i: int = fila.find(str(u.id))
+		return [puestos[maxi(0, i) % puestos.size()]] if not puestos.is_empty() else [[u.x, u.y]]
+	var desvio = _por_abajo(s, u)
+	if desvio != null: return [desvio]
+	if s.modo == "timon": return _al_lado_de(s, int(s.timon[0]), int(s.timon[1]))
+	# la bóveda: primero lo que falte, esté en el piso o en el bolsillo de alguien del otro lado
+	var out := []
+	for k in s.llaves:
+		var o = Game.unit_by_id(s, k.por) if k.por != "" else null
+		if o == null: out.append([int(k.x), int(k.y)])
+		elif not Game.friendly(o, u): out.append_array(_al_lado_de(s, o.x, o.y))
+	if out.is_empty():
+		for p in s.boveda.puerta: out.append([int(p[0]) + 1, int(p[1])])
+	return out
+
+
+# Los que atacan se reparten entre los dos pasillos. Quien los encabeza elige uno al empezar (s.via) y por
+# ahí van también los dos primeros de la fila; los demás, uno y uno. Devuelve la casilla de abajo por
+# la que tiene que pasar u antes de buscar lo suyo; null si va por el centro o si ya pasó.
+static func _por_abajo(s: Dictionary, u: Dictionary) -> Variant:
+	var fila: Array = s.frente.filter(func(id): return Game.side_of_crew(s, id) == "planeta" and id != s.contra)
+	var i: int = fila.find(str(u.id))
+	var abajo: bool = s.via == "abajo"
+	if str(u.id) != s.contra and i == SENUELO: abajo = not abajo
+	if not abajo: return null
+	var p: Array = s.desvio[s.modo]
+	var falta: int = absi(u.x - int(p[0])) + absi(u.y - int(p[1]))
+	if falta <= 2 or (s.modo == "timon" and u.x > int(p[0]) - 4) or (s.modo == "boveda" and u.x < int(p[0]) + 4): return null
+	return p
+
+
+static func _al_lado_de(s: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	for j in range(4):
+		if Game.walkable(s, x + Game.DIR_X[j], y + Game.DIR_Y[j]): out.append([x + Game.DIR_X[j], y + Game.DIR_Y[j]])
+	return out
+
+
+# La parada que más lo acerca. Quien los encabeza no se adelanta a los suyos mientras quede quien lo
+# pare, y de dos casillas iguales prefiere la que menos gente del otro lado tenga a mano.
+static func _mejor_parada(s: Dictionary, u: Dictionary, stops: Array, field: Dictionary, ataca: bool, jefe: bool) -> Variant:
+	var piso := 0
+	if ataca and jefe:
+		var suyos: Array = s.units.filter(func(o): return Game.on_map(o) and not is_same(o, u) and Game.friendly(o, u))
+		if suyos.size() > 1:
+			var ds := suyos.map(func(o): return int(field.get(Game.key(o.x, o.y), 99)))
+			ds.sort()
+			piso = maxi(0, int(ds[mini(1, ds.size() - 1)]))
+		if s.units.filter(func(o): return Game.on_map(o) and Game.side_of_crew(s, str(o.id)) == "mision").size() <= 1: piso = 0
+	var mejor = null
+	var mv := 0.0
+	var temor: float = TEMOR if s.units.any(func(o): return Game.on_map(o) and not is_same(o, u) and Game.friendly(o, u)) else 0.3
+	for n in stops:
+		var d: int = field.get(Game.key(n.x, n.y), 99)
+		var v: float = -float(d) - (float(piso - d) * 1.5 if d < piso else 0.0) - n.cost * 0.01
+		if jefe: v -= temor * _peligro(s, u, n.x, n.y)
+		if mejor == null or v > mv:
+			mejor = n
+			mv = v
+	return mejor
+
+
+# La médica: a quién llega a curar de los suyos, si está a menos de dos tercios. Primero el peor.
+static func _a_quien_curar(s: Dictionary, u: Dictionary, stops: Array) -> Variant:
+	if Game.heal_of(u) <= 0: return null
+	var mejor = null
+	for p in stops:
+		for j in range(4):
+			var o = Game.unit_at(s, p.x + Game.DIR_X[j], p.y + Game.DIR_Y[j])
+			if o == null or is_same(o, u) or not Game.friendly(o, u) or o.hp * 3 > o.maxhp * 2: continue
+			var v: float = float(o.hp) / o.maxhp + p.cost * 0.02 - (0.3 if str(o.id) in [s.contra, s.manda] else 0.0)
+			if mejor == null or v < mejor.v: mejor = {"v": v, "p": p, "t": o}
+	return mejor
+
+
+# La operadora: una burbuja para quien los encabeza o, si no, para el más golpeado que tenga pelea cerca.
+static func _a_quien_cubrir(s: Dictionary, u: Dictionary) -> Variant:
+	var llega: int = Game.apoyo_of(u)
+	if llega <= 0 or Game.uses_left(u, "burb") <= 0: return null
+	var mejor = null
+	var mv := 99.0
+	for o in s.units:
+		if not Game.on_map(o) or not Game.friendly(o, u) or int(o.get("burbuja", 0)) > 0 or absi(o.x - u.x) + absi(o.y - u.y) > llega: continue
+		var cerca: bool = s.units.any(func(e): return Game.on_map(e) and not Game.friendly(e, u) and absi(e.x - o.x) + absi(e.y - o.y) <= 3)
+		if not cerca: continue
+		var v: float = float(o.hp) / o.maxhp - (0.5 if str(o.id) in [s.contra, s.manda] else 0.0)
+		if v < 0.7 and v < mv:
+			mejor = o
+			mv = v
+	return mejor

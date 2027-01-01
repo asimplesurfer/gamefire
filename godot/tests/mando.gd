@@ -229,13 +229,13 @@ func _correr() -> void:
 		await apretar(IZQ)
 	ok(hud._foco == hud._btn_cap[0], "hacia la izquierda, el primero")
 	var vistos := {}
-	for i in 9:
+	for i in 10:
 		vistos[hud._btn_cap.find(hud._foco)] = true
 		await apretar(DER)
-	ok(vistos.size() == 8, "hacia la derecha se pasa por los ocho, aunque ocupen dos renglones: %s" % [vistos.keys()])
+	ok(vistos.size() == 9, "hacia la derecha se pasa por los nueve, aunque ocupen dos renglones: %s" % [vistos.keys()])
 	await apretar(EQUIS)
-	ok(main.cap == 7, "y ✕ elige el último")
-	for i in 8:
+	ok(main.cap == 8, "y ✕ elige el último")
+	for i in 9:
 		await apretar(IZQ)
 	await apretar(EQUIS)
 	ok(main.cap == 0, "de vuelta al 1")

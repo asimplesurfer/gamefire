@@ -47,7 +47,7 @@ for (const cap of DATOS.capitulos) {
       // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
       // va por refuerzos, y '@rocia', quien lleva el señuelo; '@contra', quien le discute al
       // capitán, y '@antena', quien la revisa
-      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : id === '@contra' ? !!(cap.casco || cap.peso) : id === '@antena' ? !!cap.casco : id === '@por' ? !!cap.helada : ['@sello', '@halla'].includes(id) ? !!cap.peso : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
+      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : id === '@contra' ? !!(cap.casco || cap.peso || cap.motin) : ['@manda', '@lector', '@abrio', '@remata'].includes(id) ? !!cap.motin : id === '@antena' ? !!cap.casco : id === '@por' ? !!cap.helada : ['@sello', '@halla'].includes(id) ? !!cap.peso : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
     }
   }
 }
@@ -762,7 +762,7 @@ for (const cap of DATOS.capitulos) {
   ok(g.bloques[0].lineas.filter(l => l.tipo === 'decision' && l.dicha).length === 2, 'se elige quiénes bajan y cuánto se come');
   ok(!dichos(g, 'galeria').some(l => /^(Quiroga|Ibarra|Clara|Vera|Robles|Dante):/.test(l)), 'abajo no habla nadie que se haya quedado arriba');
   ok(dijo(dichos(g, 'despierta_duarte'), 'Maidana: No, contramaestre. Arriba.') && dijo(dichos(g, 'despierta_duarte'), 'Eso es por el capitán.') && dijo(dichos(g, 'despierta_duarte'), 'Sigo trabajando para él.'), 'a Duarte lo despierta Maidana, que confía en el capitán');
-  ok(dijo(dichos(g, 'galeria'), 'Duarte: Queda una plancha sana') && dijo(dichos(g, 'despierta_amparo'), 'Tengo cuatro.') && dijo(dichos(g, 'despierta_lucio'), 'Maidana: Porque no alcanzamos.') && dijo(dichos(g, 'despierta_lucio'), 'Mientras el capitán viva, no lo abro.'), 'los tres despiertan, cada uno con lo suyo');
+  ok(dijo(dichos(g, 'galeria'), 'Duarte: Queda una plancha sana') && dijo(dichos(g, 'despierta_amparo'), 'Tengo cuatro.') && dijo(dichos(g, 'despierta_lucio'), 'Maidana: Porque no alcanzamos.') && dijo(dichos(g, 'despierta_lucio'), 'Mientras él viva, no lo abro.'), 'los tres despiertan, cada uno con lo suyo');
   let fin = dichos(g, 'final');
   ok(dijo(fin, 'Vuelven todos.') && dijo(fin, 'Lucio: Capitán. Me alegra no tener que hacer mi trabajo.') && dijo(fin, 'Duarte: Una pregunta. ¿Quién abrió la bodega?') && dijo(fin, 'El capitán mira a Ibarra. Ibarra mira al capitán.'), 'y en la mesa Duarte pregunta quién abrió la bodega');
 
@@ -885,7 +885,7 @@ for (const cap of DATOS.capitulos) {
 
   // sin el capitán
   g = con(e => caen(e, ['quiroga']));
-  ok(dijo(dichos(g, 'primera'), 'Lucio rompe el sobre.') && dijo(dichos(g, 'primera'), 'Lucio: La bodega no se suelta.') && !dijo(dichos(g, 'primera'), 'Quiroga:'), 'sin el capitán, lo prohíbe Lucio, que abre el sobre');
+  ok(dijo(dichos(g, 'primera'), 'Lucio rompe el sobre delante de todos') && dijo(dichos(g, 'primera'), 'Lucio: La bodega no se suelta.') && !dijo(dichos(g, 'primera'), 'Quiroga:'), 'sin el capitán, lo prohíbe Lucio, que abre el sobre');
   ok(dijo(dichos(g, 'final'), 'Lucio: No, mientras yo tenga este papel.') && !Object.keys(g.hechos.cambios).length, 'y a nadie le cambia la lealtad');
   g = con(e => caen(e, ['quiroga', 'lucio']));
   ok(dijo(dichos(g, 'primera'), 'No pasa nada. La baja otra vez.') && dijo(dichos(g, 'primera'), 'Está desconectado.') && !dijo(dichos(g, 'primera'), 'Lucio'), 'sin ninguno de los dos, el acople no responde');
@@ -949,6 +949,126 @@ for (const cap of DATOS.capitulos) {
     } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.stack}`); break; }
   }
   ok(armadas === 2400, `se arman ${armadas} partidas del capítulo 8 sin que nada reviente`);
+}
+
+// --- el capítulo 9: los mismos casos que revisan godot/tests/motin.gd y bandos.gd ---
+{
+  const nuevo = () => estadoInicial(DATOS).motin;
+  const de = e => guion(DATOS, 'motin', e);
+  const con = f => { const e = nuevo(); f(e); return de(e); };
+  const ocurre = (g, id) => !!g.bloques.find(b => b.id === id)?.ocurre;
+  const caen = (e, ids, como) => ids.forEach(id => { if (id in e.seis) e.seis[id] = como || 'antes'; else if (id in e.relevos) e.relevos[id] = como || 'antes'; else e.tropa[id] = como || 'muerta'; });
+  const SEIS = Object.keys(nuevo().seis), TROPA = Object.keys(nuevo().tropa);
+  const por = (g, id) => `${g.hechos.reparto[id]?.lado} ${g.hechos.reparto[id]?.por}`;
+
+  // con todos, y la verdad: cada uno elige por lo que cree
+  let g = de(nuevo()), d = dichos(g, 'intro');
+  ok(dijo(d, 'Ibarra: Capitán. Abra la bóveda.') && dijo(d, 'Quiroga: No.') && dijo(d, 'mantener encendido'), 'Ibarra pide que se abra, con los registros en la mano');
+  ok(dijo(d, 'Lucio: Hice la cuenta.') && dijo(d, 'Lucio: Con dos.'), 'Lucio hizo la cuenta, y ya lo sabía');
+  ok(dijo(d, 'Somos la carnada') && dijo(d, 'El timón está en el puente'), 'la verdad, y el timón');
+  ok(g.hechos.modo === 'timon' && g.hechos.mision.join() === 'quiroga,maidana,noemi,greta,lucio,robles,amparo' && g.hechos.planeta.join() === 'ibarra,nico,dante,clara,duarte', 'quién va con quién, si se dice la verdad');
+  ok(por(g, 'nico') === 'planeta dante_vive' && por(g, 'maidana') === 'mision causa' && por(g, 'amparo') === 'mision baliza' && por(g, 'greta') === 'mision cuenta' && por(g, 'clara') === 'planeta carnada', 'y por qué');
+  const b = con(e => { e.desconfian = SEIS.concat(TROPA); });
+  ok(JSON.stringify(b.hechos.reparto) === JSON.stringify(g.hechos.reparto), 'la confianza en el capitán no cuenta si se dice la verdad');
+
+  // y si se calla, cuenta solo eso
+  g = con(e => { e.respuesta = 'calla'; });
+  ok(g.hechos.modo === 'boveda' && por(g, 'maidana') === 'mision confia' && g.hechos.planeta.includes('ibarra'), 'si se calla, se pelea por la bóveda');
+  ok(!dijo(dichos(g, 'intro'), 'baliza. Llama al enjambre'), 'y no dice lo que hay adentro');
+  g = con(e => { e.respuesta = 'calla'; e.desconfian = ['maidana']; });
+  ok(por(g, 'maidana') === 'planeta desconfia', 'quien no confía se va, aunque crea en la misión');
+  g = con(e => { e.respuesta = 'calla'; e.previa = 'alta'; });
+  ok(g.hechos.modo === 'hablar' && g.hechos.planeta.join() === 'ibarra' && dijo(dichos(g, 'final'), 'Quiroga: Ibarra. Deje eso un momento.'), 'si todos confían no hay motín: Ibarra va solo, y hay que hablar con él');
+  ok(!ocurre(g, 'cruces') && g.hechos.gana === 'nadie' && g.hechos.entran.length === 12, 'sin pelea entre ellos, entran todos');
+  g = con(e => { e.respuesta = 'calla'; e.previa = 'alta'; e.charla = 'tarde'; });
+  ok(dijo(dichos(g, 'final'), 'Ibarra murió con la mano en la cerradura.') && dijo(dichos(g, 'final'), 'Quiroga: Nunca le contesté.') && !g.hechos.entran.includes('ibarra'), 'o se llega tarde');
+
+  // los motivos dependen de lo que pasó
+  ok(por(con(e => { e.tropa.dante = 'muerta'; }), 'nico') === 'mision dante_murio' && por(con(e => { e.seis.nico = 'antes'; }), 'dante') === 'mision nico_murio', 'si uno de los hermanos murió, el otro se queda');
+  g = con(e => { e.antesala = true; e.tropa.robles = 'antesala'; });
+  ok(por(g, 'maidana') === 'planeta antesala' && dijo(dichos(g, 'intro'), 'Se cancelaba con la tarjeta del capitán') && dijo(dichos(g, 'intro'), 'Maidana: Por esa baliza me quedaría. Por usted, ya no. Robles, del otro lado'), 'Maidana se va solo por la antesala');
+  ok(por(con(e => { e.antesala = true; e.tropa.robles = 'antesala'; e.pruebas = 0; }), 'maidana') === 'mision causa', 'y solo si se sabe');
+  ok(por(con(e => caen(e, ['greta', 'maidana', 'robles', 'dante'])), 'noemi') === 'planeta muertos', 'con cuatro muertos, Noemí quiere bajar');
+  ok(por(con(e => { e.seis.noemi = 'antes'; }), 'duarte') === 'mision deuda' && por(con(e => { e.saco = 'greta'; }), 'duarte') === 'planeta contrato', 'Duarte le debe algo a quien lo despertó, si murió');
+  ok(por(con(e => { e.pruebas = 4; }), 'clara') === 'mision pruebas', 'con los cuatro registros, a Clara le cierra todo');
+  ok(con(e => { e.tropa.clara = 'muerta'; }).hechos.reparto.vera?.por === 'puesto', 'sin Clara, Vera toma partido');
+  ok(por(con(e => { caen(e, ['greta', 'nico']); e.despensa = 0; }), 'lucio') === 'planeta cuenta' && por(con(e => { caen(e, ['greta']); e.despensa = 0; }), 'lucio') === 'mision causa', 'a Lucio solo lo mueve la cuenta: sin comida, ni Greta, ni Nico');
+
+  // quién encabeza cada lado
+  g = con(e => { e.seis.ibarra = 'antes'; e.respuesta = 'calla'; });
+  ok(g.hechos.contra.despues === 'clara' && g.hechos.modo === 'boveda' && !dijo(dichos(g, 'intro'), 'Ibarra:'), 'sin Ibarra, lo encabeza quien menos confía en el capitán');
+  g = con(e => caen(e, ['quiroga']));
+  ok(g.hechos.manda === 'lucio' && g.hechos.contra.antes === 'ibarra' && !dijo(dichos(g, 'intro'), 'Quiroga:'), 'sin el capitán, es Lucio quien no quiere abrir');
+  g = con(e => caen(e, ['quiroga', 'lucio']));
+  ok(g.hechos.modo === 'abrir' && g.hechos.respuesta === '' && g.hechos.destinos.join() === 'sigue,baja', 'sin ninguno de los dos no hay motín: se decide qué se hace con ella');
+  ok(g.bloques.every(x => !x.lineas?.some(l => l.dicha && ['quiroga', 'lucio'].includes(l.quien))), 'y ninguno de los dos habla');
+  g = con(e => caen(e, [...SEIS.filter(id => id !== 'quiroga'), ...TROPA, 'vera']));
+  ok(g.hechos.modo === 'abrir' && g.hechos.entran.join() === 'quiroga' && dijo(dichos(g, 'mira_baliza'), 'Murieron todos, y sigue encendida.'), 'el capitán solo entra solo');
+  g = con(e => { e.preso = true; });
+  ok(dijo(dichos(g, 'intro'), 'calabozo'), 'a Ibarra preso lo traen a la mesa');
+
+  // al cruzarse
+  g = de(nuevo());
+  ok(ocurre(g, 'cruces') && dijo(dichos(g, 'cruces'), 'Ibarra: Todavía puede venir con nosotros.') && dijo(dichos(g, 'cruces'), 'Maidana: Vuelve atrás, chico.'), 'lo que se dicen cuando se pegan');
+  ok(!dijo(dichos(con(e => { e.respuesta = 'calla'; }), 'cruces'), 'Todavía puede venir con nosotros.'), 'y es otra cosa si el capitán se calló');
+  for (const r of AJUSTES.motin.respuesta) ok(con(e => { e.tropa.dante = 'muerta'; e.respuesta = r; }).bloques.find(x => x.id === 'cruces').lineas.every(l => l.quien !== 'dante'), 'nadie se cruza con quien ya no está');
+
+  // los que caen
+  ok(!ocurre(g, 'caido') && !ocurre(g, 'comido') && g.hechos.fin === 'reducido' && g.hechos.como.ibarra === 'cae', 'cuando cae quien los encabeza, termina');
+  g = con(e => { e.seis.nico = 'cae'; });
+  ok(ocurre(g, 'caido') && !ocurre(g, 'mordido') && g.hechos.entran.includes('nico'), 'quien queda en el suelo se levanta al final');
+  g = con(e => { e.seis.nico = 'comido'; });
+  ok(ocurre(g, 'mordido') && ocurre(g, 'comido') && !g.hechos.entran.includes('nico'), 'salvo que lo encuentre el enjambre');
+  g = con(e => { e.seis.greta = 'rematado'; });
+  ok(!ocurre(g, 'rematado') && g.hechos.como.greta === 'cae', 'si se dijo la verdad, nadie remata a nadie');
+  g = con(e => { e.seis.maidana = 'rematado'; e.respuesta = 'calla'; });
+  ok(ocurre(g, 'rematado') && g.hechos.reparto[g.hechos.remata.maidana].lado === 'planeta', 'si se calló, lo puede rematar alguien del otro lado');
+
+  // los finales, y quiénes ven la baliza
+  g = con(e => { e.respuesta = 'calla'; });
+  ok(g.hechos.entran.join() === 'quiroga' && dijo(dichos(g, 'final'), 'baja a la bóveda sin avisarle a nadie') && dijo(dichos(g, 'mira_baliza'), 'cierra con las dos llaves'), 'si se calló y ganó, entra solo, y nadie se entera');
+  g = con(e => { e.respuesta = 'calla'; e.seis.quiroga = 'comido'; });
+  ok(!g.hechos.conManda && g.hechos.entran.length > 5 && dijo(dichos(g, 'mira_baliza'), 'Quiroga murió para que siguiera encendida.'), 'si además murió, ya no hay quien guarde el secreto');
+  for (const [x, quien] of [['perdona', true], ['encierra', false], ['espacio', false]]) {
+    g = con(e => { e.destino = x; });
+    ok(g.hechos.entran.includes('ibarra') === quien && g.hechos.destino === x, `gana el capitán, y a Ibarra: ${x}`);
+  }
+  g = con(e => { e.fin = 'llegan'; e.destino = 'baliza'; });
+  ok(g.hechos.gana === 'planeta' && g.hechos.razon === 'timon' && g.hechos.entran[0] === 'ibarra' && g.hechos.entran.length === 12, 'si gana Ibarra, la ven todos');
+  ok(g.hechos.guardianes.join() === 'maidana,robles,amparo' && dijo(dichos(g, 'mira_baliza'), 'Maidana'), 'y hay quien se queda a cuidarla con el capitán');
+  g = con(e => { e.fin = 'nadie'; });
+  ok(g.hechos.razon === 'nadie' && g.hechos.gana === 'planeta' && ocurre(g, 'caido'), 'o porque del otro lado no queda nadie en pie');
+  ok(ocurre(g, 'adentro') && ['placa', 'carga', 'rumbo', 'enjambre', 'baliza'].every(x => ocurre(g, `mira_${x}`)), 'y en la bóveda se puede mirar todo');
+
+  let armadas = 0;
+  const A = AJUSTES.motin, E = ESTADOS.motin;
+  let semilla = 41;
+  const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const uno = a => a[Math.floor(azar() * a.length)];
+  const vistos = new Set();
+  for (let n = 0; n < 2400; n++) {
+    const x = nuevo(), p = uno([0, .2, .5, .8]);
+    for (const id of SEIS) x.seis[id] = azar() < p ? 'vivo' : uno(E.seis);
+    for (const id of TROPA) x.tropa[id] = azar() < p ? 'despierta' : uno(E.tropa);
+    x.relevos.vera = uno(E.relevos);
+    for (const k in A) x[k] = uno(A[k]);
+    x.desconfian = [...SEIS, ...TROPA].filter(() => azar() < .2);
+    try {
+      const gx = de(x), hx = gx.hechos;
+      exclusivas(gx);
+      if (gx.bloques.some(y => !y)) { ok(false, `falta una escena con ${JSON.stringify(x)}`); break; }
+      if (gx.bloques.some(y => y.tipo === 'escena' && y.ocurre && y.lineas.some(l => l.dicha && ((l.texto || '') + (l.titulo || '') + (l.nota || '') + (l.opciones || []).map(o => o.name + o.text).join('')).match(/[{}]|undefined/)))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
+      const faltan = [...hx.bajas, ...hx.duermen];
+      if (gx.bloques.some(y => y.ocurre && y.lineas?.some(l => l.dicha && faltan.includes(l.quien)))) { ok(false, `habla quien no está con ${JSON.stringify(x)}`); break; }
+      if (gx.bloques.some(y => y.ocurre && y.momento === 'final' && y.lineas?.some(l => l.dicha && hx.murieron.includes(l.quien)))) { ok(false, `habla quien murió en la pelea con ${JSON.stringify(x)}`); break; }
+      if (gx.bloques.some(y => y.ocurre && y.boveda && !y.lineas.some(l => l.dicha && l.texto))) { ok(false, `en la bóveda no se dice nada con ${JSON.stringify(x)}`); break; }
+      if (hx.aBordo.length && !hx.pierde && !hx.entran.length) { ok(false, `no entra nadie en la bóveda con ${JSON.stringify(x)}`); break; }
+      if (Object.entries(hx.remata).some(([a, b2]) => [a, b2].sort().join() === 'dante,nico' || hx.reparto[a].lado === hx.reparto[b2].lado)) { ok(false, `remata quien no debe con ${JSON.stringify(x)}`); break; }
+      vistos.add(`${hx.modo} ${hx.gana}`);
+      armadas++;
+    } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.stack}`); break; }
+  }
+  ok(armadas === 2400 && vistos.size === 6, `se arman ${armadas} partidas del capítulo 9 sin que nada reviente, y salen los ${vistos.size} finales`);
 }
 
 // --- con cualquier elenco: nadie se contesta solo, ni le habla a quien ya no está ---

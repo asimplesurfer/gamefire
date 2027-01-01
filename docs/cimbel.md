@@ -28,7 +28,7 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
 
 - **Quiénes duermen abajo.** Además de Duarte, que figura en la lista de a bordo, en la cubierta
   de carga duermen dos que el capitán borró de ella: Amparo, que encendió la baliza, y Lucio, su
-  reemplazo.
+  reemplazo, que firmó sabiendo cuál era la misión.
 - **Que la antesala de la bodega se abre al vacío, y que él puede pararla** (niveles 4 y 5). La
   orden estaba cargada desde antes de zarpar. Si deja que se abra dice que no se podía detener, y
   queda escrito en la terminal de la radio.
@@ -60,6 +60,13 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
   8, entre las cosas del dormitorio, aparece la sierra. Es de quien más desconfíe del capitán en esa
   partida (nunca de Ibarra, que lo habría dicho, ni de quien dormía abajo); si no desconfía nadie,
   de alguien que ya murió. El sello se cortó, pero la puerta no se abrió: pide la tarjeta y la llave.
+- **Qué hay en la bóveda** (nivel 9). La baliza, y nada más, hasta que se abre la puerta y el enjambre
+  entra a rodearla. No es que los persigan a ellos: la siguen a ella, que se siente a través del
+  blindaje, y mientras lata se alejan de los mundos habitados. No hay
+  ninguna colonia ni la hubo nunca. Se entra y se ve, gane quien gane; si el capitán se calló y
+  ganó, lo ve él solo.
+- **Lo del sobre de Lucio** (pendiente, nivel 10). No es la misión, que ya la sabía: es lo que viene
+  después.
 
 ## Elenco
 
@@ -1879,6 +1886,156 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: peso muerto»
 `src/data/peso.map.js`, el guion en `src/data/peso.js`, y se prueban con `godot/tests/peso.gd` (reglas y
 bot) y `godot/tests/salas.gd` (por la interfaz).
 
+## Nivel 9: Mantener encendido
+
+El motín. En la mesa, Ibarra le pide al capitán que abra la bóveda y pone sobre la mesa lo que encontró
+(los registros del nivel 5 y, si pasó, que el capitán pudo detener la apertura de la antesala y no lo
+hizo). Antes, a solas, Lucio le dice a Quiroga con números quién se le va si habla y quién si se calla.
+Lo que se hizo en los ocho niveles anteriores decide a quién se tiene enfrente, y enfrente está la
+tripulación que el propio jugador hizo subir de nivel.
+
+### La respuesta
+
+| Quiroga… | Cada uno elige según… | En la pelea |
+| --- | --- | --- |
+| **dice la verdad** | sus valores: si daría la vida por eso. La lealtad no cuenta | No se puede matar a nadie |
+| **se calla** | la confianza que le quede en el capitán (1 o más se queda, −1 o menos se va; quien duda va con los que sean más) | A quien queda en el suelo se lo puede rematar, como una acción aparte |
+
+Después de ver quién va con quién, **el jugador elige a cuál de los dos seguir**. Durante la pelea no se
+convence a nadie hablando: los bandos no cambian más.
+
+Solo los dos líderes tienen el bando fijo. Con la verdad dicha:
+
+| | Por la misión | Por el planeta |
+| --- | --- | --- |
+| Nico | Dante murió: que haya servido para algo | Dante vive, y él quiere vivir |
+| Dante | Nico murió | Nico vive |
+| Maidana | Es una causa por la que daría la vida | Solo si se supo que el capitán dejó abrirse la antesala con gente adentro |
+| Robles | El deber | Dante murió: ya no le entrega a nadie más |
+| Noemí | Los mundos habitados son más vidas que esta nave | Murieron cuatro o más: no quiere ver a otro |
+| Amparo | La encendió ella | Le tocó ser la médica: las vidas que cuida son estas |
+| Duarte | Murió quien lo despertó | Firmó por una carga, no por esto |
+| Clara | Leyó los cuatro registros y la cuenta cierra | No los leyó todos: para ella son carnada |
+| Vera | Es su puesto | — |
+| Greta | Va con los que sean más | Va con los que sean más |
+| Lucio | Firmó sabiendo cuál era la misión | Solo si ya no se puede cumplir: sin nadie que repare la nave y sin comida |
+
+**Lucio** es frío y maneja información que los demás no tienen: sabía de la baliza desde antes de subir
+(la mentira del nivel 7 era sobre él) y aconseja al capitán mostrándole la cuenta, no lo que le
+conviene oír. Lo del sobre es otra cosa: no dice qué hay adentro, y queda para el capítulo 10.
+
+### Según cómo se llegue
+
+- **Con la tripulación dividida**, hay motín.
+- **Se calla y nadie desconfía**: a Ibarra no lo sigue nadie. Se va solo a la bóveda, y hay que llegar a él
+  para hablar antes de que el enjambre lo mate.
+- **Casi todos en contra**: el capitán resiste con los que queden.
+- **Ibarra preso** (nivel 5): lo traen a la mesa. **Muerto**: habla quien menos confíe en el capitán; si no
+  hay nadie en contra, solo queda el enjambre entre la mesa y la bóveda.
+- **El capitán muerto**: el que se opone es Lucio. Si faltan los dos, la bóveda se abre sin pelea.
+
+### El mapa, y las dos puntas
+
+Lo que queda de la nave, a lo largo: la puerta de la bóveda en una punta, el puente en la otra y la mesa
+en el medio. Hay dos caminos, el pasillo central (corto y fácil de tapar) y el de servicio, abajo. Cinco
+compuertas se abren y se cierran a mano; el enjambre no las abre, pero en dos turnos las rompe. Arriba,
+los dos lugares los ocupan las salas que se salvaron en el nivel 8; lo que se perdió, falta.
+
+- **Dicha la verdad**, los de Ibarra van al **timón**: es quien sabe bajar la nave, y tiene que llegar en
+  persona.
+- **Callada**, van a **la bóveda**. Hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto
+  a la puerta. Quien las lleva tiene un icono dorado al lado del del arma; las suelta al caer, y las puede
+  levantar cualquiera.
+
+**Sin límite de turnos.** Gana la misión si cae quien encabeza el motín; gana el planeta si llega, o si no
+queda en pie nadie del otro lado.
+
+### Los que caen, y el enjambre
+
+Nadie muere de una vez: quien llega a cero **queda en el suelo**. Se lo puede levantar y dejar en una sala,
+donde el enjambre no entra. Con un bicho encima aguanta tres turnos. Al terminar el capítulo se
+levantan todos los que sigan vivos.
+
+El enjambre está desde el primer turno y **no une a nadie**: ataca a quien tenga más cerca, sea de quien
+sea. Siempre son seis (cuatro con cinco personas o menos, tres con dos): al que cae lo reemplaza otro,
+por la popa rota o por los conductos.
+
+Entre tripulantes los golpes pegan el 65 % (a quien encabeza el motín, el 32 %): se contienen, y la pelea
+no se decide en un choque. Nico y Dante no se atacan. La primera vez que dos con historia se cruzan
+hablan, y no dicen lo mismo si el capitán dijo la verdad que si se calló.
+
+### Adentro de la bóveda
+
+Termine como termine la pelea, **se entra caminando**. Es otro mapa (`src/data/boveda.map.js`), el lugar
+más grande de la nave. Se entra a oscuras; con el primer latido la luz sale de la baliza, corre hasta las
+paredes, y se ve que **adentro no hay nadie**: blindaje cerrado, sin una sola ventana, y la baliza en el
+medio. Nadie pudo verla antes de abrir, ni la tripulación ni el enjambre: **la sienten a través del
+blindaje**, y por eso siguen a la nave.
+
+Entonces **el enjambre entra, a la vista, por la puerta que abrió la tripulación**. Deja de pelear, le pasa al
+lado sin tocarla, baja al pozo, trepa por las paredes y se queda quieto alrededor de la baliza, a un brazo de
+distancia. Siempre quiso eso: por eso golpeaba esa puerta en el nivel 4 y abría ese casco en el 6. La
+tripulación estaba en el medio.
+
+**Por qué estaba cerrada.** Para que no llegaran hasta ella. Si entran todos la aplastan, y los que siguen
+afuera quedan sueltos y vuelven hacia los mundos habitados. Por eso la tripulación cierra la puerta: los que
+alcanzaron a entrar no son tantos como para dañarla.
+
+Si en el nivel 6 la bodega se dio por perdida, es lo mismo: la cubierta de carga se llenó, pero la bóveda es
+la segunda puerta, la que aguantó, y adentro no había entrado ninguno.
+
+No hay turnos ni pelea. Se puede mirar de cerca, una vez cada cosa:
+
+- **El atril**: «Mantener encendido», y una sola firma, la de Amparo.
+- **Los cajones** de la colonia: vacíos. El de atrás es un frente pintado.
+- **El mapa de luz**: la nave, los mundos habitados muy atrás y la nube que la sigue, alejándose de ellos.
+- **El enjambre.**
+- **La baliza.** Al acercarse se reúnen todos alrededor, y termina el capítulo.
+
+Entran todos, salvo si **el capitán se calló y ganó: entonces entra solo**, y nadie más se entera de lo que
+hay. Se lo cuenta a la bitácora.
+
+### Cómo termina
+
+| Ganó | Qué pasa con la nave | Qué se hace con quien perdió |
+| --- | --- | --- |
+| Quiroga | Sigue, lejos de todos, con el enjambre detrás | Perdonarlo, encerrarlo o lanzarlo al espacio |
+| Ibarra | Baja al planeta, y la baliza se suelta encendida | Perdonar al capitán, encerrarlo, lanzarlo al espacio, o **dejar que se quede** manteniéndola encendida; con él se quedan los que ya querían hacerlo |
+| Nadie (no hubo motín) | Sigue, y ahora todos saben qué llevan | — |
+
+Sin nadie que la mantenga, la baliza se apaga en unos días y el enjambre queda libre. Ahí empieza el
+capítulo 10, que va a ser distinto para cada lado.
+
+### Lo que pasa al capítulo siguiente
+
+`motin`: qué contestó el capitán (`respuesta`), a quién siguió el jugador (`bando`), quién ganó y cómo
+(`gana`, `como`), de qué lado estuvo cada uno (`reparto`), qué se hizo con quien perdió (`destino`),
+quiénes se quedaron cuidando la baliza (`baliza`), quiénes cayeron y a quiénes remataron.
+
+### Dificultad medida
+
+Los dos bandos jugados por la misma máquina (`godot/tests/motin.gd -- medir 12`), doce partidas por caso,
+con la tripulación en los niveles que trae el mapa:
+
+| La respuesta, y a quién se sigue | Quién gana | Turnos | En el suelo al final | Mueren |
+| --- | --- | --- | --- | --- |
+| La verdad, con Quiroga | La misión, 10 de 12 | 11,2 | 3,7 | 0,2 |
+| La verdad, con Ibarra | La misión, 10 de 12 | 12,2 | 4,2 | 0,2 |
+| La verdad, sin Dante, Greta ni Clara | La misión, 11 de 12 | 11,8 | 2,4 | 0,2 |
+| La verdad, sin Maidana, Lucio, Amparo ni Duarte | El planeta, 12 de 12 | 4,1 | 2,0 | 0,1 |
+| Callada, con Quiroga | La misión, 12 de 12 | 22,5 | 4,8 | 1,2 |
+| Callada, con Ibarra | La misión, 11 de 12 | 15,8 | 4,2 | 0,4 |
+| Callada, sin Noemí, Nico ni Robles | La misión, 7 de 12 | 18,1 | 3,9 | 1,8 |
+
+Entre dos máquinas la misión sale favorecida: le alcanza con tirar a una sola persona, y los del planeta
+tienen que cruzar la nave. Con Ibarra la partida es la difícil, y la cuida quien juega: la máquina no lo
+espera ni le abre camino. Quiénes faltan pesa más que a quién se siga.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: el motín»), la máquina del otro bando en
+`godot/src/core/ai.gd` (`plan_mutiny`), los mapas en `src/data/motin.map.js` y `boveda.map.js`, el guion en
+`src/data/motin.js`, y se prueban con `godot/tests/motin.gd` (reglas y máquina), `bandos.gd` (por la
+interfaz) y `mando_motin.gd` (solo con el mando).
+
 ## Para más adelante
 
 Ideas ya decididas que todavía no tienen capítulo.
@@ -1897,15 +2054,15 @@ ella viva, y ahí empiezan a aparecer los armarios de suministros en los mapas.
 
 ### Final del motín: el planeta
 
-Uno de los capítulos finales posibles, si gana el bando del motín: la tripulación ya está
+El capítulo 10, si en el 9 ganó el bando del motín (si siguió la misión, es otro): la tripulación ya está
 asentada en el planeta al que se desvió la nave y el enjambre cae sobre el asentamiento en
 oleadas que no se terminan. Tiene que sentirse la desesperación: un capítulo casi imposible.
 
 - **Perder ahí es un final**, no una pantalla de reintento.
 - **Ganar tiene que ser una hazaña**: abatir 100 o 150 bichos del enjambre, o aguantar 100
   turnos. Algo que parezca imposible, pero que le dé sentido a pelear de verdad.
-- **El destino del capitán lo deciden los del motín**: pueden perdonarle la vida y llevarlo
-  prisionero, o matarlo si creen que es el castigo que corresponde por lo que les hizo.
+- **El destino del capitán ya lo decidieron** en el nivel 9: bajó con ellos, bajó preso, se quedó en la
+  bóveda cuidando la baliza o lo lanzaron al espacio. Si se quedó, les dio más tiempo.
 
 ## El visor del guion
 
@@ -1948,6 +2105,11 @@ sacó de cada una, quién encuentra la sierra, qué contesta el capitán las dos
 salir. La página deduce de quién era la sierra, quién le discute al capitán y de qué lado queda
 cada uno.
 
+En el capítulo 9 se elige cómo se llega (con quiénes, cuánto confía cada uno, qué registros se leyeron, si se
+supo lo de la antesala, quién despertó a Duarte), qué contesta el capitán, a quién se sigue, quién gana,
+quién cae o muere en el camino y qué se hace con quien perdió. Debajo de cada retrato dice de qué lado queda y por qué.
+Las charlas al cruzarse en la pelea van aparte, como escenas optativas.
+
 En el capítulo 7 se elige quiénes bajan, quién saca a cada dormido de su cuna (y si es en el
 camino o al final), cómo venía la confianza en el capitán y qué se perdió antes. La página dice qué
 versión le tocó a cada uno.
@@ -1961,10 +2123,11 @@ versión le tocó a cada uno.
   que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
-partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js`, `helada.js` y `elenco.js`, y hay que correrlo
-cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
+partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js`, `helada.js`, `peso.js`,
+`motin.js` y `elenco.js`, y hay que correrlo cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
 estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
-casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd`, `casco.gd`, `helada.gd` y `botiquin.gd` diga lo mismo que el
-juego. En los capítulos 5, 6 y 7, si Clara murió, Vera también puede faltar desde antes. Los retratos chicos salen de
+casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd`, `casco.gd`, `helada.gd`, `botiquin.gd`,
+`salas.gd` y `bandos.gd` diga lo mismo que el
+juego. Desde el capítulo 5, si Clara murió, Vera también puede faltar desde antes. Los retratos chicos salen de
 `python3 tools/guion/retratos.py`.

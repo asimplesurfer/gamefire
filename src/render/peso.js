@@ -11,9 +11,9 @@ import { hash } from './relieve.js';
 import { central, comedor } from './nave.js';
 import mapa from '../data/peso.map.js';
 
-const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
-const letra = (s, x, y) => (y >= 0 && y < s.h && x >= 0 && x < s.w ? s.tiles[y][x] : ' ');
-const trazo = (g, color, ancho, fn) => { g.strokeStyle = color; g.lineWidth = ancho; g.beginPath(); fn(); g.stroke(); };
+export const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
+export const letra = (s, x, y) => (y >= 0 && y < s.h && x >= 0 && x < s.w ? s.tiles[y][x] : ' ');
+export const trazo = (g, color, ancho, fn) => { g.strokeStyle = color; g.lineWidth = ancho; g.beginPath(); fn(); g.stroke(); };
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const PARED = 'ùûìîä';
 
@@ -21,7 +21,7 @@ const PARED = 'ùûìîä';
 export const COLOR_DE_SALA = { carga: '#d9824a', taller: '#c99a34', enfermeria: '#35a98a', despensa: '#86a84e', dormitorio: '#6f93c4', comedor: '#c9705a' };
 const salaDe = (x, y) => mapa.rooms.find(r => x >= r.x0 - 1 && x <= r.x1 + 1 && y >= r.y0 - 1 && y <= r.y1 + 1);
 
-function enCasilla(g, px, py, x, y, fn) {
+export function enCasilla(g, px, py, x, y, fn) {
   g.save();
   g.beginPath(); g.rect(px, py, T, T); g.clip();
   g.translate(px - x * T, py - y * T);
@@ -29,7 +29,7 @@ function enCasilla(g, px, py, x, y, fn) {
   g.restore();
 }
 
-function sombra(g, X, Y, x, y, s, k) {
+export function sombra(g, X, Y, x, y, s, k) {
   for (const [dx, dy] of DIRS) {
     if (!PARED.includes(letra(s, x + dx, y + dy))) continue;
     const cx = X + T / 2 + dx * T / 2, cy = Y + T / 2 + dy * T / 2, gr = g.createLinearGradient(cx, cy, cx - dx * 15, cy - dy * 15);
@@ -39,7 +39,7 @@ function sombra(g, X, Y, x, y, s, k) {
 }
 
 // Losetas de lado casillas, con su junta: la base de casi todas las salas.
-function losetas(g, X, Y, x, y, nombre, t, { lado = 1, azar = 0.3, junta = 'rgba(6,9,15,.42)', brillo = 'rgba(255,255,255,.14)' } = {}) {
+export function losetas(g, X, Y, x, y, nombre, t, { lado = 1, azar = 0.3, junta = 'rgba(6,9,15,.42)', brillo = 'rgba(255,255,255,.14)' } = {}) {
   const n = Math.round(1 / lado), L = T / n;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const a = X + i * L, b = Y + j * L;
@@ -49,7 +49,7 @@ function losetas(g, X, Y, x, y, nombre, t, { lado = 1, azar = 0.3, junta = 'rgba
   }
 }
 
-const PISOS = {
+export const PISOS = {
   // chapa labrada, con las correderas por donde entra la carga
   carga(g, X, Y, x, y) {
     cara(g, 0, 0, 'pizarra', 1.0 + (hash(x >> 1, y >> 1, 802) - 0.5) * 0.5, caja(X, Y, X + T, Y + T), { dif: 0, filo: 0 });
@@ -119,8 +119,8 @@ const DIBUJOS = {
 const DONDE = { carga: [8, 4.2], taller: [12.4, 14], enfermeria: [16, 4.3], despensa: [20, 12.5], dormitorio: [24.9, 4.4], comedor: [28, 12.95] };
 const TAMANIO = { despensa: 0.44, comedor: 0.72 };
 
-function dibujo(g, X, Y, sala) {
-  const [cx, cy] = DONDE[sala.id], r = (TAMANIO[sala.id] || 0.86) * T;
+export function dibujo(g, X, Y, sala, donde = DONDE[sala.id]) {
+  const [cx, cy] = donde, r = (TAMANIO[sala.id] || 0.86) * T;
   if (Math.abs(X + T / 2 - cx * T) > r + T || Math.abs(Y + T / 2 - cy * T) > r + T) return;
   g.save();
   g.translate(cx * T, cy * T);
@@ -193,8 +193,7 @@ function puerta(g, px, py, x, y) {
 }
 
 // Un mamparo visto de arriba: el canto oscuro con el borde de la placa. El de una sala lleva su color.
-function mamparo(g, px, py, x, y, s) {
-  const r = salaDe(x, y);
+export function mamparo(g, px, py, x, y, s, r = salaDe(x, y)) {
   enCasilla(g, px, py, x, y, (X, Y) => {
     cara(g, 0, 0, 'grafito', 1.1, caja(X, Y, X + T, Y + T), { dif: 0, filo: 0 });
     if ((x + y) % 2) plano(g, 0, 0, 'rgba(0,0,0,.28)', caja(X, Y, X + 1, Y + T));
@@ -203,13 +202,13 @@ function mamparo(g, px, py, x, y, s) {
       if (c === ' ' || PARED.includes(c)) continue;
       const q = k => (a ? caja(X + (a > 0 ? T - k : 0), Y, X + (a > 0 ? T : k), Y + T) : caja(X, Y + (b > 0 ? T - k : 0), X + T, Y + (b > 0 ? T : k)));
       plano(g, 0, 0, papel('bruma', 0.4), q(6));
-      if (r && 'âêôè'.includes(c)) plano(g, 0, 0, COLOR_DE_SALA[r.id], q(2.4));
+      if (r && 'âêôèç'.includes(c)) plano(g, 0, 0, COLOR_DE_SALA[r.id], q(2.4));
     }
   });
 }
 
 // La puerta, sellada: dos hojas encontradas y la barra que las traba.
-function sellada(g, px, py, x, y) {
+export function sellada(g, px, py, x, y) {
   enCasilla(g, px, py, x, y, (X, Y) => {
     cara(g, 0, 0, 'grafito', 1.4, caja(X, Y, X + T, Y + T), { dif: 0, filo: 0 });
     plano(g, 0, 0, papel('bruma', -0.6), caja(X, Y + 8, X + T, Y + T - 8));

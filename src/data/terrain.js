@@ -155,7 +155,15 @@ export const TERRAIN = {
   ê: { name: 'Mueble', group: 'Nave', nave: true, h: 0, hint: 'No se pisa, pero deja pasar los disparos.' },
   ô: { name: 'Mueble alto', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'No se pisa y tapa los disparos.' },
   ä: { name: 'Ventanal', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'El ventanal del puente.' },
-  ö: { name: 'La boca', group: 'Nave', nave: true, h: -6, hint: 'Lo que el gigante ya se tragó. Avanza cada pocos turnos, y se lleva todo lo que alcanza.' }
+  ö: { name: 'La boca', group: 'Nave', nave: true, h: -6, hint: 'Lo que el gigante ya se tragó. Avanza cada pocos turnos, y se lleva todo lo que alcanza.' },
+
+  // La nave: el motín (capítulo 9; ver «el motín» en godot/src/core/game.gd). La bóveda y el puente, una
+  // en cada punta.
+  ç: { name: 'Puerta de la sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Se cierra sola: el enjambre no la pasa. Quien esté en el piso ahí adentro está a salvo.' },
+  Ç: { name: 'Puerta de la bóveda', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta blindada de la bodega. Pide una tarjeta y una llave.' },
+  ð: { name: 'La bóveda', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Lo que había detrás de la puerta.' },
+  Þ: { name: 'La baliza', group: 'Nave', nave: true, h: 0, hint: 'Mantener encendido.' },
+  Ð: { name: 'El timón', group: 'Nave', nave: true, h: 0, hint: 'Desde aquí se cambia el rumbo.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

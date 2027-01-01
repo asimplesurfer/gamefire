@@ -150,6 +150,7 @@ export const peso = {
       { who: ['nico', 'dante', 'maidana'], si: ['contra', 'dec:bodega=mentira'], text: 'Entonces, las salas. Vamos.' },
       { who: 'greta', si: ['contra', 'dec:bodega=mentira'], text: 'Yo soldé ese casco, capitán. De ahí no cuelga nada.' },
       { who: 'duarte', si: ['contra', 'dec:bodega=mentira', 'sin:greta'], text: 'Esa bodega entró con una grúa y se puede sacar con una grúa, capitán. No sostiene nada.' },
+      { who: 'lucio', si: ['contra', 'dec:bodega=mentira'], text: 'Hace días que nadie duerme. Cualquiera se confunde. A las palancas.' },
       { who: 'quiroga', si: ['contra', 'dec:bodega=admite'], text: 'No. Hay un motivo, y no puedo decirlo. Sé cómo suena. Suelten las salas, y después piensen de mí lo que quieran.' },
       { who: ['noemi', 'clara', 'vera', 'nico', 'dante', 'amparo'], si: ['contra', 'dec:bodega=admite'], text: 'Por lo menos no nos miente.' },
       { who: ['maidana', 'robles'], si: ['contra', 'dec:bodega=admite'], text: 'No hacía falta dar explicaciones, capitán.' },
@@ -159,11 +160,11 @@ export const peso = {
       // sin el capitán, el sobre de su reemplazo
       { who: ['ibarra', ...GENTE], si: ['!con_capitan', 'con:lucio', '!solo'], text: 'Se suelta la bodega, entonces. Aquí ya no queda nadie que lo prohíba.' },
       { who: 'lucio', si: ['!con_capitan', '!solo'], text: 'Un momento.' },
-      { si: ['!con_capitan', 'con:lucio'], text: 'Lucio rompe el sobre. Lee la hoja. La lee otra vez. La dobla en cuatro y se la guarda.' },
+      { si: ['!con_capitan', 'con:lucio'], text: 'Lucio rompe el sobre delante de todos y lee la hoja. Tarda demasiado para ser una sola hoja. La dobla en cuatro y se la guarda.' },
       { who: 'lucio', si: ['!con_capitan', '!solo'], text: 'La bodega no se suelta.' },
       { who: ['ibarra', 'noemi', 'greta', 'duarte', 'clara', 'nico', 'dante', 'robles', 'maidana', 'amparo', 'vera'], si: ['!con_capitan', 'con:lucio', '!solo'], text: '¿Qué dice ese papel?' },
       { who: 'lucio', si: ['!con_capitan', '!solo'], text: 'Que la bodega no se suelta.' },
-      { who: 'lucio', si: ['solo'], text: 'Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Ojalá no hubiera abierto el sobre.' },
+      { who: 'lucio', si: ['solo'], text: 'Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Para saber eso no me hizo falta abrir ningún sobre.' },
 
       // ni el capitán ni Lucio: no hay quien lo prohíba, y tampoco hace falta
       { who: ['ibarra', ...GENTE], si: ['!con_capitan', 'sin:lucio', '!solo'], text: 'Suéltenla. Ahora.' },
@@ -270,7 +271,7 @@ export const peso = {
       { who: 'lucio', si: ['!con_capitan', '!solo'], text: 'No, mientras yo tenga este papel.' },
       { who: 'ibarra', si: ['!con_capitan', 'con:lucio'], text: 'Entonces mañana vamos a tener un problema, Lucio.' },
       { who: 'quiroga', si: ['solo'], text: 'Bitácora. Solté cuatro salas para no soltar una. Ya no queda nadie que me lo reproche.' },
-      { who: 'lucio', si: ['solo'], text: 'Bitácora. La bodega sigue en su sitio, como decía el papel. Yo también.' },
+      { who: 'lucio', si: ['solo'], text: 'Bitácora. La bodega sigue en su sitio. Yo también. Es lo que firmé.' },
       { who: ['ibarra', ...GENTE], si: ['solo'], text: 'Bitácora. Media nave, y la bodega entera. Mañana la abro. No queda nadie que me lo prohíba.' }
     ]
   },

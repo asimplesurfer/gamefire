@@ -7,7 +7,7 @@ extends "res://tests/cubierta.gd"
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/botiquin.gd
 
 const Elenco = preload("res://src/core/elenco.gd")
-const CAPITULOS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada"]
+const CAPITULOS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "peso"]
 
 var datos: Array = CAPITULOS.map(func(c): return Data.chapter("chapter_" + c))
 

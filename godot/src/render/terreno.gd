@@ -720,6 +720,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	var stairs := ch == "t" or ch == "u"
 	var nave: bool = Data.NAVE.has(ch)
 	var level := h - 0.5 if stairs else h        # la escalera arranca desde abajo
+	var hondo: float = 0.26 if str(s.get("parte", "")) == "boveda" else BASE      # la pasarela de la bóveda cuelga sobre un pozo
 
 	if ch == " " or ch == "ö":                              # ahí no hay nave
 		return
@@ -749,7 +750,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		if nh >= level - 0.001:
 			continue
 		if nh < 0:
-			_wall(walls, side[0], x, y, maxf(nh, -BASE), minf(level, 0), uvw.nave_canto if nave else uvw.canto, true, 0.95, 0.6)
+			_wall(walls, side[0], x, y, maxf(nh, -hondo), minf(level, 0), uvw.nave_canto if nave else uvw.canto, true, 0.95, 0.6)
 		if level > 0:
 			var start := maxf(nh, 0)
 			_wall(walls, side[0], x, y, start, level, uvw[_wall_paper(ch, s, H, x, y, dx, dy, start)], false, 1, 0.84 if start < 0.05 else 0.94)
@@ -845,7 +846,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 		_pantalla(walls, x, y, h, atras, luz, uvw)
 
 	if ch == "Y":                                           # una compuerta trabada: la hoja torcida, a medio salir
-		var pared := "HWIJYVv"
+		var pared := "HWIJYVvù"
 		var a_lo_ancho: bool = pared.contains(Game.tile_at(s, x - 1, y)) or pared.contains(Game.tile_at(s, x + 1, y))
 		if a_lo_ancho:
 			_cara(walls, [Vector3(x, 0.62, y + 0.36), Vector3(x + 0.42, 0.5, y + 0.33), Vector3(x + 0.46, 0, y + 0.33), Vector3(x, 0, y + 0.36)], _tint(GRAFITO, 1.5), uvw, Vector3(0, 0, -1))

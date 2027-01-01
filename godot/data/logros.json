@@ -1,10 +1,10 @@
 {
-	"escala": 0.95,
+	"escala": 0.9,
 	"lados": [
-		20,
-		26.6,
-		34.2,
-		44.7
+		18.9,
+		25.2,
+		32.4,
+		42.3
 	],
 	"pizarras": [
 		{
@@ -15,72 +15,72 @@
 			"logros": {
 				"cosechaCompleta": {
 					"ancho": [
-						59.1,
-						31.5
+						58.8,
+						30
 					],
 					"parado": [
-						50.2,
-						84.3
+						50,
+						101.3
 					]
 				},
 				"unSoloChoque": {
 					"ancho": [
-						135.7,
-						30.1
+						23.5,
+						31.3
 					],
 					"parado": [
-						21.9,
-						70.5
+						21.7,
+						114.7
 					]
 				},
 				"bajoElArbol": {
 					"ancho": [
-						97.1,
-						33.2
+						136.5,
+						27.7
 					],
 					"parado": [
-						77,
-						67.6
+						78.3,
+						114.7
 					]
 				},
 				"niUnaColumna": {
 					"ancho": [
-						23.7,
-						28.3
+						94,
+						33
 					],
 					"parado": [
-						78.1,
-						32.9
+						21.7,
+						38.9
 					]
 				},
 				"elAprendiz": {
 					"ancho": [
-						132.6,
-						72.6
+						117.3,
+						67.8
 					],
 					"parado": [
-						74.4,
-						109.8
+						59.5,
+						38.6
 					]
 				},
 				"piesDePlomo": {
 					"ancho": [
-						73.2,
-						68.1
+						72,
+						68.5
 					],
 					"parado": [
-						39.9,
-						36.6
+						74.8,
+						76.9
 					]
 				},
 				"cargaViva": {
 					"ancho": [
-						27.4,
-						72.6
+						27,
+						73
 					],
 					"parado": [
-						25.6,
-						110
+						25.5,
+						76.5
 					]
 				}
 			}
@@ -91,64 +91,84 @@
 			"parte": 1,
 			"de": 1,
 			"logros": {
-				"menteFria": {
+				"todosArriba": {
 					"ancho": [
-						102,
-						33.7
+						92.2,
+						76.1
 					],
 					"parado": [
-						68.6,
-						33.9
+						50.1,
+						66.3
+					]
+				},
+				"cincoBajoCero": {
+					"ancho": [
+						137.1,
+						25.9
+					],
+					"parado": [
+						22.1,
+						114.2
+					]
+				},
+				"menteFria": {
+					"ancho": [
+						57.9,
+						32.4
+					],
+					"parado": [
+						50,
+						96.2
 					]
 				},
 				"nemesis": {
 					"ancho": [
-						82.6,
-						71.3
+						60.2,
+						68.6
 					],
 					"parado": [
-						22.9,
-						113.1
+						77.9,
+						78
 					]
 				},
 				"hermanos": {
 					"ancho": [
-						63,
-						34
+						22.9,
+						40.9
 					],
 					"parado": [
-						34.9,
-						79.3
+						22.1,
+						78.1
 					]
 				},
 				"capitanDeNadie": {
 					"ancho": [
-						24.2,
-						29.3
+						24.9,
+						77.1
 					],
 					"parado": [
-						77.1,
-						68.6
+						77.9,
+						114.2
 					]
 				},
 				"nadieLoSigue": {
 					"ancho": [
-						38.6,
-						70.8
+						98.4,
+						39.1
 					],
 					"parado": [
-						27.9,
-						38.9
+						69.7,
+						37.8
 					]
 				},
 				"nuevoOficio": {
 					"ancho": [
-						126.7,
-						70.8
+						130,
+						72.3
 					],
 					"parado": [
-						64.6,
-						107.6
+						26.9,
+						40.4
 					]
 				}
 			}
@@ -269,6 +289,55 @@
 					"n": 4,
 					"text": "En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.",
 					"done": "La sala se fue con todo lo que tenía adentro."
+				}
+			]
+		},
+		{
+			"id": "todosArriba",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Todos arriba",
+			"tablero": "campania",
+			"text": "Despertar, en una misma campaña, a todos los que duermen en la nave.",
+			"steps": [
+				{
+					"kind": "capsulas",
+					"who": [
+						"clara",
+						"dante",
+						"robles",
+						"duarte",
+						"amparo",
+						"lucio"
+					],
+					"chapter": "helada",
+					"text": "Abrir las seis cápsulas: las de Clara, Dante, Robles, Duarte, Amparo y Lucio. Lo que pase con ellos después no importa, pero nadie puede morir dormido.",
+					"done": "Se abrieron las seis cápsulas: ya no queda nadie durmiendo."
+				}
+			]
+		},
+		{
+			"id": "cincoBajoCero",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Cinco bajo cero",
+			"tablero": "campania",
+			"text": "Despertar a la mayor cantidad de gente posible en el hielo.",
+			"steps": [
+				{
+					"kind": "cunas",
+					"who": [
+						"clara",
+						"dante",
+						"robles",
+						"duarte",
+						"amparo",
+						"lucio"
+					],
+					"chapter": "helada",
+					"n": 5,
+					"text": "Llegar a la cubierta de carga con Dante y Robles todavía dormidos, y despertar ahí abajo a los cinco: a ellos dos, a Duarte, a Amparo y a Lucio.",
+					"done": "En el hielo despertaron cinco. No podían ser más."
 				}
 			]
 		},

@@ -30,6 +30,10 @@
 //                    dos terminaron en pie
 //     kind 'bando'   en el capítulo chapter, todos van con who (quiroga o ibarra), y son n o más,
 //                    sin contarlo. calla: solo vale si el capitán no dijo la verdad
+//     kind 'capsulas' se despertó a todos los de who, en el capítulo que sea hasta chapter: nadie
+//                    murió dormido ni siguió durmiendo. Lo que les pase después no cuenta. Solo vale en
+//                    una partida que pasó por todos los capítulos
+//     kind 'cunas'   en el capítulo chapter se despertó a n de los de who
 //     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
 //     text           lo que hay que hacer          done   lo que se dice al cumplirlo
 
@@ -38,6 +42,9 @@ export const TABLEROS = [
   { id: 'capitulo', name: 'De un capítulo' },
   { id: 'campania', name: 'De toda la campaña' }
 ];
+
+// Los que empiezan la campaña dormidos.
+const DURMIENTES = ['clara', 'dante', 'robles', 'duarte', 'amparo', 'lucio'];
 
 // De cada pizarra, en el orden en que van: del más fácil al más difícil.
 export const LOGROS = [
@@ -111,6 +118,27 @@ export const LOGROS = [
       { kind: 'carga', chapter: 'peso', n: 4,
         text: 'En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.',
         done: 'La sala se fue con todo lo que tenía adentro.' }
+    ]
+  },
+  {
+    id: 'todosArriba', campaign: 'cimbel', dificultad: 2, name: 'Todos arriba',
+    tablero: 'campania',
+    text: 'Despertar, en una misma campaña, a todos los que duermen en la nave.',
+    steps: [
+      { kind: 'capsulas', who: DURMIENTES, chapter: 'helada',
+        text: 'Abrir las seis cápsulas: las de Clara, Dante, Robles, Duarte, Amparo y Lucio. Lo que pase con ellos después no importa, pero nadie puede morir dormido.',
+        done: 'Se abrieron las seis cápsulas: ya no queda nadie durmiendo.' }
+    ]
+  },
+  {
+    // n: todos menos Clara, que es la primera en despertar y nunca llega dormida hasta ahí
+    id: 'cincoBajoCero', campaign: 'cimbel', dificultad: 3, name: 'Cinco bajo cero',
+    tablero: 'campania',
+    text: 'Despertar a la mayor cantidad de gente posible en el hielo.',
+    steps: [
+      { kind: 'cunas', who: DURMIENTES, chapter: 'helada', n: 5,
+        text: 'Llegar a la cubierta de carga con Dante y Robles todavía dormidos, y despertar ahí abajo a los cinco: a ellos dos, a Duarte, a Amparo y a Lucio.',
+        done: 'En el hielo despertaron cinco. No podían ser más.' }
     ]
   },
   {

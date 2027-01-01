@@ -472,7 +472,11 @@ func _ver_logros() -> void:
 	if s.is_empty() or campania.is_empty():
 		return
 	for l in Logros.de(campania.id):
-		if Logros.cumplido(l, str(chapter.id), s) and Logros.conseguir(str(l.id)):
+		if not Logros.cumplido(l, str(chapter.id), s):
+			continue
+		if str(l.steps[0].kind) == "capsulas" and not Logros.de_corrido(_avance().legados, cap):
+			continue                                            # con un elenco, o sin haber jugado los de antes, no vale
+		if Logros.conseguir(str(l.id)):
 			hud.avisar_logro(l)
 
 
@@ -494,11 +498,13 @@ func _anotar_logros(termina: bool) -> Array:
 		for i in e.pasos.size():
 			if e.pasos[i] == "hecho" and a.pasos[i] != "hecho":
 				nuevos.append(str(l.steps[i].done))
-		if nuevos.is_empty() or e.perdido:
-			continue
 		var completo: bool = e.hechos == e.pasos.size()
 		if completo and Logros.conseguir(str(l.id)):
 			hud.avisar_logro(l)
+			if nuevos.is_empty():                                # se había cumplido antes de que el logro existiera
+				nuevos = l.steps.map(func(p): return str(p.done))
+		if nuevos.is_empty() or e.perdido:
+			continue
 		out.append({"logro": l, "nuevos": nuevos, "hechos": e.hechos, "completo": completo})
 	return out
 

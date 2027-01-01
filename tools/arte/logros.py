@@ -248,6 +248,45 @@ def unSoloChoque():
     for f in [r] + ramas: capa(f, 12, 9.4, 'negro', 0.6, 1.5); capa(f, 20, 2.4, 'brasa', 0.7, -0.1)
 
 
+def todosArriba():
+    # las seis cápsulas abiertas alrededor de la campana que los despierta
+    quienes = ['clara', 'robles', 'lucio', 'duarte', 'amparo', 'dante']
+    petalo = P('M-7.5 -15 L7.5 -15 L15.5 -37 C16.5 -46 9 -52 0 -52 C-9 -52 -16.5 -46 -15.5 -37 Z')
+    adentro = P('M-4.8 -18.5 L4.8 -18.5 L11.6 -37 C12.4 -43.6 7 -48.4 0 -48.4 C-7 -48.4 -12.4 -43.6 -11.6 -37 Z')
+    capa(disco(0, 0, 30, 96), 0, 5, 'oscuro', 1.6)
+    for i, quien in enumerate(quienes):
+        g = i * 60
+        capa(mov(petalo, 0, 0, 1, g), 2, 10, 'acero' if i % 2 == 0 else 'plomo', 2.6)
+        capa(mov(adentro, 0, 0, 1, g), 9.4, 3.4, '#123a46', 0.8)
+        capa(mov(P('M-3.6 -19.6 L3.6 -19.6 L5.8 -26 L-5.8 -26 Z'), 0, 0, 1, g), 12, 2.2, GENTE[quien], 0.7)
+        x, y = 36.5 * math.sin(math.radians(g)), -36.5 * math.cos(math.radians(g))
+        casco(x, y, 15, 0.53, GENTE[quien], mira=-x * 0.5, cuello=False)
+    # la campana
+    capa(disco(0, 0, 17.5, 96), 8, 7, 'oscuro', 1.8)
+    capa(anillo(0, 0, 19, 16), 9, 7, 'oro', 1.4)
+    bola(0, 0, 15, 13.4, 13.4, 9, 'oro'); bola(0, 0, 22.4, 4, 4, 3, 'cobre')
+    remaches([(17.5 * math.cos(math.radians(a)), 17.5 * math.sin(math.radians(a))) for a in range(0, 360, 60)], 16, 1.1)
+
+
+def cincoBajoCero():
+    # cinco cristales de hielo, cada uno con alguien adentro
+    for quien, g, l, w, z in [('duarte', -60, 55, 13, 0), ('lucio', 60, 55, 13, 0), ('robles', -31, 69, 14, 3), ('amparo', 31, 69, 14, 3), ('dante', 0, 84, 15.5, 7)]:
+        E = lambda f: mov(f, 0, 38, 1, g)
+        capa(E([[(-w * 0.5, 0), (w * 0.5, 0), (w, -l + w * 1.5), (w * 0.2, -l), (-w * 0.35, -l + 2), (-w, -l + w * 1.3)]]), z, 9, 'acero', 2.2)
+        capa(E([[(-w * 0.42, -4), (w * 0.42, -4), (w * 0.84, -l + w * 1.55), (w * 0.15, -l + 4), (-w * 0.3, -l + 5), (-w * 0.84, -l + w * 1.4)]]), z + 6, 5, 'hielo', 1.8)
+        capa(E([[(-w * 0.34, -6), (-w * 0.05, -6), (-w * 0.25, -l + w * 1.3), (-w * 0.32, -l + 7), (-w * 0.72, -l + w * 1.5)]]), z + 10.4, 1, '#8fc9ea', 0.4)
+        x, y = E([[(0, -l + w * 1.95)]])[0][0]
+        casco(x, y, z + 13, w / 27, GENTE[quien], mira=g * 0.35, cuello=False)
+        for a, b in [((w * 0.55, -l + w * 3.4), (w * 0.1, -l + w * 4.3)), ((w * 0.5, -l + w * 3.9), (w * 0.28, -l + w * 4.35))]: hilo(E([[a, b]])[0], z + 11.2, 0.45, 'blanco')
+    # la base, con el copo
+    capa(P('M-27 36 L-17 24 L17 24 L27 36 L17 51 L-17 51 Z'), 9, 11, 'plomo', 2.6)
+    capa(P('M-21.5 36.4 L-14 28 L14 28 L21.5 36.4 L14 47 L-14 47 Z'), 18, 3, '#17406a', 0.9)
+    for g in range(6):
+        hilo(mov([[(0, 0), (0, -8)]], 0, 37.5, 1, g * 60)[0], 21.6, 0.95, 'blanco')
+        for l in (-1, 1): hilo(mov([[(0, -4.4), (l * 2.7, -7)]], 0, 37.5, 1, g * 60)[0], 21.6, 0.75, 'blanco')
+    remaches([(-22.5, 36.2), (22.5, 36.2), (-15, 26.2), (15, 26.2), (-15, 49), (15, 49)], 19.5, 1.3, 'oro')
+
+
 def menteFria():
     # un copo de hielo; en el centro, su casco; alrededor, los diez que quedaron a la deriva
     brazo = P('M-3.4 0 L-3.4 -18 L-13 -26 L-10 -30 L-3.4 -25 L-3.4 -32 L-10 -38 L-7 -41.5 L-3 -38.5 L0 -50 L3 -38.5 L7 -41.5 L10 -38 L3.4 -32 L3.4 -25 L10 -30 L13 -26 L3.4 -18 L3.4 0 Z')
@@ -488,8 +527,8 @@ def nadieLoSigue():
     casco(38, 17, 12, 0.7, GENTE['ibarra'], mira=52)
 
 
-INSIGNIAS = {f.__name__: f for f in (cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
-VISTA = {'nuevoOficio': 122, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
+INSIGNIAS = {f.__name__: f for f in (cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
+VISTA = {'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
 
 
 CENTRO = {'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}

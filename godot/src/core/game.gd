@@ -1587,6 +1587,7 @@ static func xp_hit(a: Dictionary, d: Dictionary) -> int:
 #   remates     a cuántos derribó cada uno en el turno de la tripulación (al contraatacar no cuenta)
 #   arrollados  a cuántos del enjambre aplastó el perforador mayor al cruzar la sala de agricultura
 #   despiertos  cuántos de los congelados despertaron
+#   cunas       a cuántos de la tripulación se despertó en la cubierta helada
 #   de_carga    a cuántos se llevó la sala que más se llevó, sin nadie de la tripulación adentro
 #   rotas       cuántas columnas de la sala de la bodega rompió el perforador mayor
 #   gano        si el capítulo terminó en victoria
@@ -6721,6 +6722,7 @@ static func act_wake(s: Dictionary, u: Dictionary, c: Dictionary) -> Array:
 	if p == null: return ev
 	c.fase = 2
 	c.por = str(u.id)
+	_contar(s, "cunas", 1)
 	s.tiles[c.y][c.x] = "Ü"
 	var def: Dictionary = c.def.duplicate()
 	def["team"] = "player"

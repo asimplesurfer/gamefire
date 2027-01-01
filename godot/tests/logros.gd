@@ -15,6 +15,8 @@ const Logros = preload("res://src/core/logros.gd")
 const Tunel = preload("res://tests/tunel.gd")
 const Motin = preload("res://tests/motin.gd")
 const Peso = preload("res://tests/peso.gd")
+const Helada = preload("res://tests/helada.gd")
+const Desafios = preload("res://tests/desafios.gd")
 
 const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.peso.v1.json", "user://cimbel.motin.v1.json", "user://logros.json"]
 const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "peso", "motin"]
@@ -72,7 +74,7 @@ func van() -> Dictionary:
 
 func el_camino() -> void:
 	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["bajoElArbol", 2], ["niUnaColumna", 2], ["elAprendiz", 3], ["piesDePlomo", 3], ["cargaViva", 3],
-		["menteFria", 3], ["nemesis", 3], ["hermanos", 3], ["capitanDeNadie", 3], ["nadieLoSigue", 4], ["nuevoOficio", 4]], "primero los de un capítulo y después los de toda la campaña, del más fácil al más difícil")
+		["todosArriba", 2], ["cincoBajoCero", 3], ["menteFria", 3], ["nemesis", 3], ["hermanos", 3], ["capitanDeNadie", 3], ["nadieLoSigue", 4], ["nuevoOficio", 4]], "primero los de un capítulo y después los de toda la campaña, del más fácil al más difícil")
 	var e: Dictionary = van()
 	ok(e.pasos == ["falta"] and e.deriva == null, "sin partida, falta: %s" % [e])
 

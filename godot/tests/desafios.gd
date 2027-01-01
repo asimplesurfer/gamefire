@@ -1,8 +1,9 @@
 extends SceneTree
 # Los logros de un solo capítulo que se cuentan jugando («El aprendiz», «Bajo el árbol», «Ni una
-# columna», «Pies de plomo» y «Carga viva») y los que se deciden en la mesa del 9 («Hermanos»,
-# «Capitán de nadie» y «Nadie lo sigue»): qué los consigue, qué no, y lo que dice el pizarrón.
-# Los tres últimos, con una campaña entera que llega hasta ahí por las reglas de siempre.
+# columna», «Pies de plomo» y «Carga viva»), los de despertar gente («Todos arriba» y «Cinco bajo
+# cero») y los que se deciden en la mesa del 9 («Hermanos», «Capitán de nadie» y «Nadie lo sigue»):
+# qué los consigue, qué no, y lo que dice el pizarrón. Los de toda la campaña, con partidas que llegan
+# hasta ahí por las reglas de siempre.
 #
 #   godot --headless --path godot --script res://tests/desafios.gd
 #
@@ -25,6 +26,10 @@ const TODOS_EN_CONTRA := {"racion": "ayuno", "casco": {"radio": "calla", "carga"
 	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "sueltan": ["despensa", "taller", "dormitorio", "comedor"], "mueren": {"peso": ["duarte", "lucio"]}}
 const TODOS_CON_EL := {"racion": "media", "casco": {"radio": "confiesa", "carga": "confiesa", "planeta": "mision", "antena": "juntos"}, "peso": {"bodega": "admite", "sello": "calla"},
 	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "sueltan": ["carga", "taller", "enfermeria", "despensa"]}
+# Y dos que llegan hasta la cubierta helada: con el protocolo de siempre, y con lo que hace falta para que
+# ahí duerman cinco (en popa caen los dos que van por refuerzos, y se despierta una sola cápsula).
+const PROTOCOLO := {"racion": "media", "capsulas": 2, "rescate": true, "hasta": 6}
+const DORMIDOS := {"racion": "media", "capsulas": 1, "rescate": true, "hasta": 6, "mueren": {"nave1": ["ibarra", "maidana"]}}
 
 var fallas := 0
 var cuenta := 0
@@ -178,15 +183,18 @@ func carga_viva() -> void:
 static func campania(plan: Dictionary) -> Dictionary:
 	var out := {}
 	var l = null
-	for i in 8:
+	for i in int(plan.get("hasta", 8)):
 		var k: String = IDS[i]
 		var c := Data.chapter("chapter_" + k)
 		var s: Dictionary = Game.create_game(c, 3, l)
 		if s.has("despensa"): Game.decidir(s, c, "racion", plan.racion if Game.rations(s).has(plan.racion) else "ayuno")
 		if k == "nave2":
-			Game.decidir(s, c, "capsulas", 3)
+			Game.decidir(s, c, "capsulas", int(plan.get("capsulas", 3)))
 			for u in s.units: if u.team == "enemy": u.alive = false
 			Game._despertar(s, [])
+		elif k == "tunel" and plan.get("rescate", false):        # llegan los refuerzos, con quien hayan despertado
+			Game.decidir(s, c, "carro", Game.default_riders(s))
+			Tunel.a_la_sala(s)
 		elif k == "helada":
 			for id in ["duarte", "amparo", "lucio"]:
 				Game.set_down(s, [plan.relevos[id], "robles"])
@@ -211,6 +219,99 @@ static func en_la_mesa(legados: Dictionary, respuesta: String, bando: String) ->
 	Game.decidir(s, c, "bando", bando)
 	Game.break_table(s)
 	return s
+
+
+# El capítulo de la cubierta helada, con lo que dejó el sexto.
+static func abajo(legados: Dictionary, bajan: Array) -> Dictionary:
+	var s: Dictionary = Game.create_game(Data.chapter("chapter_helada"), 3, legados["6"])
+	Game.set_down(s, bajan)
+	return s
+
+
+func todos_arriba() -> void:
+	print("Todos arriba")
+	var l := el("todosArriba")
+	var van := campania(PROTOCOLO)
+	var e: Dictionary = Logros.estado(l, {}, IDS)
+	ok(e.pasos == ["falta"] and e.va == "", "sin partida, falta")
+	e = Logros.estado(l, {"1": van["1"]}, IDS)
+	ok(e.pasos == ["falta"] and e.va == "En la partida en curso todavía duermen Clara, Dante, Robles, Duarte, Amparo y Lucio.", "después del 1 duermen los seis: %s" % e.va)
+	e = Logros.estado(l, {"1": van["1"], "2": van["2"]}, IDS)
+	ok(e.pasos == ["falta"] and e.va.ends_with("duermen Robles, Duarte, Amparo y Lucio."), "con el protocolo despiertan Clara y Dante: %s" % e.va)
+	e = Logros.estado(l, van, IDS)
+	ok(e.pasos == ["falta"] and e.va.ends_with("duermen Duarte, Amparo y Lucio."), "a Robles lo despierta Ibarra en el 4: %s" % e.va)
+	var s := abajo(van, ["maidana", "nico"])
+	for id in ["duarte", "amparo", "lucio"]:
+		ok(not Logros.cumplido(l, "helada", s), "antes de sacar a %s todavía no" % id.capitalize())
+		Helada.despertar(s, id, "nico")
+	ok(Logros.cumplido(l, "helada", s), "con el último, sí, sin esperar a que termine el capítulo")
+	Game._kill(s, Game.unit_by_id(s, "lucio"), [], "combat")
+	ok(Logros.cumplido(l, "helada", s), "y si después cae alguno, no importa")
+	s.result = "victory"
+	van["7"] = Game.legado(s)
+	ok(Logros.estado(l, van, IDS).pasos == ["hecho"], "queda hecho: %s" % [Logros.estado(l, van, IDS)])
+	e = Logros.estado(l, {"6": van["6"], "7": van["7"]}, IDS)
+	ok(e.pasos == ["falta"] and e.va.contains("no pasó por todos los capítulos"), "si la partida empezó por el medio, no cuenta: %s" % e.va)
+	ok(not Logros.cumplido(l, "helada", Helada.nueva()), "ni con el capítulo suelto")
+
+	# uno que muere dormido, y uno que sigue durmiendo
+	s = Game.create_game(Data.chapter("chapter_nave2"), 3, van["1"])
+	Game.decidir(s, Data.chapter("chapter_nave2"), "capsulas", 2)
+	for p in Game.pods(s): if p.wakes.id == "dante": Game._kill(s, p, [], "combat")
+	Game._despertar(s, [])
+	s.result = "victory"
+	e = Logros.estado(l, {"1": van["1"], "2": Game.legado(s)}, IDS)
+	ok(e.pasos == ["perdido"] and e.va == "En la partida en curso, Dante murió sin despertar.", "si se rompe la cápsula de Dante, ya no: %s" % e.va)
+	van = campania(DORMIDOS)
+	s = abajo(van, ["nico", "greta"])
+	for id in ["duarte", "amparo", "lucio"]: Helada.despertar(s, id, "nico")
+	ok(not Logros.cumplido(l, "helada", s), "con Dante y Robles en sus cunas, tampoco")
+	s.result = "victory"
+	van["7"] = Game.legado(s)
+	e = Logros.estado(l, van, IDS)
+	ok(e.pasos == ["perdido"] and e.va == "En la partida en curso, Dante y Robles quedaron durmiendo en la cubierta de carga.", "y si se los deja ahí, se pierde: %s" % e.va)
+
+
+func cinco_bajo_cero() -> void:
+	print("Cinco bajo cero")
+	var l := el("cincoBajoCero")
+	var van := campania(PROTOCOLO)
+	var e: Dictionary = Logros.estado(l, {"1": van["1"]}, IDS)
+	ok(e.pasos == ["falta"], "después del 1 todavía se puede: %s" % e.va)
+	e = Logros.estado(l, {"1": van["1"], "2": van["2"]}, IDS)
+	ok(e.pasos == ["perdido"] and e.va == "En la partida en curso ya solo duermen Robles, Duarte, Amparo y Lucio.", "con el protocolo, Dante ya despertó: %s" % e.va)
+	van = campania(DORMIDOS)
+	e = Logros.estado(l, van, IDS)
+	ok(e.pasos == ["falta"] and e.va == "En la partida en curso todavía duermen Dante, Robles, Duarte, Amparo y Lucio.", "sin Ibarra ni Maidana no los despertó nadie: %s" % e.va)
+	var s := abajo(van, ["nico", "greta"])
+	ok(s.cunas.size() == int(l.steps[0].n), "y abajo hay cinco cunas ocupadas: %s" % [s.cunas.map(func(c): return c.id)])
+	for id in ["dante", "robles", "duarte", "amparo"]: Helada.despertar(s, id, "nico")
+	ok(not Logros.cumplido(l, "helada", s), "con cuatro no alcanza")
+	var c: Dictionary = s.duplicate(true)
+	c.result = "victory"
+	e = Logros.estado(l, van.merged({"7": Game.legado(c)}), IDS)
+	ok(e.pasos == ["perdido"] and e.va == "En la partida en curso despertaron ahí 4 de 5. Se puede volver a jugar ese capítulo desde el título.", "y lo dice: %s" % e.va)
+	Helada.despertar(s, "lucio", "nico")
+	ok(Logros.cumplido(l, "helada", s), "con el quinto, sí")
+	ok(Logros.cumplido(el("todosArriba"), "helada", s), "y como Clara ya estaba despierta, son los seis")
+	s.result = "victory"
+	ok(Logros.estado(l, van.merged({"7": Game.legado(s)}), IDS).pasos == ["hecho"], "queda hecho")
+
+	# el otro camino: Ibarra sigue vivo, pero la sala de relevo se perdió con los dos adentro
+	van = {}
+	s = Game.create_game(Data.chapter("chapter_nave1"), 3)
+	for id in ["greta", "noemi"]: Game._kill(s, Game.unit_by_id(s, id), [], "combat")
+	s.result = "victory"
+	s = Game.create_game(Data.chapter("chapter_nave2"), 3, Game.legado(s))
+	Game.decidir(s, Data.chapter("chapter_nave2"), "capsulas", 1)
+	for p in Game.pods(s): Game._kill(s, p, [], "combat")
+	Game._check_result(s, [])
+	ok(s.result == "retreat", "con una sola cápsula, si se rompe, se pierde la sala")
+	s = Game.create_game(Data.chapter("chapter_tunel"), 3, Game.legado(s))
+	ok(str(s.rescate.por) == "ibarra" and Game.to_wake(s).is_empty(), "y a los que quedaron adentro no los despierta ni Ibarra")
+	s.result = "victory"
+	s = Game.create_game(Data.chapter("chapter_helada"), 3, Game.legado(s))
+	ok(s.cunas.size() == 5, "así que también se llega con cinco: %s" % [s.cunas.map(func(x): return x.id)])
 
 
 func los_hermanos() -> void:
@@ -310,6 +411,8 @@ func _init() -> void:
 	ni_una_columna()
 	pies_de_plomo()
 	carga_viva()
+	todos_arriba()
+	cinco_bajo_cero()
 	los_hermanos()
 	los_dos_extremos()
 	el_pizarron()

@@ -159,7 +159,7 @@ static func el(id: String) -> Dictionary:
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 13 and Logros.de("cimbel").size() == 13 and Logros.de("lastre").is_empty(), "por ahora hay trece logros, y son de Cimbel")
+	ok(Data.LOGROS.size() == 15 and Logros.de("cimbel").size() == 15 and Logros.de("lastre").is_empty(), "por ahora hay quince logros, y son de Cimbel")
 	var n: Dictionary = el("nuevoOficio")
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
@@ -311,7 +311,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	var tab = hud._logros_tablero
-	ok(hud.logros_open() and tab.elegido == "cosechaCompleta" and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 13", "el tablero abre con el primero que falta: %s" % [[tab.elegido, hud._logros_cuenta.text]])
+	ok(hud.logros_open() and tab.elegido == "cosechaCompleta" and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 15", "el tablero abre con el primero que falta: %s" % [[tab.elegido, hud._logros_cuenta.text]])
 	tab.boton("nuevoOficio").pressed.emit()
 	var t := _textos(hud._logros)
 	ok(hud.logros_open() and hud.modal_open() and t.has("Nuevo oficio") and t.has("Greta cae en «La sala de popa», y Nico toma su soplete."), "el panel dice cuál es y qué pide: %s" % [t])
@@ -401,7 +401,7 @@ func _correr() -> void:
 	tab.elegir("nuevoOficio")
 	t = _textos(hud._logros)
 	ok(t.any(func(x): return x.contains("En la partida en curso: 3 de 4.")) and t.count("✓") == 3 and t.has("Sin conseguir"), "el panel lleva la cuenta: %s" % [t])
-	ok(tab.conseguidos() == ["cosechaCompleta", "unSoloChoque", "niUnaColumna"] and hud._logros_cuenta.text == "3 de 13", "y la cosecha completa no se pierde; con el perforador caído de un choque y las columnas enteras, son tres: %s" % [tab.conseguidos()])
+	ok(tab.conseguidos() == ["cosechaCompleta", "unSoloChoque", "niUnaColumna"] and hud._logros_cuenta.text == "3 de 15", "y la cosecha completa no se pierde; con el perforador caído de un choque y las columnas enteras, son tres: %s" % [tab.conseguidos()])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---

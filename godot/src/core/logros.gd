@@ -73,6 +73,33 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 				pasos.append("falta" if not (antes is Dictionary) or _se_puede(p, antes) else "perdido")
 				if antes is Dictionary and pasos[-1] == "falta": va = _quien_confia(p, antes)
 			continue
+		if str(p.kind) == "capsulas":                       # se mira cómo está hoy cada uno de los que dormían
+			var hoy = legados.get(str(ultimo))
+			if not (hoy is Dictionary):
+				pasos.append("falta")
+			elif not de_corrido(legados, ultimo):
+				pasos.append("falta")
+				va = "La partida en curso no pasó por todos los capítulos, así que no cuenta."
+			else:
+				var mal: Array = p.who.filter(func(id): return _como_duerme(str(id), hoy) == "murio")
+				var duermen: Array = p.who.filter(func(id): return _como_duerme(str(id), hoy) == "duerme")
+				pasos.append("hecho" if mal.is_empty() and duermen.is_empty() else ("perdido" if not mal.is_empty() or ultimo >= n else "falta"))
+				if not mal.is_empty(): va = "En la partida en curso, %s sin despertar." % _quienes(mal, "murió", "murieron")
+				elif ultimo >= n and not duermen.is_empty(): va = "En la partida en curso, %s en la cubierta de carga." % _quienes(duermen, "quedó durmiendo", "quedaron durmiendo")
+				elif not duermen.is_empty(): va = "En la partida en curso todavía %s." % _quienes(duermen, "duerme", "duermen", true)
+			continue
+		if str(p.kind) == "cunas":                          # y esto, con cuántos llegan dormidos
+			var antes = legados.get(str(mini(ultimo, n - 1)))
+			var duermen: Array = p.who.filter(func(id): return _como_duerme(str(id), antes) == "duerme") if antes is Dictionary else p.who
+			if l is Dictionary and l.get("cuentas", {}).has("cunas"):
+				var van: int = int(l.cuentas.cunas)
+				pasos.append("hecho" if van >= int(p.n) else "perdido")
+				if van < int(p.n): va = "En la partida en curso despertaron ahí %d de %d.%s" % [van, int(p.n), " Se puede volver a jugar ese capítulo desde el título." if duermen.size() >= int(p.n) else ""]
+			else:
+				pasos.append("perdido" if duermen.size() < int(p.n) else "falta")
+				if antes is Dictionary and ultimo < n:
+					va = "En la partida en curso %s%s." % ["todavía " if pasos[-1] == "falta" else "ya solo ", _quienes(duermen, "duerme", "duermen", true) if not duermen.is_empty() else "no duerme nadie"]
+			continue
 		if not (l is Dictionary):
 			pasos.append("perdido" if ultimo > n else "falta")
 			continue
@@ -133,6 +160,31 @@ static func _de_los_demas(cuentas: Dictionary, who: String) -> int:
 	var n := 0
 	for id in cuentas.get("remates", {}): if str(id) != who: n += int(cuentas.remates[id])
 	return n
+
+
+# --- los que dormían ---
+
+# ¿La partida pasó por todos los capítulos, del primero al k? Una que empieza por el medio trae
+# despiertos a los que no despertó nadie.
+static func de_corrido(legados: Dictionary, k: int) -> bool:
+	return range(1, k + 1).all(func(i): return legados.get(str(i)) is Dictionary)
+
+
+# Cómo está uno de los que empezaron la campaña dormidos: "duerme", "murio" (sin despertar) o "desperto"
+# (haya pasado lo que haya pasado después).
+static func _como_duerme(id: String, l: Dictionary) -> String:
+	for c in l.get("caidos", []):
+		if str(c.id) == id: return "duerme" if c.get("dormido", false) else ("murio" if c.has("capsula") else "desperto")
+	var esta: bool = l.get("tripulacion", {}).has(id) or l.get("presos", []).any(func(p): return str(p.id) == id)
+	return "desperto" if esta else "duerme"
+
+
+# "Dante duerme", "Dante y Robles duermen"; al_reves: "duermen Dante y Robles".
+static func _quienes(ids: Array, uno: String, varios: String, al_reves: bool = false) -> String:
+	var n: Array = ids.map(func(id): return str(id).capitalize())
+	var juntos: String = n[0] if n.size() == 1 else ", ".join(n.slice(0, -1)) + " y " + n[-1]
+	var que := uno if n.size() == 1 else varios
+	return "%s %s" % ([que, juntos] if al_reves else [juntos, que])
 
 
 # --- los que se deciden en la mesa del capítulo 9 ---
@@ -243,6 +295,11 @@ static func cumplido(logro: Dictionary, capitulo: String, s: Dictionary) -> bool
 		"aplasta": return int(s.get("cuentas", {}).get("arrollados", 0)) >= int(p.n)
 		"columnas": return Game.fell(s) and not s.has("apertura") and not s.columnas.any(func(c): return c.get("rota", false))
 		"carga": return int(s.get("cuentas", {}).get("de_carga", 0)) >= int(p.n)
+		"cunas": return int(s.get("cuentas", {}).get("cunas", 0)) >= int(p.n)
+		"capsulas":                                         # y que sea una partida de corrido lo mira main.gd
+			if not s.has("legado") or s.cunas.any(func(c): return int(c.fase) < 2): return false
+			var hoy: Dictionary = Game.legado(s)
+			return p.who.all(func(id): return _como_duerme(str(id), hoy) == "desperto")
 		"remates", "quietos": return s.result == "victory" and s.has("cuentas") and _le_falto(p, Game.legado(s)) == ""
 		"bando": return s.parte == "motin" and _todos_con(p, _reparto(s), str(s.manda), str(s.decisiones.get("respuesta", "")))
 		"hermanos": return s.result == "victory" and s.has("cayeron") and _al_final(p, Game.legado(s))

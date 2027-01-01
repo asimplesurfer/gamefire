@@ -50,20 +50,21 @@ export default {
     '   üüüüüüüüüüüüüüüüüüüüüüü          '
   ],
 
-  // El hielo. Cada bicho congelado lleva encima lo que dice hielo, según su clase. Al terminar el
-  // turno de la tripulación recibe calor: cuerpo por cada tripulante a cerca casillas o
-  // menos (el enjambre no calienta); golpe por cada golpe caliente que se haya dado ahí ese
-  // turno (láser, fusil, remaches, soplete, cargas), y cuna si hay una cuna encendiéndose. Eso es
-  // lo que pierde de hielo, y se acumula: cada turno seguido que le llega calor pierde sube más
-  // que el anterior. Un turno sin nada cerca corta la cuenta, y vuelve a juntar enfria. Sin
-  // hielo, despierta. fragil: por cuánto se multiplica lo que lo golpea.
+  // El hielo. Cada bicho congelado lleva encima lo que dice hielo, según su clase, y lo va
+  // perdiendo en el momento en que le llega calor: cuerpo cuando un tripulante termina lo suyo a
+  // cerca casillas o menos (el enjambre no calienta); golpe con cada golpe caliente que se dé ahí
+  // (láser, fusil, remaches, soplete, cargas), y cuna al encender una, y en cada turno mientras siga
+  // encendida. Se acumula: cada turno seguido que le llega calor pierde sube más que el anterior.
+  // Un turno sin nada cerca corta la cuenta, y vuelve a juntar enfria. Sin hielo, despierta ahí
+  // mismo. fragil: por cuánto se multiplica lo que lo golpea.
   ice: {
     hielo: { roedor: 3, mosquito: 4, cortador: 6, perforador: 10 },
     cerca: 4, cuerpo: 1, golpe: 2, cuna: 2, sube: 1, enfria: 1, fragil: 1
   },
   nivel: 5,                                       // el del enjambre de esta cubierta
 
-  // Quiénes bajan: cupo, elegidos por el jugador. arriba: los que no pueden ir (se quedan en el
+  // Quiénes bajan: cupo, elegidos por el jugador, y uno más por cada cuna de la que ya no haya que
+  // sacar a nadie. arriba: los que no pueden ir (se quedan en el
   // puente, vigilándose), salvo que no quede nadie más. orden: a quiénes propone el juego. lugares:
   // dónde aparecen (hay de sobra: el cupo puede llegar a cuatro).
   party: {

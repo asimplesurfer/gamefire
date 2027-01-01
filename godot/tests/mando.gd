@@ -203,6 +203,45 @@ func ir_al_boton(texto: String) -> void:
 		await apretar(IZQ)
 
 
+# Con la cruceta se llega a todas las insignias, parado o apaisado, y a Cerrar.
+func el_tablero_de_los_logros() -> void:
+	var hud = main.hud
+	var tab = hud._logros_tablero
+	var todas: Array = tab._botones.keys()
+	ok(hud._foco == tab.boton(tab.elegido) and not hud._lugar_del_foco().has_area(), "el foco es la insignia elegida, encendida y sin marco")
+	for parado in [false, true]:
+		tab.parado = parado
+		tab.acomodar()
+		for desde in todas:
+			var vistas := [desde]
+			for id in vistas:
+				for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+					tab.elegir(id)
+					var otra: String = tab.vecina(d[0], d[1])
+					if otra != "" and not vistas.has(otra):
+						vistas.append(otra)
+			ok(vistas.size() == todas.size(), "desde %s se llega a todas (%s): %s" % [desde, "parado" if parado else "apaisado", vistas])
+		var marco := Rect2(Vector2(4, 4), tab.MEDIDAS[parado] - Vector2(8, 8))
+		var k: float = tab.size.x / tab.MEDIDAS[parado].x
+		for a in todas:
+			var r := Rect2(tab.boton(a).position / k, tab.boton(a).size / k)
+			ok(marco.encloses(r), "%s entra en el tablero (%s): %s" % [a, "parado" if parado else "apaisado", r])
+	hud._acomodar_logros()
+	var lados := todas.map(func(id): return tab.boton(id).size.x)
+	var orden := lados.duplicate()
+	orden.sort()
+	ok(lados == orden and lados[0] < lados[-1] * 0.5, "cuanto más difícil, más grande: %s" % [lados])
+	tab.elegir(todas[0])
+	await cuadros(2)
+	await apretar(DER)
+	ok(tab.elegido != todas[0] and hud._foco == tab.boton(tab.elegido), "la cruceta pasa de una a otra: %s" % tab.elegido)
+	for i in 6:
+		await apretar(ABAJO)
+	ok(hud._foco == hud._logros_cerrar, "y abajo de todo está Cerrar")
+	await apretar(ARRIBA)
+	ok(hud._foco != hud._logros_cerrar and hud.logros_open(), "de ahí se vuelve al tablero")
+
+
 func _correr() -> void:
 	await cuadros(20)
 	var hud = main.hud
@@ -250,6 +289,8 @@ func _correr() -> void:
 			var antes: int = hud._ayuda_rollo.scroll_vertical
 			await apretar(ABAJO, 3)
 			ok(hud._ayuda_rollo.scroll_vertical > antes or hud._ayuda_rollo.get_v_scroll_bar().max_value <= hud._ayuda_rollo.size.y, "la cruceta desliza el texto")
+		if que[1] == "Logros":
+			await el_tablero_de_los_logros()
 		await apretar(CIRCULO)
 		await cuadros(20)
 		ok(not que[2].call() and hud.title_open(), "y ○ la cierra")
@@ -481,6 +522,41 @@ func _correr() -> void:
 	await apretar(EQUIS)
 	await cuadros(5)
 	ok(not hud.riders_open(), "✕ ahí confirma")
+
+	# --- la vista previa del capítulo 7 ---
+	main.elegir_capitulo(6)
+	main.new_game(7)
+	ok(await hasta_que(func():
+		if (hud.talking() or hud.choosing()) and Engine.get_process_frames() % 6 == 0:
+			apretar(EQUIS)
+		return main.mode == "previa", 12000), "en el capítulo 7 primero se ve el mapa")
+	await cuadros(5)
+	var de: Array = main.tablero.hl.cursor.duplicate()
+	await apretar(DER)
+	ok(main.tablero.hl.cursor != de, "la cruceta mueve el cursor")
+	await apretar(EQUIS)
+	await cuadros(5)
+	ok(main.mode == "map" and hud._menu_items[0].id == "elegir", "✕ en una casilla vacía abre el menú")
+	await apretar(EQUIS)
+	await cuadros(8)
+	ok(hud.riders_open(), "y otra vez, a elegir")
+	await apretar(CIRCULO)
+	await cuadros(8)
+	ok(main.mode == "previa", "○ vuelve al mapa")
+	await apretar(EQUIS)
+	await cuadros(5)
+	await apretar(EQUIS)
+	await cuadros(8)
+	for i in 6:
+		if hud._foco == hud._suben_ok:
+			break
+		await apretar(ABAJO)
+	if hud._foco == hud._suben_mapa:
+		await apretar(DER)
+	ok(hud._foco == hud._suben_ok, "con la cruceta se llega al botón de bajar: %s" % (hud._foco.text if hud._foco != null else ""))
+	await apretar(EQUIS)
+	await cuadros(8)
+	ok(not hud.riders_open() and not main._en_previa, "y ✕ confirma")
 
 	await _otros_mandos()
 

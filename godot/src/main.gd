@@ -681,7 +681,7 @@ func _ubicar_ficha() -> void:
 	if u == null:
 		return
 	var ancla: Array = tablero.css_of_unit(u.id) if Game.on_map(u) else []
-	var tapada: bool = (mode != "idle" and mode != "move" and mode != "menu") or (mode == "move" and _llevada) or hud.detail_open()
+	var tapada: bool = (not mode in ["idle", "move", "menu", "previa"]) or (mode == "move" and _llevada) or hud.detail_open()
 	hud.place_unit(ancla, tapada, mode == "move")
 	if not tapada and not ancla.is_empty():
 		tablero.con_ficha = u.id                        # la ficha ya dice la vida: sin barra debajo
@@ -745,9 +745,9 @@ var _por_cursor = null                      # la unidad cuya ficha abrió el cur
 
 func _ficha_por_cursor() -> void:
 	var c = tablero.hl.cursor
-	if mode != "idle" or c == null or hud.modal_open() or hud.talking():
+	if not mode in ["idle", "previa"] or c == null or hud.modal_open() or hud.talking():
 		_cursor_en = null
-		if _por_cursor != null and mode == "idle" and is_same(hud.shown, _por_cursor) and visto == null:
+		if _por_cursor != null and mode in ["idle", "previa"] and is_same(hud.shown, _por_cursor) and visto == null:
 			_por_cursor = null
 			hud.show_unit(s, null)
 		return
@@ -784,7 +784,7 @@ func ver_detalle(u = null) -> void:
 		u = sel
 	if u == null and tablero.hl.cursor != null:
 		u = _quien_se_ve(tablero.hl.cursor[0], tablero.hl.cursor[1])
-	if u == null or u.has("cosa") or hud.modal_open() or hud.talking() or not mode in ["idle", "move", "menu"]:
+	if u == null or u.has("cosa") or hud.modal_open() or hud.talking() or not mode in ["idle", "move", "menu", "previa"]:
 		return
 	_poner_en_detalle(u)
 
@@ -862,11 +862,11 @@ func _cerrar_detalle() -> void:
 			tablero.hl[k] = _marcas_antes[k]
 		_marcas_antes = null
 	var sigue = sel if sel != null else visto
-	if sigue != null and Game.on_map(sigue) and mode in ["move", "menu", "idle"]:
+	if sigue != null and Game.on_map(sigue) and mode in ["move", "menu", "idle", "previa"]:
 		_acercar(sigue)                                     # vuelve al encuadre de la mini ficha
 	elif u != null:
 		_alejar()
-		if mode == "idle" and Game.on_map(u):               # el cursor queda en el último que se miró
+		if mode in ["idle", "previa"] and Game.on_map(u):   # el cursor queda en el último que se miró
 			point_at(u.x, u.y)
 			tablero.focus(u.x, u.y)
 
@@ -1290,11 +1290,52 @@ func _elegir_grupo(l: Dictionary) -> void:
 	for u in gente:
 		var cual: String = Game.version_of(s, u)
 		notas[u.id] = {"capitan": "Confía en el capitán", "contra": "Desconfía del capitán", "duda": "No toma partido"}.get(cual, "")
-	var van: Array = await hud.choose_riders(_con_datos(str(l.titulo)), _con_datos(str(l.get("nota", ""))), gente, int(s.grupo.cupo), Game.default_down(s), notas, "Bajar")
+	var van: Array = Game.default_down(s)
+	var lugar: String = hud.lugar_del_telon() if hud.telon_open() else ""
+	hud.al_mapa = true                                      # primero, el mapa
+	while hud.al_mapa:
+		await _ver_antes_el_mapa()
+		van = await hud.choose_riders(_con_datos(str(l.titulo)), _con_datos(str(l.get("nota", ""))), gente, int(s.grupo.cupo), van, notas, "Bajar", true)
+	if lugar != "":
+		hud.telon(true, lugar)
 	Game.decidir(s, chapter, "bajan", ",".join(van))
 	tablero.set_state(s)
 	tablero.resize()
 	refresh()
+
+
+# La vista previa: el mapa, antes de elegir quiénes van. Se lo recorre y se mira a cada enemigo como
+# en la partida, pero no hay a quién mover: los nuestros no están, y en azul se ve dónde van a
+# aparecer. El menú de una casilla vacía lleva a elegirlos (modo "previa"; ver open_map_menu).
+var _en_previa := false
+
+func _ver_antes_el_mapa() -> void:
+	tablero.ocultos = {"player": true}
+	_en_previa = true
+	if hud.telon_open():
+		var c := _centro_de_arranque()
+		tablero.focus(c.x, c.y, true)
+		await hud.telon(false)
+	set_mode("previa")
+	clear_selection()
+	if tablero.hl.cursor == null:
+		point_at(int(s.grupo.lugares[0][0]), int(s.grupo.lugares[0][1]))
+	hud.toast("Vista previa. El menú de una casilla vacía: seleccionar personajes.", 9000.0)
+	while _en_previa:
+		await get_tree().process_frame
+	hud.toast("")
+	clear_selection()
+	set_mode("busy")
+
+
+# Del mapa a elegir quiénes van.
+func seleccionar_personajes() -> void:
+	if not _en_previa:
+		return
+	close_map_menu()
+	danger = false
+	sonido.tocar("menu")
+	_en_previa = false
 
 
 # Cómo se llaman los que quedaron a la deriva por eso: racha, sala o lanzado (ver s.cuerpos).
@@ -2268,7 +2309,7 @@ func play(events: Array) -> void:
 				hud.sync(s)
 			"thawed" when _peso():                                  # lo que quedó en el hielo, abajo: suben con el resto (ver "spawn")
 				pass
-			"heat":                                                 # el turno se termina: el calor les saca hielo
+			"heat":                                                 # alguien terminó lo suyo cerca: el calor les saca hielo
 				await tablero.helada.anim_calor(ev.lista)
 			"awake":
 				await _despiertan(ev.ids)
@@ -3085,7 +3126,7 @@ func begin_player_phase(first: bool) -> void:
 		set_mode("idle")
 		if _helada():
 			if s.turn == 1:
-				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Al terminar el turno se lo quita el calor de cada tripulante a cuatro casillas o menos, y cada turno seguido le quita más. Sin hielo, despierta.", 14000.0)
+				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Baja en el momento en que alguien termina lo suyo a cuatro casillas o menos, y cada turno seguido baja más. En cero, despierta ahí mismo.", 14000.0)
 		elif _peso():
 			if s.turn == 1:
 				hud.toast("Hay que soltar cuatro de las seis salas. Cada una tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Lo que quede adentro se va con ella.", 14000.0)
@@ -3389,6 +3430,10 @@ func refresh() -> void:
 func _limpiar_resaltes() -> void:
 	for k in ["move", "attack", "heal", "path", "targets", "tinte", "tiro", "onda"]:
 		tablero.hl[k] = null
+	if _en_previa:                                          # dónde van a aparecer los que se elijan
+		tablero.hl.move = {}
+		for i in mini(int(s.grupo.cupo), Game.can_go(s).size()):
+			tablero.hl.move[Game.key(int(s.grupo.lugares[i][0]), int(s.grupo.lugares[i][1]))] = true
 	tablero.casco.atado = null
 
 
@@ -3835,7 +3880,7 @@ func _lo_que_calienta() -> Array:
 			llega += 1
 			despiertan += 1 if tablero.helada.calor[u.id].despierta else 0
 	if despiertan > 0:
-		out.append(["Al terminar el turno despierta uno de los congelados" if despiertan == 1 else "Al terminar el turno despiertan %d de los congelados" % despiertan, Hud.ROJO])
+		out.append(["Si se queda aquí, despierta uno de los congelados" if despiertan == 1 else "Si se queda aquí, despiertan %d de los congelados" % despiertan, Hud.ROJO])
 	elif llega > 0:
 		out.append(["Su calor le llega a uno de los congelados" if llega == 1 else "Su calor les llega a %d de los congelados" % llega, Hud.AMBAR])
 	return out
@@ -5166,6 +5211,11 @@ func click_tile(x: int, y: int) -> void:
 		return
 	var u = _quien_se_ve(x, y)
 	match mode:
+		"previa":
+			if u != null or hud.shown != null:
+				inspect(u)                                  # (a una vacía, con una ficha abierta, solo la cierra)
+			else:
+				open_map_menu(x, y)
 		"idle":
 			if u != null and u.team == "player" and not u.acted and s.phase == "player":
 				select(u)
@@ -5394,7 +5444,7 @@ func _atajo_del_motin(x: int, y: int, u) -> bool:
 
 # Tocar una casilla vacía, sin nada elegido, abre el menú del mapa junto a esa casilla.
 func open_map_menu(x: int, y: int) -> void:
-	if mode != "idle" or s.phase != "player" or s.result != null:
+	if not mode in ["idle", "previa"] or s.phase != "player" or s.result != null:
 		return
 	clear_selection()
 	hud.toast("")
@@ -5510,6 +5560,10 @@ func _menu_del_mapa(elegido: int) -> void:
 		items = items.filter(func(it): return it.id != "pad")
 	if _en_la_boveda():                                     # ni turno que terminar, ni de qué cuidarse
 		items = items.filter(func(it): return not it.id in ["end", "danger", "prisa"])
+	if _en_previa:                                          # todavía no empezó: lo único que hay para hacer es elegir
+		items = items.filter(func(it): return not it.id in ["end", "speed", "prisa", "restart", "title"])
+		items.insert(0, {"id": "elegir", "label": "Seleccionar personajes", "corto": "Seleccionar"})
+		cabecera[0] = ["Vista previa", Hud.TINTA]
 	if _falta_manejar():
 		items.insert(0, {"id": "manejar", "label": "Manejar el carro", "corto": "Manejar"})
 	if _quedan_ordenes():
@@ -5541,7 +5595,7 @@ func _menu_con_tecla() -> void:
 	if mode == "move":
 		clear_selection()
 		set_mode("idle")
-	if mode != "idle":
+	if not mode in ["idle", "previa"]:
 		return
 	if tablero.hl.cursor == null:
 		step_cursor(0, 0)
@@ -5552,7 +5606,7 @@ func close_map_menu() -> void:
 	if mode != "map":
 		return
 	hud.hide_menu()
-	set_mode("idle")
+	set_mode("previa" if _en_previa else "idle")
 
 
 # Girar la cámara, cambiar la velocidad y prender o apagar el sonido dejan el menú abierto,
@@ -5608,8 +5662,8 @@ func point_at(x: int, y: int) -> void:
 			tablero.hold(sel.id, x, y, atan2(path[n - 1][0] - path[n - 2][0], path[n - 1][1] - path[n - 2][1]) if n > 1 else null)
 
 
-# Lo que el calor va a hacer al terminar este turno, sobre cada congelado (ver helada.gd): con
-# cada uno donde está y, si hay alguien en la mano, como si quedara en (x, y). mas: el calor de un
+# El hielo que le va a quedar a cada congelado (ver helada.gd) si quien está en la mano hace lo
+# suyo en (x, y). Sin nadie en la mano no hay nada que adelantar: el calor ya llegó. mas: el de un
 # golpe que todavía no se dio, y desde dónde ({ x, y, n }). con: dónde van a quedar otros.
 func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = [], con: Dictionary = {}) -> void:
 	if not _helada():
@@ -5618,12 +5672,15 @@ func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = [], con: Dicti
 	if x != null and tablero.helada.clave == clave:
 		return
 	tablero.helada.clave = clave
-	var mapa: Dictionary = Game.heat_map(s, {} if x == null or sel == null else con.merged({sel.id: [x, y]}), salvo) if s.phase == "player" and s.result == null else {}
-	if mas != null:
-		var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
-		for u in Game.statues(s):
-			if mapa.has(u.id) and cerca.has(Game.key(u.x, u.y)):
-				mapa[u.id] = Game.heat_of(s, u, con if sel == null else con.merged({sel.id: [sel.x, sel.y]}), int(mas.n))
+	var mapa := {}
+	if x != null and sel != null and s.phase == "player" and s.result == null:
+		var donde: Dictionary = con.merged({sel.id: [x, y]})
+		mapa = Game.heat_map(s, donde, salvo, str(sel.id))
+		if mas != null:
+			var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
+			for u in Game.statues(s):
+				if mapa.has(u.id) and cerca.has(Game.key(u.x, u.y)):
+					mapa[u.id] = Game.heat_of(s, u, donde, int(mas.n), str(sel.id))
 	tablero.helada.calor = mapa
 
 
@@ -5697,7 +5754,7 @@ func cancel() -> void:
 			cerrar_espuma()
 		"bomba":
 			cerrar_bomba()
-		"idle":
+		"idle", "previa":
 			if visto != null:
 				sonido.tocar("pagina")
 			inspect(null)
@@ -5926,6 +5983,8 @@ func _pedido(nombre: String) -> void:
 		"end":
 			if await _dejar_a_alguien():
 				end_turn()
+		"elegir":
+			seleccionar_personajes()
 		"consola":
 			abrir_consola()
 		"manejar":
@@ -5996,8 +6055,8 @@ func atras() -> void:
 		hud.avanzar()
 	elif hud.choosing():
 		hud.no_elegir()                                 # si no hay con qué salir, hay que elegir
-	elif hud.riders_open() or hud.pairs_open():
-		pass
+	elif hud.riders_open():
+		hud.volver_al_mapa()                                # si no hay mapa que mirar, hay que elegir
 	else:
 		cancel()
 
@@ -6131,7 +6190,7 @@ func _tecla(e: InputEventKey) -> void:
 				hud.mover_dato(-dir[1])                     # (hacia los costados se pasa de ficha, más arriba)
 			elif hud.choosing():
 				hud.mover_eleccion(-1 if dir[1] > 0 or dir[0] < 0 else 1, dir[1] != 0)
-			elif hud.help_open() or hud.logros_open() or hud.detail_open():
+			elif hud.help_open() or hud.detail_open():
 				hud.rodar(-dir[1] * 64.0)
 			else:
 				hud.mover_foco(dir[0], -dir[1])
@@ -6173,7 +6232,7 @@ func _tecla(e: InputEventKey) -> void:
 		girar(1)
 	elif k == KEY_M:
 		_menu_con_tecla()
-	elif k == KEY_P and mode in ["idle", "move"]:
+	elif k == KEY_P and mode in ["idle", "move", "previa"]:
 		_pedido("danger")
 	elif k == KEY_I:
 		hud.toggle_stats()                              # los números de la mini ficha
@@ -6196,7 +6255,7 @@ func _tecla(e: InputEventKey) -> void:
 		_echar_espuma()
 	elif mode == "bomba" and acepta and _donde_bomba != null and tablero.hl.cursor == _donde_bomba:
 		_lanzar_la_bomba()
-	elif flecha != null and mode in ["idle", "move", "target", "forecast", "consola", "espuma", "bomba"]:
+	elif flecha != null and mode in ["idle", "move", "target", "forecast", "consola", "espuma", "bomba", "previa"]:
 		step_cursor(flecha[0], flecha[1])
 	elif acepta and tablero.hl.cursor != null:
 		click_tile(tablero.hl.cursor[0], tablero.hl.cursor[1])

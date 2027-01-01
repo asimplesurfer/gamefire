@@ -75,6 +75,11 @@ static func bicho(s: Dictionary, cls: String, x: int, y: int, hielo: int = 0) ->
 	return u
 
 
+# Lo que le va a llegar a u en todo lo que queda del turno, si cada uno se queda donde está.
+static func al_cerrar(s: Dictionary, u: Dictionary, donde: Dictionary = {}) -> Dictionary:
+	return Game.heat_of(s, u, donde, 0, "", true)
+
+
 static func evento(ev: Array, t: String) -> Variant:
 	for e in ev: if e.t == t: return e
 	return null
@@ -173,26 +178,26 @@ func el_hielo() -> void:
 	var e := bicho(s, "cortador", 6, 4, 10)
 	poner(s, "maidana", 4, 4)
 	poner(s, "nico", 1, 5)
-	var h := Game.heat_of(s, e)
+	var h := al_cerrar(s, e)
 	ok(h.cuerpos == 1 and h.pierde == 1 and h.queda == 9, "un cuerpo cerca, uno de hielo: %s" % [h])
 	# se acumula
 	poner(s, "nico", 5, 5)
 	poner(s, "noemi", 6, 6)
-	ok(Game.heat_of(s, e).pierde == 3, "tres cuerpos, tres: %s" % [Game.heat_of(s, e)])
+	ok(al_cerrar(s, e).pierde == 3, "tres cuerpos, tres: %s" % [al_cerrar(s, e)])
 	pasar(s)
 	ok(int(e.hielo.n) == 7, "el primer turno pierde 3: %s" % [e.hielo])
-	ok(Game.heat_of(s, e).pierde == 4, "el segundo, 4, con todo igual: %s" % [Game.heat_of(s, e)])
+	ok(al_cerrar(s, e).pierde == 4, "el segundo, 4, con todo igual: %s" % [al_cerrar(s, e)])
 	pasar(s)
-	ok(int(e.hielo.n) == 3 and Game.heat_of(s, e).pierde == 5, "y el tercero, 5: %s" % [e.hielo])
+	ok(int(e.hielo.n) == 3 and al_cerrar(s, e).pierde == 5, "y el tercero, 5: %s" % [e.hielo])
 	for id in ["maidana", "nico", "noemi"]: poner(s, id, 1, 4 + ["maidana", "nico", "noemi"].find(id))
 	var ev := pasar(s)
 	ok(int(e.hielo.n) == 4 and int(e.hielo.racha) == 0, "sin nadie cerca, junta uno y se corta la cuenta: %s" % [e.hielo])
 	ok(evento(ev, "heat") != null and evento(ev, "heat").lista[0] == {"id": e.id, "de": 3, "a": 4}, "y se avisa: %s" % [evento(ev, "heat")])
 	poner(s, "maidana", 5, 4)
 	poner(s, "nico", 7, 4)
-	ok(Game.heat_of(s, e).pierde == 2, "vuelve a empezar de cero: %s" % [Game.heat_of(s, e)])
+	ok(al_cerrar(s, e).pierde == 2, "vuelve a empezar de cero: %s" % [al_cerrar(s, e)])
 	# antes de mover
-	ok(Game.heat_of(s, e, {"nico": [1, 5]}).pierde == 1, "se puede ver qué pasaría si uno se corriera")
+	ok(al_cerrar(s, e, {"nico": [1, 5]}).pierde == 1, "se puede ver qué pasaría si uno se corriera")
 	# despierta, y no actúa enseguida
 	e.hielo.n = 2
 	var vida: int = u_de(s, "maidana").hp + u_de(s, "nico").hp
@@ -207,15 +212,15 @@ func el_hielo() -> void:
 	e = bicho(s, "roedor", 11, 6, 6)
 	for u in nuestros(s): poner(s, u.id, 1, 3 + nuestros(s).find(u))
 	poner(s, "nico", 8, 6)
-	ok(Game.heat_of(s, e).calor == 0, "del otro lado del mamparo no llega: %s" % [Game.heat_of(s, e)])
+	ok(al_cerrar(s, e).calor == 0, "del otro lado del mamparo no llega: %s" % [al_cerrar(s, e)])
 	# el enjambre no calienta, ni despierto ni congelado
 	bicho(s, "cortador", 12, 6)
 	bicho(s, "cortador", 11, 7, 10)
-	ok(Game.heat_of(s, e).calor == 0, "un bicho despierto al lado no le quita hielo: %s" % [Game.heat_of(s, e)])
+	ok(al_cerrar(s, e).calor == 0, "un bicho despierto al lado no le quita hielo: %s" % [al_cerrar(s, e)])
 	# los que esperan despiertos en el fondo del pasillo no despiertan a los congelados que tienen al lado
 	s = nueva(1, null, CUATRO)
 	var quietos: int = Game.statues(s).size()
-	for i in range(12): Game._corre_el_calor(s, [])
+	for i in range(12): Game._corre_el_calor(s, [], true)
 	ok(Game.statues(s).size() == quietos and quietos > 15, "sin acercarse nadie, en doce turnos no despierta ninguno: %d de %d" % [Game.statues(s).size(), quietos])
 
 
@@ -236,12 +241,11 @@ func los_golpes() -> void:
 	suelto.alive = false
 	poner(s, "nico", 5, 4)
 	Game.act_attack(s, nico, e)
-	ok(int(v.hielo.golpes) == 0, "la espada no calienta")
+	ok(int(v.hielo.n) == 16 and not nico.acted, "la espada no calienta, y Nico, que puede seguir, todavía no dio su calor: %s" % [v.hielo])
 	var greta := poner(s, "greta", 7, 5)
 	var w := bicho(s, "perforador", 8, 5, 16)
 	var ev := Game.act_attack(s, greta, w)
-	ok(int(v.hielo.golpes) == 2, "el soplete calienta lo de al lado: %s" % [v.hielo])
-	ok(Game.heat_of(s, v).golpes == 2, "y cuenta al terminar el turno")
+	ok(int(v.hielo.n) == 13 and v.hielo.de.has("golpe"), "el soplete calienta lo de al lado, en el momento: 2 por el golpe y 1 por Greta: %s" % [v.hielo])
 	ok(ev.any(func(x): return x.t == "strike"), "pegó")
 	# la experiencia
 	var b := bicho(s, "cortador", 3, 6, 10)
@@ -249,6 +253,78 @@ func los_golpes() -> void:
 	Game.level_up(b, 5)
 	Game.level_up(d, 5)
 	ok(Game.xp_kill(greta, b) * 3 < Game.xp_kill(greta, d) and Game.xp_kill(greta, b) >= 1, "romper a un congelado enseña poco: %d contra %d" % [Game.xp_kill(greta, b), Game.xp_kill(greta, d)])
+
+
+# El hielo baja apenas llega el calor, y en cero despierta ahí mismo.
+func en_el_momento() -> void:
+	print("en el momento")
+	var s := nueva(1, null, CUATRO)
+	sin_enjambre(s)
+	for u in nuestros(s): poner(s, u.id, 1, 3 + nuestros(s).find(u))
+	var e := bicho(s, "cortador", 6, 4, 10)
+	var maidana := poner(s, "maidana", 4, 4)
+	var nico := poner(s, "nico", 5, 5)
+	ok(Game.heat_of(s, e).calor == 0, "mientras nadie haga nada, no le llega nada")
+	ok(Game.heat_of(s, e, {}, 0, "nico").queda == 9 and Game.heat_map(s, {"nico": [1, 5]}, [], "nico")[e.id].queda == 10, "se ve en cuánto quedaría con Nico ahí, y con Nico lejos")
+	var ev := Game.act_wait(s, maidana)
+	ok(int(e.hielo.n) == 9 and evento(ev, "heat").lista == [{"id": e.id, "de": 10, "a": 9}], "Maidana termina al lado: uno menos en el acto: %s" % [ev])
+	ok(Game.act_wait(s, maidana).is_empty() and int(e.hielo.n) == 9, "y el mismo no le saca dos veces en un turno")
+	Game.act_wait(s, nico)
+	ok(int(e.hielo.n) == 8, "Nico, otro")
+	poner(s, "noemi", 6, 6)
+	ev = Game.end_phase(s)
+	ok(int(e.hielo.n) == 7 and int(e.hielo.racha) == 1 and e.hielo.de.is_empty(), "y Noemí, que no actuó, al terminar el turno: %s" % [e.hielo])
+	Game.end_phase(s)
+	ok(int(e.hielo.n) == 7, "el turno enemigo no le saca nada")
+	Game.act_wait(s, maidana)
+	ok(int(e.hielo.n) == 5, "al turno siguiente, el primero que llega le saca uno más: %s" % [e.hielo])
+	Game.act_wait(s, nico)
+	ok(int(e.hielo.n) == 4, "y el segundo, uno")
+	# el último punto
+	e.hielo.n = 1
+	var vida: int = nuestros(s).reduce(func(n, u): return n + int(u.hp), 0)
+	ev = Game.act_wait(s, u_de(s, "noemi"))
+	ok(not e.has("hielo") and evento(ev, "awake").ids == [e.id], "con el último punto despierta ahí mismo, en el turno de la tripulación: %s" % [ev])
+	ok(s.phase == "player" and e.alive and int(e.stun) == 1, "y queda aturdido")
+	enemigos(s)
+	ok(nuestros(s).reduce(func(n, u): return n + int(u.hp), 0) == vida, "en el turno enemigo que sigue no ataca")
+	ok(evento(enemigos(s), "strike") != null, "en el otro, sí")
+	# un golpe caliente lo puede despertar en el acto, y a quien se despierta se lo puede romper antes de que actúe
+	s = nueva(1, null, ["maidana", "nico", "noemi", "greta"])
+	sin_enjambre(s)
+	for u in nuestros(s): poner(s, u.id, 1, 3 + nuestros(s).find(u))
+	e = bicho(s, "cortador", 9, 4, 3)
+	var blanco := bicho(s, "perforador", 8, 5, 16)
+	ev = Game.act_attack(s, poner(s, "greta", 7, 5), blanco)
+	ok(not e.has("hielo") and evento(ev, "awake") != null and ev.find(evento(ev, "awake")) > ev.find(evento(ev, "strike")), "primero el golpe y después despierta: %s" % [ev.map(func(x): return x.t)])
+	# una cuna encendida calienta al encenderse y en cada turno, hasta que se abre
+	s = nueva(1, null, ["noemi", "nico", "maidana", "greta"])
+	sin_enjambre(s)
+	e = bicho(s, "perforador", 11, 4, 16)
+	for id in ["nico", "maidana", "greta"]: poner(s, id, 1, 4 + ["nico", "maidana", "greta"].find(id))
+	var noemi := poner(s, "noemi", 9, 3)
+	Game.act_wake(s, noemi, Game.commands_at(s, noemi).despertar[0])
+	ok(int(e.hielo.n) == 13 and e.hielo.de == ["noemi", "cuna:duarte"], "al encenderla, 2 por la cuna y 1 por quien la encendió: %s" % [e.hielo])
+	poner(s, "noemi", 1, 3)
+	Game.end_phase(s)
+	ok(int(e.hielo.n) == 13, "no se cuenta dos veces")
+	Game.end_phase(s)
+	ok(s.phase == "player" and int(e.hielo.n) == 10, "al empezar el turno que sigue, 2 más y 1 por la racha: %s" % [e.hielo])
+
+
+# Con Amparo ya despierta, abajo hay una cuna menos y baja uno más.
+func el_cupo() -> void:
+	print("cuántos bajan")
+	ok(int(nueva(1, legado_con()).grupo.cupo) == 2, "dos, con las tres cunas llenas")
+	var l := legado_con()
+	l.tripulacion["amparo"] = {"lvl": 2, "xp": 0, "cls": "socorrista", "skills": []}
+	var c := Data.chapter(CAPITULO)
+	var s: Dictionary = Game.create_game(c, 1, l)
+	ok(Game.unit_by_id(s, "amparo") != null or Game.upstairs(s, "amparo"), "Amparo ya está con la tripulación")
+	ok(int(s.grupo.cupo) == 3 and nuestros(s).size() == 3 and Game.still_asleep(s).size() == 2, "y entonces bajan tres, a despertar a dos: %s" % [nombres(s)])
+	Game.decidir(s, c, "bajan", "noemi,amparo,nico")
+	ok(nombres(s) == ["noemi", "amparo", "nico"] and nuestros(s).all(func(u): return Game.walkable(s, u.x, u.y)), "los que se elijan: %s" % [nombres(s)])
+	ok(int(Data.chapter(CAPITULO).party.cupo) == 2, "y el capítulo no se queda cambiado")
 
 
 func las_cunas() -> void:
@@ -407,7 +483,7 @@ func las_cargas() -> void:
 	ok([sur.x, sur.y] == [5, 6] or Game.walkable(s, sur.x, sur.y), "en diagonal, hasta donde se puede: %s" % [[sur.x, sur.y]])
 	ok([hielo.x, hielo.y] == [6, 3] and hielo.has("hielo"), "a un perforador, la mitad, aunque esté congelado: %s" % [[hielo.x, hielo.y]])
 	ok(fuera.hp == 60, "más allá no llega")
-	ok(int(hielo.hielo.golpes) == 2, "y calienta: %s" % [hielo.hielo])
+	ok(int(hielo.hielo.n) == 13 and hielo.hielo.de.has("golpe"), "y calienta: 2 por la carga y 1 por ella: %s" % [hielo.hielo])
 	ok(ev.any(func(x): return x.t == "xp"), "la experiencia es de Amparo")
 	# hacia un hueco
 	for u in [medio, este, sur, hielo, fuera]: u.alive = false
@@ -465,15 +541,17 @@ func el_montacargas() -> void:
 	var lejos: Dictionary = Game.unit_at(s, 21, 21)
 	var arriba: Dictionary = Game.unit_at(s, 13, 3)
 	ok(int(Game.heat_of(s, lejos).calor) == 0, "apagado, a uno que está lejos no le llega nada")
+	var hay: int = lejos.hielo.n
 	var ev := Game.act_lift(s, nico)
 	ok(evento(ev, "lift") != null and nico.acted and Game.lift_on(s) and evento(ev, "xp") != null, "se enciende: %s" % [ev.map(func(e): return e.t)])
-	ok(int(Game.heat_of(s, lejos).motor) == 2 and int(Game.heat_of(s, lejos).calor) == 2, "y desde ahí le llega a todo el depósito")
-	ok(int(Game.heat_of(s, arriba).motor) == 0, "pero no a lo que quedó en la galería")
+	ok(int(lejos.hielo.n) == hay - 2 and lejos.hielo.de == ["motor"], "y ahí mismo le llega a todo el depósito: %s" % [lejos.hielo])
+	ok(arriba.hielo.de.is_empty(), "pero no a lo que quedó en la galería")
 	nico.acted = false
 	ok(not Game.commands_at(s, nico).montacargas, "una sola vez")
-	var de: int = lejos.hielo.n
 	Game.end_phase(s)
-	ok(not lejos.has("hielo") or int(lejos.hielo.n) < de, "al terminar el turno ya perdió hielo")
+	ok(int(lejos.hielo.n) == hay - 2 and int(lejos.hielo.racha) == 1, "al terminar el turno no le saca dos veces: %s" % [lejos.hielo])
+	Game.end_phase(s)
+	ok(not lejos.has("hielo") or int(lejos.hielo.n) == hay - 5, "y al empezar el que sigue, 2 más y 1 por la racha: %s" % [lejos.get("hielo")])
 	ok(s.result == null, "y con el depósito lleno, no sube nadie")
 
 
@@ -546,19 +624,22 @@ func las_partes() -> void:
 func como_termina() -> void:
 	print("cómo termina")
 	var s := nueva(1, null, ["noemi", "nico", "maidana", "greta"])
-	for id in ["duarte", "amparo", "lucio"]: despertar(s, id, "noemi")
+	var calientes := 0                            # los que despierta el calor de las cunas
+	for id in ["duarte", "amparo", "lucio"]:
+		for e in despertar(s, id, "noemi"): calientes += e.ids.size() if e.t == "awake" else 0
 	ok(s.result == null, "con los tres despiertos y el enjambre en el depósito, sigue")
 	var f := Game.frost_left(s)
-	ok(f.duermen == 0 and f.deposito == 38 and f.despiertos == 6 and not f.marcha, "lo que falta: %s" % [f])
+	ok(f.duermen == 0 and f.deposito == 38 and f.despiertos == 6 + calientes and not f.marcha, "lo que falta: %s" % [f])
 	for u in enjambre(s):
 		if Game.in_depot(s, u.x, u.y) or not u.has("hielo"): u.alive = false
+	var quedan := enjambre(s).size()
 	pasar(s)
 	ok(s.result == null, "limpio el depósito, falta con qué subir")
 	poner(s, "nico", 8, 13)
 	Game.act_lift(s, u_de(s, "nico"))
-	ok(s.result == "victory" and enjambre(s).size() == 33, "con el montacargas en marcha y sin ninguno despierto, se gana; lo que quedó congelado, quedó: %d" % enjambre(s).size())
+	ok(s.result == "victory" and enjambre(s).size() == quedan and quedan == 33 - calientes, "con el montacargas en marcha y sin ninguno despierto, se gana; lo que quedó congelado, quedó: %d" % enjambre(s).size())
 	var l: Dictionary = Game.legado(s)
-	ok(l.heladas.get("cortador", 0) > 0 and int(l.heladas.values().reduce(func(a, b): return a + b, 0)) == 33, "y queda anotado: %s" % [l.heladas])
+	ok(l.heladas.get("cortador", 0) > 0 and int(l.heladas.values().reduce(func(a, b): return a + b, 0)) == quedan, "y queda anotado: %s" % [l.heladas])
 	ok(l.relevos.duarte.por == "noemi" and l.relevos.size() == 3, "quién despertó a cada uno: %s" % [l.relevos])
 	for id in ["duarte", "amparo", "lucio", "quiroga", "ibarra", "robles", "clara", "dante", "noemi"]: ok(l.tripulacion.has(id), "%s sigue en la tripulación" % id)
 	ok(l.lealtad.has("duarte") and l.lealtad.has("lucio"), "con su lealtad: %s" % [l.lealtad])
@@ -795,6 +876,8 @@ func _init() -> void:
 	quienes_bajan()
 	el_hielo()
 	los_golpes()
+	en_el_momento()
+	el_cupo()
 	las_cunas()
 	lo_que_les_cuentan()
 	el_gancho()

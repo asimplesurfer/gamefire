@@ -333,7 +333,7 @@ function ajustesDeLaHelada(cap, e, hch) {
             type: 'button', 'data-k': `bajan-${id}`, 'aria-pressed': String(hch.elegidos.includes(id)), disabled: caben,
             onclick: () => cambiar(() => subir(e, hch, id, 'bajan'))
           }, nombre(id)))),
-        h('p', { class: 'pista' }, caben ? 'Bajan todos los que pueden: el juego no pregunta.' : `Son ${cap.helada.cupo}. Al elegir a alguien más, se queda quien hacía más que estaba elegido.`))),
+        h('p', { class: 'pista' }, caben ? 'Bajan todos los que pueden: el juego no pregunta.' : `Son ${hch.cupo}. Al elegir a alguien más, se queda quien hacía más que estaba elegido.`))),
     h('section', { class: 'bloque' },
       h('h2', {}, 'Las cunas'),
       h('p', { class: 'pista' }, 'Quien abre la cuna cuenta lo que pasó según cuánto confía en el capitán.'),

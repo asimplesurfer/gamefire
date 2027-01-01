@@ -1029,9 +1029,27 @@
 					"vera"
 				],
 				"si": [
-					"elige_grupo"
+					"elige_grupo",
+					"!con:amparo"
 				],
 				"text": "Bajan {bajan}. Más gente es más calor, y ahí abajo el calor los despierta. El resto cuida los pasillos."
+			},
+			{
+				"who": [
+					"maidana",
+					"robles",
+					"noemi",
+					"greta",
+					"dante",
+					"clara",
+					"nico",
+					"vera"
+				],
+				"si": [
+					"elige_grupo",
+					"con:amparo"
+				],
+				"text": "Bajan {bajan}. Amparo ya está de este lado, así que abajo va a despertar uno menos: lo compensa alguien de aquí. Más que eso es demasiado calor, y el calor los despierta. El resto cuida los pasillos."
 			},
 			{
 				"elige": "bajan",

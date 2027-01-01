@@ -22,7 +22,7 @@ func limpiar() -> void:
 
 func _atender(i: int) -> void:
 	var hud = main.hud
-	if i % 4 == 0 and hud.riders_open() and not hud.pairs_open():
+	if i % 4 == 0 and hud.riders_open() and not hud.pairs_open() and not mirando:
 		if vistos.is_empty():
 			vistos = {"gente": hud._suben_lista.map(func(u): return str(u.id)), "titulo": hud._suben_titulo.text, "van": hud._suben_van.duplicate(), "textos": _textos(hud._suben)}
 		for k in hud._suben_lista.size():                      # primero saca a los que sobran
@@ -65,6 +65,91 @@ func sumar(ids: Array) -> void:
 	main.refresh()
 
 
+# Antes de elegir se ve el mapa: se lo recorre, se mira a cada enemigo, y de una casilla vacía sale
+# el menú que lleva a elegir. De ahí se puede volver al mapa sin perder lo marcado.
+func la_vista_previa() -> void:
+	var hud = main.hud
+	var tab = main.tablero
+	mirando = true
+	main.hud.hide_end()
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(6, Frio.legado_con())
+	main.elegir_capitulo(6)
+	dichos.clear()
+	main.new_game(3)
+	await hasta_que(func(): return main.mode == "previa")
+	await cuadros(5)
+	var s: Dictionary = main.s
+	ok(main.mode == "previa" and not hud.telon_open() and not hud.riders_open(), "antes de elegir, el mapa")
+	ok(dijo("Bajan dos."), "después de que se dice cuántos bajan")
+	ok(hud.toast_open() and hud._aviso_txt.text.contains("Vista previa"), "y se explica: %s" % hud._aviso_txt.text)
+	ok(not s.units.any(func(u): return u.team == "player" and tab.a_la_vista(u)), "los nuestros todavía no están")
+	ok(tab.hl.move.keys() == [Game.key(2, 4), Game.key(2, 5)], "se ve dónde van a aparecer los dos")
+	ok(tab.hl.cursor != null, "hay cursor")
+	# el cursor y la cámara se mueven, y un enemigo se puede mirar
+	var de: Array = tab.hl.cursor.duplicate()
+	for i in 4:
+		tecla(KEY_RIGHT)
+		await cuadros(2)
+	ok(tab.hl.cursor != de, "las flechas mueven el cursor: %s a %s" % [de, tab.hl.cursor])
+	var bicho: Dictionary = Game.statues(s).filter(func(u): return tab.a_la_vista(u))[0]
+	main.click_tile(int(bicho.x), int(bicho.y))
+	await cuadros(5)
+	ok(hud.shown != null and is_same(hud.shown, bicho) and main.mode == "previa", "al tocar a un enemigo se ve su ficha, y no hay menú")
+	main.cancel()
+	await cuadros(3)
+	ok(hud.shown == null and main.mode == "previa", "y se cierra")
+	tecla(KEY_N)
+	await cuadros(3)
+	ok(main.mode == "previa" and main.sel == null, "no hay a quién mover")
+	# el menú de una casilla vacía
+	main.click_tile(6, 5)
+	await cuadros(3)
+	ok(main.mode == "map" and menu()[0] == "elegir" and str(hud._menu_items[0].texto) == "Seleccionar personajes", "en una casilla vacía, el menú ofrece elegir: %s" % [menu()])
+	ok(not ["end", "restart", "title"].any(func(id): return menu().has(id)), "y nada que todavía no se pueda hacer")
+	main.cancel()
+	await cuadros(3)
+	ok(main.mode == "previa" and tab.hl.move != null, "se puede cerrar y seguir mirando")
+	main.click_tile(6, 5)
+	await cuadros(3)
+	main.pick_map("elegir")
+	await cuadros(8)
+	ok(hud.riders_open() and hud._suben_mapa.visible, "elige, y hay con qué volver al mapa")
+	ok(not hud.telon_open(), "con el mapa detrás")
+	# se cambia a uno, se vuelve al mapa y sigue marcado
+	var otro: int = range(hud._suben_lista.size()).filter(func(k): return not hud._suben_van.has(str(hud._suben_lista[k].id)))[0]
+	hud.tocar_pasajero(otro)
+	var van: Array = hud._suben_van.duplicate()
+	tecla(KEY_ESCAPE)
+	await cuadros(8)
+	ok(main.mode == "previa" and not hud.riders_open(), "Esc vuelve al mapa")
+	tecla(KEY_M)
+	await cuadros(3)
+	ok(main.mode == "map", "con la tecla del menú también se abre")
+	tecla(KEY_ENTER)
+	await cuadros(8)
+	ok(hud.riders_open() and hud._suben_van == van, "y lo marcado sigue: %s" % [hud._suben_van])
+	hud._suben_mapa.pressed.emit()
+	await cuadros(8)
+	ok(main.mode == "previa", "el botón hace lo mismo que Esc")
+	main.seleccionar_personajes()
+	await cuadros(8)
+	hud.listos_para_subir()
+	await cuadros(8)
+	ok(hud.telon_open() and main.mode == "busy", "al confirmar vuelve la charla del puente")
+	mirando = false
+	await hasta("idle")
+	ok(Frio.nombres(main.s) == van and not main._en_previa, "y bajan los elegidos: %s" % [Frio.nombres(main.s)])
+	ok(main.s.units.filter(func(u): return u.team == "player").all(func(u): return tab.a_la_vista(u)), "ya están en el mapa")
+
+
+func tecla(k: int) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k as Key
+	e.pressed = true
+	main._tecla(e)
+
+
 func sin_enjambre() -> void:
 	Frio.sin_enjambre(main.s)
 	main.tablero.sync_views()
@@ -97,6 +182,8 @@ func _correr() -> void:
 	ok(main.chapter.id == "helada" and main.cap == 6, "el capítulo 7 se elige en el título")
 	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 9, "son nueve capítulos")
 
+	await la_vista_previa()
+
 	# --- quiénes bajan ---
 	grupo = ["noemi", "nico"]
 	await empezar(3, Frio.legado_con())
@@ -121,14 +208,15 @@ func _correr() -> void:
 	llevar("nico", 2, 5)
 	await soltar()
 	main._ver_el_calor()
-	var de_entrada: int = int(frio.calor[b.id].pierde)
-	ok(de_entrada == Game.heat_of(s, b).pierde, "se anuncia lo que va a perder: %s" % [frio.calor.get(b.id)])
+	ok(frio.calor.is_empty(), "sin nadie en la mano, el número es el hielo que hay: %s" % [frio.calor.get(b.id)])
 	main.click_tile(5, 8)
 	await cuadros(20)
 	ok(main.mode == "move", "Noemí en la mano: %s" % main.mode)
 	main.hover_tile(5, 5) if main.has_method("hover_tile") else null
 	main._ver_el_calor(5, 5)
-	ok(int(frio.calor[b.id].cuerpos) == int(Game.heat_of(s, b, {"noemi": [5, 5]}).cuerpos), "y cambia con la casilla a la que se la lleva: %s" % [frio.calor[b.id]])
+	ok(int(frio.calor[b.id].queda) == 4 and int(b.hielo.n) == 5, "y con ella en la mano, cuánto quedaría: %s" % [frio.calor[b.id]])
+	main._ver_el_calor(1, 8)
+	ok(int(frio.calor[b.id].queda) == 5, "según la casilla a la que se la lleve: %s" % [frio.calor[b.id]])
 	await soltar()
 
 	# --- el turno se termina: el calor le saca hielo, y cada vez más ---

@@ -332,13 +332,15 @@ Las reglas están en `godot/src/core/elenco.gd` y se prueban con `godot/tests/el
 
 ## Los logros
 
-Desde el título de Cimbel, el botón **Logros** muestra qué se consiguió y cómo va la partida
-en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o perdido: si
+Desde el título de Cimbel, el botón **Logros** abre un pizarrón de la nave donde se cuelga una
+insignia por cada uno, **más grande cuanto más difícil**. Las que faltan son un hueco negro con su
+forma. Al pasar por encima de una, tocarla o llegar con las flechas o la cruceta, al costado (en un
+teléfono parado, debajo) se lee qué pide y cómo va la partida en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o perdido: si
 en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
 se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
-**Al conseguir uno, se avisa en plena partida:** una chapa entra por arriba a la derecha con el
-símbolo y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una música según lo
+**Al conseguir uno, se avisa en plena partida:** una chapa entra por arriba a la derecha con su
+insignia y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una música según lo
 difícil que sea (`dificultad`, de 1 a 4): la del más fácil dura menos de dos segundos, la del más
 difícil, seis. Cada uno se avisa una sola vez.
 
@@ -373,8 +375,11 @@ Son cinco, del más fácil al más difícil:
   cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
   la campaña).
 
-Están en `src/data/logros.js`, la cuenta en `godot/src/core/logros.gd`, y lo conseguido se
-guarda en `user://logros.json`.
+Están en `src/data/logros.js`, con el lugar de cada uno en el pizarrón; la cuenta, en
+`godot/src/core/logros.gd`; el pizarrón, en `godot/src/ui/tablero_logros.gd`; y lo conseguido se guarda
+en `user://logros.json`. Las insignias y el pizarrón se modelan en 3D con `tools/arte/logros.py`
+(necesita `bpy`, el módulo de Blender): un logro nuevo lleva ahí una función con su id, que dibuja la
+suya, y el hueco negro sale solo de su silueta.
 
 ## Curar, y la adrenalina
 
@@ -1695,23 +1700,36 @@ quedan en el puente, vigilándose. Solo baja uno de los dos si no queda nadie m�
 tampoco está, el capitán. Los que esperan arriba no se pueden llamar. Si no baja nadie que sepa
 curar, cada uno lleva una dosis de adrenalina.
 
+Si Amparo ya está despierta (ver «Los relevos»), abajo duerme uno menos, y entonces bajan **tres**:
+es uno más por cada uno de los de la bodega que ya no haya que despertar, también si murió.
+
+**Antes de elegir se ve el mapa.** Terminada la charla del puente, el tablero queda en vista previa:
+se lo recorre con el cursor, se acerca y se gira la cámara, y al tocar a un enemigo se abre su
+ficha. Las casillas donde van a aparecer están en azul. Una casilla vacía abre el menú, con
+**Seleccionar personajes** primero; desde esa pantalla se vuelve al mapa («Ver el mapa», Esc o el
+botón de volver) sin perder a quién se había marcado, las veces que haga falta.
+
 ### El hielo y el calor
 
 Un bicho congelado no se mueve, no esquiva y no responde, y romperlo da cuatro veces menos
 experiencia. El número que lleva encima es el hielo que le queda (roedor 3, mosquito 4, cortador
-6, perforador 10). Al terminar el turno de la tripulación pierde:
+6, perforador 10), y es el único: **baja en el momento** en que le llega el calor. Pierde:
 
-- 1 por cada tripulante a cuatro casillas o menos, sin atravesar muros. **El enjambre no
-  calienta**: los que están despiertos no despiertan a los demás;
-- 2 por cada golpe caliente dado ahí ese turno (láser, fusil, remaches, soplete o una carga);
-- 2 si hay una cuna encendida;
-- 2 si está en el depósito y el montacargas ya está en marcha, esté donde esté;
-- y además **1 por cada turno seguido** que ya venía recibiendo calor. Con las mismas tres personas
-  al lado pierde 3, después 4, después 5.
+- 1 cuando un tripulante termina lo suyo a cuatro casillas o menos, sin atravesar muros (esperar,
+  pegar, curar…). Cada uno calienta una vez por turno a cada congelado; los que no hicieron nada
+  cuentan al pasar el turno. **El enjambre no calienta**: los que están despiertos no despiertan a
+  los demás;
+- 2 con cada golpe caliente dado ahí (láser, fusil, remaches, soplete o una carga);
+- 2 al encender una cuna cerca, y 2 más al empezar cada turno mientras siga encendida;
+- 2 en todo el depósito al arrancar el montacargas, y otra vez al empezar cada turno;
+- y además, con el primer calor del turno, **1 por cada turno seguido** que ya venía recibiendo. Con
+  las mismas tres personas al lado pierde 3, después 4, después 5.
 
-Un turno sin nada cerca corta la cuenta y le devuelve 1. Sin hielo despierta: ese turno queda
-aturdido y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya
-muestra cuánto le va a quedar a cada uno si se la deja ahí. No hay refuerzos.
+Un turno entero sin nada cerca corta la cuenta y le devuelve 1. **Sin hielo despierta ahí mismo**, en
+el turno de quien le dio el último calor: queda aturdido lo que resta de ese turno y el del
+enjambre, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el número muestra
+cuánto le quedaría a cada uno si se la deja ahí, en ámbar, o en rojo si se despertaría. No hay
+refuerzos.
 
 ### Las cunas, y lo que se les cuenta
 

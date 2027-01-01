@@ -8,10 +8,10 @@ extends Node3D
 # Lo que se ve es una copia (_hielo, _cunas, _marcha): cambia cuando el tablero cuenta lo que
 # pasó, no cuando las reglas ya lo decidieron.
 #
-# El calor. calor es lo que va a pasar al terminar el turno (id -> Game.heat_of): lo calcula
-# main.gd con cada uno donde está y, mientras se mueve a alguien, como si quedara en esa casilla. A
-# quien le toque perder se le entibia el hielo y su número muestra en cuánto queda; el que se
-# quedaría sin nada late en rojo. La luz tibia que lleva cada tripulante dice hasta dónde llega.
+# El calor. El número de cada uno es el hielo que tiene, y baja en el momento (anim_calor). calor es
+# lo que pasaría si quien está en la mano hiciera lo suyo ahí (id -> Game.heat_of; lo calcula
+# main.gd): a quien le toque perder se le entibia el hielo y su número ya se lee como quedaría; el
+# que se quedaría sin nada late en rojo. La luz tibia que lleva cada tripulante dice hasta dónde llega.
 
 const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
@@ -34,7 +34,7 @@ const BRASA := Color("ffb35c")
 
 var t                                        # el tablero
 var s: Dictionary = {}
-var calor := {}                              # id -> Game.heat_of: lo que le va a pasar al terminar el turno
+var calor := {}                              # id -> Game.heat_of: lo que le pasaría con quien está en la mano
 var clave = null                             # para qué se calculó (ver _ver_el_calor, en main.gd)
 var _piezas := {}                            # look -> { mesh, tex, alto }
 var _hielo := {}                             # id -> { n, max, nodo, mat, frio, k }: los que se ven congelados
@@ -419,20 +419,20 @@ func luces() -> Array:
 
 # ---------- los números ----------
 
-# El hielo que le queda a uno, donde iría su arma: la que tiene no le sirve de nada. Si el calor le
-# va a sacar, al lado va en cuánto queda. c: el centro; r: medio lado, en píxeles.
+# El hielo que le queda a uno, donde iría su arma: la que tiene no le sirve de nada. Es un solo
+# número: con alguien en la mano que le daría calor, ya se lee como quedaría, entibiado (en rojo, si
+# con eso despierta). c: el centro; r: medio lado, en píxeles.
 func dibujar_hielo(id, c: Vector2, r: float, alfa: float) -> void:
 	var h: Dictionary = _hielo[id]
 	var n := roundi(h.n)
 	var que = calor.get(id)
 	var pierde: bool = que != null and que.pierde > 0
 	if pierde:
-		var paso := r * 1.95
 		var tono := "alerta" if que.despierta else "tibio"
-		_estampar(c + Vector2(paso * 0.5, 0), "hielo|%s|%d" % [tono, int(que.queda)], r * (1.0 + (0.07 * sin(t.now / 110.0) if que.despierta else 0.0)), alfa, _pintar_hielo.bind(int(que.queda), tono))
-		_estampar(c - Vector2(paso * 0.5, 0), "hielo|frio|%d" % n, r * 0.86, alfa * 0.86, _pintar_hielo.bind(n, "frio"))
+		_estampar(c, "hielo|%s|%d" % [tono, int(que.queda)], r * (1.0 + (0.07 * sin(t.now / 110.0) if que.despierta else 0.0)), alfa, _pintar_hielo.bind(int(que.queda), tono))
 	else:
-		_estampar(c, "hielo|frio|%d" % n, r, alfa, _pintar_hielo.bind(n, "frio"))
+		var tono := "tibio" if h.get("baja", false) else "frio"
+		_estampar(c, "hielo|%s|%d" % [tono, n], r, alfa, _pintar_hielo.bind(n, tono))
 
 
 func _estampar(c: Vector2, cual: String, r: float, alfa: float, pintar: Callable) -> void:
@@ -451,10 +451,6 @@ func _pintar_hielo(g: CanvasItem, c: Vector2, n: int, tono: String) -> void:
 	g.draw_colored_polygon(hex.call(13.0), Color(0.03, 0.05, 0.09, 0.9))
 	g.draw_colored_polygon(hex.call(11.6), col[1])
 	g.draw_colored_polygon(hex.call(10.0), col[0])
-	if tono == "alerta":                                   # se queda sin hielo: despierta
-		g.draw_rect(Rect2(c + Vector2(-1.3, -6.4), Vector2(2.6, 8.0)), col[2])
-		g.draw_rect(Rect2(c + Vector2(-1.3, 3.4), Vector2(2.6, 2.6)), col[2])
-		return
 	var letra := 14 if n < 10 else 12
 	g.draw_string(t._fuente, c + Vector2(-13.0, letra * 0.36), str(n), HORIZONTAL_ALIGNMENT_CENTER, 26, letra, col[2])
 
@@ -469,7 +465,8 @@ func _astillas(x: float, y: float, z: float, n: int, k: float = 1.0) -> void:
 			"color": HIELO if i % 3 else Color.WHITE, "t0": t._ahora(), "dur": 460.0 + randf() * 260.0, "size": 0.05 + randf() * 0.05, "spin": randf() * 3})
 
 
-# Termina el turno: el calor les saca hielo a unos, y otros vuelven a juntar. lista: { id, de, a }.
+# El calor les saca hielo a unos y, al terminar el turno, otros vuelven a juntar: el número de cada
+# uno corre hasta donde queda. lista: { id, de, a }.
 func anim_calor(lista: Array) -> void:
 	calor = {}
 	clave = null
@@ -481,15 +478,18 @@ func anim_calor(lista: Array) -> void:
 		t._son("vapor", -4.0)
 	for e in pierden:
 		var v: Dictionary = t.views[e.id]
-		t.number(v, "−%d" % int(e.de - e.a), BRASA)
 		t.puff(v.x + 0.5, v.hy + 0.5, v.y + 0.5, 3, 0.5, VAPOR)
+		_hielo[e.id]["baja"] = true
 	var paso := func(q: float) -> void:
 		for e in van:
 			if _hielo.has(e.id):
 				_hielo[e.id].n = lerpf(e.de, e.a, t._smooth(q))
-	await t.tween(480 if not pierden.is_empty() else 200, paso)
+	await t.tween(340 if not pierden.is_empty() else 200, paso)
 	if not pierden.is_empty():
-		await t.pause(220)
+		await t.pause(90)
+		for e in pierden:
+			if _hielo.has(e.id):
+				_hielo[e.id]["baja"] = false
 
 
 # Se quedaron sin hielo: tiembla, se parte y queda el bicho suelto.

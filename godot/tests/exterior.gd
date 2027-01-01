@@ -56,6 +56,8 @@ func cuadros(n: int) -> void:
 	for i in n:
 		await process_frame
 
+var mirando := false                     # en la vista previa del mapa, sin pasar a elegir (ver cubierta.gd)
+
 
 # Lo que hay que atender en pantalla: diálogos, decisiones, quiénes suben, habilidades.
 func _atender(i: int) -> void:
@@ -69,7 +71,9 @@ func _atender(i: int) -> void:
 			dichos.append(linea)
 	if i % 4 != 0:
 		return
-	if hud.pairs_open():
+	if main.mode == "previa" and not mirando:
+		main.seleccionar_personajes()
+	elif hud.pairs_open():
 		if parejas_vistas.is_empty():
 			parejas_vistas = {"gente": hud._suben_lista.map(func(u): return str(u.id)), "titulo": hud._suben_titulo.text, "fijas": hud._suben_fijas}
 		if not cambian.is_empty():

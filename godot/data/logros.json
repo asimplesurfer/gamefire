@@ -4,9 +4,16 @@
 		"campaign": "cimbel",
 		"dificultad": 1,
 		"name": "Cosecha completa",
-		"icons": [
-			"caja"
-		],
+		"lugar": {
+			"ancho": [
+				40,
+				79
+			],
+			"parado": [
+				27,
+				114
+			]
+		},
 		"text": "Salvar toda la comida posible en «La última cosecha».",
 		"steps": [
 			{
@@ -23,9 +30,16 @@
 		"campaign": "cimbel",
 		"dificultad": 2,
 		"name": "De un solo choque",
-		"icons": [
-			"choque"
-		],
+		"lugar": {
+			"ancho": [
+				120,
+				77
+			],
+			"parado": [
+				70,
+				112
+			]
+		},
 		"text": "Matar al perforador mayor la primera vez que abre la garganta.",
 		"steps": [
 			{
@@ -42,9 +56,16 @@
 		"campaign": "cimbel",
 		"dificultad": 3,
 		"name": "Mente fría",
-		"icons": [
-			"copo"
-		],
+		"lugar": {
+			"ancho": [
+				134,
+				35
+			],
+			"parado": [
+				73,
+				81
+			]
+		},
 		"text": "Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.",
 		"steps": [
 			{
@@ -62,9 +83,16 @@
 		"campaign": "cimbel",
 		"dificultad": 3,
 		"name": "Némesis",
-		"icons": [
-			"nemesis"
-		],
+		"lugar": {
+			"ancho": [
+				26,
+				35
+			],
+			"parado": [
+				27,
+				77
+			]
+		},
 		"text": "Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.",
 		"steps": [
 			{
@@ -89,11 +117,16 @@
 		"campaign": "cimbel",
 		"dificultad": 4,
 		"name": "Nuevo oficio",
-		"icons": [
-			"soplete",
-			"cruz",
-			"pistola"
-		],
+		"lugar": {
+			"ancho": [
+				80,
+				42
+			],
+			"parado": [
+				50,
+				36
+			]
+		},
 		"text": "Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.",
 		"steps": [
 			{

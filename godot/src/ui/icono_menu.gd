@@ -14,7 +14,7 @@ const DE := {
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "montacargas": "montacargas", "palanca": "palanca",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro",
-	"timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "llave", "rematar": "peligro",
+	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "llave", "rematar": "peligro",
 	"mirar_placa": "ojo", "mirar_carga": "ojo", "mirar_rumbo": "ojo", "mirar_enjambre": "ojo", "mirar_baliza": "baliza"}
 
 
@@ -199,6 +199,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[-0.6, -0.12], [-0.24, -0.12]], color, w * 0.8)
 			ci.draw_circle(c + Vector2(0.32, -0.02) * r, w * 0.6, color)
 			ci.draw_circle(c + Vector2(0.54, -0.22) * r, w * 0.6, color)
+		"gente":                                            # tres bustos: quiénes van
+			for p in [[-0.56, 0.0, 0.2], [0.56, 0.0, 0.2], [0.0, -0.3, 0.27]]:
+				ci.draw_circle(c + Vector2(p[0], p[1]) * r, r * p[2], color)
+			for p in [[-0.56, 0.66, 0.34], [0.56, 0.66, 0.34]]:
+				ci.draw_arc(c + Vector2(p[0], p[1]) * r, r * p[2], PI * (1.0 if p[0] < 0 else 1.25), PI * (1.75 if p[0] < 0 else 2.0), 14, color, w, true)
+			ci.draw_arc(c + Vector2(0, 0.62) * r, r * 0.46, PI, TAU, 18, color, w * 1.1, true)
 		"timon":                                            # la rueda, con sus cabillas
 			ci.draw_arc(c, r * 0.5, 0, TAU, 32, color, w, true)
 			for i in 8:

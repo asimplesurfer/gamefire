@@ -234,6 +234,7 @@ func hasta_que(que: Callable, tope: int = 9000) -> bool:
 		if que.call(): return true
 		var hud = main.hud
 		if hud.talking() and i % 4 == 0: hud.avanzar()
+		if main.mode == "previa": main.seleccionar_personajes()
 		if hud.riders_open(): hud.listos_para_subir()
 		elif hud.choosing(): hud.elegir_habilidad(0)
 		if hud.banner_waiting(): hud.avanzar()

@@ -812,10 +812,11 @@ function hechosDeLaHelada(datos, cap, e, h) {
   // quiénes pueden bajar, y quiénes bajan: los elegidos y, si faltan, los que propone el juego
   h.elegibles = H.orden.filter(id => h.aBordo.includes(id));
   if (!h.elegibles.length) h.elegibles = H.arriba.filter(id => h.aBordo.includes(id)).slice(-1);
-  h.elegidos = [...new Set([...(e.bajan || []).filter(id => h.elegibles.includes(id)), ...h.elegibles])].slice(0, H.cupo);
+  h.cupo = H.cupo + H.cunas.length - h.nuevos.length;   // si Amparo ya había despertado, baja uno más
+  h.elegidos = [...new Set([...(e.bajan || []).filter(id => h.elegibles.includes(id)), ...h.elegibles])].slice(0, h.cupo);
   h.bajan = h.elegidos;
   h.arriba = h.aBordo.filter(id => !h.bajan.includes(id));
-  h.eligeGrupo = h.elegibles.length > H.cupo;
+  h.eligeGrupo = h.elegibles.length > h.cupo;
   h.caen = h.bajan.filter(id => estado(id) === 'asedio');
   h.abajo = h.bajan.filter(id => !h.caen.includes(id));
   // las cunas, en el orden en que se las encuentra; quien queda para el final, después de todos

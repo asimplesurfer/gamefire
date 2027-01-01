@@ -14,6 +14,7 @@ const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const AvisoLogro = preload("res://src/ui/aviso_logro.gd")
+const TableroLogros = preload("res://src/ui/tablero_logros.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Insignia = preload("res://src/ui/insignia.gd")
@@ -152,6 +153,8 @@ var _suben_titulo: Label
 var _suben_nota: Label
 var _suben_grilla: GridContainer
 var _suben_ok: Button
+var _suben_mapa: Button                      # «Ver el mapa»: solo donde se ofrece (ver choose_riders)
+var al_mapa := false                         # se salió de la elección a mirar el mapa
 var _suben_lista: Array = []                # las unidades que se pueden elegir
 var _suben_van: Array = []                  # los ids elegidos, en orden
 var _suben_cuantos := 0
@@ -221,6 +224,11 @@ var _ayuda_txt: Label
 var _logros: Control                        # los logros de la campaña y cómo va cada uno
 var _logros_rollo: ScrollContainer
 var _logros_caja: VBoxContainer
+var _logros_tablero: TableroLogros
+var _logros_panel: PanelContainer
+var _logros_cuenta: Label
+var _logros_cerrar: Button
+var _eligiendo_logro := false                # se está abriendo: que no suene además el cursor
 var _btn_logros: Button
 var _elencos: Control                       # los elencos guardados, para elegir con cuál se juega
 var _elencos_rollo: ScrollContainer
@@ -1187,18 +1195,33 @@ func _armar_suben() -> void:
 	var b := _fila(8)
 	b.alignment = BoxContainer.ALIGNMENT_END
 	r[1].add_child(b)
+	_suben_mapa = _boton("Ver el mapa", "", false)
+	_suben_mapa.pressed.connect(volver_al_mapa)
+	b.add_child(_suben_mapa)
 	_suben_ok = _boton("Subir al carro", "", true)
 	_suben_ok.pressed.connect(listos_para_subir)
 	b.add_child(_suben_ok)
 
 
 # lista: las unidades entre las que se elige. notas: id -> lo que conviene saber de cada una.
-# Devuelve los ids elegidos: tantos como cuantos.
-func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}, boton: String = "Subir al carro") -> Array:
+# Devuelve los ids elegidos: tantos como cuantos. mapa: se puede salir a mirar el mapa sin terminar
+# de elegir (al_mapa queda en true, y lo que devuelve es lo marcado hasta ahí).
+func choose_riders(titulo: String, nota: String, lista: Array, cuantos: int, van: Array, notas: Dictionary = {}, boton: String = "Subir al carro", mapa: bool = false) -> Array:
 	_suben_parejas = false
 	_suben_boton = boton
+	_suben_mapa.visible = mapa
+	al_mapa = false
 	await _elegir_gente(titulo, nota, lista, cuantos, van, notas)
+	_suben_mapa.visible = false
 	return _suben_van.duplicate()
+
+
+# De la elección, a mirar el mapa. Solo donde se ofrece.
+func volver_al_mapa() -> void:
+	if _suben.visible and _suben_mapa.visible:
+		_son("pagina")
+		al_mapa = true
+		_suben_listo = true
 
 
 # Quién va atado con quién. parejas: listas de uno o dos ids; las primeras fijas no se tocan.
@@ -1210,6 +1233,7 @@ func choose_pairs(titulo: String, nota: String, parejas: Array, gente: Dictionar
 		for id in p:
 			lista.append(gente[id])
 	_suben_parejas = true
+	_suben_mapa.visible = false
 	_suben_fijas = fijas
 	_suben_mano = -1
 	await _elegir_gente(titulo, nota, lista, lista.size(), lista.map(func(u): return str(u.id)), notas)
@@ -1773,7 +1797,7 @@ const TITULOS := {
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
-		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan dos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
+		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan unos pocos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
 		["CAPÍTULO 8", "CIMBEL", "Peso muerto", "Uno de los gigantes del enjambre mordió la popa, y el motor no puede con el peso. Para escapar hay que soltar cuatro de las seis salas de la nave, con dos palancas cada una, y salir a tiempo. La boca avanza cada tres turnos, y lo que no se saque en brazos se pierde."],
 		["CAPÍTULO 9", "CIMBEL", "Mantener encendido", "Ibarra pone sobre la mesa lo que encontró y pide que se abra la bóveda. Lo que conteste el capitán decide quién se levanta de la mesa y de qué lado se para. Después hay que elegir a quién seguir, y pelear contra la gente con la que se hizo todo el viaje, con el enjambre adentro de la nave."]]
 }
@@ -2721,6 +2745,10 @@ func telon_open() -> bool:
 	return _telon.visible
 
 
+func lugar_del_telon() -> String:
+	return _telon_lugar.text
+
+
 func _acomodar_telon() -> void:
 	var tam := _raiz.size
 	var chico := tam.x < 700
@@ -3056,9 +3084,9 @@ func show_help() -> void:
 			"Hay que despertar a los que duermen en la cubierta de carga y llegar al montacargas del fondo del depósito, la única forma de volver a subir. Sube cuando está encendido, el depósito quedó limpio y no hay ningún bicho despierto. No hay límite de turnos ni refuerzos: no llega nadie que no esté ya ahí.",
 			"",
 			"• Casi todo el enjambre está congelado. Un congelado no se mueve, no esquiva y no responde. Romperlo es fácil, pero enseña cuatro veces menos.",
-			"• El número sobre cada congelado es el hielo que le queda. Al terminar el turno pierde 1 por cada tripulante a cuatro casillas o menos; 2 por cada golpe caliente que se haya dado ahí (láser, fusil, remaches, soplete o una carga), y 2 si hay una cuna encendida.",
-			"• El calor se acumula: por cada turno seguido que le llega algo, pierde 1 más que en el anterior. Con las mismas tres personas al lado pierde 3, después 4, después 5. Si pasa un turno sin nada cerca, la cuenta vuelve a empezar y junta 1 de hielo.",
-			"• Sin hielo, despierta: ese turno queda aturdido, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el tablero ya muestra cuánto le va a quedar a cada uno si se la deja ahí, y en rojo los que despertarían.",
+			"• El número sobre cada congelado es el hielo que le queda, y baja en el momento: 1 cuando un tripulante termina lo suyo a cuatro casillas o menos (cada uno, una vez por turno), 2 con cada golpe caliente que se dé ahí (láser, fusil, remaches, soplete o una carga), y 2 por turno si hay una cuna encendida. Quien se quede sin actuar da su calor al terminar el turno.",
+			"• El calor se acumula: por cada turno seguido que le llega algo, el primer calor le saca 1 más que en el anterior. Con las mismas tres personas al lado pierde 3, después 4, después 5. Si pasa un turno sin nada cerca, la cuenta vuelve a empezar y junta 1 de hielo.",
+			"• En cero, despierta ahí mismo: ese turno queda aturdido, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el número de cada uno ya se lee como quedaría si se la deja ahí, y en rojo los que despertarían.",
 			"• Las cunas: cualquiera las enciende desde al lado, y en otro turno cualquiera saca a quien duerme. Una misma persona puede despertar a todos. Nadie muere adentro de una cuna. Quien despierta no pelea ese turno, y en el siguiente solo camina.",
 			"• Quien lo saca le cuenta lo que pasó. Si confía en el capitán, el nuevo empieza con 2 más de lealtad; si desconfía, con 2 menos.",
 			"• El montacargas se enciende una vez, desde al lado de su mando. Desde entonces el motor les saca 2 más por turno a todos los congelados del depósito, estén donde estén: se puede limpiar primero y encenderlo al final, o encenderlo y que vengan todos juntos.",
@@ -3286,7 +3314,7 @@ func _poner_logro(l: Dictionary) -> void:
 	var h := _fila(12)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logro.add_child(h)
-	_logro.chapa = _chapa_de_logro(l, 34.0 if chico else 42.0, true)
+	_logro.chapa = TableroLogros.insignia(str(l.id), (48.0 if chico else 58.0) + dif * 4.0, true)
 	_logro.chapa.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(_logro.chapa)
 	var t := _columna(1)
@@ -3322,22 +3350,40 @@ func logro_a_la_vista() -> String:
 	return str(_logros_por_avisar[0].id) if _logro != null else ""
 
 
+# A la izquierda el tablero y a la derecha lo que pide el logro elegido; con la pantalla parada,
+# debajo.
 func _armar_logros() -> void:
-	var r := _pantalla(560)
-	_logros = r[0]
+	_logros = ColorRect.new()
+	_logros.color = Color(0.012, 0.018, 0.03, 0.93)
+	_logros.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_logros.visible = false
+	_raiz.add_child(_logros)
 	_cerrar_al_tocar_afuera(_logros, close_logros)
-	var v: VBoxContainer = r[1]
-	v.add_child(_texto("Logros", 22))
+	_logros_tablero = TableroLogros.new()
+	_logros_tablero.eligio.connect(_contar_logro)
+	_logros.add_child(_logros_tablero)
+	_logros_panel = PanelContainer.new()
+	_logros_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_logros_panel.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.96), FILO, 4, 18))
+	_logros.add_child(_logros_panel)
+	var v := _columna(12)
+	_logros_panel.add_child(v)
+	var cab := _fila(10)
+	v.add_child(cab)
+	cab.add_child(_texto("LOGROS", 12, ORO))
+	_logros_cuenta = _texto("", 12, TENUE)
+	cab.add_child(_logros_cuenta)
 	_logros_rollo = ScrollContainer.new()
 	_logros_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_logros_rollo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_logros_rollo)
 	_logros_caja = _columna(14)
 	_logros_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_logros_rollo.add_child(_logros_caja)
-	var cerrar := _boton("Cerrar", "", true)
-	cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
-	cerrar.pressed.connect(close_logros)
-	v.add_child(cerrar)
+	_logros_cerrar = _boton("Cerrar", "", true)
+	_logros_cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_logros_cerrar.pressed.connect(close_logros)
+	v.add_child(_logros_cerrar)
 
 
 # ---------- configurar el mando ----------
@@ -3421,19 +3467,29 @@ func con_logros(hay: bool) -> void:
 	_btn_logros.visible = hay
 
 
-# lista: ver logros_de_la_campania() en main.gd.
+# lista: ver logros_de_la_campania() en main.gd. Empieza con el primero que falta.
 func show_logros(lista: Array) -> void:
 	_son("menu")
+	_logros_tablero.quieto = reduced
+	_logros_tablero.poner(lista)
+	_logros_cuenta.text = "%d de %d" % [_logros_tablero.conseguidos().size(), lista.size()]
+	_aparecer(_logros)
+	_acomodar_logros()
+	var faltan: Array = lista.filter(func(it): return not it.conseguido)
+	_eligiendo_logro = true
+	_logros_tablero.elegir(str((faltan if not faltan.is_empty() else lista)[0].logro.id))
+	_eligiendo_logro = false
+
+
+# Se eligió otra insignia: qué pide y cómo va.
+func _contar_logro(id: String) -> void:
 	for c in _logros_caja.get_children():
 		_logros_caja.remove_child(c)
 		c.queue_free()
-	for it in lista:
-		_logros_caja.add_child(_ficha_de_logro(it))
+	_logros_caja.add_child(_ficha_de_logro(_logros_tablero.dato(id)))
 	_logros_rollo.scroll_vertical = 0
-	_aparecer(_logros)
-	_acomodar_logros()
-	await get_tree().process_frame
-	_acomodar_logros()
+	if not _eligiendo_logro:
+		_son("cursor")
 
 
 func logros_open() -> bool:
@@ -3446,29 +3502,38 @@ func close_logros() -> void:
 	_logros.visible = false
 
 
-# El rollo mide lo que mide su contenido, hasta donde entre en la pantalla.
 func _acomodar_logros() -> void:
-	var ancho: float = minf(560, _raiz.size.x - 2 * MARGEN - 40)
-	_logros_rollo.custom_minimum_size = Vector2(ancho, minf(_logros_caja.get_combined_minimum_size().y + 2, _tope_ayuda()))
+	var w: float = _raiz.size.x
+	var h: float = _raiz.size.y
+	var aire := 24.0 if w > 1000 and h > 600 else 10.0
+	_logros_tablero.parado = w < h
+	if w < h:
+		var ancho := minf(w - 2 * aire, (h * 0.58 - aire) / 1.4)
+		_logros_tablero.size = Vector2(ancho, ancho * 1.4)
+		_logros_tablero.position = Vector2((w - ancho) / 2.0, aire)
+		_logros_panel.position = Vector2(aire, aire * 2 + ancho * 1.4)
+		_logros_panel.size = Vector2(w - 2 * aire, h - aire - _logros_panel.position.y)
+	else:
+		var lado := clampf(w * 0.27, 250.0, 380.0)
+		var ancho := minf(w - 3 * aire - lado, minf((h - 2 * aire) * 1.6, 1500.0))
+		var x := (w - ancho - aire - lado) / 2.0
+		_logros_tablero.size = Vector2(ancho, ancho / 1.6)
+		_logros_tablero.position = Vector2(x, (h - ancho / 1.6) / 2.0)
+		var alto := clampf(ancho / 1.6, minf(700.0, h - 2 * aire), h - 2 * aire)
+		_logros_panel.position = Vector2(x + ancho + aire, (h - alto) / 2.0)
+		_logros_panel.size = Vector2(lado, alto)
+	_logros_tablero.acomodar()
 
 
-# Un logro: su chapa, qué hay que hacer, sus pasos y cómo viene la partida en curso.
+# Un logro: qué hay que hacer, sus pasos y cómo viene la partida en curso.
 func _ficha_de_logro(it: Dictionary) -> Control:
 	var l: Dictionary = it.logro
 	var e: Dictionary = it.estado
 	var listo: bool = it.conseguido
 	var v := _columna(10)
-	var cab := _fila(14)
-	v.add_child(cab)
-	cab.add_child(_chapa_de_logro(l, 44, listo))
-	var t := _columna(2)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cab.add_child(t)
-	var fila := _fila(10)
-	t.add_child(fila)
-	fila.add_child(_texto(str(l.name), 18, Color("f1dcae") if listo else TINTA))
-	fila.add_child(_texto("Conseguido" if listo else "", 13, ORO))
-	t.add_child(_texto(str(l.text), 14, TENUE, true))
+	v.add_child(_texto("Conseguido" if listo else "Sin conseguir", 13, ORO if listo else TENUE))
+	v.add_child(_texto(str(l.name), 24, Color("f1dcae") if listo else TINTA, true))
+	v.add_child(_texto(str(l.text), 15, TENUE, true))
 	var caja := PanelContainer.new()
 	caja.add_theme_stylebox_override("panel", _caja(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.08), 3, 12))
 	v.add_child(caja)
@@ -3505,19 +3570,6 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 	if nota != "":
 		v.add_child(_texto(nota, 13, AMBAR, true))
 	return v
-
-
-# La chapa de un logro: sus símbolos, dorados si ya se consiguió.
-func _chapa_de_logro(l: Dictionary, lado: float, listo: bool) -> Control:
-	var h := _fila(4)
-	h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for ic in l.get("icons", []):
-		var a := IconoArma.new(lado)
-		a.icono = str(ic)
-		a.color = Color("f1dcae") if listo else Color("c9d0dc")
-		a.fondo = Color(ORO, 0.34) if listo else Color(1, 1, 1, 0.09)
-		h.add_child(a)
-	return h
 
 
 # ---------- los elencos guardados ----------
@@ -3712,7 +3764,7 @@ func show_logros_del_final(lista: Array) -> void:
 		_fin_logros.add_child(caja)
 		var h := _fila(12)
 		caja.add_child(h)
-		h.add_child(_chapa_de_logro(it.logro, 30, it.completo))
+		h.add_child(TableroLogros.insignia(str(it.logro.id), 64, it.completo))
 		var t := _columna(1)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(t)
@@ -4022,7 +4074,7 @@ func _armar_foco() -> void:
 func _con_foco() -> Control:
 	for p in [_mapeo, _preg, _meta, _elencos, _logros, _ayuda, _fin, _titulo, _suben]:
 		if p.visible:
-			return p if p in [_preg, _elencos, _fin, _titulo, _suben] else null
+			return p if p in [_preg, _elencos, _logros, _fin, _titulo, _suben] else null
 	return null
 
 
@@ -4039,12 +4091,17 @@ func _principal_de(pantalla: Control, lista: Array) -> Button:
 		cual = _fin_sigue if _fin_sigue.visible else _fin_otra
 	elif pantalla == _suben:
 		cual = _suben_grilla.get_child(0)
+	elif pantalla == _logros:
+		cual = _logros_tablero.boton(_logros_tablero.elegido)
 	return cual if lista.has(cual) else (lista[0] if not lista.is_empty() else null)
 
 
 func mover_foco(dx: int, dy: int) -> void:
 	var p := _con_foco()
 	if p == null:
+		return
+	if p == _logros:
+		_mover_por_logros(dx, dy)
 		return
 	var lista := _botones_de(p)
 	if not lista.has(_foco):
@@ -4056,6 +4113,19 @@ func mover_foco(dx: int, dy: int) -> void:
 		if _elencos_rollo.is_ancestor_of(otro):
 			_elencos_rollo.ensure_control_visible(otro.get_parent().get_parent().get_parent())
 			_elencos_rollo.ensure_control_visible(otro)
+
+
+# En el tablero de los logros el foco es la insignia elegida. Más allá de la última, hacia la
+# derecha o hacia abajo, está Cerrar.
+func _mover_por_logros(dx: int, dy: int) -> void:
+	var en_cerrar := _foco == _logros_cerrar
+	var id: String = "" if en_cerrar and dx + dy > 0 else (_logros_tablero.elegido if en_cerrar else _logros_tablero.vecina(dx, dy))
+	if id != "":
+		_logros_tablero.elegir(id)
+		_foco = _logros_tablero.boton(id)
+	elif dx + dy > 0 and not en_cerrar:
+		_foco = _logros_cerrar
+		_son("cursor")
 
 
 # El botón más cercano hacia ese lado. De costado, el de la misma fila o, si se acabó, el que
@@ -4127,7 +4197,7 @@ func _ver_foco() -> void:
 
 func _lugar_del_foco() -> Rect2:
 	var p := _con_foco()
-	if p == null or _foco == null or not is_instance_valid(_foco) or not p.is_ancestor_of(_foco) or not _foco.is_visible_in_tree():
+	if p == null or _foco == null or not is_instance_valid(_foco) or not p.is_ancestor_of(_foco) or not _foco.is_visible_in_tree() or _foco.has_meta("sin_marco"):
 		return Rect2()
 	return _foco.get_global_rect().grow(4)
 

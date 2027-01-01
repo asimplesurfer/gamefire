@@ -801,7 +801,7 @@ for (const cap of DATOS.capitulos) {
   e = nuevo(); e.seis.noemi = 'antes'; e.bajan = ['nico', 'amparo'];
   g = de(e);
   h7 = g.hechos;
-  ok(String(h7.nuevos) === 'duarte,lucio' && String(h7.despiertos) === 'duarte,lucio' && h7.elegibles.includes('amparo') && String(h7.bajan) === 'nico,amparo', `con Amparo a bordo quedan dos cunas: ${h7.nuevos} · ${h7.bajan}`);
+  ok(String(h7.nuevos) === 'duarte,lucio' && String(h7.despiertos) === 'duarte,lucio' && h7.elegibles.includes('amparo') && h7.cupo === 3 && h7.bajan.length === 3 && h7.bajan.includes('nico') && h7.bajan.includes('amparo'), `con Amparo a bordo quedan dos cunas y bajan tres: ${h7.nuevos} · ${h7.bajan}`);
   intro = dichos(g, 'intro');
   ok(dijo(intro, 'de donde subimos a Amparo.') && dijo(intro, 'El tablero marca otras dos cunas con corriente.') && !dijo(intro, 'tres cunas') && dijo(intro, 'Amparo: Yo no sabía que hubiera nadie más.'), 'el tablero marca dos, y ella se entera ahí');
   // en el capítulo 2 el capitán dijo que no había nadie más fuera de la lista: aquí se descubre
@@ -837,7 +837,7 @@ for (const cap of DATOS.capitulos) {
     cunas.forEach((id, k) => { x.nuevos[id] = E.nuevos[Math.floor(m / 3 ** k) % 3]; });
     x.relevos.vera = E.relevos[m % E.relevos.length];
     [...cunas, ...tropa].forEach((id, k) => { x.por[id] = todos[(m + k * 3) % todos.length]; });
-    x.bajan = [todos[m % todos.length], todos[(m + 5) % todos.length]];
+    x.bajan = [todos[m % todos.length], todos[(m + 5) % todos.length], todos[(m + 3) % todos.length]];
     Object.keys(A).forEach((k, i) => { x[k] = A[k][(m + i * 5 + Math.floor(m / 7)) % A[k].length]; });
     try {
       const gx = de(x);

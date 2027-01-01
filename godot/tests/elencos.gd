@@ -228,6 +228,8 @@ func hasta_que(que: Callable, tope: int = 14000) -> bool:
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.saltar()
 			main.hud.avanzar()
+		if main.mode == "previa":
+			main.seleccionar_personajes()
 		if main.hud.riders_open():
 			main.hud.listos_para_subir()
 		if main.hud.choosing() and i % 4 == 0:

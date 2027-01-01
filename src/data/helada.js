@@ -23,8 +23,9 @@
 //         baja:id          es de los que bajan
 //         cuaderno, mintio, solo y dicho:clave=valor, como en nave2.js y casco.js
 //         dormidos         alguien de la tropa sigue dormido: su cuna está abajo
-//   elige bajan: true      quiénes bajan
-//   En el texto: {bajan} ("dos"), {por} (quién lo despertó), {cayeron}, {dormidos} (nombres).
+//   elige bajan: true      quiénes bajan: antes de elegirlos se recorre el mapa (la vista previa)
+//   En el texto: {bajan} ("dos"; "tres" si Amparo ya había despertado antes), {por} (quién lo
+//   despertó), {cayeron}, {dormidos} (nombres).
 //
 // Escenas: intro; galeria, fondo, pasillo, puerta y deposito, al pisar cada parte; encendida, con
 // la primera cuna; despiertan, la primera vez que un bicho se queda sin hielo; despierta_<id>, al
@@ -144,7 +145,8 @@ export const helada = {
       { who: 'quiroga', si: ['sin:ibarra', '!baja:quiroga', 'solo_uno'], text: 'Va a despertar gente que no sabe nada de lo que pasó. Cuénteles lo que sabe. No lo que supone.' },
       { who: 'ibarra', si: ['sin:quiroga', '!baja:ibarra', '!solo_uno'], text: 'Van a despertar gente que no sabe nada de lo que pasó. Cuéntenles todo. Que el capitán no está, y por qué.' },
       { who: 'ibarra', si: ['sin:quiroga', '!baja:ibarra', 'solo_uno'], text: 'Va a despertar gente que no sabe nada de lo que pasó. Cuénteles todo. Que el capitán no está, y por qué.' },
-      { who: ['maidana', 'robles', 'noemi', 'greta', 'dante', 'clara', 'nico', 'amparo', 'vera'], si: ['elige_grupo'], text: 'Bajan {bajan}. Más gente es más calor, y ahí abajo el calor los despierta. El resto cuida los pasillos.' },
+      { who: ['maidana', 'robles', 'noemi', 'greta', 'dante', 'clara', 'nico', 'amparo', 'vera'], si: ['elige_grupo', '!con:amparo'], text: 'Bajan {bajan}. Más gente es más calor, y ahí abajo el calor los despierta. El resto cuida los pasillos.' },
+      { who: ['maidana', 'robles', 'noemi', 'greta', 'dante', 'clara', 'nico', 'vera'], si: ['elige_grupo', 'con:amparo'], text: 'Bajan {bajan}. Amparo ya está de este lado, así que abajo va a despertar uno menos: lo compensa alguien de aquí. Más que eso es demasiado calor, y el calor los despierta. El resto cuida los pasillos.' },
       { elige: 'bajan', si: ['elige_grupo'], bajan: true, titulo: '¿Quiénes bajan?', nota: 'Bajan {bajan}. Los demás esperan arriba y no se pueden llamar. Quien saque a cada dormido de su cuna le va a contar lo que pasó a su manera: de eso depende en quién confíe.' },
 
       // la comida
@@ -160,7 +162,7 @@ export const helada = {
 
       // abajo
       { fx: 'mapa', text: 'La compuerta se cierra detrás y el hielo la traba. La cubierta está a oscuras, y el aliento se queda flotando.' },
-      // (bajan dos: las listas están ordenadas para que se turnen al hablar)
+      // (bajan dos o tres: las listas están ordenadas para que se turnen al hablar)
       { who: ['nico', 'vera', 'clara', 'dante', 'maidana', 'noemi', 'greta', 'robles', 'amparo', 'ibarra', 'quiroga'], text: 'Están todos aquí. Parados, a mitad de un paso.' },
       { who: ['greta', 'noemi', 'amparo', 'robles', 'maidana', 'clara', 'vera', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa.' },
       { who: ['dante', 'nico', 'maidana', 'robles'], otro: true, text: 'Se rompen fácil, por lo menos.' },

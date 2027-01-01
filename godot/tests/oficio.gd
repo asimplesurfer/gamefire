@@ -246,6 +246,8 @@ func hasta_que(que: Callable, tope: int = 14000) -> bool:
 			return true
 		if main.hud.talking() and i % 4 == 0:
 			main.hud.avanzar()
+		if main.mode == "previa":
+			main.seleccionar_personajes()
 		if main.hud.riders_open():
 			main.hud.listos_para_subir()
 		if main.hud.choosing() and i % 4 == 0:
@@ -304,6 +306,9 @@ func _correr() -> void:
 	ok(hud._btn_logros.visible and hud._btn_logros.text == "Logros", "Cimbel sí")
 	main._pedido("logros")
 	await cuadros(5)
+	var tab = hud._logros_tablero
+	ok(hud.logros_open() and tab.elegido == "cosechaCompleta" and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 5", "el tablero abre con el primero que falta: %s" % [[tab.elegido, hud._logros_cuenta.text]])
+	tab.boton("nuevoOficio").pressed.emit()
 	var t := _textos(hud._logros)
 	ok(hud.logros_open() and hud.modal_open() and t.has("Nuevo oficio") and t.has("Greta cae en «La sala de popa», y Nico toma su soplete."), "el panel dice cuál es y qué pide: %s" % [t])
 	ok(not t.any(func(x): return x.contains("partida en curso")) and t.any(func(x): return x.contains("El final de la campaña todavía no está hecho")), "sin partida no habla de la partida, y avisa que falta el final")
@@ -389,8 +394,10 @@ func _correr() -> void:
 	main.show_title()
 	main._pedido("logros")
 	await cuadros(5)
+	tab.elegir("nuevoOficio")
 	t = _textos(hud._logros)
-	ok(t.any(func(x): return x.contains("En la partida en curso: 3 de 4.")) and t.count("✓") == 5 and t.count("Conseguido") == 2, "el panel lleva la cuenta, y la cosecha completa no se pierde: %s" % [t])
+	ok(t.any(func(x): return x.contains("En la partida en curso: 3 de 4.")) and t.count("✓") == 3 and t.has("Sin conseguir"), "el panel lleva la cuenta: %s" % [t])
+	ok(tab.conseguidos().size() == 2 and tab.conseguidos().has("cosechaCompleta") and hud._logros_cuenta.text == "2 de 5", "y la cosecha completa no se pierde: %s" % [tab.conseguidos()])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
@@ -402,6 +409,7 @@ func _correr() -> void:
 	ok(not hud._fin_logros.visible, "y el logro ya no avanza")
 	main._pedido("logros")
 	await cuadros(3)
+	tab.elegir("nuevoOficio")
 	ok(_textos(hud._logros).any(func(x): return x.contains("ya no es posible")), "el panel dice que en esta partida ya no se puede")
 	hud.close_logros()
 
@@ -440,8 +448,9 @@ func _correr() -> void:
 	main.show_title()
 	main._pedido("logros")
 	await cuadros(3)
+	tab.elegir("nuevoOficio")
 	t = _textos(hud._logros)
-	ok(t.count("Conseguido") == 3 and t.count("✓") == 6 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
+	ok(t.has("Conseguido") and tab.conseguidos().size() == 3 and t.count("✓") == 4 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
 
 	limpiar()
 	print("\nlos relevos y el logro: %d comprobaciones, %d fallas" % [cuenta, fallas])

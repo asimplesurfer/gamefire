@@ -4,8 +4,11 @@
 //
 //   campaign   en qué campaña
 //   dificultad de 1 a 4: van en ese orden, y cuanto más alta, más larga es la música con que
-//              se avisa durante la partida (logro1 a logro4 en tools/sonido/sonidos.py)
-//   icons      los símbolos de su chapa (src/ui/arma.gd)
+//              se avisa durante la partida
+//              (logro1 a logro4, en tools/sonido/sonidos.py), y más grande es su insignia
+//   lugar      dónde cuelga en el tablero (godot/src/ui/tablero_logros.gd): el centro de su
+//              insignia, en la pantalla a lo ancho (160×100) y en el teléfono parado (100×140).
+//              La insignia la hace tools/arte/logros.py, con el id del logro
 //   steps      los pasos, en orden:
 //     kind 'puesto'  who terminó el capítulo chapter siendo de la clase cls
 //     kind 'comida'  el capítulo chapter terminó con n cajas de comida a salvo
@@ -21,7 +24,8 @@
 export const LOGROS = [
   {
     // n: dos cajas por cada cantero que no empieza infestado (ver cosecha.map.js)
-    id: 'cosechaCompleta', campaign: 'cimbel', dificultad: 1, name: 'Cosecha completa', icons: ['caja'],
+    id: 'cosechaCompleta', campaign: 'cimbel', dificultad: 1, name: 'Cosecha completa',
+    lugar: { ancho: [40, 79], parado: [27, 114] },
     text: 'Salvar toda la comida posible en «La última cosecha».',
     steps: [
       { kind: 'comida', chapter: 'cosecha', n: 12,
@@ -30,7 +34,8 @@ export const LOGROS = [
     ]
   },
   {
-    id: 'unSoloChoque', campaign: 'cimbel', dificultad: 2, name: 'De un solo choque', icons: ['choque'],
+    id: 'unSoloChoque', campaign: 'cimbel', dificultad: 2, name: 'De un solo choque',
+    lugar: { ancho: [120, 77], parado: [70, 112] },
     text: 'Matar al perforador mayor la primera vez que abre la garganta.',
     steps: [
       { kind: 'choque', chapter: 'tunel', n: 1,
@@ -40,7 +45,8 @@ export const LOGROS = [
   },
   {
     // n: los diez que pueden despertar en la campaña antes de salir al casco, además del capitán
-    id: 'menteFria', campaign: 'cimbel', dificultad: 3, name: 'Mente fría', icons: ['copo'],
+    id: 'menteFria', campaign: 'cimbel', dificultad: 3, name: 'Mente fría',
+    lugar: { ancho: [134, 35], parado: [73, 81] },
     text: 'Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.',
     steps: [
       { kind: 'deriva', who: 'quiroga', chapter: 'casco', n: 10,
@@ -49,7 +55,8 @@ export const LOGROS = [
     ]
   },
   {
-    id: 'nemesis', campaign: 'cimbel', dificultad: 3, name: 'Némesis', icons: ['nemesis'],
+    id: 'nemesis', campaign: 'cimbel', dificultad: 3, name: 'Némesis',
+    lugar: { ancho: [26, 35], parado: [27, 77] },
     text: 'Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.',
     steps: [
       { kind: 'duelo', who: ['quiroga', 'ibarra'], chapter: 'motin', mira: { id: 'vera', de: 'clara', desde: 'cosecha' },
@@ -58,7 +65,8 @@ export const LOGROS = [
     ]
   },
   {
-    id: 'nuevoOficio', campaign: 'cimbel', dificultad: 4, name: 'Nuevo oficio', icons: ['soplete', 'cruz', 'pistola'],
+    id: 'nuevoOficio', campaign: 'cimbel', dificultad: 4, name: 'Nuevo oficio',
+    lugar: { ancho: [80, 42], parado: [50, 36] },
     text: 'Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.',
     steps: [
       { kind: 'puesto', who: 'nico', cls: 'relevo', chapter: 'nave1',

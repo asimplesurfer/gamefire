@@ -85,6 +85,8 @@ func _correr() -> void:
 			hud.avanzar()
 		if hud.choosing():
 			hud.elegir_habilidad(0)
+		if main.mode == "previa":
+			main.seleccionar_personajes()
 		if hud.riders_open():
 			hud.listos_para_subir()
 		if hud.asking():

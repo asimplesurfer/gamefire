@@ -177,7 +177,7 @@ func _correr() -> void:
 	ok(Game.commands_at(s, Game.unit_by_id(s, "amparo")).charla.any(func(c): return str(c.id) == "amparo_nico"), "y puede conversar con Nico")
 
 	# --- el 7: baja, y su cuna está vacía ---
-	grupo = ["amparo", "nico"]
+	grupo = ["amparo", "nico", "greta"]                     # con Amparo despierta bajan tres
 	await empezar(3, seguir(6))
 	s = main.s
 	ok(vistos.gente.has("amparo") and Frio.nombres(s).has("amparo"), "se la puede elegir: %s" % [vistos.gente])

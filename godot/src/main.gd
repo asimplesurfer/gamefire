@@ -3656,7 +3656,7 @@ func open_menu() -> void:
 			if not c[k[0]].is_empty():
 				items.append({"id": k[0], "label": k[1], "corto": k[2], "nota": "queda 1" if usos == 1 else "quedan %d" % usos})
 			elif usos == 0 and not sel.get("flota", false):
-				items.append({"id": k[0], "label": k[1], "corto": k[2], "gris": true, "nota": "sin usos"})
+				items.append({"id": k[0], "label": k[1], "corto": k[2], "gris": true, "nota": "se recarga abajo" if k[0] == "cebo" and _en_el_tunel() else "sin usos"})
 	if c.get("espuma") != null:
 		items.append({"id": "espuma", "label": "Espuma de sellado", "corto": "Espuma", "nota": "queda 1" if int(s.espuma) == 1 else "quedan %d" % int(s.espuma)})
 	for q in c.get("despertar", []):                        # de a una: casi nunca hay dos cunas a mano

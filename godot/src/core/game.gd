@@ -1132,7 +1132,8 @@ static func act_heal(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
 # nadie atacó, se van igual (start_phase). El enjambre no distingue una burbuja: ataca lo
 # mismo, y pierde el ataque.
 # De cada una lleva USOS cargas para todo el capítulo (u.usos cuenta las gastadas), y una más
-# si sabe Cargas extra.
+# si sabe Cargas extra. El señuelo de «La garganta» se vuelve a cargar al pasar del túnel a la
+# sala (_entrar_en_la_sala).
 
 const XP_RECOGER := 2                             # por traer a quien flotaba al otro lado del cable
 const XP_APOYO := 8                               # por poner una burbuja o un señuelo
@@ -4736,6 +4737,7 @@ static func _entrar_en_la_sala(s: Dictionary, ev: Array) -> void:
 		u.erase("senuelo")
 		u.erase("burbuja")
 		u.erase("rebota")
+		if u.has("usos"): u.usos.erase("cebo")     # en el carro hay repuesto: los que se gastaron en el túnel no faltan acá
 	s.parte = "sala"
 	s["llego"] = int(s.turn)
 	var cuentas: Dictionary = s.get("cuentas", {})

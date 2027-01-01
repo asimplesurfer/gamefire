@@ -520,7 +520,8 @@ adrenalina, y en celeste para conversar y para pasarse una caja.)
 
 **Los usos están contados: tres burbujas y tres señuelos por capítulo**, para Clara y para Vera
 cuando toma su puesto. Con la habilidad «Cargas extra» son cuatro de cada uno. El menú dice
-cuántos quedan.
+cuántos quedan. La única excepción es «La garganta», donde el señuelo se recarga a mitad del
+capítulo, al pasar del túnel a la sala.
 
 Cada uso le da 8 de experiencia. Sus habilidades (ver «Experiencia») alargan el alcance,
 suman cargas, hacen que la burbuja aguante dos ataques o lastime a quien la golpea, alargan sus
@@ -1147,7 +1148,8 @@ sellado y el señuelo. Después se decide **quiénes suben**.
   la sala grande: la cabeza, siete anillos y la cola, unas once casillas de punta a punta. La
   medida está en un solo lugar, `godot/src/render/perforador.gd`.
 - **El perforador** va adelante: 5 casillas por turno, o 3 si alguien lleva el señuelo
-  encima, porque afloja para buscarlo. A su paso deja escombro, bichos y **grietas**, siempre en los
+  encima, porque afloja para buscarlo (lo avisa quien lo maneja, apenas entra el carro). Los señuelos que
+  se gasten acá no faltan después: en el carro hay repuesto, y al llegar a la sala están todos otra vez. A su paso deja escombro, bichos y **grietas**, siempre en los
   mismos lugares. El escombro cae en **cuatro montones, uno de cada lado por vez**, y cada uno se ve un
   turno antes de llegar: hay que ir esquivándolos de una pared a la otra, y de paso arrimarse a las
   grietas, que también se abren de los dos lados. Si

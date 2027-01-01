@@ -90,7 +90,7 @@ export const tunel = {
 
       // lo que lleva la operadora, o quien se hizo cargo
       { who: 'clara', text: 'El proyector no es lo único que traje. Esto es espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas, y son las últimas.' },
-      { who: 'clara', text: 'Y el señuelo. Lo rocío sobre alguien y todo lo que muerde va detrás. Ese también: con el olor en la cola, afloja el paso para buscarlo.' },
+      { who: 'clara', text: 'Y el señuelo. Lo rocío sobre alguien y todo lo que muerde va detrás. Ese también.' },
       { who: 'vera', si: ['murio:clara', 'rocia:oficio'], text: 'En el estuche de Clara había espuma de sellado. Se infla, se pega y no hay quien la arranque en un buen rato. Tapa una grieta o corta un paso. Hay {espuma} cargas.' },
       { who: 'vera', si: ['murio:clara', 'rocia:oficio'], text: 'Y el señuelo, que ya sé usar. A quien se lo rocíe lo van a buscar todos, también ese. Mejor que sea alguien que aguante.' },
       { who: '@rocia', si: ['rocia:aerosol'], text: 'En la mochila de la operadora quedaron el señuelo y la espuma de sellado. El proyector no sé ni encenderlo, pero esto es apretar un botón. La espuma tapa una grieta o corta un paso. Hay {espuma} cargas.' },
@@ -108,6 +108,8 @@ export const tunel = {
 
       // el túnel
       { fx: 'mapa', at: 'presa', text: 'El túnel. Adelante, algo del ancho de la cubierta arrastra la cola y no se da vuelta.' },
+      { who: '@rocia', text: 'Pero huele. Si uso el señuelo ahora, va a ir más lento, buscando de dónde viene el olor. Y si el carro va a fondo, se clava contra la cola.' },
+      { who: '@rocia', text: 'No hace falta guardarlo para después. En el carro hay repuesto: al llegar abajo lo cargo de nuevo.' },
       { who: ['greta', 'nico', 'maidana', 'dante', 'quiroga', 'noemi', 'robles', 'clara', 'vera'], text: 'Rápido, el carro dobla un carril. Despacio, dos. A los chicos se los puede pisar. A un escombro o a uno de los grandes, no: el carro se clava.' },
       { who: ['maidana', 'quiroga', 'robles', 'dante', 'noemi', 'clara', 'vera', 'nico', 'greta'], si: ['!solo'], text: 'Y que nadie se baje. Quien se baje, se queda.' }
     ],
@@ -159,7 +161,7 @@ export const tunel = {
       { who: 'noemi', text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
       { who: 'amparo', text: 'Respira. ¿Lo ven? Respira. Si le dan un golpe de verdad, tiene que abrirla para tomar aire. Perdón. Es lo único que sé mirar: si alguien respira.' },
       { who: ['clara', 'vera', 'greta', 'nico', 'ibarra', 'robles'], si: ['sin:noemi', 'sin:amparo'], text: 'Pero respira. Si recibe un golpe de verdad, tiene que abrirla para tomar aire. Ahí se le ve la garganta.' },
-      { who: '@rocia', text: 'Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él.' },
+      { who: '@rocia', text: 'Un golpe de verdad se lo puede dar él solo. El señuelo tiene la carga completa, y a quien lo lleve encima le va a correr derecho. Si en el medio hay una columna, peor para él.' },
       { who: '@rocia', text: 'Y detrás va a ir el resto del enjambre. El señuelo no elige.' },
       { who: 'greta', text: 'Son seis columnas, y cada una sostiene un tramo del casco. Aguanta un choque, no dos. Y al caer abre una grieta que alguien va a tener que soldar.' },
       { who: ['nico', 'ibarra', 'robles', 'maidana', 'quiroga'], si: ['sin:greta'], text: 'Son seis columnas, y cada una sostiene un tramo del casco. Aguanta un choque, no dos. Y al caer abre una grieta.' },

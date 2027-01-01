@@ -348,7 +348,9 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
   // los parches de un mapa anterior (otro tamaño, otras aberturas) ya no sirven: se van
   const vigentes = new Set(parches.map((p) => p.archivo));
   const deParche = new RegExp(`^${m.id}_(palanca|sellada|reventado|vacio|puerta|abierta|trabada|conducto|cantero|coloso|arrasada|casilla|sala)_.*\\.webp(\\.import)?$`);
+  const deOtro = CAPITULOS.filter((c) => c.startsWith(`${m.id}_`));      // tunel_sala_… es del mapa tunel_sala, no de tunel
   for (const f of fs.readdirSync(path.join(salida, "mapa"))) {
+    if (deOtro.some((c) => f.startsWith(`${c}_`))) continue;
     if (deParche.test(f) && !vigentes.has(f.replace(/\.import$/, ''))) fs.rmSync(path.join(salida, "mapa", f));
   }
   console.log(m.id, `${m.ancho}x${m.alto} casillas,`, m.props.length, 'adornos,', parches.length, 'parches');

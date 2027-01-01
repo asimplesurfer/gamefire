@@ -53,19 +53,25 @@ export default {
   // turno que el carro tarda de más es un golpe.
   prey: { x: 9, y: 3, largo: 11, ancho: 3, paso: 5, lento: 3 },
 
-  // Lo que deja a su paso. Cada cosa aparece cuando el perforador la deja atrás.
+  // Lo que deja a su paso. Cada cosa aparece cuando el perforador la deja atrás, siempre en el
+  // mismo lugar. Los escombros caen en montones, uno de cada lado por vez, y las grietas se abren de
+  // los dos: hay que ir de una pared a la otra. Yendo a velocidad 5, cada montón se ve un turno
+  // antes de llegar, a tiempo de esquivarlo; pegado a la pared hay que aflojar. Se puede cruzar entero
+  // a esa velocidad sin chocar, pero no en línea recta (revisar_el_camino, en godot/tests/tunel.gd).
   trail: [
-    { x: 6, y: 8, que: 'grieta' },
-    { x: 11, y: 0, que: 'grieta' }, { x: 11, y: 4, que: 'escombro' }, { x: 11, y: 5, que: 'escombro' },
-    { x: 12, y: 2, que: 'roedor' }, { x: 13, y: 6, que: 'cortador' },
-    { x: 16, y: 8, que: 'grieta' }, { x: 16, y: 2, que: 'escombro' }, { x: 17, y: 3, que: 'escombro' }, { x: 18, y: 6, que: 'escombro' },
-    { x: 18, y: 4, que: 'roedor' }, { x: 19, y: 5, que: 'roedor' },
-    { x: 20, y: 0, que: 'grieta' }, { x: 22, y: 4, que: 'escombro' }, { x: 23, y: 2, que: 'escombro' },
-    { x: 24, y: 5, que: 'cortador' }, { x: 25, y: 3, que: 'cortador' },
-    { x: 26, y: 8, que: 'grieta' }, { x: 27, y: 4, que: 'escombro' }, { x: 27, y: 5, que: 'escombro' },
-    { x: 30, y: 0, que: 'grieta' }, { x: 30, y: 3, que: 'perforador' },
-    { x: 32, y: 6, que: 'escombro' }, { x: 33, y: 4, que: 'escombro' },
-    { x: 35, y: 8, que: 'grieta' }, { x: 35, y: 5, que: 'roedor' }
+    { x: 6, y: 0, que: 'grieta' }, { x: 13, y: 0, que: 'grieta' },
+    { x: 12, y: 6, que: 'escombro' }, { x: 12, y: 7, que: 'escombro' }, { x: 13, y: 6, que: 'escombro' },
+    { x: 11, y: 2, que: 'roedor' }, { x: 14, y: 5, que: 'cortador' },
+    { x: 16, y: 8, que: 'grieta' },
+    { x: 16, y: 2, que: 'escombro' }, { x: 16, y: 3, que: 'escombro' }, { x: 17, y: 3, que: 'escombro' },
+    { x: 18, y: 5, que: 'roedor' }, { x: 19, y: 6, que: 'roedor' },
+    { x: 22, y: 0, que: 'grieta' },
+    { x: 21, y: 5, que: 'escombro' }, { x: 21, y: 6, que: 'escombro' }, { x: 22, y: 6, que: 'escombro' },
+    { x: 23, y: 3, que: 'cortador' }, { x: 25, y: 2, que: 'cortador' },
+    { x: 28, y: 8, que: 'grieta' },
+    { x: 27, y: 1, que: 'escombro' }, { x: 27, y: 2, que: 'escombro' }, { x: 27, y: 3, que: 'escombro' }, { x: 28, y: 2, que: 'escombro' },
+    { x: 32, y: 0, que: 'grieta' }, { x: 33, y: 8, que: 'grieta' },
+    { x: 33, y: 6, que: 'perforador' }, { x: 35, y: 3, que: 'roedor' }
   ],
 
   // Las grietas del casco. Con max abiertas a la vez, la nave se parte. Se sellan con el

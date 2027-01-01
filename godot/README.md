@@ -88,8 +88,9 @@ arrastrar y pellizcar.
 **Con un mando** se juega todo, también el título: la cruceta o la palanca izquierda mueven
 el cursor (o el foco, en una pantalla con botones), ✕ confirma, ○ vuelve, △ abre la ficha de
 detalle (y, con ella abierta, deja recorrer sus datos con la cruceta), □ muestra la zona de peligro, R2 y L2 pasan a la pieza que falta mover (o a la consola, si le quedan órdenes) o, con la
-ficha abierta, a la del que sigue, L1 y R1 giran la cámara (o la pared de espuma), la palanca derecha, hacia arriba,
-la acerca y, hacia abajo, la aleja (o desliza un texto largo); Options abre el menú y salta
+ficha abierta, a la del que sigue, L1 y R1 giran la cámara (o la pared de espuma), y también la palanca derecha
+hacia los costados, un cuarto de vuelta por empujón; hacia arriba la acerca y, hacia abajo, la aleja (o desliza un
+texto largo; en los logros, recorre el plano para cualquier lado, y L1 y R1 lo alejan y lo acercan); Options abre el menú y salta
 una escena. En
 un mando de Xbox o de Nintendo valen los mismos lugares, y la interfaz nombra los botones
 como los llama ese mando. No hay nada que solo se pueda con el mando: `src/mando.gd` traduce
@@ -168,7 +169,7 @@ un mapa editado).
 | `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
 | `src/ui/cable.gd` | El cable dibujado entre las dos fichas de cada pareja, al elegir quién va atado con quién |
-| `src/ui/tablero_logros.gd` | Las pizarras de los logros: las insignias, los huecos de las que faltan y cómo se pasa de una a otra |
+| `src/ui/plano_logros.gd` | El plano de los logros: las insignias y los huecos de las que faltan, y cómo se recorre, se acerca y se salta de una a otra |
 | `src/ui/aviso_logro.gd` | El aviso de un logro durante la partida, arriba a la derecha |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
@@ -620,9 +621,9 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
 Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
-comprueba 192 cosas: en el título, elegir campaña y capítulo, la ayuda, los elencos, las dos pizarras de logros y empezar;
+comprueba 148 cosas: en el título, elegir campaña y capítulo, la ayuda, los elencos, el plano de los logros (también arrastrando) y empezar;
 pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
-ficha de detalle, pasar de una a otra y recorrer sus datos; mover, el menú, atacar; girar, acercar y alejar la
+ficha de detalle, pasar de una a otra y recorrer sus datos; mover, el menú, atacar; girar (también con la palanca derecha), acercar y alejar la
 cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
 al carro. Después, lo mismo con mandos que no llegan ordenados (la cruceta como eje, los
 gatillos de dos maneras) y la pantalla para configurarlos. También borra lo que Cimbel deja
@@ -663,11 +664,12 @@ solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_peso.gd`, las d
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (744 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (1079 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
-completa» y «De un solo choque»: cada paso hecho, pendiente o perdido, el panel del título, el aviso en la pantalla
+completa» y «De un solo choque»; que en el plano del título los que faltan digan «Sin descubrir» hasta pasar
+la campaña, y después solo el nombre y una pista, y los conseguidos, cuándo, dónde y con quiénes; lo que dice la pantalla
 del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave.gd`, y también los logros.
 
 ```bash
@@ -677,16 +679,16 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/logros.gd
 Recorre el camino de «Mente fría» del primer capítulo al sexto (y lo que lo arruina), el de «Némesis» del
 octavo al noveno, y comprueba
 el aviso de arriba a la derecha: que salga una sola vez, con el sonido que le toca por su
-dificultad, que el panel de objetivos le haga lugar y vuelva, y que dos seguidos esperen su turno.
+dificultad, que el panel de objetivos le haga lugar y vuelva, que dos seguidos esperen su turno, y que los que
+piden una campaña de corrido no salten empezando por el medio.
 
 ```bash
 godot --headless --path godot --script res://tests/desafios.gd
 ```
 
-Comprueba los logros de un solo capítulo que se cuentan jugando («El aprendiz», «Bajo el árbol», «Ni una
-columna», «Pies de plomo» y «Carga viva») y los que se deciden en la mesa del 9 («Hermanos», «Capitán de
-nadie» y «Nadie lo sigue»), estos con campañas enteras hechas por las reglas. También, que cada logro tenga
-su insignia y su lugar en una pizarra, sin tocar a otro (56 cosas).
+Comprueba qué consigue cada logro y qué no (201 cosas): los de pasar cada capítulo, los de un solo capítulo
+que se cuentan jugando y los de toda la campaña, estos con campañas enteras hechas por las reglas. También,
+que las pistas sean cortas, y que cada logro tenga su insignia y su lugar en el plano, sin tocar a otro.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/elencos.gd

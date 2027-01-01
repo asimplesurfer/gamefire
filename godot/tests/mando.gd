@@ -6,6 +6,7 @@ extends SceneTree
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 
+const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Mando = preload("res://src/mando.gd")
 
@@ -203,8 +204,18 @@ func ir_al_boton(texto: String) -> void:
 		await apretar(IZQ)
 
 
+# Aprieta en un punto y suelta en otro, pasando por el medio.
 func arrastrar(de: Vector2, a: Vector2) -> void:
 	for abajo in [true, false]:
+		if not abajo and a != de:
+			for i in 4:
+				var m := InputEventMouseMotion.new()
+				m.position = de.lerp(a, (i + 1) / 4.0)
+				m.global_position = m.position
+				m.relative = (a - de) / 4.0
+				m.button_mask = MOUSE_BUTTON_MASK_LEFT
+				root.push_input(m, true)
+				await cuadros(1)
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = abajo
@@ -215,70 +226,83 @@ func arrastrar(de: Vector2, a: Vector2) -> void:
 	await cuadros(20)
 
 
-# Con la cruceta se llega a todas las insignias de una pizarra, parada o apaisada, a la otra
-# pizarra y a Cerrar. Con L1 y R1 se pasa de una a otra.
-func el_tablero_de_los_logros() -> void:
+# El plano de los logros: con la cruceta se llega a todos y la vista los sigue; la palanca derecha lo
+# recorre; L1 y R1 alejan y acercan; ✕ abre lo que se sabe del elegido. Con el puntero se arrastra.
+func el_plano_de_los_logros() -> void:
 	var hud = main.hud
-	var tab = hud._logros_tablero
+	var tab = hud._logros_plano
+	var todos: Array = Data.LOGROS.map(func(l): return str(l.id))
+	var en_pantalla := func(id: String) -> Vector2: return tab.boton(id).get_global_rect().get_center()
 	ok(hud._foco == tab.boton(tab.elegido) and not hud._lugar_del_foco().has_area(), "el foco es la insignia elegida, encendida y sin marco")
-	ok(tab.cuantas() == 2 and tab._nombre.text == "De un capítulo" and tab._flechas[0].visible, "son dos pizarras, y abre en la primera: %s" % tab._nombre.text)
-	var grupos: Array = tab._van.map(func(p): return p.logros.keys())
-	for parado in [false, true]:
-		tab.parado = parado
-		tab.acomodar()
-		for todas in grupos:
-			for desde in todas:
-				var vistas := [desde]
-				for id in vistas:
-					for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
-						tab.elegir(id)
-						var otra: String = tab.vecina(d[0], d[1])
-						if otra != "" and not vistas.has(otra):
-							vistas.append(otra)
-				ok(vistas.size() == todas.size(), "desde %s se llega a todas (%s): %s" % [desde, "parado" if parado else "apaisado", vistas])
-			var marco := Rect2(Vector2(4, 4), tab.MEDIDAS[parado] - Vector2(8, 8))
-			var k: float = tab.size.x / tab.MEDIDAS[parado].x
-			for a in todas:
-				var r := Rect2(tab.boton(a).position / k, tab.boton(a).size / k)
-				ok(marco.encloses(r) and tab.boton(a).visible, "%s entra en el tablero (%s): %s" % [a, "parado" if parado else "apaisado", r])
-	hud._acomodar_logros()
-	for todas in grupos:
-		var lados: Array = todas.map(func(id): return snappedf(tab.boton(id).size.x, 0.1))
-		var orden := lados.duplicate()
-		orden.sort()
-		ok(lados == orden, "cuanto más difícil, más grande: %s" % [lados])
-	ok(tab.boton("cosechaCompleta").size.x < tab.boton("nuevoOficio").size.x * 0.5, "la más fácil, menos de la mitad que la más difícil")
-	var todas: Array = grupos[0]
-	tab.elegir(todas[0])
-	await cuadros(2)
-	ok(tab.pizarra == 0 and not tab.boton(grupos[1][0]).visible, "al elegir una se ve su pizarra, y nada más que esa")
-	await apretar(DER)
-	ok(tab.elegido != todas[0] and hud._foco == tab.boton(tab.elegido), "la cruceta pasa de una a otra: %s" % tab.elegido)
+	ok(tab._botones.size() == 37 and todos.all(func(id): return tab.boton(id).visible), "están los 37 en un solo plano")
+	ok(not hud._logros_panel.visible and hud._logros_teclas.visible, "abre sin ninguna ficha, y dice con qué se recorre: %s" % hud._logros_teclas.text)
+	for desde in todos:
+		var vistas := [desde]
+		for id in vistas:
+			for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+				tab.elegir(id)
+				var otra: String = tab.vecina(d[0], d[1])
+				if otra != "" and not vistas.has(otra): vistas.append(otra)
+		if vistas.size() != 37: ok(false, "desde %s no se llega a todos: %d" % [desde, vistas.size()])
+	for l in Data.LOGROS:
+		if tab.boton(l.id).size.x != float(Data.PLANO.lados[int(l.dificultad) - 1]): ok(false, "%s no tiene el tamaño de su dificultad" % l.id)
+	ok(tab.boton("nuevoOficio").size.x > tab.boton("cosechaCompleta").size.x * 2.5, "la más difícil, más del doble que la más fácil")
+	# la cruceta
+	tab.elegir(todos[0])
+	await cuadros(60)
+	var hacia := DER if tab.vecina(1, 0) != "" else IZQ
+	await apretar(hacia)
+	await hasta_que(func(): return tab.centro.is_equal_approx(tab._centro_va))
+	ok(tab.elegido != todos[0] and hud._foco == tab.boton(tab.elegido) and tab.centro.is_equal_approx(tab.lugar(tab.elegido)), "la cruceta pasa de uno a otro, y el plano lo sigue: %s" % tab.elegido)
+	ok(hud.logros_open() and not hud._logros_panel.visible, "sin abrir nada")
+	# la palanca derecha
+	var antes: Vector2 = tab.centro
+	var rumbo: int = main.tablero.rumbo if "rumbo" in main.tablero else 0
+	eje(JOY_AXIS_RIGHT_X, 1.0 if antes.x < 0 else -1.0)
+	await cuadros(25)
+	eje(JOY_AXIS_RIGHT_X, 0.0)
+	await cuadros(5)
+	ok(absf(tab.centro.x - antes.x) > 5 and absf(tab.centro.y - antes.y) < 1, "la palanca derecha lo recorre: de %s a %s" % [antes, tab.centro])
+	ok(not "rumbo" in main.tablero or main.tablero.rumbo == rumbo, "y no gira la cámara del juego")
+	# lejos y cerca
+	var z: float = tab._zoom_va
 	await apretar(JOY_BUTTON_RIGHT_SHOULDER)
-	ok(tab.pizarra == 1 and grupos[1].has(tab.elegido) and hud._foco == tab.boton(tab.elegido) and tab._nombre.text == "De toda la campaña", "R1 pasa a la otra pizarra: %s" % tab.elegido)
-	await apretar(JOY_BUTTON_LEFT_SHOULDER)
-	ok(tab.pizarra == 0 and todas.has(tab.elegido), "y L1 vuelve: %s" % tab.elegido)
-	for id in [todas[0], "cargaViva"]:                      # arrastrando, aunque se empiece y se termine sobre la misma insignia
-		tab.elegir(id)
-		await cuadros(20)
-		var b: Rect2 = tab.boton(id).get_global_rect()
-		await arrastrar(b.position + b.size * Vector2(0.97, 0.5), b.position + b.size * Vector2(0.03 if id == "cargaViva" else -2.0, 0.5))
-		ok(tab.pizarra == 1 and grupos[1].has(tab.elegido), "arrastrar hacia la izquierda pasa a la que sigue: %s" % tab.elegido)
-		await arrastrar(tab.global_position + tab.size * Vector2(0.3, 0.5), tab.global_position + tab.size * Vector2(0.6, 0.52))
-		ok(tab.pizarra == 0, "y hacia la derecha, a la de antes: %s" % tab.elegido)
-	await arrastrar(tab.boton(todas[1]).get_global_rect().get_center(), tab.boton(todas[1]).get_global_rect().get_center())
-	await arrastrar(tab.global_position + tab.size * Vector2(0.5, 0.48), tab.global_position + tab.size * Vector2(0.5, 0.48))
-	ok(hud.logros_open(), "tocar la pizarra donde no hay nada no la cierra")
-	ok(tab.elegido == todas[1] and tab.pizarra == 0, "un toque, después, sigue eligiendo: %s" % tab.elegido)
-	for i in 6:
-		if tab.pizarra == 0:
-			await apretar(DER)
-	ok(tab.pizarra == 1 and hud._foco == tab.boton(tab.elegido), "más allá de la última, hacia la derecha, también se pasa: %s" % tab.elegido)
-	for i in 6:
-		await apretar(ABAJO)
-	ok(hud._foco == hud._logros_cerrar, "y abajo de todo está Cerrar")
-	await apretar(ARRIBA)
-	ok(hud._foco != hud._logros_cerrar and hud.logros_open() and tab.pizarra == 1, "de ahí se vuelve al tablero")
+	var cerca: float = tab._zoom_va
+	await apretar(JOY_BUTTON_LEFT_SHOULDER, 2)
+	ok(cerca > z and tab._zoom_va < z, "R1 acerca y L1 aleja: %s" % [[z, cerca, tab._zoom_va]])
+	await apretar(JOY_BUTTON_LEFT_SHOULDER, 8)
+	await hasta_que(func(): return is_equal_approx(tab.zoom, tab._zoom_va))
+	tab._centro_va = tab._borde.get_center()
+	await hasta_que(func(): return tab.centro.is_equal_approx(tab._centro_va))
+	ok(todos.all(func(id): return tab.get_global_rect().encloses(tab.boton(id).get_global_rect())), "del todo lejos entran todos")
+	# ✕ y ○
+	tab.elegir("popaCerrada")
+	await apretar(EQUIS)
+	ok(hud._logros_panel.visible and _textos(hud._logros_panel) == ["Sin descubrir"], "✕ abre la ficha: %s" % [_textos(hud._logros_panel)])
+	await apretar(hacia)
+	ok(tab.elegido != "popaCerrada" and hud._logro_abierto == tab.elegido and hud._logros_panel.visible, "con la ficha abierta, pasar a otro cuenta de ese")
+	await apretar(CIRCULO)
+	ok(hud.logros_open() and not hud._logros_panel.visible, "○ cierra primero la ficha")
+	await apretar(EQUIS, 2)
+	ok(not hud._logros_panel.visible and hud.logros_open(), "✕ otra vez también la cierra")
+	# el puntero
+	tab.elegir("popaCerrada")
+	await hasta_que(func(): return tab.centro.is_equal_approx(tab._centro_va))
+	await arrastrar(en_pantalla.call("popaCerrada"), en_pantalla.call("popaCerrada"))
+	ok(hud._logros_panel.visible and hud._logro_abierto == "popaCerrada", "tocar una insignia abre su ficha")
+	var libre := Vector2.ZERO                       # un lugar del plano sin insignias
+	for y in range(200, 600, 20):
+		for x in range(40, 700, 20):
+			if libre == Vector2.ZERO and [Vector2(0, 0), Vector2(25, 0), Vector2(-25, 0), Vector2(0, 25), Vector2(0, -25)].all(func(d): return tab.en_el_punto(Vector2(x, y) + d) == ""): libre = Vector2(x, y)
+	await arrastrar(libre, libre)
+	ok(hud.logros_open() and not hud._logros_panel.visible, "tocar donde no hay nada cierra la ficha, no la pantalla: %s" % libre)
+	await hasta_que(func(): return tab.centro.is_equal_approx(tab._centro_va))
+	antes = en_pantalla.call("popaCerrada")
+	var cual: String = tab.elegido
+	await arrastrar(antes, antes + Vector2(-150, 60))
+	var corrida: Vector2 = en_pantalla.call("popaCerrada") - antes
+	ok(corrida.x < -100 and corrida.y > 30 and not hud._logros_panel.visible and tab.elegido == cual, "arrastrar mueve el plano sin abrir nada, aunque se empiece sobre una insignia: %s" % corrida)
+	ok(tab.centro.clamp(tab._borde.position, tab._borde.end).is_equal_approx(tab.centro), "y no se pierden de vista")
 
 
 func _correr() -> void:
@@ -329,7 +353,7 @@ func _correr() -> void:
 			await apretar(ABAJO, 3)
 			ok(hud._ayuda_rollo.scroll_vertical > antes or hud._ayuda_rollo.get_v_scroll_bar().max_value <= hud._ayuda_rollo.size.y, "la cruceta desliza el texto")
 		if que[1] == "Logros":
-			await el_tablero_de_los_logros()
+			await el_plano_de_los_logros()
 		await apretar(CIRCULO)
 		await cuadros(20)
 		ok(not que[2].call() and hud.title_open(), "y ○ la cierra")
@@ -471,9 +495,28 @@ func _correr() -> void:
 	await apretar(JOY_BUTTON_RIGHT_SHOULDER)
 	await cuadros(60)
 	ok(tab.frente() != frente, "R1 gira la cámara")
+	var girada: int = tab.frente()
 	await apretar(JOY_BUTTON_LEFT_SHOULDER)
 	await cuadros(60)
 	ok(tab.frente() == frente, "L1 la devuelve")
+	var alto: float = tab.zoom_goal()
+	eje(JOY_AXIS_RIGHT_X, 0.6)
+	eje(JOY_AXIS_RIGHT_X, 1.0)
+	await cuadros(90)
+	ok(posmod(tab.frente() - frente, 4) == posmod(girada - frente, 4), "la palanca derecha hacia la derecha gira lo mismo que R1, y una sola vez aunque se la sostenga")
+	eje(JOY_AXIS_RIGHT_X, 0.0)
+	eje(JOY_AXIS_RIGHT_X, -1.0)
+	await cuadros(60)
+	ok(tab.frente() == frente, "y hacia la izquierda, lo mismo que L1")
+	eje(JOY_AXIS_RIGHT_X, 0.0)
+	eje(JOY_AXIS_RIGHT_Y, -0.9)
+	eje(JOY_AXIS_RIGHT_X, 0.6)
+	await cuadros(3)
+	ok(tab.frente() == frente, "en diagonal manda el lado hacia el que más empuja")
+	eje(JOY_AXIS_RIGHT_Y, 0.0)
+	eje(JOY_AXIS_RIGHT_X, 0.0)
+	tab.set_zoom(alto)
+	await cuadros(40)
 	var z: float = tab.zoom_goal()
 	eje(JOY_AXIS_RIGHT_Y, -1.0)
 	await cuadros(20)
@@ -723,6 +766,14 @@ func _otros_mandos() -> void:
 	await cuadros(20)
 	eje_de(3, 5, 0.0)
 	await cuadros(5)
+	eje_de(3, 2, 1.0)
+	await cuadros(60)
+	ok(tab.frente() == girado, "y hacia la derecha la gira")
+	eje_de(3, 2, 0.0)
+	eje_de(3, 2, -1.0)
+	await cuadros(60)
+	ok(tab.frente() == frente, "y hacia la izquierda la devuelve")
+	eje_de(3, 2, 0.0)
 
 	# los de la tabla, por fabricante y producto, vengan como vengan escritos
 	m.presentar(4, "Twin USB Joystick (Vendor: 0810 Product: 0001)", "Windows08100001", false)
@@ -771,13 +822,16 @@ func _otros_mandos() -> void:
 		await cuadros(2)
 	ok(hud._mapeo_dibujo.accion == "menu" and m._nuevo.siguiente == [["b", 11]], "un gatillo que llega de dos maneras cuenta una sola vez")
 	await toque_de(3, 8)
-	await toque_de(3, 7)                                     # la palanca derecha se omite, con el de confirmar
+	await toque_de(3, 7)                                     # las dos de la palanca derecha se omiten, con el de confirmar
+	ok(hud._mapeo_dibujo.accion == "gira", "de la palanca derecha se piden los dos sentidos")
+	await toque_de(3, 7)
 	ok(m._paso == Mando.PASOS.size(), "un paso se puede omitir")
-	m._avanzar(-1)
-	eje_de(3, 5, 1.0)
-	await cuadros(2)
-	eje_de(3, 5, 0.0)
-	await cuadros(2)
+	m._avanzar(-2)
+	for n in [5, 2]:
+		eje_de(3, n, 1.0)
+		await cuadros(2)
+		eje_de(3, n, 0.0)
+		await cuadros(2)
 	ok(m._paso == Mando.PASOS.size() and hud._mapeo_txt.text.contains("Listo"), "al terminar avisa que quedó guardado")
 	await toque_de(3, 7)
 	ok(not hud.mapeo_open() and not m.configurando(), "y cualquier botón lo cierra")
@@ -795,6 +849,10 @@ func _otros_mandos() -> void:
 	var desde: Array = tab.hl.cursor
 	await cruceta_de(3, 0)
 	ok(tab.hl.cursor != desde, "con su cruceta")
+	ok(m._aparatos[3].perfil.gira[0][0] == "e" and int(m._aparatos[3].perfil.gira[0][1]) == 2, "y con su palanca derecha")
+	m._elegidos[m._aparatos[3].clave].erase("gira")          # uno guardado cuando la palanca derecha no giraba
+	m.presentar(3, "Joystick raro (Vendor: ffff Product: fff2)", "MacOSXfffffff2", false)
+	ok(m._aparatos[3].perfil.gira == [["e", 2, 1]], "a lo que se guardó antes de que girara se le suma lo que trae el mando: %s" % [m._aparatos[3].perfil.gira])
 	m.configurar()
 	await cuadros(3)
 	ok(hud._mapeo_fabrica.visible, "si ya se lo configuró, se puede volver a como venía")

@@ -14,7 +14,7 @@ const Data = preload("res://src/data/data.gd")
 const Game = preload("res://src/core/game.gd")
 const Arma = preload("res://src/ui/arma.gd")
 const AvisoLogro = preload("res://src/ui/aviso_logro.gd")
-const TableroLogros = preload("res://src/ui/tablero_logros.gd")
+const PlanoLogros = preload("res://src/ui/plano_logros.gd")
 const IconoArma = preload("res://src/ui/icono_arma.gd")
 const IconoMenu = preload("res://src/ui/icono_menu.gd")
 const Insignia = preload("res://src/ui/insignia.gd")
@@ -224,12 +224,15 @@ var _ayuda_txt: Label
 var _logros: Control                        # los logros de la campaña y cómo va cada uno
 var _logros_rollo: ScrollContainer
 var _logros_caja: VBoxContainer
-var _logros_tablero: TableroLogros
+var _logros_plano: PlanoLogros
+var _logros_cab: VBoxContainer
+var _logros_botones: HBoxContainer
 var _logros_panel: PanelContainer
 var _logros_cuenta: Label
-var _logros_cerrar: Button
-var _logros_teclas: Label                    # con qué se pasa de pizarra
-var _eligiendo_logro := false                # se está abriendo: que no suene además el cursor
+var _logros_teclas: Label                    # con qué se recorre, los primeros segundos
+var _logros_ayuda: Tween
+var _logro_abierto := ""                     # de cuál se está viendo la ficha
+var _abriendo_logros := false                # que no suene además el cursor
 var _btn_logros: Button
 var _elencos: Control                       # los elencos guardados, para elegir con cuál se juega
 var _elencos_rollo: ScrollContainer
@@ -3315,7 +3318,7 @@ func _poner_logro(l: Dictionary) -> void:
 	var h := _fila(12)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logro.add_child(h)
-	_logro.chapa = TableroLogros.insignia(str(l.id), (48.0 if chico else 58.0) + dif * 4.0, true)
+	_logro.chapa = PlanoLogros.insignia(str(l.id), (48.0 if chico else 58.0) + dif * 4.0, true)
 	_logro.chapa.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(_logro.chapa)
 	var t := _columna(1)
@@ -3351,45 +3354,56 @@ func logro_a_la_vista() -> String:
 	return str(_logros_por_avisar[0].id) if _logro != null else ""
 
 
-# A la izquierda el tablero y a la derecha lo que pide el logro elegido; con la pantalla parada,
-# debajo.
+# El plano ocupa toda la pantalla. Arriba, cuántos van y los botones; al apretar una insignia, a la
+# derecha (con la pantalla parada, abajo), lo que se sabe de ese logro.
 func _armar_logros() -> void:
-	_logros = ColorRect.new()
-	_logros.color = Color(0.012, 0.018, 0.03, 0.93)
+	_logros = Control.new()
 	_logros.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_logros.visible = false
 	_raiz.add_child(_logros)
-	_cerrar_al_tocar_afuera(_logros, close_logros)
-	_logros_tablero = TableroLogros.new()
-	_logros_tablero.eligio.connect(_contar_logro)
-	_logros_tablero.paso_de_pizarra.connect(func(): _foco = _logros_tablero.boton(_logros_tablero.elegido))
-	_logros.add_child(_logros_tablero)
+	_logros_plano = PlanoLogros.new()
+	_logros_plano.eligio.connect(_se_eligio_logro)
+	_logros_plano.abrio.connect(abrir_logro)
+	_logros_plano.toco_el_plano.connect(cerrar_ficha_de_logro)
+	_logros.add_child(_logros_plano)
+	_logros_cab = _columna(4)
+	_logros_cab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_logros.add_child(_logros_cab)
+	var f := _fila(10)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_logros_cab.add_child(f)
+	f.add_child(_con_sombra(_texto("LOGROS", 13, ORO)))
+	_logros_cuenta = _con_sombra(_texto("", 13, TINTA))
+	f.add_child(_logros_cuenta)
+	_logros_teclas = _con_sombra(_texto("", 12, TENUE))
+	_logros_cab.add_child(_logros_teclas)
+	_logros_botones = _fila(8)
+	_logros.add_child(_logros_botones)
+	for k in [["−", 1.0 / 1.35], ["+", 1.35]]:
+		var b := _boton(k[0])
+		b.custom_minimum_size.x = 40
+		b.pressed.connect(func(): _logros_plano.acercar(k[1]))
+		_logros_botones.add_child(b)
+	var cerrar := _boton("Cerrar", "", true)
+	cerrar.pressed.connect(close_logros)
+	_logros_botones.add_child(cerrar)
 	_logros_panel = PanelContainer.new()
 	_logros_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_logros_panel.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.96), FILO, 4, 18))
+	_logros_panel.add_theme_stylebox_override("panel", _caja(Color(0.047, 0.058, 0.086, 0.97), FILO, 4, 18))
+	_logros_panel.visible = false
 	_logros.add_child(_logros_panel)
-	var v := _columna(12)
-	_logros_panel.add_child(v)
-	var cab := _fila(10)
-	v.add_child(cab)
-	cab.add_child(_texto("LOGROS", 12, ORO))
-	_logros_cuenta = _texto("", 12, TENUE)
-	cab.add_child(_logros_cuenta)
 	_logros_rollo = ScrollContainer.new()
 	_logros_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_logros_rollo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_logros_rollo)
-	_logros_caja = _columna(14)
+	_logros_panel.add_child(_logros_rollo)
+	_logros_caja = _columna(10)
 	_logros_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_logros_rollo.add_child(_logros_caja)
-	var pie := _fila(10)
-	v.add_child(pie)
-	_logros_teclas = _texto("", 12, TENUE)
-	_logros_teclas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pie.add_child(_logros_teclas)
-	_logros_cerrar = _boton("Cerrar", "", true)
-	_logros_cerrar.pressed.connect(close_logros)
-	pie.add_child(_logros_cerrar)
+
+
+func _con_sombra(l: Label) -> Label:
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	return l
 
 
 # ---------- configurar el mando ----------
@@ -3473,33 +3487,95 @@ func con_logros(hay: bool) -> void:
 	_btn_logros.visible = hay
 
 
-# lista: ver logros_de_la_campania() en main.gd. Empieza con el primero que falta.
+# lista: ver logros_de_la_campania() en main.gd. Abre en el último que se consiguió o, si todavía no
+# hay ninguno, en lo que haya en el medio del plano.
 func show_logros(lista: Array) -> void:
 	_son("menu")
-	_logros_tablero.quieto = reduced
-	_logros_tablero.poner(lista)
-	_logros_cuenta.text = "%d de %d" % [_logros_tablero.conseguidos().size(), lista.size()]
+	_logros_panel.visible = false
+	_logros_plano.quieto = reduced
 	_aparecer(_logros)
 	_acomodar_logros()
-	var faltan: Array = lista.filter(func(it): return not it.conseguido)
-	_eligiendo_logro = true
-	_logros_tablero.elegir(str((faltan if not faltan.is_empty() else lista)[0].logro.id))
-	_eligiendo_logro = false
+	var en := ""
+	var cuando := ""
+	for it in lista:
+		var c: String = str(it.get("como", {}).get("cuando", "")) + str(it.get("como", {}).get("hora", ""))
+		if it.conseguido and c >= cuando:
+			cuando = c
+			en = str(it.logro.id)
+	if en == "":
+		for it in lista:
+			if en == "" or _logros_plano.lugar(str(it.logro.id)).length() < _logros_plano.lugar(en).length():
+				en = str(it.logro.id)
+	_abriendo_logros = true
+	_logros_plano.poner(lista, en)
+	_abriendo_logros = false
+	_logros_cuenta.text = "%d de %d" % [_logros_plano.conseguidos().size(), lista.size()]
+	_decir_como_se_recorre()
 
 
-func pasar_pizarra(hacia: int) -> void:
-	_logros_tablero.pasar(hacia)
+# Con qué se recorre el plano: se dice al abrir, y se va solo.
+func _decir_como_se_recorre() -> void:
+	var b: Dictionary = Mando.BOTONES[mando]
+	_logros_teclas.text = "Palanca derecha: recorrer  ·  %s: alejar y acercar" % b.girar if mando != "teclado" else ""
+	_logros_teclas.visible = mando != "teclado"
+	if _logros_ayuda != null and _logros_ayuda.is_valid():
+		_logros_ayuda.kill()
+	_logros_teclas.modulate.a = 1.0
+	_logros_ayuda = create_tween()
+	_logros_ayuda.tween_interval(6.0)
+	_logros_ayuda.tween_property(_logros_teclas, "modulate:a", 0.0, 1.2)
 
 
-# Se eligió otra insignia: qué pide y cómo va.
+func recorrer_logros(px: Vector2) -> void:
+	_logros_plano.mover(px)
+
+
+# hacia: 1 acerca, -1 aleja.
+func acercar_logros(hacia: int) -> void:
+	_logros_plano.acercar(1.35 if hacia > 0 else 1.0 / 1.35)
+
+
+# Se eligió otra insignia. Si la ficha está abierta, pasa a contar de esa.
+func _se_eligio_logro(id: String) -> void:
+	if not _abriendo_logros:
+		_son("cursor")
+	if _logros_panel.visible:
+		_contar_logro(id)
+
+
+# La ficha de un logro; apretándolo otra vez, se cierra.
+func abrir_logro(id: String = "") -> void:
+	if id == "":
+		id = _logros_plano.elegido
+	if _logros_panel.visible and _logro_abierto == id:
+		cerrar_ficha_de_logro()
+		return
+	_logros_plano.elegir(id, false)
+	_son("pagina")
+	_contar_logro(id)
+	if not _logros_panel.visible:
+		_aparecer(_logros_panel)
+	_acomodar_logros()
+	_logros_plano.mostrar(id, false)
+
+
 func _contar_logro(id: String) -> void:
+	_logro_abierto = id
 	for c in _logros_caja.get_children():
 		_logros_caja.remove_child(c)
 		c.queue_free()
-	_logros_caja.add_child(_ficha_de_logro(_logros_tablero.dato(id)))
+	_logros_caja.add_child(_ficha_de_logro(_logros_plano.dato(id)))
 	_logros_rollo.scroll_vertical = 0
-	if not _eligiendo_logro:
-		_son("cursor")
+	_acomodar_logros()
+
+
+# Si había una ficha abierta, la cierra.
+func cerrar_ficha_de_logro() -> bool:
+	if not _logros_panel.visible:
+		return false
+	_logros_panel.visible = false
+	_acomodar_logros()
+	return true
 
 
 func logros_open() -> bool:
@@ -3515,74 +3591,81 @@ func close_logros() -> void:
 func _acomodar_logros() -> void:
 	var w: float = _raiz.size.x
 	var h: float = _raiz.size.y
-	var aire := 24.0 if w > 1000 and h > 600 else 10.0
-	_logros_tablero.parado = w < h
-	_logros_teclas.text = "" if w < h or _logros_tablero.cuantas() < 2 else "Otra pizarra: %s" % Mando.BOTONES[mando].girar
-	if w < h:
-		var ancho := minf(w - 2 * aire, (h * 0.58 - aire) / 1.4)
-		_logros_tablero.size = Vector2(ancho, ancho * 1.4)
-		_logros_tablero.position = Vector2((w - ancho) / 2.0, aire)
-		_logros_panel.position = Vector2(aire, aire * 2 + ancho * 1.4)
-		_logros_panel.size = Vector2(w - 2 * aire, h - aire - _logros_panel.position.y)
-	else:
-		var lado := clampf(w * 0.27, 250.0, 380.0)
-		var ancho := minf(w - 3 * aire - lado, minf((h - 2 * aire) * 1.6, 1500.0))
-		var x := (w - ancho - aire - lado) / 2.0
-		_logros_tablero.size = Vector2(ancho, ancho / 1.6)
-		_logros_tablero.position = Vector2(x, (h - ancho / 1.6) / 2.0)
-		var alto := clampf(ancho / 1.6, minf(700.0, h - 2 * aire), h - 2 * aire)
-		_logros_panel.position = Vector2(x + ancho + aire, (h - alto) / 2.0)
+	var aire := 24.0 if w > 1000 and h > 600 else 12.0
+	_logros_cab.position = Vector2(aire, aire)
+	_logros_botones.reset_size()
+	_logros_botones.position = Vector2(w - aire - _logros_botones.size.x, aire)
+	_logros_plano.size = _raiz.size
+	var arriba := aire + _logros_botones.size.y + aire
+	var libre := Rect2(0, 0, w, h)
+	if _logros_panel.visible or _logro_abierto != "":
+		var parado := w < h
+		var lado := w - 2 * aire if parado else clampf(w * 0.27, 270.0, 380.0)
+		var tope := h * 0.6 if parado else h - arriba - aire
+		var alto := _medir_ficha(lado - 36.0) + 36.0
+		var cabe := alto <= tope
+		if not cabe:                                         # se desliza: la barra le come un poco de ancho
+			_medir_ficha(lado - 48.0)
+			alto = tope
+		_logros_rollo.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if cabe else ScrollContainer.SCROLL_MODE_AUTO
 		_logros_panel.size = Vector2(lado, alto)
-	_logros_tablero.acomodar()
+		_logros_panel.position = Vector2(aire, h - aire - alto) if parado else Vector2(w - aire - lado, maxf(arriba, (h - alto) / 2.0))
+		if _logros_panel.visible and parado:
+			libre.size.y = _logros_panel.position.y
+		elif _logros_panel.visible:
+			libre.size.x = _logros_panel.position.x
+	_logros_plano.hueco = libre
 
 
-# Un logro: qué hay que hacer, sus pasos y cómo viene la partida en curso.
+# El alto de la ficha con ese ancho. El de un texto sale de su ancho: hay que dárselo antes de medir.
+func _medir_ficha(ancho: float) -> float:
+	_logros_caja.custom_minimum_size.x = ancho
+	for ficha in _logros_caja.get_children():
+		for c in ficha.get_children():
+			c.size.x = ancho
+			c.update_minimum_size()
+	return _logros_caja.get_combined_minimum_size().y
+
+
+# Un logro: el conseguido dice qué se hizo, cuándo, dónde y con quiénes. El que falta no dice ni cómo
+# se llama, para no contar la historia antes de tiempo; con la campaña pasada, el nombre y una pista
+# (ver logros_de_la_campania en main.gd).
 func _ficha_de_logro(it: Dictionary) -> Control:
 	var l: Dictionary = it.logro
-	var e: Dictionary = it.estado
-	var listo: bool = it.conseguido
 	var v := _columna(10)
-	v.add_child(_texto("Conseguido" if listo else "Sin conseguir", 13, ORO if listo else TENUE))
-	v.add_child(_texto(str(l.name), 24, Color("f1dcae") if listo else TINTA, true))
-	v.add_child(_texto(str(l.text), 15, TENUE, true))
-	var caja := PanelContainer.new()
-	caja.add_theme_stylebox_override("panel", _caja(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.08), 3, 12))
-	v.add_child(caja)
-	var pasos := _columna(8)
-	caja.add_child(pasos)
-	for i in l.steps.size():
-		var como: String = "hecho" if listo else str(e.pasos[i])
-		var p := _fila(10)
-		pasos.add_child(p)
-		var marca := _texto({"hecho": "✓", "perdido": "✕"}.get(como, str(i + 1)), 14, {"hecho": VERDE, "perdido": ROJO}.get(como, TENUE))
-		marca.custom_minimum_size.x = 16
-		marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		marca.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		p.add_child(marca)
-		var txt := _texto(str(l.steps[i].text), 14, TINTA if como != "perdido" else TENUE, true)
-		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.add_child(txt)
-	var nota := ""
-	if not listo:
-		if e.cuenta != null:                                  # se decide en un solo capítulo: se puede volver a jugar
-			nota = "En la partida en curso se salvaron %d de %d cajas. Se puede volver a jugar ese capítulo desde el título." % e.cuenta
-		elif e.get("deriva") != null:
-			nota = "En la partida en curso hay %d de %d a la deriva." % e.deriva
-		elif e.get("de_mas") != null:
-			nota = "En la partida en curso, además de los dos, %s" % (("%s. Se puede volver a jugar el capítulo anterior desde el título." if e.perdido else "%s.") % ("queda 1 con vida" if e.de_mas == 1 else "quedan %d con vida" % e.de_mas))
-		elif e.get("va", "") != "":
-			nota = e.va
-		elif e.choques != null:
-			nota = "En la partida en curso %s Se puede volver a jugar ese capítulo desde el título." % ("se estrelló %d veces antes de caer." % e.choques if e.choques > 0 else "el perforador no cayó.")
-		elif e.perdido:
-			nota = "En la partida en curso ya no es posible: hay que volver a empezar la campaña."
-		elif it.en_curso and l.steps.size() > 1:
-			nota = "En la partida en curso: %d de %d." % [e.hechos, e.pasos.size()]
-		if it.sin_final and l.steps.any(func(p): return str(p.kind) == "final"):
-			nota = (nota + " " if nota != "" else "") + "El final de la campaña todavía no está hecho: el último paso queda pendiente."
-	if nota != "":
-		v.add_child(_texto(nota, 13, AMBAR, true))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not it.conseguido and not (it.pista and l.has("pista")):
+		v.add_child(_texto("Sin descubrir", 22, TENUE, true))
+		return v
+	v.add_child(_texto("Conseguido" if it.conseguido else "Sin conseguir", 13, ORO if it.conseguido else TENUE))
+	v.add_child(_texto(str(l.name), 24, Color("f1dcae") if it.conseguido else TINTA, true))
+	v.add_child(_texto(str(l.text if it.conseguido else l.pista), 15, TENUE, true))
+	var como := _como_se_consiguio(it.get("como", {})) if it.conseguido else []
+	if not como.is_empty():
+		var raya := ColorRect.new()
+		raya.color = FILO
+		raya.custom_minimum_size.y = 1
+		v.add_child(raya)
+		for r in como:
+			v.add_child(_texto(r, 14, TINTA, true))
 	return v
+
+
+const MESES := ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+# Lo que se anotó al conseguirlo, en renglones (ver Logros.conseguir). Los que son de antes de que se
+# anotara no dicen nada.
+static func _como_se_consiguio(como: Dictionary) -> Array:
+	var out := []
+	var f := str(como.get("cuando", "")).split("-")
+	if f.size() == 3:
+		out.append("El %d de %s de %s%s." % [int(f[2]), MESES[clampi(int(f[1]), 1, 12) - 1], f[0], ", a las %s" % como.hora if como.has("hora") else ""])
+	if como.has("capitulo"):
+		out.append("En «%s»%s." % [como.capitulo, ", en el turno %d" % int(como.turno) if int(como.get("turno", 0)) > 0 else ""])
+	var con: Array = como.get("con", [])
+	if not con.is_empty():
+		out.append("En pie: %s." % (str(con[0]) if con.size() == 1 else "%s y %s" % [", ".join(con.slice(0, -1)), con[-1]]))
+	return out
 
 
 # ---------- los elencos guardados ----------
@@ -3765,24 +3848,23 @@ func elenco_guardado(bien: bool) -> void:
 		_foco = null
 
 
-# En la pantalla del final de un capítulo, los pasos que se cumplieron en él (ver
-# _anotar_logros en main.gd).
+# En la pantalla del final de un capítulo, los logros que se consiguieron en él.
 func show_logros_del_final(lista: Array) -> void:
 	for c in _fin_logros.get_children():
 		_fin_logros.remove_child(c)
 		c.queue_free()
-	for it in lista:
+	for l in lista:
 		var caja := PanelContainer.new()
 		caja.add_theme_stylebox_override("panel", _caja(Color(ORO, 0.1), Color(ORO, 0.4), 3, 10))
 		_fin_logros.add_child(caja)
 		var h := _fila(12)
 		caja.add_child(h)
-		h.add_child(TableroLogros.insignia(str(it.logro.id), 64, it.completo))
+		h.add_child(PlanoLogros.insignia(str(l.id), 64, true))
 		var t := _columna(1)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(t)
-		t.add_child(_texto("Logro conseguido: %s" % it.logro.name if it.completo else "Logro «%s»: %d de %d" % [it.logro.name, it.hechos, it.logro.steps.size()], 14, Color("f1dcae")))
-		t.add_child(_texto(" ".join(it.nuevos), 13, TENUE, true))
+		t.add_child(_texto("Logro conseguido: %s" % l.name, 14, Color("f1dcae")))
+		t.add_child(_texto(str(l.text), 13, TENUE, true))
 	_fin_logros.visible = not lista.is_empty()
 
 
@@ -4105,7 +4187,7 @@ func _principal_de(pantalla: Control, lista: Array) -> Button:
 	elif pantalla == _suben:
 		cual = _suben_grilla.get_child(0)
 	elif pantalla == _logros:
-		cual = _logros_tablero.boton(_logros_tablero.elegido)
+		cual = _logros_plano.boton(_logros_plano.elegido)
 	return cual if lista.has(cual) else (lista[0] if not lista.is_empty() else null)
 
 
@@ -4128,19 +4210,11 @@ func mover_foco(dx: int, dy: int) -> void:
 			_elencos_rollo.ensure_control_visible(otro)
 
 
-# En el tablero de los logros el foco es la insignia elegida. Más allá de la última, hacia los
-# costados está la otra pizarra, y hacia abajo, Cerrar.
+# En el plano de los logros el foco es la insignia elegida.
 func _mover_por_logros(dx: int, dy: int) -> void:
-	var en_cerrar := _foco == _logros_cerrar
-	var id: String = "" if en_cerrar and dx + dy > 0 else (_logros_tablero.elegido if en_cerrar else _logros_tablero.vecina(dx, dy))
-	if id == "" and dx != 0 and not en_cerrar and _logros_tablero.cuantas() > 1:
-		_logros_tablero.pasar(dx, true)
-	elif id != "":
-		_logros_tablero.elegir(id)
-		_foco = _logros_tablero.boton(id)
-	elif dx + dy > 0 and not en_cerrar:
-		_foco = _logros_cerrar
-		_son("cursor")
+	var id := _logros_plano.saltar(dx, dy)
+	if id != "":
+		_foco = _logros_plano.boton(id)
 
 
 # El botón más cercano hacia ese lado. De costado, el de la misma fila o, si se acabó, el que
@@ -4241,7 +4315,7 @@ func _ayuda_teclado(ademas: String = "") -> String:
 
 func _ayuda_mando() -> String:
 	var b: Dictionary = Mando.BOTONES[mando if mando != "teclado" else "ps"]
-	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha (y otra vez {ficha} recorre sus datos: la cruceta elige uno, la palanca derecha corre el texto si no entra todo), {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, la palanca derecha, hacia arriba acerca y hacia abajo aleja. Si algún botón hace otra cosa, se pueden configurar todos con el botón del mando, en el título, o desde el menú del mapa.".format(b)
+	return "Mando: la cruceta o la palanca izquierda mueven el cursor, {confirmar} confirma, {volver} cancela, {ficha} abre la ficha (y otra vez {ficha} recorre sus datos: la cruceta elige uno, la palanca derecha corre el texto si no entra todo), {siguiente} elige la siguiente pieza sin mover ({anterior}, la anterior), {peligro} muestra la zona de peligro, {menu} abre el menú, {girar} giran la cámara, igual que la palanca derecha hacia los costados; hacia arriba acerca y hacia abajo aleja. Si algún botón hace otra cosa, se pueden configurar todos con el botón del mando, en el título, o desde el menú del mapa.".format(b)
 
 
 # Cómo se llama el botón de una acción, según con qué se juega.

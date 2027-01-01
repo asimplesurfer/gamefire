@@ -68,23 +68,21 @@ static func vivos(s: Dictionary) -> Array:
 
 # ---------- las reglas, capítulo por capítulo ----------
 
-func van() -> Dictionary:
-	return Logros.estado(el("menteFria"), fria, IDS)
+# Cuántos hay a la deriva hasta ahora, o -1 si ya no se puede.
+func van() -> int:
+	return Logros._a_la_deriva(el("menteFria").steps[0], fria.get(str(fria.size())), fria.get("1"))
 
 
 func el_camino() -> void:
-	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["bajoElArbol", 2], ["niUnaColumna", 2], ["elAprendiz", 3], ["piesDePlomo", 3], ["cargaViva", 3],
-		["todosArriba", 2], ["cincoBajoCero", 3], ["menteFria", 3], ["nemesis", 3], ["hermanos", 3], ["capitanDeNadie", 3], ["nadieLoSigue", 4], ["nuevoOficio", 4]], "primero los de un capítulo y después los de toda la campaña, del más fácil al más difícil")
-	var e: Dictionary = van()
-	ok(e.pasos == ["falta"] and e.deriva == null, "sin partida, falta: %s" % [e])
+	ok(Logros.de("cimbel").size() == 28 + Logros.del_camino("cimbel").size() and Logros.del_camino("cimbel").size() == IDS.size(), "uno por capítulo, y 28 más")
+	ok(not Logros.completo(el("menteFria"), {}, IDS), "sin partida, falta")
 
 	# 1: la racha se lleva a Noemí y a Maidana
 	var s: Dictionary = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	matar(s, ["noemi", "maidana"], "void")
 	s.result = "victory"
 	fria["1"] = Game.legado(s)
-	e = van()
-	ok(e.pasos == ["falta"] and e.deriva == [2, 10], "después del 1, dos de diez: %s" % [e])
+	ok(van() == 2, "después del 1, dos de diez: %d" % van())
 
 	# 2: las tres cápsulas; sin Noemí, una es la de Amparo
 	var c: Dictionary = Data.chapter("chapter_nave2")
@@ -96,15 +94,14 @@ func el_camino() -> void:
 	s.result = "victory"
 	ok(vivos(s) == ["amparo", "clara", "dante", "greta", "ibarra", "nico", "quiroga"], "en el 2 despiertan Clara, Amparo y Dante: %s" % [vivos(s)])
 	fria["2"] = Game.legado(s)
-	e = van()
-	ok(e.pasos == ["falta"] and e.deriva == [2, 10], "Robles, dormido, no cuenta en contra: %s" % [e])
+	ok(van() == 2, "Robles, dormido, no cuenta en contra: %d" % van())
 
 	# 3: Clara queda del otro lado de la compuerta, y Vera toma su puesto
 	s = Game.create_game(Data.chapter("chapter_cosecha"), 3, fria["2"])
 	matar(s, ["clara"], "room")
 	s.result = "victory"
 	fria["3"] = Game.legado(s)
-	ok(fria["3"].tripulacion.has("vera") and van().deriva == [3, 10], "en el 3, tres; y Vera entra a la tripulación")
+	ok(fria["3"].tripulacion.has("vera") and van() == 3, "en el 3, tres; y Vera entra a la tripulación")
 
 	# 4: Ibarra trae a Robles, la puerta cede, el capitán sale y no detiene nada
 	s = Tunel.puerta_vencida([], fria["3"])
@@ -118,15 +115,14 @@ func el_camino() -> void:
 		Game.end_phase(s)
 	ok(s.result == "retreat" and s.reason == "bodega" and vivos(s) == ["quiroga"], "la sala se abre con todos adentro, y la campaña sigue: %s" % [[s.result, s.reason, vivos(s)]])
 	fria["4"] = Game.legado(s)
-	ok(fria["4"].antesala.pudo and fria["4"].antesala.muertos.size() == 7 and van().deriva == [10, 10], "diez de diez: %s" % [van()])
+	ok(fria["4"].antesala.pudo and fria["4"].antesala.muertos.size() == 7 and van() == 10, "diez de diez: %d" % van())
 
 	# 5: solo en la nave, y a salvo
 	s = Game.create_game(Data.chapter("chapter_nave3"), 3, fria["4"])
 	ok(vivos(s) == ["quiroga"] and s.result == null, "en el 5 está solo")
 	s.result = "victory"
 	fria["5"] = Game.legado(s)
-	e = van()
-	ok(e.pasos == ["falta"] and e.deriva == [10, 10], "hasta que no los ve, no está: %s" % [e])
+	ok(van() == 10 and not Logros.completo(el("menteFria"), fria, IDS), "hasta que no los ve, no está")
 
 	# 6: afuera, los diez
 	s = Game.create_game(Data.chapter("chapter_casco"), 3, fria["5"])
@@ -145,24 +141,28 @@ func el_camino() -> void:
 	s.result = "victory"
 	var todo := fria.duplicate()
 	todo["6"] = Game.legado(s)
-	ok(Logros.estado(el("menteFria"), todo, IDS).pasos == ["hecho"], "y terminado el 6, queda hecho")
+	ok(Logros.completo(el("menteFria"), todo, IDS), "y terminado el 6, queda hecho")
 
 	# por dónde se pierde
-	var a := {"1": fria["1"].duplicate(true)}
-	a["1"].caidos[0].erase("vacio")
-	ok(Logros.estado(el("menteFria"), a, IDS).pasos == ["perdido"], "si a uno lo mata otra cosa, ya no se puede")
+	var pide: Dictionary = el("menteFria").steps[0]
+	var a: Dictionary = fria["1"].duplicate(true)
+	a.caidos[0].erase("vacio")
+	ok(Logros._a_la_deriva(pide, a, a) == -1, "si a uno lo mata otra cosa, ya no se puede")
+	todo["5"] = fria["5"].duplicate(true)
+	todo["5"].caidos[0].erase("vacio")
+	ok(not Logros.completo(el("menteFria"), todo, IDS), "y al terminar el 6 no queda hecho")
 	s = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	matar(s, ["maidana"], "void")
 	s.result = "victory"
-	ok(Logros.estado(el("menteFria"), {"1": Game.legado(s)}, IDS).pasos == ["perdido"], "si Noemí pasa del 1, tampoco: Amparo no despierta")
+	ok(Logros._a_la_deriva(pide, Game.legado(s), Game.legado(s)) == -1, "si Noemí pasa del 1, tampoco: Amparo no despierta")
 	s = Game.create_game(Data.chapter("chapter_nave1"), 3)
 	matar(s, ["noemi", "quiroga"], "void")
 	s.result = "victory"
-	ok(Logros.estado(el("menteFria"), {"1": Game.legado(s)}, IDS).pasos == ["perdido"], "ni si se va el capitán")
-	a = {"1": fria["1"].duplicate(true)}
-	a["1"].caidos[1].erase("vacio")
-	a["1"].caidos[1]["ejecutado"] = true
-	ok(Logros.estado(el("menteFria"), a, IDS).deriva == [2, 10], "a quien el capitán manda al espacio, cuenta")
+	ok(Logros._a_la_deriva(pide, Game.legado(s), Game.legado(s)) == -1, "ni si se va el capitán")
+	a = fria["1"].duplicate(true)
+	a.caidos[1].erase("vacio")
+	a.caidos[1]["ejecutado"] = true
+	ok(Logros._a_la_deriva(pide, a, a) == 2, "a quien el capitán manda al espacio, cuenta")
 
 
 # «Némesis»: el 7 obliga a despertar a todos, así que los demás caen en el 8, con las reglas de siempre
@@ -170,9 +170,9 @@ func frente_a_frente() -> void:
 	var l: Dictionary = el("nemesis")
 	var siete: Dictionary = Peso.legado_con()
 	ok(siete.tripulacion.size() == 12, "al 8 se puede llegar con los doce")
-	ok(Logros.estado(l, {}, IDS).pasos == ["falta"] and Logros.estado(l, {}, IDS).de_mas == null, "sin partida, falta")
-	var e: Dictionary = Logros.estado(l, {"7": siete}, IDS)
-	ok(e.pasos == ["falta"] and e.de_mas == 11, "después del 7, además de los dos hay once, con Vera: %s" % [e])
+	var pide: Dictionary = l.steps[0]
+	var demas := func(leg) -> int: return Logros._ademas_de(pide.who, leg, pide.mira)
+	ok(not Logros.completo(l, {}, IDS) and demas.call(siete) == 11, "después del 7, además de los dos hay once, con Vera: %d" % demas.call(siete))
 	# con dos salas sueltas, Clara cae primero; Vera entra a pelear, y cae con los demás
 	var s: Dictionary = Peso.calma(Peso.nueva(1, siete))
 	for id in ["carga", "taller", "enfermeria"]:
@@ -193,8 +193,7 @@ func frente_a_frente() -> void:
 	ok(s.result == "victory" and s.reason == "libres" and vivos(s) == ["ibarra", "quiroga"], "y lo terminan entre los dos: %s %s %s" % [s.result, s.reason, vivos(s)])
 	solos = Game.legado(s)
 	ok(solos.tripulacion.keys().size() == 2 and solos.caidos.size() == 11, "al 9 llegan solo ellos: %s" % [solos.tripulacion.keys()])
-	e = Logros.estado(l, {"7": siete, "8": solos}, IDS)
-	ok(e.pasos == ["falta"] and e.de_mas == null and not e.perdido, "terminado el 8, falta sentarse a la mesa: %s" % [e])
+	ok(demas.call(solos) == 0 and not Logros.completo(l, {"7": siete, "8": solos}, IDS), "terminado el 8, falta sentarse a la mesa")
 	# en el 9, conteste lo que conteste y se siga a quien se siga
 	var c: Dictionary = Data.chapter("chapter_motin")
 	for respuesta in ["verdad", "calla"]:
@@ -206,7 +205,7 @@ func frente_a_frente() -> void:
 			Game.break_table(s)
 			ok(Logros.cumplido(l, "motin", s) and not Logros.cumplido(l, "peso", s), "%s, con %s: se cumple" % [respuesta, bando])
 	s.result = "victory"
-	ok(Logros.estado(l, {"8": solos, "9": Game.legado(s)}, IDS).pasos == ["hecho"], "y queda hecho")
+	ok(Logros.completo(l, {"8": solos, "9": Game.legado(s)}, IDS), "y queda hecho")
 	# por dónde se pierde
 	s = Game.create_game(c, 3, Motin.legado(["maidana", "lucio", "robles", "noemi", "nico", "dante", "greta", "amparo", "clara", "duarte"]))
 	Game.decidir(s, c, "respuesta", "verdad")
@@ -215,14 +214,12 @@ func frente_a_frente() -> void:
 	ok(not Logros.cumplido(l, "motin", s), "con Vera en el puesto de Clara, son tres")
 	var tres: Dictionary = solos.duplicate(true)
 	tres.tripulacion["nico"] = siete.tripulacion.nico
-	e = Logros.estado(l, {"8": tres}, IDS)
-	ok(e.pasos == ["perdido"] and e.de_mas == 1, "con uno más, no: %s" % [e])
+	ok(demas.call(tres) == 1 and not Logros.completo(l, {"8": tres, "9": Game.legado(s)}, IDS), "con uno más, no")
 	var sin: Dictionary = siete.duplicate(true)
 	sin.tripulacion.erase("ibarra")
-	e = Logros.estado(l, {"7": sin}, IDS)
-	ok(e.pasos == ["perdido"] and e.de_mas == null, "sin Ibarra, tampoco: %s" % [e])
+	ok(demas.call(sin) == -1, "sin Ibarra, tampoco")
 	sin["presos"] = [{"id": "ibarra", "name": "Ibarra", "datos": {}}]
-	ok(Logros.estado(l, {"7": sin}, IDS).pasos == ["falta"], "preso, sí: también se sienta a la mesa")
+	ok(demas.call(sin) == 11, "preso, sí: también se sienta a la mesa")
 
 
 # ---------- por la interfaz ----------
@@ -275,8 +272,9 @@ func _correr() -> void:
 	ok(int(main.sonido.cuenta.get("logro3", 0)) == 1, "con su música")
 	ok(Logros.conseguidos().has("menteFria"), "y queda conseguido ahí mismo")
 	await cuadros(40)
-	var r: Rect2 = hud._logro.get_global_rect()
 	var ancho: float = hud._raiz.size.x
+	await hasta_que(func(): return hud._logro.get_global_rect().end.x <= ancho)      # que termine de entrar
+	var r: Rect2 = hud._logro.get_global_rect()
 	ok(r.position.y < 24 and r.end.x > ancho - 24 and r.end.x <= ancho, "arriba a la derecha: %s" % r)
 	ok(baja() >= int(r.size.y), "y el objetivo le hace lugar: %d" % baja())
 	await hasta_que(func(): return hud._logro == null)
@@ -300,6 +298,7 @@ func _correr() -> void:
 	await empezar(4, null)
 	await hasta_que(libre)
 	var s: Dictionary = main.s
+	Game._contar(s, "golpes", 1)                             # para que no salte también el de cruzar sin golpes
 	Tunel.a_la_sala(s)
 	var ev := []
 	s.mayor["choques"] = 1
@@ -348,6 +347,23 @@ func _correr() -> void:
 	await hasta_que(libre)
 	ok(hud._marcador.filas.map(func(f): return f.texto) == ["Reducir a Ibarra"], "el objetivo dice solo eso: %s" % [hud._marcador.filas.map(func(f): return f.texto)])
 	await hasta_que(func(): return hud._logro == null)
+
+	# Todos arriba: solo si la partida pasó por todos los capítulos de antes
+	var antes: Dictionary = Desafios.campania(Desafios.PROTOCOLO)
+	for corrido in [false, true]:
+		await empezar(7, antes["6"])
+		if corrido: for k in range(1, 7): main.dejar_legado(k, antes[str(k)])
+		await hasta_que(libre)
+		s = Game.create_game(Data.chapter("chapter_helada"), 3, antes["6"])
+		Game.set_down(s, ["maidana", "nico"])
+		for id in ["duarte", "amparo", "lucio"]: Helada.despertar(s, id, "nico")
+		var la_suya: Dictionary = main.s
+		main.s = s
+		main._ver_logros()
+		main.s = la_suya
+		ok((hud.logro_a_la_vista() == "todosArriba") == corrido and Logros.conseguidos().has("todosArriba") == corrido, "«Todos arriba»%s: %s" % ["" if corrido else ", empezando por el medio", "salta" if corrido else "no"])
+	await hasta_que(func(): return hud._logro == null)
+
 	hud.avisar_logro(el("cosechaCompleta"))
 
 	# dos a la vez van en fila; el más difícil, con la música entera

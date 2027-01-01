@@ -274,8 +274,9 @@ static func como_manejar(s: Dictionary, prudente: bool = true) -> Variant:
 	var g = _quien_sella(s)
 	var puede: bool = g != null and not g.acted
 	var mejor = null
+	var hondo := 2 if int(s.carro.vel) == 0 else 1      # parado mira un turno más: si no, prefiere quedarse a romper lo que lo frena
 	for o in Game.drive_options(s):
-		var sc := _vale(s, o, 1)
+		var sc := _vale(s, o, hondo)
 		if puede and _grietas_a_tiro(s, o.x, o.y) > 0: sc += 4.0 if prudente else 1.0
 		if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "o": o}
 	return mejor.o if mejor != null else null
@@ -725,6 +726,51 @@ func revisar_excavado() -> void:
 	ok(entero.call(s) == antes and s.presa.largo == 11, "una partida guardada antes también lo ve sin abrir, y con el cuerpo entero")
 
 
+# Todas las maneras de cruzar el túnel sin bajar de velocidad ni chocar, con el jugador automático a
+# bordo. En cada una: los cambios de carril, las grietas que quedaron abiertas y lo que se contó.
+static func _caminos(s: Dictionary, van: Array, out: Array) -> void:
+	for o in Game.drive_options(s):
+		if int(o.v) < int(s.carro.rapido) or not o.choque.is_empty(): continue
+		var c: Dictionary = s.duplicate(true)
+		Game.act_drive(c, o)
+		if not o.llega: a_bordo(c)
+		if c.result != null: continue
+		if c.parte == "tunel": enemigos(c)
+		if c.result != null: continue
+		if c.parte == "tunel": _caminos(c, van + [int(o.dy)], out)
+		else: out.append({"dy": van + [int(o.dy)], "abiertas": Game.open_breaches(c).size(), "cuentas": c.cuentas})
+
+
+func revisar_el_camino() -> void:
+	var c: Dictionary = Data.chapter(CAPITULO)
+	var montones := {}                            # de qué lado está cada escombro, de a uno por turno yendo a velocidad 5
+	for r in c.trail:
+		if str(r.que) == "escombro": montones.get_or_add((int(r.x) - 4) / 5, {})["arriba" if int(r.y) < 4 else "abajo"] = true
+	var lados: Array = montones.values().map(func(m): return m.keys())
+	ok(lados == [["abajo"], ["arriba"], ["abajo"], ["arriba"]], "los escombros caen en cuatro montones, uno de cada lado por vez: %s" % [lados])
+	var s := nueva(7919)
+	Game.unit_by_id(s, "clara")["usos"] = {"cebo": 99}      # rociar a alguien a bordo lo frena al perforador, y el carro se lo lleva por delante
+	var hay := []
+	_caminos(s, [], hay)
+	ok(hay.size() >= 10, "se puede cruzar siempre a 5 o más sin chocar, de %d maneras" % hay.size())
+	ok(hay.all(func(h): return h.dy.reduce(func(a, b): return a + absi(b), 0) >= 3), "pero ninguna es derecho: siempre hay que correrse tres veces o más")
+	ok(hay.all(func(h): return int(h.cuentas.get("cruzo", 0)) == 1 and int(h.cuentas.get("golpes", 0)) + int(h.cuentas.get("lentos", 0)) == 0), "y todas cuentan como haber cruzado rápido y sin golpes")
+	var menos: int = hay.map(func(h): return int(h.abiertas)).min()
+	var mas: int = hay.map(func(h): return int(h.abiertas)).max()
+	ok(menos <= 3 and mas > menos, "según por dónde se vaya quedan más o menos grietas abiertas: de %d a %d" % [menos, mas])
+	# un turno despacio, aunque no se choque nada, ya no es rápido
+	s = nueva(7919)
+	sin_enjambre(s)
+	Game.act_drive(s, Game.drive_plan(s, 4, 0))
+	a_la_sala(s)
+	ok(int(s.cuentas.lentos) == 1 and not s.cuentas.has("golpes") and not s.cuentas.has("cruzo"), "a 4, aunque sea un turno, no cuenta: %s" % [s.cuentas])
+	s = nueva(7919)
+	sin_enjambre(s)
+	s.carro.vel = 0
+	pasar(s)
+	ok(int(s.cuentas.lentos) == 1, "ni quedarse parado: %s" % [s.cuentas])
+
+
 func revisar_persecucion() -> void:
 	var s := nueva()
 	ok(Game.open_breaches(s).size() == 1, "al empezar ya hay una grieta atrás")
@@ -787,15 +833,15 @@ func revisar_grietas() -> void:
 	var s := nueva()
 	sin_enjambre(s)
 	var g: Dictionary = Game.unit_by_id(s, "greta")
-	Game.act_drive(s, Game.drive_plan(s, 4, 2))
-	poner(s, "greta", 6, 6)
-	poner(s, "nico", 7, 6)
+	Game.act_drive(s, Game.drive_plan(s, 4, -2))
+	poner(s, "greta", 6, 2)
+	poner(s, "nico", 7, 2)
 	var b: Dictionary = s.breaches[0]
-	ok(b.x == 6 and b.y == 8, "la primera grieta")
+	ok(b.x == 6 and b.y == 0, "la primera grieta")
 	ok(Game.commands_at(s, g).seal.has(b), "a dos casillas, desde el carro, la alcanza el soplete")
 	ok(Game.commands_at(s, Game.unit_by_id(s, "maidana")).seal.is_empty(), "Maidana no sabe sellar")
 	Game.act_seal(s, g, b)
-	ok(not b.open and s.tiles[8][6] == ">", "y queda sellada")
+	ok(not b.open and s.tiles[0][6] == ">", "y queda sellada")
 	# con seis abiertas, la nave se parte
 	s = nueva()
 	for i in range(4): Game._abrir_grieta(s, 10 + i, 0, [])
@@ -818,7 +864,7 @@ func revisar_grietas() -> void:
 	s.turn = 4
 	var ev := []
 	Game._entran_por_las_grietas(s, ev)
-	ok(enjambre(s).size() == 1 and absi(enjambre(s)[0].x - 6) + absi(enjambre(s)[0].y - 8) <= 3, "cada tres turnos, una grieta abierta suelta un bicho al lado")
+	ok(enjambre(s).size() == 1 and absi(enjambre(s)[0].x - 6) + absi(enjambre(s)[0].y) <= 3, "cada tres turnos, una grieta abierta suelta un bicho al lado")
 	s.turn = 5
 	Game._entran_por_las_grietas(s, ev)
 	ok(enjambre(s).size() == 1, "y en los otros no")
@@ -841,11 +887,11 @@ func revisar_espuma() -> void:
 	var s := nueva()
 	sin_enjambre(s)
 	var c: Dictionary = Game.unit_by_id(s, "clara")
-	Game.act_drive(s, Game.drive_plan(s, 4, 2))
+	Game.act_drive(s, Game.drive_plan(s, 4, -2))
 	var com = Game.commands_at(s, c).espuma
 	ok(com != null and com.breaches.size() == 1 and not com.tiles.is_empty(), "Clara puede echar espuma a una grieta o al piso")
 	ok(Game.commands_at(s, Game.unit_by_id(s, "greta")).espuma == null, "Greta no")
-	Game.act_foam(s, c, 6, 8)
+	Game.act_foam(s, c, 6, 0)
 	ok(s.espuma == 3 and Game.open_breaches(s).is_empty() and c.acted, "una carga sella la grieta")
 	s = nueva()
 	a_la_sala(s)
@@ -1471,6 +1517,7 @@ func _init() -> void:
 	if n == 0 and partes == 1:
 		revisar_quien_va()
 		revisar_carro()
+		revisar_el_camino()
 		revisar_persecucion()
 		revisar_grietas()
 		revisar_parches()

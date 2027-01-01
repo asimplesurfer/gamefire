@@ -1,14 +1,14 @@
 """Las insignias de los logros (godot/art/logros/<id>.webp): una por logro, modelada en 3D, con su
 propia silueta. Son broches de metal y esmalte, del mismo material que las insignias de las
-habilidades (tools/arte/insignias.mjs), para colgar en el tablero de los logros.
+habilidades (tools/arte/insignias.mjs), para colgar en el plano de los logros (src/ui/plano_logros.gd).
 
-    python3 tools/arte/logros.py                       todas, y el tablero (necesita el módulo bpy, de Blender)
+    python3 tools/arte/logros.py                       todas (necesita el módulo bpy, de Blender)
     python3 tools/arte/logros.py nemesis menteFria     solo esas
     python3 tools/arte/logros.py --borrador …          chicas y con grano, para mirarlas mientras se hacen
 
 Deja dos imágenes por logro: <id>.webp y <id>_falta.webp, el hueco negro con su forma que se ve
 mientras no se consiguió. Las medidas van en un cuadro de −50 a 50, con y hacia abajo, como en las
-insignias; z es cuánto sobresale del tablero.
+insignias; z es cuánto sobresale del fondo.
 """
 import math, os, re, sys
 from pathlib import Path
@@ -348,7 +348,7 @@ def nuevoOficio():
 
 
 # los colores de cada uno, para los cascos
-GENTE = {'quiroga': '#d9a92f', 'ibarra': '#1b958d', 'noemi': '#3fa884', 'greta': '#cf6f28', 'maidana': '#b8382f', 'nico': '#e6c92e', 'clara': '#7c58c4', 'dante': '#4a72c4', 'robles': '#6b8536', 'duarte': '#a5643a', 'amparo': '#3aa3bf', 'lucio': '#a8486a'}
+GENTE = {'quiroga': '#d9a92f', 'ibarra': '#1b958d', 'noemi': '#3fa884', 'greta': '#cf6f28', 'maidana': '#b8382f', 'nico': '#e6c92e', 'clara': '#7c58c4', 'dante': '#4a72c4', 'robles': '#6b8536', 'duarte': '#a5643a', 'amparo': '#3aa3bf', 'lucio': '#a8486a', 'vera': '#5f9a3c'}
 
 def arco(x, y, r, a0, a1, n=24): return [(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
@@ -527,11 +527,351 @@ def nadieLoSigue():
     casco(38, 17, 12, 0.7, GENTE['ibarra'], mira=52)
 
 
-INSIGNIAS = {f.__name__: f for f in (cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
-VISTA = {'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
+# ---------- los de pasar cada capítulo ----------
+
+def popaCerrada():
+    # la compuerta de popa, trabada con su volante, y el cordón de soldadura alrededor
+    capa(disco(0, 0, 49, 8), 0, 7, 'plomo', 2.2)
+    capa(disco(0, 0, 43, 8), 6, 4, 'oscuro', 1.4)
+    for i in range(40): bola(40.5 * math.cos(math.radians(i * 9)) * (1 / max(abs(math.cos(math.radians((i * 9) % 45 - 22.5))), 0.92)) * 0.94, 40.5 * math.sin(math.radians(i * 9)) * (1 / max(abs(math.cos(math.radians((i * 9) % 45 - 22.5))), 0.92)) * 0.94, 9.6, 2.5, 2.1, 1.5, 'cobre', giro=i * 9)
+    capa(disco(0, 0, 34, 96), 9, 7, 'acero', 2.6)
+    for g in range(0, 360, 90): capa(mov(caja(27, -5.5, 19, 11, 2), 0, 0, 1, g + 45), 12, 6, '#c9601f', 1.6)
+    capa(anillo(0, 0, 24, 17.5), 17, 6, 'oro', 2.4)
+    for g in range(0, 360, 60): capa(mov(caja(-2.1, -20, 4.2, 20, 1), 0, 0, 1, g), 16, 4.6, 'oro', 1.4)
+    bola(0, 0, 19, 7, 7, 5, 'oro')
 
 
-CENTRO = {'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
+def buenosDias():
+    # el sol que asoma por encima de una cápsula recién abierta
+    for i in range(9):
+        capa(mov(P('M-3.6 -33 L3.6 -33 L1.6 -50 L-1.6 -50 Z'), 0, 10, 1.06, -84 + i * 21), 0, 5, 'oro', 1.5)
+    capa([arco(0, 10, 31, 180, 360, 40)], 1, 7, 'oro', 2.4)
+    capa([arco(0, 10, 26, 180, 360, 40)], 7, 3, '#f0a53a', 1)
+    casco(0, 1, 15, 0.86, GENTE['clara'], cuello=False)
+    capa(P('M-46 9 C-46 4 -42 2 -37 2 L-22 2 C-20 12 -11 19 0 19 C11 19 20 12 22 2 L37 2 C42 2 46 4 46 9 L42 33 C40 41 35 44 28 44 L-28 44 C-35 44 -40 41 -42 33 Z'), 8, 13, 'acero', 3.2)
+    capa(P('M-36 24 L36 24 L34.5 32 C33 36.5 30 38 26 38 L-26 38 C-30 38 -33 36.5 -34.5 32 Z'), 19, 3.4, '#123a46', 1)
+    hilo([(-28, 31), (-13, 31), (-9, 27), (-4, 35.5), (1, 26.5), (5, 31), (28, 31)], 22.6, 0.95, '#7ff0c8')
+    remaches([(-38, 12), (38, 12)], 20, 2.2, 'oro')
+
+
+def adiosAlArbol():
+    # lo que quedó del árbol: el tocón, con sus anillos, y un brote
+    for d in ('M-29 30 C-38 34 -44 40 -49 46 L-33 46 C-29 44 -24 42 -20 42 Z', 'M29 30 C38 34 44 40 49 46 L33 46 C29 44 24 42 20 42 Z', 'M-8 36 L9 36 L13 50 L-10 50 Z'): capa(P(d), 0, 9, '#6e4526', 2.4)
+    capa(P('M-31 2 L31 2 C29 16 30 28 35 42 L-35 42 C-30 28 -29 16 -31 2 Z'), 2, 12, '#7f532e', 3)
+    for x in (-22, -12, 11, 21): hilo([(x, 14), (x * 1.06, 26), (x * 1.16, 38)], 14, 0.8, '#4d2f18')
+    O = lambda k: [[(x * k, 2 + (y - 2) * k * 0.42) for x, y in disco(0, 2, 33, 72)[0]]]
+    capa(O(1), 11, 5, '#5b3a20', 1.6); capa(O(0.9), 14, 4, '#d9ae72', 1.2)
+    for k in (0.7, 0.5, 0.3): hilo(O(k)[0], 17.9, 0.7, '#9a6a34', cerrado=True)
+    hilo([(4, 1), (3, -12), (0, -25), (1, -34)], 19, 1.9, '#3f8f4f')
+    for x, y, g, k, e in [(1, -30, -58, 1.15, False), (1, -28, 56, 1.3, False), (3, -13, 64, 0.8, False)]:
+        capa(mov(P('M0 0 C-9 -5 -9 -17 0 -25 C9 -17 9 -5 0 0 Z'), x, y, k, g), 18, 4.4, '#3fae5f', 1.6)
+        hilo(mov([[(0, -2), (0, -21)]], x, y, k, g)[0], 22.2, 0.6, 'oro')
+
+
+def finDelTunel():
+    # la boca del túnel, los rieles y la luz al fondo
+    boca = lambda r, b: [[(-r, b)] + arco(0, -6, r, 180, 360, 40) + [(r, b)]]
+    capa(boca(48, 46), 0, 8, 'plomo', 2.4)
+    for i in range(9):                                                                 # las dovelas
+        a = 180 + i * 20 + 1.6
+        capa([arco(0, -6, 46, a, a + 16.8, 8) + arco(0, -6, 35.5, a + 16.8, a, 8)], 7, 6, 'acero' if i != 4 else 'oro', 1.6)
+    for l in (-1, 1):
+        for y in (-3, 14, 31): capa([[(l * 35.5, y), (l * 46, y), (l * 46, y + 14.6), (l * 35.5, y + 14.6)]], 7, 6, 'acero', 1.6)
+    capa(boca(34, 46), 8, 2, 'negro', 0.5)
+    capa(boca(24, 20), 9, 1.4, '#20160f', 0.4); capa(boca(16, 10), 10, 1.4, '#6b3413', 0.4)
+    capa(boca(10.5, 8), 11, 1.6, 'brasa', 0.5); capa([[(x * 0.62, y * 0.62 + 2.6) for x, y in boca(10.5, 8)[0]]], 12.2, 1.6, '#ffe2a6', 0.5)
+    for y, w in ((18, 11), (25, 15.5), (33.5, 21), (42.5, 27)): capa([[(-w, y), (w, y), (w * 1.08, y + 3.4), (-w * 1.08, y + 3.4)]], 10, 3, '#6e4526', 0.9)
+    for l in (-1, 1): capa([[(l * 3.6, 8), (l * 5.2, 8), (l * 23, 46), (l * 17.5, 46)]], 12, 3.6, 'oro', 0.9)
+
+
+def todosALaMesa():
+    # un plato servido, con sus cubiertos
+    capa(P('M-46 -36 L-46 -18 C-46 -12 -43 -10 -41 -9 L-42 42 C-42 45 -36 45 -36 42 L-37 -9 C-35 -10 -32 -12 -32 -18 L-32 -36 L-34.6 -36 L-35.4 -20 L-37.6 -20 L-37.8 -36 L-40.2 -36 L-40.4 -20 L-42.6 -20 L-43.4 -36 Z'), 1, 6, 'acero', 1.4)
+    capa(P('M36 -38 C43 -32 46 -18 44 -2 L41.4 4 L42 42 C42 45 36 45 36 42 Z'), 1, 6, 'acero', 1.8)
+    capa(disco(0, 2, 32, 96), 0, 6, 'acero', 2); capa(disco(0, 2, 28.6, 96), 4, 5, 'blanco', 1.8)
+    capa(anillo(0, 2, 25, 23.6), 8.4, 1.4, 'oro', 0.5)
+    capa(disco(0, 2, 19.5, 96), 8, 5, '#c4662a', 2)
+    for x, y, r, c in [(-7, -3, 6, '#b98a5a'), (6, 7, 6.6, '#b98a5a'), (8, -6, 4.6, '#d86f26'), (-5, 11, 4.4, '#d86f26')]: bola(x, y, 12, r, r * 0.86, 4.4, c)
+    for x, y, g in [(1, 0, 20), (-13, 6, -50), (13, 1, 75)]: capa(mov(P('M0 5 C-4 2 -4 -3 0 -6 C4 -3 4 2 0 5 Z'), x, y, 0.95, g), 14, 2.6, '#2f9a58', 0.9)
+    for x, b in ((-10, 0), (0, -4), (10, 0)):                                          # el humo
+        hilo([(x + 1.9 * math.sin(t / 5), -30 + b - t / 2) for t in range(0, 33)], 4, 1.5, 'plomo')
+
+
+def nadieSuelta():
+    # un mosquetón, y el cable que pasa por adentro con su nudo
+    suave = lambda f, a, b: [(a + (b - a) * i / 24, f(a + (b - a) * i / 24)) for i in range(25)]
+    hilo(suave(lambda x: 28 + 4.6 * math.sin((x + 50) / 9.6), -47, 9), 5, 3.7, '#d8742c')
+    capa(P('M-14 -48 L10 -48 C22 -48 28 -40 28 -30 L28 22 C28 38 16 47 2 47 C-14 47 -24 38 -24 24 L-24 -34 C-24 -43 -20 -48 -14 -48 Z') + P('M-9 -38 L8 -38 C14.6 -38 18 -34 18 -28 L18 21 C18 31 11 37 2 37 C-8 37 -14 31 -14 22 L-14 -32 C-14 -36 -12 -38 -9 -38 Z'), 6, 10, 'acero', 3.2)
+    capa(caja(16.6, -24, 13, 34, 4), 7, 12, 'oro', 3); 
+    for y in range(-19, 8, 5): capa(caja(18, y, 10.2, 1.7, 0.7), 18, 1.7, 'cobre', 0.5)
+    hilo(suave(lambda x: 28.4 - 3.8 * math.sin((x - 9) / 8.4), 9, 47), 17.5, 3.7, '#d8742c')
+    for x in (-6, 1.2, 8.4): hilo([(x + 3.4 * math.cos(math.radians(a)) + (a + 90) / 46, 26 + 9.6 * math.sin(math.radians(a))) for a in range(-90, 91, 9)], 18, 3.3, '#e98a3c')
+    remaches([(-19, -24), (-19, 18)], 15.4, 1.9, 'oro')
+
+
+def deVueltaArriba():
+    # el montacargas, que sube, con el hielo todavía colgando
+    for x in (-37, 37):
+        capa(caja(x - 3, -48, 6, 82, 1.5), 0, 7, 'oscuro', 1.6)
+        for y in range(-43, 30, 9): capa(caja(x - 4.6, y, 9.2, 3, 0.9), 5, 4, 'plomo', 0.8)
+    capa(caja(-43, -50, 86, 8, 2), 4, 9, 'plomo', 2)
+    capa(P('M0 -40 L25 -13 L11.5 -13 L11.5 15 L-11.5 15 L-11.5 -13 L-25 -13 Z'), 5, 10, 'oro', 2.8)
+    capa(P('M0 -33 L16.5 -15.5 L8 -15.5 L8 11.5 L-8 11.5 L-8 -15.5 L-16.5 -15.5 Z'), 14, 3, '#1f6a8a', 1)
+    for x, l in [(-38, 15), (-29, 9), (-20, 20), (-9, 12), (1, 17), (12, 9), (21, 19), (31, 11), (39, 14)]:
+        capa([[(x - 4.4, 31), (x + 4.4, 31), (x + 0.6, 31 + l), (x - 0.6, 31 + l)]], 3, 7, 'hielo', 1.6)
+    capa(caja(-46, 17, 92, 17, 2.6), 4, 13, 'acero', 2.8)
+    for x in range(-40, 38, 13): capa([[(x + 5, 21), (x + 11, 21), (x + 6, 30), (x, 30)]], 16, 2.4, '#d9a92f', 0.6)
+
+
+def masLivianos():
+    # una pesa de hierro, con la cadena cortada
+    eslabon = lambda x, y, g, k=1.0: mov(caja(-5.4, -10, 10.8, 20, 5.4) + caja(-2, -6.6, 4, 13.2, 2), x, y, k, g)
+    capa(eslabon(0, -22, 0), 3, 5, 'acero', 1.6)
+    capa(mov(P('M-5.4 10 L-5.4 -1 L-2 -4 L-2 6.6 L2 6.6 L2 -1 L5.4 -5 L5.4 10 Z'), 0, -36, 1, 12), 6, 5, 'acero', 1.4)
+    capa(mov(P('M-5.4 -8 L-5.4 3 L-2 0 L-2 -5 L2 -5 L2 4 L5.4 1 L5.4 -8 Z'), 12, -48, 1, 38), 2, 5, 'acero', 1.4)
+    for x, y, g in [(-14, -45, -50), (-17, -34, -82), (18, -33, 78)]: capa(mov(caja(-1.1, -4.6, 2.2, 9.2, 1), x, y, 1, g), 3, 2.4, 'brasa', 0.8)
+    capa(anillo(0, -7, 12, 6.4), 4, 9, 'plomo', 2.6)
+    capa(P('M-21 -2 L21 -2 C27 -2 29 1 30.4 6 L41 40 C43 47 39 50 33 50 L-33 50 C-39 50 -43 47 -41 40 L-30.4 6 C-29 1 -27 -2 -21 -2 Z'), 4, 16, 'oscuro', 4)
+    capa(P('M-17 6 L17 6 L27.5 41 L-27.5 41 Z'), 18, 4, '#7a2320', 1.3)
+    capa(P('M0 12 L9 23 L3.6 23 L3.6 35 L-3.6 35 L-3.6 23 L-9 23 Z'), 21, 2.8, 'oro', 0.9)
+    remaches([(-31, 43.5), (31, 43.5)], 18.6, 2, 'acero')
+
+
+def luzEncendida():
+    # una baliza, encendida
+    for i in range(12):
+        if i == 6: continue
+        largo = 50 if i % 2 == 0 else 43
+        capa(mov([[(-2.6, -28), (2.6, -28), (0.9, -largo), (-0.9, -largo)]], 0, -6, 1, i * 30), 0, 4, 'oro', 1.2)
+    capa(disco(0, -6, 26, 12), 0, 6, 'oscuro', 2)
+    capa(anillo(0, -6, 26, 21.5), 4, 6, 'acero', 1.8)
+    bola(0, -6, 5, 20, 20, 9, 'brasa'); bola(0, -6, 11.4, 10, 10, 4, '#ffd98a')
+    for x in (-12, 0, 12): capa(caja(x - 1.5, -26, 3, 40, 1), 13, 3.4, 'plomo', 0.9)
+    capa(caja(-23, -32, 46, 7, 2.4), 9, 9, 'acero', 2.4); capa(caja(-23, 13, 46, 7, 2.4), 9, 9, 'acero', 2.4)
+    capa(P('M-17 20 L17 20 L26 44 L-26 44 Z'), 4, 11, 'plomo', 2.6)
+    capa(caja(-33, 42, 66, 8, 2), 3, 14, 'oscuro', 2.4)
+    capa(caja(-10, 26, 20, 9, 2), 14, 3.4, 'negro', 0.8); bola(-4, 30.5, 17, 1.9, 1.9, 1.4, '#7ff0c8'); bola(4, 30.5, 17, 1.9, 1.9, 1.4, 'brasa')
+
+
+# ---------- más, de un capítulo ----------
+
+def boquete():
+    # una plancha del casco, reventada, y dos chapas cruzadas que la aguantan
+    n = 22
+    borde = [(1 + (24 + [0, 3, -2, 2, -3, 1, 4, -1, 2, -4, 0][i % 11]) * math.cos(i * math.tau / n), 1 + (22 + [2, -2, 3, 0, -3, 2, -1, 3, -2, 1, 0][i % 11]) * math.sin(i * math.tau / n)) for i in range(n)]
+    capa(caja(-47, -45, 94, 90, 7), 0, 6, 'negro', 1)
+    capa(caja(-47, -45, 94, 90, 7) + [borde], 2, 9, 'plomo', 2.2)
+    for x, y, r in [(-9, -6, 1), (4, 8, 0.8), (10, -9, 1.2), (-5, 12, 0.7), (0, -14, 0.8)]: bola(x, y, 6.4, r, r, r * 0.6, 'blanco')
+    for i in range(0, n, 2):                                                           # el filo, doblado hacia adentro
+        a, b, c = borde[i], borde[(i + 1) % n], borde[(i + 2) % n]
+        m = (b[0] * 0.86 + 0.14, b[1] * 0.86 + 0.14)
+        capa([[a, b, c, ((c[0] + m[0]) / 2, (c[1] + m[1]) / 2), ((a[0] + m[0]) / 2, (a[1] + m[1]) / 2)]], 8, 4, 'acero', 1.2)
+    hilo([(x * 1.07, y * 1.07) for x, y in borde], 11.4, 0.9, 'brasa', cerrado=True)
+    for a, b in [((-24, -13), (-40, -24)), ((22, 17), (38, 30)), ((20, -18), (30, -33))]:
+        m = ((a[0] + b[0]) / 2 + 2.6, (a[1] + b[1]) / 2 - 2); hilo([a, m, b], 11, 0.8, 'negro')
+    for g, z, c in [(34, 13, 'cobre'), (-38, 16, 'acero')]:
+        capa(mov(caja(-45, -6.4, 90, 12.8, 1.6), 1, 1, 1, g), z, 4.6, c, 1.5)
+        remaches([mov([[(x, y)]], 1, 1, 1, g)[0][0] for x in (-40, 40) for y in (-3, 3)], z + 4.4, 1.5, 'oro')
+    remaches([(x, y) for x in (-41.5, 41.5) for y in (-39.5, 39.5)], 11, 2.1, 'acero')
+
+
+def tierraQuemada():
+    # un cantero en llamas, y lo que era trigo
+    for x, y, k, g, z in [(-22, 12, 1.0, -8, 0), (22, 12, 1.0, 8, 0), (0, 12, 1.34, 0, 2)]:
+        f = P('M0 0 C-15 -4 -19 -17 -11 -28 C-10 -23 -7 -21 -5 -22 C-8 -33 -2 -42 5 -47 C3 -38 8 -34 12 -28 C18 -19 15 -4 0 0 Z')
+        capa(mov(f, x, y, k, g), z, 6, '#c2340f', 2.2)
+        capa(mov(f, x, y, k * 0.7, g), z + 5, 4, 'brasa', 1.6)
+        capa(mov(f, x, y, k * 0.38, g), z + 8, 3, '#ffc24a', 1.2)
+    for x, y, g in [(-30, -16, -10), (-11, -27, -3), (11, -24, 6), (30, -15, 12)]:    # las espigas, carbonizadas
+        b = (x * 0.92, 14); hilo([b, (x, y)], 13, 1.3, 'negro')
+        for h in range(3):
+            for lado in (-1, 1): capa(mov(P('M0 0 C5 -3 6 -8 4 -12 C0 -9 -1 -4 0 0 Z'), x + math.sin(math.radians(g)) * h * 5, y - math.cos(math.radians(g)) * h * 5, 0.84, g, lado < 0), 12, 4, 'oscuro', 1.1)
+    capa(P('M-47 12 L47 12 L42 44 L-42 44 Z'), 9, 13, 'oscuro', 2.6)
+    capa(P('M-44 10 L44 10 L46 16 L-46 16 Z'), 16, 7, '#3a2417', 1.6)
+    for x in (-27, 0, 27):
+        capa(P('M-9 22 L9 22 L8 37 L-8 37 Z') if x == 0 else mov(P('M-9 22 L9 22 L8 37 L-8 37 Z'), x, 0), 21, 2.4, '#4a2a18', 0.9)
+        hilo([(x - 4, 24), (x + 1, 28), (x - 2, 31), (x + 3, 35.5)], 23.6, 0.9, 'brasa')
+
+
+def licenciaDeConducir():
+    # el carné, con la foto, y el volante del carro
+    capa(caja(-49, -27, 88, 60, 6), 0, 6, 'acero', 1.8)
+    capa(caja(-46, -24, 82, 54, 4), 5, 3, '#1c4f63', 1)
+    capa(caja(-46, -24, 82, 10, 3), 7, 2, 'oro', 0.7)
+    capa(caja(-18, -33.5, 26, 9, 3) + caja(-12, -30.8, 14, 3.4, 1.6), 3, 6, 'plomo', 1.4)
+    capa(caja(-42, -10, 34, 36, 2.4), 7, 3, 'blanco', 0.9); capa(caja(-40, -8, 30, 32, 1.6), 9, 1.6, '#3a5a78', 0.5)
+    casco(-25, 9.5, 14, 0.58, GENTE['greta'], cuello=False)
+    for y, w in ((-7, 36), (0, 28), (7, 33)): capa(caja(-3, y, w, 2.6, 1.2), 7.6, 1.6, 'blanco', 0.5)
+    capa(anillo(27, 24, 23, 17), 12, 7, 'negro', 2.8)
+    capa(P('M10 21 L44 21 L44 27 L33 29 L30 41.5 L24 41.5 L21 29 L10 27 Z'), 11, 6, 'plomo', 2)
+    capa(disco(27, 25, 6.8, 48), 16, 4, 'oro', 1.6); capa(estrella(27, 25, 4.2, 1.9, 5), 19.4, 1.8, '#7a2320', 0.5)
+
+
+def coartadaPerfecta():
+    # los cuatro registros, en abanico, y un ojo que no vio nada
+    for i, (g, c) in enumerate(zip((-33, -11, 11, 33), ('blanco', '#d8cdb0', 'blanco', '#d8cdb0'))):
+        E = lambda f: mov(f, 0, 44, 0.92, g)
+        capa(E(P('M-15 -89 L9 -89 L15 -83 L15 -30 L-15 -30 Z')), i * 2.4, 4, c, 0.9)
+        capa(E(P('M9 -89 L15 -83 L9 -83 Z')), i * 2.4 + 3, 1.8, 'plomo', 0.4)
+        for y, w in ((-80, 15), (-74.5, 21), (-69, 21), (-63.5, 12)): capa(E(caja(-11, y, w, 1.7, 0.7)), i * 2.4 + 3.6, 1, 'oscuro', 0.3)
+        capa(E(caja(-11, -57, 8, 5, 0.8)), i * 2.4 + 3.6, 1.2, '#8d1f1c', 0.4)
+    capa(P('M-43 18 C-30 -3 -14 -9 0 -9 C14 -9 30 -3 43 18 C30 37 14 43 0 43 C-14 43 -30 37 -43 18 Z'), 12, 9, 'oro', 3)
+    capa(P('M-35 18 C-25 3 -12 -2 0 -2 C12 -2 25 3 35 18 C25 31 12 36 0 36 C-12 36 -25 31 -35 18 Z'), 19, 4, GENTE['ibarra'], 1.5)
+    hilo([(-33, 18)] + [(x, 18 + 11.5 * (1 - (x / 33) ** 2)) for x in range(-29, 30, 4)] + [(33, 18)], 23.6, 1.7, 'negro')
+    for x in (-22, -11, 0, 11, 22):
+        y = 18 + 11.5 * (1 - (x / 33) ** 2); hilo([(x, y), (x * 1.24, y + 8.6)], 23.4, 1.3, 'negro')
+
+
+def llevameAMi():
+    # la operadora, en el centro del blanco, con el señuelo encima
+    for i in range(12):                                                                # los dientes que se cierran
+        capa(mov(P('M-7 0 L7 0 L0 15 Z'), 45 * math.cos(math.radians(i * 30)), 45 * math.sin(math.radians(i * 30)), 1, i * 30 + 90), 7, 6, 'acero', 1.8)
+    capa(anillo(0, 0, 50, 41), 0, 10, '#6b3f86', 3)
+    capa(disco(0, 0, 42, 96), 0, 4, 'negro', 1)
+    capa(disco(0, 0, 30, 96), 3, 4, '#a3142c', 1.2); capa(disco(0, 0, 23.5, 96), 6, 3, 'blanco', 1); capa(disco(0, 0, 17, 96), 8, 3, '#a3142c', 1)
+    for x, y, r in [(-21, 13, 7), (-13, 20, 8.6), (0, 22.5, 9.4), (13, 20, 8.6), (21, 13, 7), (-24, 3, 4.6), (24, 3, 4.6)]: bola(x, y, 12, r, r * 0.86, r * 0.7, '#9fe04a')
+    casco(0, -1, 17, 0.94, GENTE['clara'], cuello=False)
+    for x, y, r in [(-19, -19, 3.2), (20, -20, 2.6), (-27, -9, 2), (27, -11, 2.4), (9, -27, 2)]: bola(x, y, 14, r, r, r * 0.8, '#9fe04a')
+
+
+def yoyo():
+    # un yoyó: el que va y viene por el cable es alguien de la tripulación
+    pts = [(25 + 16 * math.cos(math.radians(a)) * (1 - a / 1400), -34 + 12 * math.sin(math.radians(a))) for a in range(-200, 181, 12)]
+    capa(anillo(-33, -37, 11, 6.4), 3, 6, 'oro', 2)
+    hilo([(-26, -30), (-16, -22), (-4, -19), (4, -24)] + pts[2:-3] + [(6, -24), (1, -14)], 5, 1.5, '#d8742c')
+    capa(disco(2, 13, 37, 96), 1, 7, 'acero', 3)
+    capa(disco(2, 13, 33, 96), 7, 5, '#b8382f', 2)
+    capa(anillo(2, 13, 28, 25.4), 11, 2.4, 'oro', 0.9)
+    for g in range(5): capa(mov(P('M-3.4 -23.6 C0 -25 2 -25 5 -23 L3 -19 C1 -20 0 -20 -2 -19.6 Z'), 2, 13, 1, g * 72), 11, 2, 'oro', 0.6)
+    capa(disco(2, 13, 18, 96), 10, 4, '#3a1512', 1.4)
+    casco(2, 12, 18, 0.72, GENTE['nico'], cuello=False)
+
+
+def mudanza():
+    # las ocho cajas, apiladas
+    tipos = {'r': ('#c98a1e', P('M0 -5 C4 -2 4 2 0 6 C-4 2 -4 -2 0 -5 Z')), 'b': ('blanco', P('M-1.7 -5 L1.7 -5 L1.7 -1.7 L5 -1.7 L5 1.7 L1.7 1.7 L1.7 5 L-1.7 5 L-1.7 1.7 L-5 1.7 L-5 -1.7 L-1.7 -1.7 Z')),
+             'c': ('#1f6a8a', P('M1.6 -6 L-4 1 L-0.6 1 L-1.6 6 L4 -1 L0.6 -1 Z')), 'p': ('plomo', rueda(0, 0, 5.6, 4, 7) + disco(0, 0, 1.9, 20))}
+    filas = [(-36, 27, 'rbcp', 0), (-24.4, 4.4, 'cpr', 5), (-12, -18.2, 'b', 3)]
+    pone = [(x0 + i * 24, y, t, z) for x0, y, ts, z in filas for i, t in enumerate(ts)]
+    for k, (x, y, t, z) in enumerate(pone):
+        g = [2, -2, 1, -1, -2, 2, 0, 6][k]
+        E = lambda f: mov(f, x, y, 1, g)
+        capa(E(caja(-11.4, -11, 22.8, 22, 1.8)), z, 13, 'oscuro', 1.8)
+        capa(E(caja(-9.2, -8.8, 18.4, 17.6, 1)), z + 11.6, 3, '#8a5a2c', 1)
+        capa(E(caja(-11.4, -2.2, 22.8, 4.4, 0.6)), z + 12.4, 3.2, 'acero', 0.9)
+        capa(E(disco(0, 0, 8, 40)), z + 14, 2.6, 'negro' if t == 'b' else 'acero', 0.9)
+        capa(E(mov(tipos[t][1], 0, 0, 1.06)), z + 16.2, 2.2, '#1f9a68' if t == 'b' else ('#b8860b' if t == 'r' else tipos[t][0] if t != 'p' else 'oscuro'), 0.6)
+    for x, y in [(-48, 38.4), (48, 38.4)]: bola(x * 0.98, y, 2, 2, 2, 2, 'oscuro')
+    capa(caja(-50, 38.4, 100, 6.6, 2), 0, 15, 'plomo', 2)
+
+
+# ---------- más, de toda la campaña ----------
+
+def elQueLasHace():
+    # el martillo de la sentencia, sobre la esclusa por la que se fueron dos
+    capa(disco(-4, -6, 43, 96), 0, 8, 'plomo', 2.6)
+    capa(anillo(-4, -6, 38, 33), 7, 5, '#c98a1e', 1.6)
+    for i in range(12): capa(mov([[(-2, -37.6), (2.6, -37.6), (0.6, -33.4), (-4, -33.4)]], -4, -6, 1, i * 30), 11.4, 1.2, 'negro', 0.3)
+    capa(disco(-4, -6, 32.6, 96), 7, 2, 'negro', 0.5)
+    for x, y, r in [(-24, 4, 0.9), (-14, 14, 0.7), (11, -24, 1), (17, -7, 0.8), (-5, -33, 0.8), (-28, -14, 0.7)]: bola(x, y, 9, r, r, 0.6, 'blanco')
+    a_la_deriva(-13, -16, 10, 1.15, -34); a_la_deriva(9, -4, 9, 0.66, 70)
+    g = -42; E = lambda f: mov(f, 22, 24, 1, g)
+    capa(E(caja(-3.6, 2, 7.2, 42, 2.4)), 13, 7, '#7f532e', 2.4)
+    capa(E(caja(-22, -12, 44, 20, 3)), 12, 14, '#9a6a34', 4)
+    for x in (-19.5, 13.5): capa(E(caja(x, -13, 6, 22, 1.6)), 12, 16, 'oro', 2.4)
+    capa(E(disco(0, -2, 5)), 25, 2.4, 'oro', 0.9)
+
+
+def delCalabozoAlTimon():
+    # el timón, y en el medio la reja que ya no lo sujeta
+    for i in range(8):
+        E = lambda f: mov(f, 0, 0, 1, i * 45)
+        capa(E(P('M-2.6 -36 L2.6 -36 L4 -45 C4 -51 -4 -51 -4 -45 Z')), 3, 8, 'oro' if i == 0 else '#9a6a34', 2.4)
+        capa(E(caja(-2.2, -37, 4.4, 20, 1)), 2, 6, '#7f532e', 1.6)
+    capa(anillo(0, 0, 38, 28.5), 3, 9, '#9a6a34', 2.8)
+    capa(anillo(0, 0, 34.6, 32), 11, 2.6, 'oro', 0.9)
+    remaches([(33.4 * math.cos(math.radians(a + 22.5)), 33.4 * math.sin(math.radians(a + 22.5))) for a in range(0, 360, 45)], 13, 1.9, 'acero')
+    capa(disco(0, 0, 25, 96), 4, 7, 'oscuro', 2); capa(disco(0, 0, 22, 96), 10, 2, '#0f2b2c', 0.8)
+    casco(0, 0, 13, 0.8, GENTE['ibarra'], cuello=False)
+    for x, y0, y1 in [(-13.5, -18, 18), (13.5, -18, 18)]: capa(caja(x - 1.8, y0, 3.6, y1 - y0, 1.2), 25, 4, 'acero', 1.3)
+    capa([[(-1.8, -22.5), (1.8, -22.5), (2, -13.5), (0.4, -11), (-0.6, -13), (-2, -11.5)]], 25, 4, 'acero', 1)
+    capa([[(-1.8, 22.5), (1.8, 22.5), (2, 15), (0.6, 16.6), (-0.6, 13.6), (-2, 15.6)]], 25, 4, 'acero', 1)
+    capa(anillo(0, 0, 25, 21.6), 23, 4, 'plomo', 1.4)
+
+
+def bocaCerrada():
+    # un globo de diálogo, con el cierre hasta el final
+    g = P('M-36 -40 L36 -40 C44 -40 48 -35 48 -28 L48 13 C48 20 44 25 36 25 L-6 25 L-25 46 L-23 25 L-36 25 C-44 25 -48 20 -48 13 L-48 -28 C-48 -35 -44 -40 -36 -40 Z')
+    capa(g, 0, 9, 'oro', 2.8)
+    capa(P('M-35 -35 L35 -35 C40.6 -35 43 -32 43 -27 L43 12 C43 17 40.6 20 35 20 L-8 20 L-18 31 L-17.4 20 L-35 20 C-40.6 20 -43 17 -43 12 L-43 -27 C-43 -32 -40.6 -35 -35 -35 Z'), 7.4, 4, '#1b2f52', 1.3)
+    capa(caja(-41, -13.5, 82, 12, 2), 10, 3, 'negro', 0.9)
+    for i in range(16):                                                                # los dientes del cierre
+        x = -38 + i * 4.6
+        capa(caja(x - 1.5, -12.4 if i % 2 else -8.4, 3, 5.8, 0.8), 12, 3.4, 'acero', 0.9)
+    capa(caja(27, -14, 11, 13, 3), 13, 6.4, 'oro', 2)
+    capa(mov(caja(-3.8, 0, 7.6, 21, 3.6) + caja(-1.5, 12.6, 3, 5.4, 1.4), 32.5, -6, 1, -12), 18, 3.6, 'oro', 1.3)
+    capa(caja(-41.5, -14, 5, 13, 1.4), 12, 5, 'plomo', 1.4)
+    for x in (-15, -1, 13): bola(x, 8.5, 11, 3, 3, 1.8, '#4d6c9c')
+
+
+def huelgaDeHambre():
+    # una lata de raciones que nadie abrió, con cadena y candado
+    O = lambda y, rx, ry: [[(rx * math.cos(i * math.tau / 72), y + ry * math.sin(i * math.tau / 72)) for i in range(72)]]
+    capa([arco(0, -32, 33, 180, 180, 1) + [(x, 38 + 9.5 * math.sqrt(max(0, 1 - (x / 33) ** 2))) for x in range(-33, 34, 3)] + [(33, -32)]], 1, 12, 'acero', 2.6)
+    capa([[(-31, -19)] + [(x, -19 + 8 * math.sqrt(max(0, 1 - (x / 31) ** 2))) for x in range(-30, 31, 3)] + [(31, -19), (31, 31)] + [(x, 31 + 8 * math.sqrt(max(0, 1 - (x / 31) ** 2))) for x in range(30, -31, -3)] + [(-31, 31)]], 11, 3.4, '#a8481f', 1.2)
+    capa(O(-34, 33.5, 10.5), 6, 9, 'plomo', 2.2); capa(O(-34, 29, 8), 13, 2.8, 'acero', 1)
+    for k in (0.72, 0.44): hilo(O(-34, 29 * k, 8 * k)[0], 15.8, 0.7, 'oscuro', cerrado=True)
+    for y in (-22, 42): hilo([(x, y + 9 * math.sqrt(max(0, 1 - (x / 32) ** 2))) for x in range(-32, 33, 2)], 12.6, 1.1, 'plomo')
+    for l in (-1, 1):                                                                  # una espiga en la etiqueta
+        for h in range(3): capa(mov(P('M0 0 C5 -3 6 -8 4 -12 C0 -9 -1 -4 0 0 Z'), l * 20, 9 - h * 5, 0.66, 0, l < 0), 14, 2, 'oro', 0.7)
+    for i in range(13):                                                                # la cadena
+        x = -42 + i * 7; y = 13 + 7.5 * math.sqrt(max(0, 1 - (x / 46) ** 2))
+        capa(mov(caja(-4.8, -2.9, 9.6, 5.8, 2.9) + caja(-2.6, -1, 5.2, 2, 1), x, y, 1, -x * 0.35), 15 + i % 2 * 1.5, 3, 'oscuro', 1)
+    capa(P('M-8 20 L-8 13 C-8 2 8 2 8 13 L8 20 L4.4 20 L4.4 13 C4.4 7 -4.4 7 -4.4 13 L-4.4 20 Z'), 18, 5, 'acero', 1.5)
+    capa(caja(-13, 18, 26, 21, 3.4), 17, 9, 'oro', 2.6)
+    capa(disco(0, 26, 2.9) + [], 25, 2, 'negro', 0.5); capa(P('M-1.5 27 L1.5 27 L2.4 34 L-2.4 34 Z'), 25, 2, 'negro', 0.4)
+
+
+def ultimoGrumete():
+    # la puerta de la bóveda, abierta apenas, y un solo casco delante
+    capa(disco(0, -2, 48, 96), 0, 7, 'oscuro', 2.4)
+    capa(anillo(0, -2, 44, 37), 6, 5, 'plomo', 1.8)
+    remaches([(40.5 * math.cos(math.radians(a)), -2 + 40.5 * math.sin(math.radians(a))) for a in range(0, 360, 24)], 11, 1.9, 'acero')
+    capa(disco(0, -2, 36.5, 96), 6, 2, 'brasa', 0.6)
+    for l in (-1, 1):                                                                  # las dos hojas, corridas
+        hoja = [[(l * (7 + 29 * 0), -36)] + [(l * (8 + 28 * math.cos(math.radians(a))) if 8 + 28 * math.cos(math.radians(a)) > 8 else l * 8, -2 + 34.5 * math.sin(math.radians(a))) for a in range(-88, 89, 8)] + [(l * 7, 32)]]
+        capa(hoja, 8, 9, 'acero', 2.4)
+        capa([[(l * 11, -28)] + [(l * (11 + 20 * math.cos(math.radians(a))), -2 + 26 * math.sin(math.radians(a))) for a in range(-88, 89, 8)] + [(l * 11, 24)]], 16, 3, 'plomo', 1.1)
+        for y in (-20, -2, 16): capa(caja(13 if l > 0 else -27, y - 2.6, 14, 5.2, 1.4), 18, 4, 'oro', 1.3)
+    capa(P('M-7 -36 L7 -36 L17 47 L-17 47 Z'), 9, 1.6, '#ffb25a', 0.5)
+    capa(P('M-26 40 L26 40 L31 50 L-31 50 Z'), 8, 11, 'oscuro', 2.4)
+    casco(0, 15, 24, 0.94, GENTE['nico'])
+
+
+def listaCompleta():
+    # la lista de a bordo, con los trece
+    capa(caja(-35, -42, 70, 92, 5), 0, 7, '#7f532e', 2.4)
+    capa(caja(-31, -35, 62, 81, 2), 6, 3, 'blanco', 0.9)
+    capa(P('M-18 -46 L-10 -46 C-9 -53 9 -53 10 -46 L18 -46 L20 -34 L-20 -34 Z') + disco(0, -46.4, 2.4, 24), 7, 8, 'oro', 2.2)
+    quienes = ['ibarra', 'quiroga', 'noemi', 'greta', 'maidana', 'clara', 'nico', 'dante', 'robles', 'vera', 'duarte', 'amparo', 'lucio']
+    k = 0
+    for fila, n in enumerate((3, 2, 3, 2, 3)):
+        for i in range(n):
+            x, y = (i - (n - 1) / 2) * 19.4, -22 + fila * 15.2
+            casco(x, y, 13, 0.37, GENTE[quienes[k]], cuello=False); k += 1
+    g = 24; E = lambda f: mov(f, 36, 22, 1, g)                                         # el lápiz
+    capa(E(caja(-3.6, -36, 7.2, 50, 1)), 14, 7, '#d9a92f', 2); capa(E(P('M-3.6 14 L3.6 14 L0 25 Z')), 14, 6, '#e8cfa0', 1.6)
+    capa(E(P('M-1.3 21 L1.3 21 L0 25.6 Z')), 16, 4, 'negro', 0.6); capa(E(caja(-3.8, -42, 7.6, 7, 2)), 13.6, 8, '#b8382f', 2)
+
+
+INSIGNIAS = {f.__name__: f for f in (popaCerrada, buenosDias, adiosAlArbol, finDelTunel, todosALaMesa, nadieSuelta, deVueltaArriba, masLivianos, luzEncendida,
+    boquete, tierraQuemada, licenciaDeConducir, coartadaPerfecta, llevameAMi, yoyo, mudanza, elQueLasHace, delCalabozoAlTimon, bocaCerrada, huelgaDeHambre, ultimoGrumete, listaCompleta,
+    cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
+VISTA = {'coartadaPerfecta': 117, 'elQueLasHace': 120, 'masLivianos': 116, 'luzEncendida': 116, 'mudanza': 112, 'huelgaDeHambre': 110, 'listaCompleta': 112,
+    'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
+
+
+CENTRO = {'masLivianos': -4, 'luzEncendida': -3, 'elQueLasHace': 2, 'coartadaPerfecta': -3, 'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
 
 
 # ---------- la luz y la cámara ----------
@@ -590,61 +930,8 @@ def guardar(im, nombre, calidad):
     if not BORRADOR and not receta.exists(): receta.write_text(RECETA)
 
 
-def tablero(nombre, ancho, alto):
-    """El tablero donde se cuelgan: una pizarra con marco de metal, usada, y su repisa con tizas."""
-    e = estudio(max(ancho, alto))
-    lado = 800 if BORRADOR else 1600
-    e.render.resolution_x = round(lado * ancho / max(ancho, alto)); e.render.resolution_y = round(lado * alto / max(ancho, alto))
-    e.cycles.samples = 24 if BORRADOR else 64
-    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
-    def luz(x, y, z, tam, w, color):
-        l = bpy.data.lights.new('l', 'AREA'); l.energy = w; l.size = tam; l.color = color
-        o = bpy.data.objects.new('l', l); o.location = (x, y, z); o.rotation_euler = (Vector((0, 0.2, 0)) - Vector((x, y, z))).to_track_quat('-Z', 'Y').to_euler()
-        bpy.context.collection.objects.link(o)
-    luz(-1.6, 3.6, 4.2, 1.6, 190, (1, 0.95, 0.88)); luz(3.4, -2.6, 3.0, 2.0, 46, (0.6, 0.76, 1))
-    e.world.node_tree.nodes['Background'].inputs[1].default_value = 0.35
-    w, h = ancho / 2 - 1, alto / 2 - 1
-    # la pizarra: oscura, con las pasadas del borrador y lo que quedó de otras cuentas
-    m = material('pizarra', '#2b3a42', 0, 0.82); nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    co = nt.nodes.new('ShaderNodeTexCoord')
-    def ruido(escala, estira, giro, desde, hasta, fuerza):
-        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = estira; mp.inputs['Rotation'].default_value = (0, 0, math.radians(giro))
-        r = nt.nodes.new('ShaderNodeTexNoise'); r.inputs['Scale'].default_value = escala; r.inputs['Detail'].default_value = 8; r.inputs['Roughness'].default_value = 0.62
-        t = nt.nodes.new('ShaderNodeMapRange'); t.inputs[1].default_value = desde; t.inputs[2].default_value = hasta; t.inputs[4].default_value = fuerza
-        nt.links.new(co.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], r.inputs['Vector']); nt.links.new(r.outputs['Fac'], t.inputs[0])
-        return t.outputs[0]
-    suma = ruido(1.3, (1, 1, 1), 0, 0.42, 0.8, 0.10)
-    for args in [(2.2, (0.35, 3.2, 1), 24, 0.5, 0.82, 0.12), (1.7, (0.3, 2.6, 1), -38, 0.52, 0.85, 0.10), (60, (1, 1, 1), 0, 0.5, 0.9, 0.05)]:
-        n = nt.nodes.new('ShaderNodeMath'); nt.links.new(suma, n.inputs[0]); nt.links.new(ruido(*args), n.inputs[1]); suma = n.outputs[0]
-    mez = nt.nodes.new('ShaderNodeMix'); mez.data_type = 'RGBA'
-    mez.inputs[6].default_value = b.inputs['Base Color'].default_value; mez.inputs[7].default_value = (0.55, 0.6, 0.62, 1)
-    nt.links.new(suma, mez.inputs[0]); nt.links.new(mez.outputs[2], b.inputs['Base Color'])
-    capa(caja(-w + 2, -h + 2, 2 * w - 4, 2 * h - 4, 2), -4, 4, 'plomo', 0.3).data.materials[0] = m
-    # el marco, con sus cantoneras y tornillos
-    marco = lambda a: caja(-w + a, -h + a, 2 * (w - a), 2 * (h - a), max(0.6, 3.4 - a))
-    capa(marco(0) + marco(3.6), -4, 8, 'oscuro', 1.1)
-    capa(marco(3.3) + marco(4.1), 0, 1.6, 'cobre', 0.3)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            capa([[(sx * w, sy * h), (sx * (w - 13), sy * h), (sx * (w - 13), sy * (h - 3.9)), (sx * (w - 6), sy * (h - 6)), (sx * (w - 3.9), sy * (h - 13)), (sx * w, sy * (h - 13))]], 2.4, 3, 'plomo', 0.8)
-            for x, y in ((10, 1.9), (1.9, 1.9), (1.9, 10)):
-                capa(disco(sx * (w - x), sy * (h - y), 0.95, 6), 5, 1, 'acero', 0.25)
-    # la repisa, con dos tizas y el borrador
-    capa(caja(-22, h - 5.6, 44, 4.6, 0.8), 0, 11, 'oscuro', 0.9)
-    for x, g, l, col in ((-13, 1.5, 9, '#dfe3e4'), (-2.5, -2, 5.5, '#d9b66b')): capa(mov(caja(-l / 2, -0.8, l, 1.6, 0.7), x, h - 6.6, 1, g), 6, 1.6, col, 0.7)
-    capa(caja(6, h - 8.6, 11, 2.2, 0.5), 5, 4, '#4a5560', 0.5); capa(caja(6, h - 6.8, 11, 1.5, 0.3), 5, 4, '#8d949b', 0.3)
-    TMP.mkdir(parents=True, exist_ok=True)
-    e.render.filepath = str(TMP / f'{nombre}.png')
-    bpy.ops.render.render(write_still=True)
-    guardar(Image.open(TMP / f'{nombre}.png').convert('RGBA'), nombre, 86)
-    print(nombre, 'listo', flush=True)
-
-
-TABLEROS = {'tablero': (160, 100), 'tablero_alto': (100, 140)}       # apaisado, y parado para el teléfono
-
-
 def sacar(nombre):
-    e = estudio(VISTA[nombre])
+    e = estudio(VISTA.get(nombre, 108))
     e.render.resolution_x = e.render.resolution_y = LADO
     INSIGNIAS[nombre]()
     e.camera.location.y = CENTRO.get(nombre, 0) * -ESCALA
@@ -659,6 +946,4 @@ def sacar(nombre):
 
 if __name__ == '__main__':
     pedidas = [a for a in sys.argv[1:] if not a.startswith('--')]
-    for n in pedidas or [*INSIGNIAS, *TABLEROS]:
-        if n in TABLEROS: tablero(n, *TABLEROS[n])
-        else: sacar(n)
+    for n in pedidas or INSIGNIAS: sacar(n)

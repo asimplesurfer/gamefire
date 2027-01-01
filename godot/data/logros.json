@@ -1,194 +1,341 @@
 {
-	"escala": 0.9,
-	"lados": [
-		18.9,
-		25.2,
-		32.4,
-		42.3
-	],
-	"pizarras": [
+	"plano": {
+		"lados": [
+			120,
+			168,
+			236,
+			336
+		],
+		"lugares": {
+			"popaCerrada": [
+				-129,
+				-64
+			],
+			"buenosDias": [
+				-339,
+				-532
+			],
+			"adiosAlArbol": [
+				-570,
+				114
+			],
+			"finDelTunel": [
+				670,
+				138
+			],
+			"todosALaMesa": [
+				119,
+				308
+			],
+			"nadieSuelta": [
+				-793,
+				-199
+			],
+			"deVueltaArriba": [
+				258,
+				173
+			],
+			"masLivianos": [
+				595,
+				-22
+			],
+			"luzEncendida": [
+				178,
+				499
+			],
+			"cosechaCompleta": [
+				329,
+				-639
+			],
+			"boquete": [
+				755,
+				-543
+			],
+			"tierraQuemada": [
+				-46,
+				492
+			],
+			"licenciaDeConducir": [
+				341,
+				-47
+			],
+			"unSoloChoque": [
+				116,
+				-613
+			],
+			"bajoElArbol": [
+				347,
+				351
+			],
+			"niUnaColumna": [
+				1111,
+				13
+			],
+			"coartadaPerfecta": [
+				-47,
+				-232
+			],
+			"llevameAMi": [
+				906,
+				243
+			],
+			"yoyo": [
+				-328,
+				19
+			],
+			"elAprendiz": [
+				102,
+				-43
+			],
+			"piesDePlomo": [
+				-78,
+				168
+			],
+			"cargaViva": [
+				-329,
+				-296
+			],
+			"mudanza": [
+				-373,
+				372
+			],
+			"todosArriba": [
+				524,
+				-537
+			],
+			"elQueLasHace": [
+				470,
+				148
+			],
+			"delCalabozoAlTimon": [
+				-616,
+				-112
+			],
+			"cincoBajoCero": [
+				426,
+				584
+			],
+			"menteFria": [
+				-91,
+				-492
+			],
+			"nemesis": [
+				-783,
+				70
+			],
+			"hermanos": [
+				665,
+				441
+			],
+			"capitanDeNadie": [
+				961,
+				-350
+			],
+			"bocaCerrada": [
+				647,
+				-305
+			],
+			"huelgaDeHambre": [
+				814,
+				-59
+			],
+			"ultimoGrumete": [
+				-1079,
+				-128
+			],
+			"listaCompleta": [
+				-815,
+				475
+			],
+			"nadieLoSigue": [
+				-692,
+				-467
+			],
+			"nuevoOficio": [
+				259,
+				-361
+			]
+		}
+	},
+	"logros": [
 		{
-			"id": "capitulo",
-			"name": "De un capítulo",
-			"parte": 1,
-			"de": 1,
-			"logros": {
-				"cosechaCompleta": {
-					"ancho": [
-						58.8,
-						30
-					],
-					"parado": [
-						50,
-						101.3
-					]
-				},
-				"unSoloChoque": {
-					"ancho": [
-						23.5,
-						31.3
-					],
-					"parado": [
-						21.7,
-						114.7
-					]
-				},
-				"bajoElArbol": {
-					"ancho": [
-						136.5,
-						27.7
-					],
-					"parado": [
-						78.3,
-						114.7
-					]
-				},
-				"niUnaColumna": {
-					"ancho": [
-						94,
-						33
-					],
-					"parado": [
-						21.7,
-						38.9
-					]
-				},
-				"elAprendiz": {
-					"ancho": [
-						117.3,
-						67.8
-					],
-					"parado": [
-						59.5,
-						38.6
-					]
-				},
-				"piesDePlomo": {
-					"ancho": [
-						72,
-						68.5
-					],
-					"parado": [
-						74.8,
-						76.9
-					]
-				},
-				"cargaViva": {
-					"ancho": [
-						27,
-						73
-					],
-					"parado": [
-						25.5,
-						76.5
-					]
+			"id": "popaCerrada",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Popa cerrada",
+			"text": "Terminar «La sala de popa».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "nave1"
 				}
-			}
+			]
 		},
 		{
-			"id": "campania",
-			"name": "De toda la campaña",
-			"parte": 1,
-			"de": 1,
-			"logros": {
-				"todosArriba": {
-					"ancho": [
-						92.2,
-						76.1
-					],
-					"parado": [
-						50.1,
-						66.3
-					]
-				},
-				"cincoBajoCero": {
-					"ancho": [
-						137.1,
-						25.9
-					],
-					"parado": [
-						22.1,
-						114.2
-					]
-				},
-				"menteFria": {
-					"ancho": [
-						57.9,
-						32.4
-					],
-					"parado": [
-						50,
-						96.2
-					]
-				},
-				"nemesis": {
-					"ancho": [
-						60.2,
-						68.6
-					],
-					"parado": [
-						77.9,
-						78
-					]
-				},
-				"hermanos": {
-					"ancho": [
-						22.9,
-						40.9
-					],
-					"parado": [
-						22.1,
-						78.1
-					]
-				},
-				"capitanDeNadie": {
-					"ancho": [
-						24.9,
-						77.1
-					],
-					"parado": [
-						77.9,
-						114.2
-					]
-				},
-				"nadieLoSigue": {
-					"ancho": [
-						98.4,
-						39.1
-					],
-					"parado": [
-						69.7,
-						37.8
-					]
-				},
-				"nuevoOficio": {
-					"ancho": [
-						130,
-						72.3
-					],
-					"parado": [
-						26.9,
-						40.4
-					]
+			"id": "buenosDias",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Buenos días",
+			"text": "Terminar «Deshielo».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "nave2"
 				}
-			}
-		}
-	],
-	"logros": [
+			]
+		},
+		{
+			"id": "adiosAlArbol",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Adiós al árbol",
+			"text": "Terminar «La última cosecha».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "cosecha"
+				}
+			]
+		},
+		{
+			"id": "finDelTunel",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Fin del túnel",
+			"text": "Terminar «La garganta».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "tunel"
+				}
+			]
+		},
+		{
+			"id": "todosALaMesa",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Todos a la mesa",
+			"text": "Terminar «Puertas adentro».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "nave3"
+				}
+			]
+		},
+		{
+			"id": "nadieSuelta",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Nadie suelta",
+			"text": "Terminar «El mismo cable».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "casco"
+				}
+			]
+		},
+		{
+			"id": "deVueltaArriba",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "De vuelta arriba",
+			"text": "Terminar «Todos arriba».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "helada"
+				}
+			]
+		},
+		{
+			"id": "masLivianos",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Más livianos",
+			"text": "Terminar «Peso muerto».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "peso"
+				}
+			]
+		},
+		{
+			"id": "luzEncendida",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Luz encendida",
+			"text": "Terminar «Mantener encendido».",
+			"steps": [
+				{
+					"kind": "pasar",
+					"chapter": "motin"
+				}
+			]
+		},
 		{
 			"id": "cosechaCompleta",
 			"campaign": "cimbel",
 			"dificultad": 1,
 			"name": "Cosecha completa",
-			"tablero": "capitulo",
-			"text": "Salvar toda la comida posible en «La última cosecha».",
+			"pista": "Seis canteros todavía dan de comer. Cada uno tiene su momento.",
+			"text": "Dejar en la antesala las doce cajas que puede dar «La última cosecha»: dos de trigo, de tomates, de papas, de espinaca, de calabazas y de zanahorias.",
 			"steps": [
 				{
 					"kind": "comida",
 					"chapter": "cosecha",
-					"n": 12,
-					"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
-					"done": "Las doce cajas de comida están a salvo."
+					"n": 12
+				}
+			]
+		},
+		{
+			"id": "boquete",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Boquete",
+			"pista": "El casco aguanta hasta cierto punto. La tripulación, un poco más.",
+			"text": "Ganar «La sala de popa» después de que el casco cediera y una de las aberturas se hiciera un boquete.",
+			"steps": [
+				{
+					"kind": "cuenta",
+					"chapter": "nave1",
+					"que": "boquete",
+					"n": 1,
+					"gana": true
+				}
+			]
+		},
+		{
+			"id": "tierraQuemada",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Tierra quemada",
+			"pista": "Si no es para la tripulación, no es para nadie.",
+			"text": "En «La última cosecha», dejar que el enjambre tome los ocho canteros y prenderles fuego a todos, sin salvar ni una caja.",
+			"steps": [
+				{
+					"kind": "cuenta",
+					"chapter": "cosecha",
+					"que": "quemados",
+					"n": 8
+				}
+			]
+		},
+		{
+			"id": "licenciaDeConducir",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Licencia de conducir",
+			"pista": "El freno está de adorno. Las paredes, no.",
+			"text": "Cruzar el túnel de «La garganta» siempre a velocidad 5 o más, sin que el carro choque ni una vez.",
+			"steps": [
+				{
+					"kind": "cuenta",
+					"chapter": "tunel",
+					"que": "cruzo",
+					"n": 1
 				}
 			]
 		},
@@ -197,15 +344,13 @@
 			"campaign": "cimbel",
 			"dificultad": 2,
 			"name": "De un solo choque",
-			"tablero": "capitulo",
-			"text": "Matar al perforador mayor la primera vez que abre la garganta.",
+			"pista": "Una sola oportunidad puede alcanzar, si están todos en su lugar.",
+			"text": "En «La garganta», matar al perforador mayor la primera vez que abre la coraza: que se estrelle una sola vez y que caiga en ese mismo turno.",
 			"steps": [
 				{
 					"kind": "choque",
 					"chapter": "tunel",
-					"n": 1,
-					"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
-					"done": "El perforador mayor cayó la primera vez que abrió la garganta."
+					"n": 1
 				}
 			]
 		},
@@ -214,15 +359,14 @@
 			"campaign": "cimbel",
 			"dificultad": 2,
 			"name": "Bajo el árbol",
-			"tablero": "capitulo",
-			"text": "Que el perforador mayor aplaste a su propio enjambre.",
+			"pista": "Lo más grande del enjambre no mira a quién pisa.",
+			"text": "Que el perforador mayor aplaste a cuatro o más de los suyos al cruzar la sala de «La última cosecha».",
 			"steps": [
 				{
-					"kind": "aplasta",
+					"kind": "cuenta",
 					"chapter": "cosecha",
-					"n": 4,
-					"text": "En «La última cosecha», que haya cuatro o más del enjambre en su camino cuando el perforador mayor cruza la sala.",
-					"done": "El perforador mayor les pasó por encima a los suyos."
+					"que": "arrollados",
+					"n": 4
 				}
 			]
 		},
@@ -231,14 +375,57 @@
 			"campaign": "cimbel",
 			"dificultad": 2,
 			"name": "Ni una columna",
-			"tablero": "capitulo",
-			"text": "Matar al perforador mayor sin que rompa ninguna columna.",
+			"pista": "Hay cosas más blandas contra las que estrellarse.",
+			"text": "En «La garganta», matar al perforador mayor sin que rompa ninguna columna ni tire la puerta de la bodega: solo se puede estrellar contra la espuma o contra el carro.",
 			"steps": [
 				{
 					"kind": "columnas",
-					"chapter": "tunel",
-					"text": "En «La garganta», que se estrelle solo contra la espuma o contra el carro, y que caiga antes de tirar la puerta de la bodega.",
-					"done": "El perforador mayor cayó, y las columnas siguen todas en pie."
+					"chapter": "tunel"
+				}
+			]
+		},
+		{
+			"id": "coartadaPerfecta",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Coartada perfecta",
+			"pista": "Volver a la mesa como si nada, y con todo leído.",
+			"text": "En «Puertas adentro», que Ibarra lea los cuatro registros y vuelva sin que el capitán se entere.",
+			"steps": [
+				{
+					"kind": "registros",
+					"chapter": "nave3",
+					"n": 4
+				}
+			]
+		},
+		{
+			"id": "llevameAMi",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Llévame a mí",
+			"pista": "El señuelo también le queda bien a quien lo lleva.",
+			"text": "En «La garganta», que el perforador mayor caiga habiendo embestido solo a la operadora, Clara o Vera, y siempre porque se roció el señuelo ella misma.",
+			"steps": [
+				{
+					"kind": "carnada",
+					"chapter": "tunel"
+				}
+			]
+		},
+		{
+			"id": "yoyo",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Yoyó",
+			"pista": "Lo bueno de un cable es que trae de vuelta.",
+			"text": "En «El mismo cable», que la misma persona salga despedida al vacío y vuelva a la nave cinco veces.",
+			"steps": [
+				{
+					"kind": "cuenta",
+					"chapter": "casco",
+					"que": "vueltas",
+					"n": 5
 				}
 			]
 		},
@@ -247,15 +434,13 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "El aprendiz",
-			"tablero": "capitulo",
-			"text": "Que Nico se encargue de todos en «La sala de popa».",
+			"pista": "El más joven quiere demostrar algo. Hay que dejarle lugar.",
+			"text": "Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.",
 			"steps": [
 				{
 					"kind": "remates",
 					"who": "nico",
-					"chapter": "nave1",
-					"text": "Defender la sala sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.",
-					"done": "En «La sala de popa», ningún otro derribó a nadie en su turno."
+					"chapter": "nave1"
 				}
 			]
 		},
@@ -264,14 +449,12 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Pies de plomo",
-			"tablero": "capitulo",
-			"text": "Salir del depósito helado sin despertar a ningún congelado.",
+			"pista": "Lo que duerme, mejor que siga durmiendo.",
+			"text": "Terminar «Todos arriba» sin que se despierte ninguno de los congelados. Romperlos mientras duermen no los despierta.",
 			"steps": [
 				{
 					"kind": "quietos",
-					"chapter": "helada",
-					"text": "Terminar «Todos arriba» sin que se despierte ninguno de los que están en el hielo. Romperlos mientras duermen no los despierta.",
-					"done": "En el depósito helado no se despertó ninguno."
+					"chapter": "helada"
 				}
 			]
 		},
@@ -280,15 +463,29 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Carga viva",
-			"tablero": "capitulo",
-			"text": "Soltar una sala llena de enemigos.",
+			"pista": "Si hay que soltar peso, que sea del que muerde.",
+			"text": "En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.",
 			"steps": [
 				{
-					"kind": "carga",
+					"kind": "cuenta",
 					"chapter": "peso",
-					"n": 4,
-					"text": "En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.",
-					"done": "La sala se fue con todo lo que tenía adentro."
+					"que": "de_carga",
+					"n": 4
+				}
+			]
+		},
+		{
+			"id": "mudanza",
+			"campaign": "cimbel",
+			"dificultad": 4,
+			"name": "Mudanza",
+			"pista": "En el comedor todavía queda lugar.",
+			"text": "Llevar al comedor las ocho cajas de suministros de «Puertas adentro».",
+			"steps": [
+				{
+					"kind": "cajas",
+					"chapter": "nave3",
+					"n": 8
 				}
 			]
 		},
@@ -297,8 +494,9 @@
 			"campaign": "cimbel",
 			"dificultad": 2,
 			"name": "Todos arriba",
-			"tablero": "campania",
-			"text": "Despertar, en una misma campaña, a todos los que duermen en la nave.",
+			"corrido": true,
+			"pista": "Nadie subió a esta nave para pasarse el viaje durmiendo.",
+			"text": "Abrir, en una misma campaña, las seis cápsulas: las de Clara, Dante, Robles, Duarte, Amparo y Lucio.",
 			"steps": [
 				{
 					"kind": "capsulas",
@@ -310,9 +508,59 @@
 						"amparo",
 						"lucio"
 					],
-					"chapter": "helada",
-					"text": "Abrir las seis cápsulas: las de Clara, Dante, Robles, Duarte, Amparo y Lucio. Lo que pase con ellos después no importa, pero nadie puede morir dormido.",
-					"done": "Se abrieron las seis cápsulas: ya no queda nadie durmiendo."
+					"chapter": "helada"
+				}
+			]
+		},
+		{
+			"id": "elQueLasHace",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "El que las hace las paga",
+			"corrido": true,
+			"pista": "Hay una sola sentencia que no deja a nadie a quien perdonar después.",
+			"text": "Lanzar al espacio a quien robó la tarjeta en «Puertas adentro», y lanzar también a quien pierde en «Mantener encendido».",
+			"steps": [
+				{
+					"kind": "decide",
+					"chapter": "nave3",
+					"clave": "juicio",
+					"es": [
+						"espacio"
+					]
+				},
+				{
+					"kind": "decide",
+					"chapter": "motin",
+					"clave": "motin.destino",
+					"es": [
+						"espacio"
+					]
+				}
+			]
+		},
+		{
+			"id": "delCalabozoAlTimon",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Del calabozo al timón",
+			"corrido": true,
+			"pista": "Una celda da mucho tiempo para pensar.",
+			"text": "Encerrar a Ibarra en «Puertas adentro», y ganar de su lado en «Mantener encendido».",
+			"steps": [
+				{
+					"kind": "decide",
+					"chapter": "nave3",
+					"clave": "juicio",
+					"es": [
+						"preso"
+					]
+				},
+				{
+					"kind": "gana",
+					"chapter": "motin",
+					"bando": "planeta",
+					"quien": "ibarra"
 				}
 			]
 		},
@@ -321,23 +569,14 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Cinco bajo cero",
-			"tablero": "campania",
-			"text": "Despertar a la mayor cantidad de gente posible en el hielo.",
+			"pista": "Cuantos menos despiertan arriba, más esperan abajo.",
+			"text": "Despertar a cinco en la cubierta helada de «Todos arriba»: a Duarte, a Amparo y a Lucio, y también a Dante y a Robles, que tienen que llegar dormidos hasta ahí.",
 			"steps": [
 				{
-					"kind": "cunas",
-					"who": [
-						"clara",
-						"dante",
-						"robles",
-						"duarte",
-						"amparo",
-						"lucio"
-					],
+					"kind": "cuenta",
 					"chapter": "helada",
-					"n": 5,
-					"text": "Llegar a la cubierta de carga con Dante y Robles todavía dormidos, y despertar ahí abajo a los cinco: a ellos dos, a Duarte, a Amparo y a Lucio.",
-					"done": "En el hielo despertaron cinco. No podían ser más."
+					"que": "cunas",
+					"n": 5
 				}
 			]
 		},
@@ -346,16 +585,14 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Mente fría",
-			"tablero": "campania",
-			"text": "Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.",
+			"pista": "Un capitán, un casco, y toda su gente del lado de afuera.",
+			"text": "Llegar a «El mismo cable» con Quiroga como único sobreviviente y con los otros diez a la deriva: a todos se los llevó el vacío.",
 			"steps": [
 				{
 					"kind": "deriva",
 					"who": "quiroga",
 					"chapter": "casco",
-					"n": 10,
-					"text": "Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.",
-					"done": "Quiroga sale solo al casco. Los otros diez están a la deriva."
+					"n": 10
 				}
 			]
 		},
@@ -364,7 +601,7 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Némesis",
-			"tablero": "campania",
+			"pista": "Una mesa larga, y solo dos sillas ocupadas.",
 			"text": "Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.",
 			"steps": [
 				{
@@ -376,11 +613,8 @@
 					"chapter": "motin",
 					"mira": {
 						"id": "vera",
-						"de": "clara",
-						"desde": "cosecha"
-					},
-					"text": "Terminar «Peso muerto» con Quiroga e Ibarra como únicos sobrevivientes. Vera también cuenta: si cae Clara, toma su puesto.",
-					"done": "No queda nadie más a bordo: Quiroga contra Ibarra."
+						"de": "clara"
+					}
 				}
 			]
 		},
@@ -389,8 +623,8 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Hermanos",
-			"tablero": "campania",
-			"text": "Que Nico y Dante peleen en bandos distintos, y que los dos terminen en pie.",
+			"pista": "La sangre no siempre se sienta del mismo lado de la mesa.",
+			"text": "Que Nico y Dante peleen en bandos distintos en «Mantener encendido», ganar, y que los dos terminen en pie.",
 			"steps": [
 				{
 					"kind": "hermanos",
@@ -398,9 +632,7 @@
 						"nico",
 						"dante"
 					],
-					"chapter": "motin",
-					"text": "Llegar a «Mantener encendido» con uno que confíe en el capitán y otro que no, callar la verdad en la mesa, y ganar sin que caiga ninguno de los dos.",
-					"done": "Nico y Dante pelearon en bandos distintos, y los dos siguen en pie."
+					"chapter": "motin"
 				}
 			]
 		},
@@ -409,16 +641,122 @@
 			"campaign": "cimbel",
 			"dificultad": 3,
 			"name": "Capitán de nadie",
-			"tablero": "campania",
-			"text": "Que toda la tripulación se vaya con Ibarra.",
+			"pista": "Se puede perder a toda la tripulación sin que muera nadie.",
+			"text": "Que en «Mantener encendido» Quiroga se quede solo, y que con Ibarra vayan cinco o más.",
 			"steps": [
 				{
 					"kind": "bando",
 					"who": "ibarra",
 					"n": 5,
+					"chapter": "motin"
+				}
+			]
+		},
+		{
+			"id": "bocaCerrada",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Boca cerrada",
+			"corrido": true,
+			"pista": "Nunca es buen momento para contestar.",
+			"text": "Que Quiroga esquive todas las preguntas, las tres de «El mismo cable», la de «Peso muerto» y la de «Mantener encendido», y que gane igual.",
+			"steps": [
+				{
+					"kind": "decide",
+					"chapter": "casco",
+					"clave": "dichos.radio",
+					"es": [
+						"calla"
+					]
+				},
+				{
+					"kind": "decide",
+					"chapter": "casco",
+					"clave": "dichos.carga",
+					"es": [
+						"calla"
+					]
+				},
+				{
+					"kind": "decide",
+					"chapter": "casco",
+					"clave": "dichos.planeta",
+					"es": [
+						"seguir",
+						"despues"
+					]
+				},
+				{
+					"kind": "decide",
+					"chapter": "peso",
+					"clave": "dichos.bodega",
+					"es": [
+						"orden"
+					]
+				},
+				{
+					"kind": "decide",
 					"chapter": "motin",
-					"text": "En «Mantener encendido», que Quiroga se quede solo y que con Ibarra vayan cinco o más.",
-					"done": "Nadie se quedó con Quiroga."
+					"clave": "motin.respuesta",
+					"es": [
+						"calla"
+					]
+				},
+				{
+					"kind": "gana",
+					"chapter": "motin",
+					"bando": "mision",
+					"quien": "quiroga"
+				}
+			]
+		},
+		{
+			"id": "huelgaDeHambre",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Huelga de hambre",
+			"corrido": true,
+			"pista": "La comida se cuenta, se cuida y no se toca.",
+			"text": "Terminar «Peso muerto» con doce cajas o más en la despensa, sin haber servido ni una ración en toda la campaña.",
+			"steps": [
+				{
+					"kind": "ayuno",
+					"desde": "tunel",
+					"chapter": "peso",
+					"n": 12
+				}
+			]
+		},
+		{
+			"id": "ultimoGrumete",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "El último grumete",
+			"pista": "Alguien tiene que abrir esa puerta, aunque sea a quien nadie le explicó nada.",
+			"text": "Que Nico entre en la bóveda de «Mantener encendido» sin nadie más.",
+			"steps": [
+				{
+					"kind": "solo",
+					"chapter": "motin",
+					"que": "boveda",
+					"who": "nico"
+				}
+			]
+		},
+		{
+			"id": "listaCompleta",
+			"campaign": "cimbel",
+			"dificultad": 4,
+			"name": "Lista completa",
+			"corrido": true,
+			"pista": "Que al pasar lista contesten todos.",
+			"text": "Llegar a la bóveda con los trece vivos, en una misma campaña.",
+			"steps": [
+				{
+					"kind": "cuenta",
+					"chapter": "motin",
+					"que": "a_bordo",
+					"n": 13
 				}
 			]
 		},
@@ -427,17 +765,15 @@
 			"campaign": "cimbel",
 			"dificultad": 4,
 			"name": "Nadie lo sigue",
-			"tablero": "campania",
-			"text": "Que el capitán calle la verdad, y que aun así nadie se vaya con Ibarra.",
+			"pista": "Callar, y que confíen igual.",
+			"text": "Llegar a «Mantener encendido» con ocho o más además de Quiroga e Ibarra, no decir la verdad en la mesa, y que todos se queden con el capitán.",
 			"steps": [
 				{
 					"kind": "bando",
 					"who": "quiroga",
 					"n": 8,
 					"calla": true,
-					"chapter": "motin",
-					"text": "Llegar a «Mantener encendido» con ocho o más además de Quiroga e Ibarra, no decir la verdad en la mesa, y que todos se queden con el capitán.",
-					"done": "Quiroga no dijo la verdad, y toda la tripulación se quedó con él."
+					"chapter": "motin"
 				}
 			]
 		},
@@ -446,37 +782,30 @@
 			"campaign": "cimbel",
 			"dificultad": 4,
 			"name": "Nuevo oficio",
-			"tablero": "campania",
+			"corrido": true,
+			"pista": "Las herramientas no se entierran con quien las usaba.",
 			"text": "Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.",
 			"steps": [
 				{
 					"kind": "puesto",
 					"who": "nico",
 					"cls": "relevo",
-					"chapter": "nave1",
-					"text": "Greta cae en «La sala de popa», y Nico toma su soplete.",
-					"done": "Nico se queda con el soplete de Greta."
+					"chapter": "nave1"
 				},
 				{
 					"kind": "puesto",
 					"who": "amparo",
 					"cls": "socorrista",
-					"chapter": "nave2",
-					"text": "Noemí cae en «La sala de popa», y en «Deshielo» despierta Amparo, que toma su botiquín.",
-					"done": "Amparo se queda con el botiquín de Noemí."
+					"chapter": "nave2"
 				},
 				{
 					"kind": "puesto",
 					"who": "vera",
 					"cls": "radista",
-					"chapter": "cosecha",
-					"text": "Clara cae antes de que termine «La última cosecha», y Vera toma su proyector.",
-					"done": "Vera se queda con el proyector de Clara."
+					"chapter": "cosecha"
 				},
 				{
-					"kind": "final",
-					"text": "Nico, Amparo y Vera llegan vivos a un final de la campaña.",
-					"done": "Nico, Amparo y Vera llegan vivos al final."
+					"kind": "final"
 				}
 			]
 		}

@@ -3,13 +3,14 @@ extends Node
 # main.gd (_tecla), así con el mando se puede todo lo que se puede con el teclado, y nada
 # aparte. Las dos palancas: la izquierda mueve el cursor o el foco, como la cruceta; la
 # derecha, hacia arriba acerca la cámara y hacia abajo la aleja (o, con un texto largo
-# abierto, lo desliza).
+# abierto, lo desliza), y hacia los costados hace lo mismo que L1 y R1. En los logros, mueve el
+# plano para cualquier lado.
 #
 #   cruceta / palanca izq.   el cursor, el menú, el foco de una pantalla
 #   ✕  confirmar             ○  volver
 #   △  la ficha de detalle   □  la zona de peligro
 #   R2 / L2                  la pieza que falta mover, siguiente o anterior (y su ficha)
-#   R1 / L1                  girar la cámara
+#   R1 / L1, palanca der.    girar la cámara: un cuarto de vuelta por empujón
 #   Options                  el menú del mapa (en una charla, saltarla)
 #
 # Los nombres son los de PlayStation; en un mando de Xbox o de Nintendo se usan los mismos
@@ -44,10 +45,11 @@ const TECLA_DE := {
 const DIRECCIONES := ["arriba", "abajo", "izquierda", "derecha"]
 
 # El orden en que cada forma de data/mandos.json nombra los botones (lo mismo en
-# tools/godot/mandos.mjs): mira es la palanca derecha, hacia abajo. Al final va cuántos ejes tiene.
+# tools/godot/mandos.mjs): mira y gira son la palanca derecha, hacia abajo y hacia la derecha. Al
+# final va cuántos ejes tiene.
 const ORDEN := ["confirmar", "volver", "ficha", "peligro", "girar_izq", "girar_der", "anterior", "siguiente", "menu",
-	"arriba", "abajo", "izquierda", "derecha", "mira"]
-const COMUN := "b2 b1 b0 b3 b4 b5 b6 b7 b9 h0.1 h0.4 h0.8 h0.2 a3 4"
+	"arriba", "abajo", "izquierda", "derecha", "mira", "gira"]
+const COMUN := "b2 b1 b0 b3 b4 b5 b6 b7 b9 h0.1 h0.4 h0.8 h0.2 a3 a2 4"
 
 # Un perfil: { acción: [mandada, …] }, y cada mandada es una de estas tres:
 #   ["b", n]      el botón n
@@ -60,14 +62,16 @@ const ESTANDAR := {
 	"girar_izq": [["b", JOY_BUTTON_LEFT_SHOULDER]], "girar_der": [["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	"anterior": [["e", JOY_AXIS_TRIGGER_LEFT, 1]], "siguiente": [["e", JOY_AXIS_TRIGGER_RIGHT, 1]], "menu": [["b", JOY_BUTTON_START]],
 	"arriba": [["b", JOY_BUTTON_DPAD_UP]], "abajo": [["b", JOY_BUTTON_DPAD_DOWN]], "izquierda": [["b", JOY_BUTTON_DPAD_LEFT]], "derecha": [["b", JOY_BUTTON_DPAD_RIGHT]],
-	"mira": [["e", JOY_AXIS_RIGHT_Y, 1]]}
+	"mira": [["e", JOY_AXIS_RIGHT_Y, 1]], "gira": [["e", JOY_AXIS_RIGHT_X, 1]]}
 const EJE_CRUCETA := 9                      # en qué eje pone la cruceta un navegador, en Windows y en Mac
 const PASO_DE := {"arriba": 0, "derecha": 2, "abajo": 4, "izquierda": 6}
 const GUARDADO := "user://mandos.v1.json"
 
 var main                                    # quien juega
 var _palanca := Vector2.ZERO                # la izquierda
-var _mira := 0.0                            # la derecha, solo de arriba (-1) abajo (1)
+var _mira := 0.0                            # la derecha, de arriba (-1) abajo (1)
+var _gira := 0.0                            # y de izquierda (-1) a derecha (1)
+var _giro := false                          # ya giró con este empujón: hasta soltarla no gira otra vez
 var _de_palanca := 0                        # la flecha que está haciendo la palanca
 var _de_cruceta: Array[int] = []            # las de la cruceta que están apretadas: manda la última
 var _repite := 0.0
@@ -89,6 +93,8 @@ func _soltar_todo() -> void:
 	_de_palanca = 0
 	_palanca = Vector2.ZERO
 	_mira = 0.0
+	_gira = 0.0
+	_giro = false
 	for n in _aparatos:
 		_aparatos[n].apretadas.clear()
 
@@ -125,7 +131,12 @@ func presentar(n: int, nombre: String, guid: String, ordenado: bool) -> void:
 	var clave := "%s|%s" % [guid, nombre]
 	var a := {"clave": clave, "familia": familia(nombre), "ejes": {}, "apretadas": {}, "nombre": nombre, "guid": guid, "ordenado": ordenado}
 	_aparatos[n] = a
-	_poner_perfil(a, _de_fabrica(a) if not _guardados().has(clave) else _guardados()[clave])
+	var perfil := _de_fabrica(a)
+	if _guardados().has(clave):                              # puede ser de cuando la palanca derecha no giraba
+		var suyo: Dictionary = _guardados()[clave]
+		var ya: Array = suyo.values().reduce(func(todas, m): return todas + m, []).map(func(m): return [str(m[0]), int(m[1])])
+		perfil = suyo.merged({"gira": perfil.get("gira", []).filter(func(m): return not ya.has([m[0], m[1]]))})
+	_poner_perfil(a, perfil)
 	main.hud.con_mandos(true)
 
 
@@ -245,6 +256,10 @@ func evento(e: InputEvent) -> bool:
 			if m[0] == "mira":
 				_mira = v * m[2] if absf(v) <= 1.05 else 0.0
 				continue
+			if m[0] == "gira":
+				_gira = v * m[2] if absf(v) <= 1.05 else 0.0
+				_girar_con_palanca(a)
+				continue
 			var estaba: bool = a.apretadas.get(m[0], false)
 			var ahora: bool = _en_la_cruceta(v, m[2]) if m[1] == "h" else (absf(v) <= 1.05 and v * m[2] > (SUELTA if estaba else MUERTA))
 			if ahora != estaba:
@@ -300,6 +315,17 @@ func _mover_palanca(a: Dictionary) -> void:
 		_apretar(tecla)
 
 
+# La palanca derecha, hacia un costado: lo mismo que R1 o L1, una vez por empujón. En diagonal manda
+# el lado hacia el que más empuja.
+func _girar_con_palanca(a: Dictionary) -> void:
+	if absf(_gira) < SUELTA:
+		_giro = false
+	elif not _giro and absf(_gira) > MUERTA and absf(_gira) > absf(_mira) and not main.hud.logros_open():
+		_giro = true
+		main.usar_mando(a.familia)
+		_apretar(TECLA_DE["girar_der" if _gira > 0 else "girar_izq"])
+
+
 func _apretar(tecla: int, mayus: bool = false) -> void:
 	var e := InputEventKey.new()
 	e.keycode = tecla as Key
@@ -317,9 +343,10 @@ func _process(delta: float) -> void:
 		if _repite <= 0.0:
 			_repite = REPITE
 			_apretar(tecla)
-	if absf(_mira) > 0.2:
+	var derecha := Vector2(_gira, _mira)
+	if derecha.length() > 0.2:
 		main.usar_mando("")
-		main.palanca_derecha(signf(_mira) * minf(1.0, (absf(_mira) - 0.2) / 0.7), delta)
+		main.palanca_derecha(derecha.normalized() * minf(1.0, (derecha.length() - 0.2) / 0.7), delta)
 
 
 # ---------- configurarlo a mano ----------
@@ -331,7 +358,7 @@ const PASOS := [
 	["arriba", "Mover hacia arriba"], ["abajo", "Mover hacia abajo"], ["izquierda", "Mover hacia la izquierda"], ["derecha", "Mover hacia la derecha"],
 	["girar_izq", "Girar la cámara a la izquierda"], ["girar_der", "Girar la cámara a la derecha"],
 	["anterior", "Pieza anterior"], ["siguiente", "Pieza siguiente"], ["menu", "Menú"],
-	["mira", "Palanca derecha, hacia abajo"]]
+	["mira", "Palanca derecha, hacia abajo"], ["gira", "Palanca derecha, hacia la derecha"]]
 
 var _paso := -1                             # el que se está pidiendo; PASOS.size() es la pantalla de «listo»
 var _nuevo := {}

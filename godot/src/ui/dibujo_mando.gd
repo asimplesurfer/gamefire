@@ -68,7 +68,7 @@ func _draw() -> void:
 	# las palancas
 	for lado in [-1.0, 1.0]:
 		var p := o + Vector2(lado * 36, 22)
-		var empuja := Vector2.DOWN if lado > 0 and accion == "mira" else Vector2.ZERO
+		var empuja: Vector2 = {"mira": Vector2.DOWN, "gira": Vector2.RIGHT}.get(accion, Vector2.ZERO) if lado > 0 else Vector2.ZERO
 		draw_arc(p, 19, 0, TAU, 40, LINEA, 1.5, true)
 		draw_circle(p + empuja * 7, 12, LUZ if empuja != Vector2.ZERO else Color("3a4359"), true, -1, true)
 		if empuja != Vector2.ZERO:                        # hacia dónde

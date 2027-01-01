@@ -1181,6 +1181,7 @@ static func act_lure(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
 	face(u, target.x, target.y)
 	_gastar(u, "cebo")
 	target["senuelo"] = true
+	target["rocio"] = u.id                        # quién lo roció: lo mira un logro
 	s.flags["lured"] = true                       # en este mapa ya se vio lo que hace (lo mira el guion)
 	u.acted = true
 	var ev := [{"t": "lure", "from": u.id, "to": target.id}]
@@ -1589,7 +1590,15 @@ static func xp_hit(a: Dictionary, d: Dictionary) -> int:
 #   despiertos  cuántos de los congelados despertaron
 #   cunas       a cuántos de la tripulación se despertó en la cubierta helada
 #   de_carga    a cuántos se llevó la sala que más se llevó, sin nadie de la tripulación adentro
+#   boquete     si el casco de la sala de popa llegó a ceder
+#   quemados    a cuántos canteros se les prendió fuego
+#   golpes      cuántas veces se golpeó el carro; lentos, en cuántos turnos avanzó a menos de rapido;
+#               cruzo, si entró en la sala de la bodega sin ninguna de las dos cosas
 #   rotas       cuántas columnas de la sala de la bodega rompió el perforador mayor
+#   carnada     cuántas veces embistió a la operadora, rociada por ella misma ("propia"), y a otros ("ajena")
+#   vueltas     cuántas veces volvió a la nave cada uno de los que salieron despedidos del casco
+#   raciones    si se sirvió algo de la despensa
+#   boveda      quiénes entraron en la bóveda; a_bordo, cuántos seguían vivos en la nave en ese momento
 #   gano        si el capítulo terminó en victoria
 static func _contar(s: Dictionary, que: String, n: int, quien: String = "") -> void:
 	if not s.has("cuentas"): return               # en Lastre no se cuenta nada
@@ -1888,6 +1897,7 @@ static func widen_in(s: Dictionary) -> int:
 static func _widen(s: Dictionary, ev: Array) -> void:
 	if widen_in(s) != 0: return
 	s.flags["widened"] = true
+	_contar(s, "boquete", 1)
 	var w: Dictionary = s.widen
 	var boquete := [s.breaches[int(w.breach)]]
 	var nuevas := []
@@ -3731,6 +3741,7 @@ static func act_burn(s: Dictionary, u: Dictionary, b: Dictionary) -> Array:
 	var ev := [{"t": "burn", "id": u.id, "bed": b.id}]
 	var n := XP_OBJETIVO
 	_poner_estado(s, b, "quemado")
+	_contar(s, "quemados", 1)
 	for e in in_bed(s, b, true) + in_bed(s, b, false):
 		var dmg: int = mini(int(e.hp), int(s.plaga.fuego))
 		e.hp -= dmg
@@ -4374,6 +4385,7 @@ static func act_drive(s: Dictionary, o: Dictionary, solo: bool = false) -> Array
 		if on_map(u) and u.team == "player" and cab.has(key(u.x, u.y)): gente.append(u)
 	c.movio = true
 	c.vel = int(o.v)
+	if int(o.v) < int(c.rapido): _contar(s, "lentos", 1)
 	var dx: int = int(o.x) - int(c.x)
 	var dy: int = int(o.y) - int(c.y)
 	c.x = int(o.x)
@@ -4413,6 +4425,7 @@ static func act_drive(s: Dictionary, o: Dictionary, solo: bool = false) -> Array
 			ev.append({"t": "ram", "id": p.id, "dmg": int(c.plancha), "hp": p.hp})
 			if p.hp == 0: _kill(s, p, ev, "cart")
 		if not que in ["presa", "frente"]:
+			_contar(s, "golpes", 1)
 			for u in gente:
 				if not u.alive: continue
 				var dmg: int = mini(int(c.golpe), int(u.hp) - 1)
@@ -4725,6 +4738,8 @@ static func _entrar_en_la_sala(s: Dictionary, ev: Array) -> void:
 		u.erase("rebota")
 	s.parte = "sala"
 	s["llego"] = int(s.turn)
+	var cuentas: Dictionary = s.get("cuentas", {})
+	if int(cuentas.get("golpes", 0)) + int(cuentas.get("lentos", 0)) == 0: _contar(s, "cruzo", 1)
 	s.tiles = d.rows.map(func(r): return Array(str(r).split("")))
 	s.w = str(d.rows[0]).length()
 	s.h = d.rows.size()
@@ -5173,6 +5188,7 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 	var fin: Array = p.path[p.path.size() - 1]
 	var dir: Array = p.dir
 	var de := [int(s.mayor.x), int(s.mayor.y)]
+	_contar(s, "carnada", 1, "propia" if apoyo_of(u) > 0 and str(u.get("rocio", "")) == str(u.id) else "ajena")
 	_levantar_mayor(s)
 	m.x = -9                                      # mientras corre no ocupa ninguna casilla
 	var e := {"t": "charge", "id": m.id, "a": u.id, "from": de, "path": p.path, "dir": dir, "choque": p.choque, "aturde": p.aturde, "tiles": []}
@@ -5181,7 +5197,9 @@ static func _embiste(s: Dictionary, m: Dictionary, u: Dictionary, p: Dictionary,
 		var que := str(p.choque[0])
 		var x: int = p.choque[1]
 		var y: int = p.choque[2]
-		if que == "columna": s.tiles[y][x] = ";"
+		if que == "columna":
+			s.tiles[y][x] = ";"
+			_contar(s, "rotas", 1)
 		elif que == "carro":
 			for ty in range(s.h):
 				for tx in range(s.w):
@@ -5519,6 +5537,7 @@ static func _fin_de_fase_tunel(s: Dictionary, ev: Array) -> Array:
 			if not s.carro.movio:                 # nadie lo manejó: sigue derecho
 				var o := drive_plan(s, int(s.carro.vel), 0)
 				if int(s.carro.vel) > 0: ev.append_array(act_drive(s, o, true))
+				else: _contar(s, "lentos", 1)     # parado también es ir despacio
 			if s.result != null: return ev
 			if cart_left(s) == 0:
 				_entrar_en_la_sala(s, ev)
@@ -5628,7 +5647,6 @@ static func left_in_hall(s: Dictionary) -> Array:
 
 static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 	out["grietas"] = open_breaches(s).size()
-	if out.has("cuentas"): out.cuentas["rotas"] = s.get("columnas", []).filter(func(c): return c.get("rota", false)).size()
 	if fell(s) and not s.has("apertura"): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
 	if opening(s) == "salvada": out["antesala"] = {"rota": true}
 	elif s.result == "retreat" and s.reason == "bodega":
@@ -6090,6 +6108,7 @@ static func _soltar_cable(s: Dictionary, u: Dictionary, cause: String, ev: Array
 			_kill(s, f, ev, "space")
 			continue
 		f.erase("flota")
+		_contar(s, "vueltas", 1, str(f.id))
 		f.x = p[0]
 		f.y = p[1]
 		ev.append({"t": "haul", "id": f.id, "by": "", "x": f.x, "y": f.y})
@@ -6105,6 +6124,7 @@ static func act_haul(s: Dictionary, u: Dictionary) -> Array:
 	if p == null: return ev
 	face(u, f.x, f.y)
 	f.erase("flota")
+	_contar(s, "vueltas", 1, str(f.id))
 	f.x = p[0]
 	f.y = p[1]
 	u.acted = true
@@ -7856,8 +7876,7 @@ static func _contesta(s: Dictionary, valor: String) -> void:
 	if ellos.is_empty() or s.manda == "": s.modo = "abrir"
 	elif ellos.size() == 1 and ellos[0] == "ibarra" and side_ids(s, "mision").size() > 1: s.modo = "hablar"      # solo contra uno, se pelea
 	else: s.modo = "timon" if verdad else "boveda"
-	var mira: bool = s.has("stand") and unit_by_id(s, str(s.stand.id)) == null and not murio(s, str(s.stand.id))      # Vera, mientras viva Clara
-	s["duelo"] = s.modo in ["timon", "boveda"] and s.reparto.size() == 2 and not mira
+	s["duelo"] = s.modo in ["timon", "boveda"] and s.reparto.size() == 2 and not someone_watches(s)
 	s.mio = "planeta" if s.manda == "" else "mision"
 
 
@@ -8344,6 +8363,8 @@ static func who_enters(s: Dictionary) -> Array:
 static func enter_vault(s: Dictionary) -> Array:
 	var d: Dictionary = s.adentro
 	var van := who_enters(s)
+	for id in van: _contar(s, "boveda", 1, str(id))
+	_contar(s, "a_bordo", aboard(s))
 	s.result = null
 	s.parte = "boveda"
 	s.phase = "player"
@@ -8379,6 +8400,16 @@ static func free_again(s: Dictionary) -> void:
 		u.acted = false
 		u["sx"] = u.x
 		u["sy"] = u.y
+
+
+# ¿Hay a bordo alguien que no pelea? Vera, mientras viva Clara.
+static func someone_watches(s: Dictionary) -> bool:
+	return s.has("stand") and unit_by_id(s, str(s.stand.id)) == null and not murio(s, str(s.stand.id))
+
+
+# Cuántos siguen vivos en la nave, peleen o no.
+static func aboard(s: Dictionary) -> int:
+	return crew(s).size() + (1 if someone_watches(s) else 0)
 
 
 static func in_vault(s: Dictionary) -> bool:
@@ -8514,6 +8545,7 @@ static func _repartir_racion(s: Dictionary, cual: String) -> void:
 	if not s.has("despensa") or s.has("racion") or not rations(s).has(cual): return
 	s["racion"] = cual
 	s.despensa -= int(RACIONES[cual])
+	if cual != "ayuno": _contar(s, "raciones", 1)
 	if cual == "ayuno" and _capitan_vivo(s): _sumar_lealtad(s, {"resto": LEAL_AYUNO}, "El capitán decidió que no se comiera")
 	for u in s.units:
 		if u.team == "player" and not u.has("cosa"): _servir(u, cual)

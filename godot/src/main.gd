@@ -459,12 +459,38 @@ func _ids_de_capitulos() -> Array:
 	return campania.capitulos.map(func(c): return str(Data.chapter(c.datos).id))
 
 
-# Los logros de la campaña y cómo va cada uno en la partida en curso, para mostrarlos.
+var _logrados := []                              # los que se consiguieron en esta partida
+
+# Los logros de la campaña, para mostrarlos. Los que faltan no dicen nada hasta que se pasó la
+# campaña; desde ahí, dan una pista. como: lo que se anotó al conseguirlo.
 func logros_de_la_campania() -> Array:
-	var legados: Dictionary = _avance_en(campania.get("avance", "")).legados
 	var ya: Dictionary = Logros.conseguidos()
-	return Logros.de(campania.id).map(func(l): return {"logro": l, "estado": Logros.estado(l, legados, _ids_de_capitulos()),
-		"conseguido": ya.has(str(l.id)), "en_curso": not legados.is_empty(), "sin_final": not campania.get("termina", false)})
+	var pasada: bool = Logros.pasada(campania.id, ya)
+	return Logros.de(campania.id).map(func(l): return {"logro": l, "conseguido": ya.has(str(l.id)), "pista": pasada,
+		"como": ya[str(l.id)] if ya.get(str(l.id)) is Dictionary else {}})
+
+
+# Los capítulos que la campaña guardada ya tiene pasados, por si son de antes de que hubiera un
+# logro por cada uno. No se avisan.
+func _ver_el_camino() -> void:
+	var legados: Dictionary = _avance_en(campania.get("avance", "")).legados
+	for l in Logros.del_camino(campania.id):
+		if Logros.completo(l, legados, _ids_de_capitulos()):
+			Logros.conseguir(str(l.id), {})
+
+
+func _lograr(l: Dictionary) -> void:
+	if Logros.conseguir(str(l.id), _como_va()):
+		hud.avisar_logro(l)
+		_logrados.append(l)
+
+
+# Lo que queda anotado junto a un logro: cuándo fue, en qué capítulo y turno, y quiénes seguían en pie.
+func _como_va() -> Dictionary:
+	var d := Time.get_datetime_dict_from_system()
+	return {"cuando": "%04d-%02d-%02d" % [d.year, d.month, d.day], "hora": "%02d:%02d" % [d.hour, d.minute],
+		"capitulo": hud.nombre_de_capitulo(cap), "turno": int(s.turn),
+		"con": s.units.filter(func(u): return u.team == "player" and u.alive).map(func(u): return str(u.name))}
 
 
 # Si con lo que acaba de pasar se consigue un logro por primera vez, se avisa ahí mismo.
@@ -472,41 +498,17 @@ func _ver_logros() -> void:
 	if s.is_empty() or campania.is_empty():
 		return
 	for l in Logros.de(campania.id):
-		if not Logros.cumplido(l, str(chapter.id), s):
-			continue
-		if str(l.steps[0].kind) == "capsulas" and not Logros.de_corrido(_avance().legados, cap):
-			continue                                            # con un elenco, o sin haber jugado los de antes, no vale
-		if Logros.conseguir(str(l.id)):
-			hud.avisar_logro(l)
+		if Logros.cumplido(l, str(chapter.id), s) and (not l.get("corrido", false) or Logros.de_corrido(_avance().legados, cap)):
+			_lograr(l)
 
 
-# Lo que el capítulo que acaba de terminar sumó a los logros: los pasos que se cumplieron en
-# él. termina: con él se llegó a un final de la campaña. Si con eso se completa uno, queda
-# conseguido para siempre.
-func _anotar_logros(termina: bool) -> Array:
+# Y los que se completan con lo que dejó el capítulo que acaba de terminar. termina: con él se
+# llegó a un final de la campaña.
+func _anotar_logros(termina: bool) -> void:
 	var legados: Dictionary = _avance().legados
-	var antes := legados.duplicate()
-	antes.erase(str(cap + 1))
-	var ids := _ids_de_capitulos()
-	var out := []
 	for l in Logros.de(campania.id):
-		if elenco != null and l.steps.size() > 1:            # los de más de un capítulo son de la campaña
-			continue
-		var a: Dictionary = Logros.estado(l, antes, ids)
-		var e: Dictionary = Logros.estado(l, legados, ids, termina)
-		var nuevos := []
-		for i in e.pasos.size():
-			if e.pasos[i] == "hecho" and a.pasos[i] != "hecho":
-				nuevos.append(str(l.steps[i].done))
-		var completo: bool = e.hechos == e.pasos.size()
-		if completo and Logros.conseguir(str(l.id)):
-			hud.avisar_logro(l)
-			if nuevos.is_empty():                                # se había cumplido antes de que el logro existiera
-				nuevos = l.steps.map(func(p): return str(p.done))
-		if nuevos.is_empty() or e.perdido:
-			continue
-		out.append({"logro": l, "nuevos": nuevos, "hechos": e.hechos, "completo": completo})
-	return out
+		if Logros.completo(l, legados, _ids_de_capitulos(), termina):
+			_lograr(l)
 
 
 # Con quiénes arranca el capítulo elegido, para decirlo en la pantalla de título.
@@ -626,6 +628,7 @@ func show_title() -> void:
 	hud.toast("")
 	mode = "title"
 	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
+	_ver_el_camino()
 	hud.con_logros(not Logros.de(campania.id).is_empty())
 	hud.con_elencos(campania.has("avance"), Elenco.lista(campania.id), 0 if elenco == null else int(elenco.id))
 	hud.show_title(true, load_save() != null)
@@ -948,6 +951,7 @@ func new_game(semilla: int = 0) -> void:
 	hud.show_title(false)
 	hud.hide_end()
 	clear_save()
+	_logrados = []
 	if semilla == 0:
 		semilla = randi() & 0x7fffffff
 	s = Game.create_game(chapter, semilla if semilla != 0 else 1, legado_de(cap))
@@ -1017,6 +1021,7 @@ func resume(state: Dictionary) -> void:
 	tablero.cam.sway = 0.0
 	hud.show_title(false)
 	hud.hide_end()
+	_logrados = []
 	hud.voces = _voces()
 	s = state
 	if s.has("gust") and chapter.has("gust"):           # una partida guardada sigue con la racha de ahora
@@ -3358,16 +3363,15 @@ func finish() -> void:
 			Game.cumplir_juicio(s)                          # la sentencia, después de la última palabra
 	# la sala ganada o perdida le deja lo suyo al capítulo que sigue; una derrota no deja nada
 	var sigue := false
-	var logros := []
 	if s.result == "victory" or s.result == "retreat":
 		dejar_legado(cap + 1, Game.legado(s))
 		sigue = cap + 1 < campania.capitulos.size()
-		logros = _anotar_logros(not sigue and campania.get("termina", false) and s.result == "victory")
+		_anotar_logros(not sigue and campania.get("termina", false) and s.result == "victory")
 	set_mode("over")
 	sonido.tocar("victoria" if s.result == "victory" else "derrota")
 	hud.show_end(s, sigue)
 	hud.ofrecer_guardar(campania.has("avance") and s.result != "defeat")
-	hud.show_logros_del_final(logros)
+	hud.show_logros_del_final(_logrados)
 	hud.telon(false, "", true)
 
 
@@ -3379,6 +3383,7 @@ func _entran_en_la_boveda() -> void:
 	if not hud.telon_open():
 		await hud.telon(true, "La bóveda")
 	Game.enter_vault(s)
+	_ver_logros()                                           # quiénes entraron, y cuántos llegaron hasta acá
 	tablero.hl.cursor = null
 	tablero.ocultos = {}
 	tablero.forget_zoom()
@@ -6016,17 +6021,22 @@ func _dejar_el_mando() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-# La palanca derecha, de -1 (arriba) a 1 (abajo): acerca o aleja la cámara o, con un texto
-# largo abierto, lo desliza.
-func palanca_derecha(v: float, delta: float) -> void:
+# La palanca derecha, hasta 1 hacia cada lado. En los logros, recorre el plano. Si no, hacia arriba o
+# hacia abajo acerca o aleja la cámara o, con un texto largo abierto, lo desliza; hacia los costados
+# la gira, pero de eso se ocupa mando.gd.
+func palanca_derecha(v: Vector2, delta: float) -> void:
 	if s.is_empty():
 		return
-	if hud.modal_open():
-		hud.rodar(v * 950.0 * delta)
+	if hud.logros_open():
+		hud.recorrer_logros(v * 1100.0 * delta)
+	elif absf(v.x) > absf(v.y):
+		return
+	elif hud.modal_open():
+		hud.rodar(v.y * 950.0 * delta)
 	elif not hud.talking():
 		_zoom_elegido = true
 		_zoom_antes = null
-		tablero.set_zoom(tablero.cam.zoom * exp(-v * 1.3 * delta))
+		tablero.set_zoom(tablero.cam.zoom * exp(-v.y * 1.3 * delta))
 
 
 # El botón derecho cancela esté donde esté el puntero, también encima de un panel.
@@ -6045,8 +6055,9 @@ func atras() -> void:
 		mando.dejar_de_configurar()
 	elif hud.help_open():
 		hud.close_help()
-	elif hud.logros_open():
-		hud.close_logros()
+	elif hud.logros_open():                                  # primero, la ficha del que se está viendo
+		if not hud.cerrar_ficha_de_logro():
+			hud.close_logros()
 	elif hud.elencos_open() and not hud.asking():
 		hud.close_elencos()
 	elif hud.goal_open():
@@ -6191,8 +6202,8 @@ func _tecla(e: InputEventKey) -> void:
 		# con una pantalla abierta, Enter aprieta su botón principal
 		if k == KEY_PAGEUP or k == KEY_PAGEDOWN:
 			hud.rodar(-200.0 if k == KEY_PAGEUP else 200.0)
-		if hud.logros_open() and (k == KEY_Q or k == KEY_E):      # los de girar pasan de pizarra
-			hud.pasar_pizarra(-1 if k == KEY_Q else 1)
+		if hud.logros_open() and k in [KEY_Q, KEY_E, KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
+			hud.acercar_logros(-1 if k in [KEY_Q, KEY_MINUS, KEY_KP_SUBTRACT] else 1)
 		if dir != null:
 			if hud.inspecting():
 				hud.mover_dato(-dir[1])                     # (hacia los costados se pasa de ficha, más arriba)
@@ -6208,7 +6219,7 @@ func _tecla(e: InputEventKey) -> void:
 			elif hud.help_open():
 				hud.close_help()
 			elif hud.logros_open():
-				hud.close_logros()
+				hud.abrir_logro()
 			elif hud.elencos_open() and not hud.asking():
 				hud.close_elencos()
 			elif hud.goal_open():

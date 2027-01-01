@@ -15,7 +15,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const FUENTE = 'https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt';
 // el orden de cada forma: ver ORDEN en src/mando.gd. Al final va cuántos ejes tiene
 const ORDEN = ['a', 'b', 'y', 'x', 'leftshoulder', 'rightshoulder', 'lefttrigger', 'righttrigger', 'start',
-  'dpup', 'dpdown', 'dpleft', 'dpright', 'righty'];
+  'dpup', 'dpdown', 'dpleft', 'dpright', 'righty', 'rightx'];
 
 const texto = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : await (await fetch(FUENTE)).text();
 const formas = [];

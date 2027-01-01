@@ -935,7 +935,12 @@ func revisar_espuma() -> void:
 func revisar_la_sala() -> void:
 	var s := nueva()
 	Game._abrir_grieta(s, 11, 0, [])
+	var cl = Game.unit_by_id(s, "clara")
+	cl["usos"] = {"cebo": 3, "burb": 2}
+	ok(Game.uses_left(cl, "cebo") == 0, "en el túnel el señuelo se puede gastar entero")
 	var ev := a_la_sala(s)
+	ok(Game.uses_left(cl, "cebo") == 3, "y al llegar a la sala está cargado de nuevo")
+	ok(Game.uses_left(cl, "burb") == 1, "la burbuja no: sigue contada para todo el capítulo")
 	ok(s.parte == "sala" and s.w == 29 and s.h == 17, "al llegar cambia el mapa")
 	ok(evento(ev, "hall") != null and evento(ev, "hall").bajan.size() == 4, "bajan los cuatro")
 	var r = evento(ev, "reinforce")

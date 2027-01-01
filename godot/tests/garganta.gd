@@ -265,6 +265,7 @@ func _correr() -> void:
 	ok(s.carro.gente.size() == 4 and s.carro.gente[0] == "clara" and s.carro.gente.has("dante") and s.carro.gente.has("greta"), "suben los elegidos: %s" % [s.carro.gente])
 	ok(preguntas == [RACION] or preguntas.is_empty(), "lo único que se pregunta aparte es la comida: %s" % [preguntas])
 	ok(dijo("Clara: El proyector no es lo único que traje.") and dijo("Ibarra: Yo no subo.") and dijo("El túnel. Adelante, algo del ancho de la cubierta"), "se dijo quién va, quién no y qué hay adelante")
+	ok(dijo("Clara: Pero huele. Si uso el señuelo ahora, va a ir más lento") and dijo("Clara: No hace falta guardarlo para después."), "ya en el carro, Clara dice para qué sirve ahí el señuelo y que abajo se recarga: %s" % [dichos.slice(0, 6)])
 	ok(not dichos.any(func(l): return l.contains("{")), "no queda ningún dato sin completar")
 	ok(tab.tunel.visible and tab.tunel._carro != null and en_su_lugar() == "", "el carro está en el tablero, con su gente encima: %s" % en_su_lugar())
 	ok(gente("ibarra").alive and (not tab.views.has("ibarra") or tab.views.ibarra.alpha < 0.1) and not tab.views.has("robles"), "Ibarra no está a la vista, y Robles no existe todavía")
@@ -306,6 +307,11 @@ func _correr() -> void:
 	sin_enjambre()
 	await menu_de("clara")
 	ok(menu().has("espuma") and menu().has("cebo") and menu().has("burb"), "Clara tiene señuelo, burbuja y espuma: %s" % [menu()])
+	await soltar()
+	gente("clara")["usos"] = {"cebo": 3}
+	await menu_de("clara")
+	var gastado: Dictionary = hud._menu_items.filter(func(it): return it.id == "cebo")[0]
+	ok(gastado.nota == "se recarga abajo", "sin señuelos, el menú dice que abajo se recargan: %s" % [gastado])
 	main.pick_menu("espuma")
 	await cuadros(5)
 	ok(main.mode == "espuma" and hud.orden_open() and not hud._orden_ok.visible, "la espuma pide dónde: %s" % hud._orden_titulo.text)
@@ -465,6 +471,7 @@ func _correr() -> void:
 	ok(s.parte == "sala" and s.turn == turno + 1 and Reglas.nuestros(s).all(func(u): return not u.acted), "al llegar se entra en la sala sin terminar el turno a mano, con todos listos")
 	ok(s.parte == "sala" and int(s.w) == 29 and not hud.telon_open(), "el carro sale a la sala grande")
 	ok(gente("ibarra") != null and tab.views.has("ibarra") and tab.views.has("robles") and en_su_lugar() == "", "y ahí llegan Ibarra y Robles con los demás: %s" % en_su_lugar())
+	ok(Game.uses_left(gente("clara"), "cebo") == 3 and dijo("Clara: Un golpe de verdad se lo puede dar él solo. El señuelo tiene la carga completa"), "y el señuelo está cargado de nuevo")
 	ok(dijo("Ibarra: Dije que venía con gente.") and dijo("Robles: Teniente Robles. Salí del hielo") and dijo("Ibarra: El panel pide una tarjeta."), "se presentan, e Ibarra ve la tarjeta: %s" % [dichos.slice(0, 3)])
 	ok(hud._jefe.visible and hud._jefe_vida.text == "%d/%d" % [gente("mayor").hp, gente("mayor").maxhp], "arriba, la vida del perforador: %s" % hud._jefe_vida.text)
 	m = marcador()
@@ -586,6 +593,7 @@ func _correr() -> void:
 	await empezar(11, Reglas.legado_con(["clara"]))
 	s = main.s
 	ok(dijo("Vera: En el estuche de Clara había espuma de sellado.") or dijo("En la mochila de la operadora"), "sin Clara, otro lleva el señuelo: %s" % [s.carro.gente])
+	ok(dijo(": Pero huele. Si uso el señuelo ahora"), "y dice lo mismo que diría ella")
 	ok(not dichos.any(func(t): return t.contains("{") or t.begins_with(": ")), "y no queda nada sin completar")
 	await menu_de(main._quien_rocia())
 	ok(menu().has("espuma") and menu().has("cebo"), "%s puede usar las dos cosas: %s" % [main._quien_rocia(), menu()])

@@ -3369,7 +3369,7 @@ export const DATOS = {
      },
      {
       "who": "clara",
-      "text": "Y el señuelo. Lo rocío sobre alguien y todo lo que muerde va detrás. Ese también: con el olor en la cola, afloja el paso para buscarlo."
+      "text": "Y el señuelo. Lo rocío sobre alguien y todo lo que muerde va detrás. Ese también."
      },
      {
       "who": "vera",
@@ -3480,6 +3480,14 @@ export const DATOS = {
       "fx": "mapa",
       "at": "presa",
       "text": "El túnel. Adelante, algo del ancho de la cubierta arrastra la cola y no se da vuelta."
+     },
+     {
+      "who": "@rocia",
+      "text": "Pero huele. Si uso el señuelo ahora, va a ir más lento, buscando de dónde viene el olor. Y si el carro va a fondo, se clava contra la cola."
+     },
+     {
+      "who": "@rocia",
+      "text": "No hace falta guardarlo para después. En el carro hay repuesto: al llegar abajo lo cargo de nuevo."
      },
      {
       "who": [
@@ -3859,7 +3867,7 @@ export const DATOS = {
      },
      {
       "who": "@rocia",
-      "text": "Un golpe de verdad se lo puede dar él solo. Con el señuelo encima, va a correr hacia esa persona en línea recta. Si en el medio hay una columna, peor para él."
+      "text": "Un golpe de verdad se lo puede dar él solo. El señuelo tiene la carga completa, y a quien lo lleve encima le va a correr derecho. Si en el medio hay una columna, peor para él."
      },
      {
       "who": "@rocia",

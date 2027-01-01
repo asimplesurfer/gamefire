@@ -4,9 +4,12 @@
 //   node tools/guion/prueba.mjs
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATOS } from '../../docs/guion/datos.js';
+import { EFECTOS, PORTADA, armar, pasos, reubicar, suelta } from '../../docs/guion/escenario.js';
+import { cambioDe, camposDe, conCambios, enTexto, leer, lineaNueva, voseo } from '../../docs/guion/cambios.js';
+import { leerCambios, preparar } from './aplicar.mjs';
 import { ESCENAS, ESTADOS, AJUSTES, estadoInicial, guion, exclusivas, hechos, motivo } from '../../docs/guion/motor.js';
 
 let cuenta = 0, fallas = 0;
@@ -34,7 +37,6 @@ try {
 for (const cap of DATOS.capitulos) {
   const conocidas = new Set(ESCENAS[cap.id].flatMap(e => e.versiones || [e.id]));
   ok(new Set(ESCENAS[cap.id].map(e => e.id)).size === ESCENAS[cap.id].length, `cada escena de ${cap.id} tiene su nombre`);
-  const EFECTOS = readFileSync(new URL('../../docs/guion/vista.js', import.meta.url), 'utf8').match(/const EFECTOS = \{[^}]*\}/)[0];
   for (const [nombre, lineas] of Object.entries(cap.guion)) {
     ok(conocidas.has(nombre), `el visor muestra la escena ${cap.id}.${nombre}`);
     for (const l of lineas) {
@@ -43,7 +45,7 @@ for (const cap of DATOS.capitulos) {
         try { texto = motivo(cond, DATOS); } catch (e) { texto = ''; }
         ok(texto !== '', `condición conocida: ${cond}`);
       }
-      if (l.fx) ok(new RegExp(`\\b${l.fx}: '`).test(EFECTOS), `el visor sabe nombrar el efecto ${l.fx}`);
+      if (l.fx) ok(l.fx in EFECTOS, `el visor sabe nombrar el efecto ${l.fx}`);
       // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
       // va por refuerzos, y '@rocia', quien lleva el señuelo; '@contra', quien le discute al
       // capitán, y '@antena', quien la revisa
@@ -1121,6 +1123,69 @@ for (const cap of DATOS.capitulos) {
   }
   ok(malas.size === 0, `los diálogos tienen sentido sea quien sea que quede: ${[...malas].slice(0, 6).join('\n         ')}`);
   ok(dichas > 50000, `se leyeron ${dichas} líneas`);
+}
+
+// --- el simulador: cada línea que se dice tiene su paso, con fondo, retratos y nombre propio ---
+{
+  const { datos } = conCambios(DATOS, []), hay = ruta => existsSync(new URL(`../../docs/guion/${ruta}`, import.meta.url));
+  for (const cap of datos.capitulos) {
+    const e = estadoInicial(datos)[cap.id], g = guion(datos, cap.id, e), P = pasos(datos, cap.id, e, g);
+    const dichas = g.bloques.filter(b => b.tipo === 'escena' && b.ocurre).flatMap(b => b.lineas).filter(l => l.dicha && (l.tipo === 'decision' || l.texto) && l.k).map(l => l.k);
+    const pasa = new Set(P.map(p => p.k));
+    ok(dichas.every(k => pasa.has(k)), `${cap.id}: todo lo que se dice pasa por la pantalla`);
+    ok(P.at(-1).tipo === 'fin' && P[0].tipo === 'rotulo', `${cap.id}: empieza por el título de la escena y termina en el final`);
+    ok(new Set(P.map(p => p.id)).size === P.length, `${cap.id}: cada paso tiene su nombre`);
+    const faltan = new Set(P.flatMap(p => [!hay(`fondos/${p.ve.fondo}.webp`) && p.ve.fondo, ...p.ve.caras.map(c => c && !hay(`retratos/grande/${c}.webp`) && c)]).filter(Boolean));
+    ok(!faltan.size, `${cap.id}: están todos los fondos y los retratos (${[...faltan]})`);
+    ok(P.every(p => p.ve.habla < 0 || p.ve.caras[p.ve.habla]), `${cap.id}: quien habla tiene su retrato encendido`);
+    ok(hay(`fondos/${PORTADA[cap.id]}.webp`), `${cap.id}: tiene foto en la primera pantalla`);
+  }
+  // si la partida cambia, se sigue mirando la misma línea
+  const e = estadoInicial(datos).nave3, antes = pasos(datos, 'nave3', e, guion(datos, 'nave3', e)), i = antes.findIndex(p => p.texto?.startsWith('Popa sellada'));
+  e.seis.nico = 'antes';
+  const luego = pasos(datos, 'nave3', e, guion(datos, 'nave3', e));
+  ok(i > 0 && luego[reubicar(luego, antes[i], antes)].k === antes[i].k, 'al cambiar la partida se sigue en la misma línea');
+}
+
+// --- el simulador: armar la partida en que se dice una línea ---
+{
+  const { datos, textos } = conCambios(DATOS, []);
+  for (const [capId, texto] of [['nave1', '¿Qué hacemos?'], ['nave2', '¿Y ahora? ¿Seguimos igual'], ['nave3', 'Tú no. Mira qué silla'], ['helada', 'Nos abordaron. El capitán murió.'], ['motin', 'Dígame una palabra, una sola']]) {
+    const t = [...textos.values()].find(x => x.cap === capId && x.obj.text?.startsWith(texto));
+    const x = t && await armar(datos, capId, estadoInicial(datos)[capId], t.k, { escena: t.escena, condiciones: t.obj.si || [], quien: [].concat(t.obj.who || []).filter(id => id in DATOS.elenco) });
+    ok(x && guion(datos, capId, x).bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && l.k === t.k)), `se encuentra una partida en que se dice «${texto}»`);
+  }
+}
+
+// --- los cambios: se ven en el guion, se guardan y llegan al código del juego ---
+{
+  const { textos } = conCambios(DATOS, []), busca = (cap, inicio) => [...textos.values()].find(t => t.cap === cap && (leer(t) || t.obj.titulo || '').startsWith(inicio));
+  const greta = busca('nave1', 'Ingeniería. El casco cruje'), anotado = busca('nave1', 'Anotado. Segundo'), junto = [...textos.values()].find(t => t.copias.length > 1), pregunta = [...textos.values()].find(t => t.cap === 'motin' && t.obj.elige === 'respuesta');
+  const edita = cambioDe(greta, { campos: { text: "El casco cruje. Y 'aguanta'." } }, 1), quita = cambioDe(anotado, { quita: true }, 2), nueva = lineaNueva(greta, 'nico', 'Yo no escucho nada.', 3);
+  const varias = cambioDe(junto, { campos: { text: 'Lo mismo en todos lados.' } }, 4), decide = cambioDe(pregunta, { campos: { opcion_verdad_name: 'Contarlo todo' } }, 5), nota = cambioDe(busca('nave2', 'El casco está cerrado'), { apunte: 'más seco' }, 6);
+  const cambios = [edita, quita, nueva, varias, decide, nota], con = conCambios(DATOS, cambios);
+  const dice = (capId, texto) => JSON.stringify(con.datos.capitulos.find(c => c.id === capId).guion).includes(texto);
+  const sale = guion(con.datos, 'nave1', estadoInicial(con.datos).nave1).bloques.find(b => b.id === 'intro').lineas.filter(l => l.dicha).map(l => l.texto);
+  ok(sale.includes("El casco cruje. Y 'aguanta'.") && sale.indexOf('Yo no escucho nada.') === sale.indexOf("El casco cruje. Y 'aguanta'.") + 1, 'la línea cambiada se dice, y la nueva va después');
+  ok(!sale.some(x => x.startsWith('Anotado. Segundo')), 'la línea quitada no se dice');
+  ok(con.textos.get(junto.k).copias.every(o => o.text === 'Lo mismo en todos lados.'), 'lo que está escrito una vez cambia en todas las escenas');
+  ok(dice('motin', 'Contarlo todo'), 'una opción de una decisión también se cambia');
+  ok(cambios.every(c => con.estados.get(c.id).estado === 'puesto'), 'los cambios quedan puestos');
+  ok(cambioDe({ ...greta, cambio: edita }, { campos: { text: leer(greta) } }, 7) === null, 'volver a escribir lo de antes no deja ningún cambio');
+  ok(JSON.stringify(DATOS).includes('Ingeniería. El casco cruje, pero cruje entero.'), 'los datos del juego no se tocan');
+  const ida = leerCambios(enTexto(cambios, DATOS.elenco, c => c.k));
+  ok(JSON.stringify(ida) === JSON.stringify(cambios), 'lo que se copia para el chat se vuelve a leer igual');
+  const { archivos, puestos, sueltos } = preparar(DATOS, cambios);
+  ok(puestos.length === 5 && [...archivos.keys()].sort().join() === ['helada', 'motin', 'nave1'].join(), `los cinco cambios de texto se pueden escribir en el código (${puestos.length}: ${[...archivos.keys()]})`);
+  const codigo = archivos.get('nave1') || '';
+  ok(codigo.includes("text: 'El casco cruje. Y \\'aguanta\\'.'") && codigo.includes("{ who: 'nico', text: 'Yo no escucho nada.' },") && !codigo.includes('Anotado. Segundo'), 'en el código queda la línea cambiada, la nueva y no la quitada');
+  ok(sueltos.length === 1 && sueltos[0][1] === 'nota: más seco', 'la nota para Claude se lista aparte');
+  // todos los textos del guion se pueden encontrar en el código del juego
+  const todos = [...textos.values()].filter(t => leer(t) || t.obj.titulo).map((t, n) => cambioDe(t, { campos: Object.fromEntries(camposDe(t).map(([c]) => [c, `${leer(t, c)} ·`])) }, n));
+  const mal = preparar(DATOS, todos).sueltos.filter(([, que]) => !que.startsWith('dice «'));
+  ok(todos.length > 2000 && !mal.length, `los ${todos.length} textos del guion se pueden cambiar desde el simulador (${mal.slice(0, 3).map(([c]) => c.k)})`);
+  ok(voseo('Ustedes no tenés idea') === 'Ustedes' && !voseo('Tú no tienes idea'), 'avisa cuando se escapa el voseo');
+  ok(suelta(con.datos, 'nave2', textos.get(nota.k)).texto.startsWith('El casco está cerrado'), 'una línea que no se dice se puede leer suelta');
 }
 
 console.log(`\nvisor del guion: ${cuenta} comprobaciones, ${fallas} fallas`);

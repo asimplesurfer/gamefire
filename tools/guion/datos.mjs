@@ -26,6 +26,11 @@ for (const [de, pods] of Object.entries(nave2.pods_sin || {})) for (const p of p
 
 const SALIDA = fileURLToPath(new URL('../../docs/guion/datos.js', import.meta.url));
 
+// Un texto como está escrito en src/data.
+function literal(texto) {
+  return `'${texto.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 // Los que pueden haber despertado en la sala de relevo.
 function despiertos(gente) {
   return gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: !!u.protocolo, ...(RELEVO[u.id] ? { sin: RELEVO[u.id] } : {}) }));
@@ -34,7 +39,7 @@ function despiertos(gente) {
 function capitulo(c) {
   const tripulacion = c.units.filter(u => u.team === 'player').map(u => u.id);
   const nombres = Object.fromEntries(c.units.filter(u => u.team === 'player').map(u => [u.id, u.name]));
-  const out = { id: c.id, numero: c.number, titulo: c.title, lugar: c.place, tripulacion, nombres, guion: c.script };
+  const out = { id: c.id, numero: c.number, titulo: c.title, lugar: c.place, tripulacion, nombres, guion: structuredClone(c.script) };
   if (c.pods) {
     // quién duerme en cada cápsula, en el orden en que se traen a la tarima; y cuántas trae
     // el protocolo
@@ -168,6 +173,16 @@ for (const id of Object.keys(nombres)) {
   if (e.lealtad) elenco[id].lealtad = e.lealtad;
 }
 for (const c of capitulos) delete c.nombres;
+
+// Una línea que se escribió una sola vez y se dice en varias escenas (lo que se le cuenta a quien
+// despierta, en el capítulo 7) lleva junta: en el simulador, cambiarla en una la cambia en todas.
+for (const c of capitulos) {
+  const fuente = readFileSync(new URL(`../../src/data/${c.id}.js`, import.meta.url), 'utf8');
+  const lineas = Object.values(c.guion).flat().filter(l => l.text);
+  const veces = new Map();
+  for (const l of lineas) veces.set(l.text, (veces.get(l.text) || 0) + 1);
+  for (const l of lineas) if (veces.get(l.text) > 1 && fuente.split(literal(l.text)).length === 2) l.junta = true;
+}
 
 const texto = `// Generado por tools/guion/datos.mjs a partir de src/data: no se edita a mano.
 export const DATOS = ${JSON.stringify({ campania: nave1.campaign, elenco, capitulos }, null, 1)};

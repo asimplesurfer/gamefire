@@ -4,27 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guion de Cimbel</title>
-<meta name="claude:search" content="Visor del guion de Cimbel, la campaña de la nave de un juego táctico por turnos. Se prende y se apaga a cada tripulante para ver qué se dice en cada escena de los capítulos 1 y 2, con las decisiones del jugador y lo que pasa cuando alguien cae. Las líneas que solo dice un personaje llevan una estrella. Página oscura: retratos en hexágonos a un lado y el libreto al otro.">
+<meta name="claude:search" content="Simulador de los diálogos de Cimbel, la campaña de la nave de un juego táctico por turnos. Las escenas de los nueve capítulos se leen como en la partida: retratos que hablan, el cuadro de diálogo, las decisiones y las salas del juego de fondo. Se elige quién está vivo y qué pasó, y se cambia cada texto ahí mismo; los cambios quedan en una lista para pasarlos al juego. Página oscura, con la escena a la izquierda y el libreto, el buscador y los cambios a la derecha.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Sans+Condensed:wght@500;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div class="pagina">
-  <header class="cabecera">
-    <div class="marca">
-      <p class="campania">Cimbel</p>
-      <h1>Guion según quién esté</h1>
+<header class="barra">
+  <a class="marca" href="#inicio"><b>Cimbel</b> <span>Guion</span></a>
+  <nav class="viaje" id="viaje" aria-label="Capítulo"></nav>
+  <div class="punta"><p class="guardado" id="guardado" role="status"></p><claude-comment></claude-comment><claude-share></claude-share></div>
+</header>
+<div class="cuerpo" id="cuerpo">
+  <main class="mesa">
+    <section class="inicio" id="inicio" hidden></section>
+    <div class="fija" id="fija" hidden>
+      <div class="pantalla" id="pantalla">
+        <div class="fondos" id="fondos"><img alt=""><img alt=""></div>
+        <div class="telon" id="telon"><p class="lugar" id="lugar"></p><img class="cara izq" alt=""><img class="cara der" alt=""></div>
+        <p class="efecto" id="efecto"></p>
+        <div class="rotulo" id="rotulo"></div>
+        <div class="cuadro" id="cuadro"></div>
+        <div class="decide" id="decide"></div>
+      </div>
+      <div class="mandos" id="mandos"></div>
     </div>
-    <nav class="capitulos" id="capitulos" aria-label="Capítulos"></nav>
-  </header>
-  <div class="cuerpo">
-    <aside class="panel" id="panel" aria-label="Quién está y qué pasó"></aside>
-    <main class="guion" id="guion"></main>
-  </div>
-  <noscript><p class="aviso">Esta página arma el guion con JavaScript: hay que tenerlo activado.</p></noscript>
+    <section class="quien" id="quien" aria-label="Quién está" hidden></section>
+  </main>
+  <aside class="hoja" id="hoja">
+    <div class="pestanias" id="pestanias" role="tablist" aria-label="Guion"></div>
+    <div class="contenido" id="contenido" role="tabpanel"></div>
+  </aside>
 </div>
+<div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+<noscript><p class="aviso">Esta página arma el guion con JavaScript: hay que tenerlo activado.</p></noscript>
 <script type="module" src="vista.js"></script>
 </body>
 </html>

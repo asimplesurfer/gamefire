@@ -110,9 +110,10 @@ Noemí cae en el nivel 1, a Amparo la despiertan ya en el 2, para que se haga ca
 tripulación si alguien que siga vivo no fue a despertarlo. Si no quedó quien pudiera, sigue
 dormido, y las escenas lo tienen en cuenta.
 
-**El guion, según quién esté.** Para leer las escenas de cada capítulo prendiendo y
-apagando personajes hay un visor: <https://asimplesurfer.github.io/gamefire/guion/> (ver
-«El visor del guion», al final).
+**El guion, como se ve en la partida.** Para leer las escenas de cada capítulo con sus
+retratos, prendiendo y apagando personajes, y para cambiar los diálogos ahí mismo, hay un
+simulador: <https://asimplesurfer.github.io/gamefire/guion/> (ver «El simulador del guion»,
+al final).
 
 Cada tripulante tiene su cargo, dos líneas de historia y lo último que dice si cae, en
 `src/data/elenco.js`. La historia se lee en la **vista de detalle** (la tecla F, o el botón
@@ -708,7 +709,7 @@ Hay cosas que nota una sola persona, y si esa persona no está, nadie las nota:
   la bodega.
 
 En el mapa es `sense` (en el conducto) y en el guion, líneas que tienen una sola voz
-posible. El visor del guion las marca con una estrella.
+posible. El simulador del guion las marca con una estrella.
 
 ### Lo que viene del nivel 1
 
@@ -2098,18 +2099,40 @@ oleadas que no se terminan. Tiene que sentirse la desesperación: un capítulo c
 - **El destino del capitán ya lo decidieron** en el nivel 9: bajó con ellos, bajó preso, se quedó en la
   bóveda cuidando la baliza o lo lanzaron al espacio. Si se quedó, les dio más tiempo.
 
-## El visor del guion
+## El simulador del guion
 
 <https://asimplesurfer.github.io/gamefire/guion/>
 
-Una página para leer el guion de cada capítulo según quién esté vivo. A un lado, los
-retratos: un clic saca o devuelve a cada tripulante (en el capítulo 2, debajo de quien
-falta se elige si cayó en popa, al empezar el asedio o al final; y para los que duermen,
-si su cápsula se rompe o si despiertan y caen después). También se elige si la sala de
-popa se perdió, cuántas cápsulas se despiertan, cuánto dura el ciclo y si Clara usó el
-señuelo. Al otro lado queda el libreto que resulta: las escenas que ocurren, quién dice
-cada línea, las decisiones (se pueden tocar ahí mismo) y lo que pasa cuando alguien cae:
-lo último que dice, quién reacciona y qué deja para la campaña.
+Una página donde cada capítulo se lee como en la partida: el telón con los dos retratos (se
+enciende el que habla), el cuadro de diálogo escribiéndose, la sala del juego de fondo, los títulos
+de cada escena y las decisiones, que se contestan ahí mismo.
+
+- **Andar.** Clic en la pantalla, espacio, Enter o → para seguir; ← para volver; «Automático»
+  avanza solo; la barra de abajo salta de escena en escena. Al volver a entrar se sigue donde estaba.
+- **Libreto**, al costado: todo lo que se dice, con la línea en pantalla marcada; tocar una lleva a
+  ella. Lo que en esta partida no se dice va plegado («+ 3 líneas según la partida»), con el motivo.
+- **Quién está**, debajo: un clic saca o devuelve a cada tripulante, y la escena cambia en el
+  momento. Quien muere en un capítulo falta también en los que siguen. En el capítulo 2, debajo de
+  quien falta se elige si cayó en popa, al empezar el asedio o al final; y para los que duermen, si
+  su cápsula se rompe o si despiertan y caen después. «Qué pasó y qué se decide» tiene lo demás: las
+  salas perdidas, la comida, las cápsulas, el ciclo, el señuelo.
+- **Buscar** (tecla /): en los nueve capítulos, también en lo que no se dice, y por quién habla.
+- Una línea que en esta partida no se dice se muestra suelta, con un botón para **armar una partida
+  en que se diga**: busca la que menos cambie.
+
+**Cambiar los diálogos.** «Editar» (tecla E) cambia el texto en el mismo cuadro; también se puede
+quitar la línea, agregar otra después y elegir quién la dice, cambiar los textos de una decisión o
+dejar una nota. El cambio se ve enseguida en la escena y queda en la pestaña **Cambios**, con lo de
+antes y lo de ahora. Irse a otra línea sin guardar no pierde lo escrito. En la página web los
+cambios quedan en el navegador y se copian para pasarlos por el chat; en el artefacto de Claude
+quedan en la base de la página (colección `cambios`), y desde ahí se pasan al juego.
+
+Para pasarlos al juego: `node tools/guion/aplicar.mjs <archivo>`, con lo copiado o con los documentos
+de la colección. Escribe cada texto en `src/data/*.js`, vuelve a generar los datos y comprueba que
+todos hayan quedado; lo que no puede resolver solo (las notas) lo lista al final. `--probar` dice
+qué haría sin escribir. Después hay que correr las pruebas y exportar la web.
+
+Lo que se puede elegir en cada capítulo:
 
 En el capítulo 3 se elige quién cayó antes, en la sala o del otro lado de la compuerta,
 cuántas cajas de comida se salvaron, para qué quedó la rama y si el temblor se adelantó.
@@ -2153,15 +2176,15 @@ versión le tocó a cada uno.
   personaje de la sala: si junto a su línea aparece otra dicha por otro, es un reemplazo y
   no lleva estrella.
 - «en lugar de…» y «porque falta…» marcan las líneas que alguien dice porque otro no está.
-- «Mostrar también lo que no se dice» deja a la vista, tachadas, las líneas y las escenas
-  que quedaron afuera, con el motivo.
 
 Los textos no se copian a mano: `node tools/guion/datos.mjs` arma `docs/guion/datos.js` a
 partir de `src/data/nave1.js`, `nave2.js`, `cosecha.js`, `tunel.js`, `nave3.js`, `casco.js`, `helada.js`, `peso.js`,
 `motin.js` y `elenco.js`, y hay que correrlo cada vez que cambia un diálogo. Las condiciones (`docs/guion/motor.js`) son las mismas que
 usa el juego en `godot/src/main.gd`; `node tools/guion/prueba.mjs` comprueba que los datos
-estén al día, que el visor conozca todas las condiciones que el guion usa y que en los
+estén al día, que el simulador conozca todas las condiciones que el guion usa, que cada línea tenga su
+fondo y sus retratos, que todos los textos se puedan cambiar y que en los
 casos que revisan `godot/tests/relevo.gd`, `huerta.gd`, `garganta.gd`, `mesa.gd`, `casco.gd`, `helada.gd`, `botiquin.gd`,
 `salas.gd` y `bandos.gd` diga lo mismo que el
-juego. Desde el capítulo 5, si Clara murió, Vera también puede faltar desde antes. Los retratos chicos salen de
-`python3 tools/guion/retratos.py`.
+juego. Desde el capítulo 5, si Clara murió, Vera también puede faltar desde antes. Los retratos salen de
+`python3 tools/guion/retratos.py`, y los fondos, del juego mismo: `bash tools/guion/fondos.sh <godot>`, que
+hay que correr si cambia cómo se ve una sala.

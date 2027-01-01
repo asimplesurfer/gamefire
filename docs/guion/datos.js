@@ -11460,7 +11460,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -11469,7 +11470,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -11478,7 +11480,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -11487,7 +11490,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -11496,7 +11500,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -11505,7 +11510,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -11514,7 +11520,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -11523,7 +11530,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -11532,7 +11540,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -11541,7 +11550,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -11550,7 +11560,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -11559,7 +11570,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -11568,7 +11580,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -11577,7 +11590,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -11586,7 +11600,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -11595,7 +11610,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -11604,7 +11620,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -11613,7 +11630,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -11622,7 +11640,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -11631,7 +11650,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -11640,7 +11660,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -11649,7 +11670,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -11658,7 +11680,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Peleamos. Arriba discuten."
+      "text": "Nos abordaron. Peleamos. Arriba discuten.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -11667,7 +11690,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -11676,7 +11700,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -11685,7 +11710,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -11694,7 +11720,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -11703,7 +11730,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -11712,7 +11740,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -11721,7 +11750,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -11730,7 +11760,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -11739,7 +11770,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -11748,7 +11780,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -11757,7 +11790,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -11766,7 +11800,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -11775,7 +11810,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor.",
+      "junta": true
      },
      {
       "who": "quiroga",
@@ -11784,7 +11820,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -11793,7 +11830,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -11802,7 +11840,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -11811,7 +11850,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -11820,7 +11860,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11830,7 +11871,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11840,7 +11882,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11850,7 +11893,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11860,7 +11904,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11870,7 +11915,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11881,7 +11927,8 @@ export const DATOS = {
        "!cuna:amparo",
        "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11892,7 +11939,8 @@ export const DATOS = {
        "!cuna:amparo",
        "dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11902,7 +11950,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -11912,7 +11961,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
+      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -11921,7 +11971,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -11930,7 +11981,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -11939,7 +11991,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -11948,7 +12001,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -11956,7 +12010,8 @@ export const DATOS = {
        "cuenta:capitan",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -11964,7 +12019,8 @@ export const DATOS = {
        "cuenta:contra",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -11972,7 +12028,8 @@ export const DATOS = {
        "cuenta:duda",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -11980,7 +12037,8 @@ export const DATOS = {
        "cuenta:sola",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -12210,7 +12268,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12219,7 +12278,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12228,7 +12288,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12237,7 +12298,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12246,7 +12308,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12255,7 +12318,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12264,7 +12328,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12273,7 +12338,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -12282,7 +12348,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -12291,7 +12358,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -12300,7 +12368,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -12309,7 +12378,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -12318,7 +12388,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -12327,7 +12398,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -12336,7 +12408,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -12345,7 +12418,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -12354,7 +12428,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -12363,7 +12438,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -12372,7 +12448,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -12381,7 +12458,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -12390,7 +12468,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -12399,7 +12478,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -12408,7 +12488,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Peleamos. Arriba discuten."
+      "text": "Nos abordaron. Peleamos. Arriba discuten.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -12417,7 +12498,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -12426,7 +12508,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -12435,7 +12518,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -12444,7 +12528,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -12453,7 +12538,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -12462,7 +12548,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -12471,7 +12558,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -12480,7 +12568,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -12489,7 +12578,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -12498,7 +12588,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -12507,7 +12598,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -12516,7 +12608,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -12525,7 +12618,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor.",
+      "junta": true
      },
      {
       "who": "quiroga",
@@ -12534,7 +12628,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -12543,7 +12638,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -12552,7 +12648,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -12561,7 +12658,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -12570,7 +12668,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12580,7 +12679,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12590,7 +12690,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12600,7 +12701,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12610,7 +12712,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12620,7 +12723,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12631,7 +12735,8 @@ export const DATOS = {
        "!cuna:amparo",
        "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12642,7 +12747,8 @@ export const DATOS = {
        "!cuna:amparo",
        "dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12652,7 +12758,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12662,7 +12769,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
+      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -12671,7 +12779,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -12680,7 +12789,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -12689,7 +12799,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -12698,7 +12809,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -12706,7 +12818,8 @@ export const DATOS = {
        "cuenta:capitan",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -12714,7 +12827,8 @@ export const DATOS = {
        "cuenta:contra",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -12722,7 +12836,8 @@ export const DATOS = {
        "cuenta:duda",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -12730,7 +12845,8 @@ export const DATOS = {
        "cuenta:sola",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -12944,7 +13060,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo."
+      "text": "Nos abordaron. Cosí a todos los que ves de pie. El capitán hizo lo que pudo para que no fueran menos, y eso lo vi yo.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12953,7 +13070,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando."
+      "text": "Nos abordaron, y se muere gente por cuidar una bodega que nadie abrió. Le pregunté al capitán qué hay adentro. Sigo esperando.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12962,7 +13080,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio."
+      "text": "Nos abordaron. Quieren algo de la bodega. El capitán dice una cosa, Ibarra dice otra, y yo coso a los que quedan en el medio.",
+      "junta": true
      },
      {
       "who": "noemi",
@@ -12971,7 +13090,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté."
+      "text": "Nos abordaron. Quiroga murió. No pude hacer nada, y le aseguro que lo intenté.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12980,7 +13100,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo."
+      "text": "Nos abordaron, perdimos la sala verde y soldamos medio casco. El capitán no cuenta mucho, pero siempre estuvo donde se rompía algo.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12989,7 +13110,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice."
+      "text": "Nos abordaron, y todo lo que se rompe está al lado de la bodega. Yo sé sumar. El capitán también, y no lo dice.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -12998,7 +13120,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué."
+      "text": "Nos abordaron. Van hacia la bodega como si los llamara. No sé qué hay. Lo que sé es soldar, y ya casi no queda qué.",
+      "junta": true
      },
      {
       "who": "greta",
@@ -13007,7 +13130,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar."
+      "text": "Nos abordaron, y el capitán murió. La nave todavía anda. Eso es lo que le puedo asegurar.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -13016,7 +13140,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado."
+      "text": "Nos abordaron y seguimos aquí. Eso es por el capitán. Lo que diga el resto, escúchelo con cuidado.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -13025,7 +13150,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo."
+      "text": "Nos abordaron. Seguí a ese hombre muchos años. Hoy no sé adónde nos lleva, y me cuesta decirlo.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -13034,7 +13160,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino."
+      "text": "Nos abordaron. El capitán da una orden y yo la cumplo. Antes no me hacía preguntas en el camino.",
+      "junta": true
      },
      {
       "who": "maidana",
@@ -13043,7 +13170,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar."
+      "text": "Nos abordaron. El capitán cayó. Era mejor de lo que le van a contar.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -13052,7 +13180,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo."
+      "text": "Nos abordaron. Pasó de todo. Pero el capitán siempre volvió por nosotros. Yo le creo.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -13061,7 +13190,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta."
+      "text": "Nos abordaron. Y el capitán sabe por qué, y no lo dice. Ya no soy tan chico como para que no me dé cuenta.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -13070,7 +13200,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas."
+      "text": "Nos abordaron. Unos dicen que el capitán nos salva y otros que nos esconde algo. Yo creo que las dos cosas.",
+      "junta": true
      },
      {
       "who": "nico",
@@ -13079,7 +13210,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece."
+      "text": "Nos abordaron. El capitán murió. Desde entonces cada uno hace lo que le parece.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -13088,7 +13220,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso."
+      "text": "Hay enjambre a bordo, y afuera vienen más. El capitán me despertó cuando podía haber cerrado la puerta. No me olvido de eso.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -13097,7 +13230,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio."
+      "text": "Hay enjambre a bordo, y nadie sabe que estamos aquí. La radio de largo alcance no contesta, y no está rota. Pregúntese quién manda en la radio.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -13106,7 +13240,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique."
+      "text": "Hay enjambre a bordo, y afuera vienen más. Yo escucho a todos. Todavía no oí a nadie que me lo explique.",
+      "junta": true
      },
      {
       "who": "clara",
@@ -13115,7 +13250,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él."
+      "text": "Hay enjambre a bordo. El capitán murió. Lo que sabía se fue con él.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -13124,7 +13260,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más."
+      "text": "Nos abordaron. El capitán pelea adelante. No necesito saber más.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -13133,7 +13270,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo."
+      "text": "Nos abordaron. El capitán guarda algo en la bodega y nos pone a nosotros delante de la puerta. Eso es todo.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -13142,7 +13280,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Peleamos. Arriba discuten."
+      "text": "Nos abordaron. Peleamos. Arriba discuten.",
+      "junta": true
      },
      {
       "who": "dante",
@@ -13151,7 +13290,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió. Los demás seguimos."
+      "text": "Nos abordaron. El capitán murió. Los demás seguimos.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -13160,7 +13300,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo."
+      "text": "Abordaje, varias cubiertas perdidas, y el mando sigue en pie. Tenemos un capitán. No en todas las naves pueden decirlo.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -13169,7 +13310,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso."
+      "text": "Abordaje, varias cubiertas perdidas, y un capitán que no informa. Yo le informo eso.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -13178,7 +13320,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí."
+      "text": "Abordaje, y varias cubiertas perdidas. El mando está dividido. Yo todavía no elegí.",
+      "junta": true
      },
      {
       "who": "robles",
@@ -13187,7 +13330,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión."
+      "text": "Abordaje. El capitán cayó en su puesto. El mando quedó en discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -13196,7 +13340,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. El capitán mandó salvar lo que se pudiera antes que la bodega. Eso también hay que contarlo.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -13205,7 +13350,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Y el capitán solo pregunta por la bodega. Ahí no hay nada que se coma.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -13214,7 +13360,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión."
+      "text": "Entraron. Se perdió mi sala, y casi toda la comida. Quedan unas cajas y una discusión.",
+      "junta": true
      },
      {
       "who": "vera",
@@ -13223,7 +13370,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme."
+      "text": "Entraron. Se perdió mi sala, y se murió el capitán. La comida la reparto yo, así que venga a verme.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -13232,7 +13380,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles."
+      "text": "El capitán lleva algo en la bodega que atrae al enjambre, y no nos lo dice. Eso es lo que pasó. Lo demás son detalles.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -13241,7 +13390,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones."
+      "text": "Nos abordaron. Discutí con el capitán todo el viaje, y todavía sigo a sus órdenes. Saque sus conclusiones.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -13250,7 +13400,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él."
+      "text": "Nos abordaron. Tengo mi versión y el capitán la suya. Cuando subamos, pídale la de él.",
+      "junta": true
      },
      {
       "who": "ibarra",
@@ -13259,7 +13410,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor."
+      "text": "Nos abordaron. El capitán murió sin decirnos qué llevamos. Ahora decido yo, hasta que alguien decida mejor.",
+      "junta": true
      },
      {
       "who": "quiroga",
@@ -13268,7 +13420,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine."
+      "text": "Nos abordaron. Perdí gente. Si quiere saber por qué, algún día se lo voy a contar. Hoy necesito que camine.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -13277,7 +13430,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza."
+      "text": "Hay enjambre. El capitán sigue arriba y sigue pagando. Es lo que me contaron, y me alcanza.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -13286,7 +13440,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron."
+      "text": "Hay enjambre, y murió gente por la carga. Mi carga. El capitán no dio explicaciones. Es lo que me contaron.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -13295,7 +13450,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega."
+      "text": "Hay enjambre. Me contaron dos historias distintas. Las dos terminan en la bodega.",
+      "junta": true
      },
      {
       "who": "duarte",
@@ -13304,7 +13460,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme."
+      "text": "Hay enjambre. El capitán murió, me contaron. Yo también acabo de enterarme.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13314,7 +13471,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso."
+      "text": "Nos atacaron, pero el capitán está vivo y parece que es de los buenos. Eso me contaron, y yo quería que me contaran eso.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13324,7 +13482,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe."
+      "text": "Nos atacaron, y puede que sea por la máquina, y el capitán no dice nada, y la encendí yo. Perdón. Es mucho de golpe.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13334,7 +13493,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte."
+      "text": "Nos atacaron. Hay gente que está con el capitán y gente que no. Yo recién me despierto, no me pregunte.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13344,7 +13504,8 @@ export const DATOS = {
        "!otra_vez",
        "cuna:amparo"
       ],
-      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?"
+      "text": "Nos atacaron, y el capitán murió. Lo siento. No lo conocía casi. ¿Usted sí?",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13354,7 +13515,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo."
+      "text": "Nos abordaron. Yo curo, que no es lo mío, pero alguien tenía que hacerlo. El capitán me dio el botiquín y no me apuró. Con eso me quedo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13365,7 +13527,8 @@ export const DATOS = {
        "!cuna:amparo",
        "!dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán les dijo a todos que era la refrigeración. Eso me lo dijo a mí, mirándome fijo.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13376,7 +13539,8 @@ export const DATOS = {
        "!cuna:amparo",
        "dicho:carga=confiesa"
       ],
-      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó."
+      "text": "Nos abordaron, y puede que sea por lo que yo encendí en la bodega. El capitán ya contó que está encendido y que no se puede apagar. Qué es, no lo contó.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13386,7 +13550,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan."
+      "text": "Nos abordaron. Unos creen en el capitán y otros no. Yo curo heridas, que no opinan.",
+      "junta": true
      },
      {
       "who": "amparo",
@@ -13396,7 +13561,8 @@ export const DATOS = {
        "!otra_vez",
        "!cuna:amparo"
       ],
-      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada."
+      "text": "Nos abordaron, y el capitán murió. Era el único que sabía qué encendí antes de dormirme. Perdón. Eso a usted no le dice nada.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -13405,7 +13571,8 @@ export const DATOS = {
        "cuenta:capitan",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie."
+      "text": "Nos abordaron. El capitán vive y está al mando. Es todo lo que necesita saber para ponerse de pie.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -13414,7 +13581,8 @@ export const DATOS = {
        "cuenta:contra",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así."
+      "text": "Nos abordaron. El capitán vive, pero no le dice a su gente por qué se muere. Eso no me lo enseñaron así.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -13423,7 +13591,8 @@ export const DATOS = {
        "cuenta:duda",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera."
+      "text": "Nos abordaron. Hay dos versiones de lo que pasó. No le voy a dar una tercera.",
+      "junta": true
      },
      {
       "who": "lucio",
@@ -13432,7 +13601,8 @@ export const DATOS = {
        "cuenta:sola",
        "!otra_vez"
       ],
-      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto."
+      "text": "Nos abordaron. El capitán murió, y por eso estoy despierto.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -13440,7 +13610,8 @@ export const DATOS = {
        "cuenta:capitan",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y seguimos vivos porque el capitán no aflojó.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -13448,7 +13619,8 @@ export const DATOS = {
        "cuenta:contra",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué."
+      "text": "Se lo cuento igual que al otro: nos abordaron, se murió gente, y el capitán no nos dice por qué.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -13456,7 +13628,8 @@ export const DATOS = {
        "cuenta:duda",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y arriba no se ponen de acuerdo ni en quién tiene la culpa.",
+      "junta": true
      },
      {
       "who": "@por",
@@ -13464,7 +13637,8 @@ export const DATOS = {
        "cuenta:sola",
        "otra_vez"
       ],
-      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió."
+      "text": "Se lo cuento igual que al otro: nos abordaron, y el capitán murió.",
+      "junta": true
      },
      {
       "who": "lucio",

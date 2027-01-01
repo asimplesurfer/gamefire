@@ -21,7 +21,7 @@ conversa en la mesa y, mientras tanto, alguien anda por otro pasillo con la tarj
 capitán; en El mismo cable se pelea afuera, sobre el casco, de a dos y atados, porque cualquier
 golpe puede mandar a alguien al vacío.
 Está descrita en [docs/cimbel.md](docs/cimbel.md), y el guion de cada nivel se puede leer
-según quién esté vivo en <https://asimplesurfer.github.io/gamefire/guion/>.
+como en la partida, y cambiar, en <https://asimplesurfer.github.io/gamefire/guion/>.
 
 ## Jugar online
 
@@ -93,8 +93,8 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `tools/sonido/` | Sintetiza los efectos de sonido del juego de Godot (`sonidos.py`), sin grabaciones |
 | `tools/tallas/` | El taller de las piezas 3D: las modela y las hornea con Blender y escribe `src/art/tallas/*.js` |
 | `tools/simulate.mjs` | Un bot que juega cientos de partidas para medir la dificultad (`npm run sim`) |
-| `tools/guion/` | Arma los datos del visor del guion a partir de los diálogos del juego (`datos.mjs`), sus retratos (`retratos.py`) y su prueba (`prueba.mjs`) |
-| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages. `docs/guion/` es el visor del guion de Cimbel |
+| `tools/guion/` | Arma los datos del simulador del guion a partir de los diálogos del juego (`datos.mjs`), sus retratos (`retratos.py`), sus fondos sacados del juego (`fondos.sh`) y su prueba (`prueba.mjs`), y pasa al juego los cambios que se hacen ahí (`aplicar.mjs`) |
+| `docs/` | Historia, los 9 capítulos y el detalle del capítulo 1. `docs/jugar/` es el juego de Godot exportado para navegador, que es lo que publica GitHub Pages. `docs/guion/` es el simulador del guion de Cimbel |
 
 ## Tallar una pieza
 
@@ -138,7 +138,8 @@ Después, `npm run godot:arte` las pasa a `godot/art/piezas/`.
   prototipo y la dificultad medida.
 - [docs/cimbel.md](docs/cimbel.md): la campaña de la nave: la premisa, el elenco, las
   reglas de sus cinco niveles hechos, los relevos de oficio y los logros.
-- [El guion de Cimbel, según quién esté](https://asimplesurfer.github.io/gamefire/guion/):
-  una página para leer las escenas de cada capítulo prendiendo y apagando personajes, con
-  una estrella en las líneas que solo dice uno. Si cambia un diálogo:
-  `npm run guion:datos` y `npm run guion:prueba`.
+- [El guion de Cimbel, como se ve en la partida](https://asimplesurfer.github.io/gamefire/guion/):
+  un simulador de las escenas de cada capítulo, con sus retratos y decisiones, donde se
+  prenden y apagan personajes y se cambian los diálogos. Si cambia un diálogo:
+  `npm run guion:datos` y `npm run guion:prueba`; para pasar al juego los cambios hechos ahí,
+  `node tools/guion/aplicar.mjs <archivo>`.

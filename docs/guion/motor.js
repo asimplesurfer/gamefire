@@ -1630,8 +1630,12 @@ export const PORQUES = {
   pruebas: () => 'los cuatro registros encajan', carnada: () => 'nadie le preguntó', puesto: () => 'tomó el puesto de quien murió ahí'
 };
 
+// Una línea que alguien quitó en el simulador (ver cambios.js) no se dice nunca.
+const QUITADA = '(quitada)';
+
 // Por qué no se dice una línea: la condición que falla, en palabras.
 export function motivo(cond, datos) {
+  if (cond === QUITADA) return 'se quitó';
   const no = cond.startsWith('!');
   const k = no ? cond.slice(1) : cond;
   const nombre = id => datos.elenco[id]?.nombre || id;
@@ -2048,7 +2052,7 @@ export function decir(datos, lineas, c, decidido = null) {
   const out = [];
   lineas.forEach((l, i) => {
     if (c.conTelon && ['telon', 'mapa'].includes(l.fx)) c.presentes = c.hablan = l.fx === 'telon' ? c.conTelon : c.enMapa;
-    const falla = (l.si || []).find(cond => !cumple(cond, c, p));
+    const falla = l.quitada ? QUITADA : (l.si || []).find(cond => !cumple(cond, c, p));
     const porFalta = (l.si || []).filter(cond => cond.startsWith('sin:')).map(cond => cond.slice(4));
     if (l.elige) {
       if (l.solo) {                                        // no se pregunta: queda decidido así
@@ -2057,7 +2061,7 @@ export function decir(datos, lineas, c, decidido = null) {
       }
       if (l.parejas) {                                     // no cambia nada de lo que se dice
         const hay = (c.h.contra.antes ? c.h.parejas.slice(1) : c.h.parejas).flat().length > 2;
-        out.push({ i, tipo: 'decision', dicha: !falla && hay, motivo: falla ? motivo(falla, datos) : hay ? '' : 'con una sola pareja no hay nada que elegir', clave: l.elige,
+        out.push({ i, k: l.k, tipo: 'decision', dicha: !falla && hay, motivo: falla ? motivo(falla, datos) : hay ? '' : 'con una sola pareja no hay nada que elegir', clave: l.elige,
           titulo: l.titulo, nota: l.nota, elegida: '', opciones: [], parejas: c.h.parejas });
         return;
       }
@@ -2081,7 +2085,7 @@ export function decir(datos, lineas, c, decidido = null) {
           p.enTarima = p.tarima.length;
         }
       }
-      out.push({ i, tipo: 'decision', dicha: !porque, motivo: porque, clave: l.elige,
+      out.push({ i, k: l.k, tipo: 'decision', dicha: !porque, motivo: porque, clave: l.elige,
         titulo: conDatos(l.titulo, c, p, datos), elegida,
         nota: conDatos(l.nota, c, p, datos).replace('{pilla}', c.contra && pillado(c.cap, c.h, l.elige) ? `${datos.elenco[c.contra].nombre} tiene el registro que lo desmiente.` : '').trim(),
         opciones: (l.opciones || []).filter(o => (o.si || []).every(cond => cumple(cond, c, p))).map(o => ({ ...o, name: conDatos(o.name, c, p, datos), text: conDatos(o.text, c, p, datos) })), ...varios });
@@ -2107,12 +2111,15 @@ export function decir(datos, lineas, c, decidido = null) {
     if (falla) porque = motivo(falla, datos);
     else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo', '@contra': 'no queda quien le discuta', '@antena': 'nadie revisa la antena', '@por': 'nadie abre la cuna', '@sello': 'nadie encontró la sierra', '@halla': 'nadie encontró la sierra', '@manda': 'no queda quien mande', '@lector': 'nadie leyó los registros', '@abrio': 'nadie llega a la puerta', '@remata': 'nadie termina con quien está en el suelo' }[l.who] : l.otro && candidatos.some(puede) ? 'no queda otro que lo diga' : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
     out.push({
-      i, tipo: l.text ? 'linea' : 'efecto', dicha: !falla && !sinVoz, motivo: porque,
+      i, k: l.k, tipo: l.text ? 'linea' : 'efecto', dicha: !falla && !sinVoz, motivo: porque,
       quien: voz || (candidatos ? candidatos[0] || null : null),
+      faltan: falla || sinVoz ? (l.si || []).filter(cond => !cumple(cond, c, p)).length + (sinVoz ? 1 : 0) : 0,      // qué tan lejos está de decirse
       fijo: sola && papel === null,                          // una sola voz posible
       enLugarDe: voz && candidatos[0] !== voz ? candidatos[0] : null,
       porFalta: !falla && !sinVoz ? porFalta : [],
       texto: conDatos(l.text, c, p, datos), fx: l.fx || '', lugar: l.lugar || '', estrella: false,
+      ...(l.cara ? { cara: l.cara } : {}), ...(l.at ? { en: l.at } : {}), ...(l.nueva ? { nueva: true } : {}),
+      ...(l.radio && voz && !c.presentes.has(voz) ? { radio: true } : {}),
       ...(l.fx === 'pasa' && voz && c.reparto?.[voz] ? { con: c.reparto[voz].lado === 'mision' ? c.h.manda : c.contra } : {})
     });
   });
@@ -2123,7 +2130,7 @@ export function decir(datos, lineas, c, decidido = null) {
 // voces en la sala (como _version en el juego). '' si ninguna.
 function version(cap, nombres, c) {
   for (const nombre of nombres) {
-    const lineas = cap.guion[nombre] || [];
+    const lineas = (cap.guion[nombre] || []).filter(l => !l.quitada && !l.nueva);
     if (lineas.length && lineas.every(l => !l.who || [].concat(l.who).some(id => c.presentes.has(id)))) return nombre;
   }
   return '';
@@ -2360,7 +2367,7 @@ function cruces(datos, capId, e) {
     }
     if (gritan.size) {
       lineas.push({ tipo: 'efecto', dicha: true, motivo: '', quien: null, texto: 'Con quien no tiene nada propio que decirle, una sola vez.', fx: '', porFalta: [], estrella: false });
-      for (const id of h.aBordo) if (gritan.has(id)) lineas.push(...decir(datos, [{ who: id, text: cap.motin.gritos[id][como] }], c, c.decididas));
+      for (const id of h.aBordo) if (gritan.has(id)) lineas.push(...decir(datos, [{ k: `motin.grito-${id}-${como}`, who: id, text: cap.motin.gritos[id][como] }], c, c.decididas));
     }
   }
   return {
@@ -2463,14 +2470,14 @@ function estrellas(datos, capId, e, esc, base) {
 function caida(datos, capId, e, id, momento, como) {
   const el = datos.elenco[id];
   const c = contexto(datos, capId, e, momento === 'final' ? 'final' : momento);
-  const b = { tipo: 'caida', id, momento, como, ultima: como === 'cae' ? el.cae : '', duelo: [], nota: '' };
+  const b = { tipo: 'caida', id, momento, como, ultima: como === 'cae' ? el.cae : '', k: `elenco.${id}.cae`, duelo: [], nota: '' };
   const d = el.duelo;
   if (d) {
     b.nota = d.nota || '';
     // reacciona quien sigue en el tablero; después se lo reprocha al capitán, si también sigue
     if (d[como] && c.presentes.has(d.who)) {
-      b.duelo.push({ quien: d.who, texto: d[como] });
-      if (d.reproche && d.reproche.a !== d.who && c.presentes.has(d.reproche.a)) b.duelo.push({ quien: d.who, texto: d.reproche.text, a: d.reproche.a });
+      b.duelo.push({ quien: d.who, texto: d[como], k: `elenco.${id}.duelo-${como}` });
+      if (d.reproche && d.reproche.a !== d.who && c.presentes.has(d.reproche.a)) b.duelo.push({ quien: d.who, texto: d.reproche.text, a: d.reproche.a, k: `elenco.${id}.reproche` });
     }
   }
   return b;
@@ -2478,6 +2485,15 @@ function caida(datos, capId, e, id, momento, como) {
 
 // El guion entero de un capítulo en el estado e: las escenas en orden y, entre ellas, las
 // caídas. Cada escena dice si ocurre; sus líneas, si se dicen.
+// Una sola escena (o una conversación de la mesa), por el nombre con que está en el guion: para
+// probar muchas partidas sin armar el capítulo entero. null si no es de las que van así.
+export function unaEscena(datos, capId, e, nombre) {
+  const esc = ESCENAS[capId].find(x => x.id === nombre || x.versiones?.includes(nombre));
+  if (esc) return escena(datos, capId, e, esc);
+  const ch = nombre.startsWith('charla-') && capitulo(datos, capId).charlas?.find(x => `charla-${x.id}` === nombre);
+  return ch ? charla(datos, capId, e, ch) : null;
+}
+
 export function guion(datos, capId, e) {
   const cap = capitulo(datos, capId);
   const h = hechos(datos, capId, e);

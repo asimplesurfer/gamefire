@@ -849,7 +849,7 @@ func apoyo() -> void:
 	ev = _aplicar(s, ra, plan)
 	ok(c1.hp == c1.maxhp and not c1.has("burbuja"), "y pierde el mordisco")
 
-	# el señuelo: todo enemigo que lo tenga a su alcance lo ataca a él
+	# el señuelo: todo bicho que lo tenga a su alcance lo ataca a él
 	ra.acted = false
 	c1.hp = 6
 	ib = poner(s, "ibarra", 4, 9)

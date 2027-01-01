@@ -6,25 +6,31 @@ extends SceneTree
 # oficio.gd.
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/logros.gd
+#
+# Y «Némesis»: por dónde se llega al 9 con dos solos, y el aviso cuando se rompe la mesa.
 
 const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Logros = preload("res://src/core/logros.gd")
 const Tunel = preload("res://tests/tunel.gd")
+const Motin = preload("res://tests/motin.gd")
+const Peso = preload("res://tests/peso.gd")
 
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://logros.json"]
-const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.peso.v1.json", "user://cimbel.motin.v1.json", "user://logros.json"]
+const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "peso", "motin"]
 const DIEZ := ["amparo", "clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "robles", "vera"]
 
 var main: Node
 var fallas := 0
 var cuenta := 0
 var fria := {}                          # lo que deja cada capítulo por el camino de «Mente fría»
+var solos := {}                         # lo que deja el 8 con Quiroga e Ibarra solos
 
 
 func _initialize() -> void:
 	limpiar()
 	el_camino()
+	frente_a_frente()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	RenderingServer.render_loop_enabled = false        # no dibuja: solo importa la lógica. Necesita --fixed-fps 60
@@ -65,7 +71,7 @@ func van() -> Dictionary:
 
 
 func el_camino() -> void:
-	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["menteFria", 3], ["nuevoOficio", 4]], "los cuatro, del más fácil al más difícil")
+	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["menteFria", 3], ["nemesis", 3], ["nuevoOficio", 4]], "los cinco, del más fácil al más difícil")
 	var e: Dictionary = van()
 	ok(e.pasos == ["falta"] and e.deriva == null, "sin partida, falta: %s" % [e])
 
@@ -156,6 +162,66 @@ func el_camino() -> void:
 	ok(Logros.estado(el("menteFria"), a, IDS).deriva == [2, 10], "a quien el capitán manda al espacio, cuenta")
 
 
+# «Némesis»: el 7 obliga a despertar a todos, así que los demás caen en el 8, con las reglas de siempre
+func frente_a_frente() -> void:
+	var l: Dictionary = el("nemesis")
+	var siete: Dictionary = Peso.legado_con()
+	ok(siete.tripulacion.size() == 12, "al 8 se puede llegar con los doce")
+	ok(Logros.estado(l, {}, IDS).pasos == ["falta"] and Logros.estado(l, {}, IDS).de_mas == null, "sin partida, falta")
+	var e: Dictionary = Logros.estado(l, {"7": siete}, IDS)
+	ok(e.pasos == ["falta"] and e.de_mas == 11, "después del 7, además de los dos hay once, con Vera: %s" % [e])
+	# con dos salas sueltas, Clara cae primero; Vera entra a pelear, y cae con los demás
+	var s: Dictionary = Peso.calma(Peso.nueva(1, siete))
+	for id in ["carga", "taller", "enfermeria"]:
+		Peso.soltar(s, id)
+		Peso.poner(s, "dante", 26, 8)
+		Peso.poner(s, "nico", 26, 9)
+		for i in 3: Peso.pasar(s)
+	matar(s, ["clara"], "combat")
+	Game._check_result(s, [])
+	ok(s.result == null and vivos(s).has("vera") and not vivos(s).has("clara"), "si cae Clara en el 8, Vera toma su puesto ahí mismo: %s" % [vivos(s)])
+	matar(s, vivos(s).filter(func(id): return not id in ["quiroga", "ibarra"]), "combat")
+	Game._check_result(s, [])
+	ok(s.result == null and vivos(s) == ["ibarra", "quiroga"], "quedan dos, y el capítulo sigue: %s" % [vivos(s)])
+	Peso.soltar(s, "despensa", "quiroga", "ibarra")
+	Peso.poner(s, "quiroga", 26, 8)
+	Peso.poner(s, "ibarra", 26, 9)
+	for i in 3: if s.result == null: Peso.pasar(s)
+	ok(s.result == "victory" and s.reason == "libres" and vivos(s) == ["ibarra", "quiroga"], "y lo terminan entre los dos: %s %s %s" % [s.result, s.reason, vivos(s)])
+	solos = Game.legado(s)
+	ok(solos.tripulacion.keys().size() == 2 and solos.caidos.size() == 11, "al 9 llegan solo ellos: %s" % [solos.tripulacion.keys()])
+	e = Logros.estado(l, {"7": siete, "8": solos}, IDS)
+	ok(e.pasos == ["falta"] and e.de_mas == null and not e.perdido, "terminado el 8, falta sentarse a la mesa: %s" % [e])
+	# en el 9, conteste lo que conteste y se siga a quien se siga
+	var c: Dictionary = Data.chapter("chapter_motin")
+	for respuesta in ["verdad", "calla"]:
+		for bando in ["mision", "planeta"]:
+			s = Game.create_game(c, 3, solos)
+			ok(not Logros.cumplido(l, "motin", s), "antes de la pelea todavía no")
+			Game.decidir(s, c, "respuesta", respuesta)
+			Game.decidir(s, c, "bando", bando)
+			Game.break_table(s)
+			ok(Logros.cumplido(l, "motin", s) and not Logros.cumplido(l, "peso", s), "%s, con %s: se cumple" % [respuesta, bando])
+	s.result = "victory"
+	ok(Logros.estado(l, {"8": solos, "9": Game.legado(s)}, IDS).pasos == ["hecho"], "y queda hecho")
+	# por dónde se pierde
+	s = Game.create_game(c, 3, Motin.legado(["maidana", "lucio", "robles", "noemi", "nico", "dante", "greta", "amparo", "clara", "duarte"]))
+	Game.decidir(s, c, "respuesta", "verdad")
+	Game.decidir(s, c, "bando", "mision")
+	Game.break_table(s)
+	ok(not Logros.cumplido(l, "motin", s), "con Vera en el puesto de Clara, son tres")
+	var tres: Dictionary = solos.duplicate(true)
+	tres.tripulacion["nico"] = siete.tripulacion.nico
+	e = Logros.estado(l, {"8": tres}, IDS)
+	ok(e.pasos == ["perdido"] and e.de_mas == 1, "con uno más, no: %s" % [e])
+	var sin: Dictionary = siete.duplicate(true)
+	sin.tripulacion.erase("ibarra")
+	e = Logros.estado(l, {"7": sin}, IDS)
+	ok(e.pasos == ["perdido"] and e.de_mas == null, "sin Ibarra, tampoco: %s" % [e])
+	sin["presos"] = [{"id": "ibarra", "name": "Ibarra", "datos": {}}]
+	ok(Logros.estado(l, {"7": sin}, IDS).pasos == ["falta"], "preso, sí: también se sienta a la mesa")
+
+
 # ---------- por la interfaz ----------
 
 func cuadros(n: int) -> void:
@@ -185,7 +251,7 @@ func baja() -> int:
 
 # El capítulo n empezado, con la partida quieta en el turno del jugador.
 func empezar(n: int, legado) -> void:
-	for i in range(1, 7): main.dejar_legado(i, null)
+	for i in range(1, 10): main.dejar_legado(i, null)
 	main.elegir_campania("cimbel", false)
 	main.elegir_capitulo(n - 1)
 	if legado != null: main.dejar_legado(n - 1, legado)
@@ -266,6 +332,19 @@ func _correr() -> void:
 	s.cajas.append({"id": "k11", "tipo": "comida", "por": "", "x": ante[0][0], "y": ante[0][1]})
 	await main.play([])
 	ok(hud.logro_a_la_vista() == "cosechaCompleta" and int(main.sonido.cuenta.get("logro1", 0)) == 1, "«Cosecha completa» salta con la número doce")
+
+	await hasta_que(func(): return hud._logro == null)
+
+	# Némesis: cuando se rompe la mesa, se siga a quien se siga
+	await empezar(9, solos)
+	ok(hud.logro_a_la_vista() == "", "mientras hablan, nada")
+	await hasta_que(func(): return hud.logro_a_la_vista() != "" or libre())
+	s = main.s
+	ok(hud.logro_a_la_vista() == "nemesis" and s.parte == "motin" and s.duelo and Logros.conseguidos().has("nemesis"), "«Némesis» salta cuando empieza la pelea: %s" % [[hud.logro_a_la_vista(), s.parte, s.modo]])
+	await hasta_que(libre)
+	ok(hud._marcador.filas.map(func(f): return f.texto) == ["Reducir a Ibarra"], "el objetivo dice solo eso: %s" % [hud._marcador.filas.map(func(f): return f.texto)])
+	await hasta_que(func(): return hud._logro == null)
+	hud.avisar_logro(el("cosechaCompleta"))
 
 	# dos a la vez van en fila; el más difícil, con la música entera
 	hud.avisar_logro(el("nuevoOficio"))

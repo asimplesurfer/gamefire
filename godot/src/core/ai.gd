@@ -568,9 +568,9 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 	var list := []
 	for u in s.units:
 		if u.team == team and Game.on_map(u) and not u.acted and not u.has("coraza"): list.append(u)
-	if s.get("kind") == "motin":                    # primero quien tenga a alguien más cerca; quien los encabeza, al final
+	if s.get("kind") == "motin":                    # primero quien lleva a un caído, y después quien tenga a alguien más cerca; quien los encabeza, al final
 		var frente := {}
-		for e in list: frente[e.id] = s.units.reduce(func(m, u): return m if not Game.on_map(u) or Game.friendly(u, e) else mini(m, absi(u.x - e.x) + absi(u.y - e.y)), 99) + (100 if e.id == s.contra and team != "enemy" else 0)
+		for e in list: frente[e.id] = s.units.reduce(func(m, u): return m if not Game.on_map(u) or Game.friendly(u, e) else mini(m, absi(u.x - e.x) + absi(u.y - e.y)), 99) + (100 if e.id == s.contra and team != "enemy" else 0) - (200 if e.has("carga") else 0)
 		Game.stable_sort(list, func(a, b): return frente[a.id] - frente[b.id])
 		return list
 	if team == "ally":
@@ -594,9 +594,13 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 #                         abren lo que encuentren cerrado. Quien los encabeza va detrás de los suyos.
 #   del lado de la misión cada uno cuida un puesto, entre la gente del otro lado y lo que quieren. Sale a
 #                         pegar, pero sin dejar que le pasen por detrás.
+#   los dos               si a uno de los suyos lo bajaron, primero está él: quien lo tenga más cerca va, lo
+#                         levanta y lo lleva a una sala; los demás no avanzan, y solo pegan a lo que se les
+#                         acerque a esos dos. Cuando está adentro, siguen con lo suyo (ver «el rescate»).
 #
 # Nadie remata a los que están en el piso. Además de atacar, las acciones que puede traer el plan son
-# { type: "timon" | "boveda" | "llaves" }, { type: "puerta", id }, { type: "heal" | "burb", target }.
+# { type: "timon" | "boveda" | "llaves" | "dejar" }, { type: "levantar", quien }, { type: "puerta", id },
+# { type: "heal" | "burb", target }.
 
 const TEMOR := 2.0                                # cuánto se cuida quien los encabeza, mientras tenga a alguien con él
 const SENUELO := 3                                # cuál de los que atacan va por el otro lado, para distraer
@@ -612,15 +616,21 @@ static func plan_mutiny(s: Dictionary, u: Dictionary) -> Dictionary:
 		if Game.can_stop(occ, u, n.x, n.y): stops.append(n)
 	if stops.is_empty(): return _stay(u)
 	var pelea: bool = s.modo in ["timon", "boveda"]
-	var ataca: bool = Game.side_of_crew(s, str(u.id)) == "planeta" if pelea else u.team == "player"
+	var duelo: bool = s.get("duelo", false)                          # son dos: cada uno va a buscar al otro
+	var ataca: bool = duelo or (Game.side_of_crew(s, str(u.id)) == "planeta" if pelea else u.team == "player")
 	var libre: bool = not u.has("resto") and not u.get("fijo", false)
-	var jefe: bool = str(u.id) == s.contra
+	var jefe: bool = str(u.id) == s.contra and not duelo
+	if u.has("carga"): return _llevarlo(s, u, reach, stops)
 	# lo que termina el capítulo, si llega
 	if libre:
 		for p in stops:
 			if Game.at_helm(s, u, p.x, p.y): return _go(reach, p, {"type": "timon"})
 			if Game.can_open_vault(s, u, p.x, p.y): return _go(reach, p, {"type": "boveda"})
 			if Game.can_talk(s, u, p.x, p.y): return _go(reach, p, {"type": "hablar"})
+	var heridos := _rescates(s, u) if pelea else []
+	if libre:
+		for h in heridos:
+			if h.va == str(u.id): return _ir_a_buscarlo(s, u, h, reach, stops)
 		if s.modo == "boveda":
 			var p = _mas_barata(stops, func(n): return not Game.loose_keys(s, n.x, n.y).is_empty())
 			if p != null: return _go(reach, p, {"type": "llaves"})
@@ -634,12 +644,14 @@ static func plan_mutiny(s: Dictionary, u: Dictionary) -> Dictionary:
 		if burb != null: return {"x": u.x, "y": u.y, "path": [[u.x, u.y]], "action": {"type": "burb", "target": burb.id}}
 	# pegar, si vale la pena desde donde queda parado
 	var limite := 99 if ataca or not pelea else CORREA               # quien defiende no se aleja de su puesto
+	var cubre := not heridos.is_empty()                              # y con uno de los suyos en el piso, nadie sale a buscar pelea
 	var best = null
 	if not u.has("resto"):
 		for p in stops:
 			var d: int = field.get(Game.key(p.x, p.y), 99)
 			if d > limite and d >= aqui + (1 if aqui <= limite else 0): continue
 			for t in Game.targets_from(s, u, p.x, p.y):
+				if cubre and p.cost > 1 and not heridos.any(func(h): return absi(h.x - t.x) + absi(h.y - t.y) <= CUBRE): continue
 				var f := Game.forecast(s, u, t, p.x, p.y)
 				if f.out == null or f.out.dmg <= 0: continue
 				var sc: float = Game.expected_damage(f.out)
@@ -655,17 +667,171 @@ static func plan_mutiny(s: Dictionary, u: Dictionary) -> Dictionary:
 				if jefe: sc -= 2.5 * (_peligro(s, u, p.x, p.y) - (1 if t.team != "enemy" and f.out.dmg * f.out.times >= t.hp else 0))
 				if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t, "d": d}
 	# quien los encabeza no se para a pelear si tiene camino
-	var n = _mejor_parada(s, u, stops, field, ataca, jefe)
-	if best != null and jefe and ataca and n != null and aqui - int(field.get(Game.key(n.x, n.y), 99)) >= 3: best = null
+	var n = _mejor_parada(s, u, stops, field, ataca, jefe) if not cubre or not ataca else _cerca_del_herido(s, u, stops, heridos)
+	if best != null and jefe and ataca and not cubre and n != null and aqui - int(field.get(Game.key(n.x, n.y), 99)) >= 3: best = null
 	if best != null: return _go(reach, best.p, {"type": "attack", "target": best.t.id})
 	if n == null: return _stay(u)
-	if libre and ataca:                               # lo cerrado que le corta el paso
+	if libre and ataca and not cubre:                 # lo cerrado que le corta el paso
 		for d in s.doors:
 			if d.open or d.stuck or not Game.can_toggle(s, d): continue
 			for t in d.tiles:
 				if absi(t[0] - n.x) + absi(t[1] - n.y) == 1 and int(field.get(Game.key(t[0], t[1]), 99)) < int(field.get(Game.key(n.x, n.y), 99)):
 					return _go(reach, n, {"type": "puerta", "id": d.id})
 	return _go(reach, n, null) if n.x != u.x or n.y != u.y else _stay(u)
+
+
+# --- el rescate ---
+#
+# Un caído propio que nadie lleva y que no está en una sala. Va a buscarlo quien lo tenga más cerca con
+# las manos libres; quien los encabeza (o el que manda), solo si no queda otro. Nadie lo levanta si no
+# hay por dónde llevarlo: con una compuerta cerrada primero se la abre, porque con alguien en brazos no se
+# puede; y si lo que tapa el camino es gente o bichos, se pelea como siempre hasta que se abra.
+
+const CUBRE := 3                                  # a cuántas casillas de un herido se pelea por él
+
+# Los suyos que todavía no están a salvo: { id, x, y, va }. va es quién lo va a buscar, o "" si ya lo
+# llevan en brazos.
+static func _rescates(s: Dictionary, u: Dictionary) -> Array:
+	var out := []
+	var salas := Game.refuge_tiles(s)
+	if salas.is_empty(): return out
+	var libres := []
+	for o in s.units:
+		if not Game.on_map(o) or not Game.friendly(o, u): continue
+		if not o.has("carga"):
+			if o.stun == 0: libres.append(o)
+			continue
+		var k = Game.crate_of(s, o)
+		if k != null and k.has("quien") and Game.friendly(u, Game.unit_by_id(s, str(k.quien))) and not Game.in_refuge(s, o.x, o.y):
+			out.append({"id": str(k.quien), "x": o.x, "y": o.y, "va": ""})
+	var faltan: Array = Game.fallen_units(s).filter(func(o): return Game.friendly(o, u) and not Game.in_refuge(s, o.x, o.y) and Game.fallen_box(s, str(o.id)) != null and Game.fallen_box(s, str(o.id)).por == "")
+	if faltan.is_empty(): return out
+	var tropa := libres.filter(func(o): return not str(o.id) in [s.contra, s.manda])
+	if not tropa.is_empty(): libres = tropa
+	var hasta_la_sala := _campo(s, u, salas, true)
+	Game.stable_sort(faltan, func(a, b): return int(b.get("mordido", 0)) - int(a.get("mordido", 0)))      # primero, a quien ya se lo están comiendo
+	for h in faltan:
+		if not hasta_la_sala.has(Game.key(h.x, h.y)): continue
+		var hasta_el := _campo(s, u, [[h.x, h.y]], true)
+		var mejor = null
+		for o in libres:
+			if mejor == null or int(hasta_el.get(Game.key(o.x, o.y), 99)) < int(hasta_el.get(Game.key(mejor.x, mejor.y), 99)): mejor = o
+		if mejor == null or not hasta_el.has(Game.key(mejor.x, mejor.y)): continue
+		libres.erase(mejor)
+		out.append({"id": str(h.id), "x": h.x, "y": h.y, "va": str(mejor.id)})
+	return out
+
+
+# Las distancias hasta metas, con los del otro bando y los bichos como paredes. abiertas: como si no
+# hubiera compuertas cerradas.
+static func _campo(s: Dictionary, u: Dictionary, metas: Array, abiertas: bool) -> Dictionary:
+	var eran := []
+	if abiertas:
+		for d in s.doors:
+			if d.open: continue
+			for t in d.tiles: eran.append([t[0], t[1], "J"])
+	for o in s.units:
+		if Game.on_map(o) and not Game.friendly(o, u): eran.append([o.x, o.y, "ù"])
+	for c in eran:
+		var ch: String = c[2]
+		c[2] = s.tiles[c[1]][c[0]]
+		s.tiles[c[1]][c[0]] = ch
+	var field := Game.distance_field(s, metas)
+	eran.reverse()
+	for c in eran: s.tiles[c[1]][c[0]] = c[2]
+	return field
+
+
+# La parada que queda más cerca según field, o null si ninguna lo acerca.
+static func _un_paso(u: Dictionary, stops: Array, field: Dictionary) -> Variant:
+	var mejor = null
+	var md: int = field.get(Game.key(u.x, u.y), 99)
+	for n in stops:
+		var d: int = field.get(Game.key(n.x, n.y), 99)
+		if d < md or (mejor != null and d == md and n.cost < mejor.cost):
+			mejor = n
+			md = d
+	return mejor
+
+
+# A buscar a h: si lo alcanza, lo levanta; si no, se acerca y abre lo que encuentre cerrado.
+static func _ir_a_buscarlo(s: Dictionary, u: Dictionary, h: Dictionary, reach: Dictionary, stops: Array) -> Dictionary:
+	var donde := [int(h.x), int(h.y)]
+	if not _campo(s, u, Game.refuge_tiles(s), false).has(Game.key(h.x, h.y)):       # hay una compuerta cerrada entre él y las salas
+		var puerta = _la_que_lo_encierra(s, u, h)
+		if puerta != null: return _ir_a_abrir(s, u, puerta, reach, stops)
+	else:
+		var p = _mas_barata(stops, func(n): return absi(n.x - h.x) + absi(n.y - h.y) <= 1)
+		if p != null: return _go(reach, p, {"type": "levantar", "quien": h.id})
+	var n = _un_paso(u, stops, _campo(s, u, [donde], true))
+	if n == null: n = {"x": u.x, "y": u.y}
+	for d in s.doors:                              # la que lo separa de él
+		if d.open or d.stuck or not Game.can_toggle(s, d): continue
+		if _campo(s, u, [donde], false).has(Game.key(n.x, n.y)): break
+		if d.tiles.any(func(t): return absi(t[0] - n.x) + absi(t[1] - n.y) == 1): return _go(reach, n, {"type": "puerta", "id": d.id})
+	return _go(reach, n, null) if n.x != u.x or n.y != u.y else _stay(u)
+
+
+# De las compuertas cerradas que dan al lugar donde está h, la que queda más cerca de él y de las salas.
+static func _la_que_lo_encierra(s: Dictionary, u: Dictionary, h: Dictionary) -> Variant:
+	var suyo := _campo(s, u, [[h.x, h.y]], false)
+	var salas := _campo(s, u, Game.refuge_tiles(s), true)
+	var mejor = null
+	var md := 999
+	for d in s.doors:
+		if d.open or d.stuck or not Game.can_toggle(s, d): continue
+		for t in d.tiles:
+			for j in range(4):
+				var k := Game.key(t[0] + Game.DIR_X[j], t[1] + Game.DIR_Y[j])
+				if not suyo.has(k) or not salas.has(k): continue
+				var v: int = int(suyo[k]) + int(salas[k])
+				if v < md:
+					md = v
+					mejor = d
+	return mejor
+
+
+static func _ir_a_abrir(s: Dictionary, u: Dictionary, d: Dictionary, reach: Dictionary, stops: Array) -> Dictionary:
+	var p = _mas_barata(stops, func(n): return d.tiles.any(func(t): return absi(t[0] - n.x) + absi(t[1] - n.y) == 1))
+	if p != null: return _go(reach, p, {"type": "puerta", "id": d.id})
+	var n = _un_paso(u, stops, _campo(s, u, d.tiles, true))
+	return _go(reach, n, null) if n != null else _stay(u)
+
+
+# Con uno de los suyos en brazos: derecho a una sala. Si lo que le tapa el camino es gente o bichos, espera
+# con él a que los demás le abran paso; si no queda quien, o si lo que hay es una compuerta cerrada, lo
+# deja en el piso para tener las manos libres.
+static func _llevarlo(s: Dictionary, u: Dictionary, reach: Dictionary, stops: Array) -> Dictionary:
+	var salas := Game.refuge_tiles(s)
+	var hay := {}
+	for p in salas: hay[Game.key(p[0], p[1])] = true
+	var libre: bool = not u.has("resto") and not u.get("fijo", false)
+	var adentro = _mas_barata(stops, func(n): return hay.has(Game.key(n.x, n.y)) and Game.crates_at(s, n.x, n.y) == 0)
+	if adentro == null: adentro = _mas_barata(stops, func(n): return hay.has(Game.key(n.x, n.y)))
+	if adentro != null: return _go(reach, adentro, {"type": "dejar"} if libre else null)
+	var n = _un_paso(u, stops, _campo(s, u, salas, false))
+	if n != null: return _go(reach, n, null)
+	var field := Game.distance_field(s, salas)
+	if field.has(Game.key(u.x, u.y)) and s.units.any(func(o): return Game.on_map(o) and not is_same(o, u) and Game.friendly(o, u) and o.stun == 0 and not o.has("carga")):
+		n = _un_paso(u, stops, field)
+		return _go(reach, n, null) if n != null else _stay(u)
+	return {"x": u.x, "y": u.y, "path": [[u.x, u.y]], "action": {"type": "dejar"}} if libre else _stay(u)
+
+
+# Los que no lo llevan se quedan cerca, sin taparle el paso a quien va: a dos casillas.
+static func _cerca_del_herido(s: Dictionary, u: Dictionary, stops: Array, heridos: Array) -> Variant:
+	var campos := heridos.map(func(h): return _campo(s, u, [[h.x, h.y]], true))
+	var mejor = null
+	var mv := 0.0
+	for n in stops:
+		if Game.in_refuge(s, n.x, n.y): continue
+		var d := 99
+		for c in campos: d = mini(d, int(c.get(Game.key(n.x, n.y), 99)))
+		var v: float = -absf(float(d) - 2.0) - n.cost * 0.05 - TEMOR * 0.5 * _peligro(s, u, n.x, n.y) * (1.0 if str(u.id) == s.contra else 0.0)
+		if mejor == null or v > mv:
+			mejor = n
+			mv = v
+	return mejor
 
 
 # Cuántos le pueden llegar en el turno que viene si se queda en (x, y): los bichos cuentan la mitad.
@@ -700,6 +866,9 @@ static func _campo_abierto(s: Dictionary, metas: Array) -> Dictionary:
 
 # Adónde va cada uno.
 static func _metas_del_motin(s: Dictionary, u: Dictionary) -> Array:
+	if s.get("duelo", false):
+		var otro = Game.unit_by_id(s, s.manda if str(u.id) == s.contra else s.contra)
+		return _al_lado_de(s, otro.x, otro.y)
 	if s.modo == "hablar":
 		var c = Game.unit_by_id(s, s.contra)
 		return _al_lado_de(s, c.x, c.y) if u.team == "player" and c != null else [[u.x, u.y]]

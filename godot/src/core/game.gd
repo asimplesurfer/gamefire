@@ -697,7 +697,7 @@ static func _golpe(s: Dictionary, a: Dictionary, d: Dictionary, w: Dictionary, a
 	if d.has("hielo"): dmg *= int(s.ice.fragil)
 	if s.has("contenido") and a.team != "enemy" and d.team != "enemy" and dmg > 0:       # entre ellos nadie pega con todo (ver «el motín»)
 		@warning_ignore("integer_division")
-		dmg = maxi(1, dmg * int(s.contenido[1 if str(d.id) == s.contra else 0]) / 100)
+		dmg = maxi(1, dmg * int(s.contenido[1 if str(d.id) == s.contra and not s.get("duelo", false) else 0]) / 100)
 	@warning_ignore("integer_division")
 	if s.has("empujon") and a.team == "enemy": dmg /= int(s.empujon.get("flojo", 1))      # sin peso, el enjambre empuja más de lo que lastima
 	hit = maxi(0, mini(100, hit))
@@ -930,6 +930,21 @@ static func act_wait(_s: Dictionary, u: Dictionary) -> Array:
 
 
 static func act_attack(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
+	return _de_una_vez(s, func() -> Array: return _atacar(s, a, d))
+
+
+# En el motín, lo que termina la pelea puede ser el primero de varios golpes. A los caídos no se los
+# levanta hasta que se resuelva el ataque entero: quien quedó en el piso ya no devuelve nada.
+static func _de_una_vez(s: Dictionary, golpes: Callable) -> Array:
+	if s.get("kind") != "motin" or s.result != null: return golpes.call()
+	s["enPelea"] = true
+	var ev: Array = golpes.call()
+	s.erase("enPelea")
+	if s.result != null: _se_levantan(s)
+	return ev
+
+
+static func _atacar(s: Dictionary, a: Dictionary, d: Dictionary) -> Array:
 	var arma = weapon_of(a)
 	if arma != null and arma.get("pierce", false): return _act_pierce(s, a, d)
 	var ev := []
@@ -1109,8 +1124,9 @@ static func act_heal(s: Dictionary, u: Dictionary, target: Dictionary) -> Array:
 #   no le hace nada, pegue las veces que pegue ese ataque, y la burbuja se gasta. Vale
 #   para cualquier golpe: el de un enemigo, la respuesta a un ataque propio y hasta el
 #   lanzazo de un compañero que lo agarra en la línea.
-#   El señuelo (act_lure): lo rocía con lo mismo que lleva la bodega, y todo enemigo que lo
+#   El señuelo (act_lure): lo rocía con lo mismo que lleva la bodega, y todo bicho que lo
 #   tenga a su alcance en su turno lo ataca a él y a nadie más (ver _plan_senuelo en ai.gd).
+#   A la gente no le hace nada: en el motín, la otra mitad de la tripulación ni lo mira.
 # Las dos cosas duran, como mucho, hasta que vuelve a empezar el turno de su bando: si
 # nadie atacó, se van igual (start_phase). El enjambre no distingue una burbuja: ataca lo
 # mismo, y pierde el ataque.
@@ -6869,6 +6885,10 @@ static func blast(s: Dictionary, u: Dictionary, cx: int, cy: int) -> Array:
 
 # u lanza una carga a (x, y), y estalla. La experiencia, como en un ataque.
 static func act_charge(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
+	return _de_una_vez(s, func() -> Array: return _estalla(s, u, x, y))
+
+
+static func _estalla(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var golpes := blast(s, u, x, y)
 	face(u, x, y)
 	_gastar(u, "bomba")
@@ -7523,7 +7543,10 @@ static func food_kept(s: Dictionary) -> int:
 #   s.modo      "timon"   los del planeta tienen que llevar a s.contra hasta el timón
 #               "boveda"  tienen que abrir la bóveda, con la tarjeta del capitán y la llave de Duarte
 #               "hablar"  a Ibarra no lo siguió nadie: está solo contra la puerta, y hay que llegar a él
+#                         (si tampoco hay nadie con el que manda, se pelea: ver s.duelo)
 #               "abrir"   no hay nadie en contra: el que manda va a la bóveda
+#   s.duelo     no queda nadie más a bordo: uno contra el otro. Ni el timón ni la bóveda sirven mientras los
+#               dos estén en pie: termina cuando uno cae, y entre ellos se pega igual para los dos lados
 #   s.llaves    la tarjeta y la llave: { id, name, por, x, y }; por "" es que está en el piso
 #   s.enjambre  { cuantos, nivel, clases, entradas, i }: siempre hay la misma cantidad, y ataca al que
 #               tenga más cerca, sea de quien sea
@@ -7637,6 +7660,13 @@ static func _da_a_un_piso(s: Dictionary, x: int, y: int) -> bool:
 # La tripulación que sigue viva, esté en pie o en el piso, de los dos bandos.
 static func crew(s: Dictionary) -> Array:
 	return s.units.filter(func(u): return u.team != "enemy" and not u.has("cosa") and (u.alive or u.get("caido", false)) and not u.get("ejecutado", false))
+
+
+# ¿llegaron a la mesa solo esos, y cada uno está en un bando? (lo mira un logro)
+static func face_off(s: Dictionary, ids: Array) -> bool:
+	if s.get("kind") != "motin" or s.parte != "motin" or not s.get("duelo", false): return false
+	var estan: Array = crew(s).map(func(u): return str(u.id))
+	return estan.size() == ids.size() and ids.all(func(id): return estan.has(str(id))) and [s.manda, s.contra].all(func(id): return ids.has(id))
 
 
 # Quién habla por cada lado, antes de que nadie conteste nada.
@@ -7769,8 +7799,10 @@ static func _contesta(s: Dictionary, valor: String) -> void:
 		if otro == "" and ellos.has("lucio"): otro = "lucio"
 		if otro != "": s.contra = otro                 # si no se va nadie, sigue siendo quien lo preguntó
 	if ellos.is_empty() or s.manda == "": s.modo = "abrir"
-	elif ellos.size() == 1 and ellos[0] == "ibarra": s.modo = "hablar"
+	elif ellos.size() == 1 and ellos[0] == "ibarra" and side_ids(s, "mision").size() > 1: s.modo = "hablar"      # solo contra uno, se pelea
 	else: s.modo = "timon" if verdad else "boveda"
+	var mira: bool = s.has("stand") and unit_by_id(s, str(s.stand.id)) == null and not murio(s, str(s.stand.id))      # Vera, mientras viva Clara
+	s["duelo"] = s.modo in ["timon", "boveda"] and s.reparto.size() == 2 and not mira
 	s.mio = "planeta" if s.manda == "" else "mision"
 
 
@@ -7875,6 +7907,16 @@ static func in_refuge(s: Dictionary, x: int, y: int) -> bool:
 	return tile_at(s, x, y) == "ç" or s.get("modulos", []).any(func(m): return inside(m, x, y))
 
 
+# Dónde se los puede dejar: adentro de las salas que quedan, sin contar la puerta.
+static func refuge_tiles(s: Dictionary) -> Array:
+	var out := []
+	for m in s.get("modulos", []):
+		for y in range(int(m.y0), int(m.y1) + 1):
+			for x in range(int(m.x0), int(m.x1) + 1):
+				if walkable(s, x, y): out.append([x, y])
+	return out
+
+
 # La caja de quien está en el piso: null si no cayó.
 static func fallen_box(s: Dictionary, id: String) -> Variant:
 	for k in s.cajas:
@@ -7975,7 +8017,7 @@ static func act_take_keys(s: Dictionary, u: Dictionary) -> Array:
 
 # El timón: solo sirve de algo en manos de quien los encabeza, que es quien sabe bajar la nave.
 static func at_helm(s: Dictionary, u: Dictionary, x: int, y: int) -> bool:
-	return s.modo == "timon" and str(u.id) == s.contra and absi(x - int(s.timon[0])) + absi(y - int(s.timon[1])) == 1
+	return s.modo == "timon" and not s.get("duelo", false) and str(u.id) == s.contra and absi(x - int(s.timon[0])) + absi(y - int(s.timon[1])) == 1
 
 
 static func act_helm(s: Dictionary, u: Dictionary) -> Array:
@@ -7998,7 +8040,7 @@ static func can_open_vault(s: Dictionary, u: Dictionary, x: int, y: int) -> bool
 	if s.modo == "abrir":
 		var jefe = unit_by_id(s, s.manda) if s.manda != "" else null
 		return jefe == null or is_same(jefe, u) or not jefe.alive
-	if s.modo != "boveda" or side_of_crew(s, str(u.id)) != "planeta": return false
+	if s.modo != "boveda" or s.get("duelo", false) or side_of_crew(s, str(u.id)) != "planeta": return false
 	var propia := false
 	for k in s.llaves:
 		if k.por == u.id:
@@ -8073,6 +8115,8 @@ static func act_plan(s: Dictionary, u: Dictionary, accion) -> Array:
 			u.acted = true
 			return ev
 		"llaves": return act_take_keys(s, u)
+		"levantar": return act_carry(s, u, fallen_box(s, str(accion.quien)))
+		"dejar": return act_drop(s, u)
 		"timon": return act_helm(s, u)
 		"boveda": return act_vault(s, u)
 		"hablar": return act_talk_down(s, u)
@@ -8192,8 +8236,12 @@ static func _termina_el_motin(s: Dictionary, gana: String, reason: String, ev: A
 	s.gana = gana
 	s.result = "victory"
 	s.reason = reason
-	s["cayeron"] = fallen_units(s).map(func(u): return str(u.id))
 	ev.append({"t": "result", "result": s.result, "reason": reason})
+	if not s.has("enPelea"): _se_levantan(s)       # si no, cuando termine el ataque (ver _de_una_vez)
+
+
+static func _se_levantan(s: Dictionary) -> void:
+	s["cayeron"] = fallen_units(s).map(func(u): return str(u.id))
 	for u in s.units:
 		if not u.get("caido", false): continue
 		var k = fallen_box(s, str(u.id))

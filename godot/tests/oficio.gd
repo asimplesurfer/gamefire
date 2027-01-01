@@ -155,8 +155,8 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int, noemi_cae: bool
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 4 and Logros.de("cimbel").size() == 4 and Logros.de("lastre").is_empty(), "por ahora hay cuatro logros, y son de Cimbel")
-	var n: Dictionary = Logros.de("cimbel")[3]
+	ok(Data.LOGROS.size() == 5 and Logros.de("cimbel").size() == 5 and Logros.de("lastre").is_empty(), "por ahora hay cinco logros, y son de Cimbel")
+	var n: Dictionary = Logros.de("cimbel")[4]
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
 		for t in [l.text] + l.steps.map(func(x): return x.text) + l.steps.map(func(x): return x.done):

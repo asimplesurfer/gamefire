@@ -58,6 +58,33 @@
 		]
 	},
 	{
+		"id": "nemesis",
+		"campaign": "cimbel",
+		"dificultad": 3,
+		"name": "Némesis",
+		"icons": [
+			"nemesis"
+		],
+		"text": "Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.",
+		"steps": [
+			{
+				"kind": "duelo",
+				"who": [
+					"quiroga",
+					"ibarra"
+				],
+				"chapter": "motin",
+				"mira": {
+					"id": "vera",
+					"de": "clara",
+					"desde": "cosecha"
+				},
+				"text": "Terminar «Peso muerto» con Quiroga e Ibarra como únicos sobrevivientes. Vera también cuenta: si cae Clara, toma su puesto.",
+				"done": "No queda nadie más a bordo: Quiroga contra Ibarra."
+			}
+		]
+	},
+	{
 		"id": "nuevoOficio",
 		"campaign": "cimbel",
 		"dificultad": 4,

@@ -16550,9 +16550,19 @@ export const DATOS = {
       "who": "lucio",
       "si": [
        "dec:respuesta=calla",
-       "manda:lucio"
+       "manda:lucio",
+       "!dos"
       ],
       "text": "Porque preferirían no haber preguntado."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "dec:respuesta=calla",
+       "manda:lucio",
+       "dos"
+      ],
+      "text": "Porque preferiría no haber preguntado."
      },
      {
       "si": [
@@ -16624,6 +16634,14 @@ export const DATOS = {
       "text": "¿En qué otro lado?"
      },
      {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=calla",
+       "duelo"
+      ],
+      "text": "¿En qué otro lado?"
+     },
+     {
       "si": [
        "dec:respuesta=calla"
       ],
@@ -16650,18 +16668,38 @@ export const DATOS = {
       "si": [
        "dec:respuesta=verdad",
        "modo:timon",
-       "contra:ibarra"
+       "contra:ibarra",
+       "!duelo"
       ],
       "text": "El timón está en el puente, y nadie más que yo sabe bajar esta nave. Quien venga conmigo, de pie."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "dec:respuesta=verdad",
+       "duelo",
+       "contra:ibarra"
+      ],
+      "text": "El timón está en el puente, y sé bajar esta nave. No queda nadie más que elija. Usted o yo."
      },
      {
       "who": "@contra",
       "si": [
        "dec:respuesta=verdad",
        "modo:timon",
-       "!contra:ibarra"
+       "!contra:ibarra",
+       "!duelo"
       ],
       "text": "Nunca bajé una nave. Voy a bajar esta. Quien venga conmigo, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "dec:respuesta=verdad",
+       "duelo",
+       "!contra:ibarra"
+      ],
+      "text": "Nunca bajé una nave. Voy a bajar esta. No queda nadie más que elija. Usted o yo."
      },
      {
       "who": "@contra",
@@ -16678,7 +16716,8 @@ export const DATOS = {
       "si": [
        "modo:boveda",
        "manda:quiroga",
-       "contra:duarte"
+       "contra:duarte",
+       "!duelo"
       ],
       "text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
      },
@@ -16687,7 +16726,8 @@ export const DATOS = {
       "si": [
        "modo:boveda",
        "manda:quiroga",
-       "sin:duarte"
+       "sin:duarte",
+       "!duelo"
       ],
       "text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
      },
@@ -16706,7 +16746,8 @@ export const DATOS = {
       "si": [
        "modo:boveda",
        "manda:lucio",
-       "sin:duarte"
+       "sin:duarte",
+       "!duelo"
       ],
       "text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
      },
@@ -16715,9 +16756,50 @@ export const DATOS = {
       "si": [
        "modo:boveda",
        "manda:lucio",
-       "contra:duarte"
+       "contra:duarte",
+       "!duelo"
       ],
       "text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "duelo",
+       "manda:quiroga",
+       "!contra:duarte"
+      ],
+      "text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta, y no queda nadie que se ponga en medio."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "modo:boveda",
+       "duelo",
+       "manda:quiroga",
+       "contra:duarte"
+      ],
+      "text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta, y no queda nadie que se ponga en medio."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:boveda",
+       "duelo",
+       "manda:lucio",
+       "!contra:duarte"
+      ],
+      "text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso."
+     },
+     {
+      "who": "duarte",
+      "si": [
+       "modo:boveda",
+       "duelo",
+       "manda:lucio",
+       "contra:duarte"
+      ],
+      "text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso."
      },
      {
       "fx": "mapa",
@@ -17265,25 +17347,15 @@ export const DATOS = {
      {
       "fx": "mapa",
       "si": [
-       "modo:hablar",
-       "!dos"
+       "modo:hablar"
       ],
       "text": "Ibarra se pone de pie. Los mira. Nadie más se levanta."
-     },
-     {
-      "fx": "mapa",
-      "si": [
-       "modo:hablar",
-       "dos"
-      ],
-      "text": "Ibarra se pone de pie."
      },
      {
       "who": "ibarra",
       "si": [
        "modo:hablar",
-       "dec:respuesta=calla",
-       "!dos"
+       "dec:respuesta=calla"
       ],
       "text": "Nadie. Está bien. Entonces la abro yo."
      },
@@ -17291,26 +17363,7 @@ export const DATOS = {
       "who": "ibarra",
       "si": [
        "modo:hablar",
-       "dec:respuesta=calla",
-       "dos"
-      ],
-      "text": "Está bien. Entonces la abro yo."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "modo:hablar",
-       "dec:respuesta=verdad",
-       "dos"
-      ],
-      "text": "Si me voy a morir por eso, primero quiero verlo."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "modo:hablar",
-       "dec:respuesta=verdad",
-       "!dos"
+       "dec:respuesta=verdad"
       ],
       "text": "Nadie. Está bien. Si me voy a morir por eso, primero quiero verlo."
      },
@@ -17383,7 +17436,8 @@ export const DATOS = {
        "modo:abrir",
        "dec:respuesta=verdad",
        "!contra:lucio",
-       "!solo"
+       "!solo",
+       "!dos"
       ],
       "text": "Es lo justo. Vamos todos."
      },
@@ -17391,7 +17445,18 @@ export const DATOS = {
       "who": "@manda",
       "si": [
        "modo:abrir",
-       "dec:respuesta=calla"
+       "dec:respuesta=verdad",
+       "!contra:lucio",
+       "dos"
+      ],
+      "text": "Es lo justo. Vamos los dos."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:abrir",
+       "dec:respuesta=calla",
+       "!dos"
       ],
       "text": "No me creen. Confían, que no es lo mismo."
      },
@@ -17399,9 +17464,19 @@ export const DATOS = {
       "who": "@manda",
       "si": [
        "modo:abrir",
-       "dec:respuesta=calla"
+       "dec:respuesta=calla",
+       "!dos"
       ],
       "text": "Vengan. La voy a abrir yo."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:abrir",
+       "dec:respuesta=calla",
+       "dos"
+      ],
+      "text": "No me cree. Confía, que no es lo mismo. Venga. La voy a abrir yo."
      },
      {
       "fx": "mapa",
@@ -17518,7 +17593,17 @@ export const DATOS = {
         "text": "Nadie más se queda. Que {contra} no llegue al timón.",
         "marca": true,
         "si": [
-         "sin_mision"
+         "sin_mision",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "No queda nadie más. Termina cuando {contra} caiga.",
+        "marca": true,
+        "si": [
+         "duelo"
         ]
        },
        {
@@ -17534,7 +17619,16 @@ export const DATOS = {
         "name": "{contra}",
         "text": "Nadie más se va. Hay que llegar al timón, en la otra punta de la nave.",
         "si": [
-         "sin_planeta"
+         "sin_planeta",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "No queda nadie más. Termina cuando {manda} caiga.",
+        "si": [
+         "duelo"
         ]
        }
       ]
@@ -17562,7 +17656,17 @@ export const DATOS = {
         "text": "Nadie más se queda. Que nadie abra la bóveda.",
         "marca": true,
         "si": [
-         "sin_mision"
+         "sin_mision",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "mision",
+        "name": "{manda}",
+        "text": "No queda nadie más. Termina cuando {contra} caiga.",
+        "marca": true,
+        "si": [
+         "duelo"
         ]
        },
        {
@@ -17578,7 +17682,16 @@ export const DATOS = {
         "name": "{contra}",
         "text": "Nadie más se va. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
         "si": [
-         "sin_planeta"
+         "sin_planeta",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "planeta",
+        "name": "{contra}",
+        "text": "No queda nadie más. Termina cuando {manda} caiga.",
+        "si": [
+         "duelo"
         ]
        }
       ]
@@ -17586,14 +17699,32 @@ export const DATOS = {
      {
       "who": "@manda",
       "si": [
-       "modo:timon"
+       "modo:timon",
+       "!duelo"
       ],
       "text": "Aquí no se mata a nadie. Quien caiga, queda afuera. Nada más."
      },
      {
       "who": "@contra",
       "si": [
-       "modo:timon"
+       "modo:timon",
+       "!duelo"
+      ],
+      "text": "Nada más."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "modo:timon",
+       "duelo"
+      ],
+      "text": "No voy a matar a la última persona que queda a bordo. Quien caiga, perdió. Nada más."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "modo:timon",
+       "duelo"
       ],
       "text": "Nada más."
      },
@@ -17626,7 +17757,8 @@ export const DATOS = {
        "lucio"
       ],
       "si": [
-       "modo:timon"
+       "modo:timon",
+       "!duelo"
       ],
       "text": "El enjambre no distingue bandos. A quien quede en el suelo hay que meterlo en una sala, o no dura."
      },
@@ -17645,7 +17777,8 @@ export const DATOS = {
        "lucio"
       ],
       "si": [
-       "modo:boveda"
+       "modo:boveda",
+       "!duelo"
       ],
       "text": "Y el enjambre no distingue bandos. A quien quede en el suelo se lo van a comer."
      }
@@ -17795,9 +17928,17 @@ export const DATOS = {
     "final": [
      {
       "si": [
-       "gana:mision"
+       "gana:mision",
+       "!duelo"
       ],
       "text": "{contra} queda en el suelo. Uno por uno, los demás bajan las armas."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "duelo"
+      ],
+      "text": "{contra} queda en el suelo. {manda} baja el arma."
      },
      {
       "fx": "telon",
@@ -17809,7 +17950,17 @@ export const DATOS = {
      {
       "si": [
        "gana:mision",
-       "cayeron"
+       "duelo",
+       "con_contra",
+       "con_manda"
+      ],
+      "text": "{manda} levanta a {contra}. Nadie dice nada mientras lo hace."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "cayeron",
+       "!duelo"
       ],
       "text": "Levantan a los que quedaron en el suelo, a los de un lado y a los del otro. Nadie dice nada mientras lo hacen."
      },
@@ -17913,7 +18064,19 @@ export const DATOS = {
         "v": "perdona",
         "name": "Perdonar",
         "text": "Que cada uno vuelva a su puesto, como si no hubiera pasado. Casi todos lo van a agradecer.",
-        "marca": true
+        "marca": true,
+        "si": [
+         "!duelo"
+        ]
+       },
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Que vuelva a su puesto, como si no hubiera pasado. No queda nadie más para ocuparlo.",
+        "marca": true,
+        "si": [
+         "duelo"
+        ]
        },
        {
         "v": "encierra",
@@ -17923,7 +18086,18 @@ export const DATOS = {
        {
         "v": "espacio",
         "name": "Lanzar al espacio",
-        "text": "Que nadie vuelva a intentarlo. Muere, y nadie lo va a olvidar."
+        "text": "Que nadie vuelva a intentarlo. Muere, y nadie lo va a olvidar.",
+        "si": [
+         "!duelo"
+        ]
+       },
+       {
+        "v": "espacio",
+        "name": "Lanzar al espacio",
+        "text": "Muere, y {manda} sigue el viaje a solas.",
+        "si": [
+         "duelo"
+        ]
        }
       ]
      },
@@ -17931,9 +18105,19 @@ export const DATOS = {
       "who": "@manda",
       "si": [
        "gana:mision",
-       "dec:destino=perdona"
+       "dec:destino=perdona",
+       "!duelo"
       ],
       "text": "Vuelva a su puesto. Todos, a su puesto."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:destino=perdona",
+       "duelo"
+      ],
+      "text": "Vuelva a su puesto."
      },
      {
       "who": "@contra",
@@ -17955,9 +18139,19 @@ export const DATOS = {
       "who": "@manda",
       "si": [
        "gana:mision",
-       "dec:destino=encierra"
+       "dec:destino=encierra",
+       "!duelo"
       ],
       "text": "Al calabozo. Con agua, con comida y con una manta. Y que nadie le hable a través de la puerta."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:destino=encierra",
+       "duelo"
+      ],
+      "text": "Al calabozo. Le voy a llevar agua, comida y una manta. No me hable a través de la puerta."
      },
      {
       "who": "@contra",
@@ -17970,9 +18164,18 @@ export const DATOS = {
      {
       "si": [
        "gana:mision",
-       "dec:destino=espacio"
+       "dec:destino=espacio",
+       "!duelo"
       ],
       "text": "{manda} camina con {contra} hasta la esclusa. Nadie ayuda. Nadie se pone en medio."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio",
+       "duelo"
+      ],
+      "text": "{manda} camina con {contra} hasta la esclusa. No queda nadie que se ponga en medio."
      },
      {
       "who": "@contra",
@@ -17988,9 +18191,29 @@ export const DATOS = {
       "si": [
        "gana:mision",
        "dec:destino=espacio",
-       "dec:respuesta=calla"
+       "dec:respuesta=calla",
+       "!duelo"
       ],
       "text": "Pregúntenle qué hay adentro. Pregúntenselo todos los días."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio",
+       "dec:respuesta=calla",
+       "duelo"
+      ],
+      "text": "Ya no queda nadie a quien ocultárselo. Dígamelo."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:destino=espacio",
+       "dec:respuesta=calla",
+       "duelo"
+      ],
+      "text": "{manda} no contesta."
      },
      {
       "fx": "esclusa",
@@ -18006,9 +18229,21 @@ export const DATOS = {
        "gana:mision",
        "dec:respuesta=verdad",
        "con_manda",
-       "!entra_uno"
+       "!entra_uno",
+       "!duelo"
       ],
       "text": "Ya saben lo que llevamos. Ahora quiero que lo vean."
+     },
+     {
+      "who": "@manda",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con_manda",
+       "!entra_uno",
+       "duelo"
+      ],
+      "text": "Ya sabe lo que llevamos. Ahora quiero que lo vea."
      },
      {
       "si": [
@@ -18022,9 +18257,30 @@ export const DATOS = {
       "si": [
        "gana:mision",
        "dec:respuesta=calla",
-       "con_manda"
+       "con_manda",
+       "con_contra"
       ],
       "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "con_manda",
+       "!con_contra",
+       "!duelo"
+      ],
+      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=calla",
+       "con_manda",
+       "!con_contra",
+       "duelo"
+      ],
+      "text": "De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta. Gira la llave."
      },
      {
       "si": [
@@ -18045,9 +18301,19 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "modo:timon",
-       "razon:nadie"
+       "razon:nadie",
+       "!duelo"
       ],
       "text": "Del lado de {manda} no queda nadie de pie. {contra} camina hasta el timón sin apuro, y la nave empieza a girar."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "razon:nadie",
+       "duelo"
+      ],
+      "text": "{manda} queda en el suelo. {contra} camina hasta el timón sin apuro, y la nave empieza a girar."
      },
      {
       "fx": "telon",
@@ -18061,7 +18327,17 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "modo:timon",
-       "cayeron"
+       "duelo",
+       "con_manda"
+      ],
+      "text": "Después vuelve, y levanta a {manda}."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "cayeron",
+       "!duelo"
       ],
       "text": "Levantan a los que quedaron en el suelo, a los de un lado y a los del otro."
      },
@@ -18085,7 +18361,17 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "modo:timon",
-       "!entra_uno"
+       "!entra_uno",
+       "duelo"
+      ],
+      "text": "Bajan los dos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:timon",
+       "!entra_uno",
+       "!duelo"
       ],
       "text": "Bajan todos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
      },
@@ -18101,7 +18387,8 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "modo:boveda",
-       "razon:nadie"
+       "razon:nadie",
+       "!duelo"
       ],
       "text": "Del lado de {manda} no queda nadie de pie. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
      },
@@ -18109,7 +18396,26 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "modo:boveda",
-       "cayeron"
+       "razon:nadie",
+       "duelo"
+      ],
+      "text": "{manda} queda en el suelo. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "duelo",
+       "con_manda"
+      ],
+      "text": "{contra} vuelve, y levanta a {manda}. Entran los dos."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "modo:boveda",
+       "cayeron",
+       "!duelo"
       ],
       "text": "Levantan a los que quedaron en el suelo. Nadie quiere quedarse afuera, ni los que peleaban para que no se abriera."
      },
@@ -18423,6 +18729,16 @@ export const DATOS = {
       "who": "lucio",
       "si": [
        "!entra_uno",
+       "dos",
+       "manda:lucio"
+      ],
+      "text": "No se mueva. No vienen por nosotros. Para ellos éramos una puerta cerrada."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!entra_uno",
+       "!dos",
        "manda:lucio"
       ],
       "text": "No se muevan. No vienen por nosotros. Para ellos éramos una puerta cerrada."
@@ -18507,7 +18823,16 @@ export const DATOS = {
      {
       "fx": "cierra",
       "si": [
-       "!entra_uno"
+       "!entra_uno",
+       "dos"
+      ],
+      "text": "Empujan la puerta entre los dos, antes de que pasen más. Los que entraron ni se enteran."
+     },
+     {
+      "fx": "cierra",
+      "si": [
+       "!entra_uno",
+       "!dos"
       ],
       "text": "Entre varios empujan la puerta, antes de que pasen más. Los que entraron ni se enteran."
      },
@@ -18580,6 +18905,17 @@ export const DATOS = {
       "who": "lucio",
       "si": [
        "!entra_uno",
+       "dos",
+       "dec:respuesta=verdad",
+       "manda:lucio"
+      ],
+      "text": "Camine despacio. Mientras la luz lata, para ellos aquí no hay nadie."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!entra_uno",
+       "!dos",
        "dec:respuesta=verdad",
        "manda:lucio"
       ],
@@ -18924,6 +19260,17 @@ export const DATOS = {
       "text": "¿Y ahora qué hacemos?"
      },
      {
+      "who": "@contra",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "con_manda",
+       "duelo",
+       "!entra_uno"
+      ],
+      "text": "¿Y ahora qué hacemos?"
+     },
+     {
       "who": "@manda",
       "si": [
        "gana:mision",
@@ -18931,6 +19278,44 @@ export const DATOS = {
        "!entra_uno"
       ],
       "text": "Lo mismo que ayer. Pero sabiendo."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "entra_uno",
+       "duelo"
+      ],
+      "text": "Bitácora. Sigue encendida. Esta vez lo dije. Me escuchó una sola persona, y no le alcanzó."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "entra_uno",
+       "!duelo"
+      ],
+      "text": "Bitácora. Sigue encendida. Esta vez lo dije. No quedó nadie que quisiera verla conmigo."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "entra_uno",
+       "manda:lucio"
+      ],
+      "text": "Bitácora. Sigue encendida. Se dijo en voz alta, y el resultado es el mismo."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "entra_uno"
+      ],
+      "text": "La luz late despacio. No hay nadie más a quien alcance."
      },
      {
       "who": [
@@ -19009,9 +19394,19 @@ export const DATOS = {
       "si": [
        "gana:mision",
        "dec:respuesta=verdad",
-       "!entra_uno"
+       "!entra_uno",
+       "!dos"
       ],
       "text": "La luz late despacio. Nadie quiere ser el primero en irse."
+     },
+     {
+      "si": [
+       "gana:mision",
+       "dec:respuesta=verdad",
+       "!entra_uno",
+       "dos"
+      ],
+      "text": "La luz late despacio. Ninguno de los dos quiere ser el primero en irse."
      },
      {
       "si": [
@@ -19201,14 +19596,35 @@ export const DATOS = {
         "v": "perdona",
         "name": "Perdonar",
         "text": "Baja con los demás. La baliza se suelta encendida, sin nadie que la cuide.",
-        "marca": true
+        "marca": true,
+        "si": [
+         "!duelo"
+        ]
+       },
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Bajan los dos. La baliza se suelta encendida, sin nadie que la cuide.",
+        "marca": true,
+        "si": [
+         "duelo"
+        ]
        },
        {
         "v": "baliza",
         "name": "Dejar que se quede",
         "text": "El capitán se queda solo en la bóveda, manteniendo la baliza encendida. Les da tiempo a los que bajan.",
         "si": [
-         "!guardianes"
+         "!guardianes",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "El capitán se queda solo en la bóveda, manteniendo la baliza encendida. {contra} baja a solas.",
+        "si": [
+         "duelo"
         ]
        },
        {
@@ -19245,14 +19661,35 @@ export const DATOS = {
         "v": "perdona",
         "name": "Perdonar",
         "text": "Baja con los demás. La baliza se suelta encendida, sin nadie que la cuide.",
-        "marca": true
+        "marca": true,
+        "si": [
+         "!duelo"
+        ]
+       },
+       {
+        "v": "perdona",
+        "name": "Perdonar",
+        "text": "Bajan los dos. La baliza se suelta encendida, sin nadie que la cuide.",
+        "marca": true,
+        "si": [
+         "duelo"
+        ]
        },
        {
         "v": "baliza",
         "name": "Dejar que se quede",
         "text": "Lucio se queda en la bóveda, manteniendo la baliza encendida. Les da tiempo a los que bajan.",
         "si": [
-         "!guardianes"
+         "!guardianes",
+         "!duelo"
+        ]
+       },
+       {
+        "v": "baliza",
+        "name": "Dejar que se quede",
+        "text": "Lucio se queda en la bóveda, manteniendo la baliza encendida. {contra} baja a solas.",
+        "si": [
+         "duelo"
         ]
        },
        {
@@ -19280,9 +19717,20 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "dec:destino=perdona",
-       "manda:quiroga"
+       "manda:quiroga",
+       "!duelo"
       ],
       "text": "Baja con nosotros, capitán. Aquí arriba ya no manda. Abajo, ya veremos."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:quiroga",
+       "duelo"
+      ],
+      "text": "Baja conmigo, capitán. Aquí arriba ya no manda. Abajo, ya veremos."
      },
      {
       "who": "quiroga",
@@ -19297,18 +19745,40 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "dec:destino=perdona",
-       "manda:lucio"
+       "manda:lucio",
+       "!duelo"
       ],
       "text": "Baja con nosotros, Lucio. Y no vuelva a hablar con nadie a solas."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:lucio",
+       "duelo"
+      ],
+      "text": "Baja conmigo, Lucio. Y no me cuente nada en el camino."
      },
      {
       "who": "lucio",
       "si": [
        "gana:planeta",
        "dec:destino=perdona",
-       "manda:lucio"
+       "manda:lucio",
+       "!duelo"
       ],
       "text": "Como prefiera. Ya hablé con todos."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "gana:planeta",
+       "dec:destino=perdona",
+       "manda:lucio",
+       "duelo"
+      ],
+      "text": "Como prefiera."
      },
      {
       "who": "quiroga",
@@ -19380,17 +19850,36 @@ export const DATOS = {
      {
       "si": [
        "gana:planeta",
-       "dec:destino=espacio"
+       "dec:destino=espacio",
+       "!duelo"
       ],
       "text": "Lo llevan hasta la esclusa. Camina solo. No pide nada."
+     },
+     {
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio",
+       "duelo"
+      ],
+      "text": "Van los dos hasta la esclusa. {manda} no pide nada."
      },
      {
       "who": "quiroga",
       "si": [
        "gana:planeta",
-       "dec:destino=espacio"
+       "dec:destino=espacio",
+       "!duelo"
       ],
       "text": "Cuando se apague, acuérdense de para qué servía."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "gana:planeta",
+       "dec:destino=espacio",
+       "duelo"
+      ],
+      "text": "Cuando se apague, acuérdese de para qué servía."
      },
      {
       "who": "lucio",
@@ -19443,7 +19932,8 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "contra:ibarra",
-       "!entra_uno"
+       "!entra_uno",
+       "!duelo"
       ],
       "text": "Átense a algo. Voy a bajar."
      },
@@ -19452,9 +19942,38 @@ export const DATOS = {
       "si": [
        "gana:planeta",
        "!contra:ibarra",
-       "!entra_uno"
+       "!entra_uno",
+       "!duelo"
       ],
       "text": "Átense a algo. Es la primera vez que hago esto."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "duelo",
+       "!dec:destino=baliza",
+       "!dec:destino=espacio"
+      ],
+      "text": "Átese a algo. Voy a bajar."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "duelo",
+       "dec:destino=baliza"
+      ],
+      "text": "Bitácora. Soy toda la tripulación. Voy a bajar."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "gana:planeta",
+       "duelo",
+       "dec:destino=espacio"
+      ],
+      "text": "Bitácora. Soy toda la tripulación. Voy a bajar."
      },
      {
       "who": "quiroga",
@@ -19902,7 +20421,17 @@ export const DATOS = {
       "verdad": [
        {
         "who": "ibarra",
-        "text": "Todavía puede venir con nosotros."
+        "text": "Todavía puede venir con nosotros.",
+        "si": [
+         "!duelo"
+        ]
+       },
+       {
+        "who": "ibarra",
+        "text": "Todavía puede venir conmigo.",
+        "si": [
+         "duelo"
+        ]
        },
        {
         "who": "quiroga",

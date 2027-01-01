@@ -580,8 +580,9 @@ compara en cada turno el tablero con las reglas.
 godot --headless --path godot --script res://tests/motin.gd -- medir 6
 ```
 
-Comprueba las reglas del capítulo 9 (82 cosas): quién va con quién según la respuesta, cada motivo,
-los golpes entre tripulantes, quien queda en el suelo, las compuertas, el timón, la tarjeta y la llave,
+Comprueba las reglas del capítulo 9 (222 cosas): quién va con quién según la respuesta, cada motivo,
+los golpes entre tripulantes, quien queda en el suelo (y que no pegue más), a quién atrae el señuelo, cómo
+va el otro bando a buscar a los suyos, el duelo de dos, las compuertas, el timón, la tarjeta y la llave,
 el enjambre, qué se hace con quien perdió y quiénes entran en la bóveda. Con `medir` juega seis partidas por
 caso, con los dos bandos manejados por la misma máquina (`parte=0/4` reparte los casos; `ver=0` muestra una).
 
@@ -589,9 +590,9 @@ caso, con los dos bandos manejados por la misma máquina (`parte=0/4` reparte lo
 godot --headless --path godot --fixed-fps 60 --script res://tests/bandos.gd
 ```
 
-Juega ese capítulo por la interfaz (45 cosas): la mesa, la respuesta, elegir a quién seguir, las charlas al
+Juega ese capítulo por la interfaz (53 cosas): la mesa, la respuesta, elegir a quién seguir, las charlas al
 cruzarse, cargar a alguien, rematar, el timón, la bóveda y lo que se mira adentro, guardar y continuar, y
-los finales. Con `-- entera` juega ocho partidas enteras (`entera/0` a `entera/7`, una sola).
+los finales. Con `-- entera` juega diez partidas enteras (`entera/0` a `entera/9`, una sola).
 `tests/mando_motin.gd` lo juega solo con el mando, bóveda incluida (20 cosas).
 
 ```bash
@@ -649,13 +650,14 @@ Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca
 de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
 las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
 solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_peso.gd`, las del 8, y
-`tests/captura_motin.gd`, las del 9 y la bóveda (con `j`, jugado desde la mesa hasta la baliza).
+`tests/captura_motin.gd`, las del 9 y la bóveda (con `j`, jugado desde la mesa hasta la baliza; con `m`, el otro bando que lleva a un caído a una sala; con
+`n`, el duelo de Quiroga e Ibarra, el aviso de «Némesis» y la pantalla de logros).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (345 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (387 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
@@ -666,7 +668,8 @@ del final y lo que queda guardado. Borra lo que Cimbel deja guardado, como `nave
 godot --headless --path godot --fixed-fps 60 --script res://tests/logros.gd
 ```
 
-Recorre el camino de «Mente fría» del primer capítulo al sexto (y lo que lo arruina), y comprueba
+Recorre el camino de «Mente fría» del primer capítulo al sexto (y lo que lo arruina), el de «Némesis» del
+octavo al noveno, y comprueba
 el aviso de arriba a la derecha: que salga una sola vez, con el sonido que le toca por su
 dificultad, que el panel de objetivos le haga lugar y vuelva, y que dos seguidos esperen su turno.
 

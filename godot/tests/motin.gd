@@ -342,6 +342,239 @@ func _los_caidos() -> void:
 	ok(s.cayeron.size() == 2 and Game.on_map(de(s, "maidana")) and int(de(s, "maidana").hp) > 0 and s.cajas.is_empty(), "al terminar se ponen de pie: %s" % [s.cayeron])
 
 
+# --- el que cae ya no pega ---
+
+const LOS_DEMAS := ["maidana", "lucio", "robles", "noemi", "nico", "dante", "greta", "amparo", "clara", "duarte", "vera"]
+
+
+# Cuántos golpes da id, en ev, después de haber caído.
+static func golpes_de_un_caido(ev: Array, id: String) -> int:
+	var cayo := false
+	var n := 0
+	for e in ev:
+		if e.t == "cae" and str(e.id) == id: cayo = true
+		elif e.t == "strike" and cayo and str(e.get("from", e.get("a", ""))) == id: n += 1
+	return n
+
+
+func _el_golpe_del_caido() -> void:
+	# Ibarra con la vida justa, atacado o atacando: contra cualquiera, y con muchas semillas
+	var malos := []
+	var cayo := 0
+	for quien in ["maidana", "robles", "quiroga", "greta", "noemi"]:
+		for semilla in range(1, 13):
+			for ataca in [true, false]:
+				var s := sin_enjambre(pelea("verdad", "mision", null, semilla))
+				var otro := poner(s, quien, 25, 11)
+				otro.team = "player"
+				var ib := poner(s, "ibarra", 24, 11)
+				ib.hp = 1
+				var antes: int = otro.hp
+				var ev: Array = Game.act_attack(s, otro, ib) if ataca else Game.act_attack(s, ib, otro)
+				if s.result == null: continue
+				cayo += 1
+				var de_mas := golpes_de_un_caido(ev, "ibarra")
+				var pierde := 0
+				for e in ev:
+					if e.t == "cae" and str(e.id) == "ibarra": break
+					if e.t == "strike" and e.hit and str(e.get("from", e.get("a", ""))) == "ibarra": pierde += int(e.dmg)
+				if de_mas > 0 or otro.hp < antes - pierde: malos.append([quien, semilla, ataca, de_mas, antes, otro.hp])
+				ok(Game.on_map(ib) and ib.hp > 0 and s.cayeron == ["ibarra"] and not s.has("enPelea"), "y cuando termina el ataque, lo levantan")
+	ok(malos.is_empty() and cayo >= 60, "después de caer, Ibarra no da ningún golpe más (%d caídas): %s" % [cayo, malos.slice(0, 4)])
+	# y con una carga: la explosión que lo baja no se corta a la mitad ni pega dos veces
+	var s := sin_enjambre(pelea("verdad", "mision"))
+	poner(s, "ibarra", 24, 11).hp = 1
+	poner(s, "nico", 24, 10).hp = 1
+	var am := poner(s, "amparo", 21, 11)
+	am.team = "player"
+	var ev: Array = Game.act_charge(s, am, 24, 11)
+	ok(s.gana == "mision" and ev.filter(func(e): return e.t == "cae").size() == 2 and Game.on_map(de(s, "nico")) and s.cayeron.size() == 2, "una carga baja a los dos, y después se levantan los dos: %s" % [s.get("cayeron")])
+
+
+# --- el señuelo ---
+
+func _el_senuelo() -> void:
+	# con alguien rociado, la otra mitad de la tripulación hace exactamente lo mismo; el enjambre, no
+	var planes := 0
+	var cambian := 0
+	var bichos := 0
+	for caso in [["verdad", "mision"], ["calla", "planeta"]]:
+		for semilla in [1, 2]:
+			var s := pelea(caso[0], caso[1], null, semilla)
+			for vez in 6:
+				if s.result != null: break
+				juega(s, s.phase)
+				if s.result != null: break
+				Game.end_phase(s)
+				for u in s.units.filter(func(o): return o.team in ["rival", "enemy"] and Game.on_map(o)):
+					var antes := str(AI.plan_enemy(s, u))
+					for x in s.units.filter(func(o): return o.team == "player" and Game.on_map(o)):
+						x["senuelo"] = true
+						var igual: bool = str(AI.plan_enemy(s, u)) == antes
+						x.erase("senuelo")
+						if u.team == "rival":
+							planes += 1
+							if not igual: cambian += 1
+						elif not igual: bichos += 1
+	ok(planes > 300 and cambian == 0, "el señuelo no le cambia nada a la tripulación: %d planes, cambian %d" % [planes, cambian])
+	ok(bichos > 0, "y al enjambre sí: %d" % bichos)
+
+
+# --- el duelo: a la mesa llegan solo dos ---
+
+func _el_duelo() -> void:
+	for respuesta in ["verdad", "calla"]:
+		for bando in ["mision", "planeta"]:
+			var s := pelea(respuesta, bando, legado(LOS_DEMAS))
+			var q := de(s, "quiroga")
+			var ib := de(s, "ibarra")
+			ok(s.duelo and s.modo == ("timon" if respuesta == "verdad" else "boveda"), "con dos a bordo se pelea: %s" % s.modo)
+			ok(q.team == ("player" if bando == "mision" else "rival") and ib.team == ("player" if bando == "planeta" else "rival"), "uno de cada lado, y el jugador elige")
+			ok(Game.face_off(s, ["quiroga", "ibarra"]) and not Game.face_off(s, ["quiroga", "lucio"]), "cara a cara")
+			sin_enjambre(s)
+			# ni el timón ni la bóveda: hay que bajar al otro
+			poner(s, "ibarra", 40, 8)
+			ok(not Game.at_helm(s, ib, 40, 8), "el timón no termina nada mientras el otro esté en pie")
+			for k in s.llaves: k.por = "ibarra"
+			poner(s, "ibarra", 6, 8)
+			ok(not Game.can_open_vault(s, ib, 6, 8), "la bóveda tampoco")
+			# entre ellos, el mismo golpe contenido para los dos
+			poner(s, "ibarra", 24, 11)
+			poner(s, "quiroga", 25, 11)
+			var n := {"q": Game.forecast(s, ib, q, 24, 11).out.dmg, "i": Game.forecast(s, q, ib, 25, 11).out.dmg}
+			var todos: int = s.contenido[0]
+			ok(todos == 65 and n.q > 1 and n.i > 1, "los dos se hacen daño: %s" % [n])
+			var c: String = "ibarra" if bando == "mision" else "quiroga"
+			tirar(s, c)
+			ok(s.result == "victory" and s.gana == bando and s.cayeron == [c] and Game.on_map(de(s, c)), "gana el que queda en pie: %s/%s" % [s.gana, s.reason])
+			ok(Game.who_enters(s).size() == (1 if respuesta == "calla" and bando == "mision" else 2), "y a la bóveda entran los que corresponde: %s" % [Game.who_enters(s)])
+			# jugado solo, termina
+			s = pelea(respuesta, bando, legado(LOS_DEMAS), 3)
+			partida(s)
+			ok(s.result != null and s.turn < 20, "el duelo termina: turno %d, %s/%s" % [s.turn, s.gana, s.reason])
+	ok(not pelea("verdad", "mision").duelo and not pelea("calla", "mision", legado(LOS_DEMAS.filter(func(id): return id != "lucio"))).duelo, "con alguien más a bordo no es un duelo")
+
+
+# --- el rescate: la tripulación que maneja la IA levanta a los suyos antes de volver a atacar ---
+
+static func plan(s: Dictionary, id: String) -> Dictionary:
+	return AI.plan_enemy(s, de(s, id))
+
+
+static func accion(p: Dictionary) -> String:
+	return str(p.action.type) if p.get("action") != null else ""
+
+
+# Juega el turno de la otra mitad de la tripulación, y devuelve qué hizo cada uno.
+static func turno_rival(s: Dictionary) -> Dictionary:
+	var que := {}
+	var vueltas := 0
+	while s.result == null and vueltas < 40:
+		vueltas += 1
+		var orden: Array = AI.ai_order(s, "rival")
+		if orden.is_empty(): break
+		var u: Dictionary = orden[0]
+		var p: Dictionary = AI.plan_enemy(s, u)
+		Game.move_unit(s, u, p.x, p.y, p.path)
+		Game.act_plan(s, u, p.get("action"))
+		if accion(p) != "" or not que.has(str(u.id)): que[str(u.id)] = accion(p)
+	return que
+
+
+# Solo esos, del lado de la IA; los del jugador, lejos y en una punta.
+static func apartar(s: Dictionary, rivales: Array) -> void:
+	s.units = s.units.filter(func(u): return u.team != "rival" or rivales.has(str(u.id)) or str(u.id) in [s.contra, s.manda])
+	var i := 0
+	for u in s.units.filter(func(o): return o.team == "player"):
+		u.x = 37 + i % 5
+		u.y = 4 + i / 5
+		i += 1
+
+
+func _el_rescate() -> void:
+	# quien lo tiene más cerca va a levantarlo, aunque haya a quién pegarle
+	var s := sin_enjambre(pelea("verdad", "mision"))
+	apartar(s, ["nico", "clara", "duarte"])
+	poner(s, "nico", 22, 7)
+	tirar(s, "nico")
+	poner(s, "duarte", 21, 9)
+	poner(s, "clara", 27, 11)
+	poner(s, "ibarra", 18, 8)
+	poner(s, "maidana", 21, 10)
+	s.phase = "rival"
+	var p := plan(s, "duarte")
+	ok(accion(p) == "levantar" and str(p.action.quien) == "nico", "Duarte levanta a Nico, con Maidana al lado: %s" % [p])
+	ok(accion(plan(s, "ibarra")) != "levantar" and accion(plan(s, "clara")) != "levantar", "y va uno solo")
+	# después lo lleva a una sala, y recién ahí vuelve a pelear
+	turno_rival(s)
+	ok(de(s, "duarte").has("carga") and str(Game.crate_of(s, de(s, "duarte")).quien) == "nico", "lo tiene en brazos")
+	poner(s, "maidana", 38, 4)
+	var turnos := 0
+	while de(s, "duarte").has("carga") and turnos < 8:
+		turnos += 1
+		for u in s.units: u.acted = false
+		var que := turno_rival(s)
+		ok(que.duarte in ["", "dejar"], "con él en brazos no hace otra cosa: %s" % [que])
+	ok(Game.in_refuge(s, de(s, "nico").x, de(s, "nico").y) and turnos <= 4, "lo deja adentro de una sala, en %d turnos: %s" % [turnos, [de(s, "nico").x, de(s, "nico").y]])
+	poner(s, "duarte", 24, 11)
+	poner(s, "maidana", 25, 11)
+	ok(accion(plan(s, "duarte")) == "attack", "y vuelve a atacar")
+
+	# mientras hay alguien en el suelo, los demás no avanzan
+	s = sin_enjambre(pelea("verdad", "mision"))
+	apartar(s, ["nico", "clara", "duarte"])
+	poner(s, "nico", 20, 8)
+	poner(s, "duarte", 19, 8)
+	poner(s, "clara", 22, 11)
+	poner(s, "ibarra", 18, 8)
+	s.phase = "rival"
+	var va := plan(s, "clara")
+	tirar(s, "nico")
+	var queda := plan(s, "clara")
+	ok(va.x > 22 and queda.x <= 22, "Clara iba para el puente, y se queda cerca de Nico: %s, %s" % [[va.x, va.y], [queda.x, queda.y]])
+	# quien los encabeza no lo carga si hay otro; si no queda nadie, sí
+	poner(s, "ibarra", 21, 8)
+	ok(accion(plan(s, "ibarra")) != "levantar", "Ibarra no lo levanta si hay otro")
+	s.units = s.units.filter(func(u): return not str(u.id) in ["clara", "duarte"])
+	p = plan(s, "ibarra")
+	ok(accion(p) == "levantar", "si no queda nadie más, lo levanta él: %s" % [p])
+	# un caído del otro lado no es asunto suyo, ni uno que ya está en una sala
+	s = sin_enjambre(pelea("verdad", "mision"))
+	apartar(s, ["clara", "duarte", "nico"])
+	poner(s, "greta", 22, 8)
+	tirar(s, "greta")
+	poner(s, "nico", 16, 4)
+	tirar(s, "nico")
+	poner(s, "duarte", 21, 8)
+	s.phase = "rival"
+	ok(accion(plan(s, "duarte")) != "levantar", "a los del otro bando no los va a buscar, ni a quien ya está a salvo")
+	# con la compuerta cerrada, la abre antes de cargarlo
+	s = sin_enjambre(pelea("verdad", "mision"))
+	apartar(s, ["nico", "duarte"])
+	for cierra in [["popa", 14, 7], ["abajoPopa", 8, 14]]:
+		Game.act_door(s, poner(s, "duarte", cierra[1], cierra[2]), s.doors.filter(func(d): return d.id == cierra[0])[0])
+	poner(s, "nico", 10, 9)
+	tirar(s, "nico")
+	poner(s, "duarte", 16, 8)
+	poner(s, "ibarra", 19, 8)
+	s.phase = "rival"
+	turnos = 0
+	while not Game.in_refuge(s, de(s, "nico").x, de(s, "nico").y) and turnos < 12 and s.result == null:
+		turnos += 1
+		for u in s.units: u.acted = false
+		turno_rival(s)
+	ok(Game.in_refuge(s, de(s, "nico").x, de(s, "nico").y) and Game.door_at(s, 13, 7).open, "detrás de una compuerta cerrada: la abre, lo carga y lo lleva, en %d turnos" % turnos)
+	# sin ninguna sala en pie, no hay adónde llevarlo: siguen peleando
+	s = sin_enjambre(pelea("verdad", "mision", legado([], {}, {"salas_sueltas": [], "salas_mordidas": ["carga", "taller", "despensa", "dormitorio", "enfermeria", "comedor"]})))
+	apartar(s, ["nico", "duarte"])
+	ok(Game.refuge_tiles(s).is_empty(), "sin salas no hay refugio")
+	poner(s, "nico", 22, 8)
+	tirar(s, "nico")
+	poner(s, "duarte", 21, 8)
+	s.phase = "rival"
+	ok(accion(plan(s, "duarte")) != "levantar", "sin sala, no lo levanta")
+
+
 # --- el enjambre ---
 
 func _el_enjambre() -> void:
@@ -464,6 +697,10 @@ func _init() -> void:
 	_quien_con_quien()
 	_la_pelea()
 	_los_caidos()
+	_el_golpe_del_caido()
+	_el_senuelo()
+	_el_duelo()
+	_el_rescate()
 	_el_enjambre()
 	_la_boveda()
 	_lo_que_queda()

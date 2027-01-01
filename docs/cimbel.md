@@ -342,7 +342,7 @@ símbolo y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una 
 difícil que sea (`dificultad`, de 1 a 4): la del más fácil dura menos de dos segundos, la del más
 difícil, seis. Cada uno se avisa una sola vez.
 
-Son cuatro, del más fácil al más difícil:
+Son cinco, del más fácil al más difícil:
 
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
@@ -361,6 +361,11 @@ Son cuatro, del más fácil al más difícil:
   Clara queda del otro lado de la compuerta, y Vera toma su puesto; en «La garganta», Ibarra
   despierta a Robles, y todos menos el capitán siguen en la antesala cuando se abre; y Quiroga
   hace solo el descanso de «Puertas adentro». Se consigue al salir al casco.
+- **Némesis.** Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando. Se
+  consigue cuando se rompe la mesa y empieza la pelea: da lo mismo qué conteste el capitán, a cuál de
+  los dos se siga y quién gane después. Como en «Todos arriba» hay que despertar a los que quedan, la
+  tripulación se termina de perder en «Peso muerto», y ese capítulo lo tienen que cerrar entre los dos.
+  Vera también cuenta: mientras viva Clara está a bordo sin pelear, y si Clara cae toma su puesto.
 - **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
   oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
   termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
@@ -406,8 +411,9 @@ de hacerla el juego muestra el mismo panel de confirmación que antes de un comb
   sola al empezar el turno siguiente de la tripulación. El enjambre no la ve: ataca igual y
   pierde el ataque.
 - **Señuelo.** Rocía a un compañero (no a una cápsula) con el aerosol con que se marcó la
-  carga de la bodega. Hasta el turno siguiente, **todo enemigo que lo tenga a su alcance lo
-  ataca a él y a nadie más**: también los roedores, que dejan en paz a las cápsulas. Clara no
+  carga de la bodega. Hasta el turno siguiente, **todo bicho que lo tenga a su alcance lo
+  ataca a él y a nadie más**: también los roedores, que dejan en paz a las cápsulas. Solo
+  atrae al enjambre: a las personas (el otro bando, en el nivel 9) no les hace nada. Clara no
   sabe por qué el enjambre lo sigue; si llegó a usarlo, al final del nivel lo pregunta.
 
 Al elegir una de las dos, la casilla de cada compañero al que le llega se pinta entera: violeta
@@ -1933,6 +1939,9 @@ conviene oír. Lo del sobre es otra cosa: no dice qué hay adentro, y queda para
 - **Ibarra preso** (nivel 5): lo traen a la mesa. **Muerto**: habla quien menos confíe en el capitán; si no
   hay nadie en contra, solo queda el enjambre entre la mesa y la bóveda.
 - **El capitán muerto**: el que se opone es Lucio. Si faltan los dos, la bóveda se abre sin pelea.
+- **Solo dos, uno de cada lado**: es un duelo. No hay timón ni bóveda que valgan, termina cuando uno de
+  los dos queda en el suelo, y los golpes pegan el 65 % para ambos. Si son Quiroga e Ibarra, es
+  «Némesis». A niveles parejos Ibarra lleva ventaja: pega más fuerte y, con Anticipo, primero.
 
 ### El mapa, y las dos puntas
 
@@ -1952,9 +1961,15 @@ queda en pie nadie del otro lado.
 
 ### Los que caen, y el enjambre
 
-Nadie muere de una vez: quien llega a cero **queda en el suelo**. Se lo puede levantar y dejar en una sala,
-donde el enjambre no entra. Con un bicho encima aguanta tres turnos. Al terminar el capítulo se
-levantan todos los que sigan vivos.
+Nadie muere de una vez: quien llega a cero **queda en el suelo**, y no da los golpes que le quedaban. Se
+lo puede levantar y dejar en una sala, donde el enjambre no entra. Con un bicho encima aguanta tres
+turnos. Al terminar el capítulo se levantan todos los que sigan vivos.
+
+**El otro bando levanta primero a los suyos.** Si tiene a alguien en el suelo, el que esté más cerca va a
+buscarlo, lo carga y lo lleva a una sala; mientras tanto los demás no avanzan: se quedan alrededor,
+pelean con quien tengan al alcance y le abren paso. Recién cuando está a salvo vuelven a atacar. Quien
+los encabeza va solo si no queda nadie más. Hay una excepción: si en ese turno ya pueden ganar (llegar
+al timón, abrir la bóveda), lo hacen.
 
 El enjambre está desde el primer turno y **no une a nadie**: ataca a quien tenga más cerca, sea de quien
 sea. Siempre son seis (cuatro con cinco personas o menos, tres con dos): al que cae lo reemplaza otro,
@@ -2019,16 +2034,17 @@ con la tripulación en los niveles que trae el mapa:
 
 | La respuesta, y a quién se sigue | Quién gana | Turnos | En el suelo al final | Mueren |
 | --- | --- | --- | --- | --- |
-| La verdad, con Quiroga | La misión, 10 de 12 | 11,2 | 3,7 | 0,2 |
-| La verdad, con Ibarra | La misión, 10 de 12 | 12,2 | 4,2 | 0,2 |
-| La verdad, sin Dante, Greta ni Clara | La misión, 11 de 12 | 11,8 | 2,4 | 0,2 |
-| La verdad, sin Maidana, Lucio, Amparo ni Duarte | El planeta, 12 de 12 | 4,1 | 2,0 | 0,1 |
-| Callada, con Quiroga | La misión, 12 de 12 | 22,5 | 4,8 | 1,2 |
-| Callada, con Ibarra | La misión, 11 de 12 | 15,8 | 4,2 | 0,4 |
-| Callada, sin Noemí, Nico ni Robles | La misión, 7 de 12 | 18,1 | 3,9 | 1,8 |
+| La verdad, con Quiroga | La misión, 10 de 12 | 12,3 | 3,2 | 0,8 |
+| La verdad, con Ibarra | La misión, 10 de 12 | 14,8 | 4,1 | 0,7 |
+| La verdad, sin Dante, Greta ni Clara | La misión, 12 de 12 | 15,5 | 2,8 | 0,4 |
+| La verdad, sin Maidana, Lucio, Amparo ni Duarte | El planeta, 12 de 12 | 4,5 | 2,0 | 0,0 |
+| Callada, con Quiroga | La misión, 11 de 12 | 21,2 | 4,9 | 0,9 |
+| Callada, con Ibarra | La misión, 11 de 12 | 17,8 | 4,1 | 1,0 |
+| Callada, sin Noemí, Nico ni Robles | La misión, 10 de 12 | 18,6 | 4,8 | 0,6 |
 
-Entre dos máquinas la misión sale favorecida: le alcanza con tirar a una sola persona, y los del planeta
-tienen que cruzar la nave. Con Ibarra la partida es la difícil, y la cuida quien juega: la máquina no lo
+Acá los dos bandos levantan a sus caídos, así que las partidas son un poco más largas que antes. Contra
+quien no los levanta, el bando que rescata pierde terreno: gasta turnos en eso. Entre dos máquinas la
+misión sale favorecida: le alcanza con tirar a una sola persona, y los del planeta tienen que cruzar la nave. Con Ibarra la partida es la difícil, y la cuida quien juega: la máquina no lo
 espera ni le abre camino. Quiénes faltan pesa más que a quién se siga.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el motín»), la máquina del otro bando en

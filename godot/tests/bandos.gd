@@ -6,7 +6,7 @@ extends "res://tests/exterior.gd"
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/bandos.gd
 #
 # Con -- entera[/caso], partidas enteras: a la mitad del jugador la mueve la misma IA que al otro bando, y
-# todo lo que pasa se cuenta en el tablero (caso: 0 a 7; sin él, todos).
+# todo lo que pasa se cuenta en el tablero (caso: 0 a 9; sin él, todos).
 
 const Motin = preload("res://tests/motin.gd")
 const QUE := "¿Qué contesta Quiroga?"
@@ -287,7 +287,8 @@ func _enteras(caso: int) -> void:
 	var confian := {"maidana": 5, "lucio": 5, "robles": 5, "noemi": 5, "nico": 5, "dante": 5, "greta": 5, "amparo": 5, "clara": 5, "duarte": 5, "vera": 5}
 	var casos := [[{QUE: 0, CON_QUIEN: 0}, 21, []], [{QUE: 0, CON_QUIEN: 1}, 33, []], [{QUE: 1, CON_QUIEN: 0}, 7, []], [{QUE: 1, CON_QUIEN: 1}, 14, []],
 		[{QUE: 1}, 5, [], confian], [{CON_QUIEN: 0}, 9, ["quiroga", "greta"]], [{QUE: 0, CON_QUIEN: 1}, 12, ["ibarra", "noemi", "nico"]],
-		[{}, 3, ["ibarra", "maidana", "lucio", "robles", "noemi", "nico", "dante", "greta", "amparo", "clara", "vera"]]]
+		[{}, 3, ["ibarra", "maidana", "lucio", "robles", "noemi", "nico", "dante", "greta", "amparo", "clara", "vera"]],
+		[{QUE: 0, CON_QUIEN: 0}, 4, Motin.LOS_DEMAS], [{QUE: 1, CON_QUIEN: 1}, 6, Motin.LOS_DEMAS]]
 	main.tablero.speed = 3.0
 	for i in casos.size():
 		if caso >= 0 and i != caso:

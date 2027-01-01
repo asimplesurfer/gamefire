@@ -100,7 +100,7 @@ export const CLASSES = {
   operadora: { name: 'Operadora de radio', hp: 18, str: 3, skl: 8, spd: 8, def: 3, mov: 5, weapon: 'pistolaLaser', apoyo: 5,
     lvl: 2, grow: { hp: 45, str: 25, skl: 45, spd: 45, def: 25 },
     skills: [['largoAlcance', 'reserva'], ['dobleCapa', 'rebote', 'paredLarga'], ['apoyoYPaso', 'enlace']],
-    note: 'De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno.' },
+    note: 'De apoyo. A 5 casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada), o rocía a un compañero con el señuelo (todo bicho que lo tenga a su alcance lo ataca a él). Duran hasta su turno siguiente. O dispara a 1 o 2 casillas: una cosa por turno.' },
 
   // El relevo de la operadora: si Clara muere, Vera, que no peleaba, se hace cargo de su
   // proyector (ver stand en cosecha.map.js y «los relevos» en game.gd). Llega a menos

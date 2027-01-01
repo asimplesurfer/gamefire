@@ -1013,7 +1013,21 @@ for (const cap of DATOS.capitulos) {
   ok(!dijo(dichos(con(e => { e.respuesta = 'calla'; }), 'cruces'), 'Todavía puede venir con nosotros.'), 'y es otra cosa si el capitán se calló');
   for (const r of AJUSTES.motin.respuesta) ok(con(e => { e.tropa.dante = 'muerta'; e.respuesta = r; }).bloques.find(x => x.id === 'cruces').lineas.every(l => l.quien !== 'dante'), 'nadie se cruza con quien ya no está');
 
+  // a la mesa llegan solo dos: es un duelo, y nadie les habla en plural
+  const solos = [...SEIS.filter(id => id !== 'quiroga' && id !== 'ibarra'), ...TROPA, 'vera'];
+  for (const r of AJUSTES.motin.respuesta) for (const f of ['reducido', 'llegan', 'nadie']) {
+    for (const x of ['perdona', 'baliza', 'encierra', 'espacio']) {
+      const d = con(e => { caen(e, solos); e.respuesta = r; e.fin = f; e.destino = x; });
+      const t = d.bloques.filter(b => b.ocurre && b.lineas).flatMap(b => b.lineas.filter(l => l.dicha).map(l => l.texto || ''));
+      ok(d.hechos.duelo && d.hechos.modo === (r === 'verdad' ? 'timon' : 'boveda') && d.hechos.fin === (f === 'reducido' ? 'reducido' : 'nadie') && d.hechos.caidos.length === 1, `duelo, ${r}, ${f}: termina cuando cae uno`);
+      const mal = t.filter(l => /los demás|Átense|No se muevan|Caminen|Entre varios|con nosotros|Todos, a su puesto|venga conmigo|Bajan todos|Levantan a|Pregúntenle/.test(l));
+      ok(mal.length === 0, `duelo, ${r}, ${f}, ${x}: nadie habla de los demás (${mal.join(' / ')})`);
+    }
+  }
+  ok(!con(e => caen(e, solos.filter(id => id !== 'vera' && id !== 'clara').concat('ibarra'))).hechos.duelo, 'con Vera mirando desde la puerta no es un duelo');
+
   // los que caen
+  g = de(nuevo());
   ok(!ocurre(g, 'caido') && !ocurre(g, 'comido') && g.hechos.fin === 'reducido' && g.hechos.como.ibarra === 'cae', 'cuando cae quien los encabeza, termina');
   g = con(e => { e.seis.nico = 'cae'; });
   ok(ocurre(g, 'caido') && !ocurre(g, 'mordido') && g.hechos.entran.includes('nico'), 'quien queda en el suelo se levanta al final');

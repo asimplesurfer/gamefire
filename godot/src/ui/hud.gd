@@ -866,6 +866,8 @@ func _filas_del_motin(s: Dictionary) -> Array:
 	if Game.in_vault(s):
 		return [{"marca": "pend", "texto": "Acercarse a la baliza"}]
 	var contra := _como_se_llama(s, s.contra)
+	if s.get("duelo", false):
+		return [{"marca": "pend", "texto": lo_que_falta_del_motin(s)}]
 	if s.modo == "timon":
 		if s.mio == "planeta":
 			return [{"marca": "pend", "texto": "%s tiene que tomar el timón" % contra}]
@@ -891,6 +893,8 @@ static func _como_se_llama(s: Dictionary, id: String) -> String:
 # Lo mismo, en una línea: lo que dice el cartel de cada turno.
 static func lo_que_falta_del_motin(s: Dictionary) -> String:
 	var contra := _como_se_llama(s, s.contra)
+	if s.get("duelo", false):
+		return "Reducir a %s" % (contra if s.mio == "mision" else _como_se_llama(s, s.manda))
 	match str(s.modo):
 		"timon": return ("%s tiene que tomar el timón" if s.mio == "planeta" else "Reducir a %s antes de que tome el timón") % contra
 		"boveda": return "Abrir la bóveda, con la tarjeta del capitán y la llave de Duarte" if s.mio == "planeta" else "Reducir a %s antes de que abran la bóveda" % contra
@@ -901,6 +905,8 @@ static func lo_que_falta_del_motin(s: Dictionary) -> String:
 # Lo que se explica una sola vez, al empezar.
 static func aviso_del_motin(s: Dictionary) -> String:
 	var contra := _como_se_llama(s, s.contra)
+	if s.get("duelo", false):
+		return "No queda nadie más a bordo. Termina cuando uno de los dos quede en el suelo."
 	var cae := " Quien llega a cero queda en el suelo: hay que levantarlo y dejarlo en una sala, o el enjambre lo termina."
 	match str(s.modo):
 		"timon": return ("El timón está en el puente, y solo %s sabe bajar la nave." if s.mio == "planeta" else "%s va hacia el timón, en el puente. Si cae antes de llegar, el motín termina.") % contra + cae
@@ -3095,7 +3101,7 @@ func show_help() -> void:
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",
 			"• El registro del piso, al fondo de proa, revienta al final del turno 5: por ahí sube un perforador que sale a cazar. Soldado antes (lleva dos turnos), aguanta. Solo Greta lo advierte a tiempo: sin ella en la sala se oye un ruido que viene de abajo, y nada más.",
-			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo enemigo que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). También puede usarlos en sí misma. Las dos cosas duran hasta el turno siguiente.",
+			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo bicho que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). También puede usarlos en sí misma. Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
 			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
@@ -3481,6 +3487,8 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 			nota = "En la partida en curso se salvaron %d de %d cajas. Se puede volver a jugar ese capítulo desde el título." % e.cuenta
 		elif e.get("deriva") != null:
 			nota = "En la partida en curso hay %d de %d a la deriva." % e.deriva
+		elif e.get("de_mas") != null:
+			nota = "En la partida en curso, además de los dos, %s" % (("%s. Se puede volver a jugar el capítulo anterior desde el título." if e.perdido else "%s.") % ("queda 1 con vida" if e.de_mas == 1 else "quedan %d con vida" % e.de_mas))
 		elif e.choques != null:
 			nota = "En la partida en curso %s Se puede volver a jugar ese capítulo desde el título." % ("se estrelló %d veces antes de caer." % e.choques if e.choques > 0 else "el perforador no cayó.")
 		elif e.perdido:
@@ -4761,14 +4769,16 @@ func _fin_del_motin(s: Dictionary, sigue: bool) -> void:
 	var notas := []
 	if not muertos.is_empty():
 		notas.append("No sobrevivieron: %s." % _enumerar(muertos))
-	if win and s.modo in ["timon", "boveda"]:
+	if win and s.get("duelo", false):
+		notas.append("No quedaba nadie más a bordo.")
+	elif win and s.modo in ["timon", "boveda"]:
 		var nombres := func(lado: String) -> Array: return Game.side_ids(s, lado).filter(func(id): return id != s.manda and id != s.contra).map(func(id): return _como_se_llama(s, id))
 		for lado in [[manda if manda != "" else "la misión", nombres.call("mision")], [contra, nombres.call("planeta")]]:
 			notas.append("Con %s: %s." % [lado[0], _enumerar(lado[1])] if not lado[1].is_empty() else "Con %s, nadie más." % lado[0])
 	var reo: String = contra if s.gana == "mision" else manda
 	if win and reo != "":
 		match destino:
-			"perdona": notas.append(("%s baja con los demás." if s.gana == "planeta" else "%s sigue a bordo, sin castigo.") % reo)
+			"perdona": notas.append((("%s baja también." if s.get("duelo", false) else "%s baja con los demás.") if s.gana == "planeta" else "%s sigue a bordo, sin castigo.") % reo)
 			"encierra": notas.append(("%s baja en el calabozo." if s.gana == "planeta" else "%s queda en el calabozo.") % reo)
 			"espacio": notas.append("A %s lo sacaron por la esclusa." % reo)
 			"baliza":

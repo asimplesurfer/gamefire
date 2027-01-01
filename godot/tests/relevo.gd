@@ -762,7 +762,7 @@ func _decisiones() -> void:
 	await cuadros(10)
 	main.click_tile(10, 13)
 	await hasta_que(func(): return hud.forecast_open())
-	ok(hud._pron_ok.text == "Rociar" and hud._pron_nota.text.contains("todo enemigo con Robles a su alcance ataca a Robles"), "el señuelo también se confirma: %s" % hud._pron_nota.text)
+	ok(hud._pron_ok.text == "Rociar" and hud._pron_nota.text.contains("todo bicho con Robles a su alcance ataca a Robles"), "el señuelo también se confirma: %s" % hud._pron_nota.text)
 	main._confirmar()
 	await hasta_que(func(): return ro.get("senuelo", false))
 	await hasta("idle")

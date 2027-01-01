@@ -25,8 +25,9 @@ static func de(campania: String) -> Array:
 # Devuelve { pasos: [por cada uno "hecho", "falta" o "perdido"], hechos, perdido, cuenta,
 # choques }: perdido es que en esta partida ya no se puede; cuenta, las cajas que se salvaron
 # y las que hacían falta, si uno de los pasos es ese y su capítulo ya se jugó (si no, null);
-# choques, lo mismo con las veces que se estrelló el perforador mayor (0: no cayó); y deriva,
-# con los cuerpos que ya hay a la deriva y los que hacen falta, mientras se pueda.
+# choques, lo mismo con las veces que se estrelló el perforador mayor (0: no cayó); deriva,
+# con los cuerpos que ya hay a la deriva y los que hacen falta, mientras se pueda; y de_mas,
+# cuántos siguen vivos además de los dos que se tienen que enfrentar.
 static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: bool = false) -> Dictionary:
 	var ultimo := 0                                         # el último capítulo que se terminó
 	for k in legados: ultimo = maxi(ultimo, int(k))
@@ -34,6 +35,7 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 	var cuenta = null
 	var choques = null
 	var deriva = null
+	var de_mas = null
 	var vivos := true                                       # los que tomaron un puesto siguen vivos
 	for p in logro.steps:
 		if str(p.kind) == "final":
@@ -49,6 +51,17 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 				pasos.append(("hecho" if van >= int(p.n) else "perdido") if ultimo >= n else "falta")
 				if ultimo > 0: deriva = [van, int(p.n)]
 			continue
+		if str(p.kind) == "duelo":                          # y esto, con quiénes llegan a ese capítulo
+			if n < 1:
+				pasos.append("falta")
+				continue
+			var k: int = mini(ultimo, n - 1)
+			var van := _ademas_de(p.who, legados.get(str(k)), p.mira if k > ids.find(str(p.mira.desde)) else {})
+			if van < 0: pasos.append("perdido")
+			elif ultimo < n - 1: pasos.append("falta")
+			else: pasos.append("perdido" if van > 0 else ("hecho" if ultimo >= n else "falta"))
+			if van > 0: de_mas = van
+			continue
 		if not (l is Dictionary):
 			pasos.append("perdido" if ultimo > n else "falta")
 			continue
@@ -63,7 +76,7 @@ static func estado(logro: Dictionary, legados: Dictionary, ids: Array, termina: 
 		var tomo: bool = str(l.get("tripulacion", {}).get(p.who, {}).get("cls", "")) == str(p.cls)
 		pasos.append("hecho" if tomo else "perdido")
 		if tomo and not legados[str(ultimo)].get("tripulacion", {}).has(p.who): vivos = false
-	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido"), "cuenta": cuenta, "choques": choques, "deriva": deriva}
+	return {"pasos": pasos, "hechos": pasos.count("hecho"), "perdido": pasos.has("perdido"), "cuenta": cuenta, "choques": choques, "deriva": deriva, "de_mas": de_mas}
 
 
 # Cuántos quedaron a la deriva hasta el capítulo k, o -1 si ya no pueden ser todos: a alguno lo
@@ -82,6 +95,18 @@ static func _a_la_deriva(p: Dictionary, legados: Dictionary, k: int) -> int:
 	return van
 
 
+# Cuántos siguen vivos además de esos, según lo que dejó un capítulo, o -1 si alguno de ellos ya no está.
+# mira: quien está a bordo sin pelear mientras viva otro (mira.de); hasta ahí, el legado no lo nombra.
+static func _ademas_de(quienes: Array, l, mira: Dictionary) -> int:
+	if not (l is Dictionary): return 0
+	var estan := {}
+	for id in l.get("tripulacion", {}): estan[str(id)] = true
+	for p in l.get("presos", []): estan[str(p.id)] = true       # desde el calabozo también se sienta a la mesa
+	if not mira.is_empty() and estan.has(str(mira.de)) and not l.get("caidos", []).any(func(c): return str(c.id) == str(mira.id)): estan[str(mira.id)] = true
+	if not quienes.all(func(id): return estan.has(str(id))): return -1
+	return estan.size() - quienes.size()
+
+
 # ¿Lo que pide un logro de un solo paso se acaba de cumplir en el capítulo que se está jugando?
 # s es la partida; capitulo, su id. Los de varios pasos se completan al terminar un capítulo.
 static func cumplido(logro: Dictionary, capitulo: String, s: Dictionary) -> bool:
@@ -93,6 +118,7 @@ static func cumplido(logro: Dictionary, capitulo: String, s: Dictionary) -> bool
 		"deriva":
 			var queda: Array = s.units.filter(func(u): return u.team == "player" and u.alive).map(func(u): return str(u.id))
 			return s.get("cuerpos", []).size() >= int(p.n) and queda == [str(p.who)]
+		"duelo": return Game.face_off(s, p.who)
 	return false
 
 

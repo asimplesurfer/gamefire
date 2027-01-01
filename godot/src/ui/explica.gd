@@ -42,7 +42,7 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.titulo = "Apoyo"
 			e.valor = "a %d casillas" % Game.apoyo_of(u)
 			e.parrafos.append("Burbuja láser: el próximo ataque que reciba quien está adentro no le hace nada.")
-			e.parrafos.append("Señuelo: todo enemigo que tenga a su alcance a quien lo lleva lo ataca, y deja lo demás.")
+			e.parrafos.append("Señuelo: todo bicho que tenga a su alcance a quien lo lleva lo ataca, y deja lo demás. A las personas no las atrae.")
 			e.parrafos.append("Una de las dos por turno, en alguien que esté a %d casillas o menos, o en sí mismo. Duran hasta el turno siguiente." % Game.apoyo_of(u))
 			e.parrafos.append("En cada capítulo hay %d burbujas y %d señuelos%s. Quedan %d y %d." % [Game.uses_total(u), Game.uses_total(u), " (uno más de cada uno por «Cargas extra»)" if Game._sabe(u, "reserva") else "", Game.uses_left(u, "burb"), Game.uses_left(u, "cebo")])
 		"gancho":
@@ -84,7 +84,7 @@ static func de(s: Dictionary, u: Dictionary, que: String) -> Dictionary:
 			e.parrafos.append("%s no le %s nada. Se apaga al empezar el turno siguiente." % (["El próximo ataque", "hace"] if int(u.burbuja) == 1 else ["Los dos próximos ataques", "hacen"]))
 		"senuelo":
 			e.titulo = "Señuelo"
-			e.parrafos.append("Todo enemigo que lo tenga a su alcance lo ataca y deja lo demás. Se le va al empezar el turno siguiente.")
+			e.parrafos.append("Todo bicho que lo tenga a su alcance lo ataca y deja lo demás. A las personas no las atrae. Se le va al empezar el turno siguiente.")
 		"debil":
 			e.titulo = "Ciclo cortado"
 			e.parrafos.append("Despertó antes de que terminara el deshielo. Perdió un poco de cada número, y no lo recupera en toda la campaña.")

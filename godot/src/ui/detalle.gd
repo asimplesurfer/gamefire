@@ -396,7 +396,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	if int(u.get("burbuja", 0)) > 0:
 		_renglon("burbuja", "Burbuja láser", "el próximo ataque no le hace nada" if int(u.burbuja) == 1 else "los dos próximos ataques no le hacen nada", LILA)
 	if u.get("senuelo", false):
-		_renglon("senuelo", "Señuelo", "atrae los ataques de todo enemigo que llegue hasta aquí", AMBAR)
+		_renglon("senuelo", "Señuelo", "atrae los ataques de todo bicho que llegue hasta aquí", AMBAR)
 	if u.get("debil", false):
 		_renglon("debil", "Ciclo cortado", "despertó antes de tiempo: sus números quedaron más bajos", AMBAR)
 	# lo que aprendió: una insignia por habilidad. Al pasar por encima, un globo dice qué hace

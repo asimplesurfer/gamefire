@@ -173,6 +173,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			_forma(ci, c, r, [[-0.36, 0.94], [0.36, 0.94], [0.36, 0.14], [0.1, 0.3], [-0.08, 0.1], [-0.36, 0.28]], color)
 			for t in [[[-0.98, 0.04], [-0.58, 0.04]], [[-0.86, -0.42], [-0.56, -0.22]], [[-0.86, 0.5], [-0.56, 0.32]], [[0.58, 0.0], [0.98, 0.0]], [[0.56, -0.24], [0.86, -0.44]], [[0.56, 0.3], [0.86, 0.48]]]:
 				_linea(ci, c, r, t, color, fino)
+		"nemesis":                                          # dos piezas frente a frente, una llena y la otra vacía (para los logros)
+			var pieza := func(x: float) -> Array: return [[x - 0.34, 0.84], [x - 0.34, 0.6], [x - 0.13, 0.42], [x - 0.13, -0.06], [x - 0.3, -0.12], [x - 0.3, -0.62], [x - 0.15, -0.82], [x + 0.15, -0.82], [x + 0.3, -0.62], [x + 0.3, -0.12], [x + 0.13, -0.06], [x + 0.13, 0.42], [x + 0.34, 0.6], [x + 0.34, 0.84]]
+			_forma(ci, c, r, pieza.call(-0.52), color)
+			var otra: Array = pieza.call(0.52)
+			otra.append(otra[0])
+			_linea(ci, c, r, otra, color, fino)
 		"caja":                                             # una caja de comida, con su brote (para los logros)
 			_linea(ci, c, r, [[-0.78, -0.12], [-0.78, 0.84], [0.78, 0.84], [0.78, -0.12]], color, w)
 			_linea(ci, c, r, [[-0.96, -0.12], [0.96, -0.12]], color, w)

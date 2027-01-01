@@ -9,6 +9,8 @@ extends "res://tests/captura_helada.gd"
 #   d  la bóveda, lo que se puede mirar           e  la bóveda, antes de que entre el enjambre, y cómo entra
 #   j  jugado por la interfaz, desde la mesa hasta la baliza, con lo que se ve en la pantalla
 #   k  cuánto se dibuja en cada cuadro, adentro de la bóveda
+#   m  el otro bando va a buscar a un caído y lo lleva a una sala (jugado)
+#   n  a la mesa llegan solo Quiroga e Ibarra: el aviso de «Némesis», el duelo y la pantalla de logros (jugado)
 
 const Motin = preload("res://tests/motin.gd")
 
@@ -147,6 +149,48 @@ func jugado() -> void:
 	await foto("mj19-final")
 
 
+# El turno del otro bando, con lo que se ve en la mitad.
+func rescate() -> void:
+	main.hud.visible = true
+	var s: Dictionary = Motin.sin_enjambre(Motin.pelea("verdad", "mision"))
+	for p in [["nico", 22, 9], ["duarte", 24, 9], ["clara", 27, 11], ["ibarra", 19, 8], ["maidana", 21, 10], ["quiroga", 30, 8]]:
+		Motin.poner(s, p[0], p[1], p[2])
+	Motin.tirar(s, "nico")
+	poner_motin(s)
+	mirar_a(22, 9, 80, 0.0)
+	await esperar(60)
+	await foto("mm0-caido")
+	for n in 3:
+		var turno: int = s.turn
+		for u in s.units: if u.team == "player": u.acted = true
+		main.set_mode("busy")
+		main.cycle()
+		await jugar_hasta(func() -> bool: return s.turn > turno and main.mode == "idle" and not main.hud.talking() or s.result != null)
+		var d: Dictionary = Game.unit_by_id(s, "duarte")
+		mirar_a(d.x, d.y, 80, 0.0)
+		await esperar(60)
+		await foto("mm%d-lleva" % (n + 1))
+
+
+func nemesis() -> void:
+	main.hud.visible = true
+	DirAccess.remove_absolute("user://logros.json")
+	main.elegir_campania("cimbel", false)
+	main.dejar_legado(8, Motin.legado(Motin.LOS_DEMAS))
+	main.elegir_capitulo(8)
+	main.new_game(3)
+	await jugar_hasta(func() -> bool: return main.hud.logro_a_la_vista() != "", {"¿Qué contesta Quiroga?": 0, "¿A quién seguir?": 0}, {"¿Qué contesta": "mn0-mesa", "¿A quién seguir": "mn1-seguir"})
+	await esperar(70)
+	await foto("mn2-aviso")
+	await jugar_hasta(func() -> bool: return main.mode == "idle" and not main.hud.talking() and not main.hud.modal_open() and main.hud.logro_a_la_vista() == "")
+	await esperar(40)
+	await foto("mn3-duelo")
+	main.show_title()
+	main._pedido("logros")
+	await esperar(40)
+	await foto("mn4-logros")
+
+
 func correr() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -155,6 +199,10 @@ func correr() -> void:
 	await esperar(6)
 	if "j" in cuales:
 		await jugado()
+	if "m" in cuales:
+		await rescate()
+	if "n" in cuales:
+		await nemesis()
 	main.hud.visible = false
 	if "a" in cuales:
 		poner_motin(Motin.pelea("verdad", "mision"))

@@ -1733,6 +1733,7 @@ func _cumple_el_motin(cond: String) -> Variant:
 		"abrio": return str(s.get("abrio", "")) == id
 		"solo": return Game.crew(s).size() == 1
 		"dos": return _cuantos_viven() == 2
+		"duelo": return s.get("duelo", false)
 		"entra_uno":
 			return (s.units.filter(func(u): return Game.on_map(u)) if _en_la_boveda() else Game.who_enters(s)).size() == 1
 	return null
@@ -4133,7 +4134,7 @@ func show_cure(t: Dictionary, k: String) -> void:
 		hud.show_apoyo(u, t, "cebo", _aviso_del_senuelo(t), _confirmar, back_to_menu)
 		return
 	if k == "cebo":
-		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo enemigo con %s a su alcance ataca a %s y a nadie más%s" % [t.name, t.name, ". Se rocía a sí misma" if is_same(t, u) else ""], _confirmar, back_to_menu)
+		hud.show_apoyo(u, t, "cebo", "Hasta el próximo turno, todo bicho con %s a su alcance ataca a %s y a nadie más%s%s" % [t.name, t.name, ". A la tripulación no la atrae" if _motin() else "", ". Se rocía a sí misma" if is_same(t, u) else ""], _confirmar, back_to_menu)
 		return
 	if k == "traer":
 		var va: Dictionary = Game.pull_plan(s, u, t, u.x, u.y)

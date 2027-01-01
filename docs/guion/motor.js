@@ -1081,8 +1081,10 @@ function hechosDelMotin(datos, cap, e, h) {
   h.planeta = de('planeta');
   const encabeza = vive('ibarra') ? 'ibarra' : menos(h.planeta) || (h.planeta.includes('lucio') ? 'lucio' : '') || pide;
   h.contra = { antes: pide, despues: encabeza };
-  h.modo = !h.planeta.length || !h.manda ? 'abrir' : h.planeta.length === 1 && h.planeta[0] === 'ibarra' ? 'hablar' : h.respuesta === 'verdad' ? 'timon' : 'boveda';
+  h.modo = !h.planeta.length || !h.manda ? 'abrir' : h.planeta.length === 1 && h.planeta[0] === 'ibarra' && h.mision.length > 1 ? 'hablar' : h.respuesta === 'verdad' ? 'timon' : 'boveda';
   const pelean = ['timon', 'boveda'].includes(h.modo);
+  const mira = vive(sup.de) && !antes.includes(e.relevos[sup.quien]);      // Vera, mientras viva Clara
+  h.duelo = pelean && h.aBordo.length === 2 && !mira;       // uno contra el otro: termina cuando cae uno
   h.pelean = pelean;
   h.bando = pelean ? e.bando : h.manda ? 'mision' : 'planeta';
   // quién queda en el suelo, y quién no se levanta
@@ -1104,6 +1106,11 @@ function hechosDelMotin(datos, cap, e, h) {
   h.abrio = '';
   if (pelean) {
     const contra = encabeza;
+    if (h.duelo) {                                        // el primero que cae pierde: no hay quien llegue a nada, ni a quién rematar
+      const cae = h.como[contra] || (!h.como[h.manda] && e.fin === 'reducido') ? contra : h.manda;
+      h.como = { [cae]: 'cae' };
+      h.remata = {};
+    }
     if (h.como[contra]) h.como[contra] = 'cae';           // apenas cae, termina: nadie lo encuentra en el suelo
     if (!h.como[contra] && enPie(h.mision).length && e.fin === 'reducido') h.como[contra] = 'cae';
     if (!h.como[contra] && enPie(h.mision).length && e.fin === 'nadie') for (const id of enPie(h.mision)) h.como[id] = 'cae';
@@ -1466,6 +1473,7 @@ function cumpleElMotin(cond, c, p) {
     case 'falta': return id === 'comedor' && h.sinComedor;
     case 'prueba': return h.pruebas.includes(id);
     case 'preso': return h.preso === id;
+    case 'duelo': return h.duelo;
     case 'sin_mision': return !h.mision.some(x => x !== h.manda);
     case 'sin_planeta': return !h.planeta.some(x => x !== c.contra);
     case 'caido': return c.suceso === id;
@@ -1912,6 +1920,7 @@ export function motivo(cond, datos) {
     guardianes: ['solo si alguien se quedaría a cuidar la baliza', 'solo si nadie se quedaría a cuidar la baliza'],
     entra_uno: ['solo si a la bóveda entra una sola persona', 'solo si a la bóveda entran varios'],
     dos: ['solo si quedan dos con vida', 'solo si quedan más de dos con vida'],
+    duelo: ['solo si a la mesa llegan dos, uno de cada lado', 'solo si a la mesa llegan más de dos'],
     sin_mision: ['solo si con quien manda no se queda nadie', 'solo si alguien se queda con quien manda'],
     sin_planeta: ['solo si no se va nadie más', 'solo si se va alguien más']
   };

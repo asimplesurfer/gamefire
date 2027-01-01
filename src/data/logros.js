@@ -13,6 +13,8 @@
 //                    veces como mucho
 //     kind 'deriva'  el capítulo chapter empieza con who como único sobreviviente y con n
 //                    cuerpos a la deriva
+//     kind 'duelo'   en el capítulo chapter se pelean los dos de who, y no queda nadie más a bordo.
+//                    mira: quién está a bordo sin pelear (desde qué capítulo, y mientras viva de)
 //     kind 'final'   se llegó a un final de la campaña con todos los de los otros pasos vivos
 //     text           lo que hay que hacer          done   lo que se dice al cumplirlo
 
@@ -44,6 +46,15 @@ export const LOGROS = [
       { kind: 'deriva', who: 'quiroga', chapter: 'casco', n: 10,
         text: 'Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.',
         done: 'Quiroga sale solo al casco. Los otros diez están a la deriva.' }
+    ]
+  },
+  {
+    id: 'nemesis', campaign: 'cimbel', dificultad: 3, name: 'Némesis', icons: ['nemesis'],
+    text: 'Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.',
+    steps: [
+      { kind: 'duelo', who: ['quiroga', 'ibarra'], chapter: 'motin', mira: { id: 'vera', de: 'clara', desde: 'cosecha' },
+        text: 'Terminar «Peso muerto» con Quiroga e Ibarra como únicos sobrevivientes. Vera también cuenta: si cae Clara, toma su puesto.',
+        done: 'No queda nadie más a bordo: Quiroga contra Ibarra.' }
     ]
   },
   {

@@ -432,10 +432,10 @@ function ajustesDelMotin(cap, e, hch) {
         : !hch.manda ? 'No queda quien conteste: se abre la puerta.' : hch.contra.antes === 'lucio' ? 'El capitán lo dice, y solo Lucio se opone.' : 'No queda quien le pida que abra.'),
       segmento(hch.manda ? `Qué contesta ${manda}` : 'Qué se contesta', 'respuesta', [['verdad', 'La verdad'], ['calla', 'No explica nada']], hch.respuesta || null, v => { e.respuesta = v; }, !hch.pregunta),
       segmento('A quién se sigue', 'bando', [['mision', manda || 'Quien manda'], ['planeta', contra || 'Quien pide que abra']], hch.pelean ? hch.bando : null, v => { e.bando = v; }, !hch.pelean,
-        hch.pelean ? '' : hch.modo === 'hablar' ? 'A Ibarra no lo sigue nadie: se va solo a la bóveda, y hay que llegar antes que él.' : 'Nadie se levanta en contra: se pelea solo con el enjambre.')),
+        hch.duelo ? 'No queda nadie más a bordo: es uno contra el otro, y termina cuando uno cae.' : hch.pelean ? '' : hch.modo === 'hablar' ? 'A Ibarra no lo sigue nadie: se va solo a la bóveda, y hay que llegar antes que él.' : 'Nadie se levanta en contra: se pelea solo con el enjambre.')),
     h('section', { class: 'bloque' },
       h('h2', {}, 'Cómo termina'),
-      hch.pelean && segmento('La pelea', 'fin', [['reducido', `Cae ${contra}`], ['llegan', hch.modo === 'timon' ? 'Llegan al timón' : 'Abren la bóveda'], ['nadie', `Cae ${manda} con los suyos`]], hch.fin, v => { e.fin = v; }),
+      hch.pelean && segmento('La pelea', 'fin', [['reducido', `Cae ${contra}`], ...(hch.duelo ? [] : [['llegan', hch.modo === 'timon' ? 'Llegan al timón' : 'Abren la bóveda']]), ['nadie', hch.duelo ? `Cae ${manda}` : `Cae ${manda} con los suyos`]], hch.fin, v => { e.fin = v; }),
       hch.modo === 'hablar' && segmento('Ibarra', 'charla', [['habla', 'Llegan a hablar con él'], ['tarde', 'Llegan tarde']], hch.razon, v => { e.charla = v; }),
       segmento(hch.reo ? `Qué se hace con ${quien(hch.reo)}` : 'Qué se hace con la baliza', 'destino', hch.destinos.map(x => [x, finales[x]]), hch.destino || null, v => { e.destino = v; }, !hch.destinos.length,
         hch.destinos.length ? '' : hch.gana === 'nadie' ? 'Siguen juntos, y sabiendo.' : 'No queda a quién juzgar.'))
@@ -732,7 +732,7 @@ function resumen(cap, e, g) {
     if (hch.aBordo.length) {
       filas.push(['Por mantenerla encendida', de(hch.mision)]);
       filas.push(['Por soltarla y bajar', de(hch.planeta)]);
-      filas.push(['Qué se pelea', { timon: 'el timón', boveda: 'la bóveda: hacen falta la tarjeta y la llave', hablar: 'nada entre ellos: hay que alcanzar a Ibarra antes que el enjambre', abrir: 'nada entre ellos: hay que llegar a la bóveda entre el enjambre' }[hch.modo]]);
+      filas.push(['Qué se pelea', hch.duelo ? 'uno contra el otro, hasta que uno caiga' : { timon: 'el timón', boveda: 'la bóveda: hacen falta la tarjeta y la llave', hablar: 'nada entre ellos: hay que alcanzar a Ibarra antes que el enjambre', abrir: 'nada entre ellos: hay que llegar a la bóveda entre el enjambre' }[hch.modo]]);
     }
     if (hch.murieron.length) filas.push(['No se levantan', lista(hch.murieron.map(nombre))]);
     filas.push(['Cómo termina', hch.pierde ? 'no queda nadie en pie: la partida se pierde' : { mision: `gana ${nombre(hch.manda)}: la nave sigue su viaje`, planeta: `gana ${nombre(hch.contra.despues)}: la nave baja`, nadie: hch.destino === 'baja' ? 'siguen juntos: la sueltan y bajan' : hch.destino ? 'siguen juntos: queda encendida' : 'siguen juntos, y sabiendo' }[hch.gana]]);

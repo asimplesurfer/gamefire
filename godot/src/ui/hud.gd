@@ -417,6 +417,7 @@ func _retratera(ancho: float, alto: float) -> TextureRect:
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	r.custom_minimum_size = Vector2(ancho, alto)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS      # achicado tanto, sin esto el contorno sale dentado
 	return r
 
 
@@ -2676,6 +2677,10 @@ func _armar_telon() -> void:
 		cara.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cara.flip_h = lado == 1                              # se miran
 		cara.visible = false
+		cara.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cara.material = ShaderMaterial.new()                 # sin cortes a la vista, como en la ficha
+		cara.material.shader = preload("res://src/render/shaders/retrato.gdshader")
+		cara.material.set_shader_parameter("fundido", Vector2(0.8, 1.0))
 		_telon.add_child(cara)
 		_telon_caras.append(cara)
 

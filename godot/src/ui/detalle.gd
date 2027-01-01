@@ -754,6 +754,8 @@ func acomodar() -> void:
 		var k := minf(hueco.size.x / t.x, hueco.size.y / t.y)
 		_cara.size = t * k
 		_cara.position = Vector2(hueco.position.x + (hueco.size.x - _cara.size.x) / 2, hueco.end.y - _cara.size.y)
+		# contra el borde de la pantalla no hace falta deshacerlo: ahí lo corta la pantalla
+		_cara.material.set_shader_parameter("costados", Vector2(0.0 if _cara.position.x < 2.0 else 0.1, 0.1))
 
 
 # Lo que ocupa el texto de la izquierda con ese ancho. Una etiqueta que se parte no sabe su

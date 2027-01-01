@@ -110,8 +110,11 @@ en la mano hacia otra casilla, al elegir a quién atacar y en el pronóstico; el
 acciones se acomoda a su lado; y con una pieza elegida su fondo deja ver las casillas de
 atrás, y un toque sobre ella donde hay debajo una casilla de destino es para el mapa.
 
-En la ficha, Lena y Cayo usan su lámina de origami (`art/retratos/lena.webp`,
-`cayo.webp`); el resto, por ahora, el busto de su miniatura de papel.
+En la ficha y en los diálogos, quien tiene lámina de origami usa su retrato
+(`art/retratos/<look>.webp`): en «Lastre», Lena y Cayo; en «Cimbel», Quiroga, Ibarra, Noemí,
+Greta, Maidana y Nico. El resto, por ahora, el busto de su pieza. Los retratos grandes (el de
+la ficha y los dos del telón) se deshacen hacia abajo y hacia los costados
+(`src/render/shaders/retrato.gdshader`), así no se ve dónde termina la lámina.
 
 **El tablero.** Todas las unidades son piezas de madera, como de ajedrez, y la peana dice
 el bando: nogal con aro dorado las tuyas, pino los vecinos y la milicia, ébano con aro de
@@ -210,7 +213,7 @@ a la izquierda, sobre papel crema) y lo deja con fondo transparente en
 `godot/art/retratos/lena.webp` y, más chico, en `src/art/retratos/lena.js` para la web.
 
 ```bash
-python3 tools/tallas/nave.py quiroga --grande
+python3 tools/tallas/nave.py robles --grande
 ```
 
 La isla de chapa del capítulo 6 y sus grietas salen de `tools/tallas/casco.py`, con la luz del sol
@@ -218,7 +221,7 @@ ya horneada: la forma la lee de `src/data/casco.map.js`, así que hay que repeti
 mapa (unos diez minutos; con `--textura <png>` aprovecha una horneada).
 
 Quien no tiene lámina sale en la ficha de detalle con el busto de su pieza, a 960 píxeles:
-esto lo hornea en `godot/art/retratos/grande/quiroga.webp` (lo mismo con `elenco.py`). Hay
+esto lo hornea en `godot/art/retratos/grande/robles.webp` (lo mismo con `elenco.py`). Hay
 que repetirlo si cambia la pieza, e importar después el arte (`godot --headless --path godot
 --import`). Cuando alguien estrena lámina, se borra el suyo de `grande/`.
 Necesita `pip install pillow numpy`. Para sumar el retrato de otro personaje: guardar su
@@ -230,8 +233,10 @@ lámina trae solo el busto, se recorta con la tolerancia baja:
 python3 tools/arte/retrato.py greta 1254 0.22,0.09,0.74 6 no
 ```
 
-La de Noemí ya vino recortada (con el fondo transparente) y se usa tal cual. Tiene un segundo
-gesto, `noemi-alegre`: una línea de diálogo lo pide con `cara: 'alegre'`, y si el personaje no
+Las de Noemí, Ibarra, Maidana y Nico están guardadas con el fondo transparente y se usan tal
+cual: no llevan más argumentos que el nombre. En el `.import` del retrato nuevo hay que poner
+`mipmaps/generate=true`: sin eso, achicado en la mini ficha o en el cuadro de diálogo, el
+contorno sale dentado. Noemí tiene un segundo gesto, `noemi-alegre`: una línea de diálogo lo pide con `cara: 'alegre'`, y si el personaje no
 tiene esa lámina sale la de siempre.
 
 Una lámina con la línea demasiado negra se puede suavizar al recortarla: con `contorno` como

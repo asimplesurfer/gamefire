@@ -26,7 +26,8 @@ que piden las láminas de Greta, Quiroga y Noemí, que visten de blanco:
 
     python3 tools/arte/retrato.py quiroga 2000 0.22,0.09,0.74 60 contorno
 
-Una lámina que ya viene con el fondo transparente se usa tal cual, sin recortar nada. Otro
+Una lámina que ya viene con el fondo transparente se usa tal cual, sin recortar nada (salvo
+la raya que a veces trae en el borde por donde corta la figura). Otro
 gesto del mismo personaje va como <nombre>-<gesto> (noemi-alegre): el juego lo pone en las
 líneas que lo piden con cara: '<gesto>'.
 """
@@ -90,12 +91,21 @@ def por_contorno(lamina, tolerancia):
     return busto.crop(busto.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
 
 
+def sin_raya(busto):
+    """Si la lámina corta la figura al costado y dejó ahí una raya oscura, la saca."""
+    px = np.asarray(busto).astype(float)
+    def raya(borde, adentro):
+        hay = (px[:, borde, 3] > 200) & (px[:, adentro, 3] > 200)
+        return hay.sum() > 60 and np.median(px[hay, adentro, :3].max(axis=1) - px[hay, borde, :3].max(axis=1)) > 8
+    return busto.crop((2 if raya(0, 4) else 0, 0, busto.width - (2 if raya(-1, -5) else 0), busto.height))
+
+
 def recortar(nombre, hasta=885, tolerancia=TOLERANCIA, claros=True):
     lamina = Image.open(os.path.join(RAIZ, 'assets', nombre + '-origami.webp'))
     if lamina.mode == 'RGBA' and lamina.getextrema()[3][0] < 8:
         # ya recortada: solo se lleva a opaco lo que es figura (suele venir en 252 o 253)
         lamina.putalpha(lamina.getchannel('A').point(lambda a: 255 if a >= 248 else a))
-        return lamina.crop(lamina.getchannel('A').getbbox())
+        return sin_raya(lamina.crop(lamina.getchannel('A').getbbox()))
     lamina = lamina.convert('RGB')
     lamina = lamina.crop((0, 0, min(hasta, lamina.width), lamina.height))
     if claros == 'contorno':

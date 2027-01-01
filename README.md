@@ -65,7 +65,8 @@ del tablero, va por el aire hasta la casilla que se señala (inclinándose si se
 rápido) y cae al confirmar. Queda mirando hacia donde dio el último paso o hacia quien
 atacó, y girando la cámara se la ve por todos lados. La peana dice de qué lado juega: nogal
 con aro dorado los tuyos, pino claro los vecinos, ébano con aro de acero la Guardia. En la
-ficha y en los diálogos, Lena y Cayo aparecen con su retrato de origami.
+ficha y en los diálogos, Lena y Cayo aparecen con su retrato de origami; en «Cimbel», también
+Quiroga, Ibarra, Noemí, Greta, Maidana y Nico.
 
 La ciudad es una nave y el capítulo pasa en uno de sus distritos pobres: cubierta de casco
 remendada, contenedores apilados que hacen de casas, chatarra y el caño de cobre del
@@ -85,7 +86,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
-| `assets/` | La figura de Lena en origami, las láminas de retrato (`lena-origami.webp`, `cayo-origami.webp`, `greta-origami.webp`, `noemi-origami.webp` y su gesto, `noemi-alegre-origami.webp`) y los originales de Lena en pixel art |
+| `assets/` | La figura de Lena en origami, las láminas de retrato (`<look>-origami.webp`: Lena, Cayo, Quiroga, Ibarra, Greta, Maidana, Nico y Noemí, con su segundo gesto en `noemi-alegre-origami.webp`) y los originales de Lena en pixel art |
 | `godot/` | El juego en Godot 4: el mismo capítulo, con sus reglas, tablero e interfaz en GDScript ([godot/README.md](godot/README.md)) |
 | `tools/arte/` | Exporta las figuras a imagen (`exportar.mjs`), dibuja las insignias de las habilidades (`insignias.mjs`) y recorta los retratos de sus láminas (`retrato.py`) |
 | `tools/godot/` | Lleva a Godot los datos (`datos.mjs`) y el arte horneado (`arte.mjs`), escribe la traza con la que se comprueba que las dos versiones juegan igual (`paridad.mjs`) y exporta el juego para navegador (`web.sh`, que después corrige lo exportado con `parche-web.mjs`) |

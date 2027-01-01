@@ -1,163 +1,415 @@
-[
-	{
-		"id": "cosechaCompleta",
-		"campaign": "cimbel",
-		"dificultad": 1,
-		"name": "Cosecha completa",
-		"lugar": {
-			"ancho": [
-				40,
-				79
-			],
-			"parado": [
-				27,
-				114
-			]
-		},
-		"text": "Salvar toda la comida posible en «La última cosecha».",
-		"steps": [
-			{
-				"kind": "comida",
-				"chapter": "cosecha",
-				"n": 12,
-				"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
-				"done": "Las doce cajas de comida están a salvo."
-			}
-		]
-	},
-	{
-		"id": "unSoloChoque",
-		"campaign": "cimbel",
-		"dificultad": 2,
-		"name": "De un solo choque",
-		"lugar": {
-			"ancho": [
-				120,
-				77
-			],
-			"parado": [
-				70,
-				112
-			]
-		},
-		"text": "Matar al perforador mayor la primera vez que abre la garganta.",
-		"steps": [
-			{
-				"kind": "choque",
-				"chapter": "tunel",
-				"n": 1,
-				"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
-				"done": "El perforador mayor cayó la primera vez que abrió la garganta."
-			}
-		]
-	},
-	{
-		"id": "menteFria",
-		"campaign": "cimbel",
-		"dificultad": 3,
-		"name": "Mente fría",
-		"lugar": {
-			"ancho": [
-				134,
-				35
-			],
-			"parado": [
-				73,
-				81
-			]
-		},
-		"text": "Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.",
-		"steps": [
-			{
-				"kind": "deriva",
-				"who": "quiroga",
-				"chapter": "casco",
-				"n": 10,
-				"text": "Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.",
-				"done": "Quiroga sale solo al casco. Los otros diez están a la deriva."
-			}
-		]
-	},
-	{
-		"id": "nemesis",
-		"campaign": "cimbel",
-		"dificultad": 3,
-		"name": "Némesis",
-		"lugar": {
-			"ancho": [
-				26,
-				35
-			],
-			"parado": [
-				27,
-				77
-			]
-		},
-		"text": "Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.",
-		"steps": [
-			{
-				"kind": "duelo",
-				"who": [
-					"quiroga",
-					"ibarra"
-				],
-				"chapter": "motin",
-				"mira": {
-					"id": "vera",
-					"de": "clara",
-					"desde": "cosecha"
+{
+	"escala": 0.95,
+	"lados": [
+		20,
+		26.6,
+		34.2,
+		44.7
+	],
+	"pizarras": [
+		{
+			"id": "capitulo",
+			"name": "De un capítulo",
+			"parte": 1,
+			"de": 1,
+			"logros": {
+				"cosechaCompleta": {
+					"ancho": [
+						59.1,
+						31.5
+					],
+					"parado": [
+						50.2,
+						84.3
+					]
 				},
-				"text": "Terminar «Peso muerto» con Quiroga e Ibarra como únicos sobrevivientes. Vera también cuenta: si cae Clara, toma su puesto.",
-				"done": "No queda nadie más a bordo: Quiroga contra Ibarra."
+				"unSoloChoque": {
+					"ancho": [
+						135.7,
+						30.1
+					],
+					"parado": [
+						21.9,
+						70.5
+					]
+				},
+				"bajoElArbol": {
+					"ancho": [
+						97.1,
+						33.2
+					],
+					"parado": [
+						77,
+						67.6
+					]
+				},
+				"niUnaColumna": {
+					"ancho": [
+						23.7,
+						28.3
+					],
+					"parado": [
+						78.1,
+						32.9
+					]
+				},
+				"elAprendiz": {
+					"ancho": [
+						132.6,
+						72.6
+					],
+					"parado": [
+						74.4,
+						109.8
+					]
+				},
+				"piesDePlomo": {
+					"ancho": [
+						73.2,
+						68.1
+					],
+					"parado": [
+						39.9,
+						36.6
+					]
+				},
+				"cargaViva": {
+					"ancho": [
+						27.4,
+						72.6
+					],
+					"parado": [
+						25.6,
+						110
+					]
+				}
 			}
-		]
-	},
-	{
-		"id": "nuevoOficio",
-		"campaign": "cimbel",
-		"dificultad": 4,
-		"name": "Nuevo oficio",
-		"lugar": {
-			"ancho": [
-				80,
-				42
-			],
-			"parado": [
-				50,
-				36
+		},
+		{
+			"id": "campania",
+			"name": "De toda la campaña",
+			"parte": 1,
+			"de": 1,
+			"logros": {
+				"menteFria": {
+					"ancho": [
+						102,
+						33.7
+					],
+					"parado": [
+						68.6,
+						33.9
+					]
+				},
+				"nemesis": {
+					"ancho": [
+						82.6,
+						71.3
+					],
+					"parado": [
+						22.9,
+						113.1
+					]
+				},
+				"hermanos": {
+					"ancho": [
+						63,
+						34
+					],
+					"parado": [
+						34.9,
+						79.3
+					]
+				},
+				"capitanDeNadie": {
+					"ancho": [
+						24.2,
+						29.3
+					],
+					"parado": [
+						77.1,
+						68.6
+					]
+				},
+				"nadieLoSigue": {
+					"ancho": [
+						38.6,
+						70.8
+					],
+					"parado": [
+						27.9,
+						38.9
+					]
+				},
+				"nuevoOficio": {
+					"ancho": [
+						126.7,
+						70.8
+					],
+					"parado": [
+						64.6,
+						107.6
+					]
+				}
+			}
+		}
+	],
+	"logros": [
+		{
+			"id": "cosechaCompleta",
+			"campaign": "cimbel",
+			"dificultad": 1,
+			"name": "Cosecha completa",
+			"tablero": "capitulo",
+			"text": "Salvar toda la comida posible en «La última cosecha».",
+			"steps": [
+				{
+					"kind": "comida",
+					"chapter": "cosecha",
+					"n": 12,
+					"text": "Cosechar en su punto el trigo, los tomates, las papas, la espinaca, las calabazas y las zanahorias, y dejar las doce cajas en la antesala.",
+					"done": "Las doce cajas de comida están a salvo."
+				}
 			]
 		},
-		"text": "Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.",
-		"steps": [
-			{
-				"kind": "puesto",
-				"who": "nico",
-				"cls": "relevo",
-				"chapter": "nave1",
-				"text": "Greta cae en «La sala de popa», y Nico toma su soplete.",
-				"done": "Nico se queda con el soplete de Greta."
-			},
-			{
-				"kind": "puesto",
-				"who": "amparo",
-				"cls": "socorrista",
-				"chapter": "nave2",
-				"text": "Noemí cae en «La sala de popa», y en «Deshielo» despierta Amparo, que toma su botiquín.",
-				"done": "Amparo se queda con el botiquín de Noemí."
-			},
-			{
-				"kind": "puesto",
-				"who": "vera",
-				"cls": "radista",
-				"chapter": "cosecha",
-				"text": "Clara cae antes de que termine «La última cosecha», y Vera toma su proyector.",
-				"done": "Vera se queda con el proyector de Clara."
-			},
-			{
-				"kind": "final",
-				"text": "Nico, Amparo y Vera llegan vivos a un final de la campaña.",
-				"done": "Nico, Amparo y Vera llegan vivos al final."
-			}
-		]
-	}
-]
+		{
+			"id": "unSoloChoque",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "De un solo choque",
+			"tablero": "capitulo",
+			"text": "Matar al perforador mayor la primera vez que abre la garganta.",
+			"steps": [
+				{
+					"kind": "choque",
+					"chapter": "tunel",
+					"n": 1,
+					"text": "En «La garganta», hacer que se estrelle una sola vez y quitarle toda la vida en ese mismo turno. No importa en qué turno sea.",
+					"done": "El perforador mayor cayó la primera vez que abrió la garganta."
+				}
+			]
+		},
+		{
+			"id": "bajoElArbol",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Bajo el árbol",
+			"tablero": "capitulo",
+			"text": "Que el perforador mayor aplaste a su propio enjambre.",
+			"steps": [
+				{
+					"kind": "aplasta",
+					"chapter": "cosecha",
+					"n": 4,
+					"text": "En «La última cosecha», que haya cuatro o más del enjambre en su camino cuando el perforador mayor cruza la sala.",
+					"done": "El perforador mayor les pasó por encima a los suyos."
+				}
+			]
+		},
+		{
+			"id": "niUnaColumna",
+			"campaign": "cimbel",
+			"dificultad": 2,
+			"name": "Ni una columna",
+			"tablero": "capitulo",
+			"text": "Matar al perforador mayor sin que rompa ninguna columna.",
+			"steps": [
+				{
+					"kind": "columnas",
+					"chapter": "tunel",
+					"text": "En «La garganta», que se estrelle solo contra la espuma o contra el carro, y que caiga antes de tirar la puerta de la bodega.",
+					"done": "El perforador mayor cayó, y las columnas siguen todas en pie."
+				}
+			]
+		},
+		{
+			"id": "elAprendiz",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "El aprendiz",
+			"tablero": "capitulo",
+			"text": "Que Nico se encargue de todos en «La sala de popa».",
+			"steps": [
+				{
+					"kind": "remates",
+					"who": "nico",
+					"chapter": "nave1",
+					"text": "Defender la sala sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.",
+					"done": "En «La sala de popa», ningún otro derribó a nadie en su turno."
+				}
+			]
+		},
+		{
+			"id": "piesDePlomo",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Pies de plomo",
+			"tablero": "capitulo",
+			"text": "Salir del depósito helado sin despertar a ningún congelado.",
+			"steps": [
+				{
+					"kind": "quietos",
+					"chapter": "helada",
+					"text": "Terminar «Todos arriba» sin que se despierte ninguno de los que están en el hielo. Romperlos mientras duermen no los despierta.",
+					"done": "En el depósito helado no se despertó ninguno."
+				}
+			]
+		},
+		{
+			"id": "cargaViva",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Carga viva",
+			"tablero": "capitulo",
+			"text": "Soltar una sala llena de enemigos.",
+			"steps": [
+				{
+					"kind": "carga",
+					"chapter": "peso",
+					"n": 4,
+					"text": "En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.",
+					"done": "La sala se fue con todo lo que tenía adentro."
+				}
+			]
+		},
+		{
+			"id": "menteFria",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Mente fría",
+			"tablero": "campania",
+			"text": "Que Quiroga salga solo al casco, y que los otros diez estén ahí afuera.",
+			"steps": [
+				{
+					"kind": "deriva",
+					"who": "quiroga",
+					"chapter": "casco",
+					"n": 10,
+					"text": "Llegar a «El mismo cable» con Quiroga como único sobreviviente y con diez trajes a la deriva: a todos los demás se los tiene que llevar el vacío.",
+					"done": "Quiroga sale solo al casco. Los otros diez están a la deriva."
+				}
+			]
+		},
+		{
+			"id": "nemesis",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Némesis",
+			"tablero": "campania",
+			"text": "Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando.",
+			"steps": [
+				{
+					"kind": "duelo",
+					"who": [
+						"quiroga",
+						"ibarra"
+					],
+					"chapter": "motin",
+					"mira": {
+						"id": "vera",
+						"de": "clara",
+						"desde": "cosecha"
+					},
+					"text": "Terminar «Peso muerto» con Quiroga e Ibarra como únicos sobrevivientes. Vera también cuenta: si cae Clara, toma su puesto.",
+					"done": "No queda nadie más a bordo: Quiroga contra Ibarra."
+				}
+			]
+		},
+		{
+			"id": "hermanos",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Hermanos",
+			"tablero": "campania",
+			"text": "Que Nico y Dante peleen en bandos distintos, y que los dos terminen en pie.",
+			"steps": [
+				{
+					"kind": "hermanos",
+					"who": [
+						"nico",
+						"dante"
+					],
+					"chapter": "motin",
+					"text": "Llegar a «Mantener encendido» con uno que confíe en el capitán y otro que no, callar la verdad en la mesa, y ganar sin que caiga ninguno de los dos.",
+					"done": "Nico y Dante pelearon en bandos distintos, y los dos siguen en pie."
+				}
+			]
+		},
+		{
+			"id": "capitanDeNadie",
+			"campaign": "cimbel",
+			"dificultad": 3,
+			"name": "Capitán de nadie",
+			"tablero": "campania",
+			"text": "Que toda la tripulación se vaya con Ibarra.",
+			"steps": [
+				{
+					"kind": "bando",
+					"who": "ibarra",
+					"n": 5,
+					"chapter": "motin",
+					"text": "En «Mantener encendido», que Quiroga se quede solo y que con Ibarra vayan cinco o más.",
+					"done": "Nadie se quedó con Quiroga."
+				}
+			]
+		},
+		{
+			"id": "nadieLoSigue",
+			"campaign": "cimbel",
+			"dificultad": 4,
+			"name": "Nadie lo sigue",
+			"tablero": "campania",
+			"text": "Que el capitán calle la verdad, y que aun así nadie se vaya con Ibarra.",
+			"steps": [
+				{
+					"kind": "bando",
+					"who": "quiroga",
+					"n": 8,
+					"calla": true,
+					"chapter": "motin",
+					"text": "Llegar a «Mantener encendido» con ocho o más además de Quiroga e Ibarra, no decir la verdad en la mesa, y que todos se queden con el capitán.",
+					"done": "Quiroga no dijo la verdad, y toda la tripulación se quedó con él."
+				}
+			]
+		},
+		{
+			"id": "nuevoOficio",
+			"campaign": "cimbel",
+			"dificultad": 4,
+			"name": "Nuevo oficio",
+			"tablero": "campania",
+			"text": "Terminar la campaña con Nico en el puesto de Greta, Amparo en el de Noemí y Vera en el de Clara, cada uno desde el primer capítulo en que puede tomarlo.",
+			"steps": [
+				{
+					"kind": "puesto",
+					"who": "nico",
+					"cls": "relevo",
+					"chapter": "nave1",
+					"text": "Greta cae en «La sala de popa», y Nico toma su soplete.",
+					"done": "Nico se queda con el soplete de Greta."
+				},
+				{
+					"kind": "puesto",
+					"who": "amparo",
+					"cls": "socorrista",
+					"chapter": "nave2",
+					"text": "Noemí cae en «La sala de popa», y en «Deshielo» despierta Amparo, que toma su botiquín.",
+					"done": "Amparo se queda con el botiquín de Noemí."
+				},
+				{
+					"kind": "puesto",
+					"who": "vera",
+					"cls": "radista",
+					"chapter": "cosecha",
+					"text": "Clara cae antes de que termine «La última cosecha», y Vera toma su proyector.",
+					"done": "Vera se queda con el proyector de Clara."
+				},
+				{
+					"kind": "final",
+					"text": "Nico, Amparo y Vera llegan vivos a un final de la campaña.",
+					"done": "Nico, Amparo y Vera llegan vivos al final."
+				}
+			]
+		}
+	]
+}

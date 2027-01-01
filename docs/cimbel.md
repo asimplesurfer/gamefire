@@ -327,7 +327,8 @@ una copia de cómo viene la campaña. En ese panel se elige con cuál se juega y
 - **En uno anterior** se olvida lo que todavía no pasó: salas perdidas, presos, decisiones.
   Quien murió no vuelve, salvo en el capítulo 1, donde están los seis. En el 1 y el 2, quienes
   duermen siguen dormidos, y recuperan lo que habían aprendido cuando alguien los despierta.
-- **Los logros** de un solo capítulo cuentan; los de toda la campaña, no.
+- **Los logros** que se consiguen en un momento de un capítulo cuentan; «Nuevo oficio», que pide pasos
+  en varios, no.
 
 Las reglas están en `godot/src/core/elenco.gd` y se prueban con `godot/tests/elencos.gd`.
 
@@ -335,9 +336,11 @@ Las reglas están en `godot/src/core/elenco.gd` y se prueban con `godot/tests/el
 
 Desde el título de Cimbel, el botón **Logros** abre un pizarrón de la nave donde se cuelga una
 insignia por cada uno, **más grande cuanto más difícil**. Las que faltan son un hueco negro con su
-forma. Al pasar por encima de una, tocarla o llegar con las flechas o la cruceta, al costado (en un
-teléfono parado, debajo) se lee qué pide y cómo va la partida en curso. Cada logro es una lista de pasos, y cada paso está hecho, pendiente o perdido: si
-en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
+forma. Son **dos pizarras**, los de un solo capítulo y los de toda la campaña, y se pasa de una a otra
+con las flechas de tiza, arrastrando de costado, con Q y E o con L1 y R1. Al pasar por encima de una,
+tocarla o llegar con las flechas o la cruceta, al costado (en un teléfono parado, debajo) se lee qué
+pide y cómo va la partida en curso. Cada logro es una lista de pasos, y cada paso está hecho,
+pendiente o perdido: si en esa partida ya no se puede, lo dice. La pantalla del final de cada capítulo avisa cuando
 se avanza en uno. Lo conseguido queda aunque se empiece otra campaña.
 
 **Al conseguir uno, se avisa en plena partida:** una chapa entra por arriba a la derecha con su
@@ -345,18 +348,38 @@ insignia y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una 
 difícil que sea (`dificultad`, de 1 a 4): la del más fácil dura menos de dos segundos, la del más
 difícil, seis. Cada uno se avisa una sola vez.
 
-Son cinco, del más fácil al más difícil:
+Son trece. Todos se probaron con jugadores automáticos, o siguiendo el camino por las reglas de
+siempre, para saber que se puede.
+
+**De un capítulo**, del más fácil al más difícil. Se deciden ahí, así que se pueden volver a intentar
+desde el título:
 
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
-  las cajas en la antesala. Se decide en ese capítulo, así que se puede volver a intentar.
+  las cajas en la antesala.
 - **De un solo choque.** Matar al perforador mayor la primera vez que abre la garganta: que se
   estrelle una sola vez y quitarle toda la vida en ese mismo turno, sea el turno que sea. Son
   150 de vida y el choque le saca 14, así que hay que hacer 136 de daño en un turno. Una
   tripulación entera recién subida al carro hace unos 107, y 116 si sale todo bien: se llega
   con la gente crecida (unos dos puntos más en cada cosa) y casi todos al lado de la boca. Con
-  seis o menos en total tiene un 25% menos de vida. También se puede volver a intentar. Si ya
-  partió la puerta de la bodega, no cuenta.
+  seis o menos en total tiene un 25% menos de vida. Si ya partió la puerta de la bodega, no cuenta.
+- **Bajo el árbol.** En «La última cosecha», que el perforador mayor aplaste a cuatro o más del
+  enjambre al cruzar la sala. Un jugador automático que los amontona sin mucho cuidado lo logró en
+  5 de 32 partidas.
+- **Ni una columna.** En «La garganta», que el perforador mayor caiga sin haber roto ninguna columna
+  ni la puerta de la bodega: solo se puede estrellar contra la espuma o contra el carro. Hay que
+  llegar a la sala con espuma guardada: con tres cargas, el jugador automático lo logró en 13 de 16; sin
+  guardar ninguna, nunca.
+- **El aprendiz.** Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el
+  turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan. Salió en
+  14 de 48.
+- **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 71 congelados. Romperlos
+  mientras duermen no los despierta. Bajando Maidana y Nico salió en 6 de 6, en más de cuarenta turnos.
+- **Carga viva.** En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de
+  la tripulación. Con alguien de carnada salió en 3 de 12, siempre con la sala de carga.
+
+**De toda la campaña**, también del más fácil al más difícil:
+
 - **Mente fría.** Llegar a «El mismo cable» con Quiroga como único sobreviviente, y con los otros
   diez a la deriva: a todos se los tiene que llevar el vacío, y ninguno puede morir de otra cosa.
   El camino es este: en «La sala de popa», la primera racha se lleva a Noemí y a Maidana; en
@@ -369,6 +392,17 @@ Son cinco, del más fácil al más difícil:
   los dos se siga y quién gane después. Como en «Todos arriba» hay que despertar a los que quedan, la
   tripulación se termina de perder en «Peso muerto», y ese capítulo lo tienen que cerrar entre los dos.
   Vera también cuenta: mientras viva Clara está a bordo sin pelear, y si Clara cae toma su puesto.
+- **Hermanos.** Que Nico y Dante peleen en bandos distintos en «Mantener encendido», que se gane y
+  que los dos terminen en pie. Si el capitán dice la verdad, cada uno decide por lo que cree, y los dos
+  hermanos van siempre juntos; si se calla, cada uno decide por su lealtad, y ahí se pueden separar. Hay
+  que llegar con uno que confíe en el capitán y otro que no: por ejemplo, con alguien que calle en la
+  discusión del casco lo que llevan en la bodega. Jugando al azar pasa en una de cada quince campañas.
+- **Capitán de nadie.** Que Quiroga se quede solo y que con Ibarra vayan cinco o más. Se consigue
+  cuando se rompe la mesa. Jugando al azar pasa en una de cada ocho. Lucio se queda siempre con la
+  misión: para que no quede nadie, tiene que haber caído antes.
+- **Nadie lo sigue.** Lo contrario: llegar con ocho o más además de Quiroga e Ibarra, callar la verdad
+  en la mesa y que aun así todos se queden con el capitán. Se consigue cuando se rompe la mesa. Pide
+  haber jugado bien toda la campaña: casi sin bajas y con todos confiando en él.
 - **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
   oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
   termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
@@ -376,11 +410,14 @@ Son cinco, del más fácil al más difícil:
   cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
   la campaña).
 
-Están en `src/data/logros.js`, con el lugar de cada uno en el pizarrón; la cuenta, en
-`godot/src/core/logros.gd`; el pizarrón, en `godot/src/ui/tablero_logros.gd`; y lo conseguido se guarda
+Están en `src/data/logros.js`, con la pizarra de cada uno; la cuenta, en
+`godot/src/core/logros.gd` (lo que se cuenta jugando, en `cuentas`, dentro de la partida: ver `_contar` en
+`game.gd`); el pizarrón, en `godot/src/ui/tablero_logros.gd`; y lo conseguido se guarda
 en `user://logros.json`. Las insignias y el pizarrón se modelan en 3D con `tools/arte/logros.py`
 (necesita `bpy`, el módulo de Blender): un logro nuevo lleva ahí una función con su id, que dibuja la
-suya, y el hueco negro sale solo de su silueta.
+suya, y el hueco negro sale solo de su silueta. El lugar se lo busca solo `tools/godot/pizarras.mjs`
+al exportar los datos: si son muchos, las insignias se achican un poco, y si ni así entran, ese grupo
+sigue en otra pizarra.
 
 ## Curar, y la adrenalina
 

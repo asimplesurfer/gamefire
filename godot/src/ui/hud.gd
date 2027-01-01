@@ -228,6 +228,7 @@ var _logros_tablero: TableroLogros
 var _logros_panel: PanelContainer
 var _logros_cuenta: Label
 var _logros_cerrar: Button
+var _logros_teclas: Label                    # con qué se pasa de pizarra
 var _eligiendo_logro := false                # se está abriendo: que no suene además el cursor
 var _btn_logros: Button
 var _elencos: Control                       # los elencos guardados, para elegir con cuál se juega
@@ -3361,6 +3362,7 @@ func _armar_logros() -> void:
 	_cerrar_al_tocar_afuera(_logros, close_logros)
 	_logros_tablero = TableroLogros.new()
 	_logros_tablero.eligio.connect(_contar_logro)
+	_logros_tablero.paso_de_pizarra.connect(func(): _foco = _logros_tablero.boton(_logros_tablero.elegido))
 	_logros.add_child(_logros_tablero)
 	_logros_panel = PanelContainer.new()
 	_logros_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -3380,10 +3382,14 @@ func _armar_logros() -> void:
 	_logros_caja = _columna(14)
 	_logros_caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_logros_rollo.add_child(_logros_caja)
+	var pie := _fila(10)
+	v.add_child(pie)
+	_logros_teclas = _texto("", 12, TENUE)
+	_logros_teclas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pie.add_child(_logros_teclas)
 	_logros_cerrar = _boton("Cerrar", "", true)
-	_logros_cerrar.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_logros_cerrar.pressed.connect(close_logros)
-	v.add_child(_logros_cerrar)
+	pie.add_child(_logros_cerrar)
 
 
 # ---------- configurar el mando ----------
@@ -3481,6 +3487,10 @@ func show_logros(lista: Array) -> void:
 	_eligiendo_logro = false
 
 
+func pasar_pizarra(hacia: int) -> void:
+	_logros_tablero.pasar(hacia)
+
+
 # Se eligió otra insignia: qué pide y cómo va.
 func _contar_logro(id: String) -> void:
 	for c in _logros_caja.get_children():
@@ -3507,6 +3517,7 @@ func _acomodar_logros() -> void:
 	var h: float = _raiz.size.y
 	var aire := 24.0 if w > 1000 and h > 600 else 10.0
 	_logros_tablero.parado = w < h
+	_logros_teclas.text = "" if w < h or _logros_tablero.cuantas() < 2 else "Otra pizarra: %s" % Mando.BOTONES[mando].girar
 	if w < h:
 		var ancho := minf(w - 2 * aire, (h * 0.58 - aire) / 1.4)
 		_logros_tablero.size = Vector2(ancho, ancho * 1.4)
@@ -3559,6 +3570,8 @@ func _ficha_de_logro(it: Dictionary) -> Control:
 			nota = "En la partida en curso hay %d de %d a la deriva." % e.deriva
 		elif e.get("de_mas") != null:
 			nota = "En la partida en curso, además de los dos, %s" % (("%s. Se puede volver a jugar el capítulo anterior desde el título." if e.perdido else "%s.") % ("queda 1 con vida" if e.de_mas == 1 else "quedan %d con vida" % e.de_mas))
+		elif e.get("va", "") != "":
+			nota = e.va
 		elif e.choques != null:
 			nota = "En la partida en curso %s Se puede volver a jugar ese capítulo desde el título." % ("se estrelló %d veces antes de caer." % e.choques if e.choques > 0 else "el perforador no cayó.")
 		elif e.perdido:
@@ -4115,12 +4128,14 @@ func mover_foco(dx: int, dy: int) -> void:
 			_elencos_rollo.ensure_control_visible(otro)
 
 
-# En el tablero de los logros el foco es la insignia elegida. Más allá de la última, hacia la
-# derecha o hacia abajo, está Cerrar.
+# En el tablero de los logros el foco es la insignia elegida. Más allá de la última, hacia los
+# costados está la otra pizarra, y hacia abajo, Cerrar.
 func _mover_por_logros(dx: int, dy: int) -> void:
 	var en_cerrar := _foco == _logros_cerrar
 	var id: String = "" if en_cerrar and dx + dy > 0 else (_logros_tablero.elegido if en_cerrar else _logros_tablero.vecina(dx, dy))
-	if id != "":
+	if id == "" and dx != 0 and not en_cerrar and _logros_tablero.cuantas() > 1:
+		_logros_tablero.pasar(dx, true)
+	elif id != "":
 		_logros_tablero.elegir(id)
 		_foco = _logros_tablero.boton(id)
 	elif dx + dy > 0 and not en_cerrar:
@@ -4248,6 +4263,8 @@ func _nombrar_teclas() -> void:
 	var angosta := _raiz.size.x < 600
 	_cartel_pie.text = ("%s para seguir" % tecla("confirmar")) if con_mando else "Espacio o un toque para seguir"
 	_dlg_saltar.text = ("Saltar   %s" % tecla("saltar")) if con_mando else "Saltar"
+	if _logros.visible:
+		_acomodar_logros()
 	_ficha_ver.text = "Ficha" if angosta else "Ficha  %s" % tecla("ficha")
 
 

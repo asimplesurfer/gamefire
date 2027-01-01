@@ -168,6 +168,7 @@ un mapa editado).
 | `src/mando.gd` | El mando: qué hace cada botón de cada modelo (ordenado, de la tabla o elegido por el jugador), los traduce a su tecla, repite las direcciones y sabe cómo se llaman los botones de cada familia |
 | `src/ui/dibujo_mando.gd` | El dibujo del mando de la pantalla para configurarlo, con el botón que se pide encendido |
 | `src/ui/cable.gd` | El cable dibujado entre las dos fichas de cada pareja, al elegir quién va atado con quién |
+| `src/ui/tablero_logros.gd` | Las pizarras de los logros: las insignias, los huecos de las que faltan y cómo se pasa de una a otra |
 | `src/ui/aviso_logro.gd` | El aviso de un logro durante la partida, arriba a la derecha |
 | `src/ui/marcador.gd` | El objetivo del mapa, siempre a la vista arriba a la derecha |
 | `src/ui/tema.gd` | Los dos modos de los menús y el marcador: fichas oscuras o fichas blancas, sobre el mismo velo suave (se cambia en el menú del mapa y se recuerda) |
@@ -619,7 +620,7 @@ godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
 ```
 
 Juega solo con el mando, con eventos que entran por la ventana como los de uno de verdad, y
-comprueba 115 cosas: en el título, elegir campaña y capítulo, la ayuda, los elencos, los logros y empezar;
+comprueba 192 cosas: en el título, elegir campaña y capítulo, la ayuda, los elencos, las dos pizarras de logros y empezar;
 pasar y saltar lo que se dice; el cursor (también dejando apretado y con la palanca), la
 ficha de detalle, pasar de una a otra y recorrer sus datos; mover, el menú, atacar; girar, acercar y alejar la
 cámara; el menú del mapa, una pregunta, el fin del turno, la pantalla final y quiénes suben
@@ -662,7 +663,7 @@ solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_peso.gd`, las d
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd
 ```
 
-Comprueba los relevos y los logros (387 cosas), primero las reglas y después la interfaz: a
+Comprueba los relevos y los logros (744 cosas), primero las reglas y después la interfaz: a
 Vera, que toma el proyector si Clara murió antes, en la cosecha o en pleno descanso (y no si
 sigue dormida), lo que alcanza antes y después de aprender el oficio, lo que pasa de un
 capítulo al otro, y que si cae no hable más; y los logros «Nuevo oficio», «Cosecha
@@ -677,6 +678,15 @@ Recorre el camino de «Mente fría» del primer capítulo al sexto (y lo que lo 
 octavo al noveno, y comprueba
 el aviso de arriba a la derecha: que salga una sola vez, con el sonido que le toca por su
 dificultad, que el panel de objetivos le haga lugar y vuelva, y que dos seguidos esperen su turno.
+
+```bash
+godot --headless --path godot --script res://tests/desafios.gd
+```
+
+Comprueba los logros de un solo capítulo que se cuentan jugando («El aprendiz», «Bajo el árbol», «Ni una
+columna», «Pies de plomo» y «Carga viva») y los que se deciden en la mesa del 9 («Hermanos», «Capitán de
+nadie» y «Nadie lo sigue»), estos con campañas enteras hechas por las reglas. También, que cada logro tenga
+su insignia y su lugar en una pizarra, sin tocar a otro (56 cosas).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/elencos.gd

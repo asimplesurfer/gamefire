@@ -308,11 +308,191 @@ def nuevoOficio():
     capa(P('M-2.5 33 L2.5 33 L2.5 37 L6.5 37 L6.5 42 L2.5 42 L2.5 46 L-2.5 46 L-2.5 42 L-6.5 42 L-6.5 37 L-2.5 37 Z'), 18, 3, '#1f9a68', 0.8)
 
 
-INSIGNIAS = {f.__name__: f for f in (cosechaCompleta, unSoloChoque, menteFria, nemesis, nuevoOficio)}
-VISTA = {'nuevoOficio': 122, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108}      # cuánto entra en la imagen
+# los colores de cada uno, para los cascos
+GENTE = {'quiroga': '#d9a92f', 'ibarra': '#1b958d', 'noemi': '#3fa884', 'greta': '#cf6f28', 'maidana': '#b8382f', 'nico': '#e6c92e', 'clara': '#7c58c4', 'dante': '#4a72c4', 'robles': '#6b8536', 'duarte': '#a5643a', 'amparo': '#3aa3bf', 'lucio': '#a8486a'}
+
+def arco(x, y, r, a0, a1, n=24): return [(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+def bicho(x, y, z, k, g, mat='#4a2c60', patas=True):
+    """Uno del enjambre, visto de arriba: el caparazón, las patas y los ojos."""
+    f = lambda d: mov(P(d), x, y, k, g)
+    if patas:
+        for l in (-1, 1):
+            for a, b in ((-5, -9), (0, 0), (5, 9)):
+                hilo(mov([[(l * 5, a), (l * 12, a + b * 0.4 - 2), (l * 15, a + b + 3)]], x, y, k, g)[0], z + 1, 1.1 * k, 'oscuro')
+    for l in (-1, 1): capa(f(f'M{l * 2} -11 L{l * 7} -18 L{l * 3.5} -16 L{l * 0.6} -11 Z'), z, 4 * k, 'acero', 0.8 * k)
+    capa(mov(disco(0, -7, 6.4, 10), x, y, k, g), z, 6 * k, 'oscuro', 2 * k)
+    capa(f('M0 -8 C9 -7 10 6 0 14 C-10 6 -9 -7 0 -8 Z'), z, 8 * k, mat, 2.8 * k)
+    capa(f('M-0.6 -6 L0.6 -6 L0.4 12 L-0.4 12 Z'), z + 7 * k, 1.4 * k, 'negro', 0.3 * k)
+    for l in (-1, 1): p = mov([[(l * 2.8, -10)]], x, y, k, g)[0][0]; bola(p[0], p[1], z + 5.4 * k, 1.5 * k, 1.5 * k, 1.4 * k, 'brasa')
+
+def laurel(x, y, r, a0, a1, n, z, mat='oro', k=1.0):
+    """Una rama de laurel que sigue un arco."""
+    hilo(arco(x, y, r, a0, a1), z, 1.1 * k, mat)
+    s = 1 if a1 > a0 else -1
+    for i in range(n):
+        a = a0 + (a1 - a0) * (i + 0.6) / n
+        for lado in (-1, 1):
+            px, py = x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))
+            capa(mov(P('M0 0 C4.4 -3 4.6 -9 0 -13.5 C-4.6 -9 -4.4 -3 0 0 Z'), px, py, k, a + 90 * s + 90 + lado * 32), z - 1 + (lado > 0), 3.2, mat, 1.2)
 
 
-CENTRO = {'cosechaCompleta': -3}
+def bajoElArbol():
+    # el árbol de la sala verde, y el perforador mayor que pasa por debajo con lo que encuentra
+    for g, k in [(-32, 1.0), (32, 1.0), (-11, 0.9), (12, 0.92)]:                       # las raíces
+        capa(mov(P('M-3.5 0 L3.5 0 L1.2 21 L-1.6 20 Z'), 0, 12, k, -g), 0, 5, '#7a4f2a', 1.6)
+    capa(P('M-6 -14 L6 -14 L8 14 L-8 14 Z'), 1, 8, '#9a6a34', 2.4)
+    copa = lambda x, y, r, n, giro: [[(x + (r + (1.9 if i % 6 in (2, 3, 4) else -1.9 if i % 6 == 0 else 0)) * math.cos(math.radians(giro + i * 360 / (6 * n))), y + 0.86 * (r + (1.9 if i % 6 in (2, 3, 4) else -1.9 if i % 6 == 0 else 0)) * math.sin(math.radians(giro + i * 360 / (6 * n)))) for i in range(6 * n)]]
+    for x, y, r, n, c, z in [(0, -23, 39, 15, 'oro', 2), (0, -23, 36.5, 15, '#123f2b', 4), (-15, -19, 19, 9, '#1a5638', 7), (15, -18, 19, 9, '#1a5638', 7), (-1, -32, 20, 9, '#236b47', 9), (-17, -28, 12, 7, '#2c7d54', 11), (16, -27, 12, 7, '#2c7d54', 11), (0, -18, 13, 7, '#2c7d54', 13)]:
+        capa(copa(x, y, r, n, x * 3), z, 4.2, c, 1.5)
+    for x, y, g, z in [(-17, -28, -30, 15), (16, -27, 30, 15), (0, -18, 0, 17), (-3, -42, -8, 13), (-27, -14, -60, 11), (28, -13, 60, 11)]:      # hojas sueltas
+        capa(mov(P('M0 9 C-6 4 -6 -5 0 -10 C6 -5 6 4 0 9 Z'), x, y, 0.72, g), z, 2.6, 'oro', 0.9)
+        hilo(mov([[(0, 6), (0, -7)]], x, y, 0.72, g)[0], z + 2.5, 0.4, '#123f2b')
+    # el cuerpo, anillo por anillo, de un costado al otro
+    eje = lambda t: (-50 + 100 * t, 31 - 9 * math.sin(math.pi * t))
+    for i in range(13):
+        x, y = eje((i + 0.2) / 13.6); dx, dy = eje((i + 0.3) / 13.6)[0] - x, eje((i + 0.3) / 13.6)[1] - y
+        g = math.degrees(math.atan2(dy, dx))
+        bola(x, y, 9, 6.4, 12.6 - abs(i - 6) * 0.15, 9, '#6b3f86' if i % 2 else '#553069', giro=g)
+        capa(mov([[(-1.1, -12.8), (1.1, -12.8), (1.1, 12.8), (-1.1, 12.8)]], x + 3.6, y, 1, g), 10, 5.6, 'plomo', 0.8)
+    bola(45, 31, 11, 11, 13, 9, 'oscuro')
+    for a in (150, 185, 220, 255, 290, 325, 0, 35, 70, 105): capa(mov(P('M-2.6 0 L2.6 0 L0 8.5 Z'), 45 + 9.6 * math.cos(math.radians(a)), 31 + 11 * math.sin(math.radians(a)), 1, a + 90), 17, 3.6, 'acero', 1)
+    bola(45, 31, 17, 4.4, 5.4, 3, 'brasa')
+    for x, y, g in [(-34, 42, -62), (-12, 39, 30), (10, 40, 160), (29, 44, 80)]:       # los que aplastó
+        capa(estrella(x, y, 8.6, 4.8, 8, g), 1, 2.4, '#7fb02a', 0.9)
+        bicho(x, y, 3, 0.52, g, '#3b2250')
+
+
+def niUnaColumna():
+    # las columnas, enteras, delante de la boca que no pudo con ellas
+    bola(0, 3, 0, 35, 35, 9, 'oscuro')
+    for i in range(16):
+        a = i * 22.5
+        capa(mov(P('M-4.8 0 L4.8 0 L0 15 Z'), 31 * math.cos(math.radians(a)), 3 + 31 * math.sin(math.radians(a)), 1, a + 90), 4, 5, 'acero', 1.4)
+    capa(anillo(0, 3, 38, 30.5), 2, 7, '#6b3f86', 2.2)
+    bola(0, 3, 6, 11, 11, 5, 'brasa')
+    for x in (-31, 0, 31):
+        capa(caja(x - 7.4, -33, 14.8, 66, 1), 9, 9, 'acero', 2.4)
+        for d in (-3.9, 0, 3.9): capa(caja(x + d - 0.8, -28, 1.6, 56, 0.7), 16.6, 1.8, 'plomo', 0.5)
+        for y, w in ((-38.5, 11.5), (-33, 9.4), (29, 9.4), (34, 11.5)): capa(caja(x - w, y, 2 * w, 5, 1), 9, 11, 'oro', 1.3)
+    capa(P('M-46 -50 L46 -50 L49 -44.5 L46 -39 L-46 -39 L-49 -44.5 Z'), 8, 10, 'plomo', 1.8)
+    capa(P('M-49 39.5 L49 39.5 L50 50 L-50 50 Z'), 8, 11, 'plomo', 1.8)
+    remaches([(x, -44.5) for x in (-40, -20, 20, 40)] + [(x, 45) for x in (-42, -22, 22, 42)], 18, 1.7, 'oro')
+    capa(estrella(0, -44.5, 7, 3, 5), 17, 3, 'oro', 0.9)
+
+
+def elAprendiz():
+    # el casco de Nico y su espada, con los primeros laureles
+    laurel(0, 4, 37, 102, 226, 7, 2, k=1.06); laurel(0, 4, 37, 78, -46, 7, 2, k=1.06)
+    capa(P('M0 -50 L6.2 -38 L6.2 24 L-6.2 24 L-6.2 -38 Z'), 3, 5.4, 'acero', 2.4)
+    capa(P('M-1.1 -40 L1.1 -40 L1.1 24 L-1.1 24 Z'), 7.4, 1.8, 'plomo', 0.6)
+    capa(P('M-17 28 L17 28 L20 32 L15 34.5 L-15 34.5 L-20 32 Z'), 4, 8, 'oro', 1.8)
+    capa(caja(-3.2, 34, 6.4, 10, 1.4), 4, 7, GENTE['nico'], 1.8)
+    bola(0, 46.5, 8, 4.8, 4.8, 4.8, 'oro')
+    casco(0, 0, 14, 1.0, GENTE['nico'], cuello=False)
+
+
+def piesDePlomo():
+    # una bota de plomo sobre el hielo, y lo que sigue durmiendo abajo
+    capa(P('M-50 13 L-38 9 L42 9 L50 14 L44 27 L34 24 L28 43 L19 27 L10 33 L3 50 L-6 31 L-15 28 L-24 45 L-30 26 L-42 29 Z'), 0, 8, 'acero', 2.2)
+    capa(P('M-46 14.5 L-37 11.5 L41 11.5 L46 15 L42 23 L33 21 L28 36 L20 23.5 L9 29 L3 43 L-4 27.5 L-15 24.5 L-24 38 L-29 22.5 L-40 25 Z'), 6, 5, 'hielo', 1.8)
+    bicho(2, 25, 9.4, 0.62, 74, '#2f5f86')
+    for x0, y0, x1, y1 in [(-34, 15, -22, 21), (31, 14, 38, 19), (-12, 14, -18, 24), (22, 14, 18, 22)]: hilo([(x0, y0), (x1, y1)], 11.4, 0.5, 'blanco')
+    # la caña, el empeine y la puntera; la suela, gruesa, con sus tacos
+    capa(P('M-27 -49 L8 -49 L8 -24 C10 -17 18 -14 29 -12 C38 -10 42 -5 42 2 L-29 2 C-31 -12 -25 -24 -27 -49 Z'), 5, 14, 'plomo', 4.5)
+    capa(P('M-31 1 L45 1 L45 9.5 L16 9.5 L13 7 L-9 7 L-12 9.5 L-31 9.5 Z'), 4, 17, 'oscuro', 2)
+    capa(P('M21 -12.6 C34 -11 41.5 -7 41.5 1 L20 1 C17 -4 18 -9 21 -12.6 Z'), 12, 9, 'acero', 2.6)
+    capa(P('M-29.5 -50 L10.5 -50 L10.5 -41 L-29.5 -41 Z'), 6, 15, 'cobre', 2)
+    for y, x1 in ((-33, 9), (-20, 12)):
+        capa([[(-28.4, y), (x1, y), (x1 + 1.5, y + 6.4), (-29.4, y + 6.4)]], 13, 8, '#5a3c26', 1.5)
+        capa(caja(-8, y - 1.2, 9.4, 8.8, 1.4) + caja(-5.6, y + 1.2, 4.6, 4, 0.6), 19, 4, 'oro', 0.9)
+    remaches([(-23, -45.5), (-9.5, -45.5), (4, -45.5), (25, -5), (33, -4), (29, -9)], 21, 1.7, 'acero')
+
+
+def cargaViva():
+    # una sala suelta, colgada de su gancho, con las patas asomando por todos lados
+    for x in (-27, 27):
+        for i in range(4):
+            a, b = (x * (1 - i / 4.6), -19 - i * 6), (x * (1 - (i + 0.8) / 4.6), -19 - (i + 0.8) * 6)
+            g = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            capa(mov(caja(-4.6, -2.6, 9.2, 5.2, 2.6) + caja(-2.6, -0.9, 5.2, 1.8, 0.9), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1, g), 2 + i % 2 * 1.6, 2.6, 'acero', 0.9)
+    capa(anillo(0, -43, 7.6, 3.8), 3, 6, 'oro', 1.8)
+    for x, y, g, l in [(-38, -8, 200, 1), (-39, 9, 176, 1), (-38, 27, 158, 1), (38, -6, -18, -1), (39, 11, 6, -1), (38, 28, 24, -1), (-15, 42, 112, 1), (13, 42, 70, -1)]:
+        capa(mov(P('M-5 -3.4 L8 -3 L13 -7 L19 2 L11.6 -0.4 L8 3 L-5 3.4 Z'), x, y, 1, g, False), 1, 5, '#4a2c60', 1.5)
+    capa(P('M-36 -20 L36 -20 L40 -16 L40 38 L36 42 L-36 42 L-40 38 L-40 -16 Z'), 2, 12, 'plomo', 2.4)
+    capa(P('M-33 -15 L33 -15 L35 -13 L35 35 L33 37 L-33 37 L-35 35 L-35 -13 Z'), 12, 3, 'oscuro', 1)
+    for x in (-37.4, 32.2): capa(caja(x, -17, 5.2, 56, 1), 12, 5, '#c98a1e', 1.2)
+    for x in (-37.4, 32.2):
+        for y in range(-14, 36, 9): capa([[(x + 0.5, y + 4.6), (x + 4.7, y), (x + 4.7, y + 3.6), (x + 0.5, y + 8.2)]], 16.4, 1, 'negro', 0.2)
+    # la ventana, con los ojos
+    capa(caja(-26, -7, 52, 36, 7) + caja(-21.5, -2.5, 43, 27, 4.5), 13, 6, 'acero', 1.8)
+    capa(caja(-22, -3, 44, 28, 4.5), 12, 3, 'vidrio', 0.6)
+    bicho(-10, 12, 13, 0.82, 198); bicho(11, 9, 13, 0.86, 164); bicho(1, 20, 14.4, 0.66, 182, '#5d2f4e')
+    remaches([(x, y) for x in (-23.8, 23.8) for y in (-4.8, 26.8)], 19, 1.5, 'oro')
+    capa([[(-20, -1), (-9, -1), (-18, 22), (-20, 22)]], 21.5, 0.7, '#31455f', 0.2)
+
+
+def hermanos():
+    # dos chapas de identidad de la misma cadena: cada una tira para su lado
+    for l in (-1, 1):
+        ps = [(l * 1.5, -47), (l * 11, -41), (l * 17, -31), (l * 19, -20), (l * 20, -12)]
+        for i in range(4):
+            for k in (0.0, 0.34, 0.67):
+                x, y = ps[i][0] + (ps[i + 1][0] - ps[i][0]) * k, ps[i][1] + (ps[i + 1][1] - ps[i][1]) * k
+                bola(x, y, 6, 2.5, 2.5, 2.5, 'acero')
+    capa(anillo(0, -47, 4.4, 2.0), 5, 4, 'oro', 1.1)
+    chapa = caja(-17.5, -29, 35, 58, 15)
+    for l, quien, mat in ((-1, 'nico', 'acero'), (1, 'dante', 'plomo')):
+        E = lambda f: mov(f, l * 24, 17, 1, -l * 11)
+        capa(E(chapa + disco(0, -23.4, 2.9, 24)), 4 if l < 0 else 1, 6, mat, 2)
+        capa(E(caja(-14.2, -17, 28.4, 42.6, 11)), 9 if l < 0 else 6, 2.6, GENTE[quien], 1)
+        p = E([[(0, 2)]])[0][0]
+        casco(p[0], p[1], 15, 0.56, GENTE[quien], mira=l * 32, cuello=False)
+        for w, y in ((9, 18.4), (6, 21.6)): capa(E(caja(-w, y, 2 * w, 1.5, 0.7)), 11 if l < 0 else 8, 1.6, 'acero', 0.4)
+    # el corte entre los dos
+    capa(P('M1.6 -24 L-2.4 -7 L2 -3 L-2 14 L2.4 18 L-1.4 46 L4.8 15.4 L0.6 11.4 L4.8 -5 L0.8 -9 Z'), 13, 4, 'brasa', 0.9)
+
+
+def capitanDeNadie():
+    # la silla de mando, con el casco del capitán encima y nadie alrededor
+    for g in (-62, 62, -24, 24): capa(mov(P('M-3.6 0 L3.6 0 L2.6 25 L-2.6 25 Z'), 0, 31, 0.92, g), 0, 5, 'plomo', 1.6)
+    for x in (-21, 21, -9.5, 9.5): bola(x * 1.0, 42.5 if abs(x) > 15 else 51, 3, 3.6, 3.6, 3.6, 'oscuro')
+    capa(caja(-5, 20, 10, 17, 2), 2, 9, 'acero', 2.4)
+    capa(P('M-20 -46 L-12 -50 L12 -50 L20 -46 L24 -4 L21 17 L-21 17 L-24 -4 Z'), 1, 8, 'oscuro', 2.4)      # el respaldo
+    capa(P('M-16.5 -43 L-10.5 -46 L10.5 -46 L16.5 -43 L20 -4 L17.5 13 L-17.5 13 L-20 -4 Z'), 7, 5, '#5a2320', 2)
+    for y in (-36, -27, -18): capa(caja(-14.5 - (y + 36) * 0.08, y, 29 + (y + 36) * 0.16, 1.2, 0.5), 11, 1.8, 'negro', 0.3)
+    for l in (-1, 1):                                                                  # los brazos
+        capa(mov(P('M22 -3 L37 -6 L40 -3 L40 3 L36 5 L34 22 L24 22 Z'), espejo=l < 0), 4, 12, 'plomo', 2.4)
+        capa(mov(P('M24 -6.4 L38 -8.6 L41.5 -5 L40 -0.6 L25 0.4 Z'), espejo=l < 0), 13, 6, 'oro', 1.6)
+    capa(P('M-27 13 L27 13 L30 20 L26 27 L-26 27 L-30 20 Z'), 8, 11, 'plomo', 2.8)
+    capa(P('M-23 11.5 L23 11.5 L25.5 17.5 L-25.5 17.5 Z'), 14, 7, '#6e2c27', 2.4)
+    casco(0, -3.5, 22, 0.84, GENTE['quiroga'], cuello=False)
+    capa(estrella(0, -46, 6.4, 2.8, 5), 8, 5, 'oro', 1.1)
+
+
+def nadieLoSigue():
+    # la tripulación entera detrás del capitán; del otro lado de la grieta, uno solo que mira para afuera
+    capa(P('M-46 34 L16 34 L10 50 L-40 50 Z'), 0, 8, 'plomo', 2.2)
+    capa(P('M-41 37 L12 37 L8 46.5 L-37 46.5 Z'), 6, 4, '#1b2350', 1)
+    laurel(-15, 4, 37, 118, 262, 8, 0, k=1.0); laurel(-15, 4, 37, 62, -82, 8, 0, k=1.0)
+    capa(disco(-15, 4, 34, 96), 1, 5, 'oro', 1.6); capa(disco(-15, 4, 31, 96), 4, 3.6, '#1b2350', 0.9)
+    for x, y, z, k, quien, mira in [
+        (-36, -14, 9, 0.44, 'duarte', 18), (-22, -22, 9, 0.44, 'robles', 8), (-7, -22, 9, 0.44, 'amparo', -8), (7, -14, 9, 0.44, 'lucio', -18),
+        (-42, 3, 15, 0.5, 'dante', 20), (-26, -5, 15, 0.52, 'greta', 8), (-4, -5, 15, 0.52, 'maidana', -8), (12, 3, 15, 0.5, 'clara', -20),
+        (-34, 20, 21, 0.56, 'nico', 16), (4, 20, 21, 0.56, 'noemi', -16)]:
+        casco(x, y, z, k, GENTE[quien], mira=mira, cuello=False)
+    casco(-15, 15, 30, 0.9, GENTE['quiroga'])
+    remaches([(x, 42) for x in (-34, -26, -4, 4)], 9, 1.8, 'oro')
+    # el otro, con su pedazo de piso
+    capa(P('M26 34 L49 34 L46 50 L20 50 Z'), 0, 8, 'plomo', 2.2); capa(P('M27.6 37 L45 37 L43 46.5 L24 46.5 Z'), 6, 4, '#0f3d3c', 1)
+    casco(38, 17, 12, 0.7, GENTE['ibarra'], mira=52)
+
+
+INSIGNIAS = {f.__name__: f for f in (cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
+VISTA = {'nuevoOficio': 122, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
+
+
+CENTRO = {'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
 
 
 # ---------- la luz y la cámara ----------

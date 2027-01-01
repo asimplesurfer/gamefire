@@ -6185,6 +6185,8 @@ func _tecla(e: InputEventKey) -> void:
 		# con una pantalla abierta, Enter aprieta su botón principal
 		if k == KEY_PAGEUP or k == KEY_PAGEDOWN:
 			hud.rodar(-200.0 if k == KEY_PAGEUP else 200.0)
+		if hud.logros_open() and (k == KEY_Q or k == KEY_E):      # los de girar pasan de pizarra
+			hud.pasar_pizarra(-1 if k == KEY_Q else 1)
 		if dir != null:
 			if hud.inspecting():
 				hud.mover_dato(-dir[1])                     # (hacia los costados se pasa de ficha, más arriba)

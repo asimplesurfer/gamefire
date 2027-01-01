@@ -18,6 +18,8 @@ static var WEAPONS: Dictionary = {}
 static var SKILLS: Dictionary = {}          # las habilidades que se eligen al subir de nivel
 static var ELENCO: Dictionary = {}          # por id de personaje: cargo, lore y lo que dice al caer
 static var LOGROS: Array = []               # maneras poco comunes de jugar una campaña (ver core/logros.gd)
+static var PIZARRAS: Array = []             # dónde cuelga cada uno (ver tools/godot/pizarras.mjs)
+static var LADOS: Array = []                # y cuánto mide su insignia, según la dificultad
 
 # Las casillas del mapa: una letra por casilla, como en terrain.js. La altura (h) queda
 # siempre como float.
@@ -48,7 +50,9 @@ static func _static_init() -> void:
 	var e = _read("elenco")
 	ELENCO = e if e is Dictionary else {}
 	var lg = _read("logros")
-	LOGROS = lg if lg is Array else []
+	LOGROS = lg.logros if lg is Dictionary else []
+	PIZARRAS = lg.pizarras if lg is Dictionary else []
+	LADOS = lg.lados if lg is Dictionary else []
 	var t: Dictionary = ints(_read("terrain"))
 	MAX_STEP = float(t.maxStep)
 	TERRAIN = t.terrain

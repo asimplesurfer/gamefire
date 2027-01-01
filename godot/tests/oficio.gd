@@ -154,9 +154,13 @@ static func avance(greta_cae: bool, clara_cae: bool, hasta: int, noemi_cae: bool
 	return out
 
 
+static func el(id: String) -> Dictionary:
+	return Data.LOGROS.filter(func(l): return str(l.id) == id)[0]
+
+
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 5 and Logros.de("cimbel").size() == 5 and Logros.de("lastre").is_empty(), "por ahora hay cinco logros, y son de Cimbel")
-	var n: Dictionary = Logros.de("cimbel")[4]
+	ok(Data.LOGROS.size() == 13 and Logros.de("cimbel").size() == 13 and Logros.de("lastre").is_empty(), "por ahora hay trece logros, y son de Cimbel")
+	var n: Dictionary = el("nuevoOficio")
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
 		for t in [l.text] + l.steps.map(func(x): return x.text) + l.steps.map(func(x): return x.done):
@@ -193,7 +197,7 @@ func el_logro() -> void:
 	ok(Logros.conseguidos().is_empty() and Logros.conseguir("nuevoOficio") and Logros.conseguidos().has("nuevoOficio") and not Logros.conseguir("nuevoOficio"), "un logro se consigue una vez y queda guardado")
 	limpiar()
 	# la cosecha completa: dos cajas por cada cantero que no empieza infestado
-	var c: Dictionary = Logros.de("cimbel")[0]
+	var c: Dictionary = el("cosechaCompleta")
 	var sala: Dictionary = Game.create_game(Data.chapter("chapter_cosecha"), 1)
 	ok(int(c.steps[0].n) == 2 * Game.beds_in(sala, "sano") and Game.beds_in(sala, "sano") == 6, "pide todas las que se pueden salvar: %d" % c.steps[0].n)
 	for b in sala.canteros:
@@ -209,7 +213,7 @@ func el_logro() -> void:
 	e = Logros.estado(c, a, IDS)
 	ok(e.pasos == ["perdido"] and e.cuenta == [11, 12], "con once, no: %s" % [e])
 	# de un solo choque: el perforador mayor cae la primera vez que abre la garganta
-	c = Logros.de("cimbel")[1]
+	c = el("unSoloChoque")
 	a = avance(false, false, 4)
 	a["4"].erase("choques")
 	e = Logros.estado(c, a, IDS)
@@ -307,7 +311,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	var tab = hud._logros_tablero
-	ok(hud.logros_open() and tab.elegido == "cosechaCompleta" and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 5", "el tablero abre con el primero que falta: %s" % [[tab.elegido, hud._logros_cuenta.text]])
+	ok(hud.logros_open() and tab.elegido == "cosechaCompleta" and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 13", "el tablero abre con el primero que falta: %s" % [[tab.elegido, hud._logros_cuenta.text]])
 	tab.boton("nuevoOficio").pressed.emit()
 	var t := _textos(hud._logros)
 	ok(hud.logros_open() and hud.modal_open() and t.has("Nuevo oficio") and t.has("Greta cae en «La sala de popa», y Nico toma su soplete."), "el panel dice cuál es y qué pide: %s" % [t])
@@ -397,7 +401,7 @@ func _correr() -> void:
 	tab.elegir("nuevoOficio")
 	t = _textos(hud._logros)
 	ok(t.any(func(x): return x.contains("En la partida en curso: 3 de 4.")) and t.count("✓") == 3 and t.has("Sin conseguir"), "el panel lleva la cuenta: %s" % [t])
-	ok(tab.conseguidos().size() == 2 and tab.conseguidos().has("cosechaCompleta") and hud._logros_cuenta.text == "2 de 5", "y la cosecha completa no se pierde: %s" % [tab.conseguidos()])
+	ok(tab.conseguidos() == ["cosechaCompleta", "unSoloChoque", "niUnaColumna"] and hud._logros_cuenta.text == "3 de 13", "y la cosecha completa no se pierde; con el perforador caído de un choque y las columnas enteras, son tres: %s" % [tab.conseguidos()])
 	hud.close_logros()
 
 	# --- cae Vera: alguien más hace la cuenta de la comida ---
@@ -450,7 +454,7 @@ func _correr() -> void:
 	await cuadros(3)
 	tab.elegir("nuevoOficio")
 	t = _textos(hud._logros)
-	ok(t.has("Conseguido") and tab.conseguidos().size() == 3 and t.count("✓") == 4 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
+	ok(t.has("Conseguido") and tab.conseguidos().size() == 4 and t.count("✓") == 4 and not t.any(func(x): return x.contains("pendiente")), "y no se pierde al empezar otra partida: %s" % [t])
 
 	limpiar()
 	print("\nlos relevos y el logro: %d comprobaciones, %d fallas" % [cuenta, fallas])

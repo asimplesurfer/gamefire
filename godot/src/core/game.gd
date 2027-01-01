@@ -163,6 +163,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 		for k in LEGADO_QUE_SIGUE:
 			if legado.has(k): s.legado[k] = _copia(legado[k])
 	if chapter.has("stand"): s["stand"] = Data.ints(chapter.stand.duplicate(true))
+	if chapter.has("kind"): s["cuentas"] = {}
 	if chapter.get("kind", "") == "brecha": _crear_brecha(s, chapter)
 	elif chapter.get("kind", "") == "deshielo": _crear_deshielo(s, chapter)
 	elif chapter.get("kind", "") == "descanso": _crear_descanso(s, chapter, legado)
@@ -1579,6 +1580,24 @@ static func xp_hit(a: Dictionary, d: Dictionary) -> int:
 	return maxi(1, xp_kill(a, d) / 10)
 
 
+# --- lo que se cuenta aparte ---
+
+# Lo que el capítulo no usa para nada, pero sí los logros (ver src/core/logros.gd). Va en
+# s.cuentas, y de ahí al legado:
+#   remates     a cuántos derribó cada uno en el turno de la tripulación (al contraatacar no cuenta)
+#   arrollados  a cuántos del enjambre aplastó el perforador mayor al cruzar la sala de agricultura
+#   despiertos  cuántos de los congelados despertaron
+#   de_carga    a cuántos se llevó la sala que más se llevó, sin nadie de la tripulación adentro
+#   rotas       cuántas columnas de la sala de la bodega rompió el perforador mayor
+#   gano        si el capítulo terminó en victoria
+static func _contar(s: Dictionary, que: String, n: int, quien: String = "") -> void:
+	if not s.has("cuentas"): return               # en Lastre no se cuenta nada
+	if quien == "": s.cuentas[que] = int(s.cuentas.get(que, 0)) + n
+	else:
+		if not s.cuentas.has(que): s.cuentas[que] = {}
+		s.cuentas[que][quien] = int(s.cuentas[que].get(quien, 0)) + n
+
+
 # Lo que le deja a u un combate. hechos: [[a quién, lo lastimó, lo derribó], …]. Pegarle a
 # un compañero (la lanza que atraviesa) no da nada; errar o no hacer daño, un punto.
 static func _premiar(s: Dictionary, u: Dictionary, hechos: Array, ev: Array) -> void:
@@ -1591,6 +1610,7 @@ static func _premiar(s: Dictionary, u: Dictionary, hechos: Array, ev: Array) -> 
 		peleo = true
 		if h[2]:
 			n += xp_kill(u, o)
+			if s.phase == "player": _contar(s, "remates", 1, str(u.id))
 			if u.id == CAPITAN or _lleva_lealtad(str(u.id)): u["mato"] = int(u.get("mato", 0)) + 1       # quién peleó más en este capítulo (ver «la lealtad al capitán»)
 		elif h[1]: n += xp_hit(u, o)
 	if peleo: gain_xp(s, u, maxi(1, n), ev)
@@ -3909,7 +3929,9 @@ static func _cruza_el_coloso(s: Dictionary, ev: Array) -> void:
 		for x in range(s.w):
 			if s.tiles[y][x] == "5": arbol.append([x, y])
 	var paso: Array = _casillas(c.carril) + _casillas(c.tronco) + _casillas(c.copa)
+	var antes: int = ev.size()
 	_arrollar(s, paso, ev)
+	_contar(s, "arrollados", ev.slice(antes).filter(func(e): return e.t == "die" and e.cause == "colossus").size())
 	var perdidos := []
 	for b in s.canteros:
 		if b.estado == "sano" or b.estado == "infestado":
@@ -5605,6 +5627,7 @@ static func left_in_hall(s: Dictionary) -> Array:
 
 static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 	out["grietas"] = open_breaches(s).size()
+	if out.has("cuentas"): out.cuentas["rotas"] = s.get("columnas", []).filter(func(c): return c.get("rota", false)).size()
 	if fell(s) and not s.has("apertura"): out["choques"] = int(s.mayor.get("choques", 0))      # cuántas veces hizo falta que se estrellara
 	if opening(s) == "salvada": out["antesala"] = {"rota": true}
 	elif s.result == "retreat" and s.reason == "bodega":
@@ -6654,7 +6677,8 @@ static func _corre_el_calor(s: Dictionary, ev: Array, cierra: bool = false) -> v
 
 # u, del enjambre, se queda sin hielo: le dura el aturdimiento hasta que termine el turno enemigo.
 # (desperto lo borra _fin_de_fase_helada)
-static func _despierta_el_bicho(_s: Dictionary, u: Dictionary) -> void:
+static func _despierta_el_bicho(s: Dictionary, u: Dictionary) -> void:
+	_contar(s, "despiertos", 1)
 	u.erase("hielo")
 	u.stun = 1
 	u["desperto"] = true
@@ -7284,6 +7308,7 @@ static func _corre_el_acople(s: Dictionary, ev: Array) -> void:
 	for p in module_tiles(m): van[key(p[0], p[1])] = true
 	var gente := _los_que_estan(s, van)
 	var cajas := _cajas_en(s, van)
+	if gente.all(func(u): return u.team == "enemy"): _contar(s, "de_carga", maxi(0, gente.size() - int(s.get("cuentas", {}).get("de_carga", 0))))      # la que más se llevó
 	for p in module_tiles(m): s.tiles[p[1]][p[0]] = " "
 	for p in m.puerta: s.tiles[p[1]][p[0]] = "û"
 	ev.append({"t": "module_gone", "id": m.id, "victims": gente.map(func(u): return u.id), "cajas": cajas.map(func(k): return k.id), "van": modules_in(s, "suelta").size()})
@@ -8808,6 +8833,9 @@ static func legado(s: Dictionary) -> Dictionary:
 		if antes.has(k): out[k] = _copia(antes[k])
 	if s.has("cuaderno"): out["cuaderno"] = s.cuaderno.duplicate()
 	if s.has("despensa"): out["despensa"] = int(s.despensa)
+	if s.has("cuentas"):                          # lo que miran los logros (ver «lo que se cuenta aparte»)
+		out["cuentas"] = s.cuentas.duplicate(true)
+		out.cuentas["gano"] = s.result == "victory"
 	if s.get("kind") == "descanso": _legar_descanso(s, out)
 	elif s.get("kind") == "cosecha": _legar_cosecha(s, out)
 	elif s.get("kind") == "tunel": _legar_tunel(s, out)

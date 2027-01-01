@@ -203,43 +203,82 @@ func ir_al_boton(texto: String) -> void:
 		await apretar(IZQ)
 
 
-# Con la cruceta se llega a todas las insignias, parado o apaisado, y a Cerrar.
+func arrastrar(de: Vector2, a: Vector2) -> void:
+	for abajo in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = abajo
+		e.position = de if abajo else a
+		e.global_position = e.position
+		root.push_input(e, true)
+		await cuadros(2)
+	await cuadros(20)
+
+
+# Con la cruceta se llega a todas las insignias de una pizarra, parada o apaisada, a la otra
+# pizarra y a Cerrar. Con L1 y R1 se pasa de una a otra.
 func el_tablero_de_los_logros() -> void:
 	var hud = main.hud
 	var tab = hud._logros_tablero
-	var todas: Array = tab._botones.keys()
 	ok(hud._foco == tab.boton(tab.elegido) and not hud._lugar_del_foco().has_area(), "el foco es la insignia elegida, encendida y sin marco")
+	ok(tab.cuantas() == 2 and tab._nombre.text == "De un capítulo" and tab._flechas[0].visible, "son dos pizarras, y abre en la primera: %s" % tab._nombre.text)
+	var grupos: Array = tab._van.map(func(p): return p.logros.keys())
 	for parado in [false, true]:
 		tab.parado = parado
 		tab.acomodar()
-		for desde in todas:
-			var vistas := [desde]
-			for id in vistas:
-				for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
-					tab.elegir(id)
-					var otra: String = tab.vecina(d[0], d[1])
-					if otra != "" and not vistas.has(otra):
-						vistas.append(otra)
-			ok(vistas.size() == todas.size(), "desde %s se llega a todas (%s): %s" % [desde, "parado" if parado else "apaisado", vistas])
-		var marco := Rect2(Vector2(4, 4), tab.MEDIDAS[parado] - Vector2(8, 8))
-		var k: float = tab.size.x / tab.MEDIDAS[parado].x
-		for a in todas:
-			var r := Rect2(tab.boton(a).position / k, tab.boton(a).size / k)
-			ok(marco.encloses(r), "%s entra en el tablero (%s): %s" % [a, "parado" if parado else "apaisado", r])
+		for todas in grupos:
+			for desde in todas:
+				var vistas := [desde]
+				for id in vistas:
+					for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+						tab.elegir(id)
+						var otra: String = tab.vecina(d[0], d[1])
+						if otra != "" and not vistas.has(otra):
+							vistas.append(otra)
+				ok(vistas.size() == todas.size(), "desde %s se llega a todas (%s): %s" % [desde, "parado" if parado else "apaisado", vistas])
+			var marco := Rect2(Vector2(4, 4), tab.MEDIDAS[parado] - Vector2(8, 8))
+			var k: float = tab.size.x / tab.MEDIDAS[parado].x
+			for a in todas:
+				var r := Rect2(tab.boton(a).position / k, tab.boton(a).size / k)
+				ok(marco.encloses(r) and tab.boton(a).visible, "%s entra en el tablero (%s): %s" % [a, "parado" if parado else "apaisado", r])
 	hud._acomodar_logros()
-	var lados := todas.map(func(id): return tab.boton(id).size.x)
-	var orden := lados.duplicate()
-	orden.sort()
-	ok(lados == orden and lados[0] < lados[-1] * 0.5, "cuanto más difícil, más grande: %s" % [lados])
+	for todas in grupos:
+		var lados: Array = todas.map(func(id): return snappedf(tab.boton(id).size.x, 0.1))
+		var orden := lados.duplicate()
+		orden.sort()
+		ok(lados == orden, "cuanto más difícil, más grande: %s" % [lados])
+	ok(tab.boton("cosechaCompleta").size.x < tab.boton("nuevoOficio").size.x * 0.5, "la más fácil, menos de la mitad que la más difícil")
+	var todas: Array = grupos[0]
 	tab.elegir(todas[0])
 	await cuadros(2)
+	ok(tab.pizarra == 0 and not tab.boton(grupos[1][0]).visible, "al elegir una se ve su pizarra, y nada más que esa")
 	await apretar(DER)
 	ok(tab.elegido != todas[0] and hud._foco == tab.boton(tab.elegido), "la cruceta pasa de una a otra: %s" % tab.elegido)
+	await apretar(JOY_BUTTON_RIGHT_SHOULDER)
+	ok(tab.pizarra == 1 and grupos[1].has(tab.elegido) and hud._foco == tab.boton(tab.elegido) and tab._nombre.text == "De toda la campaña", "R1 pasa a la otra pizarra: %s" % tab.elegido)
+	await apretar(JOY_BUTTON_LEFT_SHOULDER)
+	ok(tab.pizarra == 0 and todas.has(tab.elegido), "y L1 vuelve: %s" % tab.elegido)
+	for id in [todas[0], "cargaViva"]:                      # arrastrando, aunque se empiece y se termine sobre la misma insignia
+		tab.elegir(id)
+		await cuadros(20)
+		var b: Rect2 = tab.boton(id).get_global_rect()
+		await arrastrar(b.position + b.size * Vector2(0.97, 0.5), b.position + b.size * Vector2(0.03 if id == "cargaViva" else -2.0, 0.5))
+		ok(tab.pizarra == 1 and grupos[1].has(tab.elegido), "arrastrar hacia la izquierda pasa a la que sigue: %s" % tab.elegido)
+		await arrastrar(tab.global_position + tab.size * Vector2(0.3, 0.5), tab.global_position + tab.size * Vector2(0.6, 0.52))
+		ok(tab.pizarra == 0, "y hacia la derecha, a la de antes: %s" % tab.elegido)
+	await arrastrar(tab.boton(todas[1]).get_global_rect().get_center(), tab.boton(todas[1]).get_global_rect().get_center())
+	await arrastrar(tab.global_position + tab.size * Vector2(0.5, 0.48), tab.global_position + tab.size * Vector2(0.5, 0.48))
+	ok(hud.logros_open(), "tocar la pizarra donde no hay nada no la cierra")
+	ok(tab.elegido == todas[1] and tab.pizarra == 0, "un toque, después, sigue eligiendo: %s" % tab.elegido)
+	for i in 6:
+		if tab.pizarra == 0:
+			await apretar(DER)
+	ok(tab.pizarra == 1 and hud._foco == tab.boton(tab.elegido), "más allá de la última, hacia la derecha, también se pasa: %s" % tab.elegido)
 	for i in 6:
 		await apretar(ABAJO)
 	ok(hud._foco == hud._logros_cerrar, "y abajo de todo está Cerrar")
 	await apretar(ARRIBA)
-	ok(hud._foco != hud._logros_cerrar and hud.logros_open(), "de ahí se vuelve al tablero")
+	ok(hud._foco != hud._logros_cerrar and hud.logros_open() and tab.pizarra == 1, "de ahí se vuelve al tablero")
 
 
 func _correr() -> void:

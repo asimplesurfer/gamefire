@@ -71,7 +71,8 @@ func van() -> Dictionary:
 
 
 func el_camino() -> void:
-	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["menteFria", 3], ["nemesis", 3], ["nuevoOficio", 4]], "los cinco, del más fácil al más difícil")
+	ok(Logros.de("cimbel").map(func(l): return [str(l.id), int(l.dificultad)]) == [["cosechaCompleta", 1], ["unSoloChoque", 2], ["bajoElArbol", 2], ["niUnaColumna", 2], ["elAprendiz", 3], ["piesDePlomo", 3], ["cargaViva", 3],
+		["menteFria", 3], ["nemesis", 3], ["hermanos", 3], ["capitanDeNadie", 3], ["nadieLoSigue", 4], ["nuevoOficio", 4]], "primero los de un capítulo y después los de toda la campaña, del más fácil al más difícil")
 	var e: Dictionary = van()
 	ok(e.pasos == ["falta"] and e.deriva == null, "sin partida, falta: %s" % [e])
 

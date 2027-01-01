@@ -4,5 +4,18 @@
 	"casilla": 40,
 	"q": 2,
 	"props": [],
-	"parches": []
+	"parches": [
+		{
+			"cuando": "calefaccion",
+			"x": 3,
+			"y": 12,
+			"rect": [
+				240,
+				960,
+				1840,
+				960
+			],
+			"archivo": "helada_calefaccion_3_12_0.webp"
+		}
+	]
 }

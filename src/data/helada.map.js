@@ -14,13 +14,13 @@
 //   la galería rota (arriba): el piso cedió en dos franjas, y cada una tiene una sola plancha
 //     sana, en puntas opuestas. Un gancho acorta el camino. Al final, detrás de la carga, Amparo
 //   el pasillo (a la derecha): dos casillas de ancho, y lo que quedó despierto viene de frente.
-//     Antes de la puerta, Lucio
+//     Antes de la puerta, Lucio, y enfrente el control de la calefacción del depósito (ver heater)
 //   el depósito (abajo): grande y lleno; hasta ahí llegó el enjambre. En el rincón del fondo, el
 //     montacargas (ver lift)
 //
 //     ñ  piso helado    ú  hueco del piso    Í  plancha sana    ü  mamparo
 //     É  carga          Ú  cuna con alguien  Ü  cuna vacía      Á  la compuerta por donde se bajó
-//     Ó  la plataforma del montacargas       Ñ  su mando
+//     Ó  la plataforma del montacargas       Ñ  su mando    å  el control de la calefacción
 
 export default {
   rows: [
@@ -38,8 +38,8 @@ export default {
     '                              üÉññü ',
     '   üüüüüüüüüüüüüüüüüüüüüüü    üñññüü',
     '   üÓÓÓÑñññññÉÉñññññññÉÉÉü    üüñññü',
-    '   üÓÓÓñññññññññññññññññÉü     üññÉü',
-    '   üñññññÉÉññññññÉÉññññññüüüüüüüññüü',
+    '   üÓÓÓñññññññññññññññññÉüüü   üññÉü',
+    '   üñññññÉÉññññññÉÉññññññüåüüüüüññüü',
     '   üñññññÉÉññññññÉÉñññññññññññññññü ',
     '   üñññññññññññññññññññññññññññññÉü ',
     '   üñññññññññññññññññññññüüüÚüüüüüü ',
@@ -51,15 +51,20 @@ export default {
   ],
 
   // El hielo. Cada bicho congelado lleva encima lo que dice hielo, según su clase, y lo va
-  // perdiendo en el momento en que le llega calor: cuerpo cuando un tripulante termina lo suyo a
-  // cerca casillas o menos (el enjambre no calienta); golpe con cada golpe caliente que se dé ahí
-  // (láser, fusil, remaches, soplete, cargas), y cuna al encender una, y en cada turno mientras siga
-  // encendida. Se acumula: cada turno seguido que le llega calor pierde sube más que el anterior.
-  // Un turno sin nada cerca corta la cuenta, y vuelve a juntar enfria. Sin hielo, despierta ahí
-  // mismo. fragil: por cuánto se multiplica lo que lo golpea.
+  // perdiendo en el momento en que le llega calor. calor: cuánto saca una persona según a cuántos
+  // pasos esté (pegada, a dos, a tres, a cuatro; más lejos no llega), y es lo que pierde cuando un
+  // tripulante termina lo suyo ahí (el enjambre no calienta). golpe y cuna: por cuántas personas
+  // valen un golpe caliente (láser, fusil, remaches, soplete, cargas), contado desde donde da, y una
+  // cuna encendida, al encenderla y en cada turno que siga así, contado desde sus casillas de al
+  // lado. Un turno sin nada cerca, vuelve a juntar enfria. Sin hielo, despierta ahí mismo. fragil:
+  // por cuánto se multiplica lo que lo golpea.
+  //
+  // Con estos números y estos lugares se puede pasar entre todos, despertar a los tres y salir sin
+  // despertar a ninguno, yendo de a uno y sin pegarse. Antes de mover un congelado, o de tocar un
+  // número, hay que volver a probarlo: dos casillas pueden cerrar el paso (ver docs/cimbel.md).
   ice: {
-    hielo: { roedor: 3, mosquito: 4, cortador: 6, perforador: 10 },
-    cerca: 4, cuerpo: 1, golpe: 2, cuna: 2, sube: 1, enfria: 1, fragil: 1
+    hielo: { roedor: 12, mosquito: 16, cortador: 24, perforador: 40 },
+    calor: [4, 3, 2, 1], golpe: 2, cuna: 2, enfria: 4, fragil: 1
   },
   nivel: 5,                                       // el del enjambre de esta cubierta
 
@@ -103,14 +108,19 @@ export default {
     { id: 'fondo', x0: 22, y0: 1, x1: 26, y1: 8, ve: 'amparo' },
     { id: 'pasillo', x0: 28, y0: 6, x1: 34, y1: 14 },
     { id: 'puerta', x0: 26, y0: 15, x1: 32, y1: 17, ve: 'lucio' },
+    { id: 'entrada', x0: 25, y0: 16, x1: 27, y1: 17 },
     { id: 'deposito', x0: 4, y0: 13, x1: 24, y1: 22 }
   ],
   deposito: { x0: 4, y0: 13, x1: 24, y1: 22 },
 
-  // El montacargas: la única forma de volver a subir. Se enciende una vez, desde al lado de su
-  // mando, y desde entonces su motor le da calor, cada turno, a todo congelado que quede en el
-  // depósito, esté donde esté. Sube cuando no queda ninguno: el que quedara subiría detrás.
-  lift: { x0: 4, y0: 13, x1: 6, y1: 14, mando: [7, 13], calor: 2 },
+  // La calefacción del depósito. Su control está en la entrada, y lo enciende cualquiera desde al
+  // lado, una sola vez: se derrite todo el hielo del depósito (deposito) y despiertan todos juntos.
+  heater: { x: 26, y: 15 },
+
+  // El montacargas: la única forma de volver a subir. Sube solo, cuando están los tres de la bodega
+  // despiertos, todos los que bajaron en la plataforma y nadie del enjambre despierto. Lo que siga
+  // congelado no lo detiene: queda abajo, y vuelve en el capítulo que sigue.
+  lift: { x0: 4, y0: 13, x1: 6, y1: 14, mando: [7, 13] },
 
   // Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando hasta acá.
   extra_relevo: [
@@ -146,7 +156,7 @@ export default {
     { cls: 'roedor', team: 'enemy', x: 9, y: 5, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 8, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 6, y: 7, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 6, y: 2, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 6, y: 6, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 4, y: 8, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 9, y: 6, hielo: true },
 
@@ -157,34 +167,34 @@ export default {
     { cls: 'roedor', team: 'enemy', x: 11, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 13, y: 6, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 14, y: 3, hielo: true },
-    { cls: 'mosquito', team: 'enemy', x: 17, y: 3, hielo: true },
+    { cls: 'mosquito', team: 'enemy', x: 17, y: 6, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 16, y: 4, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 19, y: 4, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 20, y: 2, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 18, y: 6, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 16, y: 7, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 18, y: 7, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 19, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 23, y: 4, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 25, y: 5, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 22, y: 7, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 23, y: 6, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 22, y: 2, hielo: true },
-    { cls: 'cortador', team: 'enemy', x: 24, y: 3, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 17, y: 1, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 26, y: 7, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 23, y: 8, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 22, y: 6, hielo: true },
 
     // el pasillo: tres despiertos en el fondo, y los que estorban el paso
     { cls: 'cortador', team: 'enemy', x: 30, y: 7, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 32, y: 10, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 33, y: 16, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 33, y: 12, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 28, y: 7, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 32, y: 6, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 33, y: 9, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 32, y: 13, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 34, y: 13, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 32, y: 15, ai: 'lair', leash: 6 },
     { cls: 'cortador', team: 'enemy', x: 33, y: 14, ai: 'lair', leash: 8 },
     { cls: 'cortador', team: 'enemy', x: 29, y: 16, ai: 'lair', leash: 8 },
     { cls: 'cortador', team: 'enemy', x: 31, y: 17, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 26, y: 16, hielo: true },
 
     // el depósito: veinte. Todos iban hacia la misma pared, y cuanto más cerca, más amontonados
     { cls: 'cortador', team: 'enemy', x: 21, y: 15, hielo: true },
@@ -201,9 +211,9 @@ export default {
     { cls: 'roedor', team: 'enemy', x: 11, y: 21, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 10, y: 20, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 8, y: 17, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 8, y: 15, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 11, y: 15, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 5, y: 18, hielo: true },
-    { cls: 'roedor', team: 'enemy', x: 4, y: 17, hielo: true },
+    { cls: 'roedor', team: 'enemy', x: 4, y: 19, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 6, y: 18, hielo: true },
     { cls: 'perforador', team: 'enemy', x: 5, y: 20, hielo: true },
     { cls: 'mosquito', team: 'enemy', x: 4, y: 20, hielo: true }

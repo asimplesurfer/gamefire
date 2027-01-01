@@ -824,6 +824,15 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(dichos(de(e), 'final'), 'La puerta de afuera está partida al medio'), 'si el capitán detuvo la apertura, Duarte vio las dos puertas');
   e.antesala = 'perdida';
   ok(dijo(dichos(de(e), 'final'), 'Lo que quedó de la puerta se ve por el vidrio del pasillo.'), 'si la antesala se perdió, la ve desde afuera');
+  // las dos maneras de pasar el depósito, al lado del control de la calefacción
+  e = nuevo();
+  g = de(e);
+  let entrada = dichos(g, 'entrada');
+  ok(dijo(entrada, 'Duarte: Ese control es la calefacción del depósito.') && dijo(entrada, 'Lucio: Entonces conviene pelear aquí') && dijo(entrada, 'yo cubro con el escudo') && dijo(entrada, 'Amparo: Y cuando se amontonen, una carga.') && dijo(entrada, 'O no encendemos nada.') && dijo(entrada, 'El día que algo los caliente, suben por nosotros.'), `en la entrada se dicen las dos maneras: ${entrada}`);
+  ok(dijo(dichos(g, 'calefaccion'), 'Están despertando. Todos.') && dichos(g, 'montacargas') === null, 'y si se enciende, despiertan todos; el montacargas no calienta nada');
+  e.nuevos.duarte = 'luego'; e.nuevos.lucio = 'luego';
+  entrada = dichos(de(e), 'entrada');
+  ok(dijo(entrada, 'Este control es la calefacción del depósito.') && !dijo(entrada, 'Duarte:') && !dijo(entrada, 'escudo') && dijo(entrada, 'Entonces conviene pelear aquí'), `sin Duarte ni Lucio lo dicen otros, y del escudo no se habla: ${entrada}`);
   // quien despierta al final falta en el camino
   e = nuevo(); e.nuevos.duarte = 'luego';
   g = de(e);

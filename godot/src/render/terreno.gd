@@ -41,6 +41,8 @@ const AISLANTE := Color("96591c")       # el aislante del casco, a la vista en u
 const ZOCALO := 0.3               # hasta dónde se baja un mamparo que tapa (ver mamparos.gd)
 const PASILLO_LARGO := 3          # cuánto sigue el pasillo más allá de las flechas de retirada
 
+static var tibio := Rect2i()      # las casillas del depósito de la cubierta helada que ya se descongelaron (lo pone helada.gd)
+
 
 # Triángulos sueltos: posición, textura y color de cada vértice.
 class Buf:
@@ -219,6 +221,17 @@ static func _sala_de(s: Dictionary, x: int, y: int) -> String:
 	return ""
 
 
+# La cubierta helada: cuál de sus papeles lleva un mamparo.
+static func _mamparo_helado(s: Dictionary, x: int, y: int, dx: int, h: float, bajo: bool) -> String:
+	if not bajo:
+		return "helada_mamparo"
+	if posmod(x + 2 * y, 5) == 1:
+		return "helada_mamparo_luz"
+	if dx == 1 and s.has("deposito") and x == int(s.deposito.x0) - 1 and y > int(s.deposito.y0) and y < int(s.deposito.y1):
+		return "helada_golpeado_%d" % posmod(y, 5)           # la pared del fondo: la que el enjambre no pudo tirar
+	return "helada_mamparo_cano" if h < 0.36 else "helada_mamparo"
+
+
 static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, dy: int, start: float) -> String:
 	var near: bool = Game.walkable(s, x + dx, y + dy)
 	var bajo := start < 0.05
@@ -254,6 +267,8 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if not bajo:
 			return "nave_casco"
 		return "nave_casco_panel" if h < 0.13 else ("nave_casco_reja" if h < 0.27 else "nave_casco")
+	if ch == "ü" and tibio.has_point(Vector2i(x + dx, y + dy)):      # los que dan al depósito con la calefacción encendida: sin hielo
+		return _mamparo_helado(s, x, y, dx, h, bajo) + "_tibio"
 	if ch == "ü" or ch == "Á":                              # la cubierta helada: los mamparos con escarcha
 		var otra: String = Game.tile_at(s, x + dx, y + dy)
 		if otra == " ":
@@ -262,13 +277,7 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 			return "helada_compuerta"
 		if Data.WALLS.has(otra):
 			return "nave_exterior"
-		if not bajo:
-			return "helada_mamparo"
-		if posmod(x + 2 * y, 5) == 1:
-			return "helada_mamparo_luz"
-		if dx == 1 and s.has("deposito") and x == int(s.deposito.x0) - 1 and y > int(s.deposito.y0) and y < int(s.deposito.y1):
-			return "helada_golpeado_%d" % posmod(y, 5)       # la pared del fondo: la que el enjambre no pudo tirar
-		return "helada_mamparo_cano" if h < 0.36 else "helada_mamparo"
+		return _mamparo_helado(s, x, y, dx, h, bajo)
 	if "ùûìîä".contains(ch):                                # la nave en corte: cada sala con su color
 		var otra: String = Game.tile_at(s, x + dx, y + dy)
 		if otra == " ":

@@ -601,7 +601,7 @@ func _poner_penumbra(delta: float) -> void:
 	if _pen_tam == Vector2.ZERO or _pen_tex == null:
 		return
 	var cambio := false
-	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma(), motin.firma()])
+	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma(), motin.firma(), helada.firma()])
 	if firma != _pen_firma:
 		_pen_firma = firma
 		_pen_luz.resize(_pen_w * _pen_h * 3)
@@ -630,6 +630,8 @@ func _poner_penumbra(delta: float) -> void:
 			_pen_base[n] = mini(255, int((f[n % 3] + _pen_luz[n]) * 127.5))
 		if Peso.es_de(s):
 			peso.sombrear(_pen_base, _pen_w, PEN_Q)
+		elif Helada.es_de(s):
+			helada.entibiar(_pen_base, _pen_w, PEN_Q)
 	var lamparas := []
 	var firma_l := ""
 	for it in _visibles:
@@ -939,6 +941,7 @@ func repaint() -> void:
 		elif p.cuando == "trabada": va = s.tiles[int(p.y)][int(p.x)] == "Y"
 		elif p.cuando == "casilla": va = (Game.floor_at(s, int(p.x), int(p.y)) if s.has("mayor") else s.tiles[int(p.y)][int(p.x)]) == p.letra
 		elif p.cuando == "sala": va = s.modulos.any(func(m): return str(m.id) == str(p.letra) and int(m.x0) == int(p.x) and int(m.y0) == int(p.y))
+		elif p.cuando == "calefaccion": va = false              # este se va descubriendo de a poco (ver helada.gd)
 		elif p.cuando == "conducto": va = s.tiles[int(p.y)][int(p.x)] == "V"
 		elif p.cuando in ["cantero", "coloso", "arrasada"]: va = huerta.se_pinta(p)
 		else: va = s.tiles[int(p.y)][int(p.x)] == "d"
@@ -2584,7 +2587,7 @@ func _poner_unidades(f: float) -> void:
 		var apagado: float = 0.0 if not ya_actuo(u) else (2.0 if actuaron.has(u.id) else 1.0)      # 2: ver apagar, en comun.gdshaderinc
 
 		if v.get("tumba", 0.0) >= 1.0: apagado = 2.0
-		v.ficha.position = Vector3(p.x, v.hy + 0.02, p.z)
+		v.ficha.position = Vector3(p.x, v.hy + 0.02 + (v.lift if v.has("montada") else 0.0), p.z)      # sobre la plataforma, el aro sube con ella
 		v.ficha.visible = v.ficha.visible and v.get("lomo") == null
 		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else (0.22 if helada.congelado(u.id) else 1.0)))
 

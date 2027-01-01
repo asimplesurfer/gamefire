@@ -843,14 +843,21 @@
 			"nave": true,
 			"walk": true,
 			"h": 0.08,
-			"hint": "La plataforma del montacargas, la única salida de la cubierta. Se enciende desde su mando."
+			"hint": "La plataforma del montacargas, la única salida de la cubierta. Sube cuando están todos encima y no queda ningún bicho despierto."
 		},
 		"Ñ": {
 			"name": "Mando del montacargas",
 			"group": "Nave",
 			"nave": true,
 			"h": 0,
-			"hint": "Se enciende desde la casilla de al lado. El motor calienta todo el depósito."
+			"hint": "El mando del montacargas. Sube cuando están todos en la plataforma y no queda ningún bicho despierto."
+		},
+		"å": {
+			"name": "Calefacción del depósito",
+			"group": "Nave",
+			"nave": true,
+			"h": 0,
+			"hint": "Se enciende desde la casilla de al lado. Derrite todo el hielo del depósito, y despiertan todos a la vez."
 		},
 		"à": {
 			"name": "Pasillo",

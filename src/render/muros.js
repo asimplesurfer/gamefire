@@ -770,8 +770,9 @@ function escarchaDePared(g, ox, oy, n, k = 0) {
 }
 
 // El mamparo de la cubierta de carga, sin calefacción: placas de aislante en pizarra, abombadas y
-// prensadas con flejes, y el caño del circuito que dejó de andar.
-function mamparoHelado(g, ox, oy, extra) {
+// prensadas con flejes, y el caño del circuito que dejó de andar. tibio: con la calefacción encendida,
+// el hielo se fue, el tubo da luz de verdad y por el caño vuelve a pasar calor.
+function mamparoHelado(g, ox, oy, extra, tibio = false) {
   cara(g, ox, oy, 'pizarra', 0.9, FULL, { dif: 1.3, ang: 270, filo: 0 });
   for (const [a, b] of [[1.36, 0.96], [0.93, 0.5], [0.47, 0.13]]) {   // las placas
     cara(g, ox, oy, 'pizarra', 1.7, caja(1.4, ly(a), T - 1.4, ly(b)), { dif: 1.2, ang: 270, filo: 0 });
@@ -785,20 +786,36 @@ function mamparoHelado(g, ox, oy, extra) {
   cara(g, ox, oy, 'grafito', 0.6, caja(-PAD, ly(0.12), T + PAD, HP), { dif: 0.5, ang: 270, filo: 0 });
   if (extra === 'luz') {                                              // un tubo de emergencia, de los que quedaron
     const cx = ox + 20, cy = oy + ly(1.14), halo = g.createRadialGradient(cx, cy, 1, cx, cy, 26);
-    halo.addColorStop(0, 'rgba(150,214,244,.6)'); halo.addColorStop(0.5, 'rgba(120,190,232,.2)'); halo.addColorStop(1, 'rgba(120,190,232,0)');
+    const [a, b] = tibio ? ['255,206,140', '246,164,84'] : ['150,214,244', '120,190,232'];
+    halo.addColorStop(0, `rgba(${a},.6)`); halo.addColorStop(0.5, `rgba(${b},.2)`); halo.addColorStop(1, `rgba(${b},0)`);
     plano(g, ox, oy, halo, -PAD, 0, T + PAD, HP);
     cara(g, ox, oy, 'grafito', -0.4, caja(8, ly(1.2), 32, ly(1.08)), { dif: 0.3, filo: 0 });
-    plano(g, ox, oy, '#a9def4', 9.6, ly(1.175), 30.4, ly(1.105)); plano(g, ox, oy, '#eefaff', 9.6, ly(1.155), 30.4, ly(1.125));
+    plano(g, ox, oy, tibio ? '#ffcf8f' : '#a9def4', 9.6, ly(1.175), 30.4, ly(1.105)); plano(g, ox, oy, tibio ? '#fff3dc' : '#eefaff', 9.6, ly(1.155), 30.4, ly(1.125));
   } else if (extra === 'cano') {                                      // el caño del circuito, con su llave
     for (const [wy, r] of [[1.02, 3], [0.84, 2.1]]) {
       plano(g, ox, oy, 'rgba(4,7,13,.5)', -PAD, ly(wy) + r * 0.6, T + PAD, ly(wy) + r + 1.8);
-      cara(g, ox, oy, 'cobre', -2.2, caja(-PAD, ly(wy) - r, T + PAD, ly(wy) + r), { dif: 1.4, ang: 270, filo: 0 });
+      cara(g, ox, oy, 'cobre', tibio ? 0.6 : -2.2, caja(-PAD, ly(wy) - r, T + PAD, ly(wy) + r), { dif: 1.4, ang: 270, filo: 0 });
       plano(g, ox, oy, 'rgba(236,240,244,.24)', -PAD, ly(wy) - r + 0.8, T + PAD, ly(wy) - r + 1.8);
     }
     for (const x of [4, 34]) cara(g, ox, oy, 'grafito', 1, caja(x, ly(1.12), x + 3, ly(0.76)), { dif: 0.4, ang: 270, filo: 0 });
     disco(g, ox + 20.6, oy + ly(1.02) + 0.8, 5.6, 'rgba(0,0,0,.4)'); disco(g, ox + 20, oy + ly(1.02), 5.2, papel('rojo', -2.2)); disco(g, ox + 20, oy + ly(1.02), 3.4, papel('grafito', 1.4)); disco(g, ox + 20, oy + ly(1.02), 1.3, papel('bruma', 1));
   }
-  escarchaDePared(g, ox, oy, extra === 'luz' ? 1 : extra === 'cano' ? 2 : 0, extra === 'cano' ? 0.04 : 0);
+  if (tibio) goteras(g, ox, oy, extra === 'luz' ? 1 : extra === 'cano' ? 2 : 0);
+  else escarchaDePared(g, ox, oy, extra === 'luz' ? 1 : extra === 'cano' ? 2 : 0, extra === 'cano' ? 0.04 : 0);
+}
+
+// El agua que baja por la pared cuando se derrite: chorreaduras desde el riel, y mojado el pie.
+function goteras(g, ox, oy, n) {
+  for (let i = 0; i < 7; i++) {
+    const x = 2 + hash(i, n, 731) * 35, w = 0.7 + hash(i, n, 732) * 1.5, hasta = 1.3 - 0.2 - hash(i, n, 733) * 0.95;
+    const gr = g.createLinearGradient(0, oy + ly(1.37), 0, oy + ly(hasta));
+    gr.addColorStop(0, 'rgba(6,9,14,.46)'); gr.addColorStop(0.8, 'rgba(6,9,14,.3)'); gr.addColorStop(1, 'rgba(6,9,14,0)');
+    plano(g, ox, oy, gr, x, ly(1.37), x + w, ly(hasta));
+    plano(g, ox, oy, 'rgba(255,226,186,.16)', x + w, ly(1.34), x + w + 0.35, ly(hasta + 0.12));
+  }
+  const pie = g.createLinearGradient(0, oy + ly(0.34), 0, oy + HP);
+  pie.addColorStop(0, 'rgba(6,9,14,0)'); pie.addColorStop(1, 'rgba(6,9,14,.42)');
+  plano(g, ox, oy, pie, -PAD, ly(0.34), T + PAD, HP);
 }
 
 // La pared del fondo del depósito, la que el enjambre no pudo tirar: el mismo mamparo, con la
@@ -812,8 +829,8 @@ const GOLPES = [
   { hoyos: [[21, 0.9, 17, 0.26]], surcos: [[6, 0.6, 12, 1.1, 0.7], [7.4, 0.68, 17, 1.02, 0.8]] },
   { hoyos: [[11, 0.36, 9, 0.15]], surcos: [[31, 1.05, 30, -0.55, 0.9], [27, 1.12, 18, -0.5, 0.6], [35, 0.98, 16, -0.62, 0.55]] }
 ];
-function mamparoGolpeado(g, ox, oy, cual) {
-  mamparoHelado(g, ox, oy);
+function mamparoGolpeado(g, ox, oy, cual, tibio = false) {
+  mamparoHelado(g, ox, oy, undefined, tibio);
   for (const [x, wy, rx, alto] of GOLPES[cual].hoyos) {               // la chapa hundida: la luz viene de arriba, así que se oscurece el borde de arriba y brilla el de abajo
     const ry = ly(wy - alto) - ly(wy);
     g.save();
@@ -977,7 +994,12 @@ PAPELES_MURO.push(
   ['helada_golpeado_4', (g, x, y) => mamparoGolpeado(g, x, y, 4)],
   ...Object.keys(COLOR_DE_SALA).flatMap(id => [[`peso_${id}`, (g, x, y) => mamparoDeSala(g, x, y, id)], [`peso_${id}_panel`, (g, x, y) => mamparoDeSala(g, x, y, id, 'panel')]]),
   ['peso_sellada', puertaSellada],
-  ['peso_ventanal', ventanal]
+  ['peso_ventanal', ventanal],
+  // los del depósito de la cubierta helada con la calefacción encendida: el mismo nombre, con _tibio
+  ['helada_mamparo_tibio', (g, x, y) => mamparoHelado(g, x, y, undefined, true)],
+  ['helada_mamparo_luz_tibio', (g, x, y) => mamparoHelado(g, x, y, 'luz', true)],
+  ['helada_mamparo_cano_tibio', (g, x, y) => mamparoHelado(g, x, y, 'cano', true)],
+  ...[0, 1, 2, 3, 4].map(i => [`helada_golpeado_${i}_tibio`, (g, x, y) => mamparoGolpeado(g, x, y, i, true)])
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

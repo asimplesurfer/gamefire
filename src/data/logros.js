@@ -32,7 +32,8 @@
 //                    mira: quién está a bordo sin pelear (desde qué capítulo, y mientras viva de)
 //     kind 'remates' en el capítulo chapter, nadie más que who derribó a nadie en el turno de la
 //                    tripulación; lo que cae al contraatacar no cuenta
-//     kind 'quietos' el capítulo chapter se ganó sin que despertara ninguno de los congelados
+//     kind 'quietos' el capítulo chapter se ganó sin que despertara ninguno de los congelados;
+//                    enteros: y sin romper a ninguno
 //     kind 'hermanos' en el capítulo chapter, los dos de who quedaron en bandos distintos, y los
 //                    dos terminaron en pie
 //     kind 'bando'   en el capítulo chapter, todos van con who (quiroga o ibarra), y son n o más,
@@ -144,6 +145,13 @@ export const LOGROS = [
     pista: 'Lo que duerme, mejor que siga durmiendo.',
     text: 'Terminar «Todos arriba» sin que se despierte ninguno de los congelados. Romperlos mientras duermen no los despierta.',
     steps: [{ kind: 'quietos', chapter: 'helada' }]
+  },
+  {
+    // que se pueda lo prueba el recorrido grabado de tests/helada.gd
+    id: 'noMolestar', campaign: 'cimbel', dificultad: 4, name: 'No molestar',
+    pista: 'Se puede cruzar una sala llena sin que nadie se entere.',
+    text: 'Terminar «Todos arriba» sin despertar ni romper a ninguno de los congelados. Solo pueden caer los que ya estaban despiertos.',
+    steps: [{ kind: 'quietos', chapter: 'helada', enteros: true }]
   },
   {
     // n: lo que le sale a un jugador automático que usa a alguien de carnada

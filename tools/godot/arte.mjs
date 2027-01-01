@@ -10,7 +10,8 @@
 //                                  cada abertura o conducto sellado (o abierto, si empieza
 //                                  soldado), con el registro del piso reventado, con cada
 //                                  cantero en cada estado, con lo que rompe el perforador y
-//                                  con cada grieta abierta o sellada y cada columna caída
+//                                  con cada grieta abierta o sellada y cada columna caída; y
+//                                  el depósito sin hielo, con la calefacción encendida
 //   mapa/<capítulo>.json           tamaño, lo que va con volumen sobre los techos y
 //                                  dónde va cada parche
 //   mapa/muros.webp y muros.json   los papeles de las paredes y el recorte de cada uno
@@ -281,6 +282,15 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
       const sg = nuevo(), [x, y] = r.puerta[0];
       for (const [tx, ty] of r.puerta) sg.tiles[ty][tx] = 'û';
       lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra: 'û' }, [x, y]));
+    }
+    // La cubierta helada: el depósito con la calefacción encendida, con el techo de sus mamparos. No se
+    // pega sobre el papel: el tablero lo va descubriendo a medida que llega el calor (ver helada.gd).
+    if (capitulo.heater) {
+      const st = nuevo(), d = capitulo.deposito, [x0, y0, x1, y1] = [d.x0 - 1, d.y0 - 1, d.x1 + 1, d.y1 + 1], c = document.createElement('canvas');
+      st.tibia = true;
+      c.width = (x1 - x0 + 1) * lado; c.height = (y1 - y0 + 1) * lado;
+      c.getContext('2d').drawImage(pintar(st).c, -x0 * lado, -y0 * lado);
+      lista.push({ cuando: 'calefaccion', x: x0, y: y0, rect: [x0 * lado, y0 * lado, c.width, c.height], url: c.toDataURL('image/webp', calidad) });
     }
     // El motín: cada sala, en cada uno de los dos lugares, y la bóveda abierta.
     if (motin) {

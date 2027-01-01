@@ -1170,7 +1170,7 @@
 					"ibarra",
 					"quiroga"
 				],
-				"text": "Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa."
+				"text": "Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. A cuatro pasos casi no lo notan. Al lado, sí."
 			},
 			{
 				"who": [
@@ -1518,64 +1518,205 @@
 				"text": "El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo, y el mando tiene luz."
 			},
 			{
-				"who": [
-					"greta",
-					"lucio",
-					"robles",
-					"noemi",
-					"maidana",
-					"clara",
-					"dante",
-					"nico",
-					"vera",
-					"duarte",
-					"amparo",
-					"ibarra",
-					"quiroga"
-				],
-				"text": "Ese motor va a calentar todo el depósito. En cuanto arranque empiezan a despertar. Y si queda uno solo, sube detrás de nosotros por el hueco."
-			},
-			{
 				"who": "amparo",
 				"si": [
 					"con:duarte"
 				],
 				"text": "Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema."
-			},
-			{
-				"who": [
-					"maidana",
-					"dante",
-					"robles",
-					"nico",
-					"lucio",
-					"greta",
-					"noemi"
-				],
-				"text": "Se puede limpiar de a uno y encenderlo al final. O encenderlo ya, y que vengan todos juntos."
 			}
 		],
-		"montacargas": [
+		"entrada": [
 			{
-				"text": "El motor tose, se para y arranca. El calor sale por la rejilla y cruza todo el depósito."
+				"who": "duarte",
+				"text": "Ese control es la calefacción del depósito. Si lo encendemos, se derrite todo el hielo de la sala y despiertan todos a la vez."
 			},
 			{
 				"who": [
-					"duarte",
 					"greta",
 					"robles",
-					"lucio",
-					"maidana",
 					"noemi",
 					"clara",
-					"amparo",
-					"nico",
+					"maidana",
 					"dante",
+					"nico",
+					"vera",
+					"amparo",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"sin:duarte"
+				],
+				"text": "Este control es la calefacción del depósito. Si se enciende, se derrite todo el hielo de la sala y despiertan todos a la vez."
+			},
+			{
+				"who": "lucio",
+				"si": [
+					"!solo_uno"
+				],
+				"text": "Entonces conviene pelear aquí, juntos y a cubierto. Por esta entrada no pueden venir muchos a la vez, y yo cubro con el escudo."
+			},
+			{
+				"who": [
+					"robles",
+					"maidana",
+					"dante",
+					"noemi",
+					"greta",
+					"clara",
+					"nico",
+					"duarte",
+					"amparo",
 					"vera",
 					"ibarra",
 					"quiroga"
 				],
-				"text": "Funciona. Cuando aquí no quede ninguno, subimos todos."
+				"si": [
+					"sin:lucio",
+					"!solo_uno"
+				],
+				"otro": true,
+				"text": "Entonces conviene pelear aquí, juntos y a cubierto. Por esta entrada no pueden venir muchos a la vez."
+			},
+			{
+				"who": "amparo",
+				"si": [
+					"!solo_uno"
+				],
+				"text": "Y cuando se amontonen, una carga. Se van a amontonar. Se amontonan siempre. Una carga en el medio."
+			},
+			{
+				"who": [
+					"nico",
+					"clara",
+					"noemi",
+					"vera",
+					"greta",
+					"dante",
+					"robles",
+					"maidana",
+					"duarte",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo_uno"
+				],
+				"otro": true,
+				"text": "O no encendemos nada. Pasamos entre ellos uno a uno, con cuidado, hasta el montacargas, y nos vamos."
+			},
+			{
+				"who": [
+					"maidana",
+					"greta",
+					"dante",
+					"robles",
+					"duarte",
+					"noemi",
+					"clara",
+					"nico",
+					"lucio",
+					"vera",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo_uno"
+				],
+				"otro": true,
+				"text": "También se puede. Pero los que dejemos congelados van a seguir aquí. El día que algo los caliente, suben por nosotros."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"duarte",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"solo_uno"
+				],
+				"text": "Puedo encenderlo y esperarlos aquí, a cubierto: por esta entrada no pueden venir muchos a la vez."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"duarte",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"solo_uno"
+				],
+				"text": "O pasar entre ellos con cuidado, hasta el montacargas, y dejarlos congelados. Pero el día que algo los caliente, suben por nosotros."
+			}
+		],
+		"calefaccion": [
+			{
+				"text": "Los caños golpean dentro de los mamparos. El aire se vuelve tibio, y el hielo del depósito se afloja y cae."
+			},
+			{
+				"who": [
+					"robles",
+					"maidana",
+					"dante",
+					"duarte",
+					"noemi",
+					"greta",
+					"clara",
+					"nico",
+					"lucio",
+					"vera",
+					"amparo",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"!solo_uno"
+				],
+				"text": "Están despertando. Todos. Atrás, a la entrada."
+			},
+			{
+				"who": [
+					"nico",
+					"vera",
+					"noemi",
+					"dante",
+					"maidana",
+					"robles",
+					"clara",
+					"greta",
+					"amparo",
+					"duarte",
+					"lucio",
+					"ibarra",
+					"quiroga"
+				],
+				"si": [
+					"solo_uno"
+				],
+				"text": "Están despertando. Todos. Atrás, a la entrada."
 			}
 		],
 		"despierta_duarte": [
@@ -4246,8 +4387,8 @@
 		"                              üÉññü ",
 		"   üüüüüüüüüüüüüüüüüüüüüüü    üñññüü",
 		"   üÓÓÓÑñññññÉÉñññññññÉÉÉü    üüñññü",
-		"   üÓÓÓñññññññññññññññññÉü     üññÉü",
-		"   üñññññÉÉññññññÉÉññññññüüüüüüüññüü",
+		"   üÓÓÓñññññññññññññññññÉüüü   üññÉü",
+		"   üñññññÉÉññññññÉÉññññññüåüüüüüññüü",
 		"   üñññññÉÉññññññÉÉñññññññññññññññü ",
 		"   üñññññññññññññññññññññññññññññÉü ",
 		"   üñññññññññññññññññññññüüüÚüüüüüü ",
@@ -4259,17 +4400,20 @@
 	],
 	"ice": {
 		"hielo": {
-			"roedor": 3,
-			"mosquito": 4,
-			"cortador": 6,
-			"perforador": 10
+			"roedor": 12,
+			"mosquito": 16,
+			"cortador": 24,
+			"perforador": 40
 		},
-		"cerca": 4,
-		"cuerpo": 1,
+		"calor": [
+			4,
+			3,
+			2,
+			1
+		],
 		"golpe": 2,
 		"cuna": 2,
-		"sube": 1,
-		"enfria": 1,
+		"enfria": 4,
 		"fragil": 1
 	},
 	"nivel": 5,
@@ -4400,6 +4544,13 @@
 			"ve": "lucio"
 		},
 		{
+			"id": "entrada",
+			"x0": 25,
+			"y0": 16,
+			"x1": 27,
+			"y1": 17
+		},
+		{
 			"id": "deposito",
 			"x0": 4,
 			"y0": 13,
@@ -4413,6 +4564,10 @@
 		"x1": 24,
 		"y1": 22
 	},
+	"heater": {
+		"x": 26,
+		"y": 15
+	},
 	"lift": {
 		"x0": 4,
 		"y0": 13,
@@ -4421,8 +4576,7 @@
 		"mando": [
 			7,
 			13
-		],
-		"calor": 2
+		]
 	},
 	"extra_relevo": [
 		{
@@ -4615,7 +4769,7 @@
 			"cls": "roedor",
 			"team": "enemy",
 			"x": 6,
-			"y": 2,
+			"y": 6,
 			"hielo": true
 		},
 		{
@@ -4671,7 +4825,7 @@
 			"cls": "mosquito",
 			"team": "enemy",
 			"x": 17,
-			"y": 3,
+			"y": 6,
 			"hielo": true
 		},
 		{
@@ -4705,7 +4859,7 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 16,
+			"x": 18,
 			"y": 7,
 			"hielo": true
 		},
@@ -4726,8 +4880,8 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 25,
-			"y": 5,
+			"x": 22,
+			"y": 7,
 			"hielo": true
 		},
 		{
@@ -4747,8 +4901,8 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 24,
-			"y": 3,
+			"x": 17,
+			"y": 1,
 			"hielo": true
 		},
 		{
@@ -4766,6 +4920,13 @@
 			"hielo": true
 		},
 		{
+			"cls": "roedor",
+			"team": "enemy",
+			"x": 22,
+			"y": 6,
+			"hielo": true
+		},
+		{
 			"cls": "cortador",
 			"team": "enemy",
 			"x": 30,
@@ -4775,8 +4936,8 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 32,
-			"y": 10,
+			"x": 33,
+			"y": 16,
 			"hielo": true
 		},
 		{
@@ -4810,7 +4971,7 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 32,
+			"x": 34,
 			"y": 13,
 			"hielo": true
 		},
@@ -4843,13 +5004,6 @@
 			"team": "enemy",
 			"x": 31,
 			"y": 17,
-			"hielo": true
-		},
-		{
-			"cls": "roedor",
-			"team": "enemy",
-			"x": 26,
-			"y": 16,
 			"hielo": true
 		},
 		{
@@ -4953,7 +5107,7 @@
 		{
 			"cls": "roedor",
 			"team": "enemy",
-			"x": 8,
+			"x": 11,
 			"y": 15,
 			"hielo": true
 		},
@@ -4968,7 +5122,7 @@
 			"cls": "roedor",
 			"team": "enemy",
 			"x": 4,
-			"y": 17,
+			"y": 19,
 			"hielo": true
 		},
 		{

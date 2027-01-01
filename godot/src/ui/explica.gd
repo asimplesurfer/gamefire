@@ -148,9 +148,9 @@ static func _estado(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	e.titulo = "Estado"
 	if Game.frozen(u):
 		e.parrafos.append("Congelado: no se mueve, no esquiva y no responde. Romperlo enseña cuatro veces menos que derribarlo despierto.")
-		e.parrafos.append("Cada tripulante que termina lo suyo a %d casillas o menos le quita hielo en el momento, y cada turno seguido le quita más. Sin hielo, despierta ahí mismo." % int(s.ice.cerca))
+		e.parrafos.append("Cada tripulante que termina lo suyo cerca le quita hielo en el momento, más cuanto más cerca. Sin hielo, despierta ahí mismo.")
 		e.filas.append(["Hielo que le queda", "%d de %d" % [int(u.hielo.n), int(u.hielo.max)]])
-		if int(u.hielo.racha) > 0: e.filas.append(["Turnos seguidos con calor cerca", str(int(u.hielo.racha))])
+		for i in s.ice.calor.size(): e.filas.append(["Le saca alguien %s" % ("pegado" if i == 0 else "a %d casillas" % (i + 1)), str(int(s.ice.calor[i]))])
 	elif Game.dizzy(s, u) and u.team == "player": e.parrafos.append("Recién sale de la cuna: en este turno solo puede caminar.")
 	elif u.stun > 0: e.parrafos.append("Aturdido: pierde su próximo turno, y no contesta cuando lo atacan." if s.has("kind") else "En el suelo: no actúa ni contesta, y quien lo ataca no falla por su velocidad.")
 	if u.noShield: e.parrafos.append("Sin escudo: 2 menos de defensa.")

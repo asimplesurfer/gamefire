@@ -1370,6 +1370,7 @@ static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> voi
 		return
 	u.alive = false
 	u.hp = 0
+	if u.has("hielo"): _contar(s, "quebrados", 1)
 	if cause in ["void", "space", "room", "hall", "module"]:          # quedó a la deriva, afuera: se lo llevó la racha, salió despedido, estaba en la sala verde o en la antesala cuando se abrieron, o en la sala que se soltó
 		u["vacio"] = true
 		u["como"] = {"room": "sala", "hall": "antesala", "module": "modulo"}.get(cause, "racha")
@@ -1593,7 +1594,7 @@ static func xp_hit(a: Dictionary, d: Dictionary) -> int:
 # s.cuentas, y de ahí al legado:
 #   remates     a cuántos derribó cada uno en el turno de la tripulación (al contraatacar no cuenta)
 #   arrollados  a cuántos del enjambre aplastó el perforador mayor al cruzar la sala de agricultura
-#   despiertos  cuántos de los congelados despertaron
+#   despiertos  cuántos de los congelados despertaron; quebrados, a cuántos se rompió así como estaban
 #   cunas       a cuántos de la tripulación se despertó en la cubierta helada
 #   de_carga    a cuántos se llevó la sala que más se llevó, sin nadie de la tripulación adentro
 #   boquete     si el casco de la sala de popa llegó a ceder
@@ -6416,19 +6417,20 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # bodega que ya haya despertado antes (Amparo): los que elija el jugador (decidir "bajan", ver
 # set_down); el capitán y el segundo se quedan en el puente, vigilándose. Los que no bajan esperan en s.arriba: no están en el mapa, pero siguen a bordo.
 #
-# Casi todo el enjambre está congelado: u.hielo es { n, max, racha, golpes, de }. Un bicho congelado
-# no actúa, no contesta, no esquiva y es frágil (_golpe); roto así deja poca experiencia. Lo
-# que lo despierta es el calor, y nada más. El hielo baja en el momento en que le llega (heat_of):
-#   - ice.cuerpo cuando un tripulante termina lo suyo a ice.cerca pasos o menos, sin atravesar
-#     muros: cada uno, una vez por turno a cada congelado (de: quiénes ya le dieron su calor). El
-#     enjambre no calienta: los que montan guardia al lado de uno congelado no lo despiertan;
-#   - ice.golpe con cada golpe caliente dado ahí (las armas con calor, y las cargas); ice.cuna al
-#     encender una cuna, y después al empezar cada turno mientras siga encendida. En el depósito,
-#     lift.calor cuando arranca el montacargas, y también en cada turno, esté donde esté.
-#   - Con el primer calor del turno pierde, además, ice.sube por cada turno seguido que ya venía
-#     recibiendo: con las mismas tres personas al lado pierde 3, después 4, después 5.
-#   - Al terminar el turno dan su calor los que se quedaron sin actuar. Si en todo el turno no le
-#     llegó nada, se corta la racha y vuelve a juntar ice.enfria de hielo.
+# Casi todo el enjambre está congelado: u.hielo es { n, max, golpes, de }. Un bicho congelado no
+# actúa, no contesta, no esquiva y es frágil (_golpe); roto así deja poca experiencia. Lo que lo
+# despierta es el calor, y nada más. El hielo baja en el momento en que le llega (heat_of):
+#   - cuando un tripulante termina lo suyo cerca, sin muros en el medio: ice.calor dice cuánto, según a
+#     cuántos pasos esté (body_heat): pegado, más; a cuatro, lo mínimo; más lejos, nada. Cada uno,
+#     una vez por turno a cada congelado (de: quiénes ya le dieron su calor). El enjambre no
+#     calienta: los que montan guardia al lado de uno congelado no lo despiertan;
+#   - con cada golpe caliente dado cerca (las armas con calor, y las cargas), lo que ice.golpe
+#     personas paradas ahí; y con una cuna encendida, lo que ice.cuna personas paradas al lado de ella:
+#     al encenderla, y después al empezar cada turno mientras siga así;
+#   - el calor de un turno no le suma nada al del que sigue. Al terminar el turno dan el suyo los que
+#     se quedaron sin actuar, y a quien no le llegó nada en todo el turno vuelve a juntar ice.enfria;
+#   - en el depósito está la calefacción (s.heater): cualquiera la enciende desde la entrada
+#     (act_heater), y pierden todo el hielo, y despiertan, los que haya adentro, todos a la vez.
 # Sin hielo, despierta ahí mismo: no actúa ese turno, y desde el que sigue caza como el resto. No
 # hay refuerzos: los que hay son los que se ven.
 #
@@ -6437,12 +6439,10 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # lo que pasó, y de eso depende a quién le cree (ver «lo que les cuentan»). Recién despierto
 # solo puede caminar un turno (mareado).
 #
-# Para volver a subir hay que encender el montacargas, al fondo de todo (act_lift). Su motor calienta
-# el depósito entero: encenderlo antes de limpiar los despierta a todos en unos turnos.
-#
-# Se gana con los tres de la bodega despiertos, el montacargas en marcha, nadie del enjambre
-# despierto y el depósito (s.deposito) sin ninguno, tampoco congelado. Lo que quede congelado por el
-# camino queda anotado para el capítulo que sigue. Se pierde si caen todos los que están abajo.
+# Se vuelve a subir por el montacargas, al fondo de todo (s.lift). Sube solo, y con eso se gana, cuando
+# despertaron los tres de la bodega, están todos los de abajo en la plataforma y no hay nadie del
+# enjambre despierto (_check_helada). Lo que siga congelado, esté donde esté, no lo detiene: queda
+# anotado, y vuelve en el capítulo que sigue. Se pierde si caen todos los que están abajo.
 
 const HUECO := {"ú": true, "ö": true}             # por ahí se cae a la cubierta de abajo, o adentro de la boca del gigante
 const RELEVO := ["duarte", "amparo", "lucio"]     # los que despiertan recién en este capítulo
@@ -6506,7 +6506,8 @@ static func _crear_helada(s: Dictionary, chapter: Dictionary) -> void:
 			s.tiles[int(p[1])][int(p[0])] = "Ú"
 			i += 1
 	s["lift"] = Data.ints(chapter.lift.duplicate(true))
-	s.lift["on"] = 0                              # en qué turno se encendió (0: todavía no)
+	s["heater"] = Data.ints(chapter.heater.duplicate(true))
+	s.heater["on"] = 0                            # en qué turno se encendió (0: todavía no)
 	for u in s.units: u.dir = [-1, 0] if u.team == "enemy" else [1, 0]
 	# quiénes bajan
 	s["arriba"] = []
@@ -6582,7 +6583,7 @@ static func upstairs(s: Dictionary, id: String) -> bool:
 
 static func _congelar(s: Dictionary, u: Dictionary) -> void:
 	var n: int = int(s.ice.hielo.get(u.cls, 8))
-	u["hielo"] = {"n": n, "max": n, "racha": 0, "golpes": 0, "de": []}
+	u["hielo"] = {"n": n, "max": n, "golpes": 0, "de": []}
 	u.stun = 1                                    # mientras dure el hielo no se le pasa (ver end_phase)
 
 
@@ -6598,10 +6599,14 @@ static func in_depot(s: Dictionary, x: int, y: int) -> bool:
 	return s.has("deposito") and x >= int(s.deposito.x0) and x <= int(s.deposito.x1) and y >= int(s.deposito.y0) and y <= int(s.deposito.y1)
 
 
-# Las casillas a las que llega el calor desde (x, y): a ice.cerca pasos o menos, sin atravesar
-# muros ni carga. clave -> pasos.
+# Cuánto hielo saca una persona a esos pasos (0 y 1 es lo mismo: pegada).
+static func body_heat(s: Dictionary, pasos: int) -> int:
+	return int(s.ice.calor[maxi(1, pasos) - 1]) if pasos <= s.ice.calor.size() else 0
+
+
+# Las casillas a las que llega el calor desde (x, y), sin atravesar muros ni carga. clave -> pasos.
 static func warm_tiles(s: Dictionary, x: int, y: int) -> Dictionary:
-	var lejos: int = int(s.ice.cerca)
+	var lejos: int = s.ice.calor.size()
 	var out := {key(x, y): 0}
 	var cola := [[x, y]]
 	while not cola.is_empty():
@@ -6618,10 +6623,11 @@ static func warm_tiles(s: Dictionary, x: int, y: int) -> Dictionary:
 
 
 # El calor que le llega ahora a u (congelado), y todavía no le había llegado en este turno:
-# { cuerpos, golpes, cuna, motor, calor, pierde, queda, despierta, de }. Lo dan los que ya hicieron
-# lo suyo. quien: alguien más, que está por hacerlo; y donde, casillas supuestas de algunos
-# ({ id: [x, y] }): así se ve qué pasaría antes de mover. mas: el calor de un golpe que todavía no se
-# dio. cierra: se termina el turno, y cuentan también los que no actuaron.
+# { cuerpos, golpes, cuna, sala, calor, queda, despierta, de }: los cuatro primeros, cuánto le saca
+# cada cosa. Lo dan los que ya hicieron lo suyo. quien: alguien más, que está por hacerlo; y donde,
+# casillas supuestas de algunos ({ id: [x, y] }): así se ve qué pasaría antes de mover. mas: el calor
+# de un golpe que todavía no se dio (hot_hit). cierra: se termina el turno, y cuentan también los
+# que no actuaron.
 static func heat_of(s: Dictionary, u: Dictionary, donde: Dictionary = {}, mas: int = 0, quien: String = "", cierra: bool = false) -> Dictionary:
 	var yo: Array = donde.get(u.id, [u.x, u.y])
 	var cerca := warm_tiles(s, int(yo[0]), int(yo[1]))
@@ -6632,51 +6638,122 @@ static func heat_of(s: Dictionary, u: Dictionary, donde: Dictionary = {}, mas: i
 		if o.team == "enemy" or not on_map(o) or o.has("cosa") or ya.has(o.id): continue
 		if not (o.acted or cierra or str(o.id) == quien): continue
 		var p: Array = donde.get(o.id, [o.x, o.y])
-		if not cerca.has(key(int(p[0]), int(p[1]))): continue
-		cuerpos += int(s.ice.cuerpo)
+		var k: int = key(int(p[0]), int(p[1]))
+		if not cerca.has(k): continue
+		cuerpos += body_heat(s, cerca[k])
 		de.append(o.id)
 	var cuna := 0
 	for c in s.cunas:
 		if int(c.fase) != 1 or ya.has("cuna:" + str(c.id)): continue
+		var pasos := 99                               # desde la más cercana de sus casillas de al lado
 		for j in range(4):
-			if cerca.has(key(c.x + DIR_X[j], c.y + DIR_Y[j])):
-				cuna += int(s.ice.cuna)
-				de.append("cuna:" + str(c.id))
-				break
+			if walkable(s, c.x + DIR_X[j], c.y + DIR_Y[j]): pasos = mini(pasos, int(cerca.get(key(c.x + DIR_X[j], c.y + DIR_Y[j]), 99)))
+		if body_heat(s, pasos) == 0: continue
+		cuna += int(s.ice.cuna) * body_heat(s, pasos)
+		de.append("cuna:" + str(c.id))
 	var golpes: int = int(u.hielo.golpes) + mas
 	if golpes > 0 and not ya.has("golpe"): de.append("golpe")
-	var motor := 0
-	if lift_on(s) and not ya.has("motor") and in_depot(s, int(yo[0]), int(yo[1])):
-		motor = int(s.lift.calor)
-		de.append("motor")
-	var calor: int = cuerpos + golpes + cuna + motor
-	var pierde: int = calor + (int(u.hielo.racha) * int(s.ice.sube) if ya.is_empty() else 0) if calor > 0 else 0
-	var queda: int = maxi(0, int(u.hielo.n) - pierde)
+	var sala := 0
+	if heater_on(s) and in_depot(s, int(yo[0]), int(yo[1])):      # con la calefacción encendida, ahí no dura nada congelado
+		sala = int(u.hielo.n)
+		de.append("sala")
+	var calor: int = cuerpos + golpes + cuna + sala
+	var queda: int = maxi(0, int(u.hielo.n) - calor)
 	if cierra and ya.is_empty() and calor == 0: queda = mini(int(u.hielo.max), int(u.hielo.n) + int(s.ice.enfria))
-	return {"cuerpos": cuerpos, "golpes": golpes, "cuna": cuna, "motor": motor, "calor": calor, "pierde": pierde, "queda": queda, "despierta": queda <= 0, "de": de}
+	return {"cuerpos": cuerpos, "golpes": golpes, "cuna": cuna, "sala": sala, "calor": calor, "queda": queda, "despierta": queda <= 0, "de": de}
 
 
 # Lo que le pasa al hielo de cada uno si quien hace lo suyo ahora, con esas casillas supuestas:
-# id -> heat_of. salvo: ids que ya no van a estar (a quien se está por romper).
-static func heat_map(s: Dictionary, donde: Dictionary = {}, salvo: Array = [], quien: String = "") -> Dictionary:
+# id -> heat_of. salvo: ids que ya no van a estar (a quien se está por romper). foco: dónde caería,
+# antes, un golpe caliente ([x, y]), o null.
+static func heat_map(s: Dictionary, donde: Dictionary = {}, salvo: Array = [], quien: String = "", foco = null) -> Dictionary:
 	var out := {}
+	var golpe: Dictionary = {} if foco == null else hot_hit(s, int(foco[0]), int(foco[1]))
 	for u in statues(s):
-		if not salvo.has(u.id): out[u.id] = heat_of(s, u, donde, 0, quien)
+		if not salvo.has(u.id): out[u.id] = heat_of(s, u, donde, int(golpe.get(u.id, 0)), quien)
 	return out
 
 
-# Un golpe caliente en (x, y): les llega a todos los congelados que tenga cerca.
-static func _calienta(s: Dictionary, x: int, y: int) -> void:
-	if not s.has("ice"): return
+# Lo mismo, si lo que hace u (desde donde está) es con la cuna c: al encenderla, suma lo que calienta
+# ella; al abrirla, lo que calienta quien sale.
+static func wake_heat(s: Dictionary, u: Dictionary, c: Dictionary) -> Dictionary:
+	if int(c.fase) == 0:
+		c.fase = 1
+		var con := heat_map(s, {}, [], str(u.id))
+		c.fase = 0
+		return con
+	var p = _donde_sale(s, c, str(u.id))
+	return heat_map(s, {}, [], str(u.id)) if p == null else _calor_al_salir(s, c, p[0], p[1], str(u.id))
+
+
+# Dónde queda de pie quien sale de la cuna c: la casilla libre más cercana desde la que no despierta a
+# nadie, y entre las igual de cercanas, la que menos calienta.
+static func _donde_sale(s: Dictionary, c: Dictionary, quien: String) -> Variant:
+	var mejor = null
+	var menos := 0
+	for paso in range(1, 5):
+		for dx in range(-paso, paso + 1):
+			for dy in ([paso - absi(dx)] if absi(dx) == paso else [absi(dx) - paso, paso - absi(dx)]):
+				var x: int = int(c.x) + dx
+				var y: int = int(c.y) + dy
+				if not walkable(s, x, y) or unit_at(s, x, y) != null or _pasos_entre(s, c, x, y, 4) != paso: continue
+				var costo := paso * 1000
+				for q in _calor_al_salir(s, c, x, y, quien).values(): costo += 100000 if q.despierta else int(q.calor)
+				if mejor == null or costo < menos:
+					mejor = [x, y]
+					menos = costo
+	return mejor
+
+
+# Lo que le saca a cada congelado quien sale de la cuna c, de pie en (x, y), y quien la abrió.
+static func _calor_al_salir(s: Dictionary, c: Dictionary, x: int, y: int, quien: String) -> Dictionary:
+	var out := {}
+	var cerca := warm_tiles(s, x, y)
+	var fase: int = c.fase
+	c.fase = 2                                             # abierta, la cuna ya no calienta
+	for e in statues(s): out[e.id] = heat_of(s, e, {}, body_heat(s, cerca.get(key(e.x, e.y), 99)), quien)
+	c.fase = fase
+	return out
+
+
+# A cuántos pasos de la cuna c está (x, y), caminando: -1 si son más de lejos.
+static func _pasos_entre(s: Dictionary, c: Dictionary, x: int, y: int, lejos: int) -> int:
+	var cola := [[int(c.x), int(c.y), 0]]
+	var vistas := {key(c.x, c.y): true}
+	while not cola.is_empty():
+		var p: Array = cola.pop_front()
+		if p[0] == x and p[1] == y: return p[2]
+		if p[2] >= lejos: continue
+		for j in range(4):
+			var nx: int = p[0] + DIR_X[j]
+			var ny: int = p[1] + DIR_Y[j]
+			if vistas.has(key(nx, ny)) or not walkable(s, nx, ny): continue
+			vistas[key(nx, ny)] = true
+			cola.append([nx, ny, p[2] + 1])
+	return -1
+
+
+# Lo que saca un golpe caliente en (x, y) a cada congelado que tenga cerca: id -> cuánto.
+static func hot_hit(s: Dictionary, x: int, y: int) -> Dictionary:
+	var out := {}
 	var cerca := warm_tiles(s, x, y)
 	for u in statues(s):
-		if cerca.has(key(u.x, u.y)): u.hielo.golpes = int(u.hielo.golpes) + int(s.ice.golpe)
+		if cerca.has(key(u.x, u.y)): out[u.id] = int(s.ice.golpe) * body_heat(s, cerca[key(u.x, u.y)])
+	return out
+
+
+static func _calienta(s: Dictionary, x: int, y: int) -> void:
+	if not s.has("ice"): return
+	var golpe := hot_hit(s, x, y)
+	for u in statues(s): u.hielo.golpes = int(u.hielo.golpes) + int(golpe.get(u.id, 0))
 
 
 # Alguien de la tripulación terminó lo suyo (o empieza el turno): el calor hace lo suyo ahí mismo,
 # en todos a la vez. Lo llaman las acciones, y no hace nada fuera de este capítulo.
 static func _irradia(s: Dictionary, ev: Array) -> Array:
-	if s.has("ice") and s.phase == "player" and s.result == null: _corre_el_calor(s, ev)
+	if s.has("ice") and s.phase == "player" and s.result == null:
+		_corre_el_calor(s, ev)
+		_check_helada(s, ev, true)
 	return ev
 
 
@@ -6693,9 +6770,7 @@ static func _corre_el_calor(s: Dictionary, ev: Array, cierra: bool = false) -> v
 		u.hielo.n = h.queda
 		u.hielo.golpes = 0
 		u.hielo["de"] = ya + h.de
-		if cierra:
-			u.hielo.racha = int(u.hielo.racha) + 1 if not u.hielo.de.is_empty() else 0
-			u.hielo.de = []
+		if cierra: u.hielo.de = []
 		if h.queda != de: lista.append({"id": u.id, "de": de, "a": h.queda})
 		if h.despierta: despiertan.append(u)
 	if not lista.is_empty(): ev.append({"t": "heat", "lista": lista})
@@ -6745,7 +6820,7 @@ static func act_wake(s: Dictionary, u: Dictionary, c: Dictionary) -> Array:
 		c.turno = s.turn
 		ev.append({"t": "berth_lit", "id": c.id, "by": u.id, "x": c.x, "y": c.y})
 		return _irradia(s, ev)
-	var p = _libre_junto_a(s, c.x, c.y, 4)
+	var p = _donde_sale(s, c, str(u.id))
 	if p == null: return ev
 	c.fase = 2
 	c.por = str(u.id)
@@ -7004,26 +7079,47 @@ static func _estalla(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	return ev
 
 
+# --- la calefacción del depósito ---
+
+# s.heater: su control ({ x, y }), en la entrada del depósito, y en qué turno se encendió (on).
+static func heater_on(s: Dictionary) -> bool:
+	return s.has("heater") and int(s.heater.on) > 0
+
+
+static func heater_near(s: Dictionary, x: int, y: int) -> bool:
+	return s.has("heater") and int(s.heater.on) == 0 and absi(x - int(s.heater.x)) + absi(y - int(s.heater.y)) == 1 and not depot_statues(s).is_empty()
+
+
+# Los que siguen congelados adentro del depósito.
+static func depot_statues(s: Dictionary) -> Array:
+	return statues(s).filter(func(u): return in_depot(s, u.x, u.y))
+
+
+# u la enciende: se derrite el depósito entero, y despiertan todos los que haya ahí (ver heat_of).
+static func act_heater(s: Dictionary, u: Dictionary) -> Array:
+	face(u, int(s.heater.x), int(s.heater.y))
+	u.acted = true
+	s.heater.on = int(s.turn)
+	var ev := [{"t": "heater", "id": u.id, "x": int(s.heater.x), "y": int(s.heater.y)}]
+	gain_xp(s, u, XP_OBJETIVO, ev)
+	return _irradia(s, ev)
+
+
 # --- el montacargas ---
 
-# s.lift: la plataforma (x0…y1), su mando y en qué turno se encendió. Es la única salida, y su motor
-# calienta todo el depósito (ver heat_of).
-static func lift_on(s: Dictionary) -> bool:
-	return s.has("lift") and int(s.lift.on) > 0
+static func on_lift(s: Dictionary, x: int, y: int) -> bool:
+	return s.has("lift") and _in_rect(s.lift, x, y)
 
 
-static func lift_near(s: Dictionary, x: int, y: int) -> bool:
-	return s.has("lift") and int(s.lift.on) == 0 and absi(x - int(s.lift.mando[0])) + absi(y - int(s.lift.mando[1])) == 1
-
-
-static func act_lift(s: Dictionary, u: Dictionary) -> Array:
-	face(u, int(s.lift.mando[0]), int(s.lift.mando[1]))
-	u.acted = true
-	s.lift.on = int(s.turn)
-	var ev := [{"t": "lift", "id": u.id, "x": int(s.lift.mando[0]), "y": int(s.lift.mando[1])}]
-	gain_xp(s, u, XP_OBJETIVO, ev)
-	_check_result(s, ev)
-	return _irradia(s, ev)
+# Los de la tripulación que todavía no están en la plataforma. Si son más de los que entran, a los que
+# sobran les alcanza con estar pegados a ella.
+static func off_lift(s: Dictionary) -> Array:
+	if not s.has("lift"): return []
+	var gente: Array = s.units.filter(func(u): return u.team == "player" and on_map(u))
+	var afuera: Array = gente.filter(func(u): return not on_lift(s, u.x, u.y))
+	var entran: int = (int(s.lift.x1) - int(s.lift.x0) + 1) * (int(s.lift.y1) - int(s.lift.y0) + 1)
+	if gente.size() <= entran or gente.size() - afuera.size() < entran: return afuera
+	return afuera.filter(func(u): return not range(4).any(func(j): return on_lift(s, u.x + DIR_X[j], u.y + DIR_Y[j])))
 
 
 # --- el escudo ---
@@ -7067,13 +7163,13 @@ static func look_around(s: Dictionary) -> Array:
 # --- lo que se puede hacer ---
 
 # Lo propio de la helada en commands_at: despertar (cunas) y, en cualquier capítulo donde estén
-# ellos, traer (compañeros que alcanza el gancho) y bomba (casillas adonde lanzar una carga). montacargas:
-# está al lado de su mando, y sigue apagado.
+# ellos, traer (compañeros que alcanza el gancho) y bomba (casillas adonde lanzar una carga).
+# calefaccion: está al lado de su control, y sigue apagada.
 static func _comandos_del_relevo(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
 	c["traer"] = []
 	c["bomba"] = {}
 	c["despertar"] = []
-	c["montacargas"] = false
+	c["calefaccion"] = false
 	if u.team != "player" or not libre: return
 	if class_of(u).has("gancho"):
 		for o in s.units:
@@ -7081,7 +7177,7 @@ static func _comandos_del_relevo(s: Dictionary, u: Dictionary, x: int, y: int, c
 			if weapon_reaches(s, weapon_of(u), x, y, o.x, o.y) and pull_plan(s, u, o, x, y) != null: c.traer.append(o)
 	if class_of(u).has("bomba"): c.bomba = charge_tiles(s, u, x, y)
 	if s.has("cunas"): c.despertar = berths_near(s, x, y)
-	c.montacargas = lift_near(s, x, y)
+	c.calefaccion = heater_near(s, x, y)
 
 
 # --- el turno ---
@@ -7089,11 +7185,13 @@ static func _comandos_del_relevo(s: Dictionary, u: Dictionary, x: int, y: int, c
 static func _fin_de_fase_helada(s: Dictionary, ev: Array) -> Array:
 	if s.phase != "enemy":
 		_corre_el_calor(s, ev, true)
+		_check_helada(s, ev, true)
+		if s.result != null: return ev
 		start_phase(s, "enemy")
 		ev.append({"t": "phase", "team": "enemy"})
 		return ev
 	for u in s.units: u.erase("desperto")
-	_check_result(s, ev)
+	_check_helada(s, ev, true)
 	if s.result != null: return ev
 	s.turn += 1
 	ev.append({"t": "turn", "n": s.turn})
@@ -7103,33 +7201,50 @@ static func _fin_de_fase_helada(s: Dictionary, ev: Array) -> Array:
 	start_phase(s, "player", arranque)
 	ev.append({"t": "phase", "team": "player"})
 	ev.append_array(arranque)
-	return _irradia(s, ev)                        # las cunas encendidas y el motor calientan al empezar
+	return _irradia(s, ev)                        # las cunas encendidas calientan al empezar
 
 
-# Los que faltan para terminar: { duermen, despiertos, deposito }, y si el montacargas ya está en
-# marcha (marcha).
+# Lo que falta para subir: { duermen: de la bodega, despiertos: del enjambre, suben y son: cuántos
+# están en la plataforma, de cuántos }, y cuántos congelados quedan (quietos).
 static func frost_left(s: Dictionary) -> Dictionary:
-	var out := {"duermen": still_asleep(s).size(), "despiertos": 0, "deposito": 0, "marcha": lift_on(s) or not s.has("lift")}
+	var out := {"duermen": still_asleep(s).size(), "despiertos": 0, "quietos": statues(s).size(), "suben": 0, "son": 0}
 	for u in s.units:
-		if u.team != "enemy" or not on_map(u): continue
-		if not u.has("hielo"): out.despiertos += 1
-		if in_depot(s, u.x, u.y): out.deposito += 1
+		if not on_map(u): continue
+		if u.team == "player": out.son += 1
+		elif u.team == "enemy" and not u.has("hielo"): out.despiertos += 1
+	out.suben = out.son - off_lift(s).size()
 	return out
 
 
-static func _check_helada(s: Dictionary, ev: Array) -> void:
-	var abajo := 0
-	for u in s.units:
-		if u.team == "player" and u.alive: abajo += 1
-	if abajo == 0:
+# sube: ya se contó el calor de lo último que pasó, y el montacargas puede subir ("lift"). Antes no: el
+# último en llegar a la plataforma puede haber despertado a uno.
+static func _check_helada(s: Dictionary, ev: Array, sube: bool = false) -> void:
+	if not s.units.any(func(u): return u.team == "player" and u.alive):
 		s.result = "defeat"
 		s.reason = "todos"
 	else:
 		var f := frost_left(s)
-		if f.duermen > 0 or f.despiertos > 0 or f.deposito > 0 or not f.marcha: return
+		if not sube or f.duermen > 0 or f.despiertos > 0 or f.suben < f.son: return
 		s.result = "victory"
 		s.reason = "relevo"
+		ev.append({"t": "lift"})
 	ev.append({"t": "result", "result": s.result, "reason": s.reason})
+
+
+# Una partida de antes de que el calor dependiera de a cuántos pasos se esté: con los números y el mapa de ahora.
+static func _hielo_al_dia(s: Dictionary, chapter: Dictionary) -> void:
+	if s.ice.has("calor"): return
+	s.ice = Data.ints(chapter.ice.duplicate(true))
+	s.lift = Data.ints(chapter.lift.duplicate(true))
+	s.zonas = Data.ints(chapter.zones.duplicate(true))
+	s["heater"] = Data.ints(chapter.heater.duplicate(true))
+	s.heater["on"] = 0
+	for y in int(s.h):
+		for x in int(s.w):
+			if s.tiles[y][x] in ["ü", " "]: s.tiles[y][x] = chapter.rows[y][x]
+	for u in statues(s):
+		var n: int = int(s.ice.hielo.get(u.cls, 8))
+		u.hielo = {"n": maxi(1, roundi(n * float(u.hielo.n) / float(u.hielo.max))), "max": n, "golpes": 0, "de": []}
 
 
 # Lo que la helada suma al legado: los que esperaron arriba, quién despertó a cada uno y qué le

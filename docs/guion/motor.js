@@ -164,12 +164,14 @@ export const ESCENAS = {
       cuando: 'Al final del pasillo: aparece la tercera cuna.' },
     { id: 'despierta_lucio', titulo: 'Lucio', momento: 'asedio', cuna: 'lucio',
       cuando: 'Cuando alguien abre su cuna, a la salida del pasillo.' },
+    { id: 'entrada', titulo: 'El control de la calefacción', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
+      cuando: 'Al llegar a la entrada del depósito, al lado del control: las dos maneras de pasar.' },
+    { id: 'calefaccion', titulo: 'Despiertan todos', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
+      cuando: 'Si alguien la enciende: se derrite todo el hielo del depósito y despiertan todos a la vez.' },
     { id: 'deposito', titulo: 'El depósito', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
       cuando: 'La primera vez que alguien pisa el depósito. Al fondo hay una pared ciega, hasta ahí llegó el enjambre, y en el rincón está el montacargas: la única forma de subir.' },
-    { id: 'montacargas', titulo: 'El montacargas', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
-      cuando: 'Cuando alguien lo enciende. El motor calienta todo el depósito.' },
     { id: 'final', titulo: '¿Quién abrió la bodega?', momento: 'final',
-      cuando: 'Con los tres despiertos, el montacargas en marcha, el depósito limpio y nadie del enjambre despierto: de vuelta en el comedor.' }
+      cuando: 'Con los tres despiertos, todos en la plataforma del montacargas y nadie del enjambre despierto: de vuelta en el comedor. Los que sigan congelados no lo impiden.' }
   ],
   peso: [
     { id: 'intro', titulo: 'En la mesa', momento: 'antes',
@@ -2558,7 +2560,7 @@ export function guion(datos, capId, e) {
     bloques.push(de('intro'));
     caen(h.caen, 'asedio');
     bloques.push(de('encendida'), de('despiertan'), ...enSuLugar('duarte'), ...h.dormidos.map(cuna), de('galeria'), de('fondo'),
-      ...enSuLugar('amparo'), de('pasillo'), de('puerta'), ...enSuLugar('lucio'), de('deposito'), ...alFinal);
+      ...enSuLugar('amparo'), de('pasillo'), de('puerta'), ...enSuLugar('lucio'), de('entrada'), de('calefaccion'), de('deposito'), ...alFinal);
     caen(h.caenFinal, 'final');
     bloques.push(de('final'));
   } else if (cap.peso) {

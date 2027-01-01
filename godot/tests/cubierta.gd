@@ -194,7 +194,7 @@ func _correr() -> void:
 	ok(dijo("En la sala de relevo no queda nadie. La última cuna la vaciamos nosotros.") and dijo("Hay otro dormitorio."), "es otro lugar, y se dice")
 	ok(dijo("Ibarra: Yo tampoco se lo dejo a usted.") and dijo("La radio no llega"), "y por qué el capitán e Ibarra no")
 	ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
-	ok(marcador().contains("Despertar a los dormidos 0/3") and marcador().contains("Limpiar el depósito"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Despertar a los dormidos 0/3") and marcador().contains("Todos al montacargas"), "el marcador: %s" % marcador())
 	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
 	ok(frio._hielo.size() == Game.statues(s).size() and frio._hielo.size() > 20, "cada congelado con su hielo: %d" % frio._hielo.size())
 
@@ -214,12 +214,12 @@ func _correr() -> void:
 	ok(main.mode == "move", "Noemí en la mano: %s" % main.mode)
 	main.hover_tile(5, 5) if main.has_method("hover_tile") else null
 	main._ver_el_calor(5, 5)
-	ok(int(frio.calor[b.id].queda) == 4 and int(b.hielo.n) == 5, "y con ella en la mano, cuánto quedaría: %s" % [frio.calor[b.id]])
+	ok(int(frio.calor[b.id].queda) == 1 and int(b.hielo.n) == 5, "y con ella en la mano, cuánto quedaría: %s" % [frio.calor[b.id]])
 	main._ver_el_calor(1, 8)
 	ok(int(frio.calor[b.id].queda) == 5, "según la casilla a la que se la lleve: %s" % [frio.calor[b.id]])
 	await soltar()
 
-	# --- el turno se termina: el calor le saca hielo, y cada vez más ---
+	# --- el turno se termina: el calor le saca hielo ---
 	llevar("noemi", 5, 5)
 	var hay := [int(b.hielo.n)]
 	for n in 6:
@@ -368,30 +368,57 @@ func _correr() -> void:
 	ok(en_su_lugar() == "", "y el tablero lo sigue: %s" % en_su_lugar())
 	sin_enjambre()
 
-	# --- el final ---
+	# --- la calefacción del depósito ---
 	Frio.despertar(s, "lucio", "nico")
 	tab.rebuild()
 	tab.sync_views()
 	for u in Frio.nuestros(s): u.acted = false
 	s.turn += 3
-	var ultimo := bicho("roedor", 10, 17)
+	var helado := bicho("perforador", 9, 14, 40)
+	var afuera := bicho("roedor", 3, 5, 12)
+	for id in ["noemi", "greta", "nico", "maidana", "duarte", "amparo", "lucio"]:
+		llevar(id, 28 + ["noemi", "greta", "nico", "maidana", "duarte", "amparo", "lucio"].find(id) % 4, 16 if ["noemi", "greta", "nico", "maidana"].has(id) else 17)
+	frio.congelar()
+	dichos.clear()
+	llevar("nico", 26, 16)
+	await menu_de("nico")
+	ok(menu().has("calefaccion"), "al lado del control, se puede encender: %s" % [menu()])
+	ok(frio._frente == frio.SIN_CALOR, "el depósito está helado")
+	main.pick_menu("calefaccion")
+	await hasta_que(func(): return hud.asking())
+	ok(hud._preg_txt.text.contains("despierta el que queda") and int(s.heater.on) == 0, "antes pregunta: %s" % hud._preg_txt.text)
+	hud.responder(false)
+	await hasta_que(func(): return main.mode == "menu")
+	ok(helado.has("hielo") and not gente("nico").acted, "y si no, no gasta nada")
+	main.pick_menu("calefaccion")
+	await hasta_que(func(): return hud.asking())
+	hud.responder(true)
+	await hasta("idle")
+	ok(Game.heater_on(s) and not helado.has("hielo") and afuera.has("hielo"), "se derriten los del depósito, y solo esos")
+	ok(frio._frente < 3.0 and not frio._hielo.has(helado.id) and frio._hielo.has(afuera.id), "el hielo se fue de toda la sala: hasta %s, %s, %s" % [frio._frente, frio._hielo.has(helado.id), frio._hielo.has(afuera.id)])
+	ok(dijo("Están despertando. Todos. Atrás, a la entrada."), "y se dice: %s" % [dichos])
+	ok(en_su_lugar() == "", "cada pieza en su lugar: %s" % en_su_lugar())
+	sin_enjambre()
+
+	# --- el final ---
+	for u in Frio.nuestros(s): u.acted = false
+	var ultimo := bicho("roedor", 8, 14)
 	ultimo.hp = 1
 	ultimo.def = 0
-	llevar("maidana", 9, 17)
-	llevar("nico", 8, 13)
-	for id in ["noemi", "greta", "nico", "duarte", "amparo", "lucio"]: gente(id).hp = maxi(1, int(gente(id).hp))
+	for q in [["noemi", 4, 13], ["greta", 5, 13], ["nico", 6, 13], ["duarte", 4, 14], ["amparo", 5, 14], ["lucio", 6, 14], ["maidana", 7, 14]]:
+		gente(q[0]).hp = maxi(1, int(gente(q[0]).hp))
+		llevar(q[0], q[1], q[2])
 	gente("maidana").skl = 90
 	await menu_de("nico")
-	ok(menu().has("montacargas"), "al lado del mando, se puede encender: %s" % [menu()])
-	main.pick_menu("montacargas")
+	main.pick_menu("wait")
 	await hasta("idle")
-	ok(Game.lift_on(s) and tab.helada._marcha == 1.0 and s.result == null, "arranca, y con un bicho despierto no sube")
+	ok(s.result == null and marcador().contains("7/7"), "con todos en el montacargas, pero un bicho despierto, no sube: %s" % marcador())
 	dichos.clear()
 	await menu_de("maidana")
 	main.pick_menu("attack")
 	await cuadros(20)
 	if main.mode == "target":
-		main.click_tile(10, 17)
+		main.click_tile(8, 14)
 		await cuadros(20)
 	if main.mode == "forecast":
 		main._confirmar()

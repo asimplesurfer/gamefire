@@ -76,7 +76,7 @@ static func _hecho(p: Dictionary, logro: Dictionary, legados: Dictionary, ids: A
 		"columnas": return l.has("choques") and not cuentas.is_empty() and int(cuentas.get("rotas", 0)) == 0
 		"carnada": return l.has("choques") and _solo_de(cuentas.get("carnada"), "propia")
 		"remates": return _remato_solo(cuentas, str(p.who)) and l.get("tripulacion", {}).has(p.who)
-		"quietos": return cuentas.get("gano", false) and int(cuentas.get("despiertos", 0)) == 0
+		"quietos": return cuentas.get("gano", false) and _quietos(p, cuentas)
 		"capsulas":                                         # se mira cómo está hoy cada uno de los que dormían
 			var hoy: Dictionary = legados[str(_ultimo(legados))]
 			return p.who.all(func(id): return _como_duerme(str(id), hoy) == "desperto")
@@ -101,6 +101,11 @@ static func _van(cuenta) -> int:
 # ¿Se contó algo, y todo de who?
 static func _solo_de(cuenta, who: String) -> bool:
 	return cuenta is Dictionary and cuenta.keys().map(func(k): return str(k)) == [who]
+
+
+# ¿Siguen congelados? Con enteros, además, sin que se haya roto ninguno.
+static func _quietos(p: Dictionary, cuentas: Dictionary) -> bool:
+	return int(cuentas.get("despiertos", 0)) == 0 and (not p.get("enteros", false) or int(cuentas.get("quebrados", 0)) == 0)
 
 
 static func _remato_solo(cuentas: Dictionary, who: String) -> bool:
@@ -205,7 +210,7 @@ static func cumplido(logro: Dictionary, capitulo: String, s: Dictionary) -> bool
 			return p.who.all(func(id): return _como_duerme(str(id), hoy) == "desperto")
 		"remates":
 			return s.result == "victory" and _solo_de(cuentas.get("remates"), str(p.who)) and s.units.any(func(u): return str(u.id) == str(p.who) and u.alive)
-		"quietos": return s.result == "victory" and int(cuentas.get("despiertos", 0)) == 0
+		"quietos": return s.result == "victory" and _quietos(p, cuentas)
 		"bando": return s.parte == "motin" and _todos_con(p, _reparto(s), str(s.manda), str(s.decisiones.get("respuesta", "")))
 		"hermanos": return s.result == "victory" and s.has("cayeron") and _en_la_mesa(p, Game.legado(s))
 	return false

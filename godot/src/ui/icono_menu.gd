@@ -12,7 +12,7 @@ const DE := {
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
 	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
-	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "montacargas": "montacargas", "palanca": "palanca",
+	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "calefaccion": "calefaccion", "palanca": "palanca",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro",
 	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "llave", "rematar": "peligro",
 	"mirar_placa": "ojo", "mirar_carga": "ojo", "mirar_rumbo": "ojo", "mirar_enjambre": "ojo", "mirar_baliza": "baliza"}
@@ -187,12 +187,14 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			for i in 5:
 				var d := Vector2.from_angle(-PI / 2 - 0.9 + i * 0.62)
 				ci.draw_line(c + Vector2(0.42, -0.62) * r + d * r * 0.12, c + Vector2(0.42, -0.62) * r + d * r * 0.34, color, w * 0.8, true)
-		"montacargas":                                      # la plataforma entre sus dos guías, y hacia arriba
-			for x in [-0.8, 0.8]:
-				Arma._linea(ci, c, r, [[x, -0.86], [x, 0.86]], color, w)
-			Arma._linea(ci, c, r, [[-0.8, 0.56], [0.8, 0.56]], color, w * 1.6)
-			Arma._linea(ci, c, r, [[0.0, 0.26], [0.0, -0.6]], color, w)
-			Arma._linea(ci, c, r, [[-0.34, -0.26], [0.0, -0.62], [0.34, -0.26]], color, w)
+		"calefaccion":                                      # un radiador, y el calor que sube
+			for i in 4:
+				Arma._linea(ci, c, r, [[-0.66 + i * 0.44, 0.02], [-0.66 + i * 0.44, 0.78]], color, w * 1.5)
+			Arma._linea(ci, c, r, [[-0.84, 0.14], [0.84, 0.14]], color, w * 0.8)
+			Arma._linea(ci, c, r, [[-0.84, 0.66], [0.84, 0.66]], color, w * 0.8)
+			for i in 3:
+				var x := -0.44 + i * 0.44
+				Arma._linea(ci, c, r, [[x, -0.24], [x + 0.13, -0.38], [x - 0.05, -0.56], [x + 0.08, -0.74], [x, -0.86]], color, w * 0.8)
 		"mando":                                            # un mando, con su cruceta y sus botones
 			Arma._linea(ci, c, r, [[-0.5, -0.46], [0.5, -0.46], [0.8, -0.2], [0.92, 0.42], [0.7, 0.6], [0.4, 0.24], [-0.4, 0.24], [-0.7, 0.6], [-0.92, 0.42], [-0.8, -0.2], [-0.5, -0.46]], color, w)
 			Arma._linea(ci, c, r, [[-0.42, -0.3], [-0.42, 0.06]], color, w * 0.8)

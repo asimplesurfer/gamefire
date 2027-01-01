@@ -448,6 +448,25 @@ def piesDePlomo():
     remaches([(-23, -45.5), (-9.5, -45.5), (4, -45.5), (25, -5), (33, -4), (29, -9)], 21, 1.7, 'acero')
 
 
+def noMolestar():
+    # el cartel que se cuelga del picaporte, escarchado, y uno que duerme bajo el hielo
+    borde = 'M-25 -50 L25 -50 C29 -50 31 -48 31 -44 L31 44 C31 48 29 50 25 50 L-25 50 C-29 50 -31 48 -31 44 L-31 -23 L-12.5 -23 C-7 -14 9 -14 14 -25 C19 -38 5 -49 -7 -42 C-13 -38.5 -15 -34 -15 -31 L-31 -31 L-31 -44 C-31 -48 -29 -50 -25 -50 Z'
+    capa(P(borde), 2, 9, 'cobre', 2.4)
+    capa(caja(-26, -8.5, 52, 53.5, 5), 10, 4, 'oro', 1.4)
+    capa(caja(-23, -5.5, 46, 47.5, 3.4), 11, 5, '#16233c', 0.8)
+    # la luna, y quien duerme debajo del hielo
+    capa(P('M15 -3 C7 -2 4 5 7.4 11 C10.4 16 17 16.6 20.6 12.6 C14.6 13.4 10.8 9 12 4 C12.5 1.2 13.6 -1.4 15 -3 Z'), 15, 3.4, 'oro', 1.1)
+    capa(P('M-20.6 24 L-13 19 L-4 21.4 L4 18.6 L12.6 21.8 L20.6 20 L20.6 39.6 L-20.6 39.6 Z'), 14, 4, 'hielo', 1.4)
+    bicho(-3, 25.5, 15, 1.02, 90, '#2f5f86')
+    for x0, y0, x1, y1 in [(-18, 27, -12, 37), (14, 24, 18, 34), (10, 35, 15, 38.4)]: hilo([(x0, y0), (x1, y1)], 18.4, 0.5, 'blanco')
+    # la escarcha: lo que cuelga del borde de abajo y lo que trepa por los costados
+    for x, l, g in [(-26, 9, 3.4), (-18.5, 16, 4.2), (-10.5, 7, 3), (-3, 12, 3.8), (5.5, 6, 2.8), (12.5, 14, 4), (20, 8, 3.2), (26.5, 11, 3.4)]:
+        capa([[(x - g, 46), (x + g, 46), (x + 0.5, 50 + l)]], 4, 7, 'hielo', 1.3)
+    capa(P('M-31.6 49 L-31.6 33 L-27 39 L-22 41.6 L-12 45 L-2 43.6 L9 46 L19 42.6 L26.4 40 L31.6 31 L31.6 49 Z'), 8, 5, 'hielo', 1.5)
+    capa(P('M31.6 -50.6 L31.6 -33 L27.4 -39 L23.6 -43.4 L16 -46 L7 -50.6 Z'), 8, 4, 'hielo', 1.4)
+    remaches([(-26.5, -45.5), (24.5, -18), (-26.5, -14.5), (24.5, -30)], 11, 1.7, 'oro')
+
+
 def cargaViva():
     # una sala suelta, colgada de su gancho, con las patas asomando por todos lados
     for x in (-27, 27):
@@ -866,12 +885,12 @@ def listaCompleta():
 
 INSIGNIAS = {f.__name__: f for f in (popaCerrada, buenosDias, adiosAlArbol, finDelTunel, todosALaMesa, nadieSuelta, deVueltaArriba, masLivianos, luzEncendida,
     boquete, tierraQuemada, licenciaDeConducir, coartadaPerfecta, llevameAMi, yoyo, mudanza, elQueLasHace, delCalabozoAlTimon, bocaCerrada, huelgaDeHambre, ultimoGrumete, listaCompleta,
-    cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
+    cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, noMolestar, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
 VISTA = {'coartadaPerfecta': 117, 'elQueLasHace': 120, 'masLivianos': 116, 'luzEncendida': 116, 'mudanza': 112, 'huelgaDeHambre': 110, 'listaCompleta': 112,
-    'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
+    'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'noMolestar': 124, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
 
 
-CENTRO = {'masLivianos': -4, 'luzEncendida': -3, 'elQueLasHace': 2, 'coartadaPerfecta': -3, 'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
+CENTRO = {'noMolestar': 7, 'masLivianos': -4, 'luzEncendida': -3, 'elQueLasHace': 2, 'coartadaPerfecta': -3, 'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
 
 
 # ---------- la luz y la cámara ----------

@@ -74,7 +74,7 @@ func van() -> int:
 
 
 func el_camino() -> void:
-	ok(Logros.de("cimbel").size() == 28 + Logros.del_camino("cimbel").size() and Logros.del_camino("cimbel").size() == IDS.size(), "uno por capítulo, y 28 más")
+	ok(Logros.de("cimbel").size() == 29 + Logros.del_camino("cimbel").size() and Logros.del_camino("cimbel").size() == IDS.size(), "uno por capítulo, y 29 más")
 	ok(not Logros.completo(el("menteFria"), {}, IDS), "sin partida, falta")
 
 	# 1: la racha se lleva a Noemí y a Maidana

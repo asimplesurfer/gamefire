@@ -65,9 +65,9 @@
 		"triangulos": 15901
 	},
 	"ibarra": {
-		"alto": 1.15993,
-		"vertices": 9755,
-		"triangulos": 12948
+		"alto": 1.15972,
+		"vertices": 12504,
+		"triangulos": 16388
 	},
 	"noemi": {
 		"alto": 1.15934,
@@ -80,14 +80,14 @@
 		"triangulos": 15673
 	},
 	"maidana": {
-		"alto": 1.15465,
-		"vertices": 9556,
-		"triangulos": 12680
+		"alto": 1.15972,
+		"vertices": 11838,
+		"triangulos": 15664
 	},
 	"nico": {
-		"alto": 1.14463,
-		"vertices": 10590,
-		"triangulos": 14111
+		"alto": 1.16196,
+		"vertices": 12480,
+		"triangulos": 16742
 	},
 	"robles": {
 		"alto": 1.15907,

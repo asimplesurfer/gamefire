@@ -297,7 +297,7 @@ def lamina_de_pelo(t, cab, base, tramos, techo=9.97, ancho=1.97, d=0.045, paso=0
         y = base
         for puntos in tramos:
             for (x0, y0), (x1, y1) in zip(puntos, puntos[1:]):
-                if x0 <= x <= x1:
+                if x0 <= x <= x1 and x0 < x1:
                     y = min(y, y0 + (y1 - y0) * (x - x0) / (x1 - x0))
         return y
 
@@ -517,6 +517,62 @@ def sienes_quiroga(t):
         t.malla(filas, 'acento', cerrada=False, grosor=0.12, ref=c, bisel=0.03)
 
 
+# ---------- Ibarra, Maidana y Nico, como en sus láminas ----------
+
+CEJA_IBARRA = tupido([(0.34, 8.6), (0.48, 8.54), (1.36, 8.82), (1.66, 8.82), (1.44, 9.04), (0.96, 9.0), (0.36, 8.82)])
+CEJA_MAIDANA = tupido([(0.36, 8.72), (0.5, 8.66), (1.26, 8.92), (1.58, 8.84), (1.36, 9.15), (0.96, 9.13), (0.38, 8.92)])
+CEJA_NICO = tupido([(0.5, 9.1), (0.62, 9.02), (1.12, 9.0), (1.46, 8.86), (1.5, 8.93), (1.14, 9.14), (0.6, 9.18)])      # la punta de adentro arriba: preocupado
+
+
+def onda(a, c, b, n=7):
+    """Un borde curvo de a hasta b, que tira hacia c: el filo de un mechón ondulado."""
+    return [tuple((1 - u) ** 2 * a[k] + 2 * u * (1 - u) * c[k] + u * u * b[k] for k in (0, 1)) for u in (i / n for i in range(n + 1))]
+
+
+def pelo_ibarra(t, cab):
+    """Castaño y ondulado, peinado hacia los lados desde una raya corrida: un mechón que cae
+    sobre el ceño y otro sobre la sien. Los costados van cortos, con la patilla a la vista y la
+    mejilla libre: con la melena hasta abajo del visor, a este tamaño, parecía una mujer."""
+    raya = (0.56, 9.98)
+    lamina_de_pelo(t, cab, 9.98, [
+        # a su derecha: la patilla, el mechón de la sien y el del ceño
+        [(-1.97, 8.1), (-1.86, 8.06), (-1.78, 8.5), (-1.7, 9.0)] + onda((-1.66, 9.1), (-1.52, 9.08), (-1.4, 8.98)) + onda((-1.4, 8.98), (-1.24, 9.5), (-0.84, 9.68)),
+        onda((-0.96, 9.68), (-0.62, 9.34), (-0.28, 8.94)) + onda((-0.28, 8.94), (-0.02, 9.6), raya),
+        # a su izquierda: cae desde la raya hacia afuera, y la otra patilla
+        onda(raya, (0.9, 9.72), (1.46, 9.2)) + [(1.58, 9.3), (1.7, 9.0), (1.78, 8.5), (1.86, 8.06), (1.97, 8.1)],
+    ], techo=10.3, paso=0.05)
+
+
+def pelo_maidana(t, cab):
+    """Rapado: la línea de la frente recta, con las entradas en ángulo y la patilla corta."""
+    base = 9.74
+    lamina_de_pelo(t, cab, base, [
+        [(-1.97, 8.1), (-1.82, 8.16), (-1.76, 8.9), (-1.62, 9.3), (-1.36, 9.42), (-1.24, base)],
+        [(1.24, base), (1.36, 9.42), (1.62, 9.3), (1.76, 8.9), (1.82, 8.16), (1.97, 8.1)],
+    ], techo=10.3)
+
+
+def pelo_nico(t, cab):
+    """Rubio y revuelto: el flequillo en puntas grandes, y una más larga a cada lado."""
+    base = 9.62
+    lamina_de_pelo(t, cab, base, [
+        [(-1.97, 8.3), (-1.82, 7.9), (-1.66, 8.5), (-1.56, 9.1), (-1.44, base)],
+        [(-1.6, base), (-1.26, 8.98), (-0.94, base)],
+        [(-0.98, base), (-0.56, 8.86), (-0.3, base)],
+        [(-0.34, base), (0.12, 8.54), (0.38, 9.24), (0.46, base)],
+        [(0.4, base), (0.84, 9.02), (1.06, base)],
+        [(1.0, base), (1.44, 8.98), (1.56, 9.3), (1.68, 8.7), (1.86, 8.02), (1.97, 8.4)],
+    ], techo=10.3)
+
+
+def bandas_pecho(t, tun=F.TUN, k=1.0):
+    """Las dos cintas de color que salen del cuello y se abren a los lados de la pechera."""
+    z = F.sobre_torso(tun)
+    for espejo in (False, True):
+        with t.con(espejo=espejo):
+            t.calco(z, tupido([(1.04 * k, 5.52), (1.34 * k, 5.46), (1.56 * k, 4.7), (1.78 * k, 3.98), (1.42 * k, 3.98), (1.22 * k, 4.7)], 0.2), 'acento', alto=0.1, bisel=0.03)
+
+
 MACIZOS = ('maidana', 'robles', 'dante')      # los de complexión de tropa: torso ancho y hombreras grandes
 
 
@@ -536,10 +592,16 @@ def astronauta(t, quien):
             for x in (-0.3, 0.3):
                 t.calco(z, rrect(x - 0.14, 4.46, x + 0.14, 5.12, 0.04, 2), 'acento', alto=0.15, anillos=2, bisel=0.02)
         else:
-            panel(t, tun=TUN_ANCHO if macizo else F.TUN)
-        if macizo:
+            panel(t, luces=('acento', 'acento' if quien == 'ibarra' else 'luz', 'brillo'), tun=TUN_ANCHO if macizo else F.TUN)
+            if quien in ('ibarra', 'maidana', 'nico'):
+                bandas_pecho(t, TUN_ANCHO if macizo else F.TUN, 1.12 if macizo else 1.0)
+        if quien == 'maidana':              # las de la tropa, blancas y con el borde rojo bien ancho
+            hombreras(t, r=1.28, x=2.5, y=4.95, ancho=0.46)
+        elif macizo:
             hombreras(t, mat='acento', vivo='grafito', r=1.28, x=2.5, y=4.95)
-        elif quien == 'quiroga':            # las de la armadura: grandes, blancas, con un borde ancho
+        elif quien == 'ibarra':             # de espalda ancha
+            hombreras(t, r=1.2, x=2.42, y=4.98, ancho=0.4)
+        elif quien in ('quiroga', 'nico'):            # las de la armadura: grandes, blancas, con un borde ancho
             hombreras(t, r=1.06, x=2.27, y=4.97, ancho=0.32)
         else:
             hombreras(t)
@@ -558,12 +620,18 @@ def astronauta(t, quien):
         with F.con_cabeza(t):
             cab = Cabeza()
             if quien == 'nico':
-                cara(t, cab, ojo=((0.54, 1.52), (7.7, 8.7)))
-                mechon(t, cab, [(-1.3, 9.9), (-1.2, 9.42), (-0.7, 9.7), (-0.3, 9.3), (0.2, 9.68), (0.7, 9.4), (1.1, 9.72), (1.35, 9.5), (1.4, 9.9)])
+                cara(t, cab, ceja=CEJA_NICO, ojo=((0.54, 1.5), (7.72, 8.74)))
+                pelo_nico(t, cab)
             elif quien == 'quiroga':           # como en su lámina: canoso y de ceño bajo
                 cara(t, cab, ceja=CEJA_QUIROGA, ojo=((0.6, 1.4), (7.92, 8.56)))
                 pelo_quiroga(t, cab)
-            elif quien in ('ibarra', 'maidana', 'robles'):
+            elif quien == 'ibarra':
+                cara(t, cab, ceja=CEJA_IBARRA, ojo=((0.58, 1.4), (7.92, 8.46)))
+                pelo_ibarra(t, cab)
+            elif quien == 'maidana':
+                cara(t, cab, ceja=CEJA_MAIDANA, ojo=((0.6, 1.4), (7.9, 8.56)))
+                pelo_maidana(t, cab)
+            elif quien == 'robles':
                 cara(t, cab, ceja='firme')
             elif quien == 'dante':             # el hermano mayor de Nico: su mismo pelo, más corto
                 cara(t, cab, ceja='firme')
@@ -579,9 +647,9 @@ def astronauta(t, quien):
             else:
                 cara(t, cab)
                 mechon(t, cab, [(-1.5, 9.9), (-1.6, 9.2), (-1.0, 9.55), (-0.2, 9.72), (0.6, 9.8), (1.5, 9.9)])
-            if quien == 'noemi':               # sin gorro: el pelo suelto llega hasta el casco
+            if quien in ('noemi', 'ibarra', 'maidana'):               # sin gorro: el pelo llega hasta el casco
                 cofia(t, cab, 'pelo', pie=7.6, frente=10.16)
-            elif quien == 'quiroga':           # el pelo adelante, y el gorro oscuro detrás
+            elif quien in ('quiroga', 'nico'):           # el pelo adelante, y el gorro oscuro detrás
                 cofia(t, cab, frente=10.16)
             else:
                 cofia(t, cab)
@@ -592,21 +660,21 @@ def astronauta(t, quien):
                     for s in (-1, 1):
                         franja(t, CASCO, s * 0.98, s * 1.42, 52, 146, 'acento', nx=1)
                     sienes_quiroga(t)
-                elif quien == 'ibarra':
-                    franja(t, CASCO, -0.3, 0.3, 47, 152, 'acento')
+                elif quien in ('ibarra', 'maidana'):
+                    franja(t, CASCO, -0.46, 0.46, 52, 152, 'acento')
+                    auriculares(t)
                 elif quien == 'noemi':          # la cruz, sobre la frente: se ve de frente y desde arriba
                     franja(t, CASCO, -0.36, 0.36, 43, 101, 'acento')
                     franja(t, CASCO, -1.24, 1.24, 63.5, 80.5, 'acento', nx=6)
                     auriculares(t)
                 elif quien == 'greta':
                     antiparras_soldar(t)
-                elif quien == 'maidana':
-                    F.banda(t, CASCO, 10.3, 10.95, 'acento', k=1.03, grosor=0.14, pasos=3, bisel=0.03)
                 elif quien == 'nico':           # una franja corrida a un lado y la antena
-                    franja(t, CASCO, 0.7, 1.2, 50, 150, 'acento')
-                    F.vara(t, (-2.3, 10.2, -0.6), (-2.75, 12.2, -0.9), 0.07, 'grafito', n=6, bisel=0.01)
-                    with t.con(mover=(-2.75, 12.1, -0.9)):
-                        t.torno([(0.0, 0), (0.2, 0.1), (0.2, 0.3), (0.0, 0.4)], 8, 'acento', bisel=0.03)
+                    franja(t, CASCO, 0.56, 1.26, 52, 150, 'acento')
+                    F.vara(t, (-2.2, 10.2, -0.6), (-2.68, 12.2, -0.9), 0.12, 'grafito', n=6, bisel=0.02)
+                    with t.con(mover=(-2.7, 12.06, -0.9)):
+                        t.torno([(0.0, 0), (0.24, 0.04), (0.34, 0.3), (0.24, 0.56), (0.0, 0.6)], 6, 'acento', bisel=0.03)
+                    sienes_quiroga(t)
                 elif quien == 'robles':         # dos franjas finas y parejas: los galones de teniente
                     for s in (-1, 1):
                         franja(t, CASCO, s * 0.3, s * 0.66, 47, 152, 'acento', nx=1)
@@ -1086,11 +1154,11 @@ VERA = dict(tripulante('#8f5f40', '#6fa84a', ('#7a8a3c', '#434d1e', '#b7c67a'), 
 
 NAVE = {
     'quiroga': (lambda t: astronauta(t, 'quiroga'), tripulante('#e3b084', '#eccf3a', ('#587292', '#2f4056', '#9fb4ca'), ceja='#85848f', pelo='#9698a3')),
-    'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b88458', '#1f8f95', ('#3f6f73', '#213d40', '#86b3b4'), ceja='#2b2326')),
+    'ibarra': (lambda t: astronauta(t, 'ibarra'), tripulante('#b57c57', '#14a098', ('#1c8479', '#123f3e', '#63c4b8'), ceja='#2e1d1c', pelo='#573733')),
     'noemi': (lambda t: astronauta(t, 'noemi'), tripulante('#f0c6a6', '#4fc39c', ('#2f9c7a', '#1d5a49', '#7fdcb8'), ceja='#3f2a28', pelo='#5b3b37')),
     'greta': (lambda t: astronauta(t, 'greta'), tripulante('#ecc09a', '#f28a2e', ('#c07a34', '#7a4a1c', '#e6b46e'), ceja='#7c3324', pelo='#cc5236')),
-    'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#a5714a', '#d8473f', ('#5a4030', '#2c1f18', '#927258'), ceja='#241c1c')),
-    'nico': (lambda t: astronauta(t, 'nico'), tripulante('#e6bb90', '#f4c531', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
+    'maidana': (lambda t: astronauta(t, 'maidana'), tripulante('#9a624a', '#d3353a', ('#54505a', '#26232a', '#8d8794'), ceja='#1d1516', pelo='#33292c')),
+    'nico': (lambda t: astronauta(t, 'nico'), tripulante('#efc39c', '#f4c12c', ('#2f78c4', '#1c4274', '#8cc0ee'), ceja='#7d5230', pelo='#dca24c')),
     'robles': (lambda t: astronauta(t, 'robles'), tripulante('#9c6a45', '#8aa23c', ('#4e3a2b', '#261b15', '#8c6f58'), ceja='#2a2020')),
     'dante': (lambda t: astronauta(t, 'dante'), tripulante('#e6bb90', '#4a7fd0', ('#4f86c4', '#2b4c74', '#a6c8ea'), ceja='#6a4a30', pelo='#b98a45')),
     'clara': (lambda t: astronauta(t, 'clara'), tripulante('#d6a37a', '#a274e6', ('#7a5fc4', '#3e2f6c', '#bcaae8'), ceja='#2a2230', pelo='#2e2636')),

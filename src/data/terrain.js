@@ -141,7 +141,21 @@ export const TERRAIN = {
   Ü: { name: 'Cuna vacía', group: 'Nave', nave: true, h: 0, hint: 'Una cuna abierta, sin nadie adentro. No se pisa, pero deja pasar los disparos.' },
   Á: { name: 'Compuerta helada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'La compuerta por donde se bajó. El hielo la trabó: por aquí no se vuelve.' },
   Ó: { name: 'Montacargas', group: 'Nave', nave: true, walk: true, h: 0.08, hint: 'La plataforma del montacargas, la única salida de la cubierta. Se enciende desde su mando.' },
-  Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. El motor calienta todo el depósito.' }
+  Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. El motor calienta todo el depósito.' },
+
+  // La nave en corte (capítulo 8; ver «peso muerto» en godot/src/core/game.gd): el pasillo central,
+  // las seis salas que se pueden soltar y el puente. Lo que se va o se traga la boca deja de existir.
+  à: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El pasillo que une todas las salas. La boca lo va tragando desde la popa.' },
+  â: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso de una sala. Quien esté adentro cuando la sala se suelte se va con ella.' },
+  è: { name: 'Puerta de la sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El umbral queda del lado del pasillo: quien esté aquí cuando la sala se suelte se salva.' },
+  û: { name: 'Puerta sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Detrás ya no hay nada: la sala se soltó.' },
+  ù: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Los mamparos de la nave. No se pisa y tapa los disparos.' },
+  ì: { name: 'Palanca de acople', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Sujeta la sala a la nave. Cada sala tiene dos, una en el pasillo y otra adentro: con las dos abajo, se suelta.' },
+  î: { name: 'Palanca bajada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Esta palanca ya está abajo.' },
+  ê: { name: 'Mueble', group: 'Nave', nave: true, h: 0, hint: 'No se pisa, pero deja pasar los disparos.' },
+  ô: { name: 'Mueble alto', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'No se pisa y tapa los disparos.' },
+  ä: { name: 'Ventanal', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'El ventanal del puente.' },
+  ö: { name: 'La boca', group: 'Nave', nave: true, h: -6, hint: 'Lo que el gigante ya se tragó. Avanza cada pocos turnos, y se lleva todo lo que alcanza.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

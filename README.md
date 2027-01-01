@@ -81,7 +81,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los cinco niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; y la cubierta central, `nave3`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los ocho niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; la cubierta central, `nave3`; el casco, `casco`; la cubierta de carga, `helada`; y la nave en corte con la popa en la boca del gigante, `peso`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -122,7 +122,8 @@ elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la 
 Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y el perforador
 mayor, en `tools/tallas/huerta.py`; el carro, las columnas, la espuma y la puerta de la bodega,
 en `tools/tallas/garganta.py`; las cápsulas y las cunas, con quien duerme adentro, en
-`tools/tallas/capsulas.py`; y lo de la cubierta de carga, en `tools/tallas/helada.py`. Las
+`tools/tallas/capsulas.py`; lo de la cubierta de carga, en `tools/tallas/helada.py`; y el gigante, las
+palancas y los muebles de las salas que se sueltan, en `tools/tallas/peso.py`. Las
 piezas no llevan el arma tallada (con `--armas` se la tallan igual, para fotos de referencia):
 en el juego, el arma de cada una la dice un icono junto a su vida. Cada script escribe
 `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la ficha; tarda unos

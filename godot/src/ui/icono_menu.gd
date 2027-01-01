@@ -12,7 +12,7 @@ const DE := {
 	"sound": "sonido", "theme": "luna", "help": "ayuda", "restart": "reiniciar",
 	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
-	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "montacargas": "montacargas",
+	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "montacargas": "montacargas", "palanca": "palanca",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro"}
 
 

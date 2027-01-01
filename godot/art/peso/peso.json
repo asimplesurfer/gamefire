@@ -1,0 +1,77 @@
+{
+	"palanca": {
+		"alto": 0.5,
+		"vertices": 960,
+		"triangulos": 1068
+	},
+	"brazo": {
+		"alto": 0.69717,
+		"vertices": 796,
+		"triangulos": 984
+	},
+	"banco": {
+		"alto": 0.81,
+		"vertices": 2286,
+		"triangulos": 2393
+	},
+	"estante": {
+		"alto": 1.36805,
+		"vertices": 2490,
+		"triangulos": 2610
+	},
+	"camilla": {
+		"alto": 1.24625,
+		"vertices": 2789,
+		"triangulos": 3155
+	},
+	"vitrina": {
+		"alto": 1.44,
+		"vertices": 1968,
+		"triangulos": 2074
+	},
+	"alacena": {
+		"alto": 1.4,
+		"vertices": 11921,
+		"triangulos": 15616
+	},
+	"litera": {
+		"alto": 1.06,
+		"vertices": 2283,
+		"triangulos": 2348
+	},
+	"mesa": {
+		"alto": 0.825,
+		"vertices": 5337,
+		"triangulos": 5599
+	},
+	"cocina": {
+		"alto": 1.36,
+		"vertices": 3699,
+		"triangulos": 4178
+	},
+	"consola": {
+		"alto": 0.8,
+		"vertices": 2292,
+		"triangulos": 2504
+	},
+	"bultos": {
+		"alto": 0.46,
+		"vertices": 1325,
+		"triangulos": 1590
+	},
+	"fauces": {
+		"alto": 1.58905,
+		"vertices": 37191,
+		"triangulos": 41742
+	},
+	"mandibula": {
+		"alto": 0.36651,
+		"vertices": 3718,
+		"triangulos": 3820
+	},
+	"anilloEnorme": {
+		"alto": 1.57076,
+		"vertices": 7999,
+		"triangulos": 8790
+	}
+}

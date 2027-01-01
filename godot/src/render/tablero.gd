@@ -22,6 +22,7 @@ const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 const Casco = preload("res://src/render/casco.gd")
 const Helada = preload("res://src/render/helada.gd")
+const Peso = preload("res://src/render/peso.gd")
 const Capsulas = preload("res://src/render/capsulas.gd")
 const Sellos = preload("res://src/render/sellos.gd")
 
@@ -122,6 +123,7 @@ var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
+var peso: Peso                              # la nave en corte y el gigante que la muerde (ver peso.gd)
 var helada: Helada                          # la cubierta helada, el gancho, las cargas y el montacargas (ver helada.gd)
 var capsulas: Capsulas                      # las cápsulas y cunas, con quien duerme adentro (ver capsulas.gd)
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
@@ -210,6 +212,8 @@ func _ready() -> void:
 	capsulas = Capsulas.new(self)
 	helada = Helada.new(self)
 	add_child(helada)
+	peso = Peso.new(self)
+	add_child(peso)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -491,7 +495,7 @@ func _de_descanso() -> bool:
 
 # Las que llevan la textura de la luz.
 func _con_penumbra() -> bool:
-	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s)
+	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s) or Peso.es_de(s)
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -546,6 +550,8 @@ func _luces_fijas() -> Array:
 		out.append_array(tunel.luces_fijas())
 	if Helada.es_de(s):
 		return helada.luces_fijas()
+	if Peso.es_de(s):
+		return peso.luces_fijas()
 	for u in Game.pods(s):
 		out.append([u.x + 0.5, u.y + 0.5, 3.3, PEN_TIBIA])
 	return out
@@ -585,7 +591,7 @@ func _poner_penumbra(delta: float) -> void:
 	if _pen_tam == Vector2.ZERO or _pen_tex == null:
 		return
 	var cambio := false
-	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id)])
+	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma()])
 	if firma != _pen_firma:
 		_pen_firma = firma
 		_pen_luz.resize(_pen_w * _pen_h * 3)
@@ -604,10 +610,14 @@ func _poner_penumbra(delta: float) -> void:
 			fondo = tunel.fondo()
 		elif Helada.es_de(s):
 			fondo = Helada.FONDO
+		elif Peso.es_de(s):
+			fondo = Peso.FONDO
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
 			_pen_base[n] = mini(255, int((f[n % 3] + _pen_luz[n]) * 127.5))
+		if Peso.es_de(s):
+			peso.sombrear(_pen_base, _pen_w, PEN_Q)
 	var lamparas := []
 	var firma_l := ""
 	for it in _visibles:
@@ -619,7 +629,7 @@ func _poner_penumbra(delta: float) -> void:
 		else:
 			lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
 		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
-	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else [])
+	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else (peso.luces() if Peso.es_de(s) else []))
 	for l in moviles:
 		firma_l += "%d,%d,%d;" % [roundi(l[0] * 12), roundi(l[1] * 12), roundi(l[3].r * 40)]
 	if not cambio and firma_l == _pen_lamparas:
@@ -633,6 +643,8 @@ func _poner_penumbra(delta: float) -> void:
 		k = 0.4
 	elif Helada.es_de(s):
 		k = 1.0
+	elif Peso.es_de(s):
+		k = 0.14
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
 	for l in moviles:
@@ -798,6 +810,7 @@ func set_state(state: Dictionary) -> void:
 	tunel.poner_estado(s)
 	casco.poner_estado(s)
 	helada.poner_estado(s)
+	peso.poner_estado(s)
 	_estrellas.visible = _en_nave and not casco.visible     # afuera, las estrellas giran con la cámara
 	_suelo.visible = not casco.visible
 	rebuild()
@@ -953,6 +966,7 @@ func remesh() -> void:
 	tunel.al_rearmar()
 	casco.sincronizar()
 	helada.sincronizar()
+	peso.sincronizar()
 
 
 # ---------- las cajas de suministros ----------
@@ -961,7 +975,7 @@ func remesh() -> void:
 # comedor. Cada una es un bulto chico: en el piso queda en un rincón de su casilla, para
 # que se vea aunque haya alguien parado ahí; cargada, va sobre la cabeza de quien la lleva.
 
-const CAJA_BANDA := {"raciones": Color("b99530"), "botiquin": Color("dfe5ea"), "celulas": Color("3fc6dd"), "chapas": Color("8d908d"), "comida": Color("6fa84a")}
+const CAJA_BANDA := {"raciones": Color("b99530"), "botiquin": Color("dfe5ea"), "celulas": Color("3fc6dd"), "chapas": Color("8d908d"), "comida": Color("6fa84a"), "repuestos": Color("c0702f"), "recuerdos": Color("8a7bc4")}
 
 
 func _malla_caja(tipo: String) -> ArrayMesh:
@@ -1597,7 +1611,7 @@ func _span(size: float, e: float, lo: float, hi: float) -> Vector2:
 
 func bounds() -> Dictionary:
 	var e := _extent()
-	var bx := _span(s.w, e.x, 3.2, 3.2)
+	var bx := _span(s.w, e.x, 9.0 if Peso.es_de(s) else 3.2, 3.2)      # a la izquierda está el gigante
 	var bz := _span(filas(), e.y, 2.6, 3.4)
 	return {"min_x": bx.x, "max_x": bx.y, "min_z": bz.x, "max_z": bz.y}
 
@@ -2402,6 +2416,7 @@ func _process(delta: float) -> void:
 	casco.poner(delta)
 	casco.poner_piezas(_visibles)
 	helada.poner(delta, _luz_de_la_camara())
+	peso.poner(delta, _luz_de_la_camara())
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -3362,7 +3377,7 @@ func add_view(u: Dictionary, alpha: float = 0.0) -> Dictionary:
 
 
 func _abertura_de(id) -> Variant:
-	for o in s.breaches:
+	for o in s.get("breaches", []):
 		if o.id == id:
 			return o
 	return null
@@ -3374,7 +3389,9 @@ func anim_spawn(lista: Array) -> void:
 	for ev in lista:
 		var u = Game.unit_by_id(s, ev.id)
 		var b = {"x": 0, "y": 8} if ev.has("boca") else _abertura_de(ev.get("breach", -1))      # por la boca del túnel, o por una abertura
-		if b == null and tunel.visible:                                  # lo que el perforador deja a su paso
+		if ev.has("boca") and s.get("kind") == "peso":                   # por entre los dientes, a la altura a la que entra
+			b = {"x": int(s.boca.f) - 1, "y": ev.y}
+		if b == null and (tunel.visible or ev.has("sube")):              # lo que el perforador deja a su paso; lo que se descongeló, de abajo
 			b = {"x": ev.x, "y": ev.y, "floor": true}
 		if u != null and (ev.has("bed") or ev.has("hoyo")):              # nace de un cantero, o sube por el hoyo
 			var de: Vector3 = huerta.origen(ev)

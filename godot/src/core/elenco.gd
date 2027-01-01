@@ -27,7 +27,8 @@ const TUNEL := 3                                # donde despierta quien haya que
 const CARGA := 6                                # y donde despiertan los del relevo (ver Game.RELEVO)
 # en qué capítulo aparece cada cosa del legado: antes de ese, todavía no pasó
 const DESDE := {"cuaderno": 1, "despensa": 2, "rama": 2, "grietas": 3, "pruebas": 4, "descubierto": 4, "tarjeta": 4, "juicio": 4,
-	"intruso": 4, "puertas_abiertas": 4, "presos": 4, "dichos": 5, "antena": 5, "bandos": 5, "relevos": 6, "heladas": 6}
+	"intruso": 4, "puertas_abiertas": 4, "presos": 4, "dichos": 5, "antena": 5, "bandos": 5, "relevos": 6, "heladas": 6,
+	"salas_sueltas": 7, "salas_mordidas": 7, "fardos": 7, "sello": 7}
 
 
 # Con qué arranca el capítulo n (desde 0) si se juega con ese elenco. datos: los capítulos de

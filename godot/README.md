@@ -558,6 +558,23 @@ antes de mover, encender y abrir una cuna, el gancho y su aviso, una carga, el m
 reglas.
 
 ```bash
+godot --headless --path godot --script res://tests/peso.gd -- medir 6
+```
+
+Comprueba las reglas del capítulo 8 (432 cosas): el mapa, las palancas, quien se queda adentro, la
+boca, los bultos, lo que se descongela, el sello, lo que se dice de la bodega y cómo termina. Con
+`medir` juega seis partidas por caso con un bot (`parte=0/6` reparte los casos; `ver=0` muestra una).
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/salas.gd
+```
+
+Juega ese capítulo por la interfaz (53 cosas): la mesa, las dos palancas y lo que se pregunta antes, la
+sala que se va y el hueco que queda, los bultos, la boca que avanza, la sierra, lo que contesta el
+capitán, guardar y continuar, quien no llega a salir y el final. Con `-- entera` juega cinco partidas enteras con el bot y
+compara en cada turno el tablero con las reglas.
+
+```bash
 godot --headless --path godot --script res://tests/botiquin.gd
 ```
 
@@ -568,8 +585,8 @@ despierta, cuánto cura antes y después de aprender el oficio, y cómo pasa por
 godot --headless --path godot --fixed-fps 60 --script res://tests/solo.gd
 ```
 
-Recorre el guion en sus dos extremos (26 cosas): la escena que abre la campaña, con los seis, y los
-siete capítulos con el capitán y nadie más. Con `-- leer` imprime lo que se dice en cada uno.
+Recorre el guion en sus dos extremos (30 cosas): la escena que abre la campaña, con los seis, y los
+ocho capítulos con el capitán y nadie más. Con `-- leer` imprime lo que se dice en cada uno.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/mando.gd
@@ -611,7 +628,7 @@ consola, una caja en brazos, una conversación, el pasillo de servicio, lo que d
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
 las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
-solo esas). `tests/captura_helada.gd`, las del 7.
+solo esas). `tests/captura_helada.gd`, las del 7, y `tests/captura_peso.gd`, las del 8.
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/oficio.gd

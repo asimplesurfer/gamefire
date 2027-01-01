@@ -12,6 +12,7 @@ const Data = preload("res://src/data/data.gd")
 const BASE := 1.3                 # espesor de la placa por debajo de la calle
 const PUESTO_H := 1.25
 const PUESTO := "gsDd"
+const PALANCA := 0.5
 const COLORES := ["oxido", "teja", "oxido", "arena", "teja", "oxido"]   # una sola familia, tres tonos
 const ALTOS := [1.1, 1.3, 1.5, 1.7]
 
@@ -45,7 +46,7 @@ func _init(s: Dictionary, filas: int = -1) -> void:
 		for x in w:
 			var ch: String = s.tiles[y][x]
 			var i := y * w + x
-			if ch == "B" or ch == " ":                         # una abertura del casco, o fuera de la nave: hueco, se ve a través
+			if ch == "B" or ch == " " or ch == "ö":                         # una abertura del casco, o fuera de la nave: hueco, se ve a través
 				_h[i] = -BASE
 				continue
 			if ch == "[" or ch == "]":                          # la puerta de la bodega es una pieza (tunel.gd): debajo va el piso
@@ -53,6 +54,9 @@ func _init(s: Dictionary, filas: int = -1) -> void:
 				continue
 			if ch == "^":                                       # la nave que el perforador todavía no abrió va encima (macizo.gd): debajo ya está el túnel
 				_h[i] = 0.0
+				continue
+			if ch == "ì" or ch == "î":                          # una palanca: el mamparo queda bajo, para que se la vea desde cualquier lado
+				_h[i] = PALANCA
 				continue
 			if ch != "#":
 				_h[i] = Data.height_of(ch)

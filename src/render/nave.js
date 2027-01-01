@@ -10,6 +10,7 @@ import { T, cara, plano, papel, hash, stairDir } from './tiles.js';
 import { pintarHuerta } from './huerta.js';
 import { pintarGarganta } from './garganta.js';
 import { pintarHelada } from './helada.js';
+import { pintarPeso } from './peso.js';
 
 const caja = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 
@@ -525,7 +526,7 @@ const esMamparo = c => 'HWVvUN'.includes(c);
 
 // Piso de goma: una baldosa por casilla, con pastillas antideslizantes y, donde hay un
 // mamparo al lado, la guía mostaza que lo acompaña.
-function central(g, px, py, x, y, s) {
+export function central(g, px, py, x, y, s) {
   const n = (hash(x, y, 101) - 0.5) * 0.3;
   cara(g, px, py, 'goma', 1.25 + n, caja(0, 0, T, T), { dif: 0.22, filo: 0 });
   plano(g, px, py, 'rgba(8,9,12,.44)', caja(0, 0, T, 0.8));
@@ -556,7 +557,7 @@ function central(g, px, py, x, y, s) {
 
 // Piso del comedor: tablillas de corcho a lo ancho, cuatro por casilla, con las juntas de
 // punta alternadas de una hilera a la otra.
-function comedor(g, px, py, x, y) {
+export function comedor(g, px, py, x, y) {
   for (let i = 0; i < 4; i++) {
     const fila = y * 4 + i, corte = fila % 2 ? 12 : 28, y0 = i * 10;
     for (const [a, b, k] of [[0, corte, x - 1], [corte, T, x]]) {
@@ -751,6 +752,7 @@ export function pintarNave(g, px, py, x, y, ch, s, H) {
   else if (ch === 'U' || ch === 'N' || ch === '?') puesto(g, px, py, x, y, ch !== 'U');
   else if (!(ch === '!' && '={'.includes(s.tiles[0][0])) && pintarHuerta(g, px, py, x, y, ch, s)) ;
   else if (pintarHelada(g, px, py, x, y, ch, s)) ;
+  else if (pintarPeso(g, px, py, x, y, ch, s)) ;
   else if (!pintarGarganta(g, px, py, x, y, ch, s)) return false;
   if (ch !== 'B' && ch !== 'b') chamusco(g, px, py, x, y, s);
   return true;

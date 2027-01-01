@@ -11,6 +11,7 @@
 import { T, cara, papel, granoDePapel, remache, volante } from './tiles.js';
 import { hash, COLORES } from './relieve.js';
 import { escarcha, ruido } from './helada.js';
+import { COLOR_DE_SALA } from './peso.js';
 
 export const WALL_H = 1.75;
 const HP = WALL_H * T;            // alto de un papel, en unidades de dibujo
@@ -868,6 +869,42 @@ function plancha(g, ox, oy, pared) {
   for (const [x, y] of [[12, t + 4.5], [T - 12, t + 4.5], [12, b - 4.5], [T - 12, b - 4.5], [12, (t + b) / 2], [T - 12, (t + b) / 2]]) remache(g, ox + x, oy + y, 1.2);
 }
 
+/* ---------- la nave en corte ---------- */
+
+// El mamparo de una sala: el de la nave, con la franja de su color a la altura de los ojos.
+function mamparoDeSala(g, ox, oy, id, extra) {
+  mamparo(g, ox, oy, extra);
+  const t = ly(1.1), b = ly(1.04);
+  plano(g, ox, oy, COLOR_DE_SALA[id], -PAD, t, T + PAD, b);
+  plano(g, ox, oy, 'rgba(255,255,255,.28)', -PAD, t, T + PAD, t + 0.6);
+  plano(g, ox, oy, 'rgba(10,16,26,.24)', -PAD, b, T + PAD, b + 0.7);
+}
+
+// La puerta que se cerró al irse la sala: una sola hoja, con la barra que la traba.
+function puertaSellada(g, ox, oy) {
+  cara(g, ox, oy, 'bruma', -0.9, FULL, { dif: 1, ang: 270, filo: 0 });
+  for (const wy of [1.28, 0.9, 0.34]) { plano(g, ox, oy, 'rgba(6,10,18,.4)', -PAD, ly(wy), T + PAD, ly(wy) + 1); plano(g, ox, oy, 'rgba(255,255,255,.2)', -PAD, ly(wy) + 1, T + PAD, ly(wy) + 1.6); }
+  const y = ly(0.62);
+  cara(g, ox, oy, 'grafito', 1.2, caja(-PAD, y - 4.4, T + PAD, y + 4.4), { dif: 0.5, ang: 270, filo: 0 });
+  g.save(); g.beginPath(); g.rect(ox - PAD, oy + y - 2.6, T + PAD * 2, 5.2); g.clip();
+  plano(g, ox, oy, '#14171d', -PAD, y - 2.6, T + PAD, y + 2.6);
+  g.fillStyle = papel('mostaza', 0.6);
+  for (let i = -1; i < 5; i++) { g.beginPath(); g.moveTo(ox + i * 10, oy + y + 2.6); g.lineTo(ox + i * 10 + 5, oy + y + 2.6); g.lineTo(ox + i * 10 + 10, oy + y - 2.6); g.lineTo(ox + i * 10 + 5, oy + y - 2.6); g.fill(); }
+  g.restore();
+  cara(g, ox, oy, 'grafito', 0.8, caja(-PAD, ly(0.12), T + PAD, HP), { dif: 0.4, ang: 270, filo: 0 });
+}
+
+// El ventanal del puente, desde adentro: el vacío, con el marco y el antepecho.
+function ventanal(g, ox, oy) {
+  mamparo(g, ox, oy);
+  const t = ly(1.34), b = ly(0.46), v = g.createLinearGradient(0, oy + t, 0, oy + b);
+  cara(g, ox, oy, 'grafito', 1.4, caja(-PAD, t - 2.4, T + PAD, b + 2.4), { dif: 0.4, ang: 270, filo: 0 });
+  v.addColorStop(0, '#070b16'); v.addColorStop(1, '#1b2038');
+  plano(g, ox, oy, v, 1.6, t, T - 1.6, b);
+  for (let i = 0; i < 16; i++) disco(g, ox + 3 + hash(i, 1, 901) * 34, oy + t + 2 + hash(i, 2, 902) * (b - t - 4), 0.3 + hash(i, 3, 903) * 0.5, `rgba(226,236,255,${0.4 + hash(i, 4, 904) * 0.6})`);
+  plano(g, ox, oy, 'rgba(160,210,240,.1)', 1.6, t, 12, b);
+}
+
 export const EXTRAS = ['liso', 'ventana', 'puerta', 'pinta', 'tubo'];
 const PAPELES_MURO = [];
 [...new Set(COLORES)].forEach((c, i) => {
@@ -937,7 +974,10 @@ PAPELES_MURO.push(
   ['helada_golpeado_1', (g, x, y) => mamparoGolpeado(g, x, y, 1)],
   ['helada_golpeado_2', (g, x, y) => mamparoGolpeado(g, x, y, 2)],
   ['helada_golpeado_3', (g, x, y) => mamparoGolpeado(g, x, y, 3)],
-  ['helada_golpeado_4', (g, x, y) => mamparoGolpeado(g, x, y, 4)]
+  ['helada_golpeado_4', (g, x, y) => mamparoGolpeado(g, x, y, 4)],
+  ...Object.keys(COLOR_DE_SALA).flatMap(id => [[`peso_${id}`, (g, x, y) => mamparoDeSala(g, x, y, id)], [`peso_${id}_panel`, (g, x, y) => mamparoDeSala(g, x, y, id, 'panel')]]),
+  ['peso_sellada', puertaSellada],
+  ['peso_ventanal', ventanal]
 );
 
 // Devuelve el lienzo y, por nombre, el rectángulo de cada papel en coordenadas de textura

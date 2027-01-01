@@ -17,6 +17,7 @@ import { tunel } from '../../src/data/tunel.js';
 import { nave3 } from '../../src/data/nave3.js';
 import { casco } from '../../src/data/casco.js';
 import { helada } from '../../src/data/helada.js';
+import { peso } from '../../src/data/peso.js';
 
 const salida = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../godot/data');
 fs.mkdirSync(salida, { recursive: true });
@@ -37,3 +38,4 @@ escribir('chapter_tunel.json', tunel);
 escribir('chapter_nave3.json', nave3);
 escribir('chapter_casco.json', casco);
 escribir('chapter_helada.json', helada);
+escribir('chapter_peso.json', peso);

@@ -22,6 +22,7 @@
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
+//   peso/<look>.glb y .webp        las palancas, los muebles y el gigante, en la nave en corte
 //   helada/<look>.glb y .webp      la carga, el hielo, el montacargas y la carga de Amparo, en la cubierta helada
 //   capsulas/<look>.glb y .webp    las cápsulas y las cunas, su vidrio y quien duerme adentro
 //
@@ -42,13 +43,14 @@ import { TALLAS_HUERTA } from '../../src/art/tallas_huerta.js';
 import { TALLAS_GARGANTA } from '../../src/art/tallas_garganta.js';
 import { TALLAS_CASCO } from '../../src/art/tallas_casco.js';
 import { TALLAS_HELADA } from '../../src/art/tallas_helada.js';
+import { TALLAS_PESO } from '../../src/art/tallas_peso.js';
 import { TALLAS_CAPSULAS, PUESTO } from '../../src/art/tallas_capsulas.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
 // tunel_sala es el segundo tablero del capítulo tunel (Game lo pone en juego a mitad de camino)
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada', 'peso'];
 const MIRAR = process.argv.includes('--mirar');
 const SOLO = process.argv.slice(2).filter(a => a !== '--mirar');
 const CALIDAD = 0.92;                     // de los .webp
@@ -255,6 +257,12 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
         lista.push(...parches(pintar(se), { cuando: 'casilla', x, y, letra: ',' }));
       }
     }
+    // La nave en corte: la puerta que se sella cuando se va su sala.
+    for (const r of capitulo.kind === 'peso' ? capitulo.rooms : []) {
+      const sg = nuevo(), [x, y] = r.puerta[0];
+      for (const [tx, ty] of r.puerta) sg.tiles[ty][tx] = 'û';
+      lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra: 'û' }, [x, y]));
+    }
     if (capitulo.colossus) {
       const c = capitulo.colossus, sr = nuevo(), sa = nuevo();
       for (const [x, y] of rect(c.boca)) sr.tiles[y][x] = sa.tiles[y][x] = 'B';
@@ -283,12 +291,13 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
     borde.width = W; borde.height = H;
     const gb = borde.getContext('2d');
     gb.drawImage(base.c, 0, 0);
-    for (let y = capitulo.kind === 'helada' ? -1 : s0.h - 2; y >= 0; y--) {
+    const entera = capitulo.kind === 'helada' || capitulo.kind === 'peso';              // donde no se cae nada, ni el canto ni las grietas
+    for (let y = entera ? -1 : s0.h - 2; y >= 0; y--) {
       const sf = nuevo(); sf.fallen = s0.h - 1 - y;
       gb.drawImage(pintar(sf).c, 0, y * lado, W, lado, 0, y * lado, W, lado);
     }
 
-    const g = document.createElement('canvas'), cae = capitulo.kind !== 'helada';      // donde no se cae nada, ni el canto ni las grietas
+    const g = document.createElement('canvas'), cae = !entera;
     if (!cae) borde.width = borde.height = g.width = g.height = 1;
     else {
       g.width = W; g.height = H;
@@ -374,9 +383,9 @@ console.log('figuras', Object.keys(marcos).join(' '));
 
 // Lo que los capítulos ponen de bulto: piezas sin retrato, que el tablero carga solo cuando el
 // mapa las usa (por eso cada carpeta lleva su propia lista). La sala de agricultura, el túnel y la
-// antesala de la bodega, la nave por fuera, la cubierta helada, y las cápsulas con quien duerme adentro.
+// antesala de la bodega, la nave por fuera, la cubierta helada, la nave en corte y las cápsulas con quien duerme adentro.
 function de_bulto() {
-  for (const [carpeta, tallas] of Object.entries({ huerta: TALLAS_HUERTA, garganta: TALLAS_GARGANTA, casco: TALLAS_CASCO, helada: TALLAS_HELADA, capsulas: TALLAS_CAPSULAS })) {
+  for (const [carpeta, tallas] of Object.entries({ huerta: TALLAS_HUERTA, garganta: TALLAS_GARGANTA, casco: TALLAS_CASCO, helada: TALLAS_HELADA, peso: TALLAS_PESO, capsulas: TALLAS_CAPSULAS })) {
     const lista = {};
     for (const [look, mod] of Object.entries(tallas)) {
       const { vert, idx, alto } = desempacar(mod.malla);

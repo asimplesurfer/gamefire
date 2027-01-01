@@ -95,7 +95,7 @@ func _correr() -> void:
 	main.elegir_capitulo(6)
 	await cuadros(10)
 	ok(main.chapter.id == "helada" and main.cap == 6, "el capítulo 7 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 7, "son siete capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 8, "son ocho capítulos")
 
 	# --- quiénes bajan ---
 	grupo = ["noemi", "nico"]
@@ -278,7 +278,7 @@ func _correr() -> void:
 	await hasta_que(func(): return main.mode == "over")
 	ok(s.result == "victory" and hud.end_open(), "con todo hecho, termina: %s/%s" % [s.result, s.reason])
 	ok(sin_completar().is_empty() and dichos.size() > 4, "la mesa: %s" % [dichos.slice(-6)])
-	ok(hud._fin_eleccion.text.contains("Es el último capítulo hecho hasta ahora.") and not hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
+	ok(hud.onward_offered(), "y la campaña sigue: %s" % hud._fin_eleccion.text)
 	var l = main.legado_de(7)
 	ok(l != null and l.de == "helada" and ["duarte", "amparo", "lucio"].all(func(id): return l.tripulacion.has(id)), "los tres pasan al que sigue: %s" % [l.tripulacion.keys() if l != null else null])
 	_terminar("la cubierta")

@@ -170,6 +170,7 @@ static func create_game(chapter: Dictionary, seed: int = 1, legado = null) -> Di
 	elif chapter.get("kind", "") == "tunel": _crear_tunel(s, chapter)
 	elif chapter.get("kind", "") == "casco": _crear_casco(s, chapter)
 	elif chapter.get("kind", "") == "helada": _crear_helada(s, chapter)
+	elif chapter.get("kind", "") == "peso": _crear_peso(s, chapter)
 	_autorizar_adrenalina(s, chapter)
 	_abrir_despensa(s, chapter, legado)
 	if legado != null and legado.get("suministros") is Dictionary: _repartir_suministros(s, legado.suministros)
@@ -851,6 +852,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	elif s.get("kind") == "cosecha": _comandos_de_la_cosecha(s, u, x, y, c, libre)
 	elif s.get("kind") == "tunel": _comandos_del_tunel(s, u, x, y, c, libre)
 	elif s.get("kind") == "casco": _comandos_del_casco(s, u, x, y, c, libre)
+	elif s.get("kind") == "peso": _comandos_del_peso(s, u, x, y, c, libre)
 	if s.has("kind"): _comandos_del_relevo(s, u, x, y, c, libre)
 	if dizzy(s, u):                               # recién despierto: solo camina
 		for k in c: c[k] = [] if c[k] is Array else (0 if c[k] is int else (false if c[k] is bool else null))
@@ -1325,9 +1327,9 @@ static func act_lever(s: Dictionary, u: Dictionary) -> Array:
 static func _kill(s: Dictionary, u: Dictionary, ev: Array, cause: String) -> void:
 	u.alive = false
 	u.hp = 0
-	if cause in ["void", "space", "room", "hall"]:          # quedó a la deriva, afuera: se lo llevó la racha, salió despedido, o estaba en la sala verde o en la antesala cuando se abrieron
+	if cause in ["void", "space", "room", "hall", "module"]:          # quedó a la deriva, afuera: se lo llevó la racha, salió despedido, estaba en la sala verde o en la antesala cuando se abrieron, o en la sala que se soltó
 		u["vacio"] = true
-		u["como"] = {"room": "sala", "hall": "antesala"}.get(cause, "racha")
+		u["como"] = {"room": "sala", "hall": "antesala", "module": "modulo"}.get(cause, "racha")
 	_anotar_muerte(s, u)
 	if u.team == "ally": s.lostNpc += 1
 	ev.append({"t": "die", "id": u.id, "cause": cause})
@@ -1359,6 +1361,9 @@ static func _check_result(s: Dictionary, ev: Array) -> void:
 		return
 	if s.get("kind") == "helada":
 		_check_helada(s, ev)
+		return
+	if s.get("kind") == "peso":
+		_check_peso(s, ev)
 		return
 	if s.has("breaches"):
 		_check_brecha(s, ev)
@@ -1436,6 +1441,7 @@ static func end_phase(s: Dictionary) -> Array:
 	if s.get("kind") == "tunel": return _fin_de_fase_tunel(s, ev)
 	if s.get("kind") == "casco": return _fin_de_fase_casco(s, ev)
 	if s.get("kind") == "helada": return _fin_de_fase_helada(s, ev)
+	if s.get("kind") == "peso": return _fin_de_fase_peso(s, ev)
 	if s.has("breaches"):
 		# la nave: no hay vecinos; después del enjambre sopla la racha (cuando toca) y
 		# entra más enjambre por las aberturas que sigan abiertas
@@ -3040,7 +3046,9 @@ static func act_carry(s: Dictionary, u: Dictionary, k: Dictionary) -> Array:
 	k.por = u.id
 	u["carga"] = k.id
 	u.acted = true
-	return [{"t": "carry", "id": u.id, "caja": k.id, "tipo": k.tipo}]
+	var ev := [{"t": "carry", "id": u.id, "caja": k.id, "tipo": k.tipo}]
+	if k.tipo == "recuerdos": _halla(s, u, ev)            # (ver «el sello de la bodega»)
+	return ev
 
 
 # u le pasa su caja a o, que está al lado y tiene las manos libres. Si o todavía no actuó,
@@ -5649,11 +5657,7 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	if chapter.has("relief"): s["relief"] = chapter.relief.duplicate(true)
 	var l: Dictionary = s.get("legado", {})
 	if not s.has("legado"): _hacer_veteranos(s, chapter.get("veterans", {}))
-	for p in l.get("presos", []):                 # sale con los demás, atado y vigilado
-		for u in s.units:
-			if u.id != str(p.id): continue
-			_heredar(u, p.get("datos", {}))
-			u["preso"] = true
+	_sacar_presos(s)
 	_suplir(s, [])
 	var nuestros: Array = s.units.filter(func(u): return u.team == "player")
 	if nuestros.size() == 1: s.flags["solo"] = true
@@ -6094,7 +6098,11 @@ static func _responder(s: Dictionary, clave: String, valor: String) -> void:
 		if u.team == "player" and u.alive: antes[u.id] = loyalty(s, u)
 	if _capitan_vivo(s):
 		var otro = unit_by_id(s, str(s.contra))
-		_sumar_lealtad(s, r.get("lealtad", {}), str(r.get("por", "")).format({"contra": otro.name if otro != null else ""}))
+		var cambios: Dictionary = r.get("lealtad", {}).duplicate()
+		if r.has("culpable"):                     # a quien cortó el sello le toca lo suyo (ver «el sello de la bodega»)
+			cambios[str(s.sello.id)] = 0
+			_sumar_lealtad(s, {str(s.sello.id): r.culpable}, str(r.get("por_culpable", "")))
+		_sumar_lealtad(s, cambios, str(r.get("por", "")).format({"contra": otro.name if otro != null else ""}))
 		if caught(s, clave): _sumar_lealtad(s, r.get("pillado", {}), str(r.get("mentira", "")))
 	s["cambio"] = {}
 	for u in s.units:
@@ -6301,15 +6309,7 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 	out["antena"] = s.flags.get("antena", false) or (s.flags.get("ir_antena", false) and _capitan_vivo(s) and vio != null and vio.alive)
 	out["bandos"] = sides(s)
 	out["grietas_casco"] = open_breaches(s).size()
-	if out.has("presos"):
-		var siguen := []
-		for p in out.presos:
-			if not out.tripulacion.has(p.id): continue              # murió afuera
-			p["datos"] = out.tripulacion[p.id]
-			out.tripulacion.erase(p.id)
-			siguen.append(p)
-		if siguen.is_empty(): out.erase("presos")
-		else: out["presos"] = siguen
+	_devolver_presos(out)
 
 
 # ---------- la nave: la helada ----------
@@ -6345,7 +6345,7 @@ static func _legar_casco(s: Dictionary, out: Dictionary) -> void:
 # despierto y el depósito (s.deposito) sin ninguno, tampoco congelado. Lo que quede congelado por el
 # camino queda anotado para el capítulo que sigue. Se pierde si caen todos los que están abajo.
 
-const HUECO := {"ú": true}                        # por ahí se cae a la cubierta de abajo
+const HUECO := {"ú": true, "ö": true}             # por ahí se cae a la cubierta de abajo, o adentro de la boca del gigante
 const RELEVO := ["duarte", "amparo", "lucio"]     # los que despiertan recién en este capítulo
 
 
@@ -7008,13 +7008,472 @@ static func _legar_helada(s: Dictionary, out: Dictionary) -> void:
 	out["relevos"] = s.contado.duplicate(true)
 	out["heladas"] = {}
 	for u in statues(s): out.heladas[u.cls] = int(out.heladas.get(u.cls, 0)) + 1
+	out["bandos"] = _bandos_de(s, out)
+
+
+# De qué lado queda cada uno al terminar, por su lealtad (ver sides).
+static func _bandos_de(s: Dictionary, out: Dictionary) -> Dictionary:
 	var bandos := {"capitan": [], "contra": [], "dudan": []}
 	if _capitan_vivo(s):
 		for id in out.tripulacion:
 			var n = loyalty_by(str(id), out.lealtad)
 			if n == null or str(id) == "ibarra": continue
 			(bandos.capitan if n >= 1 else (bandos.contra if n <= -1 else bandos.dudan)).append(str(id))
-	out["bandos"] = bandos
+	return bandos
+
+
+# ---------- la nave: peso muerto ----------
+#
+# El capítulo 8 (kind: "peso"; el mapa está en src/data/peso.map.js). Un gigante tiene la popa de
+# la nave en la boca, y la única forma de zafar es aligerarla: soltar cuatro de las seis salas.
+#   s.modulos   las salas: { id, name, x0…y1, puerta, afuera y adentro ({ x, y, baja }), pierde,
+#               estado }. estado: "unida", "suelta" (se fue: cuenta para zafar) o "mordida" (la
+#               alcanzó la boca: no cuenta, y ya no se puede soltar)
+#   s.acople    la sala que se está soltando: { id, en, por }, o null. en: cuántos turnos de la
+#               tripulación faltan, contando este (ver count_in). Es una sola por vez: mientras dura,
+#               ninguna otra sala puede quedar con las dos palancas abajo
+#   s.boca      { every, paso, f }: f es cuántas columnas se tragó ya
+#   s.cajas     los fardos (ver «las cajas», en «el descanso»): { id, tipo, x, y, por, de }
+#   s.perdidos  cuántos fardos de cada tipo se perdieron
+#   s.sello     de quién es la herramienta con que cortaron el sello de la bodega (ver seal_cutter)
+#
+# Al terminar el turno de la tripulación: primero se va la sala que estaba en su último turno,
+# con lo que tenga adentro, y después avanza la boca, si le toca. Recién entonces juega el
+# enjambre, y detrás entra la tanda que trajo la boca.
+
+static func _crear_peso(s: Dictionary, chapter: Dictionary) -> void:
+	s["kind"] = "peso"
+	s["alturas"] = true
+	s["parte"] = "peso"
+	s["decisiones"] = {}
+	s["born"] = 0
+	s["need"] = int(chapter.need)
+	s["cuenta"] = int(chapter.cuenta)
+	s["nivel"] = int(chapter.nivel)
+	s["respuestas"] = Data.ints(chapter.answers.duplicate(true))
+	s["acople"] = null
+	s["sello"] = null
+	s["perdidos"] = {}
+	var l: Dictionary = s.get("legado", {})
+	if not s.has("legado"): _hacer_veteranos(s, chapter.get("veterans", {}))
+	_sacar_presos(s)
+	_suplir(s, [])
+	var nuestros: int = s.units.filter(func(u): return u.team == "player").size()
+	if nuestros == 1: s.flags["solo"] = true
+	if nuestros <= int(chapter.few.crew): s.flags["pocos"] = true
+	s["boca"] = {"every": int(chapter.maw.pocos.every if nuestros <= int(chapter.maw.pocos.crew) else chapter.maw.every), "paso": int(chapter.maw.paso), "f": 0}
+	s["modulos"] = []
+	for r in chapter.rooms:
+		var m: Dictionary = Data.ints(r.duplicate(true))
+		m["estado"] = "unida"
+		for cual in ["afuera", "adentro"]: m[cual] = {"x": int(r[cual][0]), "y": int(r[cual][1]), "baja": false}
+		s.modulos.append(m)
+	s["cajas"] = []
+	for i in range(chapter.bundles.size()):
+		var k: Dictionary = chapter.bundles[i]
+		s.cajas.append({"id": "fardo%d" % i, "tipo": str(k.tipo), "x": int(k.x), "y": int(k.y), "por": ""})
+	s["tandas"] = Data.ints(chapter.waves.duplicate(true))
+	if s.flags.get("pocos", false):
+		var sobran := {}
+		for p in chapter.few.sin: sobran[key(int(p[0]), int(p[1]))] = true
+		s.units = s.units.filter(func(u): return u.team != "enemy" or not sobran.has(key(u.x, u.y)))
+		s.tandas = s.tandas.map(func(t): return t.slice(0, int(chapter.few.tanda)))
+	# lo que quedó congelado en la cubierta de carga (ver «la helada»), de lo más chico a lo más grande
+	s["descongelan"] = Data.ints(chapter.thawed.duplicate(true))
+	var suben := []
+	for cls in ["roedor", "mosquito", "cortador", "perforador"]:
+		for i in range(int(l.get("heladas", {}).get(cls, 0))): suben.append(cls)
+	s.descongelan["quedan"] = suben.slice(0, int(chapter.thawed.tope))
+	for u in s.units:
+		if u.team == "enemy": level_up(u, s.nivel)
+		u.dir = [1, 0] if u.team == "enemy" else [-1, 0]
+	_revisar_contra(s)
+
+
+# Los que estaban encerrados salen con los demás: hacen falta manos.
+static func _sacar_presos(s: Dictionary) -> void:
+	for p in s.get("legado", {}).get("presos", []):
+		for u in s.units:
+			if u.id != str(p.id): continue
+			_heredar(u, p.get("datos", {}))
+			u["preso"] = true
+
+
+# Y al terminar vuelven a su encierro, como los deja este capítulo.
+static func _devolver_presos(out: Dictionary) -> void:
+	if not out.has("presos"): return
+	var siguen := []
+	for p in out.presos:
+		if not out.tripulacion.has(p.id): continue              # murió en el capítulo
+		p["datos"] = out.tripulacion[p.id]
+		out.tripulacion.erase(p.id)
+		siguen.append(p)
+	if siguen.is_empty(): out.erase("presos")
+	else: out["presos"] = siguen
+
+
+# Quién le pide explicaciones al capitán (s.contra): Ibarra o, si no está, el que le siga.
+const PREGUNTAN := ["ibarra", "duarte", "greta", "maidana", "robles", "noemi", "dante", "clara", "nico", "amparo", "lucio", "vera"]
+
+static func _revisar_contra(s: Dictionary) -> void:
+	s["contra"] = ""
+	for id in PREGUNTAN:
+		var u = unit_by_id(s, id)
+		if u != null and u.alive:
+			s.contra = id
+			return
+
+
+# --- las salas ---
+
+static func module_by_id(s: Dictionary, id: String) -> Variant:
+	for m in s.get("modulos", []): if m.id == id: return m
+	return null
+
+
+static func modules_in(s: Dictionary, estado: String) -> Array:
+	return s.get("modulos", []).filter(func(m): return m.estado == estado)
+
+
+# ¿(x, y) está adentro de la sala m? El umbral no: queda del lado del pasillo.
+static func inside(m: Dictionary, x: int, y: int) -> bool:
+	return _in_rect(m, x, y)
+
+
+# La sala que tiene a (x, y): adentro, en su umbral, o en una de sus palancas; null si ninguna.
+static func module_at(s: Dictionary, x: int, y: int) -> Variant:
+	for m in s.get("modulos", []):
+		if inside(m, x, y) or m.puerta.any(func(p): return p[0] == x and p[1] == y): return m
+		for cual in ["afuera", "adentro"]: if m[cual].x == x and m[cual].y == y: return m
+	return null
+
+
+# Las casillas que se van con la sala: la de adentro y sus mamparos, menos el que da al pasillo.
+static func module_tiles(m: Dictionary) -> Array:
+	var out := []
+	var arriba: bool = m.puerta[0][1] > m.y1          # ¿la sala está arriba del pasillo?
+	for y in range(m.y0 - (1 if arriba else 0), m.y1 + (1 if arriba else 2)):
+		for x in range(m.x0 - 1, m.x1 + 2): out.append([x, y])
+	return out
+
+
+# Los turnos de la tripulación que faltan para que se vaya la sala que se está soltando, contando
+# este: 1, se va al terminar este turno. 0 si no hay ninguna.
+static func count_in(s: Dictionary) -> int:
+	return int(s.acople.en) if s.get("acople") is Dictionary else 0
+
+
+# Las palancas que alcanza quien esté en (x, y): [{ m, cual, espera }]. espera: es la segunda de su
+# sala, y hay otra soltándose: no baja hasta que se vaya.
+static func levers_near(s: Dictionary, x: int, y: int) -> Array:
+	var out := []
+	for m in s.get("modulos", []):
+		if m.estado != "unida": continue
+		for cual in ["afuera", "adentro"]:
+			var p: Dictionary = m[cual]
+			if p.baja or absi(p.x - x) + absi(p.y - y) != 1: continue
+			if inside(m, x, y) != (cual == "adentro"): continue
+			var otra: Dictionary = m["adentro" if cual == "afuera" else "afuera"]
+			out.append({"m": m, "cual": cual, "espera": otra.baja and s.acople != null})
+	return out
+
+
+# u baja esa palanca. Con las dos abajo empieza la cuenta: quedan cuenta turnos para salir.
+static func act_latch(s: Dictionary, u: Dictionary, m: Dictionary, cual: String) -> Array:
+	var p: Dictionary = m[cual]
+	var listo: bool = m["adentro" if cual == "afuera" else "afuera"].baja
+	if p.baja or (listo and s.acople != null): return []
+	face(u, p.x, p.y)
+	p.baja = true
+	s.tiles[p.y][p.x] = "î"
+	u.acted = true
+	if listo: s.acople = {"id": m.id, "en": s.cuenta + 1, "por": str(u.id)}
+	var ev := [{"t": "latch", "id": u.id, "room": m.id, "cual": cual, "x": p.x, "y": p.y, "listo": listo}]
+	if cual == "adentro" and m.pierde.get("fardo", "") == "recuerdos": _halla(s, u, ev)
+	gain_xp(s, u, XP_OBJETIVO if listo else XP_RECOGER, ev)
+	return ev
+
+
+# Termina el turno de la tripulación: la sala que estaba en su último turno se va.
+static func _corre_el_acople(s: Dictionary, ev: Array) -> void:
+	if s.acople == null: return
+	s.acople.en -= 1
+	if int(s.acople.en) > 0: return
+	var m: Dictionary = module_by_id(s, str(s.acople.id))
+	s.acople = null
+	m.estado = "suelta"
+	var van := {}
+	for p in module_tiles(m): van[key(p[0], p[1])] = true
+	var gente := _los_que_estan(s, van)
+	var cajas := _cajas_en(s, van)
+	for p in module_tiles(m): s.tiles[p[1]][p[0]] = " "
+	for p in m.puerta: s.tiles[p[1]][p[0]] = "û"
+	ev.append({"t": "module_gone", "id": m.id, "victims": gente.map(func(u): return u.id), "cajas": cajas.map(func(k): return k.id), "van": modules_in(s, "suelta").size()})
+	for p in m.puerta:                            # en el umbral no se queda nadie: la puerta se cierra
+		var u = unit_at(s, p[0], p[1])
+		var q = _libre_cerca(s, p[0], p[1])
+		if q == null: continue
+		if u != null:
+			ev.append({"t": "step_out", "id": u.id, "from": [u.x, u.y], "x": q[0], "y": q[1]})
+			u.x = q[0]
+			u.y = q[1]
+		for k in s.cajas:
+			if k.por == "" and k.x == p[0] and k.y == p[1]:
+				k.x = q[0]
+				k.y = q[1]
+	_perder_la_sala(s, m, ev)
+	_perder_cajas(s, cajas, ev)
+	_se_van(s, gente, "module", ev)
+
+
+static func _los_que_estan(s: Dictionary, donde: Dictionary) -> Array:
+	return s.units.filter(func(u): return on_map(u) and donde.has(key(u.x, u.y)))
+
+
+# Los fardos que hay en esas casillas, en el piso o en brazos de quien esté ahí.
+static func _cajas_en(s: Dictionary, donde: Dictionary) -> Array:
+	return s.cajas.filter(func(k):
+		var u = unit_by_id(s, k.por) if k.por != "" else null
+		return donde.has(key(u.x, u.y) if u != null else key(k.x, k.y)))
+
+
+static func _se_van(s: Dictionary, gente: Array, cause: String, ev: Array) -> void:
+	for u in gente:
+		u.erase("carga")
+		if u.alive: _kill(s, u, ev, cause)
+	_check_result(s, ev)
+
+
+static func _perder_la_sala(s: Dictionary, m: Dictionary, ev: Array) -> void:
+	if m.get("perdida", false): return
+	m["perdida"] = true
+	if m.pierde.has("lealtad") and not m.pierde.get("cada", false) and _capitan_vivo(s):
+		_sumar_lealtad(s, {"resto": m.pierde.lealtad}, str(m.pierde.por), ev)
+
+
+static func _perder_cajas(s: Dictionary, cajas: Array, ev: Array) -> void:
+	for k in cajas:
+		s.cajas.erase(k)
+		s.perdidos[k.tipo] = int(s.perdidos.get(k.tipo, 0)) + 1
+		for m in s.modulos:
+			if str(m.pierde.get("fardo", "")) != k.tipo or not m.pierde.get("cada", false) or not _capitan_vivo(s): continue
+			_sumar_lealtad(s, {"resto": m.pierde.lealtad}, str(m.pierde.por), ev)
+
+
+# Cuántos fardos de ese tipo hay a salvo, por ahora.
+static func bundles_of(s: Dictionary, tipo: String) -> int:
+	return s.cajas.filter(func(k): return k.tipo == tipo).size()
+
+
+# --- la boca ---
+
+# Los turnos de la tripulación que faltan para que avance, contando este: 1, al terminar este turno.
+# Mientras juega el enjambre, contando desde el turno que viene.
+static func bite_in(s: Dictionary) -> int:
+	return int(s.boca.every) - (int(s.turn) - (0 if s.phase == "enemy" else 1)) % int(s.boca.every)
+
+
+# Hasta qué columna, sin contarla, va a llegar la próxima vez.
+static func bite_to(s: Dictionary) -> int:
+	return mini(int(s.w), int(s.boca.f) + int(s.boca.paso))
+
+
+# ¿Esa casilla se pierde al terminar este turno? "sala", "boca" o "", si no.
+static func doomed_by(s: Dictionary, x: int, y: int) -> String:
+	if s.get("kind") != "peso" or s.phase == "enemy": return ""
+	if count_in(s) == 1 and inside(module_by_id(s, str(s.acople.id)), x, y): return "sala"
+	if bite_in(s) == 1 and x < bite_to(s) and walkable(s, x, y): return "boca"
+	return ""
+
+
+# Quiénes de la tripulación se perderían si el turno terminara ahora: [{ u, por }].
+static func about_to_lose(s: Dictionary) -> Array:
+	var out := []
+	if s.get("kind") != "peso": return out
+	for u in s.units:
+		if u.team != "player" or not on_map(u): continue
+		var por := doomed_by(s, u.x, u.y)
+		if por != "": out.append({"u": u, "por": por})
+	return out
+
+
+static func _muerde(s: Dictionary, ev: Array) -> void:
+	var f := bite_to(s)
+	var van := {}
+	for y in range(int(s.h)):
+		for x in range(f):
+			if not s.tiles[y][x] in [" ", "ö"]: van[key(x, y)] = true
+	var gente := _los_que_estan(s, van)
+	var cajas := _cajas_en(s, van)
+	for y in range(int(s.h)):
+		for x in range(f): if van.has(key(x, y)): s.tiles[y][x] = "ö"
+	s.boca.f = f
+	var mordidas := []
+	for m in s.modulos:
+		if m.estado != "unida" or m.x0 - 1 >= f: continue
+		m.estado = "mordida"
+		mordidas.append(m)
+		if s.acople != null and s.acople.id == m.id: s.acople = null
+	ev.append({"t": "bite", "f": f, "victims": gente.map(func(u): return u.id), "cajas": cajas.map(func(k): return k.id), "rooms": mordidas.map(func(m): return m.id)})
+	for m in mordidas: _perder_la_sala(s, m, ev)
+	_perder_cajas(s, cajas, ev)
+	_se_van(s, gente, "maw", ev)
+
+
+# Detrás de cada avance entra una tanda: por el pasillo y por lo que quede de las salas mordidas.
+static func _entra_la_tanda(s: Dictionary, ev: Array) -> void:
+	if int(s.boca.f) == 0 or s.tandas.is_empty() or int(s.turn) % int(s.boca.every) != 0: return
+	var por_donde := [{"x0": int(s.boca.f), "y0": 7, "x1": int(s.boca.f) + 3, "y1": 10}]
+	for m in modules_in(s, "mordida"): por_donde.append(m)
+	var i := 0
+	for cls in s.tandas.pop_front():
+		for j in range(por_donde.size()):
+			var r: Dictionary = por_donde[(i + j) % por_donde.size()]
+			var p = _libre_cerca(s, int(s.boca.f), (int(r.y0) + int(r.y1)) >> 1, r)
+			if p == null: continue
+			_nace_en(s, str(cls), p, ev, {"boca": true})
+			break
+		i += 1
+
+
+# Lo que se descongeló sube por la cubierta de carga, mientras siga entera.
+static func _suben_los_descongelados(s: Dictionary, ev: Array) -> void:
+	var d: Dictionary = s.descongelan
+	var m: Dictionary = module_by_id(s, "carga")
+	if int(s.turn) < int(d.desde) or d.quedan.is_empty() or m.estado != "unida": return
+	if not s.flags.get("descongelan", false):
+		s.flags["descongelan"] = true
+		ev.append({"t": "thawed", "n": d.quedan.size()})
+	for i in range(mini(int(d.tanda), d.quedan.size())):
+		var p = _libre_cerca(s, m.x0 + 2, m.y0 + 1, m)
+		if p == null: return
+		_nace_en(s, str(d.quedan.pop_front()), p, ev, {"sube": true})
+
+
+static func _nace_en(s: Dictionary, cls: String, p: Array, ev: Array, mas: Dictionary) -> void:
+	_nace(s, cls, p, ev, mas)
+	var u: Dictionary = s.units[-1]
+	u.ai = "hunt"
+	u.dir = [1, 0]
+	level_up(u, s.nivel)
+
+
+# --- el sello de la bodega ---
+
+# De quién es la herramienta con que lo cortaron: { id, name, como }. De quien más desconfíe del
+# capitán, entre los que ya estaban despiertos cuando Duarte encontró el sello (como: "desconfia").
+# Ibarra no: lo habría dicho. Si nadie desconfía, de alguien que ya murió ("muerto"), y si no hay
+# ninguno, de quien menos le crea ("apenas"). null si no queda nadie que pueda haber sido.
+static func seal_cutter(s: Dictionary) -> Variant:
+	var mejor = null
+	var menos := 99.0
+	for u in s.units:
+		if u.team != "player" or u.has("cosa") or not _pudo_cortarlo(str(u.id), str(u.cls)): continue
+		var n = loyalty_by(str(u.id), loyalties(s))
+		if n == null or not u.alive or float(n) >= menos: continue
+		menos = float(n)
+		mejor = u
+	if mejor != null and menos <= -1.0: return {"id": mejor.id, "name": mejor.name, "como": "desconfia"}
+	var muerto = null
+	for c in s.get("legado", {}).get("caidos", []):
+		if not c.get("dormido", false) and not c.has("capsula") and _pudo_cortarlo(str(c.id), "socorrista" if c.get("relevo", false) else ""): muerto = c
+	for u in s.units: if u.team == "player" and not u.alive and _pudo_cortarlo(str(u.id), str(u.cls)): muerto = u
+	if muerto != null: return {"id": str(muerto.id), "name": str(muerto.name), "como": "muerto"}
+	return {"id": mejor.id, "name": mejor.name, "como": "apenas"} if mejor != null else null
+
+
+static func _pudo_cortarlo(id: String, cls: String) -> bool:
+	return not id in [CAPITAN, "ibarra"] and (not RELEVO.has(id) or (id == "amparo" and cls == "socorrista"))
+
+
+# u encuentra la herramienta entre las cosas del dormitorio: la primera vez que alguien levanta un
+# fardo de ahí o llega hasta la palanca del fondo.
+static func _halla(s: Dictionary, u: Dictionary, ev: Array) -> void:
+	if s.sello != null: return
+	var de = seal_cutter(s)
+	if de == null: return
+	s.sello = de
+	s.sello["halla"] = str(u.id)
+	ev.append({"t": "tool", "by": u.id, "id": de.id})
+
+
+# --- lo que se puede hacer ---
+
+# Lo propio de este capítulo en commands_at: palancas (ver levers_near) y los fardos. Con un fardo
+# en brazos no se pelea ni se baja una palanca.
+static func _comandos_del_peso(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
+	c["palancas"] = []
+	c["cargar"] = null
+	c["pasar"] = []
+	c["tomar"] = []
+	c["soltar"] = false
+	if u.team != "player" or u.has("cosa"): return
+	if u.has("carga"): c.attack = []
+	if not libre: return
+	_comandos_de_caja(s, u, x, y, c)
+	if not u.has("carga"): c.palancas = levers_near(s, x, y)
+
+
+# --- el turno ---
+
+static func _fin_de_fase_peso(s: Dictionary, ev: Array) -> Array:
+	if s.phase != "enemy":
+		_corre_el_acople(s, ev)
+		if s.result == null and bite_in(s) == 1: _muerde(s, ev)
+		if s.result != null: return ev
+		start_phase(s, "enemy")
+		ev.append({"t": "phase", "team": "enemy"})
+		return ev
+	_entra_la_tanda(s, ev)
+	_suben_los_descongelados(s, ev)
+	_check_result(s, ev)
+	if s.result != null: return ev
+	_empieza_otro_turno(s, ev)
+	return ev
+
+
+static func _check_peso(s: Dictionary, ev: Array) -> void:
+	var sueltas: int = modules_in(s, "suelta").size()
+	if sueltas + modules_in(s, "unida").size() < s.need:
+		s.result = "defeat"
+		s.reason = "peso"
+	elif not s.units.any(func(u): return u.team == "player" and u.alive):
+		s.result = "defeat"
+		s.reason = "todos"
+	elif sueltas >= s.need:
+		s.result = "victory"
+		s.reason = "libres"
+	else:
+		_revisar_contra(s)
+		_suplir(s, ev)
+		return
+	ev.append({"t": "result", "result": s.result, "reason": s.reason})
+
+
+# Lo que suma al legado: qué salas le quedan a la nave y cuáles no (salas_sueltas, salas_mordidas), los
+# fardos que se salvaron de cada tipo (fardos: dos es todo), la comida que se fue con la despensa,
+# quién cortó el sello y qué se hizo con eso (sello), y lo que dijo el capitán de la bodega (dichos).
+static func _legar_peso(s: Dictionary, out: Dictionary) -> void:
+	out["salas_sueltas"] = modules_in(s, "suelta").map(func(m): return m.id)
+	out["salas_mordidas"] = modules_in(s, "mordida").map(func(m): return m.id)
+	out["fardos"] = {}
+	for m in s.modulos: if m.pierde.has("fardo"): out.fardos[m.pierde.fardo] = bundles_of(s, m.pierde.fardo)
+	if out.has("despensa"): out["despensa"] = food_kept(s)
+	if s.sello != null:
+		out["sello"] = s.sello.duplicate()
+		out.sello["dicho"] = str(s.decisiones.get("sello", ""))
+	if s.decisiones.has("bodega"):
+		if not out.has("dichos"): out["dichos"] = {}
+		out.dichos["bodega"] = s.decisiones.bodega
+	out.erase("heladas")                          # ya subieron, o se fueron con la cubierta de carga
+	_devolver_presos(out)
+	out["bandos"] = _bandos_de(s, out)
+
+
+# Las cajas de comida que quedan: cada fardo de la despensa que se pierde se lleva la mitad.
+static func food_kept(s: Dictionary) -> int:
+	var n: int = int(s.get("despensa", 0))
+	return maxi(0, n - ceili(n * int(s.get("perdidos", {}).get("comida", 0)) / 2.0))
 
 
 # ---------- la despensa ----------
@@ -7313,7 +7772,7 @@ static func _rehacer_lealtad(legado: Dictionary) -> void:
 # preso, las pruebas que juntó quien robó la tarjeta, si el capitán lo descubrió y lo que
 # se decidió entonces. Los suministros no siguen: son para el capítulo que viene después
 # del descanso, y ahí se gastan.
-const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas", "cuaderno", "antesala"]
+const LEGADO_QUE_SIGUE := ["presos", "pruebas", "descubierto", "tarjeta", "juicio", "intruso", "puertas_abiertas", "despensa", "rama", "grietas", "dichos", "antena", "bandos", "fichas", "relevos", "heladas", "cuaderno", "antesala", "salas_sueltas", "salas_mordidas", "fardos", "sello"]
 
 # Cómo sigue un tripulante en el capítulo que viene (ver _heredar).
 static func _ficha(u: Dictionary) -> Dictionary:
@@ -7390,4 +7849,5 @@ static func legado(s: Dictionary) -> Dictionary:
 	elif s.get("kind") == "tunel": _legar_tunel(s, out)
 	elif s.get("kind") == "casco": _legar_casco(s, out)
 	elif s.get("kind") == "helada": _legar_helada(s, out)
+	elif s.get("kind") == "peso": _legar_peso(s, out)
 	return out

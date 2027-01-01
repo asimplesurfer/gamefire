@@ -8,7 +8,7 @@ extends "res://tests/botiquin.gd"
 #
 # Con -- leer, además imprime lo que se dijo en cada capítulo.
 
-const NOMBRES := ["", "la sala de popa", "la sala de relevo", "la sala de agricultura", "el túnel", "el comedor", "el casco", "la cubierta de carga"]
+const NOMBRES := ["", "la sala de popa", "la sala de relevo", "la sala de agricultura", "el túnel", "el comedor", "el casco", "la cubierta de carga", "las salas que se sueltan"]
 const VOCES := {"Quiroga": "quiroga", "Ibarra": "ibarra", "Noemí": "noemi", "Greta": "greta", "Maidana": "maidana", "Nico": "nico", "Clara": "clara",
 	"Dante": "dante", "Robles": "robles", "Vera": "vera", "Duarte": "duarte", "Amparo": "amparo", "Lucio": "lucio"}
 
@@ -70,7 +70,7 @@ func _correr() -> void:
 	ok(main.s.units.filter(func(u): return u.team == "enemy" and u.alive).all(func(u): return tab.views.has(u.id) and tab.views[u.id].ficha.visible), "también el enjambre")
 
 	# --- la campaña con el capitán y nadie más ---
-	for n in range(2, 8):
+	for n in range(2, 9):
 		var l := con_solo(n - 1, ["quiroga"])
 		await abrir(n, l)
 		var s: Dictionary = main.s
@@ -82,6 +82,7 @@ func _correr() -> void:
 		ok(en_su_lugar() == "" and Game.awake(s) >= 1, "%s: se puede jugar: %s" % [NOMBRES[n], en_su_lugar()])
 		if n == 2: ok(dijo("No queda nadie que me lo discuta.") and dijo("No está en la lista porque la saqué yo."), "lo que calló lo anota en la bitácora")
 		if n == 7: ok(not Game.lied_to(s) and not dijo("Todos pierden medio punto"), "sin nadie que lo escuchara, no hay mentira que descubrir")
+		if n == 8: ok(dijo("ya no queda nadie que las haga") and s.sello == null, "y a la mesa se sienta solo")
 
 	# --- el cuaderno sin el capitán: nadie puede explicarlo ---
 	var hasta_el_6 := con_solo(6, ["ibarra", "greta", "nico", "clara"])

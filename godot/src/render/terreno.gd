@@ -211,6 +211,14 @@ static func stair_dir(s: Dictionary, x: int, y: int, H) -> Array:
 	return best
 
 
+# La sala que tiene adentro a (x, y); "" en el pasillo y en el puente.
+static func _sala_de(s: Dictionary, x: int, y: int) -> String:
+	for m in s.get("modulos", []):
+		if Game.inside(m, x, y):
+			return m.id
+	return ""
+
+
 static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, dy: int, start: float) -> String:
 	var near: bool = Game.walkable(s, x + dx, y + dy)
 	var bajo := start < 0.05
@@ -230,7 +238,7 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if h < 0.46 and near:
 			return color + "_puerta"
 		return color + "_liso"
-	if Data.NAVE.has(ch) and Game.tile_at(s, x + dx, y + dy) == "B":
+	if Data.NAVE.has(ch) and Game.tile_at(s, x + dx, y + dy) in ["B", "ö"]:
 		return "nave_rotura"                                # da a una abertura: el casco roto, de canto
 	if ch == "H":                                           # la nave: mamparos blancos por dentro, grafito por fuera
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
@@ -261,6 +269,22 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if dx == 1 and s.has("deposito") and x == int(s.deposito.x0) - 1 and y > int(s.deposito.y0) and y < int(s.deposito.y1):
 			return "helada_golpeado_%d" % posmod(y, 5)       # la pared del fondo: la que el enjambre no pudo tirar
 		return "helada_mamparo_cano" if h < 0.36 else "helada_mamparo"
+	if "ùûìîä".contains(ch):                                # la nave en corte: cada sala con su color
+		var otra: String = Game.tile_at(s, x + dx, y + dy)
+		if otra == " ":
+			return "nave_exterior_luz" if h < 0.1 else "nave_exterior"
+		if ch == "û":
+			return "peso_sellada"
+		if ch == "ä":
+			return "peso_ventanal"
+		if Data.WALLS.has(otra):
+			return "nave_exterior"
+		var sala := _sala_de(s, x + dx, y + dy)
+		if sala != "":
+			return "peso_%s_panel" % sala if bajo and h < 0.3 else "peso_%s" % sala
+		if not bajo or ch != "ù":
+			return "nave_casco"
+		return "nave_casco_panel" if h < 0.16 else ("nave_casco_reja" if h < 0.3 else "nave_casco")
 	if ch == "I":                                           # la cubierta central: compuertas, mesa y puestos
 		return "central_compuerta"
 	if ch == "A":
@@ -697,7 +721,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	var nave: bool = Data.NAVE.has(ch)
 	var level := h - 0.5 if stairs else h        # la escalera arranca desde abajo
 
-	if ch == " ":                                           # ahí no hay nave
+	if ch == " " or ch == "ö":                              # ahí no hay nave
 		return
 	if ch == "B":                                           # una abertura: no hay casilla, hay un boquete
 		_abertura(walls, s, H, x, y, uvw)

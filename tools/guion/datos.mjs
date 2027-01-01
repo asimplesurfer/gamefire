@@ -1,5 +1,5 @@
 // Arma los datos del visor del guion (docs/guion/) a partir del guion real del juego:
-// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js, casco.js y helada.js) y lo que
+// las escenas de cada capítulo de Cimbel (src/data/nave*.js, cosecha.js, tunel.js, casco.js, helada.js y peso.js) y lo que
 // se sabe de cada personaje (src/data/elenco.js). Hay que correrlo cada vez que cambia un diálogo:
 //   node tools/guion/datos.mjs            escribe docs/guion/datos.js
 //   node tools/guion/datos.mjs --mirar    no escribe: falla si el archivo quedó viejo
@@ -14,6 +14,7 @@ import { tunel } from '../../src/data/tunel.js';
 import { nave3 } from '../../src/data/nave3.js';
 import { casco } from '../../src/data/casco.js';
 import { helada } from '../../src/data/helada.js';
+import { peso } from '../../src/data/peso.js';
 import { CLASSES } from '../../src/data/classes.js';
 import { ELENCO } from '../../src/data/elenco.js';
 
@@ -116,6 +117,18 @@ function capitulo(c) {
     out.suplente = { de: 'clara', quien: 'vera', entra: false };
     out.despensa = c.pantry;
   }
+  if (c.kind === 'peso') {
+    const gente = c.units.filter(u => u.team === 'player');
+    out.tripulacion = gente.filter(u => !u.despierto).map(u => u.id);
+    out.tropa = gente.filter(u => u.despierto).map(u => ({ id: u.id, protocolo: true }));
+    out.peso = {
+      nuevos: helada.berths.map(b => b.id),           // los del capítulo anterior: siempre despiertos, y el sello lo encontraron cortado
+      salas: c.rooms.map(r => ({ id: r.id, nombre: r.name, cuesta: r.cuesta, fardo: r.pierde.fardo || '', lealtad: r.pierde.lealtad || 0, cada: !!r.pierde.cada })),
+      hacen_falta: c.need, cuenta: c.cuenta, avanza: c.maw.every,
+      respuestas: c.answers
+    };
+    out.despensa = c.pantry;
+  }
   // quien habla sin ser una pieza del tablero (Vera): está siempre
   if (c.voices) {
     out.voces = Object.keys(c.voices);
@@ -129,7 +142,7 @@ function capitulo(c) {
   return out;
 }
 
-const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco), capitulo(helada)];
+const capitulos = [capitulo(nave1), capitulo(nave2), capitulo(cosecha), capitulo(tunel), capitulo(nave3), capitulo(casco), capitulo(helada), capitulo(peso)];
 const nombres = Object.assign({}, ...capitulos.map(c => c.nombres));
 const elenco = {};
 for (const id of Object.keys(nombres)) {

@@ -52,6 +52,14 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
   murió, queda el cuaderno, y nadie que lo explique.
 - **La tarjeta y la llave.** Si el capitán murió, Ibarra encuentra su tarjeta en el camarote (nivel 5) y la
   prueba en la bodega: pide además una llave. Es la de Duarte.
+- **Cuánto pesa la bodega** (nivel 8). Más que las otras seis salas juntas: con soltarla sola alcanzaba.
+  El capitán lo prohíbe sin decir por qué. Si él murió, lo prohíbe Lucio, que abre su sobre, lo lee en
+  silencio y no cuenta qué dice. Si faltan los dos, el acople no responde: alguien lo desconectó antes
+  de zarpar.
+- **Quién cortó el sello de la bodega** (niveles 7 y 8). En el 7, Duarte encuentra el sello cortado; en el
+  8, entre las cosas del dormitorio, aparece la sierra. Es de quien más desconfíe del capitán en esa
+  partida (nunca de Ibarra, que lo habría dicho, ni de quien dormía abajo); si no desconfía nadie,
+  de alguien que ya murió. El sello se cortó, pero la puerta no se abrió: pide la tarjeta y la llave.
 
 ## Elenco
 
@@ -132,6 +140,9 @@ No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, D
 | Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
 | Ver los cuerpos de los que se llevó el vacío (nivel 6) | −1 a todos |
 | Lo que el capitán contesta por la radio abierta (nivel 6) | depende de la respuesta y de cada uno |
+| Lo que contesta cuando le piden soltar la bodega, y si dice quién cortó el sello (nivel 8) | depende de la respuesta y de cada uno |
+| Se pierde el dormitorio (nivel 8) | −0,5 a todos por cada bulto que no se sacó |
+| Se pierde el comedor (nivel 8) | −2 a todos |
 
 Con eso, un capitán que no perdió salas ni gente llega al capítulo 6 con casi todos de su
 lado aunque Ibarra haya leído los cuatro registros. La pantalla del final de cada capítulo
@@ -1764,6 +1775,110 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»),
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con
 `godot/tests/helada.gd` (reglas y bot) y `godot/tests/cubierta.gd` (por la interfaz).
 
+## Nivel 8: Peso muerto
+
+Uno de los perforadores enormes que se veían desde el casco mordió la popa. El motor no puede con el
+peso, y el enjambre alcanza a la nave. La única salida es soltar pedazos con lo que tengan
+adentro. Empieza en la mesa, tranquilo: el capitán había prometido contestar ahí, y el tirón llega justo
+cuando va a hacerlo. Juegan todos.
+
+**El mapa** es la nave en corte, a lo largo: un pasillo con tres salas de cada lado, la boca del gigante
+en la popa y el puente en la otra punta. **Se achica a medida que se juega.**
+
+### La boca
+
+Cada tres turnos, al terminar el de la tripulación, avanza cuatro columnas y se traga lo que alcance:
+piso, muebles, tripulación y enjambre (con cuatro personas o menos, avanza cada cuatro). El turno
+anterior el suelo que va a alcanzar se oscurece. Una sala a la que le llega queda **mordida**: no
+se puede soltar y sigue pesando. Hacen falta **cuatro sueltas**, así que a la tercera mordida se
+pierde.
+
+Detrás de cada avance entra una tanda del enjambre, por el pasillo y por lo que quede de las salas
+mordidas. Son seis tandas contadas, de siete; no hay más. Con seis personas o menos entran menos.
+
+### Cómo se suelta una sala
+
+Cada una tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Se
+bajan desde la casilla de al lado, en cualquier orden, y bajar una gasta el turno. La primera no hace
+nada sola: se puede dejar baja de antes. La segunda condena la sala, así que antes de bajarla el
+juego pregunta y dice qué queda adentro.
+
+- Con las dos bajas quedan ese turno y **dos más** para salir. Al final del último se va, con quien esté
+  adentro. A quien esté en la puerta, el acople lo empuja al pasillo.
+- **De a una por vez**: mientras una se suelta, la segunda palanca de otra espera.
+- Duarte puede sacar a alguien con el gancho a último momento, y una carga de Amparo puede empujarlo
+  afuera.
+- Antes de terminar un turno en que la sala o la boca se llevarían a alguien, el juego lo dice con su
+  nombre y pregunta.
+
+### Lo que cuesta cada una
+
+| Sala | Si se pierde, suelta o mordida | Qué se puede sacar |
+| --- | --- | --- |
+| Cubierta de carga | Nada, pero es la más cercana a la boca. Por ahí sube lo que quedó congelado en el nivel 7: sin ella, no sube más | — |
+| Taller | Menos cargas de Amparo y menos usos de la burbuja y el señuelo | 2 bultos de repuestos |
+| Enfermería | Las curas rinden menos | 2 botiquines |
+| Despensa | No queda comida | 2 bultos de comida |
+| Dormitorio | −0,5 de lealtad a todos por cada bulto perdido | 2 bultos con las cosas de todos |
+| Comedor | −2 de lealtad a todos: es la mesa donde se sentaban | — |
+
+Los bultos se cargan en brazos, como las cajas del nivel 3: quien lleva uno no ataca, no baja palancas
+y camina un paso menos. Con uno de los dos a salvo se pierde la mitad.
+
+Si en el nivel 7 quedaron bichos congelados, se descongelan: desde el turno 3 suben de a tres por la
+cubierta de carga, hasta doce. Si se limpió todo, no viene nadie.
+
+### El choque
+
+Con la primera sala que se va, Greta (o quien sepa) hace la cuenta: la bodega pesa más que las seis juntas.
+Ibarra pide soltarla y el capitán dice que no. El jugador elige cómo:
+
+| Respuesta | Confían más | Confían menos |
+| --- | --- | --- |
+| Es una orden | Maidana, Robles, Lucio | Noemí, Greta, Clara, Ibarra, Duarte |
+| «La nave se parte al medio» (es mentira) | Nico, Dante, Maidana | Greta y Duarte (−2), Ibarra |
+| «Hay un motivo, y no puedo decirlo» | Noemí, Clara, Vera, Nico, Dante, Amparo | Maidana, Robles |
+
+**La sierra** aparece al levantar un bulto del dormitorio o al bajar su palanca del fondo. Se lo dicen al
+capitán en privado, y el jugador decide si cuenta de quién era o si se lo guarda. Quien la usó se lo
+agradece (+2) o no se lo perdona (−2).
+
+### Cómo termina
+
+Con la cuarta sala, la nave salta hacia adelante y el gigante queda atrás con la popa en la boca. Queda
+media nave. Ibarra mira el plano, mira lo que falta y dice que mañana se abre la bodega. Ahí empieza el
+capítulo 9.
+
+Soltar cuatro sin tocar el comedor, y vaciando antes el dormitorio, deja la lealtad casi como estaba: jugar
+bien ablanda el motín.
+
+### Lo que pasa al capítulo siguiente
+
+`salas_sueltas` y `salas_mordidas` (qué le falta a la nave), `fardos` (cuántos bultos de cada clase se
+salvaron, de 0 a 2; 2 es todo), `sello` (quién lo cortó, por qué se sabe, quién lo encontró y si el
+capitán lo dijo), `dichos.bodega` (qué contestó), `despensa` y `bandos`.
+
+### Dificultad medida
+
+Un jugador automático sencillo (`godot/tests/peso.gd -- medir 6`), seis partidas por caso, con la
+tripulación en los niveles que trae el mapa. No usa el gancho para rescatar ni saca los bultos:
+
+| En qué orden suelta, y con quiénes | Gana | Turnos | Bajas | A la vez, como mucho |
+| --- | --- | --- | --- | --- |
+| De popa a proa, empezando por la cubierta de carga | 3 de 6 | 16,7 | 3,7 | 14,0 |
+| Dejando que muerda la cubierta de carga | 6 de 6 | 15,0 | 1,0 | 14,0 |
+| De proa a popa | 0 de 6 | 12,0 | 2,8 | 20,8 |
+| Dejando la cubierta de carga, con descongelados | 6 de 6 | 14,8 | 4,2 | 14,2 |
+| Lo mismo, sin Maidana, Nico, Dante, Robles ni Ibarra | 5 de 6 | 14,3 | 3,5 | 14,0 |
+| Lo mismo, con cuatro personas | 6 de 6 | 14,8 | 2,2 | 7,3 |
+
+Lo que decide es el orden. Empezar por las salas de proa es perder las de popa y no llegar a cuatro; ir
+a buscar la cubierta de carga, que es la más cercana a la boca, sale bien la mitad de las veces.
+
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: peso muerto»), el mapa en
+`src/data/peso.map.js`, el guion en `src/data/peso.js`, y se prueban con `godot/tests/peso.gd` (reglas y
+bot) y `godot/tests/salas.gd` (por la interfaz).
+
 ## Para más adelante
 
 Ideas ya decididas que todavía no tienen capítulo.
@@ -1827,6 +1942,11 @@ En el capítulo 6 se elige con qué se llega (comida, salas perdidas, registros 
 la tripulación con el capitán), quién quedó a la deriva, qué contesta el capitán cada vez y cómo
 se vuelve. Debajo de cada respuesta dice a quién le cambió la confianza, y arriba, de qué lado
 quedó cada uno.
+
+En el capítulo 8 se elige qué le pasa a cada sala (queda, se suelta o se la lleva la boca), cuánto se
+sacó de cada una, quién encuentra la sierra, qué contesta el capitán las dos veces y quién no llega a
+salir. La página deduce de quién era la sierra, quién le discute al capitán y de qué lado queda
+cada uno.
 
 En el capítulo 7 se elige quiénes bajan, quién saca a cada dormido de su cuna (y si es en el
 camino o al final), cómo venía la confianza en el capitán y qué se perdió antes. La página dice qué

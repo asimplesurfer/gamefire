@@ -13,7 +13,7 @@ const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Reglas = preload("res://tests/casco.gd")
 
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.peso.v1.json"]
 const RACION := "¿Cuánta comida se reparte?"
 
 var main: Node
@@ -230,7 +230,7 @@ func _correr() -> void:
 	main.elegir_capitulo(5)
 	await cuadros(10)
 	ok(main.chapter.id == "casco" and main.cap == 5, "el capítulo 6 se elige en el título")
-	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 7, "son siete capítulos")
+	ok(hud._btn_cap.filter(func(x): return x.visible).size() == 8, "son ocho capítulos")
 	var titulo: String = " ".join(_textos(hud._titulo) if hud.get("_titulo") != null else [])
 	ok(titulo == "" or not titulo.to_lower().contains("señuelo de la nave"), "sin adelantar de qué se trata")
 

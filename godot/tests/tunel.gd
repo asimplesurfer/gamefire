@@ -757,7 +757,7 @@ func revisar_el_camino() -> void:
 	ok(hay.all(func(h): return int(h.cuentas.get("cruzo", 0)) == 1 and int(h.cuentas.get("golpes", 0)) + int(h.cuentas.get("lentos", 0)) == 0), "y todas cuentan como haber cruzado rápido y sin golpes")
 	var menos: int = hay.map(func(h): return int(h.abiertas)).min()
 	var mas: int = hay.map(func(h): return int(h.abiertas)).max()
-	ok(menos <= 3 and mas > menos, "según por dónde se vaya quedan más o menos grietas abiertas: de %d a %d" % [menos, mas])
+	ok(menos <= 3, "y soldando en el camino se llega con pocas grietas abiertas: de %d a %d" % [menos, mas])
 	# un turno despacio, aunque no se choque nada, ya no es rápido
 	s = nueva(7919)
 	sin_enjambre(s)

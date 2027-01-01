@@ -404,8 +404,8 @@ desde el título:
 - **El aprendiz.** Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el
   turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan. Salió en
   14 de 48.
-- **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 71 congelados. Romperlos
-  mientras duermen no los despierta. Bajando Maidana y Nico salió en 6 de 6, en más de cuarenta turnos.
+- **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 53 congelados. Romperlos
+  mientras duermen no los despierta. Bajando Maidana y Nico salió en 6 de 6, en unos treinta y cinco turnos.
 - **Carga viva.** En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de
   la tripulación. Con alguien de carnada salió en 3 de 12, siempre con la sala de carga.
 - **Mudanza.** Llevar al comedor las ocho cajas de suministros de «Puertas adentro», las cuatro salas
@@ -590,6 +590,11 @@ el capitán pierde prestigio para el resto de la partida.
 
 El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripulación, y un
 **perforador**, grande y lento, que cuida la abertura del fondo.
+
+A quién atacan: primero, a quien puedan matar; después, a quien más daño le hagan sin que la respuesta
+los mate; si no hay, a quien sea. Quien tiene a alguien a mano ataca siempre, aunque el golpe no haga
+nada o le cueste la vida. (Antes, si el golpe no hacía daño, se quedaban parados al lado.) Vale en todos
+los niveles, salvo en el casco, que tiene su propia cuenta (buscan sacar a la gente de la nave).
 
 ### Dificultad medida
 
@@ -1206,7 +1211,8 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 - **El precio.** El señuelo llama a todos: mientras dure, el enjambre entero va por la misma
   persona. Y si la carrera no choca con nada, a quien persigue le hace 14 de daño, y 8 a
   quien se le cruce.
-- **Los mosquitos.** Vuelan por encima de todos, se mueven 8 y se curan lo que muerden.
+- **Los mosquitos.** Tienen Paso ligero, la misma habilidad que puede aprender Nico (en la ficha sale su
+  insignia): pasan entre la tripulación. Se mueven 8 y se curan lo que muerden.
   Contra una burbuja láser no sacan nada.
 - **La espuma.** Cuatro cargas para todo el capítulo. Tapa una grieta de una vez, o levanta
   una **pared de tres casillas** que dura tres turnos: corta el paso, y si el perforador se
@@ -1862,9 +1868,10 @@ Se los puede despertar, y no hace falta para terminar.
 
 Un camino largo y de ida, en cuatro partes: el **dormitorio de carga** (tres bichos despiertos y
 cinco congelados), la **galería rota** (diecinueve; por los huecos del piso no se pasa: hay una
-plancha sana en cada corte), el **pasillo** (nueve, y tres despiertos; de frente no pasan más de
-dos) y el **depósito**, con treinta y ocho, cada vez más juntos a medida que se acerca a la pared
-del fondo. Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
+plancha sana en cada corte; al borde del primero, derecho desde la puerta, hay un perforador congelado:
+Duarte lo engancha desde el otro lado del hueco y se cae, con la vida entera), el **pasillo** (nueve, y
+tres despiertos; de frente no pasan más de dos) y el **depósito**, con veinte, cada vez más juntos a medida que se acerca a la pared
+del fondo (eran treinta y ocho, y limpiarlo se hacía eterno). Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
 cuatro bichos más en el dormitorio.
 
 ### Cómo termina
@@ -1889,16 +1896,16 @@ la tripulación en los niveles que trae el mapa:
 
 | Quiénes bajan | Gana | Turnos | Bajas | Despiertan | A la vez, como mucho |
 | --- | --- | --- | --- | --- | --- |
-| Maidana y Nico | 10 de 10 | 36,8 | 0,3 | 24,6 | 5,3 |
-| Maidana y Noemí | 10 de 10 | 41,9 | 0,3 | 33,1 | 6,9 |
-| Dante y Robles | 10 de 10 | 48,1 | 0,8 | 33,0 | 7,4 |
-| Noemí y Greta | 10 de 10 | 39,8 | 0,0 | 39,5 | 8,1 |
-| Nico y Clara | 10 de 10 | 42,4 | 1,9 | 35,4 | 6,7 |
-| Greta y Noemí, con los otros muertos | 9 de 10 | 43,6 | 0,9 | 40,0 | 8,0 |
+| Maidana y Nico | 10 de 10 | 32,6 | 0,0 | 3,2 | 6,1 |
+| Maidana y Noemí | 10 de 10 | 36,9 | 0,3 | 0,9 | 5,6 |
+| Dante y Robles | 10 de 10 | 41,7 | 0,3 | 0,3 | 7,1 |
+| Noemí y Greta | 10 de 10 | 35,6 | 0,2 | 0,0 | 8,0 |
+| Nico y Clara | 10 de 10 | 34,3 | 0,1 | 3,1 | 6,5 |
+| Greta y Noemí, con los otros muertos | 10 de 10 | 37,5 | 0,2 | 0,1 | 8,0 |
 
 El bot no tiene apuro: rompe lo congelado de a uno, limpia el depósito y recién entonces enciende
-el montacargas. Como no hay límite de turnos ni refuerzos, casi siempre llega. Con 25 congelados
-en vez de 71 (como era antes) tardaba unos diez turnos menos, y despertaban entre 3 y 8.
+el montacargas. Como no hay límite de turnos ni refuerzos, casi siempre llega. Con treinta
+y ocho en el depósito tardaba entre tres y seis turnos más.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»), el mapa en
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con

@@ -170,7 +170,7 @@ func el_hielo() -> void:
 	print("el hielo")
 	var s := nueva(1, null, CUATRO)
 	var congelados := Game.statues(s)
-	ok(enjambre(s).size() == 77 and congelados.size() == 71, "setenta y siete, setenta y uno congelados: %d y %d" % [enjambre(s).size(), congelados.size()])
+	ok(enjambre(s).size() == 59 and congelados.size() == 53 and congelados.filter(func(u): return Game.in_depot(s, u.x, u.y)).size() == 20, "cincuenta y nueve, cincuenta y tres congelados, veinte en el depósito: %d y %d" % [enjambre(s).size(), congelados.size()])
 	ok(congelados.all(func(u): return AI.plan_enemy(s, u).action == null), "un congelado no hace nada")
 	ok(enjambre(s).all(func(u): return int(u.lvl) == 5), "todos de nivel 5")
 	sin_enjambre(s)
@@ -448,6 +448,19 @@ func el_gancho() -> void:
 	d.acted = false
 	Game.act_attack(s, d, e)
 	ok(not e.alive, "a uno congelado también se lo lleva")
+	# el perforador de la galería, donde lo pone el mapa
+	s = nueva(1, null, ["noemi", "nico"])
+	despertar(s, "duarte", "noemi")
+	s.turn += 5
+	p = Game.unit_at(s, 16, 4)
+	ok(p != null and p.cls == "perforador" and p.has("hielo"), "el primer perforador está al borde del corte, congelado")
+	for x in [13, 14]:
+		d = poner(s, "duarte", x, 4)
+		ok(Game.commands_at(s, d).attack.any(func(u): return is_same(u, p)) and Game.pull_plan(s, d, p, x, 4).hoyo, "Duarte lo alcanza desde el otro lado del hueco (%d)" % x)
+	d.acted = false
+	ok(int(Game.forecast(s, d, p, d.x, d.y).out.dmg) < p.hp, "el golpe solo no lo mata: %d de %d" % [Game.forecast(s, d, p, d.x, d.y).out.dmg, p.hp])
+	Game.act_attack(s, d, p)
+	ok(not p.alive, "pero de un solo gancho se va abajo")
 
 
 func las_cargas() -> void:
@@ -538,7 +551,7 @@ func el_montacargas() -> void:
 	nico.x = 8
 	ok(Game.commands_at(s, nico).montacargas, "desde al lado, sí")
 	for id in ["maidana", "noemi", "greta"]: poner(s, id, 1, 4 + ["maidana", "noemi", "greta"].find(id))
-	var lejos: Dictionary = Game.unit_at(s, 21, 21)
+	var lejos: Dictionary = Game.unit_at(s, 20, 20)
 	var arriba: Dictionary = Game.unit_at(s, 13, 3)
 	ok(int(Game.heat_of(s, lejos).calor) == 0, "apagado, a uno que está lejos no le llega nada")
 	var hay: int = lejos.hielo.n
@@ -621,6 +634,60 @@ func las_partes() -> void:
 	for p in [[25, 2], [28, 17], [4, 17], [9, 3]]: ok(campo.has(Game.key(p[0], p[1])), "se llega a pie a %s" % [p])
 
 
+# A quién ataca el enjambre: a quien pueda matar; si no, a quien más le duela sin que la respuesta lo
+# mate; y si no hay otra cosa, igual. Nunca se queda parado al lado de alguien.
+func a_quien_atacan() -> void:
+	print("a quién atacan")
+	var s := nueva(1, null, ["noemi", "nico", "maidana", "greta"])
+	sin_enjambre(s)
+	for id in ["nico", "greta", "noemi"]: poner(s, id, 30, 15 + ["nico", "greta", "noemi"].find(id))
+	var m := poner(s, "maidana", 4, 4)
+	m["def"] = 60
+	m.str = 60
+	var r := bicho(s, "roedor", 6, 4)
+	r["ai"] = "hunt"
+	var p: Dictionary = AI.plan_enemy(s, r)
+	ok(int(Game.forecast(s, r, m, 5, 4).out.dmg) == 0 and p.action != null and p.action.target == "maidana", "aunque no le haga nada y la respuesta lo mate, ataca: %s" % [p])
+	Tunel._aplicar(s, r, p)
+	ok(not r.alive or r.acted, "y pega de verdad")
+	# entre dos: a quien le duele y no lo mata, antes que a quien le duele más pero lo mata
+	sin_enjambre(s)
+	var e := bicho(s, "cortador", 5, 5)
+	e["ai"] = "hunt"
+	e.skl = 60
+	m["def"] = 0
+	m.hp = m.maxhp
+	m.str = 60
+	m.skl = 60
+	var n := poner(s, "noemi", 6, 4)
+	n["def"] = 4
+	n.hp = n.maxhp
+	n.str = 0
+	e.str = 6
+	p = AI.plan_enemy(s, e)
+	ok(p.action != null and p.action.target == "noemi", "prefiere a quien no lo mata al responder: %s" % [p.action])
+	m.str = 0
+	m.hp = m.maxhp
+	p = AI.plan_enemy(s, e)
+	ok(p.action.target == "maidana", "sin ese riesgo, a quien más daño le hace: %s" % [p.action])
+	m.str = 60
+	m.hp = 1
+	p = AI.plan_enemy(s, e)
+	ok(p.action.target == "maidana", "y a quien puede matar, antes que a nadie: %s" % [p.action])
+	# la habilidad del mosquito es la misma que puede aprender Nico
+	sin_enjambre(s)
+	m.hp = m.maxhp
+	poner(s, "noemi", 30, 17)
+	var q := bicho(s, "mosquito", 32, 11)
+	ok(Game.skills_of(q) == ["pasoLigero"] and Game.skills_of(r).is_empty(), "el mosquito trae Paso ligero, y el roedor nada: %s" % [Game.skills_of(q)])
+	poner(s, "maidana", 32, 10)
+	poner(s, "nico", 33, 10)
+	poner(s, "greta", 31, 10)
+	ok(Game.reachable(s, q).has(Game.key(32, 9)), "y pasa entre la tripulación")
+	q.cls = "roedor"
+	ok(not Game.reachable(s, q).has(Game.key(32, 9)), "por donde otro no pasa")
+
+
 func como_termina() -> void:
 	print("cómo termina")
 	var s := nueva(1, null, ["noemi", "nico", "maidana", "greta"])
@@ -629,7 +696,7 @@ func como_termina() -> void:
 		for e in despertar(s, id, "noemi"): calientes += e.ids.size() if e.t == "awake" else 0
 	ok(s.result == null, "con los tres despiertos y el enjambre en el depósito, sigue")
 	var f := Game.frost_left(s)
-	ok(f.duermen == 0 and f.deposito == 38 and f.despiertos == 6 + calientes and not f.marcha, "lo que falta: %s" % [f])
+	ok(f.duermen == 0 and f.deposito == 20 and f.despiertos == 6 + calientes and not f.marcha, "lo que falta: %s" % [f])
 	for u in enjambre(s):
 		if Game.in_depot(s, u.x, u.y) or not u.has("hielo"): u.alive = false
 	var quedan := enjambre(s).size()
@@ -680,7 +747,7 @@ func los_dormidos() -> void:
 	var l2: Dictionary = Game.legado(s0)
 	l2.salas = ["nave2"]
 	var t := nueva(2, l2)
-	ok(enjambre(t).size() == 81, "si la sala de relevo se había perdido, hay cuatro más: %d" % enjambre(t).size())
+	ok(enjambre(t).size() == 63, "si la sala de relevo se había perdido, hay cuatro más: %d" % enjambre(t).size())
 	ok(enjambre(t).all(func(u): return Game.walkable(t, u.x, u.y)), "todos parados en algún lado")
 
 
@@ -885,6 +952,7 @@ func _init() -> void:
 	el_escudo()
 	las_partes()
 	el_montacargas()
+	a_quien_atacan()
 	como_termina()
 	los_dormidos()
 	los_elencos()

@@ -1609,6 +1609,7 @@ function cumple(cond, c, p) {
     if (cond.startsWith('baja:')) return c.h.bajan.includes(cond.slice(5));
     if (cond.startsWith('desperto:')) return c.h.despiertos.includes(cond.slice(9)) && (c.presentes.has(cond.slice(9)) || c.muertos.has(cond.slice(9)));      // en este capítulo
     if (cond.startsWith('cuna:')) return c.h.cunas.includes(cond.slice(5));
+    if (cond.startsWith('hielo:')) return true;                                    // nadie lo despertó antes de llegar
     if (cond.startsWith('cree:')) {
       const [id, cual] = cond.slice(5).split('=');
       return c.h.version[id] === cual;
@@ -1740,6 +1741,7 @@ export function motivo(cond, datos) {
     const que = { confiesa: 'contó en el casco lo que podía decir de la carga', calla: 'no quiso hablar de la carga', niega: 'repitió que la carga son suministros' }[k.slice(12)];
     return no ? `solo si el capitán no ${que}` : `solo si el capitán ${que}`;
   }
+  if (k.startsWith('hielo:')) return no ? 'solo si ese ya no está congelado ahí' : 'solo si ese sigue congelado ahí';
   if (k.startsWith('cuna:')) return no ? `solo si ${nombre(k.slice(5))} ya estaba a bordo` : `solo si ${nombre(k.slice(5))} todavía dormía abajo`;
   if (k.startsWith('desperto:')) return no ? `solo si ${nombre(k.slice(9))} todavía duerme` : `solo si ${nombre(k.slice(9))} ya despertó`;
   if (k === 'rescata') return no ? 'solo si nadie fue por refuerzos' : 'solo si alguien fue por refuerzos';

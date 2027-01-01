@@ -237,9 +237,15 @@ static func _plan_senuelo(s: Dictionary, e: Dictionary) -> Dictionary:
 
 # ---------- el enjambre ----------
 
+const SUICIDA := 8.0                              # lo que pesa que la respuesta lo mate, al elegir a quién atacar
+const INUTIL := 20.0                              # y que el golpe no le haga nada: último recurso
+
 # hunt: pega a lo que tenga a mano y, si no, va hacia el tripulante más cercano.
 # lair: lo mismo, pero sin alejarse de su guarida (leash casillas): si no tiene a quién
 # pegarle, vuelve a ella. A igual daño prefieren a quien sella las aberturas.
+# A quién: primero, a quien pueden matar; después, a quien más daño le hagan sin que la
+# respuesta los mate. Pero quien tiene a alguien a mano ataca siempre, aunque no le haga
+# nada o le cueste la vida: nunca se queda parado al lado.
 static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 	if s.has("empujon"): return _plan_casco(s, e)
 	var occ := Game.occupancy(s)
@@ -251,9 +257,13 @@ static func _plan_swarm(s: Dictionary, e: Dictionary) -> Dictionary:
 		for t in Game.targets_from(s, e, p.x, p.y):
 			if t.has("cosa"): continue                  # las cápsulas son cosa de los roedores
 			var f := Game.forecast(s, e, t, p.x, p.y)
-			if f.out == null or f.out.dmg <= 0: continue
+			if f.out == null: continue
 			var sc: float = Game.expected_damage(f.out)
-			if f.out.dmg * f.out.times >= t.hp: sc += float(30 * f.out.hit) / 100.0
+			var mata: bool = f.out.dmg * f.out.times >= t.hp
+			if mata: sc += float(30 * f.out.hit) / 100.0
+			if f.out.dmg <= 0: sc -= INUTIL
+			if f.back != null and f.back.dmg * f.back.times >= e.hp:
+				sc -= SUICIDA * float(f.back.hit) / 100.0 * (1.0 - float(f.out.hit) / 100.0 if mata else 1.0)
 			if Game.class_of(t).get("seals", false): sc += 2.5
 			sc -= Game.expected_damage(f.back) * 0.3
 			sc -= p.cost * 0.05

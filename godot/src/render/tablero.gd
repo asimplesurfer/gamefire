@@ -2044,7 +2044,7 @@ func _golpe(ev: Dictionary, d: Dictionary, suena: bool) -> void:
 			_son("bloqueo" if ev.dmg == 0 else ("golpe_fuerte" if ev.dmg >= 8 else "golpe"))
 		d.flash = _ahora() + 130
 		d.hp = ev.hp
-		number(d, "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
+		number(d, "0" if ev.dmg == 0 else "-%d" % ev.dmg, Color("d8d2c4") if ev.dmg == 0 else Color("ffd9c9"))
 		sparks(d, Color("d8d2c4") if ev.dmg == 0 else Color("ffe7a3"))
 		if ev.dmg >= 8:
 			shake(140)

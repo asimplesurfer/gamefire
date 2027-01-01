@@ -174,7 +174,7 @@ static func _numero(s: Dictionary, u: Dictionary, que: String, e: Dictionary) ->
 		"velocidad":
 			e.titulo = "Velocidad"
 			e.valor = str(u.spd)
-			e.parrafos.append("Cada punto le resta 2 al golpe de quien ataque a %s. Y con %d de ventaja sobre el otro, golpea dos veces." % [u.name, 3 if u.get("skills", []).has("dobleFilo") else 4])
+			e.parrafos.append("Cada punto le resta 2 al golpe de quien ataque a %s. Y con %d de ventaja sobre el otro, golpea dos veces." % [u.name, 3 if Game.skills_of(u).has("dobleFilo") else 4])
 			e.filas.append(["Golpe que le quita al rival", "−%d" % (u.spd * 2)])
 			_crecimiento(u, "spd", e)
 		"defensa":
@@ -196,7 +196,7 @@ static func _crecimiento(u: Dictionary, k: String, e: Dictionary) -> void:
 
 
 static func _habilidades(u: Dictionary, que: String, e: Dictionary) -> void:
-	for id in u.get("skills", []):
+	for id in Game.skills_of(u):
 		var h: Dictionary = Data.SKILLS.get(id, {})
 		if TOCAN.get(que, []).has(id): e.parrafos.append("%s: %s" % [h.name, _minuscula(str(h.text))])
 		elif SUMADAS.get(que, []).has(id): e.parrafos.append("%s ya está sumado: %s" % [h.name, _minuscula(str(h.text))])
@@ -234,7 +234,7 @@ static func _arma(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 
 # La habilidad n de las que sabe: qué hace, y qué se dejó de lado al elegirla.
 static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
-	var habs: Array = u.get("skills", [])
+	var habs: Array = Game.skills_of(u)
 	if n >= habs.size(): return
 	var id: String = habs[n]
 	var h: Dictionary = Data.SKILLS.get(id, {})
@@ -243,7 +243,8 @@ static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
 	e.parrafos.append(str(h.get("text", "")))
 	e.parrafos.append("Funciona sola: no hay que usarla ni gasta el turno.")
 	var cls: Dictionary = Game.class_of(u)
-	if cls.get("sabe", []).has(id): e.parrafos.append("La sabe desde el principio de la campaña.")
+	if not u.has("xp"): e.parrafos.append("La tienen todos los de su clase.")
+	elif cls.get("sabe", []).has(id): e.parrafos.append("La sabe desde el principio de la campaña.")
 	elif str(cls.get("primero", "")) == id: e.parrafos.append("Es lo primero que aprende en su puesto nuevo.")
 	else:
 		for par in cls.get("skills", []):

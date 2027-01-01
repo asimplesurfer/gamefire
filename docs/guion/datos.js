@@ -11022,6 +11022,17 @@ export const DATOS = {
       "text": "Queda una plancha sana en cada corte. El resto lo cruzo con el gancho. A los de ellos los tiro. A los nuestros los paso."
      },
      {
+      "who": "duarte",
+      "at": [
+       16,
+       4
+      ],
+      "si": [
+       "hielo:16,4"
+      ],
+      "text": "Ese grande se congeló justo al borde. Desde este lado del hueco, en línea recta, lo engancho y se va abajo."
+     },
+     {
       "who": [
        "robles",
        "greta",

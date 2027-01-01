@@ -2017,7 +2017,7 @@ func show_unit(s: Dictionary, u) -> void:
 	for viejo in _habs.get_children():
 		_habs.remove_child(viejo)
 		viejo.queue_free()
-	for id in u.get("skills", []):
+	for id in Game.skills_of(u):
 		_habs.add_child(Insignia.new(str(id), 34))
 	_habs.visible = _habs.get_child_count() > 0
 	_detalle.visible = stats_open

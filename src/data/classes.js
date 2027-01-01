@@ -75,10 +75,11 @@ export const CLASSES = {
   // en ai.gd) y lo muerde hasta romperlo. Sin nada caliente a la vista, muerde lo que tenga cerca.
   roedor: { name: 'Roedor', hp: 6, str: 2, skl: 4, spd: 10, def: 0, mov: 6, weapon: 'dientes', lvl: 1, xp: 50, crece: { hp: 20, str: 0, skl: 0, spd: 0, def: 0 },
     note: 'Chico y veloz: cae de un golpe. No busca pelea: va derecho a lo que vino a roer, sean cápsulas calientes o cultivos.' },
-  // Vuela: ni los nuestros ni los desniveles le cierran el paso. Lo que muerde se lo lleva:
+  // Vuela: los nuestros no le cierran el paso. Es la misma habilidad que puede aprender Nico
+  // (sabe: las que trae su clase; en la ficha salen como las de la tripulación). Lo que muerde se lo lleva:
   // recupera de vida lo que hace de daño (drena, en su arma). Contra una burbuja no hace daño
   // y, entonces, no recupera nada.
-  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, xp: 70, crece: { hp: 20, str: 0, skl: 0, spd: 0, def: 0 }, vuela: true,
+  mosquito: { name: 'Mosquito', hp: 8, str: 3, skl: 5, spd: 9, def: 0, mov: 8, weapon: 'aguijon', lvl: 1, xp: 70, crece: { hp: 20, str: 0, skl: 0, spd: 0, def: 0 }, sabe: ['pasoLigero'],
     note: 'Rápido y molesto: vuela por encima de todos y recupera de vida lo que hace de daño. Contra una burbuja láser no saca nada.' },
   // La cabeza del perforador mayor (ver «la garganta» en godot/src/core/game.gd): lo único de
   // él a lo que se le puede pegar, y solo mientras está aturdido.

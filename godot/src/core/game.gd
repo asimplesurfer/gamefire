@@ -401,7 +401,7 @@ static func move_cost(s: Dictionary, x: int, y: int) -> int:
 static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null) -> Dictionary:
 	if occ == null: occ = occupancy(s)
 	if max_cost == null: max_cost = mov_of(u)
-	var pasa: bool = (u.has("xp") and u.skills.has("pasoLigero")) or class_of(u).get("vuela", false)
+	var pasa: bool = skills_of(u).has("pasoLigero")
 	var cab := cart_tiles(s)                  # en el túnel, los nuestros no bajan del carro y el enjambre no sube
 	var ata = leash(s, u) if s.has("cuerdas") else null
 	# can_step, move_cost y friendly van escritos acá mismo, con el mapa a mano: esta
@@ -730,6 +730,11 @@ static func _al_lado(s: Dictionary, u: Dictionary, x: int, y: int) -> Dictionary
 		if o.has("xp"):
 			for k in o.skills: out[k] = true
 	return out
+
+
+# Las habilidades que tiene: las que aprendió o, quien no aprende (el enjambre), las que trae su clase.
+static func skills_of(u: Dictionary) -> Array:
+	return u.skills if u.has("skills") else class_of(u).get("sabe", [])
 
 
 static func _sabe(u: Dictionary, habilidad: String) -> bool:

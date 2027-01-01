@@ -17,6 +17,7 @@
 //                          duda (ni una cosa ni la otra) o sola (el capitán murió)
 //         otra_vez         ya se lo había contado a otro de los tres
 //         desperto:id      ya está despierto (de esos tres)
+//         hielo:x,y        ahí sigue uno congelado
 //         elige_grupo      hay más gente de la que puede bajar
 //         solo_uno         baja uno solo
 //         nadie_arriba     no queda nadie en el puente
@@ -183,6 +184,7 @@ export const helada = {
     galeria: [
       { who: ['greta', 'robles', 'noemi', 'clara', 'maidana', 'vera', 'dante', 'nico', 'duarte', 'amparo', 'lucio', 'ibarra', 'quiroga'], text: 'El piso cedió. Por ahí se cae a los tanques, y de los tanques no se vuelve.' },
       { who: 'duarte', text: 'Queda una plancha sana en cada corte. El resto lo cruzo con el gancho. A los de ellos los tiro. A los nuestros los paso.' },
+      { who: 'duarte', at: [16, 4], si: ['hielo:16,4'], text: 'Ese grande se congeló justo al borde. Desde este lado del hueco, en línea recta, lo engancho y se va abajo.' },
       { who: ['robles', 'greta', 'maidana', 'noemi', 'nico', 'dante', 'clara', 'vera'], si: ['sin:duarte'], text: 'Queda una plancha sana en cada corte. Hay que dar la vuelta.' }
     ],
 

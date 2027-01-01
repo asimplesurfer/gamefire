@@ -1891,6 +1891,10 @@ func _cumple(cond: String) -> bool:
 			return s.contado.has(cond.substr(9))
 		if cond.begins_with("cuna:"):                           # la suya está ocupada, o lo estaba al bajar
 			return s.cunas.any(func(q): return str(q.id) == cond.substr(5))
+		if cond.begins_with("hielo:"):                          # hielo:x,y: ahí sigue uno congelado
+			var donde := cond.substr(6).split(",")
+			var quien = Game.unit_at(s, int(donde[0]), int(donde[1]))
+			return quien != null and quien.has("hielo")
 		match cond:
 			"otra_vez":
 				return s.contado.keys().any(func(id): return id != ultimo and str(s.contado[id].por) == str(cuento.get("por", "-")))
@@ -4304,7 +4308,8 @@ func _notas_del_frio(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
 		var va = Game.pull_plan(s, u, t, u.x, u.y)
 		_ver_el_tiro(u, t)
 		if va != null and va.hoyo:
-			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco")
+			var aguanta: bool = int(f.out.dmg) * int(f.out.times) < int(t.hp)
+			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco" if not aguanta else ("El gancho lo tira por el hueco, y de ahí no vuelve" if int(f.out.hit) >= 100 else "Si acierta, el gancho lo tira por el hueco, y de ahí no vuelve"))
 		elif va != null:
 			notas.append("El gancho lo trae %s" % Hud._plural(absi(va.x - t.x) + absi(va.y - t.y), "casilla", "casillas"))
 	if _helada():

@@ -297,6 +297,38 @@ func _correr() -> void:
 	ok(tab.hl.tiro == null, "al confirmar se borra el recorrido")
 	ok(gente("nico").x == 6 and gente("nico").y == 4 and en_su_lugar() == "", "y lo deja a su lado: %s %s" % [[gente("nico").x, gente("nico").y], en_su_lugar()])
 
+	# --- la habilidad del mosquito, en la ficha ---
+	var vuela := bicho("mosquito", 12, 2, 4)
+	main.ver_detalle(vuela)
+	await cuadros(20)
+	ok(hud._det.items.any(func(i): return str(i.que) == "saber:0" and i.nodos[0].habilidad == "pasoLigero"), "la ficha del mosquito muestra Paso ligero")
+	hud.close_detail()
+	await cuadros(30)
+	hud.show_unit(s, vuela)
+	ok(hud._habs.get_children().map(func(i): return i.habilidad) == ["pasoLigero"], "y la mini ficha también")
+	vuela.alive = false
+	tab.sync_views()
+
+	# --- el perforador del borde ---
+	var borde := bicho("perforador", 16, 4, 10)
+	borde.hp = 33
+	ok(main._cumple("hielo:16,4") and not main._cumple("hielo:14,4"), "Duarte lo señala solo si sigue ahí, congelado")
+	for u in Frio.nuestros(s): u.acted = false
+	llevar("duarte", 14, 4)
+	tab.sync_views()
+	await menu_de("duarte")
+	main.pick_menu("attack")
+	await cuadros(20)
+	if main.mode == "target":
+		main.click_tile(16, 4)
+	await cuadros(20)
+	ok(main.mode == "forecast" and hud._pron_nota.text.contains("El gancho lo tira por el hueco, y de ahí no vuelve"), "a un perforador al borde de un hueco, avisa que se cae: %s" % hud._pron_nota.text)
+	main._confirmar()
+	await hasta("idle")
+	ok(not borde.alive, "y se cae")
+	ok(not main._cumple("hielo:16,4"), "y ya no hay a quién señalar")
+	llevar("duarte", 5, 4)
+
 	# --- Amparo y sus cargas ---
 	Frio.despertar(s, "amparo", "greta")
 	for u in Frio.nuestros(s): u.acted = false

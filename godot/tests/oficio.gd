@@ -317,7 +317,7 @@ func _correr() -> void:
 	Game._kill(main.s, Game.unit_by_id(main.s, "greta"), [], "combat")
 	await terminar()
 	t = _textos(hud._fin_logros)
-	ok(hud._fin_logros.visible and t.size() == 2 and t[0] == "Logro conseguido: Popa cerrada" and t[1] == str(el("popaCerrada").text), "al terminar el 1, la pantalla del final dice el logro del capítulo, y nada de los que van por la mitad: %s" % [t])
+	ok(hud._fin_logros.visible and t.size() == 2 and t[0] == "Logro conseguido: Sala trasera cerrada" and t[1] == str(el("popaCerrada").text), "al terminar el 1, la pantalla del final dice el logro del capítulo, y nada de los que van por la mitad: %s" % [t])
 	await nuevo_capitulo(0, {})
 	await terminar()
 	ok(not hud._fin_logros.visible, "la segunda vez no dice nada")

@@ -20,7 +20,7 @@ export const ELENCO = {
   quiroga: { cargo: 'Capitán',
     lore: 'Treinta años de servicio y ninguna nave perdida. Es el único a bordo que leyó la orden completa, y la cumple sin explicarla.',
     cae: 'La orden… sigue en pie. Lleven la carga.' },
-  ibarra: { cargo: 'Segundo de a bordo', lealtad: { base: 0, limpio: 0 },
+  ibarra: { cargo: 'Primer oficial', lealtad: { base: 0, limpio: 0 },
     lore: 'La tripulación le cuenta a él lo que no se anima a decirle al capitán. Obedece, pero pregunta, y cada vez pregunta más.',
     cae: 'Díganle al capitán… que alguien tenía que preguntar.' },
   noemi: { cargo: 'Médica', lealtad: { base: 1, baja: -1 },

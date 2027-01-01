@@ -38,7 +38,7 @@ for (const cap of DATOS.capitulos) {
   const conocidas = new Set(ESCENAS[cap.id].flatMap(e => e.versiones || [e.id]));
   ok(new Set(ESCENAS[cap.id].map(e => e.id)).size === ESCENAS[cap.id].length, `cada escena de ${cap.id} tiene su nombre`);
   for (const [nombre, lineas] of Object.entries(cap.guion)) {
-    ok(conocidas.has(nombre), `el visor muestra la escena ${cap.id}.${nombre}`);
+    ok(conocidas.has(nombre) || cap.tripulacion.includes(/^cae-(.+)$/.exec(nombre)?.[1]), `el visor muestra la escena ${cap.id}.${nombre}`);
     for (const l of lineas) {
       for (const cond of l.si || []) {
         let texto = '';
@@ -75,13 +75,13 @@ for (const cap of DATOS.capitulos) {
     const g = guion(DATOS, 'nave1', e.nave1);
     const b = g.bloques.find(x => x.id === 'racha');
     // nadie le habla a quien ya no está, y si queda alguien, alguien avisa
-    ok(m === 63 ? !b.ocurre : b.lineas.every(l => l.dicha), `capítulo 1, combinación ${m}: la versión ${b.version} se dice entera`);
+    ok(m === 63 ? !b.ocurre : b.lineas.every(l => l.dicha || l.motivo.includes('en la sala')) && new Set(b.lineas.filter(l => l.dicha).map(l => l.quien)).size >= Math.min(2, b.version.startsWith('rachaSolo') ? 1 : 2), `capítulo 1, combinación ${m}: la versión ${b.version} se dice entera`);
     armadas++;
   }
   ok(armadas > 600, `se armaron ${armadas} partidas`);
 }
 
-// --- capítulo 1: las cuatro versiones del aviso ---
+// --- capítulo 1: las versiones del aviso ---
 {
   const e = estadoInicial(DATOS);
   let g = guion(DATOS, 'nave1', e.nave1);
@@ -89,7 +89,7 @@ for (const cap of DATOS.capitulos) {
   ok(!g.bloques.find(x => x.id === 'racha').lineas.some(l => l.estrella), 'y nada es exclusivo: cada versión dice lo mismo con otras voces');
   e.nave1.seis.greta = 'cae';
   g = guion(DATOS, 'nave1', e.nave1);
-  ok(g.bloques.find(x => x.id === 'racha').version === 'rachaSinGreta' && dijo(dichos(g, 'racha'), 'Ibarra: Capitán, suena la alarma de presión'), 'sin Greta, da la alarma Ibarra');
+  ok(g.bloques.find(x => x.id === 'racha').version === 'rachaSinGreta' && dijo(dichos(g, 'racha'), 'Ibarra: Capitán, la alarma de descompresión.'), 'sin Greta, da la alarma Ibarra');
   ok(g.bloques[1].tipo === 'caida' && g.bloques[1].id === 'greta' && g.bloques[1].ultima.includes('soplete'), 'y antes, lo último que dice Greta');
   // la escena con la que empieza la campaña: hablan los seis, caiga quien caiga después
   for (const id of DATOS.capitulos[0].tripulacion) e.nave1.seis[id] = 'cae';
@@ -97,13 +97,26 @@ for (const cap of DATOS.capitulos) {
   ok(g.bloques[0].id === 'intro' && g.bloques[0].ocurre && g.bloques[0].lineas.every(l => l.dicha), 'el capítulo 1 empieza en el puente, con los seis');
   ok(DATOS.capitulos[0].tripulacion.every(id => g.bloques[0].lineas.some(l => l.quien === id)), 'y se presentan todos');
   const abre = dichos(g, 'intro');
-  ok(dijo(abre, 'Faltan once semanas para la colonia.') && dijo(abre, 'suministros para una colonia') && dijo(abre, 'Cuatro veces tocó el casco') && dijo(abre, 'Nos están abordando.') && dijo(abre, 'Nico descuelga la espada'), 'qué llevan, adónde, quién los sigue y cómo empieza');
+  ok(dijo(abre, 'Faltan once semanas para llegar a la colonia.') && dijo(abre, 'la Candelaria, registro 128, día 312') && dijo(abre, 'Ya golpearon la nave cuatro veces') && dijo(abre, 'están entrando.') && dijo(abre, 'Nico toma su espada por primera vez'), 'qué llevan, adónde, quién los sigue y cómo empieza');
   for (const id of DATOS.capitulos[0].tripulacion) e.nave1.seis[id] = 'vivo';
   e.nave1.seis.greta = 'cae';
   e.nave1.seis.greta = 'vivo'; e.nave1.seis.quiroga = 'cae';
   ok(guion(DATOS, 'nave1', e.nave1).bloques.find(x => x.id === 'racha').version === 'rachaSinCapitan', 'sin el capitán, su versión');
   e.nave1.seis.greta = 'cae';
-  ok(guion(DATOS, 'nave1', e.nave1).bloques.find(x => x.id === 'racha').version === 'rachaSolo', 'sin los dos, la de quien quede');
+  ok(guion(DATOS, 'nave1', e.nave1).bloques.find(x => x.id === 'racha').version === 'rachaSinLosDos', 'sin los dos, lo dicen otros dos');
+  for (const [quedan, version, texto] of [[['greta', 'quiroga'], 'racha', 'Entonces vamos a los anclajes'], [['ibarra', 'nico'], 'rachaSinLosDos', 'Nico: ¡Vamos a los anclajes'], [['quiroga'], 'rachaSoloQuiroga', 'No pienso salir de esta nave'], [['nico'], 'rachaSoloNico', 'los entrenamientos'], [['greta'], 'rachaSolo', 'Greta: Es la alarma'], [['noemi'], 'rachaSolo', 'Noemí: Es la alarma']]) {
+    const x = estadoInicial(DATOS);
+    for (const id of DATOS.capitulos[0].tripulacion) if (!quedan.includes(id)) x.nave1.seis[id] = 'cae';
+    const y = guion(DATOS, 'nave1', x.nave1);
+    ok(y.bloques.find(b => b.id === 'racha').version === version && dijo(dichos(y, 'racha'), texto) && !dijo(dichos(y, 'racha'), 'Todos a los anclajes'), `con ${quedan.join(' y ')}: ${version}`);
+  }
+  {
+    const x = estadoInicial(DATOS), ultima = id => guion(DATOS, 'nave1', x.nave1).bloques.find(b => b.tipo === 'caida' && b.id === id).ultima;
+    x.nave1.seis.ibarra = x.nave1.seis.greta = 'cae';
+    ok(ultima('ibarra').startsWith('Se lo advertí, capitán') && ultima('greta').includes('Denle el soplete a Nico'), 'lo último que dicen es lo de este capítulo');
+    x.nave1.seis.quiroga = x.nave1.seis.nico = 'cae';
+    ok(ultima('ibarra').includes('no insistí') && ultima('greta').includes('evacuar'), 'y cambia si ya cayó aquel a quien le hablan');
+  }
   e.nave1.seis.nico = 'cae';
   const c = guion(DATOS, 'nave1', e.nave1).bloques.find(x => x.tipo === 'caida' && x.id === 'nico');
   ok(c.duelo.length === 0 && c.nota.includes('Dante no le perdona'), 'si cae Nico, Dante duerme y no reacciona, pero queda anotado');
@@ -294,7 +307,7 @@ for (const cap of DATOS.capitulos) {
   ok(dichos(g, 'lejos') === null && dichos(g, 'puerta') === null && dichos(g, 'proyector') === null && dichos(g, 'aerosol') === null && dichos(g, 'aerosol_tunel') === null && dichos(g, 'retirada') === null, 'lo demás no ocurre');
   ok(estrella(g, 'final', 'Entonces no le molestará que los veamos.') && !estrella(g, 'intro', 'Las puedo soldar a la carrera') && !estrella(g, 'intro', 'Dos cubiertas. Después dobla') && !estrella(g, 'sala', 'Dije que venía con gente'), 'la respuesta de Ibarra es suya; lo de Greta lo toma Nico, y el recorrido lo cuenta otro si falta Ibarra');
   // con una sala perdida, dos bajas o las dos cosas, Ibarra no pide permiso: lo despierta por su cuenta
-  for (const [popa, bajas, razon] of [[true, [], 'la sala de popa.'], [false, ['noemi', 'greta'], 'a demasiada gente.'], [true, ['noemi', 'greta'], 'la sala de popa y a demasiada gente.']]) {
+  for (const [popa, bajas, razon] of [[true, [], 'la sala trasera.'], [false, ['noemi', 'greta'], 'a demasiada gente.'], [true, ['noemi', 'greta'], 'la sala trasera y a demasiada gente.']]) {
     const x = nuevo();
     x.popa = popa;
     for (const id of bajas) x.seis[id] = 'antes';
@@ -459,7 +472,7 @@ for (const cap of DATOS.capitulos) {
   let h3 = g.hechos;
   ok(h3.intruso === 'ibarra' && h3.operador === 'greta' && h3.turnos === 20 && h3.modo === 'decide' && !h3.descubierto, 'sin partida anterior: se la lleva Ibarra, Greta está en la consola y son doce turnos');
   let intro = dichos(g, 'intro');
-  ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: Popa sellada y la sala de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
+  ok(dijo(intro, 'Maidana: Sopa de sobre. Y la mesa completa.') && dijo(intro, 'Greta: La sala trasera sellada y la de relevo en pie.') && dijo(intro, 'Quiroga: Turno franco hasta el cambio de guardia.'), 'la mesa completa');
   ok(dijo(intro, 'Vera: Tres cajas de comida: es lo que queda en la despensa.') && dijo(intro, 'Vera: Media ración. Alcanza para estar de pie.') && g.bloques[0].lineas.some(l => l.tipo === 'decision' && l.clave === 'racion' && l.dicha && l.opciones.length === 3 && !l.nota.includes('{')), 'Vera reparte la comida');
   {
     const v = { ...structuredClone(e), despensa: 0 }, u = { ...structuredClone(e), despensa: 1, racion: 'entera', raciones: 0 };
@@ -514,7 +527,7 @@ for (const cap of DATOS.capitulos) {
   h3 = g.hechos;
   ok(h3.operador === 'nico' && h3.intruso === 'ibarra' && h3.modo === 'avisa' && h3.turnos === 18 && !h3.prestigioAlto && !h3.seJuzga, 'sin Greta la consola es de Nico; con popa perdida son diez turnos y no hay castigo');
   intro = dichos(g, 'intro');
-  ok(dijo(intro, 'Hay una silla vacía. Nadie la corre de su lugar.') && dijo(intro, 'Greta. Que alguien sirva su plato igual.') && dijo(intro, 'Perdimos popa. Y el mamparo de babor quedó trabado') && dijo(intro, 'Quiroga: Turno franco, y más corto de lo que quisiera'), 'una silla vacía y un descanso más corto');
+  ok(dijo(intro, 'Hay una silla vacía. Nadie la corre de su lugar.') && dijo(intro, 'Greta. Que alguien sirva su plato igual.') && dijo(intro, 'Perdimos la sala trasera. Y el mamparo de babor quedó trabado') && dijo(intro, 'Quiroga: Turno franco, y más corto de lo que quisiera'), 'una silla vacía y un descanso más corto');
   ok(dijo(intro, 'Nico: Greta me enseñó la consola de compuertas.'), 'Nico explica la consola');
   tar = dichos(g, 'tarjeta');
   ok(g.bloques.find(b => b.id === 'tarjeta').version === 'tarjetaNico' && dijo(tar, 'Nico: Capitán… la consola dice que su tarjeta') && dijo(tar, 'Quiroga: …Anule esa tarjeta, grumete. Ahora.') && dijo(tar, 'Maidana: Tú no. Mira qué silla está vacía.'), 'Nico lo dice en voz alta');
@@ -784,7 +797,7 @@ for (const cap of DATOS.capitulos) {
   // la tropa que seguía durmiendo: su cuna está abajo, y puede despertar o no
   e = nuevo(); e.tropa.dante = 'rescatada'; e.tropa.robles = 'dormida'; e.relevo = true; e.por.dante = 'nico';
   g = de(e);
-  ok(dijo(dichos(g, 'intro'), 'el riel bajó solo las cunas') && dijo(dichos(g, 'intro'), 'hay que buscar también a Dante y Robles') && dijo(dichos(g, 'despierta_dante'), 'Dante: ¿Quién te dio una espada?') && dichos(g, 'despierta_robles') === null, 'Dante y Robles dormían abajo; Nico despierta a su hermano');
+  ok(dijo(dichos(g, 'intro'), 'el riel bajó solo las cunas') && dijo(dichos(g, 'intro'), 'hay que buscar también a Dante y Robles') && dijo(dichos(g, 'despierta_dante'), 'Dante: ¿Y esa espada?') && dichos(g, 'despierta_robles') === null, 'Dante y Robles dormían abajo; Nico despierta a su hermano');
   e = nuevo(); e.tropa.clara = 'muerta';
   g = de(e);
   ok(g.hechos.elegibles.includes('vera') && g.hechos.suplente.quien === 'vera', 'sin Clara, Vera puede bajar');
@@ -1141,7 +1154,7 @@ for (const cap of DATOS.capitulos) {
     ok(hay(`fondos/${PORTADA[cap.id]}.webp`), `${cap.id}: tiene foto en la primera pantalla`);
   }
   // si la partida cambia, se sigue mirando la misma línea
-  const e = estadoInicial(datos).nave3, antes = pasos(datos, 'nave3', e, guion(datos, 'nave3', e)), i = antes.findIndex(p => p.texto?.startsWith('Popa sellada'));
+  const e = estadoInicial(datos).nave3, antes = pasos(datos, 'nave3', e, guion(datos, 'nave3', e)), i = antes.findIndex(p => p.texto?.startsWith('La sala trasera sellada'));
   e.seis.nico = 'antes';
   const luego = pasos(datos, 'nave3', e, guion(datos, 'nave3', e));
   ok(i > 0 && luego[reubicar(luego, antes[i], antes)].k === antes[i].k, 'al cambiar la partida se sigue en la misma línea');
@@ -1150,35 +1163,35 @@ for (const cap of DATOS.capitulos) {
 // --- el simulador: armar la partida en que se dice una línea ---
 {
   const { datos, textos } = conCambios(DATOS, []);
-  for (const [capId, texto] of [['nave1', '¿Qué hacemos?'], ['nave2', '¿Y ahora? ¿Seguimos igual'], ['nave3', 'Tú no. Mira qué silla'], ['helada', 'Nos abordaron. El capitán murió.'], ['motin', 'Dígame una palabra, una sola']]) {
+  for (const [capId, texto] of [['nave1', 'Sabía que esto iba a ir a más'], ['nave1', 'No pienso salir de esta nave'], ['nave2', '¿Y ahora? ¿Seguimos igual'], ['nave3', 'Tú no. Mira qué silla'], ['helada', 'Nos abordaron. El capitán murió.'], ['motin', 'Dígame una palabra, una sola']]) {
     const t = [...textos.values()].find(x => x.cap === capId && x.obj.text?.startsWith(texto));
     const x = t && await armar(datos, capId, estadoInicial(datos)[capId], t.k, { escena: t.escena, condiciones: t.obj.si || [], quien: [].concat(t.obj.who || []).filter(id => id in DATOS.elenco) });
-    ok(x && guion(datos, capId, x).bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && l.k === t.k)), `se encuentra una partida en que se dice «${texto}»`);
+    ok(x && guion(datos, capId, x).bloques.some(b => b.tipo === 'caida' ? b.ultima && b.k === t.k : b.ocurre && b.lineas.some(l => l.dicha && l.k === t.k)), `se encuentra una partida en que se dice «${texto}»`);
   }
 }
 
 // --- los cambios: se ven en el guion, se guardan y llegan al código del juego ---
 {
   const { textos } = conCambios(DATOS, []), busca = (cap, inicio) => [...textos.values()].find(t => t.cap === cap && (leer(t) || t.obj.titulo || '').startsWith(inicio));
-  const greta = busca('nave1', 'Ingeniería. El casco cruje'), anotado = busca('nave1', 'Anotado. Segundo'), junto = [...textos.values()].find(t => t.copias.length > 1), pregunta = [...textos.values()].find(t => t.cap === 'motin' && t.obj.elige === 'respuesta');
+  const greta = busca('nave1', 'Greta, ingeniera.'), anotado = busca('nave1', 'Anotado. Ibarra'), junto = [...textos.values()].find(t => t.copias.length > 1), pregunta = [...textos.values()].find(t => t.cap === 'motin' && t.obj.elige === 'respuesta');
   const edita = cambioDe(greta, { campos: { text: "El casco cruje. Y 'aguanta'." } }, 1), quita = cambioDe(anotado, { quita: true }, 2), nueva = lineaNueva(greta, 'nico', 'Yo no escucho nada.', 3);
   const varias = cambioDe(junto, { campos: { text: 'Lo mismo en todos lados.' } }, 4), decide = cambioDe(pregunta, { campos: { opcion_verdad_name: 'Contarlo todo' } }, 5), nota = cambioDe(busca('nave2', 'El casco está cerrado'), { apunte: 'más seco' }, 6);
   const cambios = [edita, quita, nueva, varias, decide, nota], con = conCambios(DATOS, cambios);
   const dice = (capId, texto) => JSON.stringify(con.datos.capitulos.find(c => c.id === capId).guion).includes(texto);
   const sale = guion(con.datos, 'nave1', estadoInicial(con.datos).nave1).bloques.find(b => b.id === 'intro').lineas.filter(l => l.dicha).map(l => l.texto);
   ok(sale.includes("El casco cruje. Y 'aguanta'.") && sale.indexOf('Yo no escucho nada.') === sale.indexOf("El casco cruje. Y 'aguanta'.") + 1, 'la línea cambiada se dice, y la nueva va después');
-  ok(!sale.some(x => x.startsWith('Anotado. Segundo')), 'la línea quitada no se dice');
+  ok(!sale.some(x => x.startsWith('Anotado. Ibarra')), 'la línea quitada no se dice');
   ok(con.textos.get(junto.k).copias.every(o => o.text === 'Lo mismo en todos lados.'), 'lo que está escrito una vez cambia en todas las escenas');
   ok(dice('motin', 'Contarlo todo'), 'una opción de una decisión también se cambia');
   ok(cambios.every(c => con.estados.get(c.id).estado === 'puesto'), 'los cambios quedan puestos');
   ok(cambioDe({ ...greta, cambio: edita }, { campos: { text: leer(greta) } }, 7) === null, 'volver a escribir lo de antes no deja ningún cambio');
-  ok(JSON.stringify(DATOS).includes('Ingeniería. El casco cruje, pero cruje entero.'), 'los datos del juego no se tocan');
+  ok(JSON.stringify(DATOS).includes('Greta, ingeniera. El motor está estable y el casco no tiene daños.'), 'los datos del juego no se tocan');
   const ida = leerCambios(enTexto(cambios, DATOS.elenco, c => c.k));
   ok(JSON.stringify(ida) === JSON.stringify(cambios), 'lo que se copia para el chat se vuelve a leer igual');
   const { archivos, puestos, sueltos } = preparar(DATOS, cambios);
   ok(puestos.length === 5 && [...archivos.keys()].sort().join() === ['helada', 'motin', 'nave1'].join(), `los cinco cambios de texto se pueden escribir en el código (${puestos.length}: ${[...archivos.keys()]})`);
   const codigo = archivos.get('nave1') || '';
-  ok(codigo.includes("text: 'El casco cruje. Y \\'aguanta\\'.'") && codigo.includes("{ who: 'nico', text: 'Yo no escucho nada.' },") && !codigo.includes('Anotado. Segundo'), 'en el código queda la línea cambiada, la nueva y no la quitada');
+  ok(codigo.includes("text: 'El casco cruje. Y \\'aguanta\\'.'") && codigo.includes("{ who: 'nico', text: 'Yo no escucho nada.' },") && !codigo.includes('Anotado. Ibarra'), 'en el código queda la línea cambiada, la nueva y no la quitada');
   ok(sueltos.length === 1 && sueltos[0][1] === 'nota: más seco', 'la nota para Claude se lista aparte');
   // todos los textos del guion se pueden encontrar en el código del juego
   const todos = [...textos.values()].filter(t => leer(t) || t.obj.titulo).map((t, n) => cambioDe(t, { campos: Object.fromEntries(camposDe(t).map(([c]) => [c, `${leer(t, c)} ·`])) }, n));

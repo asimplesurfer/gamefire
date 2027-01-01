@@ -567,8 +567,8 @@ func _correr() -> void:
 	ok(main.chapter.id == "nave3" and gente("robles") != null and gente("robles").alive, "en Puertas adentro, Robles está con ellos")
 
 	# --- con la sala de popa perdida, o con dos bajas, Ibarra no pide permiso ---
-	for caso in [[[], "nave1", "Con la mía. Con la suya ya perdimos la sala de popa."], [["noemi", "greta"], null, "Con la mía. Con la suya ya perdimos a demasiada gente."],
-			[["noemi", "greta"], "nave1", "Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente."]]:
+	for caso in [[[], "nave1", "Con la mía. Con la suya ya perdimos la sala trasera."], [["noemi", "greta"], null, "Con la mía. Con la suya ya perdimos a demasiada gente."],
+			[["noemi", "greta"], "nave1", "Con la mía. Con la suya ya perdimos la sala trasera y a demasiada gente."]]:
 		await empezar(13, Reglas.legado_con(caso[0], 2, caso[1]))
 		dichos.clear()
 		await decir("radio")

@@ -203,7 +203,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "Piso bajo de la sala. Panel liso: la racha arrastra a quien esté encima."
+			"hint": "Piso bajo de la sala. Panel liso: la descompresión arrastra a quien esté encima."
 		},
 		"j": {
 			"name": "Anclaje del foso",
@@ -212,7 +212,7 @@
 			"walk": true,
 			"grip": true,
 			"h": 0,
-			"hint": "Punto de anclaje del piso bajo: las botas agarran y la racha no mueve."
+			"hint": "Punto de anclaje del piso bajo: las botas agarran y la descompresión no mueve."
 		},
 		"m": {
 			"name": "Repisa",
@@ -237,7 +237,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 1,
-			"hint": "Piso alto. Panel liso: la racha arrastra a quien esté encima."
+			"hint": "Piso alto. Panel liso: la descompresión arrastra a quien esté encima."
 		},
 		"y": {
 			"name": "Anclaje de la pasarela",
@@ -254,7 +254,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0.5,
-			"hint": "Une el foso con la pasarela. No es un anclaje: la racha arrastra a quien esté encima."
+			"hint": "Une el foso con la pasarela. No es un anclaje: la descompresión arrastra a quien esté encima."
 		},
 		"f": {
 			"name": "Pasillo",
@@ -263,7 +263,7 @@
 			"walk": true,
 			"grip": true,
 			"h": 0.5,
-			"hint": "El pasillo por donde entra la tripulación. Acá no llega la racha."
+			"hint": "El pasillo por donde entra la tripulación. Acá no llega la descompresión."
 		},
 		"X": {
 			"name": "Umbral",

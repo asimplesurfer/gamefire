@@ -5,7 +5,7 @@ y las mismas animaciones que la versión web. La interfaz es propia de esta vers
 a la manera de un Fire Emblem, armada por código y toda en `src/ui/hud.gd`.
 
 La pantalla de título deja elegir campaña. Además de Lastre está **Cimbel**, la de la
-nave, con sus seis primeros niveles: la sala de popa, la de relevo, la de agricultura, la
+nave, con sus seis primeros niveles: la sala trasera, la de relevo, la de agricultura, la
 garganta (un túnel y una sala grande), la cubierta central y el casco, por afuera ([docs/cimbel.md](../docs/cimbel.md)). Esos niveles existen solo en Godot. Con una campaña
 de más de un capítulo, el título deja elegir también el capítulo, y lo que pasó en uno
 (quién cayó, si la sala se perdió, niveles y habilidades) se guarda en
@@ -366,7 +366,7 @@ Para la campaña de la nave:
 godot --headless --path godot --script res://tests/popa.gd -- 30
 ```
 
-Comprueba las reglas de la sala de popa (aberturas, sellar, la racha y los anclajes, la
+Comprueba las reglas de la sala trasera (aberturas, sellar, la racha y los anclajes, la
 zona de succión, la lanza que atraviesa, las alturas, la retirada, el relevo de la
 ingeniera y el casco que cede) y juega 30 partidas con un bot para medir la dificultad. El bot avanza en grupo
 y rota la punta (adelante va el más entero); el que queda herido se aleja del enjambre, se
@@ -409,11 +409,11 @@ suministros, las decisiones (una, dos o tres cápsulas; el orden, que empieza po
 calor, que con una sola cápsula trae menos roedores; el ciclo cortado y lo que
 le cuesta a quien despierta), el apoyo de Clara (la burbuja, el señuelo y sus habilidades), lo que
 pasa de un capítulo al otro y que los diálogos estén en español neutro) y juega 30 partidas por caso con un bot: con
-la tripulación entera, con la sala de popa perdida y sin Greta (`sinNoemi` agrega el caso
+la tripulación entera, con la sala trasera perdida y sin Greta (`sinNoemi` agrega el caso
 con adrenalina). Con `-- 0` solo comprueba las reglas. El bot no sale de la luz a soldar:
 con `suelda` manda a quien suelde hasta los conductos, y con `soloRegistro`, solo al
 registro del piso (para medir cuánto cuesta salir). `dosBajas` y `tresBajas` parten de una
-sala de popa con esas bajas, y `una`, `tres` y `corto` eligen las decisiones del deshielo.
+sala trasera con esas bajas, y `una`, `tres` y `corto` eligen las decisiones del deshielo.
 Con `muro` y una sola cápsula el bot ocupa sus cuatro costados y no se mueve de ahí, y con
 `sinCalor` mide sin la regla del calor.
 

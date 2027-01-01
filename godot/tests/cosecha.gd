@@ -552,7 +552,7 @@ func voces() -> void:
 	for t in textos:
 		var palabras: Array = limpio.sub(t.to_lower(), " ", true).split(" ", false)
 		for p in prohibidas: ok(not palabras.has(p), "«%s» no va en español neutro: %s" % [p, t])
-		ok(not t.to_lower().contains("cimbel") and not t.contains("Buena Fe"), "ni el título ni la nave se nombran: " + t)
+		ok(not t.to_lower().contains("cimbel") and not t.contains("Candelaria"), "ni el título ni la nave se nombran: " + t)
 	var eligen: Array = cap.script.final.filter(func(l): return l.has("elige"))
 	ok(eligen.size() == 1 and eligen[0].opciones.map(func(o): return o.v) == Game.RAMAS, "una decisión: para qué es la rama")
 

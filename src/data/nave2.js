@@ -80,8 +80,8 @@ export const nave2 = {
     // retrato, sin el mapa a la vista. El mapa aparece cuando llegan a la sala de relevo,
     // con las luces prendidas; en pleno relevo se corta la luz y empieza el asedio.
     intro: [
-      { fx: 'telon', lugar: 'Pasillo de popa' },
-      { text: 'Pasillo de popa, minutos después.' },
+      { fx: 'telon', lugar: 'Pasillo de la sala trasera' },
+      { text: 'Pasillo de la sala trasera, minutos después.' },
       { who: 'noemi', cara: 'alegre', si: ['!bajas'], text: 'Entramos seis y salimos seis. Hoy no pido más.' },
       { who: ['noemi', 'ibarra', 'maidana', 'greta', 'nico', 'quiroga'], si: ['bajas', '!solo'], text: 'Entramos seis. {salieron}. {caidos} {quedaron} ahí adentro.' },
       { si: ['solo'], text: 'En el pasillo hay una sola persona. Se sienta contra la pared y enciende la bitácora, porque no queda nadie más a quien contárselo.' },
@@ -118,8 +118,8 @@ export const nave2 = {
       { who: 'ibarra', si: ['con:greta'], text: 'Hágalas. Me gustaría verlas.' },
 
       { text: 'Suena la alarma de los conductos.', sound: 'alarma' },
-      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['!perdida'], text: 'Movimiento en los conductos. Los que escaparon no se quedaron en popa: van hacia la sala de relevo.' },
-      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['perdida'], text: 'Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo.' },
+      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['!perdida'], text: 'Movimiento en los conductos. Los que escaparon no se quedaron en la sala trasera: van hacia la sala de relevo.' },
+      { who: ['greta', 'nico', 'noemi', 'maidana', 'ibarra', 'quiroga'], si: ['perdida'], text: 'Movimiento en los conductos. Lo que dejamos en la sala trasera no se quedó ahí: va hacia la sala de relevo.' },
       { who: ['noemi', 'nico', 'greta', 'maidana', 'ibarra', 'quiroga'], text: 'Ahí duermen tres personas.' },
       // sin médica a bordo, quien manda autoriza la adrenalina
       { who: 'quiroga', si: ['adrenalina', '!solo'], text: 'Sin médica a bordo, autorizo la adrenalina del botiquín de combate. Una dosis por persona: para uno mismo, para quien esté al lado o para sostener una cápsula. No hay más.' },
@@ -147,7 +147,7 @@ export const nave2 = {
       // Duarte sí figura, y duerme al lado: por qué no lo sube se entiende en el capítulo 7 (la llave)
       { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: 'Duarte, el contramaestre, también duerme abajo. ¿Lo subimos a él?' },
       { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'Duarte se queda con la carga.' },
-      { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa.' },
+      { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en la sala trasera.' },
       { who: ['greta', 'maidana', 'nico', 'ibarra'], si: ['murio:noemi', 'sin:quiroga'], text: 'Da lo mismo. Hizo el curso. Y no hace falta que baje nadie: el riel sube la cápsula que se le pida.' },
       { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'Abajo también duerme Duarte, el contramaestre. Pero Duarte no cura a nadie, y los muelles son tres.' },
       // el capitán, solo: no hay a quién mentirle
@@ -244,7 +244,7 @@ export const nave2 = {
       { text: 'Termina el ciclo. La tarima suelta su reserva y la sala vuelve a tener luz.' },
       { who: 'robles', text: 'Teniente Robles. ¿Quién está al mando?' },
       { who: 'quiroga', si: ['con:robles'], text: 'Capitán Quiroga. Hay enjambre a bordo, teniente. A su puesto.' },
-      { who: 'ibarra', si: ['con:robles', 'sin:quiroga'], text: 'Ibarra, segundo de a bordo. El capitán cayó. Hay enjambre a bordo, teniente.' },
+      { who: 'ibarra', si: ['con:robles', 'sin:quiroga'], text: 'Ibarra, primer oficial. El capitán cayó. Hay enjambre a bordo, teniente.' },
       { who: ['maidana', 'noemi', 'greta', 'nico'], si: ['con:robles', 'sin:quiroga', 'sin:ibarra'], text: 'Nadie que usted conozca, teniente. Hay enjambre a bordo.' },
       { who: 'robles', text: 'A la orden.' },
       { who: 'dante', text: '¿Dónde está Nico?' },

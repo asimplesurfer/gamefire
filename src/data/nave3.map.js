@@ -144,7 +144,7 @@ export default {
   // Lo que deja cada sala perdida: un mamparo trabado (door: ya no cierra) y lo que entró
   // por él (units). El conducto de ese lado, además, está abierto (ver breaches).
   damage: [
-    { si: 'nave1', door: 'baborPopa', name: 'popa', units: [
+    { si: 'nave1', door: 'baborPopa', name: 'la sala trasera', units: [
       { cls: 'cortador', team: 'enemy', x: 7, y: 4, ai: 'hunt' }] },
     { si: 'nave2', door: 'estriborProa', name: 'la sala de relevo', units: [
       { cls: 'roedor', team: 'enemy', x: 19, y: 8, ai: 'hunt' },

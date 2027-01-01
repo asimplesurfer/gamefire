@@ -6,7 +6,7 @@ flotante de celdas hexagonales que suelta a sus pobres para no caer.
 El **capítulo 1, La Poda,** ya se puede jugar, en el navegador y en **Godot**.
 
 El juego es un contenedor de campañas. Lastre es la primera; la segunda, **Cimbel**, pasa
-en una nave espacial y ya tiene jugables sus primeros seis niveles, **La sala de popa**,
+en una nave espacial y ya tiene jugables sus primeros seis niveles, **El quinto golpe**,
 **Deshielo**, **La última cosecha**, **La garganta**, **Puertas adentro** y **El mismo cable**, solo en Godot: se
 elige en la pantalla de título, y lo que pasa en un nivel (quién cayó, si la sala se perdió,
 cuánta comida se salvó) sigue en el otro. Cada uno se juega distinto: en popa se entra por
@@ -82,7 +82,7 @@ casillas, figuras, agua y tamaño. «Exportar» da el texto que hay que poner en
 |---|---|
 | `index.html`, `src/ui/` | La página y los paneles (ficha de unidad, menús, diálogos) |
 | `src/core/` | Las reglas, sin nada de pantalla: movimiento, combate, turnos, IA |
-| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los nueve niveles de la nave (la sala de popa, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; la cubierta central, `nave3`; el casco, `casco`; la cubierta de carga, `helada`; la nave en corte con la popa en la boca del gigante, `peso`; y el motín, `motin`, con la bóveda como segundo mapa, `boveda.map.js`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
+| `src/data/` | Clases y armas, leyenda de casillas con sus alturas, el mapa del capítulo 1 (`chapter1.map.js`) y sus diálogos, los nueve niveles de la nave (la sala trasera, `nave1`; la de relevo, `nave2`; la de agricultura, `cosecha`; el túnel y la antesala de la bodega, `tunel`; la cubierta central, `nave3`; el casco, `casco`; la cubierta de carga, `helada`; la nave en corte con la popa en la boca del gigante, `peso`; y el motín, `motin`, con la bóveda como segundo mapa, `boveda.map.js`: el mapa en `.map.js` y el guion en `.js`) y los logros de la campaña (`logros.js`) |
 | `src/art/` | Las figuras de origami, descritas como capas de papel plegado (el elenco, provisional), las piezas 3D de madera de todo el elenco (`tallas/`) y los retratos de origami (`retratos/`) |
 | `src/render/` | El tablero: el papel pintado de cada casilla, la malla con alturas, las piezas 3D, la cámara y las animaciones (WebGL) |
 | `src/editor/` | El editor de mapas |
@@ -120,7 +120,7 @@ python3 tools/tallas/elenco.py pia
 madera pintada y el horneado) y `tools/tallas/figura.py`, las partes que comparten las piezas
 (peana, torso, cabeza, ojos, sombreros). Lena y Cayo tienen cada uno su script; el resto del
 elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la tripulación de la
-Buena Fe y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y el perforador
+Candelaria y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y el perforador
 mayor, en `tools/tallas/huerta.py`; el carro, las columnas, la espuma y la puerta de la bodega,
 en `tools/tallas/garganta.py`; las cápsulas y las cunas, con quien duerme adentro, en
 `tools/tallas/capsulas.py`; lo de la cubierta de carga, en `tools/tallas/helada.py`; y el gigante, las

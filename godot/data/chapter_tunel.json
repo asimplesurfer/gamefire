@@ -491,7 +491,7 @@
 					"sala:nave1",
 					"!varias_bajas"
 				],
-				"text": "Con la mía. Con la suya ya perdimos la sala de popa."
+				"text": "Con la mía. Con la suya ya perdimos la sala trasera."
 			},
 			{
 				"who": "ibarra",
@@ -517,7 +517,7 @@
 					"sala:nave1",
 					"varias_bajas"
 				],
-				"text": "Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente."
+				"text": "Con la mía. Con la suya ya perdimos la sala trasera y a demasiada gente."
 			},
 			{
 				"who": "maidana",

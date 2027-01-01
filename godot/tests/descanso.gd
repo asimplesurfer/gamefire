@@ -961,7 +961,7 @@ func voces() -> void:
 	for t in textos:
 		if t.contains("CIMBEL"): continue
 		ok(not t.to_lower().contains("cimbel"), "nadie explica la palabra: " + t)
-	ok(not " ".join(textos).contains("Buena Fe"), "la nave no se nombra todavía")
+	ok(not " ".join(textos).contains("Candelaria"), "la nave no se nombra todavía")
 
 
 # ---------- el jugador automático ----------

@@ -51,7 +51,7 @@ const DURMIENTES = ['clara', 'dante', 'robles', 'duarte', 'amparo', 'lucio'];
 
 // Uno por capítulo. Con todos, la campaña está pasada (ver pasada, en logros.gd).
 const CAMINO = [
-  ['popaCerrada', 'Popa cerrada', 'nave1', 'La sala de popa'],
+  ['popaCerrada', 'Sala trasera cerrada', 'nave1', 'El quinto golpe'],
   ['buenosDias', 'Buenos días', 'nave2', 'Deshielo'],
   ['adiosAlArbol', 'Adiós al árbol', 'cosecha', 'La última cosecha'],
   ['finDelTunel', 'Fin del túnel', 'tunel', 'La garganta'],
@@ -81,7 +81,7 @@ export const LOGROS = [
   {
     id: 'boquete', campaign: 'cimbel', dificultad: 2, name: 'Boquete',
     pista: 'El casco aguanta hasta cierto punto. La tripulación, un poco más.',
-    text: 'Ganar «La sala de popa» después de que el casco cediera y una de las aberturas se hiciera un boquete.',
+    text: 'Ganar «El quinto golpe» después de que el casco cediera y una de las aberturas se hiciera un boquete.',
     steps: [{ kind: 'cuenta', chapter: 'nave1', que: 'boquete', n: 1, gana: true }]
   },
   {
@@ -136,7 +136,7 @@ export const LOGROS = [
   {
     id: 'elAprendiz', campaign: 'cimbel', dificultad: 3, name: 'El aprendiz',
     pista: 'El más joven quiere demostrar algo. Hay que dejarle lugar.',
-    text: 'Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.',
+    text: 'Ganar «El quinto golpe» sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.',
     steps: [{ kind: 'remates', who: 'nico', chapter: 'nave1' }]
   },
   {

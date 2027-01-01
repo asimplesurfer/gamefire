@@ -145,7 +145,7 @@ func _correr() -> void:
 	# fin del turno: después del enjambre sopla la racha
 	main.end_turn()
 	for i in 9000:
-		if hud._cartel.visible and hud._cartel_txt.text == "La racha" and hud.banner_waiting():
+		if hud._cartel.visible and hud._cartel_txt.text == "Descompresión" and hud.banner_waiting():
 			break
 		if hud.talking() and i % 4 == 0:
 			hud.avanzar()

@@ -82,7 +82,7 @@ func recorrer_los_datos(hud) -> void:
 			break
 		await apretar(ABAJO)
 	var de_nico := _textos(det._panel)
-	ok(det.mira == "lealtad" and de_nico.has("Un motivo de prueba") and de_nico.has("−0,5") and de_nico.has("Capítulo 1 · La sala de popa") and de_nico.has("Al empezar la campaña"), "la lealtad cuenta qué la movió, cuánto y en qué capítulo: %s" % [de_nico])
+	ok(det.mira == "lealtad" and de_nico.has("Un motivo de prueba") and de_nico.has("−0,5") and de_nico.has("Capítulo 1 · El quinto golpe") and de_nico.has("Al empezar la campaña"), "la lealtad cuenta qué la movió, cuánto y en qué capítulo: %s" % [de_nico])
 	main.s.motivos.pop_back()
 	await apretar(CIRCULO)
 	ok(hud.detail_open() and not hud.inspecting() and det._izq.visible, "○ vuelve a la ficha")

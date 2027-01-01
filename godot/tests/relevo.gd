@@ -195,7 +195,7 @@ func _correr() -> void:
 	main.new_game(7)
 	# la charla del pasillo va de retrato a retrato: el telón tapa el mapa
 	await hasta_que(func(): return hud.talking() and hud._dlg_txt.text.begins_with("Entramos seis"))
-	ok(hud.telon_open() and hud._telon_lugar.text == "Pasillo de popa", "la charla del pasillo va con el telón bajo: %s" % hud._telon_lugar.text)
+	ok(hud.telon_open() and hud._telon_lugar.text == "Pasillo de la sala trasera", "la charla del pasillo va con el telón bajo: %s" % hud._telon_lugar.text)
 	ok(hud._telon_caras.any(func(c): return c.visible and c.texture != null) and not hud._dlg_retrato.visible, "con el retrato grande de quien habla, y sin el retrato chico")
 	await hasta_que(func(): return hud.talking() and hud._dlg_txt.text.begins_with("Sala de relevo."))
 	await cuadros(40)
@@ -509,7 +509,7 @@ func _correr() -> void:
 	# --- el guardado del capítulo 2 ---
 	main.show_title()
 	await cuadros(5)
-	ok(hud.continue_offered() and hud._titulo_nota.text.contains("sin Greta") and hud._titulo_nota.text.contains("sala de popa perdida"), "el título ofrece continuar y dice con quiénes: %s" % hud._titulo_nota.text)
+	ok(hud.continue_offered() and hud._titulo_nota.text.contains("sin Greta") and hud._titulo_nota.text.contains("sala trasera perdida"), "el título ofrece continuar y dice con quiénes: %s" % hud._titulo_nota.text)
 	main._pedido("continue")
 	await hasta("idle")
 	ok(main.s.get("kind") == "deshielo" and main.s.legado.perdida and Game.unit_by_id(main.s, "greta") == null and Game.pods(main.s).size() == 2, "la partida guardada vuelve como estaba")

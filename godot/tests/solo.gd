@@ -8,7 +8,7 @@ extends "res://tests/botiquin.gd"
 #
 # Con -- leer, además imprime lo que se dijo en cada capítulo.
 
-const NOMBRES := ["", "la sala de popa", "la sala de relevo", "la sala de agricultura", "el túnel", "el comedor", "el casco", "la cubierta de carga", "las salas que se sueltan", "la bóveda"]
+const NOMBRES := ["", "la sala trasera", "la sala de relevo", "la sala de agricultura", "el túnel", "el comedor", "el casco", "la cubierta de carga", "las salas que se sueltan", "la bóveda"]
 const VOCES := {"Quiroga": "quiroga", "Ibarra": "ibarra", "Noemí": "noemi", "Greta": "greta", "Maidana": "maidana", "Nico": "nico", "Clara": "clara",
 	"Dante": "dante", "Robles": "robles", "Vera": "vera", "Duarte": "duarte", "Amparo": "amparo", "Lucio": "lucio"}
 
@@ -63,9 +63,9 @@ func _correr() -> void:
 	await abrir(1, null)
 	var hablan := {}
 	for l in dichos: if quien(l) != "": hablan[quien(l)] = true
-	ok(hablan.size() == 6 and dijo("Bitácora del capitán. Faltan once semanas para la colonia.") and dijo("Una nave de carga cruza el vacío"), "se presentan los seis, y dicen adónde van: %s" % [hablan.keys()])
-	ok(dijo("Nos sigue desde hace semanas.") and dijo("Nos están abordando.") and dijo("suministros para una colonia") and al_aire().is_empty(), "qué llevan, quién los sigue y cómo empieza: %s" % [al_aire()])
-	ok(not dichos.any(func(l): return l.contains("Buena Fe") or l.to_lower().contains("cimbel")) and sin_completar().is_empty(), "la nave no se nombra")
+	ok(hablan.size() == 6 and dijo("Faltan once semanas para llegar a la colonia.") and dijo("Una nave de carga lleva casi un año cruzando el espacio."), "se presentan los seis, y dicen adónde van: %s" % [hablan.keys()])
+	ok(dijo("Ya golpearon la nave cuatro veces") and dijo("están entrando.") and dijo("La bodega sigue sellada") and al_aire().is_empty(), "qué llevan, quién los sigue y cómo empieza: %s" % [al_aire()])
+	ok(not dichos.any(func(l): return l.to_lower().contains("cimbel")) and dijo("Bitácora del capitán de la Candelaria") and sin_completar().is_empty(), "la nave se llama Candelaria, y el título no se nombra")
 	ok(main.s.turn == 1 and tab.ocultos.is_empty() and en_su_lugar() == "" and not tab.en_alarma(), "y al terminar está la sala, con todos en su lugar: %s" % en_su_lugar())
 	ok(main.s.units.filter(func(u): return u.team == "enemy" and u.alive).all(func(u): return tab.views.has(u.id) and tab.views[u.id].ficha.visible), "también el enjambre")
 

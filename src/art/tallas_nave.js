@@ -1,4 +1,4 @@
-// Las piezas 3D de la campaña de la nave: la tripulación de la Buena Fe, en traje de
+// Las piezas 3D de la campaña de la nave: la tripulación de la Candelaria, en traje de
 // astronauta sobre peana clara, y el enjambre que la aborda, en quitina oscura.
 // Cada módulo lo genera tools/tallas/nave.py.
 

@@ -1027,7 +1027,7 @@ func el_guion() -> void:
 	for t in textos:
 		var palabras: Array = limpio.sub(t.to_lower(), " ", true).split(" ", false)
 		for p in prohibidas: ok(not palabras.has(p), "«%s» no va en español neutro: %s" % [p, t])
-		ok(not t.to_lower().contains("cimbel") and not t.contains("Buena Fe"), "ni el título ni la nave se nombran: " + t)
+		ok(not t.to_lower().contains("cimbel") and not t.contains("Candelaria"), "ni el título ni la nave se nombran: " + t)
 
 
 func lo_que_queda() -> void:

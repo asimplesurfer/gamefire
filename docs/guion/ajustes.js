@@ -7,9 +7,9 @@ import { COLOR, cambiar, h, nombre, retrato } from './comun.js';
 
 // Cómo se nombra cada estado debajo del retrato.
 const CUANDO = {
-  nave1: { seis: { cae: 'cae antes de la racha' } },
+  nave1: { seis: { cae: 'cae antes de la descompresión' } },
   nave2: {
-    seis: { antes: 'cayó en popa', asedio: 'cae en el asedio', final: 'cae al final' },
+    seis: { antes: 'cayó en la sala trasera', asedio: 'cae en el asedio', final: 'cae al final' },
     tropa: { despierta: 'despierta', rota: 'cápsula rota', final: 'despierta y cae' }
   },
   cosecha: {
@@ -27,8 +27,8 @@ const CUANDO = {
     relevos: { vivo: 'en la radio', antes: 'cayó antes', asedio: 'cae en el descanso', antesala: 'quedó en la antesala' }
   },
   casco: {
-    seis: { antes: 'cayó antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
-    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una racha', barrido: 'salió con la sala verde', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
+    seis: { antes: 'cayó antes', vacio: 'se lo llevó una descompresión', barrido: 'salió con la sala verde', lanzado: 'lanzado al espacio', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
+    tropa: { despierta: 'a bordo', dormida: 'sin despertar', muerta: 'murió antes', vacio: 'se lo llevó una descompresión', barrido: 'salió con la sala verde', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' },
     relevos: { vivo: 'con la espuma', antes: 'cayó antes', antesala: 'quedó en la antesala', asedio: 'cae al salir', final: 'cae al volver' }
   },
   helada: {
@@ -49,7 +49,7 @@ const CUANDO = {
   }
 };
 export const MOMENTO_DE_CAIDA = {
-  nave1: { asedio: 'antes de la primera racha' },
+  nave1: { asedio: 'antes de la primera descompresión' },
   nave2: { asedio: 'al empezar el asedio', final: 'después del deshielo' },
   cosecha: { asedio: 'antes de que tiemble el piso', final: 'del otro lado de la compuerta' },
   tunel: { asedio: 'en el túnel', final: 'en la sala grande' },
@@ -177,7 +177,7 @@ function ajustesDelTunel(cap, e, hch) {
     h('section', { class: 'bloque' },
       h('h2', {}, 'Lo que viene de antes'),
       ajustesDeLaComida(e, hch),
-      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }, false,
+      segmento('La sala trasera', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }, false,
         !hch.despiertan.length || !hch.aBordo.includes('quiroga') ? '' : hch.permiso
           ? `Sin salas perdidas y con menos de dos bajas, ${nombre(hch.rescata)} le pide autorización al capitán para despertar a ${aQuienes(hch)}.`
           : `Con una sala perdida o dos bajas, ${nombre(hch.rescata)} despierta a ${aQuienes(hch)} por su cuenta.`)),
@@ -209,7 +209,7 @@ function ajustesDelCasco(cap, e, hch) {
     h('section', { class: 'bloque' },
       h('h2', {}, 'Lo que viene de antes'),
       ajustesDeLaComida(e, hch),
-      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
+      segmento('La sala trasera', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }),
       segmento('La antesala de la bodega', 'antesala', [[false, 'Asegurada'], [true, 'Se abrió al vacío']], e.antesala, v => { e.antesala = v; }, false,
         !e.antesala ? '' : hch.leyo ? `${nombre(hch.leyo)} leyó, en la terminal de la radio, que la apertura se cancelaba con la tarjeta del capitán.` : 'A quien quedó adentro se lo elige debajo de su retrato.'),
@@ -384,7 +384,7 @@ function ajustesDelDescanso(cap, e, hch) {
     h('section', { class: 'bloque' },
       h('h2', {}, 'Lo que viene de antes'),
       ajustesDeLaComida(e, hch),
-      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
+      segmento('La sala trasera', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.popa, v => { e.popa = v; }),
       segmento('La sala de relevo', 'relevo', [[false, 'Asegurada'], [true, 'Perdida']], e.relevo, v => { e.relevo = v; }),
       segmento('Grietas sin sellar en la antesala de la bodega', 'grietas', [0, 1, 2, 4].map(n => [n, String(n)]), hch.salas.includes('tunel') ? null : e.grietas, v => { e.grietas = v; }, hch.salas.includes('tunel'),
         hch.grietas >= 4 ? 'Por ellas entra enjambre a la cubierta, por las dos bandas.' : hch.grietas >= 2 ? 'Por ellas entra enjambre a la cubierta.' : ''),
@@ -438,9 +438,9 @@ export function ajustes(cap, e, g) {
     const claraDespierta = hch.enTarima.includes('clara') && e.tropa.clara !== 'rota';
     bloques.push(h('section', { class: 'bloque' },
       h('h2', {}, 'Qué pasó y qué se decide'),
-      segmento('La sala de popa', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.perdida, v => { e.perdida = v; }),
+      segmento('La sala trasera', 'popa', [[false, 'Asegurada'], [true, 'Perdida']], e.perdida, v => { e.perdida = v; }),
       segmento('Cápsulas que se despiertan', 'capsulas', [[1, 'Una'], [2, 'Dos'], [3, 'Tres']], hch.seDecide ? e.capsulas : cap.protocolo, v => { e.capsulas = v; }, !hch.seDecide,
-        [hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en popa. Con menos, vale el protocolo: dos.',
+        [hch.seDecide ? '' : 'El juego lo pregunta con dos bajas o más en la sala trasera. Con menos, vale el protocolo: dos.',
           hch.orden.includes('amparo') ? 'Sin Noemí, la segunda es la de Amparo, que se hace cargo del botiquín; la de Dante pasa al tercer lugar.' : '',
           hch.menosEnjambre ? 'Con una sola, la sala entibia menos y salen menos roedores.' : ''].filter(Boolean).join(' ')),
       segmento('Deshielo', 'deshielo', [['normal', `Completo · ${cap.deshielo.normal} turnos`], ['corto', `Cortado · ${cap.deshielo.corto} turnos`]], e.deshielo, v => { e.deshielo = v; }),
@@ -468,7 +468,7 @@ export function resumen(cap, e, g) {
   if (cap.id === 'nave1') {
     const caen = cap.tripulacion.filter(id => e.seis[id] !== 'vivo');
     filas.push(['En la sala', `${lista(vivos.map(nombre)) || 'nadie'} (${vivos.length} de ${cap.tripulacion.length})`]);
-    if (caen.length) filas.push(['Caen antes de la racha', lista(caen.map(nombre))]);
+    if (caen.length) filas.push(['Caen antes de la descompresión', lista(caen.map(nombre))]);
   } else if (cap.id === 'cosecha') {
     const hch = g.hechos;
     filas.push(['Llegan a la sala', `${lista(hch.aBordo.map(nombre)) || 'nadie'} (${hch.aBordo.length})`]);
@@ -576,7 +576,7 @@ export function resumen(cap, e, g) {
     const hch = g.hechos;
     const llegan = cap.tripulacion.filter(id => e.seis[id] !== 'antes');
     filas.push(['Llegan a la sala', `${lista(llegan.map(nombre)) || 'nadie'} (${llegan.length} de ${cap.tripulacion.length})`]);
-    filas.push(['La sala de popa', e.perdida ? 'perdida: el capitán llega sin prestigio' : 'asegurada']);
+    filas.push(['La sala trasera', e.perdida ? 'perdida: el capitán llega sin prestigio' : 'asegurada']);
     filas.push(['En la tarima', `${hch.enTarima.length === 1 ? 'la cápsula' : 'las cápsulas'} de ${lista(hch.enTarima.map(nombre))}${hch.seDecide ? '' : ' (el protocolo)'}${hch.menosEnjambre ? ' · salen menos roedores' : ''} · ciclo ${e.deshielo === 'corto' ? 'cortado' : 'completo'}, ${hch.turnos} turnos`]);
     filas.push(['Cómo termina', hch.salaPerdida
       ? 'se rompen todas las cápsulas: la sala se pierde'
@@ -595,7 +595,7 @@ export const EXPLICA = {
   cosecha: 'Quien «cae en la sala» cae antes de que tiemble el piso y falta en todo lo que sigue. Quien «queda adentro» no llega a la antesala: muere cuando se cierra la compuerta y falta en la última escena. Vera habla siempre: no pelea, y por eso no puede faltar.',
   tunel: 'Quien «cae en el túnel» cae antes de la mitad de la persecución y falta en todo lo que sigue; solo puede pasarle a quien va en el carro. Quien «cae en la sala» está en las escenas de la pelea y falta en la última. Quien «no sale a tiempo» sigue en la antesala cuando se abre al vacío: solo puede pasar si nadie detiene la apertura. Nadie que duerma aparece si no lo despertó alguien.',
   nave3: 'Quien cae «en el descanso» está en la mesa de entrada y falta en todo lo que sigue; si es quien se llevó la tarjeta, cae en el pasillo de servicio. Las conversaciones de la mesa son optativas: cada una ocurre si el jugador sienta a los dos a conversar.',
-  casco: 'Quien «quedó a la deriva» murió en un capítulo anterior y salió al vacío: se lo llevó la racha o lo mandó lanzar el capitán, y es a quien ven afuera. Quien «cae al salir» falta desde la primera grieta; quien «cae al volver», solo en la última escena. De qué lado queda cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.',
+  casco: 'Quien «quedó a la deriva» murió en un capítulo anterior y salió al vacío: se lo llevó la descompresión o lo mandó lanzar el capitán, y es a quien ven afuera. Quien «cae al salir» falta desde la primera grieta; quien «cae al volver», solo en la última escena. De qué lado queda cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.',
   helada: 'Quien «cae al bajar» falta desde la primera cuna; quien «cae en el depósito», solo en la última escena. Solo puede caer quien baja. Quien «despierta al final» falta en las partes del recorrido que se cruzan antes. Qué versión cuenta cada uno se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.',
   peso: 'Quien «cae al principio» falta desde la primera sala que se suelta. Quien «se va con una sala» o «se lo lleva la boca» está en todas las escenas hasta que lo pierden. Quien «cae al final» falta solo en la última. De quién es la sierra, y de qué lado queda cada uno, se calcula con lo que se elige aquí; en la partida pesa también lo que hizo el capitán en cada capítulo.',
   motin: 'Quien «queda en el suelo» se levanta cuando termina la pelea. A quien «lo encuentra el enjambre» o «lo rematan en el suelo» no: falta en todo lo que sigue, y esto último solo puede pasar si el capitán se calló. Debajo de cada retrato se lee de qué lado queda y por qué. En la bóveda se camina sin turnos: cada cosa se mira si alguien se acerca.'

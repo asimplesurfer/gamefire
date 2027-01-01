@@ -20,7 +20,7 @@ export const CLASSES = {
   arqueroGaleria: { name: 'Arquero de galería', hp: 11, str: 4, skl: 6, spd: 3, def: 1, mov: 0, weapon: 'arcoLargo',
     note: 'Encerrado en la galería. Tira con arco largo por las aspilleras, hasta 8 casillas, y no se mueve.' },
 
-  // La tripulación de la Buena Fe (campaña de la nave). Con experiencia (ver «la experiencia»
+  // La tripulación de la Candelaria (campaña de la nave). Con experiencia (ver «la experiencia»
   // en game.gd): lvl es el nivel con que arranca; grow, cuánto sube cada número al subir de
   // nivel (en %: 85 es casi siempre un punto, 130 sería uno seguro y a veces dos; nunca suben
   // menos de dos puntos en total); skills,
@@ -32,10 +32,10 @@ export const CLASSES = {
     lvl: 4, grow: { hp: 50, str: 35, skl: 35, spd: 30, def: 30 },
     skills: [['mando', 'guardia'], ['temple', 'aplomo'], ['avance', 'vigor']],
     note: 'Manda la nave. Lanza láser: buena contra las garras del enjambre.' },
-  segundo: { name: 'Segundo de a bordo', hp: 25, str: 7, skl: 8, spd: 8, def: 5, mov: 5, weapon: 'lanzaLaser',
+  segundo: { name: 'Primer oficial', hp: 25, str: 7, skl: 8, spd: 8, def: 5, mov: 5, weapon: 'lanzaLaser',
     lvl: 3, grow: { hp: 45, str: 40, skl: 35, spd: 40, def: 25 }, sabe: ['anticipo'],
     skills: [['anticipo', 'cobertura'], ['empuje', 'zancada'], ['remate', 'punteria']],
-    note: 'Segundo al mando. Lanza láser: buena contra las garras del enjambre.' },
+    note: 'Sigue al capitán en el mando. Lanza láser: buena contra las garras del enjambre.' },
   medica: { name: 'Médica', hp: 17, str: 3, skl: 7, spd: 7, def: 2, mov: 5, weapon: 'pistolaLaser', heal: 10,
     lvl: 2, grow: { hp: 40, str: 25, skl: 40, spd: 45, def: 20 },
     skills: [['curaPropia', 'curaFuerte'], ['curaYPaso', 'cuidado'], ['alcance', 'reflejos']],

@@ -7,12 +7,12 @@ explica en el juego: se entiende cuando se sabe qué lleva la nave.
 
 ## Premisa
 
-La *Buena Fe* cruza el vacío con la bodega sellada y una orden: entregar su carga en una
+La *Candelaria* cruza el vacío con la bodega sellada y una orden: entregar su carga en una
 colonia del borde. Un enjambre la sigue y la aborda. Solo el capitán sabe que la colonia no
 existe: la nave es un señuelo, y lo que lleva en la bodega es una baliza que el enjambre no
 puede ignorar.
 
-El segundo al mando propone otra cosa: desviarse a un planeta cercano del que no se sabe
+El primer oficial propone otra cosa: desviarse a un planeta cercano del que no se sabe
 nada (ni si hay aire), porque le parece mejor que seguir en el espacio sin nada asegurado y
 sin nadie que se preocupe por ellos. De ahí sale el motín.
 
@@ -76,7 +76,7 @@ pelea) y el resto va despertando.
 | Quién | Qué hace | Arma |
 |---|---|---|
 | Quiroga | Capitán | Lanza láser |
-| Ibarra | Segundo al mando | Lanza láser |
+| Ibarra | Primer oficial | Lanza láser |
 | Noemí | Médica | Pistola láser (dispara sin que importe el desnivel) |
 | Greta | Ingeniera: la que sella aberturas | Soplete de plasma |
 | Maidana | Artillero | Lanza de abordaje: atraviesa dos casillas en línea, al atacar y al contraatacar, y también hiere a los compañeros |
@@ -119,7 +119,7 @@ Cada tripulante tiene su cargo, dos líneas de historia y lo último que dice si
 `src/data/elenco.js`. La historia se lee en la **vista de detalle** (la tecla F, o el botón
 de la mini ficha): la cámara se acerca a la cara de la pieza, que gira a mirar, y al lado
 aparecen su retrato, su cargo, su historia, su arma y sus números. Lo último que dice se
-oye cuando cae, sea en combate o porque la racha lo sacó de la nave.
+oye cuando cae, sea en combate o porque la descompresión lo sacó de la nave.
 
 ### La lealtad al capitán
 
@@ -282,7 +282,7 @@ lo termina aprendiendo.
 |---|---|---|---|---|
 | Greta | Nico, en el momento | El soplete (deja la espada) | Suelda y sella en el doble de turnos | Al ritmo de Greta |
 | Clara | Vera, al terminar «La última cosecha» (en «La garganta», al llegar a la sala o en el momento; en «Puertas adentro», en el momento) | El proyector: la burbuja, el señuelo y la espuma | Llega a 3 casillas en lugar de 5 (con la espuma, a 4) | Llega a 5, como Clara (con la espuma, a 6) |
-| Noemí, en «La sala de popa» | Amparo, a quien despiertan en «Deshielo» | El botiquín (deja las cargas y la remachadora por una pistola láser) | Cura 5 de vida | Cura 10, como Noemí |
+| Noemí, en «El quinto golpe» | Amparo, a quien despiertan en «Deshielo» | El botiquín (deja las cargas y la remachadora por una pistola láser) | Cura 5 de vida | Cura 10, como Noemí |
 
 **Vera de operadora** (clase `radista`) empieza en nivel 1, con 18 de vida, y desde ahí es
 una más de la tripulación: ocupa un lugar en el tablero, sube de nivel y puede morir. Sigue
@@ -361,8 +361,8 @@ difícil, seis. Cada uno se avisa una sola vez.
 Son treinta y siete. Todos se probaron con jugadores automáticos, o siguiendo el camino por las reglas de
 siempre, para saber que se puede.
 
-**Capítulo a capítulo.** Uno por cada capítulo, que se consigue al terminarlo, también en retirada: Popa
-cerrada, Buenos días, Adiós al árbol, Fin del túnel, Todos a la mesa, Nadie suelta, De vuelta arriba, Más
+**Capítulo a capítulo.** Uno por cada capítulo, que se consigue al terminarlo, también en retirada: Sala
+trasera cerrada, Buenos días, Adiós al árbol, Fin del túnel, Todos a la mesa, Nadie suelta, De vuelta arriba, Más
 livianos y Luz encendida. Si la campaña guardada ya tenía capítulos pasados de antes, aparecen conseguidos
 al abrir el título, sin aviso.
 
@@ -372,7 +372,7 @@ desde el título:
 - **Cosecha completa.** Salvar las doce cajas posibles en «La última cosecha»: dos por cada
   uno de los seis canteros que no empiezan infestados, cosechados cuando ya maduraron y con
   las cajas en la antesala.
-- **Boquete.** Ganar «La sala de popa» después de que el casco cediera: desde el turno 20, una de las
+- **Boquete.** Ganar «El quinto golpe» después de que el casco cediera: desde el turno 20, una de las
   aberturas se hace el doble de ancha. Hay que aguantar en vez de sellar todo antes. Salió en unas 13 de 65.
 - **Tierra quemada.** En «La última cosecha», dejar que el enjambre tome los ocho canteros y quemarlos
   todos, sin salvar ni una caja. Dejando que avance y empezando a quemar en el turno 6 salió en unas 130 de 148.
@@ -401,7 +401,7 @@ desde el título:
   otra persona, ya no. Salió en unas 15 de 145.
 - **Yoyó.** En «El mismo cable», que la misma persona salga despedida al vacío y vuelva a la nave cinco
   veces, traída del cable. Repartidas entre dos no cuentan. Salió en 1 de cada 30, más o menos.
-- **El aprendiz.** Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el
+- **El aprendiz.** Defender «El quinto golpe» sin que nadie más que Nico derribe a un enemigo en el
   turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan. Salió en
   14 de 48.
 - **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 71 congelados. Romperlos
@@ -423,11 +423,11 @@ desde el título:
   ganar con él al frente.
 - **Cinco bajo cero.** Despertar a cinco en la cubierta helada de «Todos arriba». Son tres, y Dante y Robles
   se suman solo si llegan dormidos hasta ahí: los dos los despierta alguien que tiene que faltar. Se llega
-  si en «La sala de popa» caen Ibarra y Maidana, y en «Deshielo» se abre una sola cápsula; o si la sala de
+  si en «El quinto golpe» caen Ibarra y Maidana, y en «Deshielo» se abre una sola cápsula; o si la sala de
   «Deshielo» se pierde con los dos adentro.
 - **Mente fría.** Llegar a «El mismo cable» con Quiroga como único sobreviviente, y con los otros
   diez a la deriva: a todos se los tiene que llevar el vacío, y ninguno puede morir de otra cosa.
-  El camino es este: en «La sala de popa», la primera racha se lleva a Noemí y a Maidana; en
+  El camino es este: en «El quinto golpe», la primera racha se lleva a Noemí y a Maidana; en
   «Deshielo» se despiertan las tres cápsulas (Clara, Amparo y Dante); en «La última cosecha»,
   Clara queda del otro lado de la compuerta, y Vera toma su puesto; en «La garganta», Ibarra
   despierta a Robles, y todos menos el capitán siguen en la antesala cuando se abre; y Quiroga
@@ -459,8 +459,8 @@ desde el título:
   en la mesa y que aun así todos se queden con el capitán. Se consigue cuando se rompe la mesa. Pide
   haber jugado bien toda la campaña: casi sin bajas y con todos confiando en él.
 - **Nuevo oficio.** Terminar la campaña con tres oficios heredados desde la primera
-  oportunidad: Greta cae en «La sala de popa» y Nico toma su soplete; Clara cae antes de que
-  termine «La última cosecha» y Vera toma su proyector; Noemí cae en «La sala de popa» y Amparo
+  oportunidad: Greta cae en «El quinto golpe» y Nico toma su soplete; Clara cae antes de que
+  termine «La última cosecha» y Vera toma su proyector; Noemí cae en «El quinto golpe» y Amparo
   toma su botiquín; y los tres llegan vivos a un final. El último paso **todavía no se puede
   cumplir**: la campaña no tiene final. Cuando lo tenga alcanza con marcarla (`termina: true` en
   la campaña).
@@ -530,17 +530,22 @@ parte del enjambre, en `godot/src/core/ai.gd`.
 En «La garganta» Clara suma una tercera cosa, la **espuma de sellado**, y el señuelo pasa a
 ser el centro de la pelea (ver el nivel 4).
 
-## Nivel 1: La sala de popa
+## Nivel 1: El quinto golpe
 
-**La campaña empieza en el puente** (retratos, sin mapa): el capitán dicta la bitácora y cada uno da
-el informe de su puesto. Ahí se presentan los seis y queda dicho lo que hace falta saber: que
-faltan once semanas para la colonia, que la carga va sellada, que hay gente durmiendo en el hielo y
-que un enjambre los sigue desde hace semanas. Ibarra está por preguntar algo cuando llega el
-golpe. Al bajar, Nico se lleva la espada que adornaba la pared. Es `script.intro`, en
-`src/data/nave1.js`.
+**La campaña empieza en el puente** (retratos, sin mapa): el capitán dicta la bitácora de la
+*Candelaria* (registro 128, día 312), cada uno informa su estado y el capitán lo confirma en su
+puesto. Ahí se presentan los seis y queda dicho lo que hace falta saber: que faltan once semanas
+para la colonia, que la carga va sellada, que hay gente durmiendo congelada y que el enjambre ya
+golpeó la nave cuatro veces. Ibarra está por decir algo cuando llega el quinto golpe, que no lleva
+texto: se oye, la imagen se sacude y suena la alarma (`fx: 'golpe'`). Nico toma su espada por
+primera vez. Es `script.intro`, en `src/data/nave1.js`.
 
-Un estruendo en la popa. La tripulación abre la puerta: el enjambre perforó el casco en
-cuatro puntos y ya está adentro.
+El enjambre perforó el casco de la sala trasera en cuatro puntos y ya está adentro.
+
+**Lo último que dice cada uno** si cae en este capítulo es propio de él: son las escenas
+`cae-<id>` del guion, y se dice la primera línea cuya condición se cumpla (Ibarra habla distinto si
+el capitán ya murió, y Greta si ya murió Nico). En un capítulo que no las tiene vale la de
+`src/data/elenco.js`.
 
 **Se gana** cuando las cuatro aberturas están selladas y no queda enjambre en la sala.
 **Retirarse** también es una salida: las flechas del pasillo, detrás de la tripulación,
@@ -555,7 +560,7 @@ el capitán pierde prestigio para el resto de la partida.
   fondo), hasta que sube un nivel y aprende Oficio. Se pierde así la única espada del grupo,
   que además es quien más iba a crecer. Si cae también Nico, ya no queda quien selle: hay
   que retirarse.
-- **La racha.** La sala está perdiendo presión. Cada tres turnos, al final del turno, el
+- **La descompresión** (en el código, la racha). La sala está perdiendo presión. Cada tres turnos, al final del turno, el
   aire sale de golpe. A quien no esté sobre un **anclaje** (las placas del piso, que
   sujetan las botas magnéticas) lo arrastra cuatro casillas hacia la abertura más cercana.
   A quien esté en la **zona de succión** (a dos casillas de una abertura), o el arrastre
@@ -577,8 +582,8 @@ el capitán pierde prestigio para el resto de la partida.
   peligroso es toda la sala, no unas casillas sueltas. La sirena arranca fuerte y después
   sigue de fondo, más baja y espaciada, mientras se piensa. La primera vez, Greta y el capitán
   lo explican y de cada anclaje sale un haz de luz; si alguno de los dos ya cayó, el aviso
-  lo da quien quede, con sus propias líneas. Hasta ese aviso la interfaz no nombra la
-  racha; después, el objetivo de arriba a la derecha cuenta cuánto falta. El menú de cada pieza dice qué le
+  lo da quien quede, con sus propias líneas, que cambian si quedan dos en la sala o uno solo
+  (`en_sala_max:2`). Hasta ese aviso la interfaz no nombra la descompresión; después, el objetivo de arriba a la derecha cuenta cuánto falta. El menú de cada pieza dice qué le
   haría la racha donde está parada, y avisa también cuando solo la salva que un compañero
   esté en el camino (si ese compañero se corre, sale de la nave).
 - **Alturas.** La sala tiene tres niveles (foso, repisa y pasarelas), unidos por
@@ -631,7 +636,7 @@ dificultad.
 
 ## Nivel 2: Deshielo
 
-Minutos después de la sala de popa. Lo que se escapó del enjambre va por los conductos
+Minutos después de la sala trasera. Lo que se escapó del enjambre va por los conductos
 hacia la sala de relevo, donde duerme el resto de la tripulación. El capitán manda iniciar
 el relevo: se despierta de a dos, uno que cubra y otro que pelee.
 
@@ -805,13 +810,13 @@ posible. El simulador del guion las marca con una estrella.
 
 ### Lo que viene del nivel 1
 
-Al terminar la sala de popa (asegurada o perdida) el juego ofrece seguir al capítulo 2, y
+Al terminar la sala trasera (asegurada o perdida) el juego ofrece seguir al capítulo 2, y
 la sala de relevo se juega con lo que quedó:
 
 - **Quien cayó, no está.** Los diálogos se arman con quien quede: cada línea tiene a quién
   le toca decirla y, si esa persona ya no está, la dice otra o se saltea.
 - **Niveles, experiencia y habilidades** pasan tal cual. La vida empieza completa.
-- **Sala de popa perdida:** lo que quedó adentro llega antes. El nivel empieza con dos
+- **Sala trasera perdida:** lo que quedó adentro llega antes. El nivel empieza con dos
   roedores y un cortador más ya en la sala.
 - **Prestigio del capitán:** si lo perdió, ya no es él quien reparte las dos puntas de la
   sala: lo hace Ibarra, y el capitán acata.
@@ -820,7 +825,7 @@ la sala de relevo se juega con lo que quedó:
 - **Con dos bajas o más**, se puede saltar el protocolo: una, dos o tres cápsulas.
 
 El capítulo 2 también se puede elegir suelto desde el título: sin partida anterior, se
-juega con la tripulación entera y la sala de popa asegurada. Volver a jugar un capítulo
+juega con la tripulación entera y la sala trasera asegurada. Volver a jugar un capítulo
 borra lo que venía después de él.
 
 De este nivel pasa al siguiente quién despertó (y si despertó de un ciclo cortado, con
@@ -875,7 +880,7 @@ cápsulas, mata primero al roedor que tiene una cápsula a tiro, la médica tamb
 las cápsulas, nadie sale de la luz a soldar y no planea más de un turno), en 200 partidas
 por caso:
 
-| | Tripulación entera | Sala de popa perdida | Sin Greta | Sin Noemí (adrenalina) |
+| | Tripulación entera | Sala trasera perdida | Sin Greta | Sin Noemí (adrenalina) |
 |---|---|---|---|---|
 | Sala asegurada | 98% | 78% | 66% | 62% |
 | Sala perdida | 3% | 23% | 35% | 38% |
@@ -897,7 +902,7 @@ de media vida y, si despierta Clara, cubre con una burbuja lo que esté amenazad
 | | Sala asegurada | Se abren todas | Bajas por partida |
 |---|---|---|---|
 | Tripulación entera, ciclo cortado | 100% | 99% | 0,05 |
-| Sala de popa perdida, ciclo cortado | 100% | 94% | 0,33 |
+| Sala trasera perdida, ciclo cortado | 100% | 94% | 0,33 |
 | Sin Greta, ciclo cortado | 99% | 77% | 0,09 |
 | Sin Noemí, ciclo cortado | 100% | 89% | 0,20 |
 | Sin Ibarra ni Maidana, el protocolo | 4% | 1% | 0,67 |
@@ -927,12 +932,12 @@ medio), así que los números de arriba son un piso, no lo que le va a pasar a q
 bien.
 
 Salir de la luz a soldar es caro. Un bot que manda a la ingeniera sola hasta el registro
-del fondo gana menos (87% con la tripulación entera, 33% con la sala de popa perdida) y la
+del fondo gana menos (87% con la tripulación entera, 33% con la sala trasera perdida) y la
 pierde casi siempre en el segundo caso. Una persona puede hacerlo mejor (acompañarla,
 elegir el momento), pero la sala está armada para que no sea gratis.
 
 Quién cae: con la tripulación entera, Greta (8%), Clara recién despierta (6%) y Nico (4%),
-más por el perforador del registro que por los cortadores. Con la sala de popa perdida, Greta
+más por el perforador del registro que por los cortadores. Con la sala trasera perdida, Greta
 (31%), Noemí (20%) y Nico (14%). Es un bot sencillo: estos números son una referencia y no un pronóstico.
 
 Las reglas están en `godot/src/core/game.gd` (secciones «la nave: el deshielo» y «la

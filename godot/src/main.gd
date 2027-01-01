@@ -534,7 +534,7 @@ func _quienes(l: Dictionary) -> String:
 	if l.get("tripulacion", {}).has("vera"):                 # tomó el puesto de la operadora de radio
 		partes.append("con Vera en la radio")
 	if l.get("perdida", false):
-		partes.append("con la sala de popa perdida")
+		partes.append("con la sala trasera perdida")
 	if not dormidos.is_empty():                              # quedaron en las cunas frías de la sala de relevo
 		partes.append("con %s en la sala de relevo perdida" % ("%s dormido" % dormidos[0] if dormidos.size() == 1 else "%s dormidos" % _lista(dormidos)))
 	elif l.get("salas", []).has("nave2"):
@@ -1119,9 +1119,9 @@ func cartel_de_turno() -> void:
 		var racha: int = Game.gust_in(s) if s.flags.get("sawGust", false) else -1      # de la racha no se habla hasta que la avisan
 		var sub := "Aberturas sin sellar: %d" % Game.open_breaches(s).size()
 		if racha == 0:
-			sub += " · La racha sopla al final de este turno"
+			sub += " · Descompresión al final de este turno"
 		elif racha > 0:
-			sub += " · Racha en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)
+			sub += " · Descompresión en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)
 		await hud.banner("Turno %d" % s.turn, "player", sub)
 		return
 	var filas: int = s.h - s.fallen
@@ -1651,6 +1651,15 @@ func _efecto(line: Dictionary, u = null) -> void:
 			await tablero.pause(900)
 		"salto":                                            # se suelta: el gigante queda atrás, con la popa en la boca
 			await tablero.peso.anim_salto()
+		"golpe":                                            # algo choca contra la nave y salta la alarma, sin nada escrito
+			hud.callar(true)
+			sonido.tocar("golpe_fuerte", 2.0, 0.7)
+			hud.sacudir()
+			tablero.shake(300)
+			await tablero.pause(450)
+			sonido.tocar("alarma", -2.0)
+			await tablero.pause(900)
+			hud.callar(false)
 		"alarma":                                           # la sirena, y la sala en rojo
 			sonido.tocar("sirena", -2.0)
 			tablero.shake(300)
@@ -1863,6 +1872,8 @@ func _cumple(cond: String) -> bool:
 		return str(s.get("racion", "")) == cond.substr(7)
 	if cond.begins_with("trajo:"):
 		return _descanso() and int(Game.supplies(s).get(cond.substr(6), 0)) > 0
+	if cond.begins_with("en_sala_max:"):                    # en_sala_max:n: quedan en el mapa como mucho tantos de la tripulación
+		return s.units.filter(func(u): return u.team == "player" and Game.on_map(u)).size() <= int(cond.substr(12))
 	if cond.begins_with("despiertos_max:"):                 # quedan como mucho tantos con vida y despiertos
 		return Game.awake(s) <= int(cond.substr(15))
 	if cond.begins_with("suben_min:"):                      # cuántos hay para subir al carro, además de quien va siempre
@@ -2078,9 +2089,15 @@ func _version(nombres: Array) -> String:
 	for nombre in nombres:
 		var lineas: Array = chapter.script.get(nombre, [])
 		var entera := not lineas.is_empty()
+		var hablo := ""
 		for l in lineas:
-			if l.has("who") and _voz(l.who) == "":
+			if not l.has("who"):
+				continue
+			var quienes = l.who.filter(func(id): return str(id) != hablo) if l.get("otro", false) else l.who
+			var voz := _voz(quienes)
+			if voz == "":
 				entera = false
+			hablo = voz
 		if entera:
 			return nombre
 	return ""
@@ -2514,7 +2531,7 @@ func play(events: Array) -> void:
 					j += 1
 				hud.toast("")
 				await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
-				await hud.banner("La racha", "floor")
+				await hud.banner("Descompresión", "floor")
 				await tablero.anim_gust(arrastres)
 				tablero.aviso_racha = false                          # se apaga la alarma
 			"drag":
@@ -2950,10 +2967,15 @@ func _corre_el_mayor(ev: Dictionary, golpea: Array) -> void:
 			await _duelo(str(u.id), "cae")
 
 
-# Lo último que dice quien cae (ver src/data/elenco.js). El enjambre y los guardias sin
+# Lo último que dice quien cae: lo del capítulo (la primera línea de su escena cae-<id> que
+# corresponda) o, si no tiene, lo de src/data/elenco.js. El enjambre y los guardias sin
 # nombre no dicen nada. mira: llevar la cámara a su pieza, que todavía está en el tablero.
 func _ultima_linea(u: Dictionary, mira: bool) -> void:
 	var texto := str(Data.ELENCO.get(str(u.id), {}).get("cae", ""))
+	for l in chapter.script.get("cae-" + str(u.id), []):
+		if l.get("si", []).all(func(c): return _cumple(c)):
+			texto = str(l.text)
+			break
 	if texto == "":
 		return
 	if mira:
@@ -3192,7 +3214,7 @@ func _aviso_de_racha(lead: Dictionary) -> void:
 		return
 	if not s.flags.get("sawGust", false):
 		set_mode("busy")
-		await scene(_version(["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSolo"]))
+		await scene(_version(["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSinLosDos", "rachaSoloQuiroga", "rachaSoloNico", "rachaSolo"]))
 		s.flags["sawGust"] = true                      # desde acá la interfaz cuenta cuánto falta para la racha
 		hud.sync(s)
 		await tablero.focus(int(s.w) / 2, int(s.h) / 2 - 2, true)
@@ -3801,13 +3823,13 @@ func open_menu() -> void:
 		var tiron = Game.gust_pull(s, sel)
 		var sin_freno = Game.gust_pull(s, sel, null, null, true)      # si quien la frena se corre
 		if tiron == null and sin_freno == null:
-			cabecera.append(["Sobre un anclaje: la racha no la mueve", Hud.VERDE])
+			cabecera.append(["Sobre un anclaje: la descompresión no la mueve", Hud.VERDE])
 		elif tiron != null and tiron.out:
-			cabecera.append(["Sin anclaje: la racha la saca de la nave", Hud.ROJO])
+			cabecera.append(["Sin anclaje: la descompresión la saca de la nave", Hud.ROJO])
 		elif sin_freno != null and sin_freno.out:
-			cabecera.append(["Sin anclaje: si nadie la frena, la racha la saca de la nave", Hud.ROJO])
+			cabecera.append(["Sin anclaje: si nadie la frena, la descompresión la saca de la nave", Hud.ROJO])
 		else:
-			cabecera.append(["Sin anclaje: la racha la arrastra", Hud.AMBAR])
+			cabecera.append(["Sin anclaje: la descompresión la arrastra", Hud.AMBAR])
 	_limpiar_resaltes()
 	hud.hide_forecast()
 	hud.toast("")
@@ -4515,7 +4537,7 @@ func do_escape() -> void:
 		var adentro: int = s.units.filter(func(o): return o.team == "player" and Game.on_map(o)).size()
 		var aviso := ""
 		if adentro == 1:                                    # (de la sala de relevo no hay retirada: no tiene salida)
-			aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala de popa se da por perdida y el capitán pierde prestigio. ¿Retirarse?" % u.name
+			aviso = "%s es lo último que queda de la tripulación en la sala. Si se retira, la sala trasera se da por perdida y el capitán pierde prestigio. ¿Retirarse?" % u.name
 		elif _popa() and Game.class_of(u).get("seals", false) and not Game.open_breaches(s).is_empty():
 			aviso = "Solo %s puede sellar las aberturas. Si se retira, quedan abiertas y el resto tendrá que retirarse también. ¿Retirarse?" % u.name
 		if aviso != "" and not await hud.ask(aviso, "Retirarse", "Todavía no"):
@@ -5553,7 +5575,7 @@ func _menu_del_mapa(elegido: int) -> void:
 			["Turno %d" % s.turn, Hud.TINTA],
 			["Aberturas sin sellar: %d" % abiertas, Hud.VERDE if abiertas == 0 else Hud.TINTA]]
 		if s.flags.get("sawGust", false):               # de la racha no se habla hasta que la avisan
-			cabecera.append(["Racha: al final de este turno" if racha == 0 else ("Racha: ya no sopla" if racha < 0 else "Racha: en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)), Hud.ROJO if racha == 0 else Hud.TINTA])
+			cabecera.append(["Descompresión: al final de este turno" if racha == 0 else ("Descompresión: ya no hay" if racha < 0 else "Descompresión: en %s" % ("1 turno" if racha == 1 else "%d turnos" % racha)), Hud.ROJO if racha == 0 else Hud.TINTA])
 	var items := [
 		{"id": "end", "label": "Fin del turno", "nota": ("falta 1" if faltan == 1 else "faltan %d" % faltan) if faltan > 0 else ""},
 		{"id": "danger", "label": "Zona de peligro", "corto": "Peligro", "nota": "Sí" if danger else "No", "color": Hud.VERDE if danger else Hud.TENUE},

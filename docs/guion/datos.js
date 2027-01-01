@@ -9,7 +9,7 @@ export const DATOS = {
   },
   "ibarra": {
    "nombre": "Ibarra",
-   "cargo": "Segundo de a bordo",
+   "cargo": "Primer oficial",
    "cae": "Díganle al capitán… que alguien tenía que preguntar.",
    "lealtad": {
     "base": 0,
@@ -135,8 +135,8 @@ export const DATOS = {
   {
    "id": "nave1",
    "numero": 1,
-   "titulo": "La sala de popa",
-   "lugar": "Popa de la Buena Fe",
+   "titulo": "El quinto golpe",
+   "lugar": "Sala trasera de la Candelaria",
    "tripulacion": [
     "quiroga",
     "ibarra",
@@ -152,79 +152,113 @@ export const DATOS = {
       "lugar": "Puente de mando"
      },
      {
-      "text": "Una nave de carga cruza el vacío, sola, lejos de cualquier puerto. Adentro, seis personas de guardia. Casi todos los demás duermen en el hielo hasta que les toque el relevo."
+      "text": "Una nave de carga lleva casi un año cruzando el espacio. Seis personas la mantienen en marcha mientras el resto de la tripulación duerme congelada."
      },
      {
       "who": "quiroga",
-      "text": "Bitácora del capitán. Faltan once semanas para la colonia. La bodega, sellada. La carga, intacta. Informe de los puestos."
+      "text": "Bitácora del capitán de la Candelaria, registro 128, día 312. Faltan once semanas para llegar a la colonia."
+     },
+     {
+      "who": "quiroga",
+      "text": "La bodega sigue sellada y la carga intacta, el oxígeno está estable y nos queda un cuarenta por ciento de energía."
+     },
+     {
+      "who": "quiroga",
+      "text": "Tripulación de guardia, informen su estado."
      },
      {
       "who": "ibarra",
-      "text": "Segundo de a bordo. Rumbo firme, sin novedad a proa. A popa, lo de siempre."
+      "text": "Ibarra, primer oficial. Adelante no hay nada a la vista, y atrás nos siguen los de siempre."
+     },
+     {
+      "who": "quiroga",
+      "text": "Ibarra, en su puesto."
      },
      {
       "who": "greta",
-      "text": "Ingeniería. El casco cruje, pero cruje entero."
+      "text": "Greta, ingeniera. El motor está estable y el casco no tiene daños."
+     },
+     {
+      "who": "quiroga",
+      "text": "Greta, en su puesto."
      },
      {
       "who": "noemi",
-      "cara": "alegre",
-      "text": "Enfermería vacía, que es como me gusta. Y los que duermen, duermen. Los tengo anotados en el cuaderno, uno por uno."
-     },
-     {
-      "who": "maidana",
-      "text": "Artillería lista. Y aburrida. Que dure, capitán."
-     },
-     {
-      "who": "nico",
-      "text": "Grumete. Limpié la sala de relevo. Mi hermano sigue dormido. Nunca lo vi tan callado."
+      "text": "Noemí, médica. No hay ningún herido y los que duermen siguen estables."
      },
      {
       "who": "quiroga",
-      "text": "Anotado. Segundo: ¿qué es «lo de siempre»?"
-     },
-     {
-      "who": "ibarra",
-      "text": "El enjambre, capitán. Nos sigue desde hace semanas. Cuatro veces tocó el casco, y las cuatro se soltó."
-     },
-     {
-      "who": "nico",
-      "text": "¿Y qué quiere de nosotros?"
+      "text": "Noemí, en su puesto."
      },
      {
       "who": "maidana",
-      "text": "Comer, grumete. Un enjambre no quiere otra cosa."
+      "text": "Maidana, artillero. Las armas están listas y bastante aburridas, ojalá sigan así, capitán."
      },
      {
       "who": "quiroga",
-      "text": "Mientras siga afuera, no es asunto nuestro. Nuestro asunto es la bodega: suministros para una colonia. Se entregan cerrados y se entregan a tiempo. Esa es la orden."
+      "text": "Maidana, en su puesto."
      },
      {
-      "text": "Ibarra levanta la vista del tablero. Está por preguntar algo."
+      "who": "nico",
+      "text": "Nico, grumete. Ya terminé de limpiar la sala de relevo, capitán."
      },
      {
-      "sound": "alarma",
-      "text": "No llega. Un golpe sacude la nave de punta a punta y se enciende la alarma."
+      "who": "quiroga",
+      "text": "Nico, en su puesto."
+     },
+     {
+      "who": "quiroga",
+      "text": "Anotado. Ibarra, ¿cuántos son hoy?"
      },
      {
       "who": "ibarra",
-      "text": "Cinco."
+      "text": "Son más que ayer, capitán. Ya golpearon la nave cuatro veces y siempre se terminan soltando, pero tarde o temprano van a dejar de hacerlo."
+     },
+     {
+      "who": "nico",
+      "text": "¿Y qué quieren de nosotros?"
+     },
+     {
+      "who": "maidana",
+      "text": "Comernos, grumete, ¿qué van a querer?"
+     },
+     {
+      "who": "quiroga",
+      "text": "Mientras sigan afuera, no importa. Tenemos una orden que cumplir y el mapa indica once semanas más hasta la colonia, así que seguimos el protocolo."
+     },
+     {
+      "text": "Ibarra parece querer decir algo, pero se ve interrumpido."
+     },
+     {
+      "fx": "golpe"
+     },
+     {
+      "who": "ibarra",
+      "text": "…"
+     },
+     {
+      "who": "nico",
+      "text": "¿Cinco?"
      },
      {
       "who": "greta",
-      "text": "Este no se suelta. Está abriendo el casco en la sala de popa. Tengo cuatro agujeros y la presión baja."
+      "text": "No, este es distinto, no se está soltando. Hay perforaciones en el casco de la sala trasera y están entrando."
      },
      {
       "who": "noemi",
-      "text": "De popa a la sala de relevo hay un pasillo, capitán. Y ahí duerme gente."
+      "text": "Capitán, la sala de relevo está justo al lado, y ahí hay gente durmiendo."
+     },
+     {
+      "who": "nico",
+      "text": "Mi hermano está ahí."
      },
      {
       "who": "quiroga",
-      "text": "Nos están abordando. Cascos, y todos a popa. Greta sella las aberturas y el resto le cubre la espalda. De esa sala no pasan."
+      "text": "Entonces no pueden pasar de la sala trasera. Tomen sus armas y diríjanse hacia allí."
      },
      {
       "who": "maidana",
-      "text": "Dos abordajes llevo encima. Con este, tres."
+      "text": "Por fin algo de trabajo."
      },
      {
       "who": "nico",
@@ -235,23 +269,24 @@ export const DATOS = {
       "text": "Usted también, grumete. Es una orden."
      },
      {
-      "text": "Nico descuelga la espada que adorna la pared del puente. Nadie le dice que la deje."
+      "text": "Nico toma su espada por primera vez, intentando ocultar sus nervios."
      },
      {
       "fx": "mapa",
-      "text": "La sala de popa. El aire silba hacia afuera por cuatro aberturas, y por las mismas aberturas entran ellos."
-     },
-     {
       "who": "greta",
-      "text": "Puedo soldarlas, una por una. La del fondo lleva más. Necesito tiempo, y que nadie me muerda."
+      "text": "Hay cuatro aberturas en el casco. Puedo soldarlas, aunque la del fondo me va a llevar un poco más de tiempo."
      },
      {
       "who": "maidana",
-      "text": "Detrás de mí, entonces."
+      "text": "Y mientras sigan abiertas van a seguir entrando."
+     },
+     {
+      "who": "greta",
+      "text": "Entonces movámonos rápido, porque la del fondo es la más grande y puede ceder en cualquier momento."
      },
      {
       "who": "quiroga",
-      "text": "Que nadie se separe. A sus puestos."
+      "text": "Bien, avanzamos juntos y vamos una por una."
      }
     ],
     "racha": [
@@ -265,11 +300,21 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Segundos. Los anclajes del piso sujetan las botas magnéticas. Fuera de ellos, la racha arrastra a cualquiera hacia el casco."
+      "text": "Segundos. Las botas magnéticas se van a imantar a los anclajes del piso, pero fuera de ellos la presión nos lleva hacia las aberturas."
      },
      {
       "who": "quiroga",
-      "text": "Todos a los anclajes, ahora. Que nadie quede suelto: a quien la racha arrastre hasta una abertura, lo saca de la nave."
+      "si": [
+       "!en_sala_max:2"
+      ],
+      "text": "Todos a los anclajes, que nadie quede suelto. Quien esté demasiado cerca de una abertura va a salir de la nave."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "en_sala_max:2"
+      ],
+      "text": "Entonces vamos a los anclajes, y lejos de las aberturas."
      }
     ],
     "rachaSinGreta": [
@@ -280,24 +325,21 @@ export const DATOS = {
        "noemi",
        "nico"
       ],
-      "text": "Capitán, suena la alarma de presión. La sala está por ceder."
+      "text": "Capitán, la alarma de descompresión."
      },
      {
       "who": "quiroga",
-      "text": "Entonces quedan segundos. Cuando ceda, todo el aire saldrá de golpe por las aberturas."
-     },
-     {
-      "who": [
-       "ibarra",
-       "maidana",
-       "noemi",
-       "nico"
+      "si": [
+       "!en_sala_max:2"
       ],
-      "text": "¿Qué hacemos?"
+      "text": "Todos a los anclajes del piso, que nadie quede suelto. Quien esté demasiado cerca de una abertura va a salir de la nave."
      },
      {
       "who": "quiroga",
-      "text": "Todos a los anclajes del piso, ahora: sujetan las botas magnéticas. Fuera de ellos, la racha arrastra hacia el casco, y a quien acerque a una abertura lo saca de la nave."
+      "si": [
+       "en_sala_max:2"
+      ],
+      "text": "Entonces vamos a los anclajes, y lejos de las aberturas."
      }
     ],
     "rachaSinCapitan": [
@@ -316,7 +358,7 @@ export const DATOS = {
      },
      {
       "who": "greta",
-      "text": "Segundos. Los anclajes del piso sujetan las botas magnéticas. Fuera de ellos, la racha arrastra a cualquiera hacia el casco."
+      "text": "Segundos. Las botas magnéticas se van a imantar a los anclajes del piso, pero fuera de ellos la presión nos lleva hacia las aberturas."
      },
      {
       "who": [
@@ -325,31 +367,116 @@ export const DATOS = {
        "noemi",
        "nico"
       ],
-      "text": "Todos a los anclajes, ahora. Que nadie quede suelto: a quien la racha arrastre hasta una abertura, lo saca de la nave."
+      "si": [
+       "!en_sala_max:2"
+      ],
+      "text": "Todos a los anclajes, que nadie quede suelto. Quien esté demasiado cerca de una abertura va a salir de la nave."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "nico"
+      ],
+      "si": [
+       "en_sala_max:2"
+      ],
+      "text": "Entonces vamos a los anclajes, y lejos de las aberturas."
+     }
+    ],
+    "rachaSinLosDos": [
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "nico"
+      ],
+      "text": "Es la alarma de descompresión, la sala está por ceder."
+     },
+     {
+      "who": [
+       "ibarra",
+       "maidana",
+       "noemi",
+       "nico"
+      ],
+      "otro": true,
+      "text": "¡Vamos a los anclajes, y lejos de las aberturas!"
+     }
+    ],
+    "rachaSoloQuiroga": [
+     {
+      "who": "quiroga",
+      "text": "No pienso salir de esta nave por un agujero, tengo que llegar a un anclaje."
+     }
+    ],
+    "rachaSoloNico": [
+     {
+      "who": "nico",
+      "text": "Esa alarma… sí, creo que la escuché en los entrenamientos. ¡Tengo que llegar a los anclajes!"
      }
     ],
     "rachaSolo": [
      {
       "who": [
-       "quiroga",
        "greta",
        "ibarra",
        "maidana",
-       "noemi",
-       "nico"
+       "noemi"
       ],
-      "text": "La alarma de presión. La sala está por ceder, y cuando ceda todo el aire saldrá de golpe por las aberturas."
+      "text": "Es la alarma de descompresión, tengo que llegar a los anclajes ya mismo."
+     }
+    ],
+    "cae-quiroga": [
+     {
+      "who": "quiroga",
+      "text": "Mantengan el orden y los protocolos… la misión sigue en pie."
+     }
+    ],
+    "cae-ibarra": [
+     {
+      "who": "ibarra",
+      "si": [
+       "murio:quiroga"
+      ],
+      "text": "Sabía que esto iba a ir a más… y no insistí."
      },
      {
-      "who": [
-       "quiroga",
-       "greta",
-       "ibarra",
-       "maidana",
-       "noemi",
-       "nico"
+      "who": "ibarra",
+      "text": "Se lo advertí, capitán… sabía que un día no se iban a soltar."
+     }
+    ],
+    "cae-greta": [
+     {
+      "who": "greta",
+      "si": [
+       "murio:nico"
       ],
-      "text": "A los anclajes del piso: sujetan las botas magnéticas. Fuera de ellos, la racha arrastra hacia el casco, y a quien acerque a una abertura lo saca de la nave."
+      "text": "No llegué a cerrarlas… Van a tener que evacuar, esta sala ya no tiene esperanza."
+     },
+     {
+      "who": "greta",
+      "text": "Creí que iba a tener más tiempo… Denle el soplete a Nico, él va a saber qué hacer."
+     }
+    ],
+    "cae-maidana": [
+     {
+      "who": "maidana",
+      "text": "Ja… Ja… Díganle a Robles que ya no le debo esa botella."
+     }
+    ],
+    "cae-noemi": [
+     {
+      "who": "noemi",
+      "text": "Todavía no… todavía quedan heridos."
+     }
+    ],
+    "cae-nico": [
+     {
+      "who": "nico",
+      "text": "Que Dante sepa… que no me escondí."
      }
     ]
    }
@@ -371,10 +498,10 @@ export const DATOS = {
     "intro": [
      {
       "fx": "telon",
-      "lugar": "Pasillo de popa"
+      "lugar": "Pasillo de la sala trasera"
      },
      {
-      "text": "Pasillo de popa, minutos después."
+      "text": "Pasillo de la sala trasera, minutos después."
      },
      {
       "who": "noemi",
@@ -639,7 +766,7 @@ export const DATOS = {
       "si": [
        "!perdida"
       ],
-      "text": "Movimiento en los conductos. Los que escaparon no se quedaron en popa: van hacia la sala de relevo."
+      "text": "Movimiento en los conductos. Los que escaparon no se quedaron en la sala trasera: van hacia la sala de relevo."
      },
      {
       "who": [
@@ -653,7 +780,7 @@ export const DATOS = {
       "si": [
        "perdida"
       ],
-      "text": "Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo."
+      "text": "Movimiento en los conductos. Lo que dejamos en la sala trasera no se quedó ahí: va hacia la sala de relevo."
      },
      {
       "who": [
@@ -901,7 +1028,7 @@ export const DATOS = {
        "murio:noemi",
        "sin:quiroga"
       ],
-      "text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa."
+      "text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en la sala trasera."
      },
      {
       "who": [
@@ -1513,7 +1640,7 @@ export const DATOS = {
        "con:robles",
        "sin:quiroga"
       ],
-      "text": "Ibarra, segundo de a bordo. El capitán cayó. Hay enjambre a bordo, teniente."
+      "text": "Ibarra, primer oficial. El capitán cayó. Hay enjambre a bordo, teniente."
      },
      {
       "who": [
@@ -2127,7 +2254,7 @@ export const DATOS = {
       "si": [
        "con:quiroga"
       ],
-      "text": "Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+      "text": "Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve."
      },
      {
       "who": [
@@ -2143,7 +2270,7 @@ export const DATOS = {
        "con:quiroga",
        "sin:ibarra"
       ],
-      "text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+      "text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve."
      },
      {
       "who": "quiroga",
@@ -2201,7 +2328,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas."
+      "text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve. Cada vez son más seguidas."
      },
      {
       "si": [
@@ -2225,7 +2352,7 @@ export const DATOS = {
       "si": [
        "sin:quiroga"
       ],
-      "text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas."
+      "text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, van nueve. Y cada vez más seguidas."
      },
      {
       "who": [
@@ -2267,14 +2394,14 @@ export const DATOS = {
       "si": [
        "con:ibarra"
       ],
-      "text": "Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+      "text": "Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. Y faltan once."
      },
      {
       "who": "greta",
       "si": [
        "sin:ibarra"
       ],
-      "text": "Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+      "text": "Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. Y faltan once."
      },
      {
       "text": "Tres tonos largos. Es una de las alarmas principales, y nadie a bordo la había oído nunca.",
@@ -3528,7 +3655,7 @@ export const DATOS = {
        "sala:nave1",
        "!varias_bajas"
       ],
-      "text": "Con la mía. Con la suya ya perdimos la sala de popa."
+      "text": "Con la mía. Con la suya ya perdimos la sala trasera."
      },
      {
       "who": "ibarra",
@@ -3554,7 +3681,7 @@ export const DATOS = {
        "sala:nave1",
        "varias_bajas"
       ],
-      "text": "Con la mía. Con la suya ya perdimos la sala de popa y a demasiada gente."
+      "text": "Con la mía. Con la suya ya perdimos la sala trasera y a demasiada gente."
      },
      {
       "who": "maidana",
@@ -4998,7 +5125,7 @@ export const DATOS = {
        "!sala:nave2",
        "!sala:tunel"
       ],
-      "text": "Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora."
+      "text": "La sala trasera sellada y la de relevo en pie. La nave está entera. Por ahora."
      },
      {
       "who": [
@@ -5013,7 +5140,7 @@ export const DATOS = {
        "!sala:tunel",
        "sin:greta"
       ],
-      "text": "Popa sellada y la sala de relevo en pie. La nave está entera."
+      "text": "La sala trasera sellada y la de relevo en pie. La nave está entera."
      },
      {
       "who": [
@@ -5032,7 +5159,7 @@ export const DATOS = {
        "sala:nave1",
        "!sala:nave2"
       ],
-      "text": "Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando."
+      "text": "Perdimos la sala trasera. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando."
      },
      {
       "who": [
@@ -5091,7 +5218,7 @@ export const DATOS = {
        "sala:nave1",
        "sala:nave2"
       ],
-      "text": "Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo."
+      "text": "Perdimos la sala trasera y perdimos la de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo."
      },
      {
       "who": "maidana",
@@ -6450,7 +6577,7 @@ export const DATOS = {
        "dec:juicio=espacio",
        "intruso:ibarra"
       ],
-      "text": "Era su segundo."
+      "text": "Era su primer oficial."
      },
      {
       "who": "greta",
@@ -6562,7 +6689,7 @@ export const DATOS = {
        "si": [
         "!murio:dante"
        ],
-       "text": "Su hermano se enroló para cuidarlo. Por lo que vi en popa, va a terminar siendo al revés."
+       "text": "Su hermano se enroló para cuidarlo. Por lo que vi en la sala trasera, va a terminar siendo al revés."
       },
       {
        "who": "nico",
@@ -7588,7 +7715,7 @@ export const DATOS = {
       "si": [
        "sala:nave1"
       ],
-      "text": "Y el otro era popa. La que cedimos. Hay algo moviéndose adentro."
+      "text": "Y el otro era la sala trasera. La que cedimos. Hay algo moviéndose adentro."
      },
      {
       "who": [
@@ -11437,7 +11564,7 @@ export const DATOS = {
       "si": [
        "por:ibarra"
       ],
-      "text": "Si baja el segundo en persona, la cosa está fea."
+      "text": "Si baja el primer oficial en persona, la cosa está fea."
      },
      {
       "who": "quiroga",
@@ -13719,14 +13846,14 @@ export const DATOS = {
       "si": [
        "por:nico"
       ],
-      "text": "¿Quién te dio una espada?"
+      "text": "¿Y esa espada?"
      },
      {
       "who": "nico",
       "si": [
        "por:nico"
       ],
-      "text": "Nadie. La agarré."
+      "text": "Es mía."
      },
      {
       "who": "@por",
@@ -13869,7 +13996,7 @@ export const DATOS = {
        "con:quiroga",
        "con:lucio"
       ],
-      "text": "Un reemplazo. Trajo un reemplazo y no se lo dijo a su segundo."
+      "text": "Un reemplazo. Trajo un reemplazo y no se lo dijo a su primer oficial."
      },
      {
       "who": "quiroga",

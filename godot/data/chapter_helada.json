@@ -1731,7 +1731,7 @@
 				"si": [
 					"por:ibarra"
 				],
-				"text": "Si baja el segundo en persona, la cosa está fea."
+				"text": "Si baja el primer oficial en persona, la cosa está fea."
 			},
 			{
 				"who": "quiroga",
@@ -3839,14 +3839,14 @@
 				"si": [
 					"por:nico"
 				],
-				"text": "¿Quién te dio una espada?"
+				"text": "¿Y esa espada?"
 			},
 			{
 				"who": "nico",
 				"si": [
 					"por:nico"
 				],
-				"text": "Nadie. La agarré."
+				"text": "Es mía."
 			},
 			{
 				"who": "@por",
@@ -3989,7 +3989,7 @@
 					"con:quiroga",
 					"con:lucio"
 				],
-				"text": "Un reemplazo. Trajo un reemplazo y no se lo dijo a su segundo."
+				"text": "Un reemplazo. Trajo un reemplazo y no se lo dijo a su primer oficial."
 			},
 			{
 				"who": "quiroga",

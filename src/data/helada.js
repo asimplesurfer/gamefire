@@ -245,7 +245,7 @@ export const helada = {
       { who: 'lucio', si: ['por:lucio'], text: 'No. Soy el capitán Lucio. Usted habrá firmado que no me vio.' },
       { who: 'duarte', si: ['por:lucio'], text: 'Y no lo vi, señor. Sigo sin verlo.' },
       { who: 'ibarra', si: ['por:ibarra'], text: 'No, Duarte. Y no por falta de ganas.' },
-      { who: 'duarte', si: ['por:ibarra'], text: 'Si baja el segundo en persona, la cosa está fea.' },
+      { who: 'duarte', si: ['por:ibarra'], text: 'Si baja el primer oficial en persona, la cosa está fea.' },
       { who: 'quiroga', si: ['por:quiroga'], text: 'No. Lo necesito de pie.' },
       { who: 'duarte', si: ['por:quiroga'], text: 'De pie, capitán. El sueldo sigue corriendo, supongo.' },
       ...version(),
@@ -337,8 +337,8 @@ export const helada = {
     despierta_dante: [
       { who: 'dante', text: 'Dante. Infante. ¿Cuántos son?' },
       { who: 'nico', si: ['por:nico'], text: 'Muchos. Hola, Dante.' },
-      { who: 'dante', si: ['por:nico'], text: '¿Quién te dio una espada?' },
-      { who: 'nico', si: ['por:nico'], text: 'Nadie. La agarré.' },
+      { who: 'dante', si: ['por:nico'], text: '¿Y esa espada?' },
+      { who: 'nico', si: ['por:nico'], text: 'Es mía.' },
       { who: '@por', si: ['!por:nico'], text: 'Muchos. Casi todos, congelados.' },
       { who: 'dante', si: ['!por:nico', 'vive:nico'], text: '¿Mi hermano?' },
       { who: '@por', si: ['!por:nico', 'vive:nico', 'sin:nico'], text: 'Vivo. Y crecido. Ya lo va a ver.' },
@@ -368,7 +368,7 @@ export const helada = {
       // el capitán y su reemplazo
       { who: 'quiroga', si: ['con:lucio'], text: 'Lucio.' },
       { who: 'lucio', si: ['con:quiroga'], text: 'Capitán. Me alegra no tener que hacer mi trabajo. Todavía.' },
-      { who: 'ibarra', si: ['con:quiroga', 'con:lucio'], text: 'Un reemplazo. Trajo un reemplazo y no se lo dijo a su segundo.' },
+      { who: 'ibarra', si: ['con:quiroga', 'con:lucio'], text: 'Un reemplazo. Trajo un reemplazo y no se lo dijo a su primer oficial.' },
       { who: 'quiroga', si: ['con:ibarra', 'con:lucio'], text: 'Se lo digo ahora.' },
       { who: GENTE, si: ['con:quiroga', 'con:lucio', 'sin:ibarra'], text: 'No sabía que hubiera un reemplazo, capitán.' },
       { who: 'quiroga', si: ['con:lucio', 'sin:ibarra', '!solo'], text: 'No lo sabía nadie. Así funciona.' },

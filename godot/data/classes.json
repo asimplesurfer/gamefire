@@ -137,7 +137,7 @@
 			"note": "Manda la nave. Lanza láser: buena contra las garras del enjambre."
 		},
 		"segundo": {
-			"name": "Segundo de a bordo",
+			"name": "Primer oficial",
 			"hp": 25,
 			"str": 7,
 			"skl": 8,
@@ -170,7 +170,7 @@
 					"punteria"
 				]
 			],
-			"note": "Segundo al mando. Lanza láser: buena contra las garras del enjambre."
+			"note": "Sigue al capitán en el mando. Lanza láser: buena contra las garras del enjambre."
 		},
 		"medica": {
 			"name": "Médica",

@@ -634,7 +634,7 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		var con_racha: bool = s.flags.get("sawGust", false) and racha >= 0      # de la racha no se habla hasta que la avisan
 		if con_racha:
 			filas.append({"icono": "viento", "aparte": true, "color": ROJO if racha == 0 else TINTA,
-				"texto": "Racha al final de este turno" if racha == 0 else "Racha en %s" % _plural(racha, "turno", "turnos")})
+				"texto": "Descompresión al final de este turno" if racha == 0 else "Descompresión en %s" % _plural(racha, "turno", "turnos")})
 		var cede: int = Game.widen_in(s)
 		if cede >= 1 and cede <= 4:                         # el casco está por ceder: avisa con tiempo
 			filas.append({"icono": "peligro", "aparte": not con_racha, "color": AMBAR, "texto": "El casco del fondo cede en %s" % _plural(cede, "turno", "turnos")})
@@ -1795,13 +1795,13 @@ const TITULOS := {
 	"lastre": [
 		["CAPÍTULO 1", "LASTRE", "La Poda", "El Consejo está soltando la celda de los Aljibes con su gente adentro. Sacá a Cayo, a Lena y a los vecinos antes de que el suelo se termine."]],
 	"cimbel": [
-		["CAPÍTULO 1", "CIMBEL", "La sala de popa", "Un estruendo en la popa: algo abrió el casco y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
+		["CAPÍTULO 1", "CIMBEL", "El quinto golpe", "Un golpe sacude la nave: algo abrió el casco de la sala trasera y está entrando. Hay que limpiar la sala y sellar las cuatro aberturas, o retirarse por el pasillo y darla por perdida."],
 		["CAPÍTULO 2", "CIMBEL", "Deshielo", "En la sala de relevo duerme el resto de la tripulación, y el capitán manda despertar a dos. En pleno deshielo se corta la luz y el enjambre sale de los conductos: hay que plantarse en la tarima del centro, cuidar las cápsulas mientras dura el deshielo y después limpiar la sala. De esta sala no hay retirada."],
 		["CAPÍTULO 3", "CIMBEL", "La última cosecha", "Suena una alarma que nadie había oído: la plaga entró en la sala de agricultura, la que da de comer a toda la nave. Hay que elegir qué canteros defender, cuáles cosechar y cuáles quemar, y llevar la comida a la antesala antes de que no quede nada que salvar."],
 		["CAPÍTULO 4", "CIMBEL", "La garganta", "El perforador que arrasó la sala de agricultura va por dentro de la nave, derecho a la bodega, y a su paso raja el casco. Cuatro lo persiguen por el túnel en el carro de la cosecha, soldando grietas a la carrera. Al fondo, en la antesala de la bodega, hay que hacer que se estrelle: es la única forma de que abra la coraza."],
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
-		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan unos pocos, sin el capitán ni el segundo: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
+		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan unos pocos, sin el capitán ni el primer oficial: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
 		["CAPÍTULO 8", "CIMBEL", "Peso muerto", "Uno de los gigantes del enjambre mordió la popa, y el motor no puede con el peso. Para escapar hay que soltar cuatro de las seis salas de la nave, con dos palancas cada una, y salir a tiempo. La boca avanza cada tres turnos, y lo que no se saque en brazos se pierde."],
 		["CAPÍTULO 9", "CIMBEL", "Mantener encendido", "Ibarra pone sobre la mesa lo que encontró y pide que se abra la bóveda. Lo que conteste el capitán decide quién se levanta de la mesa y de qué lado se para. Después hay que elegir a quién seguir, y pelear contra la gente con la que se hizo todo el viaje, con el enjambre adentro de la nave."]]
 }
@@ -2613,6 +2613,11 @@ func say(s: Dictionary, lines: Array, focus: Callable) -> void:
 	_dlg.visible = false
 
 
+# Esconde el cuadro de diálogo mientras pasa algo que no lleva texto, y lo devuelve.
+func callar(si: bool) -> void:
+	_dlg.modulate.a = 0.0 if si else 1.0
+
+
 # ---------- la ficha de detalle ----------
 
 func show_detail(s: Dictionary, u: Dictionary) -> void:
@@ -3096,7 +3101,7 @@ func show_help() -> void:
 			"• El montacargas se enciende una vez, desde al lado de su mando. Desde entonces el motor les saca 2 más por turno a todos los congelados del depósito, estén donde estén: se puede limpiar primero y encenderlo al final, o encenderlo y que vengan todos juntos.",
 			"• Por los huecos del piso no se pasa: hay una sola plancha sana en cada corte. Se dispara por encima.",
 			"• Duarte, con el gancho, trae dos casillas a quien golpee: si en el camino hay un hueco, un enemigo se cae. También trae a un compañero, y lo pasa por encima: antes de confirmar se ve hasta dónde. Amparo lanza cargas que estallan en el acto: hieren más a quien está en el centro, y a los de alrededor los empujan dos casillas hacia afuera, también a los compañeros. Antes de confirmar se ve a quién alcanzan y adónde va a parar cada uno. Lucio recibe los golpes dirigidos a quien tenga pegado.",
-			"• El capitán y el segundo no bajan. Los que se quedan arriba no se pueden llamar.",
+			"• El capitán y el primer oficial no bajan. Los que se quedan arriba no se pueden llamar.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -3133,7 +3138,7 @@ func show_help() -> void:
 			"",
 			"• La sala queda a oscuras. La tripulación arranca en la tarima del centro, alrededor de las cápsulas tibias, y el enjambre llega por las dos puntas, por el mamparo y por los costados: hay que aguantar de los dos lados a la vez.",
 			"• Lejos de la luz de la tarima se apunta peor: a más de dos casillas de ella, la tripulación pierde 6 de puntería por casilla, hasta 30. Al enjambre no le afecta. Cuando termina el deshielo vuelve la luz.",
-			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, precisión, velocidad y defensa, para toda la campaña. Y si en la sala de popa hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Si falta Noemí, la segunda es la de Amparo, que se hace cargo del botiquín, y la tercera, la de Dante. Quien sigue en su cuna despierta más adelante.",
+			"• Antes de entrar se decide cuánto dura el deshielo: el ciclo completo (ocho turnos) o cortado (cinco). Del ciclo cortado se despierta casi con seguridad, pero con una cuarta parte menos de vida, fuerza, precisión, velocidad y defensa, para toda la campaña. Y si en la sala trasera hubo dos bajas o más, también cuántas cápsulas se traen a la tarima: una sola (Clara), las dos del protocolo (Clara y Dante) o tres (también Robles). Si falta Noemí, la segunda es la de Amparo, que se hace cargo del botiquín, y la tercera, la de Dante. Quien sigue en su cuna despierta más adelante.",
 			"• Las cápsulas tibias tienen vida. Noemí las repara igual que cura a un compañero, y una dosis de adrenalina también las sostiene. Si una se rompe, quien dormía adentro muere en pleno deshielo: es una baja definitiva, y su luz se apaga.",
 			"• Los roedores no pelean: van derecho a la cápsula más cercana y la muerden. Caen de un golpe, pero son rápidos y llegan de cuatro lados. Los cortadores cazan a la tripulación y a las cápsulas no las tocan.",
 			"• Mientras dure el deshielo, por cada conducto abierto (los que respiran rojo) sigue saliendo enjambre. Quien lleve el soplete puede soldarlos desde la casilla de al lado, pero están en las puntas de la sala: para llegar hay que salir de la luz. El del medio de popa, el de los cortadores, lleva dos turnos; los otros, uno. No es obligatorio.",
@@ -3141,7 +3146,7 @@ func show_help() -> void:
 			"• Clara, la operadora de radio, es de apoyo: no cura. A cinco casillas o menos mete a un compañero o a una cápsula en una burbuja láser (el próximo ataque no le hace nada) o rocía a un compañero con el señuelo (todo bicho que lo tenga a su alcance lo ataca y deja lo demás, también las cápsulas). También puede usarlos en sí misma. Las dos cosas duran hasta el turno siguiente.",
 			"• La lanza de Maidana atraviesa dos casillas en línea y le pega a lo que haya, sea del bando que sea: a una cápsula también.",
 			"• Por las cunas no se pasa, ni por las vacías ni por las que todavía tienen a alguien dormido, pero son bajas: se dispara por encima. La consola del centro sí tapa los disparos.",
-			"• Lo que pasó en la sala de popa sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
+			"• Lo que pasó en la sala trasera sigue valiendo: quien cayó ya no está, y cada cual llega con su nivel y sus habilidades. Sin médica a bordo, cada tripulante lleva una dosis de adrenalina para todo el mapa: devuelve 10 de vida, a uno mismo, a quien esté al lado o a una cápsula.",
 			"• Al dejar el cursor medio segundo sobre una pieza aparece su ficha; el botón Ficha (o la tecla F) la muestra en detalle, y ahí, al tocar un dato, se lee qué es y de dónde sale.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
@@ -3248,7 +3253,7 @@ func show_help() -> void:
 		]
 		if state != null and state.flags.get("sawGust", false):     # de la racha no se habla hasta que la avisan
 			renglones.insert(3,
-				"• Cada tres turnos, al final del turno, sopla la racha. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. En ese turno suena la sirena y toda la sala queda en rojo. A quien no esté sobre uno lo arrastra cuatro casillas hacia la abertura más cercana, y si con eso queda a dos casillas o menos de ella, lo saca de la nave en esa misma racha. Al enjambre no lo mueve.")
+				"• Cada tres turnos, al final del turno, hay una descompresión. Toda la sala es peligrosa: solo los anclajes (las placas con filete cian, que se encienden ese turno) son seguros. En ese turno suena la sirena y toda la sala queda en rojo. A quien no esté sobre uno lo arrastra cuatro casillas hacia la abertura más cercana, y si con eso queda a dos casillas o menos de ella, lo saca de la nave en esa misma descompresión. Al enjambre no lo mueve.")
 		_ayuda_txt.text = "\n".join(renglones)
 		_acomodar_ayuda()
 		_ayuda_rollo.scroll_vertical = 0
@@ -4102,7 +4107,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_pie.text = "Tripulación en la sala: %d · retirados: %d · caídos: %d" % [adentro, afuera, caidos]
 		var racha: int = Game.gust_in(s)
 		_meta_suelo.visible = s.flags.get("sawGust", false)      # de la racha no se habla hasta que la avisan
-		_meta_suelo.text = "La racha sopla al final de este turno." if racha == 0 else ("La racha ya no sopla." if racha < 0 else "La racha sopla en %s." % _plural(racha, "turno", "turnos"))
+		_meta_suelo.text = "Descompresión al final de este turno." if racha == 0 else ("Ya no hay descompresión." if racha < 0 else "Descompresión en %s." % _plural(racha, "turno", "turnos"))
 		_meta_suelo.add_theme_color_override("font_color", ROJO if racha == 0 else TENUE)
 		return
 	var cayo = Game.unit_by_id(s, "cayo")
@@ -4434,7 +4439,7 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 func _fin_de_la_sala(s: Dictionary) -> void:
 	var win: bool = s.result == "victory"
 	var retirada: bool = s.result == "retreat"
-	_fin_antetitulo.text = "CIMBEL · LA SALA DE POPA"
+	_fin_antetitulo.text = "CIMBEL · EL QUINTO GOLPE"
 	_fin_titulo.text = "Sala asegurada" if win else ("Sala perdida" if retirada else "Sin sobrevivientes")
 	_fin_titulo.add_theme_color_override("font_color", VERDE if win else (AMBAR if retirada else ROJO))
 	var caidos := []
@@ -4450,11 +4455,11 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 			retirados += 1
 	var selladas: int = s.breaches.size() - Game.open_breaches(s).size()
 	if win:
-		_fin_txt.text = "Las cuatro aberturas quedaron soldadas y no queda nada vivo adentro que no sea de la tripulación. La popa de la Buena Fe aguanta."
+		_fin_txt.text = "Las cuatro aberturas quedaron soldadas y no queda nada vivo adentro que no sea de la tripulación. La sala trasera de la Candelaria aguanta."
 	elif retirada:
-		_fin_txt.text = "La tripulación cierra la compuerta del pasillo y da la sala por perdida. Lo que entró por el casco se queda con la popa."
+		_fin_txt.text = "La tripulación cierra la compuerta del pasillo y da la sala por perdida. Lo que entró por el casco se queda con ella."
 	else:
-		_fin_txt.text = "Nadie volvió del pasillo de popa."
+		_fin_txt.text = "Nadie volvió de la sala trasera."
 	for c in _fin_stats.get_children():
 		_fin_stats.remove_child(c)
 		c.queue_free()
@@ -4468,7 +4473,7 @@ func _fin_de_la_sala(s: Dictionary) -> void:
 	if win:
 		notas.append("El capitán conserva su prestigio ante la tripulación." if caidos.is_empty() else "La sala se sostuvo, pero la tripulación va a recordar a qué precio.")
 	elif retirada:
-		notas.append("El capitán pierde prestigio para el resto del viaje: ordenó revisar la popa y la popa se perdió.")
+		notas.append("El capitán pierde prestigio para el resto del viaje: ordenó defender la sala trasera y la sala se perdió.")
 		if s.reason == "sin_ingeniera":
 			notas.append("Sin Greta no hay quien suelde el casco.")
 	else:

@@ -11,10 +11,10 @@
 		"intro": [
 			{
 				"fx": "telon",
-				"lugar": "Pasillo de popa"
+				"lugar": "Pasillo de la sala trasera"
 			},
 			{
-				"text": "Pasillo de popa, minutos después."
+				"text": "Pasillo de la sala trasera, minutos después."
 			},
 			{
 				"who": "noemi",
@@ -279,7 +279,7 @@
 				"si": [
 					"!perdida"
 				],
-				"text": "Movimiento en los conductos. Los que escaparon no se quedaron en popa: van hacia la sala de relevo."
+				"text": "Movimiento en los conductos. Los que escaparon no se quedaron en la sala trasera: van hacia la sala de relevo."
 			},
 			{
 				"who": [
@@ -293,7 +293,7 @@
 				"si": [
 					"perdida"
 				],
-				"text": "Movimiento en los conductos. Lo que dejamos en popa no se quedó en popa: va hacia la sala de relevo."
+				"text": "Movimiento en los conductos. Lo que dejamos en la sala trasera no se quedó ahí: va hacia la sala de relevo."
 			},
 			{
 				"who": [
@@ -541,7 +541,7 @@
 					"murio:noemi",
 					"sin:quiroga"
 				],
-				"text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en popa."
+				"text": "No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en la sala trasera."
 			},
 			{
 				"who": [
@@ -1153,7 +1153,7 @@
 					"con:robles",
 					"sin:quiroga"
 				],
-				"text": "Ibarra, segundo de a bordo. El capitán cayó. Hay enjambre a bordo, teniente."
+				"text": "Ibarra, primer oficial. El capitán cayó. Hay enjambre a bordo, teniente."
 			},
 			{
 				"who": [

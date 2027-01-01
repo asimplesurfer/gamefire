@@ -169,7 +169,7 @@ func _correr() -> void:
 	main.elegir_campania("cimbel", false)
 	await cuadros(10)
 	ok(main.campania.id == "cimbel" and main.chapter.id == "nave1", "elegir Cimbel carga la sala de popa")
-	ok(hud._titulo_nombre.text == "CIMBEL" and hud._titulo_sub.text == "La sala de popa", "y el título cambia")
+	ok(hud._titulo_nombre.text == "CIMBEL" and hud._titulo_sub.text == "El quinto golpe", "y el título cambia")
 	ok(hud.title_open() and main.mode == "title", "sigue en la pantalla de título")
 	main.clear_save()
 
@@ -181,7 +181,7 @@ func _correr() -> void:
 	ok(hud.toast_open() and not hud._aviso_txt.text.contains("Tocá"), "el aviso del primer turno está en neutro")
 	ok(not tab.aviso_racha and not tab.en_alarma() and tab.alerta == 0.0 and not sonido_de("sirena"), "todavía no hay aviso de racha, ni alarma")
 	ok(hud._marcador.visible and marcador().contains("Sellar las aberturas 0/4") and marcador().contains("Limpiar la sala") and marcador().contains("o retirarse por el pasillo"), "arriba a la derecha está el objetivo: sellar, limpiar o retirarse (%s)" % marcador())
-	ok(not marcador().contains("acha") and not hud._cartel_sub.text.contains("acha"), "de la racha todavía no se dice nada")
+	ok(not marcador().contains("escompresión") and not hud._cartel_sub.text.contains("escompresión"), "de la racha todavía no se dice nada")
 	ok(Rect2(Vector2.ZERO, hud._raiz.size).encloses(hud._marcador.get_global_rect()) and hud._marcador.get_global_rect().end.x > hud._raiz.size.x - 40, "y entra en la pantalla, contra el borde derecho")
 	ok(Game.unit_by_id(s, "quiroga").look == "quiroga" and tab._piezas.has("quiroga") and tab._piezas.has("cortador"), "la tripulación y el enjambre tienen sus piezas")
 
@@ -293,8 +293,8 @@ func _correr() -> void:
 	ok(main.sonido.cuenta.sirena > toques and main.sonido.cuenta.sirena <= toques + 4, "que sigue de fondo, espaciada, mientras se piensa el turno")
 	ok(tab._nave_puesta, "la capa de luces está puesta")
 	ok(not hud.toast_open(), "ya no hay aviso arriba: la racha se ve en el marcador")
-	ok(not hud._cartel_sub.text.contains("acha"), "el cartel de ese turno, que sale antes del aviso, no la nombra")
-	ok(marcador().contains("Racha al final de este turno"), "después del aviso, el marcador cuenta cuánto falta para la racha (%s)" % marcador())
+	ok(not hud._cartel_sub.text.contains("escompresión"), "el cartel de ese turno, que sale antes del aviso, no la nombra")
+	ok(marcador().contains("Descompresión al final de este turno"), "después del aviso, el marcador cuenta cuánto falta para la racha (%s)" % marcador())
 	var dichos: Array = main.chapter.script.racha.map(func(l): return l.text)
 	ok(not " ".join(dichos).contains(" acá") and not " ".join(dichos).contains("ustedes"), "el diálogo no usa giros rioplatenses")
 
@@ -336,7 +336,7 @@ func _correr() -> void:
 	ok(not tab.en_alarma() and tab.alerta == 0.0 and tab._mat_tops.get_shader_parameter("alerta") == 0.0, "y la luz roja también")
 	ok(nico.alive and absi(nico.x - 7) + absi(nico.y - 8) == 4, "a Nico, sin anclaje, lo arrastró cuatro casillas (quedó en %d,%d)" % [nico.x, nico.y])
 	ok(not maidana.alive, "a Maidana el arrastre lo dejó al alcance de la abertura: lo sacó en esa misma racha")
-	ok(hud._cartel_sub.text.contains("Racha en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s · %s · modo %s · ibarra %s)" % [hud._cartel_txt.text, hud._cartel_sub.text, main.mode, [Game.unit_by_id(s, "ibarra").x, Game.unit_by_id(s, "ibarra").y, Game.unit_by_id(s, "ibarra").alive]])
+	ok(hud._cartel_sub.text.contains("Descompresión en"), "y el cartel del turno siguiente ya cuenta lo que falta (%s · %s · modo %s · ibarra %s)" % [hud._cartel_txt.text, hud._cartel_sub.text, main.mode, [Game.unit_by_id(s, "ibarra").x, Game.unit_by_id(s, "ibarra").y, Game.unit_by_id(s, "ibarra").alive]])
 	ok(Game.unit_by_id(s, "quiroga").x == 7 and Game.unit_by_id(s, "quiroga").y == 12, "al capitán, anclado, no")
 
 	# --- la retirada ---
@@ -425,11 +425,23 @@ func _correr() -> void:
 				break
 			await process_frame
 	ok(s.turn == 3 and voces.size() == 2 and voces.has("Quiroga") and not voces.has("Greta"), "sin Greta, el aviso lo dan el capitán y otro tripulante (%s)" % [voces.keys()])
-	ok(lineas == main.chapter.script.rachaSinGreta.map(func(l): return l.text), "con sus propias líneas")
-	var versiones := ["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSolo"]
+	ok(lineas == [main.chapter.script.rachaSinGreta[0].text, main.chapter.script.rachaSinGreta[1].text] and lineas[1].begins_with("Todos a los anclajes"), "con sus propias líneas, y la orden es para todos: %s" % [lineas])
+	var versiones := ["racha", "rachaSinGreta", "rachaSinCapitan", "rachaSinLosDos", "rachaSoloQuiroga", "rachaSoloNico", "rachaSolo"]
 	var quiroga: Dictionary = Game.unit_by_id(s, "quiroga")
 	quiroga.alive = false
-	ok(main._version(versiones) == "rachaSolo", "sin Greta ni el capitán, lo dice quien quede")
+	ok(main._version(versiones) == "rachaSinLosDos", "sin Greta ni el capitán, lo dicen otros dos")
+	ok(not main._cumple("en_sala_max:2"), "y todavía quedan más de dos")
+	var resto := ["ibarra", "maidana", "noemi", "nico"].map(func(id): return Game.unit_by_id(s, id))
+	var vivos: Array = resto.map(func(u): return u.alive)
+	for u in resto: u.alive = u.id == "nico"
+	ok(main._version(versiones) == "rachaSoloNico" and main._cumple("en_sala_max:2"), "Nico solo tiene su línea")
+	for u in resto: u.alive = u.id == "noemi"
+	ok(main._version(versiones) == "rachaSolo", "los demás comparten la suya")
+	for u in resto: u.alive = false
+	quiroga.alive = true
+	ok(main._version(versiones) == "rachaSoloQuiroga", "y el capitán solo, la de él")
+	quiroga.alive = false
+	for n in resto.size(): resto[n].alive = vivos[n]
 	Game.unit_by_id(s, "greta").alive = true
 	ok(main._version(versiones) == "rachaSinCapitan", "sin el capitán, Greta avisa y otro da la orden")
 	quiroga.alive = true

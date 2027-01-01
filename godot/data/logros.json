@@ -162,8 +162,8 @@
 			"id": "popaCerrada",
 			"campaign": "cimbel",
 			"dificultad": 1,
-			"name": "Popa cerrada",
-			"text": "Terminar «La sala de popa».",
+			"name": "Sala trasera cerrada",
+			"text": "Terminar «El quinto golpe».",
 			"steps": [
 				{
 					"kind": "pasar",
@@ -296,7 +296,7 @@
 			"dificultad": 2,
 			"name": "Boquete",
 			"pista": "El casco aguanta hasta cierto punto. La tripulación, un poco más.",
-			"text": "Ganar «La sala de popa» después de que el casco cediera y una de las aberturas se hiciera un boquete.",
+			"text": "Ganar «El quinto golpe» después de que el casco cediera y una de las aberturas se hiciera un boquete.",
 			"steps": [
 				{
 					"kind": "cuenta",
@@ -435,7 +435,7 @@
 			"dificultad": 3,
 			"name": "El aprendiz",
 			"pista": "El más joven quiere demostrar algo. Hay que dejarle lugar.",
-			"text": "Defender «La sala de popa» sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.",
+			"text": "Ganar «El quinto golpe» sin que nadie más que Nico derribe a un enemigo en el turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan.",
 			"steps": [
 				{
 					"kind": "remates",

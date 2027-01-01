@@ -29,7 +29,7 @@
 				"si": [
 					"con:quiroga"
 				],
-				"text": "Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+				"text": "Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve."
 			},
 			{
 				"who": [
@@ -45,7 +45,7 @@
 					"con:quiroga",
 					"sin:ibarra"
 				],
-				"text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve."
+				"text": "Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve."
 			},
 			{
 				"who": "quiroga",
@@ -103,7 +103,7 @@
 				"si": [
 					"solo"
 				],
-				"text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas."
+				"text": "Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve. Cada vez son más seguidas."
 			},
 			{
 				"si": [
@@ -127,7 +127,7 @@
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas."
+				"text": "Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, van nueve. Y cada vez más seguidas."
 			},
 			{
 				"who": [
@@ -169,14 +169,14 @@
 				"si": [
 					"con:ibarra"
 				],
-				"text": "Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+				"text": "Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. Y faltan once."
 			},
 			{
 				"who": "greta",
 				"si": [
 					"sin:ibarra"
 				],
-				"text": "Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once."
+				"text": "Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. Y faltan once."
 			},
 			{
 				"text": "Tres tonos largos. Es una de las alarmas principales, y nadie a bordo la había oído nunca.",

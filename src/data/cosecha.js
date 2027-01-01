@@ -48,8 +48,8 @@ export const cosecha = {
       { text: 'Puente de mando. Dos días después.' },
 
       // con el capitán: la pregunta queda sin respuesta
-      { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve.' },
-      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve.' },
+      { who: 'ibarra', si: ['con:quiroga'], text: 'Capitán, repasé el registro de alarmas. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve.' },
+      { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Capitán, alguien tenía que llevar la cuenta de las alarmas, y la llevé yo. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve.' },
       { who: 'quiroga', si: ['!solo'], text: 'Sé contar.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'Entonces habrá visto que cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura.' },
       { who: ['greta', 'noemi', 'robles', 'clara', 'maidana', 'dante', 'nico'], si: ['con:quiroga', 'sin:ibarra'], text: 'Cada vez son más seguidas. Un enjambre persigue, se cansa y busca otra cosa. Este no se cansa. Se apura.' },
@@ -58,17 +58,17 @@ export const cosecha = {
       { si: ['con:quiroga', '!solo'], text: 'El capitán mira la pantalla apagada de la radio. No contesta.' },
 
       // el capitán, solo: nadie se lo pregunta, y lo que calla queda escrito
-      { who: 'quiroga', si: ['solo'], text: 'Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, nueve. Cada vez son más seguidas.' },
+      { who: 'quiroga', si: ['solo'], text: 'Bitácora. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, nueve. Cada vez son más seguidas.' },
       { si: ['con:quiroga', 'solo'], text: 'Al margen anota una palabra, la misma que escribió las otras veces. «Previsto».' },
 
       // sin el capitán: la bitácora dice menos de lo que debería
-      { who: RESTO, si: ['sin:quiroga'], text: 'Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de popa, van nueve. Y cada vez más seguidas.' },
+      { who: RESTO, si: ['sin:quiroga'], text: 'Repasé la bitácora del capitán. En todo el viaje, el enjambre tocó el casco cuatro veces. Desde el abordaje de la sala trasera, van nueve. Y cada vez más seguidas.' },
       { who: OTROS, si: ['sin:quiroga', '!solo'], text: '¿Dice por qué?' },
       { who: RESTO, si: ['sin:quiroga'], text: 'Al margen de cada una de esas cuatro, el capitán escribió la misma palabra. «Previsto».' },
 
       // las cuentas que Greta prometió en la sala de popa
-      { who: 'greta', si: ['con:ibarra'], text: 'Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once.' },
-      { who: 'greta', si: ['sin:ibarra'], text: 'Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. El viaje dura once.' },
+      { who: 'greta', si: ['con:ibarra'], text: 'Y yo terminé las cuentas que le prometí, Ibarra. A este ritmo, el casco aguanta cuatro semanas. Y faltan once.' },
+      { who: 'greta', si: ['sin:ibarra'], text: 'Terminé las cuentas. A este ritmo, el casco aguanta cuatro semanas. Y faltan once.' },
 
       // la alarma
       { text: 'Tres tonos largos. Es una de las alarmas principales, y nadie a bordo la había oído nunca.', sound: 'alarma' },

@@ -142,7 +142,7 @@
 					"!sala:nave2",
 					"!sala:tunel"
 				],
-				"text": "Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora."
+				"text": "La sala trasera sellada y la de relevo en pie. La nave está entera. Por ahora."
 			},
 			{
 				"who": [
@@ -157,7 +157,7 @@
 					"!sala:tunel",
 					"sin:greta"
 				],
-				"text": "Popa sellada y la sala de relevo en pie. La nave está entera."
+				"text": "La sala trasera sellada y la de relevo en pie. La nave está entera."
 			},
 			{
 				"who": [
@@ -176,7 +176,7 @@
 					"sala:nave1",
 					"!sala:nave2"
 				],
-				"text": "Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando."
+				"text": "Perdimos la sala trasera. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando."
 			},
 			{
 				"who": [
@@ -235,7 +235,7 @@
 					"sala:nave1",
 					"sala:nave2"
 				],
-				"text": "Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo."
+				"text": "Perdimos la sala trasera y perdimos la de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo."
 			},
 			{
 				"who": "maidana",
@@ -1594,7 +1594,7 @@
 					"dec:juicio=espacio",
 					"intruso:ibarra"
 				],
-				"text": "Era su segundo."
+				"text": "Era su primer oficial."
 			},
 			{
 				"who": "greta",
@@ -1687,7 +1687,7 @@
 					"si": [
 						"!murio:dante"
 					],
-					"text": "Su hermano se enroló para cuidarlo. Por lo que vi en popa, va a terminar siendo al revés."
+					"text": "Su hermano se enroló para cuidarlo. Por lo que vi en la sala trasera, va a terminar siendo al revés."
 				},
 				{
 					"who": "nico",
@@ -2709,7 +2709,7 @@
 		{
 			"si": "nave1",
 			"door": "baborPopa",
-			"name": "popa",
+			"name": "la sala trasera",
 			"units": [
 				{
 					"cls": "cortador",

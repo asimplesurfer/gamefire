@@ -470,6 +470,7 @@ function editorDecision(t) {
 function tituloDe(capId, escena) {
   if (capId === 'elenco') return `Cuando cae ${nombre(escena)}`;
   if (escena === 'gritos' || escena.startsWith('cruce-')) return 'Cuando se cruzan';
+  if (escena.startsWith('cae-')) return `Cuando cae ${nombre(escena.slice(4))}`;
   const cap = capitulo(JUEGO, capId);
   if (escena.startsWith('charla-')) return cap.charlas.find(ch => `charla-${ch.id}` === escena)?.titulo || '';
   return ESCENAS[capId].find(x => x.id === escena || x.versiones?.includes(escena))?.titulo || ESCENAS[capId].find(x => x.id === escena.split('_')[0])?.titulo || '';

@@ -111,7 +111,7 @@ export const casco = {
       { fx: 'mapa', text: 'La puerta se abre sin ruido. Afuera, nada hace ruido.' },
       { who: 'nico', si: ['!sala:nave1', '!sala:nave2'], text: 'Es… Nunca la había visto por afuera. Es enorme.' },
       { who: ['greta', 'noemi', 'robles', 'maidana', 'dante', 'clara', 'amparo', 'vera'], text: 'Ese hueco era la sala de agricultura. Y esa zanja es el camino que hizo aquel bicho: abrió la nave de borde a borde antes de entrar.' },
-      { who: ['greta', 'maidana', 'nico', 'noemi', 'robles', 'dante', 'clara', 'amparo', 'vera'], si: ['sala:nave1'], text: 'Y el otro era popa. La que cedimos. Hay algo moviéndose adentro.' },
+      { who: ['greta', 'maidana', 'nico', 'noemi', 'robles', 'dante', 'clara', 'amparo', 'vera'], si: ['sala:nave1'], text: 'Y el otro era la sala trasera. La que cedimos. Hay algo moviéndose adentro.' },
       { who: ['noemi', 'clara', 'dante', 'nico', 'greta'], si: ['sala:nave2'], text: 'Ahí dormía gente. En esa sala. Ahora sale enjambre.' },
 
       // los cuerpos

@@ -19,14 +19,14 @@ export const MOMENTOS = ['antes', 'asedio', 'despertar', 'final'];
 export const ESCENAS = {
   nave1: [
     { id: 'intro', titulo: 'Lo de siempre', momento: 'antes',
-      cuando: 'Es lo primero de la campaña: el informe de los puestos en el puente, el abordaje y la llegada a la sala de popa. Están los seis.' },
-    { id: 'racha', titulo: 'El aviso de la primera racha', momento: 'asedio',
-      cuando: 'Al empezar el turno en que va a soplar la primera racha. Después se encienden los anclajes.',
-      versiones: ['racha', 'rachaSinGreta', 'rachaSinCapitan', 'rachaSolo'] }
+      cuando: 'Es lo primero de la campaña: el informe de los puestos en el puente, el abordaje y la llegada a la sala trasera. Están los seis.' },
+    { id: 'racha', titulo: 'El aviso de la primera descompresión', momento: 'asedio',
+      cuando: 'Al empezar el turno de la primera descompresión. Después se encienden los anclajes.',
+      versiones: ['racha', 'rachaSinGreta', 'rachaSinCapitan', 'rachaSinLosDos', 'rachaSoloQuiroga', 'rachaSoloNico', 'rachaSolo'] }
   ],
   nave2: [
     { id: 'intro', titulo: 'Antes de entrar', momento: 'antes',
-      cuando: 'Antes del nivel: el recuento en el pasillo de popa, las decisiones y la llegada a la sala de relevo.' },
+      cuando: 'Antes del nivel: el recuento en el pasillo de la sala trasera, las decisiones y la llegada a la sala de relevo.' },
     { id: 'registro', titulo: 'El registro del piso', momento: 'asedio',
       cuando: 'Al empezar el turno {avisa}, si quien puede notarlo sigue en la sala.' },
     { id: 'ruido', titulo: 'Un ruido', momento: 'asedio',
@@ -139,7 +139,7 @@ export const ESCENAS = {
   // cuna: a quién se despierta ahí; tras: a quiénes ya despertaron al llegar a esa parte
   helada: [
     { id: 'intro', titulo: 'No alcanzamos', momento: 'antes',
-      cuando: 'Antes del nivel: en el puente se decide quiénes bajan. El capitán y el segundo se quedan, cada uno por no dejarle el timón al otro. Después, la cubierta de carga, a oscuras.' },
+      cuando: 'Antes del nivel: en el puente se decide quiénes bajan. El capitán y el primer oficial se quedan, cada uno por no dejarle el timón al otro. Después, la cubierta de carga, a oscuras.' },
     { id: 'encendida', titulo: 'La primera cuna', momento: 'asedio',
       cuando: 'Cuando alguien enciende la primera cuna. Abrirla lleva otra acción, en otro turno.' },
     { id: 'despiertan', titulo: 'Se quedan sin hielo', momento: 'asedio',
@@ -1569,6 +1569,7 @@ function cumple(cond, c, p) {
   if (cond === 'debiles') return p.dec.deshielo === 'corto';
   if (cond === 'solo') return despiertos(c).size === 1;
   if (cond === 'queda_uno') return c.cap.tripulacion.filter(id => c.presentes.has(id)).length === 1;
+  if (cond.startsWith('en_sala_max:')) return c.cap.tripulacion.filter(id => c.presentes.has(id)).length <= Number(cond.slice(12));
   if (cond.startsWith('despiertos_max:')) return despiertos(c).size <= Number(cond.slice(15));
   if (cond.startsWith('suben_min:')) return (c.h.elegibles || []).length >= Number(cond.slice(10));
   if (c.cap.casco) {
@@ -1643,7 +1644,7 @@ export function motivo(cond, datos) {
   if (k.startsWith('sin:')) return no ? `falta ${nombre(k.slice(4))}` : `solo si falta ${nombre(k.slice(4))}`;
   if (k.startsWith('murio:')) return no ? `solo si ${nombre(k.slice(6))} no murió` : `solo si ${nombre(k.slice(6))} murió`;
   if (k.startsWith('sala:')) {
-    const sala = { nave1: 'la sala de popa', nave2: 'la sala de relevo', tunel: 'la antesala de la bodega', casco: 'la bodega' }[k.slice(5)];
+    const sala = { nave1: 'la sala trasera', nave2: 'la sala de relevo', tunel: 'la antesala de la bodega', casco: 'la bodega' }[k.slice(5)];
     return no ? `solo si ${sala} no se perdió` : `solo si ${sala} se perdió`;
   }
   if (k.startsWith('vive:')) return no ? `solo si ${nombre(k.slice(5))} no está con vida` : `solo si ${nombre(k.slice(5))} sigue con vida`;
@@ -1683,7 +1684,7 @@ export function motivo(cond, datos) {
   if (k.startsWith('pilla:')) return no ? 'solo si no hay registro que lo desmienta' : 'solo si quien discute tiene el registro que lo desmiente';
   if (k.startsWith('cuerpo:')) return no ? `solo si el cuerpo no es el de ${nombre(k.slice(7))}` : `solo si uno de los cuerpos es el de ${nombre(k.slice(7))}`;
   if (k.startsWith('vacio:')) {
-    const que = { racha: 'a alguien se lo llevó una racha', sala: 'alguien salió al vacío con la sala de agricultura', lanzado: 'el capitán lanzó a alguien al espacio', antesala: 'alguien quedó en la antesala cuando se abrió al vacío' }[k.slice(6)];
+    const que = { racha: 'a alguien se lo llevó una descompresión', sala: 'alguien salió al vacío con la sala de agricultura', lanzado: 'el capitán lanzó a alguien al espacio', antesala: 'alguien quedó en la antesala cuando se abrió al vacío' }[k.slice(6)];
     return no ? `solo si no es cierto que ${que}` : `solo si ${que}`;
   }
   if (k.startsWith('preso:')) return no ? `solo si ${nombre(k.slice(6))} no está en el calabozo` : `solo si ${nombre(k.slice(6))} sale del calabozo`;
@@ -1701,6 +1702,10 @@ export function motivo(cond, datos) {
     const [id, cual] = k.slice(5).split('=');
     const que = { capitan: 'le contaron la versión del capitán', contra: 'le contaron la versión contraria', duda: 'le contaron las dos versiones', sola: 'se enteró de que el capitán murió' }[cual];
     return no ? `solo si no es cierto que a ${nombre(id)} ${que}` : `solo si a ${nombre(id)} ${que}`;
+  }
+  if (k.startsWith('en_sala_max:')) {
+    const n = Number(k.slice(12));
+    return no ? `solo si quedan más de ${NUMEROS[n]} en la sala` : `solo si quedan ${NUMEROS[n]} en la sala, o menos`;
   }
   if (k.startsWith('despiertos_max:')) {
     const n = Number(k.slice(15));
@@ -1875,7 +1880,7 @@ export function motivo(cond, datos) {
     llega_solo: ['solo si quien va por refuerzos llega sin nadie', 'solo si quien va por refuerzos llega con alguien más'],
     cuaderno: ['solo si sigue alguien que leyó el cuaderno de Noemí', 'solo si no queda nadie que leyera el cuaderno de Noemí'],
     mintio: ['solo si el capitán dijo que no había nadie más fuera de la lista', 'solo si el capitán no le mintió a nadie que siga aquí'],
-    perdida: ['solo si la sala de popa se perdió', 'solo si la sala de popa se aseguró'],
+    perdida: ['solo si la sala trasera se perdió', 'solo si la sala trasera se aseguró'],
     bajas: ['solo con bajas anteriores', 'solo sin bajas anteriores'],
     una_baja: ['solo con una única baja anterior', 'solo si no hubo exactamente una baja'],
     varias_bajas: ['solo con dos bajas anteriores o más', 'solo con menos de dos bajas anteriores'],
@@ -2131,7 +2136,8 @@ export function decir(datos, lineas, c, decidido = null) {
 function version(cap, nombres, c) {
   for (const nombre of nombres) {
     const lineas = (cap.guion[nombre] || []).filter(l => !l.quitada && !l.nueva);
-    if (lineas.length && lineas.every(l => !l.who || [].concat(l.who).some(id => c.presentes.has(id)))) return nombre;
+    let hablo = '';
+    if (lineas.length && lineas.every(l => !l.who || (hablo = [].concat(l.who).find(id => c.presentes.has(id) && !(l.otro && id === hablo))))) return nombre;
   }
   return '';
 }
@@ -2470,7 +2476,9 @@ function estrellas(datos, capId, e, esc, base) {
 function caida(datos, capId, e, id, momento, como) {
   const el = datos.elenco[id];
   const c = contexto(datos, capId, e, momento === 'final' ? 'final' : momento);
-  const b = { tipo: 'caida', id, momento, como, ultima: como === 'cae' ? el.cae : '', k: `elenco.${id}.cae`, duelo: [], nota: '' };
+  // lo propio del capítulo (cae-<id>), la primera línea que corresponda; si no tiene, la del elenco
+  const propia = (c.cap.guion[`cae-${id}`] || []).find(l => !l.quitada && (l.si || []).every(cond => cumple(cond, c, { dec: {} })));
+  const b = { tipo: 'caida', id, momento, como, ultima: como !== 'cae' ? '' : propia ? propia.text : el.cae, k: propia ? propia.k : `elenco.${id}.cae`, duelo: [], nota: '' };
   const d = el.duelo;
   if (d) {
     b.nota = d.nota || '';

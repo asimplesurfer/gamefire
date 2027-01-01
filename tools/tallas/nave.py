@@ -1,4 +1,4 @@
-"""Las piezas de la campaña de la nave: la tripulación de la Buena Fe, en traje de
+"""Las piezas de la campaña de la nave: la tripulación de la Candelaria, en traje de
 astronauta, y el enjambre que la aborda. Las cápsulas de sueño y quien duerme adentro están
 en capsulas.py.
 

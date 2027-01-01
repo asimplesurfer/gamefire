@@ -82,12 +82,12 @@ export const nave3 = {
       { who: 'maidana', si: ['varias_bajas', 'con:nico', 'sin:noemi'], text: 'Come igual, grumete. Ellos no te dejarían levantarte con el plato lleno.' },
 
       // las salas
-      { who: 'greta', si: ['!sala:nave1', '!sala:nave2', '!sala:tunel'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera. Por ahora.' },
-      { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', '!sala:tunel', 'sin:greta'], text: 'Popa sellada y la sala de relevo en pie. La nave está entera.' },
-      { who: SALAS, si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos popa. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
+      { who: 'greta', si: ['!sala:nave1', '!sala:nave2', '!sala:tunel'], text: 'La sala trasera sellada y la de relevo en pie. La nave está entera. Por ahora.' },
+      { who: ['nico', 'maidana', 'noemi', 'quiroga'], si: ['!sala:nave1', '!sala:nave2', '!sala:tunel', 'sin:greta'], text: 'La sala trasera sellada y la de relevo en pie. La nave está entera.' },
+      { who: SALAS, si: ['sala:nave1', '!sala:nave2'], text: 'Perdimos la sala trasera. Y el mamparo de babor quedó trabado: no cierra. Lo que hay del otro lado va a seguir entrando.' },
       { who: SALAS, si: ['!sala:nave1', 'sala:nave2', 'dormidos'], text: 'Perdimos la sala de relevo, con gente dormida adentro. Y el mamparo de estribor quedó trabado: no cierra.' },
       { who: SALAS, si: ['!sala:nave1', 'sala:nave2', '!dormidos'], text: 'Perdimos la sala de relevo. Y el mamparo de estribor quedó trabado: no cierra.' },
-      { who: SALAS, si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos popa y perdimos la sala de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
+      { who: SALAS, si: ['sala:nave1', 'sala:nave2'], text: 'Perdimos la sala trasera y perdimos la de relevo. Hay dos mamparos trabados, uno a cada banda. Esta cubierta ya no se cierra del todo.' },
       { who: 'maidana', si: ['sala:nave1', 'sala:nave2'], text: 'Dos salas cedidas. En mi lista eso también se anota.' },
       { who: ['greta', 'nico', 'noemi', 'maidana', 'robles'], si: ['sala:tunel'], text: 'De la antesala de la bodega no quedó nada. Ahora, entre esa puerta y el vacío, hay un solo mamparo.' },
       { who: ['noemi', 'maidana', 'greta', 'robles', 'nico', 'clara', 'dante', 'vera', 'amparo', 'ibarra'], si: ['antesala_muertos'], text: '{adentro}. Del otro lado del vidrio.' },
@@ -313,7 +313,7 @@ export const nave3 = {
       { who: '@intruso', si: ['dec:juicio=espacio', 'pruebas_min:1'], text: 'Pregúntenle adónde vamos. Pregúntenselo todos los días.' },
       { who: '@intruso', si: ['dec:juicio=espacio', 'pruebas:0'], text: 'Si me mata por abrir una puerta, piensen qué hay detrás.' },
       { fx: 'esclusa', si: ['dec:juicio=espacio'], text: 'La esclusa de babor se abre una vez y se cierra. En el comedor nadie habla.' },
-      { who: ['nico', 'clara', 'dante', 'noemi'], si: ['dec:juicio=espacio', 'intruso:ibarra'], text: 'Era su segundo.' },
+      { who: ['nico', 'clara', 'dante', 'noemi'], si: ['dec:juicio=espacio', 'intruso:ibarra'], text: 'Era su primer oficial.' },
       { who: 'greta', si: ['dec:juicio=espacio', 'dec:tarjeta=avisa'], text: 'Yo di el aviso. No pensé que…' },
       { who: 'quiroga', si: ['dec:juicio=espacio'], text: 'Ahora lo saben. A sus puestos.' },
 
@@ -329,7 +329,7 @@ export const nave3 = {
       lines: [
         { who: 'quiroga', text: 'Grumete. Se sienta como si fuera a pedir permiso para comer.' },
         { who: 'nico', text: 'Es la primera vez que como en esta mesa, capitán.' },
-        { who: 'quiroga', si: ['!murio:dante'], text: 'Su hermano se enroló para cuidarlo. Por lo que vi en popa, va a terminar siendo al revés.' },
+        { who: 'quiroga', si: ['!murio:dante'], text: 'Su hermano se enroló para cuidarlo. Por lo que vi en la sala trasera, va a terminar siendo al revés.' },
         { who: 'nico', si: ['!murio:dante'], text: '¿Puedo preguntarle qué hay en la colonia, capitán?' },
         { who: 'quiroga', si: ['!murio:dante'], text: 'Puede preguntar. Coma.' },
         { who: 'nico', si: ['murio:dante'], text: 'Usted dio la orden.' },

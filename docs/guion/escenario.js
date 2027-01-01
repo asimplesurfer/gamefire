@@ -7,10 +7,10 @@ import { FONDOS } from './fondos/lista.js';
 import { AJUSTES, ESTADOS, capitulo, estadoInicial, guion, hechos, unaEscena } from './motor.js';
 
 export const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', alarma: 'Suena la alarma', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol',
-  cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón', sacudon: 'La nave se frena de golpe', salto: 'La nave se suelta',
+  cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón', sacudon: 'La nave se frena de golpe', golpe: 'Un golpe sacude la nave y suena la alarma', salto: 'La nave se suelta',
   pasa: 'Elige su lado', oscuro: 'Se queda todo a oscuras', late: 'Se enciende la luz, y se ve la bóveda entera',
   entran: 'El enjambre entra por la puerta que quedó abierta', cierra: 'Se cierra la puerta', rodean: 'El enjambre ya rodea la baliza' };
-const TIEMBLA = ['temblor', 'sacudon', 'salto'];
+const TIEMBLA = ['temblor', 'sacudon', 'salto', 'golpe'];
 
 // Qué foto del juego va detrás. de: la de cada escena (_ es la del capítulo); en: la de adónde mira
 // la cámara (at); fx: la que deja un efecto. Las fotos las saca tools/guion/fondos.sh.
@@ -174,6 +174,7 @@ export async function armar(datos, capId, e, k, { escena = '', condiciones = [],
       return d || (seDice(datos, capId, x, k) ? 0 : .5);
     }
     try { b = (escena && unaEscena(datos, capId, x, escena)) || guion(datos, capId, x).bloques.find(y => y.tipo !== 'caida' && y.lineas.some(l => l.k === k)); } catch { return 99; }
+    if (escena.startsWith('cae-')) return seDice(datos, capId, x, k) ? 0 : 1;
     const l = b?.lineas.find(y => y.k === k);
     if (!l) return b?.ocurre ? 6 : 8;
     const n = (b.ocurre ? 0 : 3) + (l.dicha ? 0 : l.faltan || 1);

@@ -4400,10 +4400,10 @@
 	],
 	"ice": {
 		"hielo": {
-			"roedor": 12,
-			"mosquito": 16,
-			"cortador": 24,
-			"perforador": 40
+			"roedor": 8,
+			"mosquito": 8,
+			"cortador": 12,
+			"perforador": 12
 		},
 		"calor": [
 			4,
@@ -4740,7 +4740,7 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 8,
+			"x": 9,
 			"y": 6,
 			"ai": "hunt"
 		},
@@ -4782,7 +4782,7 @@
 		{
 			"cls": "mosquito",
 			"team": "enemy",
-			"x": 9,
+			"x": 8,
 			"y": 6,
 			"hielo": true
 		},
@@ -5002,7 +5002,7 @@
 		{
 			"cls": "cortador",
 			"team": "enemy",
-			"x": 31,
+			"x": 32,
 			"y": 17,
 			"hielo": true
 		},

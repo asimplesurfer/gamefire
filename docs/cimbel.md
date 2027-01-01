@@ -409,8 +409,8 @@ desde el título:
   (medido antes de que el calor dependiera de la distancia).
 - **No molestar.** Terminar «Todos arriba» con los 53 congelados enteros: ninguno despierto y ninguno roto. A los que
   ya estaban despiertos hay que matarlos igual, porque el montacargas no sube con ellos cerca. Se cruza el
-  depósito entre todos, de a uno y sin encender la calefacción. Con Nico, el jugador automático lo logró siempre (en 25 a 31
-  turnos); sin él depende de con quién baje (ver «Dificultad medida», en el nivel 7).
+  depósito entre todos, de a uno y sin encender la calefacción. Con Nico, el jugador automático lo logró en 11 de 12 partidas (en 28 a 37
+  turnos); sin él, en 3 de 16 (ver «Dificultad medida», en el nivel 7).
 - **Carga viva.** En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de
   la tripulación. Con alguien de carnada salió en 3 de 12, siempre con la sala de carga.
 - **Mudanza.** Llevar al comedor las ocho cajas de suministros de «Puertas adentro», las cuatro salas
@@ -1821,8 +1821,8 @@ botón de volver) sin perder a quién se había marcado, las veces que haga falt
 ### El hielo y el calor
 
 Un bicho congelado no se mueve, no esquiva y no responde, y romperlo da cuatro veces menos
-experiencia. El número que lleva encima es el hielo que le queda (roedor 12, mosquito 16, cortador
-24, perforador 40), y es el único: **baja en el momento** en que le llega el calor. El calor llega a
+experiencia. El número que lleva encima es el hielo que le queda (roedor 8, mosquito 8, cortador
+12, perforador 12), y es el único: **baja en el momento** en que le llega el calor. El calor llega a
 cuatro casillas, sin atravesar muros, y **cuanto más cerca, más saca**:
 
 | A cuántas casillas | Pegado | Dos | Tres | Cuatro |
@@ -1897,9 +1897,27 @@ luz pasa de fría a cálida, en una ola que sale de la entrada. Al acercarse, la
   congelados pueden volver: en el nivel 8 suben desde la cubierta de carga.
 
 También se los puede romper de a uno. Los congelados están puestos para que la segunda opción sea posible con los veinte en su lugar:
-entre ellos siempre queda un camino por el que el calor de una persona no alcanza a despertar a ninguno. **Dos
-casillas pueden cerrarlo**, así que antes de mover un congelado hay que volver a probarlo. `godot/tests/helada.gd`
-guarda un recorrido entero de 29 turnos, con Greta y Maidana, que saca a los cinco con los 53 en el hielo (sin los seis que están despiertos desde el principio).
+entre ellos siempre queda un camino por el que el calor de una persona no alcanza a despertar a ninguno. **Una
+casilla puede cerrarlo**, así que antes de mover un congelado hay que volver a probarlo. `godot/tests/helada.gd`
+guarda un recorrido entero de 32 turnos, con Greta y Maidana, que saca a los cinco con los 53 en el hielo (sin los seis que están despiertos desde el principio).
+
+### El hielo más bajo
+
+Los números del hielo son los mínimos con los que todavía se puede cruzar sin despertar a nadie, redondeados
+a una idea fácil de recordar: **el roedor y el mosquito aguantan un turno con alguien pegado y despiertan en el
+segundo; el cortador y el perforador aguantan dos, y despiertan en el tercero.** Salieron de un buscador que juega
+con las reglas de verdad: una persona sola se calcula exacta (todas las maneras posibles de cruzar), y el grupo
+entero con una búsqueda guiada por ese cálculo, con varias semillas.
+
+- **Roedor: 8.** Con 7 no encuentra camino, salvo que baje Nico, que camina más, o que se empiece por Lucio.
+- **Mosquito: 8.** Con 7 todavía pasa; quedó igual que el roedor.
+- **Cortador: 12.** Con 11 solo pasa si se despierta primero a Lucio, que es el que está más lejos. Con 10, solo con Nico.
+- **Perforador: 12.** Alcanzaría con 8, porque ninguno está junto a una cuna y se les pasa por al lado sin quedarse.
+  Quedó igual que el cortador para que el más grande no sea el que menos aguanta.
+
+Lo que sube el mínimo son los que están **al lado de las cunas**, porque una cuna encendida calienta dos turnos
+seguidos como dos personas. Por eso el mosquito de junto a Duarte está en (8, 6) y el cortador de junto a Lucio en
+(32, 17), a cuatro casillas: una más cerca, y el mosquito necesita 9 y el cortador 15.
 
 ### Cómo termina
 
@@ -1923,24 +1941,23 @@ entrada; con `modo=romper` los rompe de a uno:
 
 | Quiénes bajan | Gana | Turnos, con la calefacción | Bajas | Turnos, de a uno | Bajas |
 | --- | --- | --- | --- | --- | --- |
-| Maidana y Nico | 20 de 20 | 37,4 | 0,5 | 33,4 | 0,5 |
-| Maidana y Noemí | 20 de 20 | 43,3 | 0,3 | 37,4 | 0,2 |
-| Dante y Robles | 20 de 20 | 44,0 | 0,4 | 38,6 | 0,2 |
-| Noemí y Greta | 20 de 20 | 42,3 | 0,0 | 37,5 | 0,0 |
-| Nico y Clara | 20 de 20 | 39,8 | 0,2 | 34,7 | 0,0 |
-| Con Maidana, Nico, Dante y Robles muertos | 20 de 20 | 43,5 | 0,5 | 38,7 | 0,1 |
-| Cuatro abajo | 20 de 20 | 34,2 | 0,1 | 28,6 | 0,0 |
+| Maidana y Nico | 20 de 20 | 37,1 | 0,2 | 33,5 | 0,2 |
+| Maidana y Noemí | 20 de 20 | 42,2 | 0,2 | 37,7 | 0,2 |
+| Dante y Robles | 20 de 20 | 46,7 | 0,6 | 41,7 | 0,4 |
+| Noemí y Greta | 20 de 20 | 43,3 | 0,1 | 37,9 | 0,1 |
+| Nico y Clara | 20 de 20 | 39,6 | 0,3 | 35,1 | 0,2 |
+| Con Maidana, Nico, Dante y Robles muertos | 20 de 20 | 44,0 | 0,1 | 37,9 | 0,0 |
+| Cuatro abajo | 20 de 20 | 35,7 | 0,0 | 30,8 | 0,0 |
 
-Con la calefacción hay entre 17 y 19 despiertos a la vez; de a uno, entre 4 y 7. El bot no tiene apuro, y
+Con la calefacción hay entre 15 y 18 despiertos a la vez; de a uno, entre 4 y 8. El bot no tiene apuro, y
 como no hay límite de turnos ni refuerzos, siempre llega.
 
 **Sin despertar a nadie** se probó con otro jugador automático, que busca el camino con las reglas de
-verdad y pelea contra los seis despiertos. Con Nico lo logró todas las veces, en 25 a 31 turnos: con Maidana, Noemí,
-Clara, Robles o Greta. Sin Nico lo difícil es la pelea del pasillo, que se da al lado de varios
-congelados: Noemí con Clara o con Greta, 1 de 2; Dante y Maidana, y Robles y Noemí, la única que se
-probó; Noemí con Maidana o con Dante, y Greta y Dante, 1 de 4. Greta y Maidana, Clara y Maidana, y Dante y Robles no lo
-lograron en tres o cuatro partidas cada uno: siempre despertó alguno. Para Greta y Maidana el camino existe (es el
-recorrido guardado en las pruebas): lo que falta es ganar esa pelea lejos de los congelados.
+verdad, pelea contra los seis despiertos y, antes de elegir una jugada, mira si después queda por dónde seguir. Con
+Nico lo logró en 11 de 12 partidas, en 28 a 37 turnos, con cada uno de los otros: Maidana, Greta, Noemí, Clara, Robles y Dante.
+Sin Nico, en 3 de 16 (unos 40 turnos): Noemí y Maidana, Dante y Maidana, y Greta y Maidana. De las otras trece, en nueve cayó
+alguien en la pelea del pasillo, con los 53 todavía en el hielo; en las otras cuatro despertó alguno durante esa misma pelea.
+El camino está para cualquier pareja: sin Nico, lo difícil es ganarles a los tres del pasillo entre dos o tres, sin lugar donde esperar.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»), el mapa en
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con

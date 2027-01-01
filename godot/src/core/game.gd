@@ -7231,10 +7231,46 @@ static func _check_helada(s: Dictionary, ev: Array, sube: bool = false) -> void:
 	ev.append({"t": "result", "result": s.result, "reason": s.reason})
 
 
-# Una partida de antes de que el calor dependiera de a cuántos pasos se esté: con los números y el mapa de ahora.
+# Una partida guardada con otros números de hielo: con los de ahora, y a cada uno le queda la misma
+# parte. Si es de antes de que el calor dependiera de a cuántos pasos se esté, también con el mapa de ahora.
 static func _hielo_al_dia(s: Dictionary, chapter: Dictionary) -> void:
-	if s.ice.has("calor"): return
-	s.ice = Data.ints(chapter.ice.duplicate(true))
+	var ice: Dictionary = Data.ints(chapter.ice.duplicate(true))
+	if s.ice.has("calor") and s.ice.hielo == ice.hielo: return
+	var de_antes: bool = not s.ice.has("calor")
+	s.ice = ice
+	if de_antes: _la_helada_de_antes(s, chapter)
+	for u in statues(s):
+		var n: int = int(s.ice.hielo.get(u.cls, 8))
+		if int(u.hielo.max) == n and not de_antes: continue
+		u.hielo.n = maxi(1, roundi(n * float(u.hielo.n) / float(u.hielo.max)))
+		u.hielo.max = n
+		if de_antes: u.hielo = {"n": u.hielo.n, "max": n, "golpes": 0, "de": []}
+	_congelados_en_su_lugar(s, chapter)
+
+
+# El congelado que ya no está donde dice el mapa va al lugar más cercano de los de su clase que
+# quedó vacío: los números del hielo cuentan con que cada uno esté en el suyo.
+static func _congelados_en_su_lugar(s: Dictionary, chapter: Dictionary) -> void:
+	var occ := occupancy(s)
+	var faltan: Array = Data.ints(chapter.units.duplicate(true)).filter(func(d): return d.get("hielo", false))
+	var sueltos := []
+	for u in statues(s):
+		var suyo: Array = faltan.filter(func(d): return d.cls == u.cls and d.x == u.x and d.y == u.y)
+		if suyo.is_empty(): sueltos.append(u)
+		else: faltan.erase(suyo[0])
+	for u in sueltos:
+		var libres: Array = faltan.filter(func(d): return d.cls == u.cls and not occ.has(key(d.x, d.y)))
+		if libres.is_empty(): continue
+		var d: Dictionary = libres.reduce(func(a, b): return a if absi(a.x - u.x) + absi(a.y - u.y) <= absi(b.x - u.x) + absi(b.y - u.y) else b)
+		faltan.erase(d)
+		occ.erase(key(u.x, u.y))
+		u.x = d.x
+		u.y = d.y
+		occ[key(u.x, u.y)] = u
+
+
+# Lo que no había: el control de la calefacción, su lugar en la pared y el montacargas que sube solo.
+static func _la_helada_de_antes(s: Dictionary, chapter: Dictionary) -> void:
 	s.lift = Data.ints(chapter.lift.duplicate(true))
 	s.zonas = Data.ints(chapter.zones.duplicate(true))
 	s["heater"] = Data.ints(chapter.heater.duplicate(true))
@@ -7242,9 +7278,6 @@ static func _hielo_al_dia(s: Dictionary, chapter: Dictionary) -> void:
 	for y in int(s.h):
 		for x in int(s.w):
 			if s.tiles[y][x] in ["ü", " "]: s.tiles[y][x] = chapter.rows[y][x]
-	for u in statues(s):
-		var n: int = int(s.ice.hielo.get(u.cls, 8))
-		u.hielo = {"n": maxi(1, roundi(n * float(u.hielo.n) / float(u.hielo.max))), "max": n, "golpes": 0, "de": []}
 
 
 # Lo que la helada suma al legado: los que esperaron arriba, quién despertó a cada uno y qué le

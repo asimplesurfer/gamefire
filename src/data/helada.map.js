@@ -59,11 +59,12 @@ export default {
   // lado. Un turno sin nada cerca, vuelve a juntar enfria. Sin hielo, despierta ahí mismo. fragil:
   // por cuánto se multiplica lo que lo golpea.
   //
-  // Con estos números y estos lugares se puede pasar entre todos, despertar a los tres y salir sin
-  // despertar a ninguno, yendo de a uno y sin pegarse. Antes de mover un congelado, o de tocar un
-  // número, hay que volver a probarlo: dos casillas pueden cerrar el paso (ver docs/cimbel.md).
+  // Es casi el hielo más bajo con el que cualquier pareja puede pasar entre todos, despertar a los
+  // tres y salir sin despertar a ninguno, yendo de a uno y sin pegarse. Lo fijan los que están junto
+  // a las cunas: antes de mover un congelado, o de bajar un número, hay que volver a probarlo, porque
+  // una casilla puede cerrar el paso (ver «El hielo más bajo» en docs/cimbel.md).
   ice: {
-    hielo: { roedor: 12, mosquito: 16, cortador: 24, perforador: 40 },
+    hielo: { roedor: 8, mosquito: 8, cortador: 12, perforador: 12 },
     calor: [4, 3, 2, 1], golpe: 2, cuna: 2, enfria: 4, fragil: 1
   },
   nivel: 5,                                       // el del enjambre de esta cubierta
@@ -152,13 +153,13 @@ export default {
     // el dormitorio de carga: tres que siguen despiertos, y el resto congelado. (hielo: congelado; lair:
     // despierto, pero no sale a buscar a nadie hasta que lo tiene cerca)
     { cls: 'cortador', team: 'enemy', x: 7, y: 4, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 8, y: 6, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 9, y: 6, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 9, y: 5, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 8, y: 7, hielo: true },
     { cls: 'cortador', team: 'enemy', x: 6, y: 7, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 6, y: 6, hielo: true },
     { cls: 'roedor', team: 'enemy', x: 4, y: 8, hielo: true },
-    { cls: 'mosquito', team: 'enemy', x: 9, y: 6, hielo: true },
+    { cls: 'mosquito', team: 'enemy', x: 8, y: 6, hielo: true },
 
     // la galería: un montón en cada tramo, donde el piso los obligó a juntarse. El perforador está al
     // borde del primer corte, derecho desde la puerta: con el gancho, desde el lado de acá, se va abajo
@@ -194,7 +195,7 @@ export default {
     { cls: 'perforador', team: 'enemy', x: 32, y: 15, ai: 'lair', leash: 6 },
     { cls: 'cortador', team: 'enemy', x: 33, y: 14, ai: 'lair', leash: 8 },
     { cls: 'cortador', team: 'enemy', x: 29, y: 16, ai: 'lair', leash: 8 },
-    { cls: 'cortador', team: 'enemy', x: 31, y: 17, hielo: true },
+    { cls: 'cortador', team: 'enemy', x: 32, y: 17, hielo: true },
 
     // el depósito: veinte. Todos iban hacia la misma pared, y cuanto más cerca, más amontonados
     { cls: 'cortador', team: 'enemy', x: 21, y: 15, hielo: true },

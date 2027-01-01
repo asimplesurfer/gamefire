@@ -178,7 +178,8 @@ func el_hielo() -> void:
 	sin_enjambre(s)
 	for u in nuestros(s): u.y = 6
 	# cuanto más cerca, más
-	var e := bicho(s, "cortador", 6, 4, 20)
+	var e := bicho(s, "cortador", 6, 4, 20)      # con lugar de sobra, sea cual sea el hielo de su clase
+	e.hielo.max = 24
 	poner(s, "nico", 1, 5)
 	for caso in [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]]:
 		poner(s, "maidana", caso[0], 4)
@@ -660,6 +661,23 @@ func las_de_antes() -> void:
 	ok(Game.statues(s).all(func(u): return int(u.hielo.n) * 2 == int(u.hielo.max) and int(u.hielo.max) == int(s.ice.hielo[u.cls])), "y a cada uno le queda la misma parte del hielo")
 	Game.act_wait(s, u_de(s, "nico"))
 	ok(s.result == null, "y se sigue jugando")
+	# el que estaba en otra casilla, a la suya
+	s = nueva(1, null, CUATRO)
+	var corrido = Game.unit_at(s, 32, 17)
+	var quieto = Game.unit_at(s, 30, 7)
+	corrido.x = 31
+	s.ice.hielo.cortador = 24
+	Game._hielo_al_dia(s, c)
+	ok(Game.unit_at(s, 32, 17) == corrido and Game.unit_at(s, 31, 17) == null and Game.unit_at(s, 30, 7) == quieto, "el congelado que se corrió en el mapa se corre en la partida, y los demás no")
+	# cuando al perforador le tocaban 40
+	s = nueva(1, null, CUATRO)
+	s.ice.hielo.perforador = 40
+	var grande = Game.statues(s).filter(func(u): return u.cls == "perforador")[0]
+	var otro = Game.statues(s).filter(func(u): return u.cls == "cortador")[0]
+	grande.hielo = {"n": 30, "max": 40, "golpes": 0, "de": ["nico"]}
+	otro.hielo.n = 5
+	Game._hielo_al_dia(s, c)
+	ok(int(grande.hielo.max) == int(c.ice.hielo.perforador) and int(grande.hielo.n) * 4 == int(grande.hielo.max) * 3 and grande.hielo.de == ["nico"] and int(otro.hielo.n) == 5, "al perforador le quedan tres cuartos, y los demás siguen igual: %s y %s" % [grande.hielo, otro.hielo])
 
 
 func el_escudo() -> void:
@@ -736,35 +754,38 @@ func las_partes() -> void:
 # están despiertos (con ellos en medio se comprobó jugando: ver docs/cimbel.md). Si se cambia el mapa o
 # la tabla del calor y esto falla, hay que buscar otro camino, o el nivel dejó de poder cruzarse.
 const SIN_MOLESTAR := [
-	"greta 6,3; maidana 4,3",
-	"greta 8,2 cuna; maidana 8,3",
-	"greta 11,4; maidana 8,2 cuna",
-	"greta 13,7; maidana 7,3; duarte 11,6",
-	"greta 16,7; maidana 6,2; duarte 14,8",
-	"greta 17,4; maidana 7,5; duarte 16,5",
-	"greta 19,1; maidana 8,3; duarte 19,3",
-	"greta 23,1; maidana 10,4; duarte 22,1",
-	"greta 26,3 cuna; maidana 11,6; duarte 25,3",
-	"greta 26,3 cuna; maidana 12,6; duarte 27,6",
-	"greta 28,6; maidana 14,8; duarte 31,7; amparo 25,2",
-	"greta 32,7; maidana 16,6; duarte 32,11; amparo 25,2",
-	"greta 32,12; maidana 17,3; duarte 32,16; amparo 26,3",
-	"greta 31,16; maidana 19,1; duarte 28,17 cuna; amparo 28,6",
-	"greta 28,16; maidana 23,1; duarte 28,17 cuna; amparo 32,7",
-	"greta 24,17; maidana 25,3; duarte 23,17; amparo 32,12; lucio 22,17",
-	"greta 19,17; maidana 26,6; duarte 18,17; amparo 31,16; lucio 17,17",
-	"greta 15,16; maidana 30,6; duarte 14,16; amparo 26,16; lucio 13,16",
-	"greta 12,14; maidana 32,8; duarte 10,17; amparo 23,16; lucio 10,14",
-	"greta 7,14; maidana 32,12; duarte 7,17; amparo 19,17; lucio 6,14",
-	"greta 6,13; maidana 32,15; duarte 5,14; amparo 15,16; lucio 4,15",
-	"greta 6,13; maidana 29,16; duarte 4,14; amparo 12,14; lucio 4,13",
-	"greta 6,13; maidana 26,17; amparo 8,15; lucio 5,14; duarte 4,13",
-	"greta 5,13; maidana 22,17; duarte 6,14; amparo 4,15; lucio 7,14",
-	"maidana 18,17; duarte 4,14; amparo 5,14; lucio 8,13; greta 7,14",
-	"greta 5,13; maidana 15,16; duarte 4,14; amparo 4,13; lucio 6,14",
-	"greta 5,14; maidana 12,15; duarte 6,13; amparo 5,15; lucio 6,14",
-	"greta 4,13; maidana 9,14; duarte 7,14; amparo 5,13; lucio 4,14",
-	"greta 6,13; maidana 6,14; duarte 5,14",
+	"greta 6,3; maidana 3,3",
+	"greta 10,4; maidana 5,3",
+	"greta 12,6; maidana 8,2 cuna",
+	"greta 15,8; maidana 9,3 cuna",
+	"greta 17,5; maidana 11,3; duarte 8,1",
+	"greta 19,2; maidana 11,1; duarte 5,3",
+	"greta 23,1; maidana 11,5; duarte 8,1",
+	"greta 25,2 cuna; maidana 13,7; duarte 9,4",
+	"greta 26,3 cuna; maidana 16,8; duarte 5,3",
+	"greta 28,6; maidana 17,5; duarte 9,3; amparo 25,2",
+	"greta 32,7; maidana 16,2; duarte 9,3; amparo 25,2",
+	"greta 32,11; maidana 17,5; duarte 11,6; amparo 25,7",
+	"greta 32,16; maidana 19,3; duarte 9,3; amparo 25,2",
+	"greta 28,17 cuna; maidana 21,1; duarte 11,3; amparo 26,6",
+	"greta 28,17 cuna; maidana 23,3; duarte 11,6; amparo 31,6",
+	"greta 23,17; maidana 25,4; duarte 14,8; amparo 32,10; lucio 26,16",
+	"greta 18,17; maidana 27,6; duarte 16,5; amparo 31,12; lucio 22,16",
+	"greta 13,17; maidana 31,6; duarte 19,3; amparo 32,16; lucio 18,17",
+	"greta 11,14; maidana 32,9; duarte 22,1; amparo 27,16; lucio 15,16",
+	"greta 6,14; maidana 32,11; duarte 25,3; amparo 26,16; lucio 14,20",
+	"greta 5,14; maidana 32,15; duarte 27,6; amparo 23,17; lucio 12,22",
+	"greta 5,13; maidana 29,16; duarte 31,7; amparo 18,17; lucio 7,22",
+	"greta 4,14; maidana 26,17; duarte 32,11; amparo 14,16; lucio 7,17",
+	"greta 4,13; maidana 22,17; duarte 32,16; amparo 11,14; lucio 5,14",
+	"greta 4,14; maidana 18,17; duarte 28,17; amparo 6,14; lucio 6,13",
+	"greta 5,14; maidana 14,17; duarte 23,17; amparo 6,14; lucio 4,13",
+	"greta 8,13; maidana 13,14; duarte 18,17; amparo 6,13; lucio 4,14",
+	"greta 6,14; maidana 9,14; duarte 19,17; amparo 4,13; lucio 5,13",
+	"greta 6,14; maidana 6,13; duarte 17,17; amparo 5,14; lucio 5,13",
+	"greta 4,14; maidana 4,13; duarte 13,16; amparo 6,14; lucio 5,14",
+	"greta 4,14; maidana 6,13; duarte 10,14; amparo 4,13; lucio 5,13",
+	"greta 4,14; amparo 6,14; maidana 4,13; duarte 6,13",
 ]
 
 

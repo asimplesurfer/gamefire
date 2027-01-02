@@ -195,14 +195,26 @@ func correr() -> void:
 		main.hud.visible = false
 		await ver(6.5, 7.0, 78)
 		await par("helada")
-		for z in [["galeria", 20, 7], ["pasillo", 30, 14.5], ["deposito", 14, 19.5]]:
-			await ver(z[1], z[2], 78)
+		for z in [["galeria", 20, 7, 78], ["pasillo", 30, 14.5, 78], ["deposito", 14, 19.5, 78], ["entrada", 26.5, 16.6, 120]]:
+			await ver(z[1], z[2], z[3])
 			await par("helada-" + str(z[0]), true)
 		for c in main.s.cunas:
 			if c.id == "lucio":                             # la suya no se ve hasta llegar al depósito
 				continue
 			await ver(c.x + 0.5, c.y + 1.6, 130)
 			await par("cuna-" + str(c.id), true)
+		var frio = t.helada                                 # el depósito, con la calefacción encendida
+		var quien: Dictionary = Game.unit_by_id(main.s, "maidana")
+		quien.x = 26
+		quien.y = 16
+		frio.anim_calefaccion(Game.act_heater(main.s, quien)[0])
+		while frio._frente > 1.0: await esperar(1)
+		await esperar(40)
+		frio.congelar()
+		t.rebuild()
+		t.sync_views()
+		await ver(14, 19.5, 78)
+		await par("helada-tibia", true)
 	if "8" in cuales:
 		poner_peso()
 		main.hud.visible = false

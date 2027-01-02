@@ -7,7 +7,9 @@ extends "res://tests/captura_casco.gd"
 #   c  las cunas: cerrada, encendida y vacía       d  el calor antes de mover, y al terminar el turno
 #   h  la pared del fondo, la que no pudieron tirar
 #   e  un hielo que se parte     f  el gancho y el hueco     g  elegir quiénes bajan
-#   i  la carga de Amparo: antes de lanzarla, y cómo estalla     j  el montacargas, apagado y en marcha
+#   m  el calor con alguien en la mano, el menú junto al control, y el objetivo
+#   i  la carga de Amparo: antes de lanzarla, y cómo estalla     j  el montacargas: quieto, y subiendo
+#   l  la calefacción del depósito: el control, a medio derretir, y la sala tibia
 #   k  cuánto se dibuja en cada cuadro, mirando el depósito
 
 const Frio = preload("res://tests/helada.gd")
@@ -93,6 +95,10 @@ func correr() -> void:
 		RenderingServer.render_loop_enabled = false
 	if "j" in cuales:
 		await montacargas()
+	if "l" in cuales:
+		await calefaccion()
+	if "m" in cuales:
+		await en_la_mano()
 	if "i" in cuales:
 		await carga()
 	if "f" in cuales:
@@ -100,22 +106,87 @@ func correr() -> void:
 	quit()
 
 
-# El montacargas al fondo del depósito: apagado, y con el motor en marcha.
+# El montacargas al fondo del depósito: quieto, y cuando se lleva a los que están encima.
 func montacargas() -> void:
 	main.hud.visible = false
-	for par in [["j1-apagado", 7, 15.0, 118, 0.35], ["j2-de-frente", 6, 14.6, 150, 0.0]]:
+	for par in [["j1-quieto", 7, 15.0, 118, 0.35], ["j2-de-frente", 6, 14.6, 150, 0.0]]:
 		mirar_a(par[1], par[2], par[3], par[4])
 		await esperar(40)
 		await foto(par[0])
-	var s: Dictionary = main.s
-	llevar("clara", 8, 13)
+	var n := 0
+	for id in GRUPO:
+		llevar(id, 4 + n % 3, 13 + n / 3)
+		n += 1
 	main.tablero.sync_views()
 	mirar_a(7, 15.0, 118, 0.35)
-	main.tablero.helada.anim_montacargas({})
-	await esperar(260)
-	await foto("j3-en-marcha")
+	main.tablero.helada.anim_montacargas()
+	await esperar(250)
+	await foto("j3-sube")
 	main.hud.visible = true
-	assert(s.result == null)
+
+
+# La calefacción: el control de la entrada, y el depósito antes, a medio derretir y tibio.
+func calefaccion() -> void:
+	var s: Dictionary = main.s
+	var frio = main.tablero.helada
+	for q in [["maidana", 26, 16], ["noemi", 27, 17], ["greta", 28, 16], ["clara", 29, 17]]: llevar(q[0], q[1], q[2])
+	main.tablero.sync_views()
+	main.hud.visible = false
+	mirar_a(27, 15.6, 150, 0.0)
+	await esperar(40)
+	await foto("l1-control")
+	mirar_a(14, 17.6, 62)
+	await esperar(40)
+	await foto("l2-helado")
+	var ev := Game.act_heater(s, Game.unit_by_id(s, "maidana"))
+	frio.anim_calefaccion(ev[0])
+	while frio._frente == frio.SIN_CALOR or frio._frente > 14.0: await esperar(1)
+	mirar_a(14, 17.6, 62)
+	await esperar(2)
+	await foto("l3-a-medias")
+	while frio._frente > 1.0: await esperar(1)
+	await esperar(40)
+	frio.congelar()
+	main.tablero.rebuild()
+	main.tablero.sync_views()
+	mirar_a(14, 17.6, 62)
+	await esperar(40)
+	await foto("l4-tibio")
+	mirar_a(9, 18.0, 84, -PI / 4)
+	await esperar(40)
+	await foto("l5-tibio-de-cerca")
+	main.hud.visible = true
+
+
+# Con alguien en la mano se ve en cuánto quedaría cada uno según la casilla; al lado del control, el menú.
+func en_la_mano() -> void:
+	llevar("noemi", 20, 17)
+	llevar("maidana", 26, 16)
+	main.tablero.sync_views()
+	mirar_a(19.5, 16.5, 100)
+	await esperar(20)
+	main.click_tile(20, 17)
+	await esperar(30)
+	main.point_at(20, 15)
+	await esperar(30)
+	await foto("m1-en-la-mano")
+	main.cancel()
+	await esperar(20)
+	main.click_tile(26, 16)
+	await esperar(30)
+	main.click_tile(26, 16)
+	await esperar(60)
+	await foto("m2-menu")
+	main.pick_menu("calefaccion")
+	await esperar(40)
+	await foto("m3-pregunta")
+	main.hud.responder(false)
+	await esperar(30)
+	main.cancel()
+	main.cancel()
+	main.hud.show_goal(main.s)
+	await esperar(40)
+	await foto("m4-objetivo")
 
 
 # La carga: qué alcanza y adónde manda a cada uno, y el estallido.

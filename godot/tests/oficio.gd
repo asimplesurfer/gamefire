@@ -167,7 +167,7 @@ static func el(id: String) -> Dictionary:
 
 
 func el_logro() -> void:
-	ok(Data.LOGROS.size() == 37 and Logros.de("cimbel").size() == 37 and Logros.de("lastre").is_empty(), "por ahora hay %d logros, y son de Cimbel" % Data.LOGROS.size())
+	ok(Data.LOGROS.size() == 38 and Logros.de("cimbel").size() == 38 and Logros.de("lastre").is_empty(), "por ahora hay %d logros, y son de Cimbel" % Data.LOGROS.size())
 	var n: Dictionary = el("nuevoOficio")
 	ok(n.name == "Nuevo oficio" and n.steps.size() == 4 and str(n.steps[3].kind) == "final", "«Nuevo oficio», en cuatro pasos")
 	for l in Logros.de("cimbel"):
@@ -298,7 +298,7 @@ func _correr() -> void:
 	main._pedido("logros")
 	await cuadros(5)
 	var tab = hud._logros_plano
-	ok(hud.logros_open() and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 37" and not hud._logros_panel.visible, "con ninguno conseguido, abre en lo que haya en el medio: %s" % [[tab.elegido, hud._logros_cuenta.text]])
+	ok(hud.logros_open() and tab.conseguidos().is_empty() and hud._logros_cuenta.text == "0 de 38" and not hud._logros_panel.visible, "con ninguno conseguido, abre en lo que haya en el medio: %s" % [[tab.elegido, hud._logros_cuenta.text]])
 	ok(Data.LOGROS.all(func(l): return tab.lugar(tab.elegido).length() <= tab.lugar(str(l.id)).length()) and _textos(hud._logros).all(func(x): return not x.contains("descubrir")), "y no dice nada hasta que se aprieta uno")
 	var t := []
 	for l in Data.LOGROS:
@@ -393,7 +393,7 @@ func _correr() -> void:
 	t = ficha("nuevoOficio")
 	ok(t.has("Sin descubrir") and not t.has("Nuevo oficio"), "la ficha no dice cómo va: %s" % [t])
 	var tiene: Array = tab.conseguidos()
-	ok(tiene == ["popaCerrada", "buenosDias", "adiosAlArbol", "finDelTunel", "cosechaCompleta", "licenciaDeConducir", "unSoloChoque", "niUnaColumna"] and hud._logros_cuenta.text == "%d de 37" % tiene.size(), "cuatro capítulos pasados, la cosecha completa y los tres del perforador: %s" % [tiene])
+	ok(tiene == ["popaCerrada", "buenosDias", "adiosAlArbol", "finDelTunel", "cosechaCompleta", "licenciaDeConducir", "unSoloChoque", "niUnaColumna"] and hud._logros_cuenta.text == "%d de 38" % tiene.size(), "cuatro capítulos pasados, la cosecha completa y los tres del perforador: %s" % [tiene])
 	t = ficha("cosechaCompleta")
 	ok(t.has("Conseguido") and t.has("Cosecha completa") and t.has(str(el("cosechaCompleta").text)), "el conseguido sí se explica: %s" % [t])
 	var hoy := Time.get_datetime_dict_from_system()

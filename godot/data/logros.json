@@ -8,152 +8,156 @@
 		],
 		"lugares": {
 			"popaCerrada": [
-				-129,
-				-64
+				-177,
+				167
 			],
 			"buenosDias": [
-				-339,
-				-532
+				-283,
+				-330
 			],
 			"adiosAlArbol": [
-				-570,
-				114
+				-217,
+				339
 			],
 			"finDelTunel": [
-				670,
-				138
+				564,
+				15
 			],
 			"todosALaMesa": [
-				119,
-				308
+				67,
+				595
 			],
 			"nadieSuelta": [
-				-793,
-				-199
+				76,
+				-25
 			],
 			"deVueltaArriba": [
-				258,
-				173
+				-275,
+				-152
 			],
 			"masLivianos": [
-				595,
-				-22
+				-238,
+				-564
 			],
 			"luzEncendida": [
-				178,
-				499
+				-271,
+				538
 			],
 			"cosechaCompleta": [
-				329,
-				-639
+				271,
+				719
 			],
 			"boquete": [
-				755,
-				-543
+				402,
+				495
 			],
 			"tierraQuemada": [
-				-46,
-				492
+				-115,
+				-13
 			],
 			"licenciaDeConducir": [
-				341,
-				-47
+				-860,
+				-124
 			],
 			"unSoloChoque": [
-				116,
-				-613
+				-480,
+				427
 			],
 			"bajoElArbol": [
-				347,
-				351
+				-698,
+				450
 			],
 			"niUnaColumna": [
-				1111,
-				13
+				318,
+				-306
 			],
 			"coartadaPerfecta": [
-				-47,
-				-232
+				-21,
+				-696
 			],
 			"llevameAMi": [
-				906,
-				243
+				-406,
+				111
 			],
 			"yoyo": [
-				-328,
-				19
+				309,
+				-32
 			],
 			"elAprendiz": [
-				102,
-				-43
+				38,
+				185
 			],
 			"piesDePlomo": [
-				-78,
-				168
+				629,
+				-273
+			],
+			"noMolestar": [
+				-566,
+				-199
 			],
 			"cargaViva": [
-				-329,
-				-296
+				673,
+				527
 			],
 			"mudanza": [
-				-373,
-				372
+				-887,
+				-440
 			],
 			"todosArriba": [
-				524,
-				-537
+				177,
+				413
 			],
 			"elQueLasHace": [
-				470,
-				148
+				-47,
+				419
 			],
 			"delCalabozoAlTimon": [
-				-616,
-				-112
+				281,
+				206
 			],
 			"cincoBajoCero": [
-				426,
-				584
+				792,
+				-38
 			],
 			"menteFria": [
-				-91,
-				-492
+				920,
+				-314
 			],
 			"nemesis": [
-				-783,
-				70
+				879,
+				261
 			],
 			"hermanos": [
-				665,
-				441
+				560,
+				-557
 			],
 			"capitanDeNadie": [
-				961,
-				-350
+				558,
+				268
 			],
 			"bocaCerrada": [
-				647,
-				-305
+				271,
+				-600
 			],
 			"huelgaDeHambre": [
-				814,
-				-59
+				-1147,
+				26
 			],
 			"ultimoGrumete": [
-				-1079,
-				-128
+				1147,
+				-19
 			],
 			"listaCompleta": [
-				-815,
-				475
+				-512,
+				-562
 			],
 			"nadieLoSigue": [
-				-692,
-				-467
+				0,
+				-326
 			],
 			"nuevoOficio": [
-				259,
-				-361
+				-764,
+				158
 			]
 		}
 	},
@@ -455,6 +459,21 @@
 				{
 					"kind": "quietos",
 					"chapter": "helada"
+				}
+			]
+		},
+		{
+			"id": "noMolestar",
+			"campaign": "cimbel",
+			"dificultad": 4,
+			"name": "No molestar",
+			"pista": "Se puede cruzar una sala llena sin que nadie se entere.",
+			"text": "Terminar «Todos arriba» sin despertar ni romper a ninguno de los congelados. Solo pueden caer los que ya estaban despiertos.",
+			"steps": [
+				{
+					"kind": "quietos",
+					"chapter": "helada",
+					"enteros": true
 				}
 			]
 		},

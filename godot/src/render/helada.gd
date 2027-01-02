@@ -5,13 +5,17 @@ extends Node3D
 # gancho de Duarte y las cargas de Amparo. Lo usa tablero.gd, que pone el piso, los mamparos y las
 # unidades.
 #
-# Lo que se ve es una copia (_hielo, _cunas, _marcha): cambia cuando el tablero cuenta lo que
+# Lo que se ve es una copia (_hielo, _cunas, _marcha, _frente): cambia cuando el tablero cuenta lo que
 # pasó, no cuando las reglas ya lo decidieron.
 #
 # El calor. El número de cada uno es el hielo que tiene, y baja en el momento (anim_calor). calor es
 # lo que pasaría si quien está en la mano hiciera lo suyo ahí (id -> Game.heat_of; lo calcula
 # main.gd): a quien le toque perder se le entibia el hielo y su número ya se lee como quedaría; el
 # que se quedaría sin nada late en rojo. La luz tibia que lleva cada tripulante dice hasta dónde llega.
+#
+# La calefacción del depósito. El calor entra por donde está su control y avanza hacia el fondo:
+# _frente es hasta qué x llegó. De ese lado no queda escarcha en el piso (el papel que trae el mapa para
+# eso), ni en los mamparos, ni en la carga, ni en el aire, y la luz pasa de fría a tibia.
 
 const Game = preload("res://src/core/game.gd")
 const Terreno = preload("res://src/render/terreno.gd")
@@ -28,6 +32,9 @@ const LUZ_TIBIA := Color(0.85, 0.52, 0.22)
 const LUZ_CUERPO := Color(0.25, 0.165, 0.085)           # el calor de cada uno
 const RADIO_CUERPO := 3.4
 const LUZ_BICHO := Color(0.3, 0.12, 0.2)
+const FONDO_TIBIO := Color(0.84, 0.7, 0.55)             # la del depósito con la calefacción encendida
+const LUZ_TUBO_TIBIO := Color(0.42, 0.28, 0.13)
+const SIN_CALOR := 1.0e6                                # _frente, con la calefacción apagada
 const VAPOR := Color("e6f3fa")
 const HIELO := Color("bfe8f8")
 const BRASA := Color("ffb35c")
@@ -42,8 +49,12 @@ var _cunas := {}                             # clave de la casilla -> { nodo, lo
 var _montacargas: MeshInstance3D            # la plataforma con sus guías y el motor
 var _testigo: StandardMaterial3D            # la luz del mando
 var _marcha := 0.0                           # el motor: 0 apagado, 1 en marcha
+var _sube := 0.0                             # cuánto subió la plataforma
+var _control: StandardMaterial3D            # la luz del control de la calefacción
+var _frente := SIN_CALOR                     # hasta dónde llegó la calefacción
 var _fogonazo = null                         # la luz de un estallido mientras dura: [x, z, radio, color]
 var _frias: Array = []                       # los materiales con escarcha, para pasarles la luz
+var _copos: ShaderMaterial                  # el de las motas que flotan
 var _respira := 0.0
 
 
@@ -78,11 +89,14 @@ func soltar() -> void:
 	_montacargas = null
 	_testigo = null
 	_marcha = 0.0
+	_sube = 0.0
+	_control = null
 	_fogonazo = null
 	_frias.clear()
 	calor = {}
 	clave = null
 	s = {}
+	_calentar(SIN_CALOR)
 
 
 # Al cambiar de estado.
@@ -94,8 +108,10 @@ func poner_estado(estado: Dictionary) -> void:
 		return
 	_armar_carga()
 	_armar_montacargas()
+	_armar_calefaccion()
 	_armar_bordes()
 	_armar_copos()
+	_calentar(float(int(s.deposito.x0) - 3) if Game.heater_on(s) else SIN_CALOR)
 
 
 func _fria(tex: Texture2D, escarcha: float) -> ShaderMaterial:
@@ -204,30 +220,80 @@ func _armar_bordes() -> void:
 
 
 # El montacargas: la plataforma ocupa sus casillas, con las guías contra el mamparo del fondo, y el
-# mando queda al lado. El testigo es una luz aparte, porque cambia de color al encenderlo.
+# mando queda al lado. El testigo es una luz aparte, porque cambia de color cuando arranca.
 func _armar_montacargas() -> void:
 	if not s.has("lift") or not Game.in_map(s, int(s.lift.x0), int(s.lift.y0)) or s.tiles[int(s.lift.y0)][int(s.lift.x0)] != "Ó":
 		return
 	var l: Dictionary = s.lift
-	_marcha = 1.0 if Game.lift_on(s) else 0.0
-	_montacargas = _nodo(_pieza("montacargas").mesh, _fria(_pieza("montacargas").tex, 0.55 - 0.4 * _marcha))
+	_montacargas = _nodo(_pieza("montacargas").mesh, _fria(_pieza("montacargas").tex, 0.55))
 	_montacargas.transform = Transform3D(Basis().scaled(Vector3(1.012, 1.0, 1.015)), _sitio_del_montacargas())
 	var pie := Vector3(int(l.mando[0]) + 0.5, 0.0, int(l.mando[1]) + 0.5)
 	var caja := _nodo(_pieza("mando").mesh, _fria(_pieza("mando").tex, 0.35))
 	caja.position = pie
-	var bola := SphereMesh.new()
-	bola.radius = 0.05
-	bola.height = 0.1
-	bola.radial_segments = 12
-	bola.rings = 6
-	_testigo = StandardMaterial3D.new()
-	_testigo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_nodo(bola, _testigo).position = pie + Vector3(-0.16, 0.975, -0.165)
+	_testigo = _luz_chica(pie + Vector3(-0.16, 0.975, -0.165), 0.05)
 	_pintar_testigo()
 
 
+func _luz_chica(donde: Vector3, r: float) -> StandardMaterial3D:
+	var bola := SphereMesh.new()
+	bola.radius = r
+	bola.height = r * 2.0
+	bola.radial_segments = 12
+	bola.rings = 6
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_nodo(bola, mat).position = donde
+	return mat
+
+
 func _sitio_del_montacargas() -> Vector3:
-	return Vector3((int(s.lift.x0) + int(s.lift.x1) + 1) / 2.0, 0.012, (int(s.lift.y0) + int(s.lift.y1) + 1) / 2.0)
+	return Vector3((int(s.lift.x0) + int(s.lift.x1) + 1) / 2.0, 0.012 + _sube, (int(s.lift.y0) + int(s.lift.y1) + 1) / 2.0)
+
+
+# El control de la calefacción, en su hueco al lado de la entrada, y el papel del depósito sin hielo.
+func _armar_calefaccion() -> void:
+	if not s.has("heater") or s.tiles[int(s.heater.y)][int(s.heater.x)] != "å":
+		return
+	var pie := Vector3(int(s.heater.x) + 0.5, 0.0, int(s.heater.y) + 0.5)
+	_nodo(_pieza("calefactor").mesh, _fria(_pieza("calefactor").tex, 0.3)).position = pie
+	_control = _luz_chica(pie + Vector3(0.0, 0.5, -0.085), 0.045)
+	_control.albedo_color = Color("ffb648")
+	for p in t._info.parches:
+		if p.cuando == "calefaccion" and not p.has("tex"):
+			p.img.generate_mipmaps()
+			p["tex"] = ImageTexture.create_from_image(p.img)
+			var q: float = float(t._info.casilla) * float(t._info.q)
+			p["en"] = Vector4(p.rect[0] / (q * int(s.w)), p.rect[1] / (q * int(s.h)), p.rect[2] / (q * int(s.w)), p.rect[3] / (q * int(s.h)))
+		if p.has("tex"):
+			t._mat_tops.set_shader_parameter("deshielo", p.tex)
+			t._mat_tops.set_shader_parameter("deshielo_en", p.en)
+
+
+# El calor llegó hasta ahí: se lo dice a todo lo que tenía escarcha. Los mamparos cambian de papel
+# cuando el tablero se vuelve a armar (ver anim_calefaccion).
+func _calentar(hasta: float) -> void:
+	_frente = hasta
+	var v := Vector3(hasta, 25.5, 12.0)
+	if s.has("deposito"):
+		var d: Dictionary = s.deposito
+		v = Vector3(hasta, int(d.x1) + 1.5, int(d.y0) - 1.0)
+		var desde := clampi(ceili(hasta), int(d.x0), int(d.x1) + 1)
+		Terreno.tibio = Rect2i(desde, int(d.y0), int(d.x1) + 1 - desde, int(d.y1) - int(d.y0) + 1)
+	else:
+		Terreno.tibio = Rect2i()
+	t._mat_tops.set_shader_parameter("tibio", v)
+	for m in _frias:
+		m.set_shader_parameter("tibio", v)
+	if _copos != null:
+		_copos.set_shader_parameter("tibio", v)
+
+
+# Lo mismo que tibieza, en comun.gdshaderinc.
+func _tibieza(x: float, y: float) -> float:
+	if _frente == SIN_CALOR or y < int(s.deposito.y0) - 1:
+		return 0.0
+	var fin: float = int(s.deposito.x1) + 1.5
+	return smoothstep(-1.1, 1.1, x - _frente) * (1.0 - smoothstep(fin - 0.9, fin + 0.9, x))
 
 
 func _pintar_testigo() -> void:
@@ -248,12 +314,12 @@ func _armar_copos() -> void:
 		var y: int = sitios[i][1]
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + Relieve.azar(x, y, 821), 0, y + Relieve.azar(x, y, 822))))
 		mm.set_instance_custom_data(i, Color(Relieve.azar(x, y, 823), Relieve.azar(x, y, 824), Relieve.azar(x, y, 825), 0))
-	var mat := ShaderMaterial.new()
-	mat.shader = SH_COPOS
-	mat.render_priority = 3
+	_copos = ShaderMaterial.new()
+	_copos.shader = SH_COPOS
+	_copos.render_priority = 3
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
-	n.material_override = mat
+	n.material_override = _copos
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.extra_cull_margin = 1000.0
 	add_child(n)
@@ -359,7 +425,7 @@ func poner(delta: float, luz: Vector3) -> void:
 		var tiembla := 0.0
 		var c = calor.get(id)
 		var nivel := 0.0
-		if c != null and c.pierde > 0:
+		if c != null and c.calor > 0:
 			nivel = 2.0 if c.despierta else 1.0
 			if c.despierta and not t.reduced:
 				tiembla = 0.012 * sin(t.now / 32.0)
@@ -373,7 +439,7 @@ func poner(delta: float, luz: Vector3) -> void:
 	_respira -= delta                                      # el aliento de alguno de los que se ven
 	if _respira <= 0.0:
 		_respira = 0.7 + randf() * 0.7
-		var con_aire: Array = t._visibles.filter(func(it): return it.u.team == "player" and it.v.fall == null)
+		var con_aire: Array = t._visibles.filter(func(it): return it.u.team == "player" and it.v.fall == null and _tibieza(it.p.x, it.p.z) < 0.5)
 		if not con_aire.is_empty():
 			var it: Dictionary = con_aire[randi() % con_aire.size()]
 			var d := Vector3(sin(it.v.yaw), 0, cos(it.v.yaw)) if it.v.yaw != null else Vector3.ZERO
@@ -390,10 +456,33 @@ func luces_fijas() -> Array:
 			if ch == "ü" and posmod(x + 2 * y, 5) == 1:           # los tubos de los mamparos (los mismos que elige terreno.gd)
 				for d in Game.DIRS:
 					if Game.walkable(s, x + d[0], y + d[1]):
-						out.append([x + 0.5 + d[0] * 0.8, y + 0.5 + d[1] * 0.8, 1.9, LUZ_TUBO])
+						out.append([x + 0.5 + d[0] * 0.8, y + 0.5 + d[1] * 0.8, 1.9, LUZ_TUBO.lerp(LUZ_TUBO_TIBIO, _tibieza(x + 0.5 + d[0], y + 0.5 + d[1]))])
+			elif ch == "å":
+				out.append([x + 0.5, y + 1.0, 2.6, LUZ_TIBIA * (0.34 if _frente == SIN_CALOR else 0.85)])
 			elif ch == "Á":
 				out.append([x + 1.2, y + 0.5, 1.9, LUZ_TIBIA * 0.4])
 	return out
+
+
+# Cambia cuando hay que volver a iluminar.
+func firma() -> int:
+	return roundi(_frente)
+
+
+# La luz de fondo del depósito, hasta donde llegó la calefacción.
+func entibiar(bytes: PackedByteArray, w: int, q: int) -> void:
+	if _frente == SIN_CALOR:
+		return
+	var suma := [(FONDO_TIBIO.r - FONDO.r) * 127.5, (FONDO_TIBIO.g - FONDO.g) * 127.5, (FONDO_TIBIO.b - FONDO.b) * 127.5]
+	var filas: int = bytes.size() / (w * 3)
+	for i in w:
+		var k := _tibieza((i + 0.5) / q, int(s.deposito.y0))
+		if k <= 0.0:
+			continue
+		for j in range((int(s.deposito.y0) - 1) * q, filas):
+			for c in 3:
+				var n := (j * w + i) * 3 + c
+				bytes[n] = clampi(bytes[n] + int(suma[c] * k), 0, 255)
 
 
 # Lo que cambia: el calor de cada uno, y las cunas.
@@ -411,7 +500,7 @@ func luces() -> Array:
 	if _montacargas != null:
 		out.append([int(s.lift.mando[0]) + 0.35, int(s.lift.mando[1]) + 0.6, 2.2, LUZ_TIBIA * (0.42 + 0.3 * _marcha)])
 		if _marcha > 0.0:
-			out.append([int(s.lift.x0) + 1.5, int(s.lift.y0) + 0.7, 5.0, LUZ_TIBIA * _marcha])
+			out.append([int(s.lift.x0) + 1.5, int(s.lift.y0) + 0.7, 5.0, LUZ_TIBIA * 0.6 * _marcha])
 	if _fogonazo != null:
 		out.append(_fogonazo)
 	return out
@@ -426,7 +515,7 @@ func dibujar_hielo(id, c: Vector2, r: float, alfa: float) -> void:
 	var h: Dictionary = _hielo[id]
 	var n := roundi(h.n)
 	var que = calor.get(id)
-	var pierde: bool = que != null and que.pierde > 0
+	var pierde: bool = que != null and que.calor > 0
 	if pierde:
 		var tono := "alerta" if que.despierta else "tibio"
 		_estampar(c, "hielo|%s|%d" % [tono, int(que.queda)], r * (1.0 + (0.07 * sin(t.now / 110.0) if que.despierta else 0.0)), alfa, _pintar_hielo.bind(int(que.queda), tono))
@@ -470,7 +559,7 @@ func _astillas(x: float, y: float, z: float, n: int, k: float = 1.0) -> void:
 func anim_calor(lista: Array) -> void:
 	calor = {}
 	clave = null
-	var van := lista.filter(func(e): return _hielo.has(e.id))
+	var van := lista.filter(func(e): return _hielo.has(e.id) and _hielo[e.id].n != float(e.a))      # a los de la calefacción ya se les fue (ver anim_calefaccion)
 	if van.is_empty():
 		return
 	var pierden := van.filter(func(e): return e.a < e.de)
@@ -757,13 +846,68 @@ func _bola_de_fuego(donde: Vector3) -> void:
 		andar.call()
 
 
+# ---------- la calefacción del depósito ----------
+
+# Alguien abre el paso: los caños golpean, y el calor entra por la puerta y barre el depósito hasta el
+# fondo. A los congelados se les va el hielo a medida que les llega; los pedazos caen todos juntos
+# después (ver anim_despiertan).
+func anim_calefaccion(ev: Dictionary) -> void:
+	var v = t.views.get(ev.id)
+	if v != null:
+		v.face = atan2(ev.x + 0.5 - v.x - 0.5, ev.y - v.y)
+	t._son("palanca")
+	await t.pause(300)
+	if _control != null:
+		_control.albedo_color = Color("ff6a3a")
+	t._son("vapor", -2.0, 0.8)
+	t.puff(ev.x + 0.25, 1.35, ev.y + 0.2, 4, 0.5, VAPOR)
+	t.puff(ev.x + 0.75, 1.35, ev.y + 0.2, 4, 0.5, VAPOR)
+	for k in 3:                                            # los golpes del circuito que vuelve a llenarse
+		t._son("golpe", -8.0 + 2.0 * k, 0.55 + 0.06 * k)
+		t.shake(90)
+		await t.pause(210)
+	if v != null:
+		v.face = null
+	var d: Dictionary = s.deposito
+	var x0: float = int(d.x0) - 3.0
+	var x1: float = int(d.x1) + 3.0
+	t.focus((int(d.x0) + int(d.x1)) / 2, (int(d.y0) + int(d.y1)) / 2, true)
+	t._son("motor", -4.0, 0.8)
+	t._son("deshielo", 0.0, 0.8)
+	var tenian := {}
+	for id in _hielo:
+		if Game.in_depot(s, int(t.views[id].x), int(t.views[id].y)):
+			tenian[id] = _hielo[id].n
+	var hecho := [ceili(x1)]                               # hasta qué columna se cambiaron ya los mamparos
+	var avanza := func(q: float) -> void:
+		_calentar(lerpf(x1, x0, q))
+		for id in tenian:
+			if _hielo.has(id):
+				_hielo[id].n = tenian[id] * (1.0 - smoothstep(0.0, 1.0, clampf((t.views[id].x + 1.5 - _frente) / 3.5, 0.0, 1.0)))
+				_hielo[id]["baja"] = _hielo[id].n < tenian[id]
+		if hecho[0] - _frente >= 4.0 or (q >= 1.0 and hecho[0] > _frente):
+			hecho[0] = ceili(_frente)
+			t.remesh()
+			t.mamparos.armar()
+		if not t.reduced and randf() < 0.3:
+			var y := int(d.y0) + randi() % (int(d.y1) - int(d.y0) + 1)
+			var x := roundi(_frente + randf() * 1.5)
+			if Game.in_depot(s, x, y):
+				t.puff(x + 0.5, 0.15, y + 0.5, 2, 0.6, VAPOR)
+	await t.tween(2600, avanza)
+	_calentar(x0)
+	for id in tenian:
+		if _hielo.has(id):
+			_hielo[id].n = 0.0
+	await t.pause(260)
+
+
 # ---------- el montacargas ----------
 
-# Alguien lo enciende: el motor tose, arranca, y la escarcha de la plataforma se va.
-func anim_montacargas(_ev: Dictionary) -> void:
+# Están todos arriba: el motor tose, arranca, y la plataforma se los lleva.
+func anim_montacargas() -> void:
 	if _montacargas == null:
 		return
-	var hielo: ShaderMaterial = _montacargas.material_override
 	t._son("palanca")
 	await t.pause(260)
 	for k in 2:
@@ -781,7 +925,17 @@ func anim_montacargas(_ev: Dictionary) -> void:
 	var arranca := func(q: float) -> void:
 		_marcha = q
 		_pintar_testigo()
-		hielo.set_shader_parameter("escarcha", 0.55 - 0.4 * q)
-	await t.tween(900, arranca)
+	await t.tween(700, arranca)
 	_marcha = 1.0
-	await t.pause(200)
+	t._son("motor", -2.0, 1.05)
+	var van := []
+	for u in s.units:
+		if u.team == "player" and Game.on_map(u) and t.views.has(u.id):
+			van.append(t.views[u.id])
+			t.views[u.id]["montada"] = true
+	var va := func(q: float) -> void:
+		_sube = 1.5 * q * q * (3.0 - 2.0 * q)
+		for v in van:
+			v.lift = _sube
+	await t.tween(1900, va)
+	await t.pause(160)

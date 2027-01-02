@@ -234,7 +234,7 @@ func el_plano_de_los_logros() -> void:
 	var todos: Array = Data.LOGROS.map(func(l): return str(l.id))
 	var en_pantalla := func(id: String) -> Vector2: return tab.boton(id).get_global_rect().get_center()
 	ok(hud._foco == tab.boton(tab.elegido) and not hud._lugar_del_foco().has_area(), "el foco es la insignia elegida, encendida y sin marco")
-	ok(tab._botones.size() == 37 and todos.all(func(id): return tab.boton(id).visible), "están los 37 en un solo plano")
+	ok(tab._botones.size() == 38 and todos.all(func(id): return tab.boton(id).visible), "están los 38 en un solo plano")
 	ok(not hud._logros_panel.visible and hud._logros_teclas.visible, "abre sin ninguna ficha, y dice con qué se recorre: %s" % hud._logros_teclas.text)
 	for desde in todos:
 		var vistas := [desde]
@@ -243,7 +243,7 @@ func el_plano_de_los_logros() -> void:
 				tab.elegir(id)
 				var otra: String = tab.vecina(d[0], d[1])
 				if otra != "" and not vistas.has(otra): vistas.append(otra)
-		if vistas.size() != 37: ok(false, "desde %s no se llega a todos: %d" % [desde, vistas.size()])
+		if vistas.size() != 38: ok(false, "desde %s no se llega a todos: %d" % [desde, vistas.size()])
 	for l in Data.LOGROS:
 		if tab.boton(l.id).size.x != float(Data.PLANO.lados[int(l.dificultad) - 1]): ok(false, "%s no tiene el tamaño de su dificultad" % l.id)
 	ok(tab.boton("nuevoOficio").size.x > tab.boton("cosechaCompleta").size.x * 2.5, "la más difícil, más del doble que la más fácil")

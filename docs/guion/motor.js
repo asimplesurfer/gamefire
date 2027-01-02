@@ -164,12 +164,14 @@ export const ESCENAS = {
       cuando: 'Al final del pasillo: aparece la tercera cuna.' },
     { id: 'despierta_lucio', titulo: 'Lucio', momento: 'asedio', cuna: 'lucio',
       cuando: 'Cuando alguien abre su cuna, a la salida del pasillo.' },
+    { id: 'entrada', titulo: 'El control de la calefacción', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
+      cuando: 'Al llegar a la entrada del depósito, al lado del control: las dos maneras de pasar.' },
+    { id: 'calefaccion', titulo: 'Despiertan todos', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
+      cuando: 'Si alguien la enciende: se derrite todo el hielo del depósito y despiertan todos a la vez.' },
     { id: 'deposito', titulo: 'El depósito', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
       cuando: 'La primera vez que alguien pisa el depósito. Al fondo hay una pared ciega, hasta ahí llegó el enjambre, y en el rincón está el montacargas: la única forma de subir.' },
-    { id: 'montacargas', titulo: 'El montacargas', momento: 'asedio', tras: ['duarte', 'amparo', 'lucio'],
-      cuando: 'Cuando alguien lo enciende. El motor calienta todo el depósito.' },
     { id: 'final', titulo: '¿Quién abrió la bodega?', momento: 'final',
-      cuando: 'Con los tres despiertos, el montacargas en marcha, el depósito limpio y nadie del enjambre despierto: de vuelta en el comedor.' }
+      cuando: 'Con los tres despiertos, todos en la plataforma del montacargas y nadie del enjambre despierto: de vuelta en el comedor. Los que sigan congelados no lo impiden.' }
   ],
   peso: [
     { id: 'intro', titulo: 'En la mesa', momento: 'antes',
@@ -1610,6 +1612,7 @@ function cumple(cond, c, p) {
     if (cond.startsWith('baja:')) return c.h.bajan.includes(cond.slice(5));
     if (cond.startsWith('desperto:')) return c.h.despiertos.includes(cond.slice(9)) && (c.presentes.has(cond.slice(9)) || c.muertos.has(cond.slice(9)));      // en este capítulo
     if (cond.startsWith('cuna:')) return c.h.cunas.includes(cond.slice(5));
+    if (cond.startsWith('hielo:')) return true;                                    // nadie lo despertó antes de llegar
     if (cond.startsWith('cree:')) {
       const [id, cual] = cond.slice(5).split('=');
       return c.h.version[id] === cual;
@@ -1745,6 +1748,7 @@ export function motivo(cond, datos) {
     const que = { confiesa: 'contó en el casco lo que podía decir de la carga', calla: 'no quiso hablar de la carga', niega: 'repitió que la carga son suministros' }[k.slice(12)];
     return no ? `solo si el capitán no ${que}` : `solo si el capitán ${que}`;
   }
+  if (k.startsWith('hielo:')) return no ? 'solo si ese ya no está congelado ahí' : 'solo si ese sigue congelado ahí';
   if (k.startsWith('cuna:')) return no ? `solo si ${nombre(k.slice(5))} ya estaba a bordo` : `solo si ${nombre(k.slice(5))} todavía dormía abajo`;
   if (k.startsWith('desperto:')) return no ? `solo si ${nombre(k.slice(9))} todavía duerme` : `solo si ${nombre(k.slice(9))} ya despertó`;
   if (k === 'rescata') return no ? 'solo si nadie fue por refuerzos' : 'solo si alguien fue por refuerzos';
@@ -2564,7 +2568,7 @@ export function guion(datos, capId, e) {
     bloques.push(de('intro'));
     caen(h.caen, 'asedio');
     bloques.push(de('encendida'), de('despiertan'), ...enSuLugar('duarte'), ...h.dormidos.map(cuna), de('galeria'), de('fondo'),
-      ...enSuLugar('amparo'), de('pasillo'), de('puerta'), ...enSuLugar('lucio'), de('deposito'), ...alFinal);
+      ...enSuLugar('amparo'), de('pasillo'), de('puerta'), ...enSuLugar('lucio'), de('entrada'), de('calefaccion'), de('deposito'), ...alFinal);
     caen(h.caenFinal, 'final');
     bloques.push(de('final'));
   } else if (cap.peso) {

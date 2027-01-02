@@ -148,9 +148,9 @@ static func _estado(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 	e.titulo = "Estado"
 	if Game.frozen(u):
 		e.parrafos.append("Congelado: no se mueve, no esquiva y no responde. Romperlo enseña cuatro veces menos que derribarlo despierto.")
-		e.parrafos.append("Cada tripulante que termina lo suyo a %d casillas o menos le quita hielo en el momento, y cada turno seguido le quita más. Sin hielo, despierta ahí mismo." % int(s.ice.cerca))
+		e.parrafos.append("Cada tripulante que termina lo suyo cerca le quita hielo en el momento, más cuanto más cerca. Sin hielo, despierta ahí mismo.")
 		e.filas.append(["Hielo que le queda", "%d de %d" % [int(u.hielo.n), int(u.hielo.max)]])
-		if int(u.hielo.racha) > 0: e.filas.append(["Turnos seguidos con calor cerca", str(int(u.hielo.racha))])
+		for i in s.ice.calor.size(): e.filas.append(["Le saca alguien %s" % ("pegado" if i == 0 else "a %d casillas" % (i + 1)), str(int(s.ice.calor[i]))])
 	elif Game.dizzy(s, u) and u.team == "player": e.parrafos.append("Recién sale de la cuna: en este turno solo puede caminar.")
 	elif u.stun > 0: e.parrafos.append("Aturdido: pierde su próximo turno, y no contesta cuando lo atacan." if s.has("kind") else "En el suelo: no actúa ni contesta, y quien lo ataca no falla por su velocidad.")
 	if u.noShield: e.parrafos.append("Sin escudo: 2 menos de defensa.")
@@ -174,7 +174,7 @@ static func _numero(s: Dictionary, u: Dictionary, que: String, e: Dictionary) ->
 		"velocidad":
 			e.titulo = "Velocidad"
 			e.valor = str(u.spd)
-			e.parrafos.append("Cada punto le resta 2 al golpe de quien ataque a %s. Y con %d de ventaja sobre el otro, golpea dos veces." % [u.name, 3 if u.get("skills", []).has("dobleFilo") else 4])
+			e.parrafos.append("Cada punto le resta 2 al golpe de quien ataque a %s. Y con %d de ventaja sobre el otro, golpea dos veces." % [u.name, 3 if Game.skills_of(u).has("dobleFilo") else 4])
 			e.filas.append(["Golpe que le quita al rival", "−%d" % (u.spd * 2)])
 			_crecimiento(u, "spd", e)
 		"defensa":
@@ -196,7 +196,7 @@ static func _crecimiento(u: Dictionary, k: String, e: Dictionary) -> void:
 
 
 static func _habilidades(u: Dictionary, que: String, e: Dictionary) -> void:
-	for id in u.get("skills", []):
+	for id in Game.skills_of(u):
 		var h: Dictionary = Data.SKILLS.get(id, {})
 		if TOCAN.get(que, []).has(id): e.parrafos.append("%s: %s" % [h.name, _minuscula(str(h.text))])
 		elif SUMADAS.get(que, []).has(id): e.parrafos.append("%s ya está sumado: %s" % [h.name, _minuscula(str(h.text))])
@@ -234,7 +234,7 @@ static func _arma(s: Dictionary, u: Dictionary, e: Dictionary) -> void:
 
 # La habilidad n de las que sabe: qué hace, y qué se dejó de lado al elegirla.
 static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
-	var habs: Array = u.get("skills", [])
+	var habs: Array = Game.skills_of(u)
 	if n >= habs.size(): return
 	var id: String = habs[n]
 	var h: Dictionary = Data.SKILLS.get(id, {})
@@ -243,7 +243,8 @@ static func _saber(u: Dictionary, n: int, e: Dictionary) -> void:
 	e.parrafos.append(str(h.get("text", "")))
 	e.parrafos.append("Funciona sola: no hay que usarla ni gasta el turno.")
 	var cls: Dictionary = Game.class_of(u)
-	if cls.get("sabe", []).has(id): e.parrafos.append("La sabe desde el principio de la campaña.")
+	if not u.has("xp"): e.parrafos.append("La tienen todos los de su clase.")
+	elif cls.get("sabe", []).has(id): e.parrafos.append("La sabe desde el principio de la campaña.")
 	elif str(cls.get("primero", "")) == id: e.parrafos.append("Es lo primero que aprende en su puesto nuevo.")
 	else:
 		for par in cls.get("skills", []):

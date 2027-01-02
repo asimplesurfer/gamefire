@@ -222,22 +222,28 @@ func licencia() -> void:
 
 
 func pies_de_plomo() -> void:
-	print("Pies de plomo")
+	print("Pies de plomo y No molestar")
 	var l := el("piesDePlomo")
 	var s: Dictionary = Helada.nueva()
+	var n := el("noMolestar")
 	var quietos: Array = Game.statues(s)
-	Game._kill(s, quietos[0], [], "combat")
-	ok(va("piesDePlomo", 7, s), "romper a uno mientras duerme no lo despierta")
-	ok(not Logros.cumplido(l, "helada", s), "hasta salir del depósito no salta")
+	ok(not Logros.cumplido(l, "helada", s) and not Logros.cumplido(n, "helada", s), "hasta subir no salta ninguno de los dos")
+	var despierto: Dictionary = s.units.filter(func(u): return u.team == "enemy" and not u.has("hielo"))[0]
+	Game._kill(s, despierto, [], "combat")
 	s.result = "victory"
-	ok(Logros.cumplido(l, "helada", s), "y al salir, sí")
+	ok(Logros.cumplido(l, "helada", s) and Logros.cumplido(n, "helada", s) and va("noMolestar", 7, s), "matar a uno que ya estaba despierto no molesta a nadie")
+	s.result = null
+	Game._kill(s, quietos[0], [], "combat")
+	ok(va("piesDePlomo", 7, s) and not va("noMolestar", 7, s), "romper a uno mientras duerme no lo despierta, pero no es dejarlo en paz: %s" % [s.cuentas])
+	s.result = "victory"
+	ok(Logros.cumplido(l, "helada", s) and not Logros.cumplido(n, "helada", s), "y al subir, lo mismo")
 	s.result = null
 	quietos[1].hielo.n = 1
 	quietos[1].hielo.golpes = 99
 	Game._irradia(s, [])
 	ok(not quietos[1].has("hielo") and int(s.cuentas.despiertos) == 1, "el calor despierta a uno: %s" % [s.cuentas])
 	s.result = "victory"
-	ok(not va("piesDePlomo", 7, s) and not Logros.cumplido(l, "helada", s), "y ya no")
+	ok(not va("piesDePlomo", 7, s) and not Logros.cumplido(l, "helada", s) and not va("noMolestar", 7, s), "y ya no")
 
 
 func carga_viva() -> void:

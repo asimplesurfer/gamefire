@@ -110,6 +110,7 @@ func _ready() -> void:
 	add_child(sonido)
 	tablero.sonar = sonido.tocar
 	hud.sonar = sonido.tocar
+	hud.al_apuntar = _al_apuntar
 	hud.pedido.connect(_pedido)
 	mando = Mando.new()
 	mando.main = self
@@ -917,6 +918,8 @@ func _al_dia(d: Dictionary) -> Dictionary:
 				u.y = y
 		b.x = x
 		b.y = y
+	if d.has("ice"):
+		Game._hielo_al_dia(d, chapter)
 	return d
 
 
@@ -1902,7 +1905,13 @@ func _cumple(cond: String) -> bool:
 			return s.contado.has(cond.substr(9))
 		if cond.begins_with("cuna:"):                           # la suya está ocupada, o lo estaba al bajar
 			return s.cunas.any(func(q): return str(q.id) == cond.substr(5))
+		if cond.begins_with("hielo:"):                          # hielo:x,y: ahí sigue uno congelado
+			var donde := cond.substr(6).split(",")
+			var quien = Game.unit_at(s, int(donde[0]), int(donde[1]))
+			return quien != null and quien.has("hielo")
 		match cond:
+			"calefaccion":                                      # la del depósito está encendida
+				return Game.heater_on(s)
 			"otra_vez":
 				return s.contado.keys().any(func(id): return id != ultimo and str(s.contado[id].por) == str(cuento.get("por", "-")))
 			"elige_grupo":
@@ -2365,10 +2374,13 @@ func play(events: Array) -> void:
 			"boom":
 				await tablero.focus(int(ev.x), int(ev.y))
 				await tablero.helada.anim_estalla(ev)
-			"lift":
+			"heater":                                               # la calefacción del depósito: lo que sigue es todo el hielo cayendo a la vez
+				s.flags["calefaccion"] = true
 				await tablero.focus(int(ev.x), int(ev.y), true)
-				await tablero.helada.anim_montacargas(ev)
-				await scene("montacargas")
+				await tablero.helada.anim_calefaccion(ev)
+			"lift":                                                 # están todos en la plataforma: se van
+				await tablero.focus(int(s.lift.x0) + 1, int(s.lift.y0) + 1, true)
+				await tablero.helada.anim_montacargas()
 			"escape":
 				await tablero.anim_escape(ev.id)
 			"heal":
@@ -3103,7 +3115,11 @@ func _despiertan(ids: Array) -> void:
 	var donde: Vector2 = tablero.meta()
 	await tablero.abarcar(ids.map(func(id): return Game.unit_by_id(s, id)).map(func(u): return [int(u.x), int(u.y)]))
 	await tablero.helada.anim_despiertan(ids)
-	if not s.flags.get("despertaron", false):
+	if s.flags.get("calefaccion", false):                   # no es que se acercaran: la encendieron
+		s.flags["calefaccion"] = false
+		s.flags["despertaron"] = true
+		await scene("calefaccion")
+	elif not s.flags.get("despertaron", false):
 		s.flags["despertaron"] = true
 		await scene("despiertan")
 	tablero.zoom_to(zoom)
@@ -3159,7 +3175,7 @@ func begin_player_phase(first: bool) -> void:
 		set_mode("idle")
 		if _helada():
 			if s.turn == 1:
-				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Baja en el momento en que alguien termina lo suyo a cuatro casillas o menos, y cada turno seguido baja más. En cero, despierta ahí mismo.", 14000.0)
+				hud.toast("El número sobre cada bicho congelado es el hielo que le queda. Baja en el momento en que alguien termina lo suyo cerca: 4 si se queda al lado, 3 a dos casillas, 2 a tres, 1 a cuatro. En cero, despierta ahí mismo.", 14000.0)
 		elif _peso():
 			if s.turn == 1:
 				hud.toast("Hay que soltar cuatro de las seis salas. Cada una tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Lo que quede adentro se va con ella.", 14000.0)
@@ -3568,11 +3584,13 @@ func select(u: Dictionary) -> void:
 			if _cerca(b.x, b.y, int(s.carro.alcance) if _en_el_tunel() else 1):
 				bocas.append([b.x, b.y])
 		tablero.hl.targets = bocas if not bocas.is_empty() else null
-	if _helada() and not solo_mueve and not u.get("fijo", false):      # y las cunas en las que puede hacer algo
+	if _helada() and not solo_mueve and not u.get("fijo", false):      # y las cunas en las que puede hacer algo, o el control de la calefacción
 		var cunas := []
 		for q in s.cunas:
 			if _cerca(q.x, q.y) and Game.berths_near(s, q.x + 1, q.y).any(func(o): return is_same(o, q)):
 				cunas.append([q.x, q.y])
+		if stops.keys().any(func(k): return Game.heater_near(s, Game.key_x(k), Game.key_y(k))):
+			cunas.append([int(s.heater.x), int(s.heater.y)])
 		if not cunas.is_empty():
 			tablero.hl.targets = cunas
 	if _motin() and not _en_la_boveda() and not solo_mueve and not u.get("fijo", false):      # y lo que termina el capítulo, si llega
@@ -3692,8 +3710,8 @@ func open_menu() -> void:
 		items.append({"id": "palanca", "label": "Bajar la palanca: %s" % str(p.m.name).to_lower(), "corto": "Palanca", "gris": p.espera,
 			"nota": "espera a la otra sala" if p.espera else ("se suelta" if otra.baja else "falta la otra")})
 		break
-	if c.get("montacargas", false):
-		items.append({"id": "montacargas", "label": "Encender el montacargas", "corto": "Encender"})
+	if c.get("calefaccion", false):
+		items.append({"id": "calefaccion", "label": "Encender la calefacción", "corto": "Encender"})
 	if not c.get("bomba", {}).is_empty():
 		var cargas: int = Game.charges_left(sel)
 		items.append({"id": "bomba", "label": "Lanzar una carga", "corto": "Carga", "nota": "queda 1" if cargas == 1 else "quedan %d" % cargas})
@@ -4001,8 +4019,8 @@ func pick_menu(id: String) -> void:
 		"bomba":
 			apuntar_bomba()
 			return
-		"montacargas":
-			_encender_el_montacargas(u)
+		"calefaccion":
+			_encender_la_calefaccion(u)
 			return
 		"palanca":
 			_bajar_la_palanca(u, c.palancas[0])
@@ -4117,7 +4135,7 @@ func run_target(k: String, t: Dictionary) -> void:
 	elif k == "rematar":
 		_rematar(u, t.unit)
 	elif k == "despertar":
-		act(func(): return Game.act_wake(s, u, t.cuna))
+		_con_la_cuna(u, t.cuna)
 	else:
 		act(func(): return Game.act_open(s, u, t.x, t.y))
 
@@ -4142,7 +4160,6 @@ func _quemar(u: Dictionary, b: Dictionary) -> void:
 	act(func(): return Game.act_burn(s, u, b))
 
 
-# El motor del montacargas calienta todo el depósito: si quedan congelados, antes se pregunta.
 # La segunda palanca de una sala la condena: si se baja con cosas o gente adentro, se confirma.
 func _bajar_la_palanca(u: Dictionary, p: Dictionary) -> void:
 	var otra: Dictionary = p.m.afuera if p.cual == "adentro" else p.m.adentro
@@ -4179,13 +4196,41 @@ func _lo_que_se_va(c: Dictionary) -> Array:
 	return out
 
 
-func _encender_el_montacargas(u: Dictionary) -> void:
-	var quedan: int = Game.statues(s).filter(func(o): return Game.in_depot(s, o.x, o.y)).size()
-	if quedan > 0:
-		if not await hud.ask("El motor va a calentar todo el depósito, cada turno más: %s. ¿Encenderlo ahora?" % ("despierta el congelado que queda" if quedan == 1 else "despiertan los %d congelados que quedan" % quedan), "Encender", "Todavía no"):
-			back_to_menu()
-			return
-	act(func(): return Game.act_lift(s, u))
+# No se puede volver atrás: antes se pregunta.
+# Encender una cuna, o sacar a quien duerme. Si con ese calor despierta alguno, antes se pregunta.
+func _con_la_cuna(u: Dictionary, c: Dictionary) -> void:
+	_ver_la_cuna(u, c)
+	var n: int = tablero.helada.calor.values().filter(func(h): return h.despierta).size()
+	if n > 0 and not await hud.ask("El calor %s despierta a %s. ¿%s igual?" % ["de la cuna" if int(c.fase) == 0 else "de quien sale", "un congelado" if n == 1 else "%d congelados" % n, "Encenderla" if int(c.fase) == 0 else "Abrirla"], "Encender" if int(c.fase) == 0 else "Abrir", "Todavía no"):
+		back_to_menu()
+		return
+	act(func(): return Game.act_wake(s, u, c))
+
+
+# En cuánto quedaría el hielo de cada uno, con esa cuna.
+func _ver_la_cuna(u: Dictionary, c: Dictionary) -> void:
+	tablero.helada.clave = ["cuna", c.id, u.id, s.turn]
+	tablero.helada.calor = Game.wake_heat(s, u, c)
+
+
+# La ficha del menú que queda resaltada: con una cuna, se ve lo que calienta; con las demás, lo que
+# calienta quien está en la mano.
+func _al_apuntar(id: String) -> void:
+	if mode != "menu" or not _helada() or sel == null:
+		return
+	var cunas: Array = Game.commands_at(s, sel).get("despertar", []) if id == "despertar" else []
+	if not cunas.is_empty():
+		_ver_la_cuna(sel, cunas[0])
+	else:
+		_ver_el_calor(int(sel.x), int(sel.y))
+
+
+func _encender_la_calefaccion(u: Dictionary) -> void:
+	var quedan: int = Game.depot_statues(s).size()
+	if not await hud.ask("Se derrite todo el hielo del depósito y %s. Este turno no atacan: el que viene, sí. ¿Encender la calefacción?" % ("despierta el que queda" if quedan == 1 else "despiertan los %d a la vez" % quedan), "Encender", "Todavía no"):
+		back_to_menu()
+		return
+	act(func(): return Game.act_heater(s, u))
 
 
 var _cura := ""                             # qué espera confirmación en el panel: "" un ataque, "heal" una cura, "adre" una dosis, "burb", "cebo" y "traer" lo que dicen
@@ -4326,15 +4371,15 @@ func _notas_del_frio(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
 		var va = Game.pull_plan(s, u, t, u.x, u.y)
 		_ver_el_tiro(u, t)
 		if va != null and va.hoyo:
-			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco")
+			var aguanta: bool = int(f.out.dmg) * int(f.out.times) < int(t.hp)
+			notas.append("Si aguanta el golpe, el gancho lo tira por el hueco" if not aguanta else ("El gancho lo tira por el hueco, y de ahí no vuelve" if int(f.out.hit) >= 100 else "Si acierta, el gancho lo tira por el hueco, y de ahí no vuelve"))
 		elif va != null:
 			notas.append("El gancho lo trae %s" % Hud._plural(absi(va.x - t.x) + absi(va.y - t.y), "casilla", "casillas"))
 	if _helada():
 		var salvo: Array = [t.id] if mata else []
 		if Game.weapon_of(u).get("calor", false):
-			_ver_el_calor(int(u.x), int(u.y), {"x": int(t.x), "y": int(t.y), "n": int(s.ice.golpe)}, salvo)
-			var cerca: Dictionary = Game.warm_tiles(s, t.x, t.y)
-			var n: int = Game.statues(s).filter(func(o): return not salvo.has(o.id) and cerca.has(Game.key(o.x, o.y))).size()
+			_ver_el_calor(int(u.x), int(u.y), [int(t.x), int(t.y)], salvo)
+			var n: int = Game.hot_hit(s, t.x, t.y).keys().filter(func(id): return not salvo.has(id)).size()
 			if n > 0:
 				notas.append("Arma caliente: les quita hielo a %d congelados" % n if n > 1 else "Arma caliente: le quita hielo a un congelado")
 		else:
@@ -5068,7 +5113,7 @@ func _ver_la_onda(x: int, y: int) -> void:
 		elif g.va != null:
 			con[id] = [int(g.va.x), int(g.va.y)]
 	if _helada():
-		_ver_el_calor(int(sel.x), int(sel.y), {"x": x, "y": y, "n": int(s.ice.golpe)}, caen, con)
+		_ver_el_calor(int(sel.x), int(sel.y), [x, y], caen, con)
 
 
 func cerrar_bomba() -> void:
@@ -5359,7 +5404,13 @@ func click_move(x: int, y: int, u) -> void:
 			var spot = best_spot(func(p: Dictionary) -> bool: return Game.berths_near(s, p.x, p.y).any(func(o): return is_same(o, cuna)))
 			if spot != null:
 				await move_sel(spot.x, spot.y)
-				act(func(): return Game.act_wake(s, me, cuna))
+				_con_la_cuna(me, cuna)
+				return
+		if t == "å":
+			var spot = best_spot(func(p: Dictionary) -> bool: return Game.heater_near(s, p.x, p.y))
+			if spot != null:
+				await move_sel(spot.x, spot.y)
+				_encender_la_calefaccion(me)
 				return
 	if t == "D" and cls.get("opens", false):
 		var spot = best_spot(_al_lado(x, y))
@@ -5566,8 +5617,10 @@ func _menu_del_mapa(elegido: int) -> void:
 				cabecera.append(["Una cuna con alguien adentro" if int(q.fase) == 0 else "La cuna está encendida: ya se puede abrir" if int(q.turno) < int(s.turn) else "La cuna está encendida: se abre en el próximo turno", Hud.AMBAR])
 			elif Game.HUECO.has(Game.tile_at(s, en[0], en[1])):
 				cabecera.append(["El piso cedió: por ahí no se pasa", Hud.AMBAR])
-			elif Game.in_map(s, en[0], en[1]) and Game.tile_at(s, en[0], en[1]) in ["Ó", "Ñ"]:
-				cabecera.append(["El montacargas ya está en marcha" if Game.lift_on(s) else "El montacargas: se enciende desde al lado de su mando", Hud.VERDE if Game.lift_on(s) else Hud.AMBAR])
+			elif Game.tile_at(s, en[0], en[1]) in ["Ó", "Ñ"]:
+				cabecera.append(["El montacargas sube cuando están todos encima: %d de %d" % [falta.suben, falta.son], Hud.AMBAR])
+			elif Game.tile_at(s, en[0], en[1]) == "å":
+				cabecera.append(["La calefacción del depósito: encendida" if Game.heater_on(s) else "La calefacción del depósito: se enciende desde al lado, y despiertan todos", Hud.AMBAR])
 	elif _nave():
 		var racha: int = Game.gust_in(s)
 		var abiertas: int = Game.open_breaches(s).size()
@@ -5696,24 +5749,19 @@ func point_at(x: int, y: int) -> void:
 
 
 # El hielo que le va a quedar a cada congelado (ver helada.gd) si quien está en la mano hace lo
-# suyo en (x, y). Sin nadie en la mano no hay nada que adelantar: el calor ya llegó. mas: el de un
-# golpe que todavía no se dio, y desde dónde ({ x, y, n }). con: dónde van a quedar otros.
-func _ver_el_calor(x = null, y = null, mas = null, salvo: Array = [], con: Dictionary = {}) -> void:
+# suyo en (x, y). Sin nadie en la mano no hay nada que adelantar: el calor ya llegó. foco: dónde
+# caería un golpe caliente que todavía no se dio ([x, y]). con: dónde van a quedar otros.
+func _ver_el_calor(x = null, y = null, foco = null, salvo: Array = [], con: Dictionary = {}) -> void:
 	if not _helada():
 		return
-	var clave := [x, y, mas, salvo, con, s.turn, s.phase]
+	var clave := [x, y, foco, salvo, con, s.turn, s.phase]
 	if x != null and tablero.helada.clave == clave:
 		return
 	tablero.helada.clave = clave
 	var mapa := {}
 	if x != null and sel != null and s.phase == "player" and s.result == null:
 		var donde: Dictionary = con.merged({sel.id: [x, y]})
-		mapa = Game.heat_map(s, donde, salvo, str(sel.id))
-		if mas != null:
-			var cerca: Dictionary = Game.warm_tiles(s, mas.x, mas.y)
-			for u in Game.statues(s):
-				if mapa.has(u.id) and cerca.has(Game.key(u.x, u.y)):
-					mapa[u.id] = Game.heat_of(s, u, donde, int(mas.n), str(sel.id))
+		mapa = Game.heat_map(s, donde, salvo, str(sel.id), foco)
 	tablero.helada.calor = mapa
 
 

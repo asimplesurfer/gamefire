@@ -1,5 +1,5 @@
 """Lo que va de bulto en la cubierta helada («Todos arriba»): la carga, el hielo que envuelve a los
-bichos, el montacargas con su mando y la carga que lanza Amparo. Las cunas están en capsulas.py. La escarcha que las cubre no va tallada: la pone el sombreador
+bichos, el montacargas con su mando, el control de la calefacción y la carga que lanza Amparo. Las cunas están en capsulas.py. La escarcha que las cubre no va tallada: la pone el sombreador
 (pieza_fria.gdshader), que la junta en lo que mira para arriba.
 
 Las medidas van en décimas de casilla, con el piso en y = 0. Todo mira hacia +z.
@@ -191,6 +191,38 @@ def mando(t):
         barra(t, a, b, 0.42, 'cable', n=8, bisel=0.05)
 
 
+def calefactor(t):
+    """El control de la calefacción del depósito, contra el mamparo del fondo de su hueco: los dos
+    caños del circuito que suben por la pared, el cuerpo con sus aletas, el volante que abre el paso
+    y el reloj de la presión. El testigo lo pone el juego (ver helada.gd)."""
+    caja(t, -4.4, 0, -4.7, 4.4, 0.6, -0.4, 'canto', bisel=0.1)
+    caja(t, -4.0, 0.5, -4.7, 4.0, 6.0, -2.6, 'viga', bisel=0.14)                                       # el cuerpo
+    for i in range(9):                                                                               # las aletas
+        x = -3.5 + i * 0.875
+        caja(t, x - 0.24, 0.9, -2.8, x + 0.24, 5.5, -1.0, 'cajonB', bisel=0.1)
+    for y in (1.5, 4.9):
+        barra(t, (-4.1, y, -1.9), (4.1, y, -1.9), 0.3, 'herraje', n=10, bisel=0.05)
+    caja(t, -4.25, 5.9, -4.75, 4.25, 6.6, -1.1, 'canto', bisel=0.14)
+    for x in (-2.7, 2.7):                                                                            # los dos caños, con sus bridas
+        barra(t, (x, 6.4, -3.5), (x, 14.4, -3.5), 0.62, 'motor', n=14, bisel=0.08)
+        for y in (6.6, 9.9, 13.2):
+            barra(t, (x, y, -3.5), (x, y + 0.55, -3.5), 0.95, 'herraje', n=14, bisel=0.08)
+        caja(t, x - 0.4, 11.3, -4.9, x + 0.4, 11.9, -3.2, 'canto', bisel=0.06)
+    barra(t, (-2.7, 8.6, -3.5), (2.7, 8.6, -3.5), 0.62, 'motor', n=14, bisel=0.08)                     # el puente, con la llave en el medio
+    barra(t, (0, 8.6, -4.0), (0, 8.6, -2.5), 1.0, 'herraje', n=14, bisel=0.1)
+    barra(t, (0, 8.6, -2.6), (0, 8.6, -1.5), 0.3, 'canto', n=10, bisel=0.04)
+    for i in range(20):                                                                              # el volante
+        a, b = TAU * i / 20, TAU * (i + 1) / 20
+        barra(t, (1.95 * math.cos(a), 8.6 + 1.95 * math.sin(a), -1.6), (1.95 * math.cos(b), 8.6 + 1.95 * math.sin(b), -1.6), 0.27, 'marca', n=8, bisel=0.02)
+    for i in range(5):
+        a = TAU * i / 5 + 0.31
+        barra(t, (0, 8.6, -1.6), (1.9 * math.cos(a), 8.6 + 1.9 * math.sin(a), -1.6), 0.17, 'marca', n=8, bisel=0.02)
+    barra(t, (0, 8.6, -1.75), (0, 8.6, -1.25), 0.5, 'herraje', n=12, bisel=0.06)
+    barra(t, (0, 11.9, -4.95), (0, 11.9, -3.1), 1.15, 'canto', n=20, bisel=0.08)                        # el reloj
+    barra(t, (0, 11.9, -3.15), (0, 11.9, -3.02), 0.92, 'rotulo', n=20, bisel=0.02)
+    caja(t, -0.07, 11.85, -3.03, 0.07, 12.65, -2.95, 'marca', bisel=0.01)
+
+
 # ---------- la carga de Amparo ----------
 
 def explosivo(t):
@@ -213,7 +245,7 @@ def explosivo(t):
 HELADA = {
     'cargaA': (carga_a, 512, (0, 5, 0), 62), 'cargaB': (carga_b, 512, (0, 4, 0), 62), 'cargaC': (carga_c, 256, (0, 4, 0), 62),
     'hielo': (hielo, 128, (0, 3.5, 0), 48),
-    'montacargas': (montacargas, 1024, (0, 11, 0), 110), 'mando': (mando, 256, (0, 5, 0), 46), 'explosivo': (explosivo, 256, (0, 1, 0), 26),
+    'montacargas': (montacargas, 1024, (0, 11, 0), 110), 'mando': (mando, 256, (0, 5, 0), 46), 'calefactor': (calefactor, 512, (0, 7, -2), 58), 'explosivo': (explosivo, 256, (0, 1, 0), 26),
 }
 
 

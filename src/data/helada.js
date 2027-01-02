@@ -17,6 +17,7 @@
 //                          duda (ni una cosa ni la otra) o sola (el capitán murió)
 //         otra_vez         ya se lo había contado a otro de los tres
 //         desperto:id      ya está despierto (de esos tres)
+//         hielo:x,y        ahí sigue uno congelado
 //         elige_grupo      hay más gente de la que puede bajar
 //         solo_uno         baja uno solo
 //         nadie_arriba     no queda nadie en el puente
@@ -29,7 +30,8 @@
 //
 // Escenas: intro; galeria, fondo, pasillo, puerta y deposito, al pisar cada parte; encendida, con
 // la primera cuna; despiertan, la primera vez que un bicho se queda sin hielo; despierta_<id>, al
-// sacar a cada uno de su cuna; montacargas, al encenderlo; final, de vuelta en la mesa.
+// sacar a cada uno de su cuna; entrada, al llegar al control de la calefacción del depósito;
+// calefaccion, al encenderla; final, de vuelta en la mesa.
 
 import map from './helada.map.js';
 
@@ -37,6 +39,7 @@ const GENTE = ['noemi', 'greta', 'maidana', 'robles', 'dante', 'clara', 'nico', 
 const LEYERON = ['ibarra', 'maidana', 'greta', 'nico'];                       // el cuaderno de Noemí, en el capítulo 2
 const PUENTE = ['greta', 'clara', 'nico', 'vera', 'noemi', 'robles', 'maidana', 'dante', 'amparo', 'ibarra', 'quiroga'];
 const SEGUNDO = ['ibarra', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'vera', 'nico', 'greta', 'amparo', 'quiroga'];
+const TODOS = ['nico', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'clara', 'greta', 'amparo', 'duarte', 'lucio', 'ibarra', 'quiroga'];      // los que pueden estar abajo
 const TODA = ['nico', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'clara', 'greta', 'amparo', 'ibarra', 'quiroga'];
 
 export const helada = {
@@ -164,7 +167,7 @@ export const helada = {
       { fx: 'mapa', text: 'La compuerta se cierra detrás y el hielo la traba. La cubierta está a oscuras, y el aliento se queda flotando.' },
       // (bajan dos o tres: las listas están ordenadas para que se turnen al hablar)
       { who: ['nico', 'vera', 'clara', 'dante', 'maidana', 'noemi', 'greta', 'robles', 'amparo', 'ibarra', 'quiroga'], text: 'Están todos aquí. Parados, a mitad de un paso.' },
-      { who: ['greta', 'noemi', 'amparo', 'robles', 'maidana', 'clara', 'vera', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. Un rato al lado no es nada. Dos ratos seguidos ya es otra cosa.' },
+      { who: ['greta', 'noemi', 'amparo', 'robles', 'maidana', 'clara', 'vera', 'nico', 'dante', 'ibarra', 'quiroga'], text: 'Mejor no acercarse de más. El cuerpo calienta, y un láser calienta más. A cuatro pasos casi no lo notan. Al lado, sí.' },
       { who: ['dante', 'nico', 'maidana', 'robles'], otro: true, text: 'Se rompen fácil, por lo menos.' },
       { who: ['robles', 'maidana', 'dante', 'nico', 'clara', 'noemi', 'greta', 'vera', 'amparo', 'ibarra', 'quiroga'], text: 'Esos tres del fondo no están quietos. Primero ellos.' },
       { who: ['greta', 'nico', 'vera', 'noemi', 'clara', 'amparo', 'dante', 'robles', 'maidana', 'ibarra', 'quiroga'], text: 'Y al fondo hay una cuna con luz. Esa tiene que ser la de Duarte.' }
@@ -183,6 +186,7 @@ export const helada = {
     galeria: [
       { who: ['greta', 'robles', 'noemi', 'clara', 'maidana', 'vera', 'dante', 'nico', 'duarte', 'amparo', 'lucio', 'ibarra', 'quiroga'], text: 'El piso cedió. Por ahí se cae a los tanques, y de los tanques no se vuelve.' },
       { who: 'duarte', text: 'Queda una plancha sana en cada corte. El resto lo cruzo con el gancho. A los de ellos los tiro. A los nuestros los paso.' },
+      { who: 'duarte', at: [16, 4], si: ['hielo:16,4'], text: 'Ese grande se congeló justo al borde. Desde este lado del hueco, en línea recta, lo engancho y se va abajo.' },
       { who: ['robles', 'greta', 'maidana', 'noemi', 'nico', 'dante', 'clara', 'vera'], si: ['sin:duarte'], text: 'Queda una plancha sana en cada corte. Hay que dar la vuelta.' }
     ],
 
@@ -210,14 +214,26 @@ export const helada = {
       { who: ['greta', 'robles', 'maidana', 'noemi', 'clara', 'dante', 'nico', 'vera', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'Entraron por este lado y llegaron hasta donde pudieron. Esa pared no la pudieron tirar. La bodega está un par de salas más atrás, y se entra por otro lado.' },
       { who: 'duarte', text: 'El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo la última vez que lo usé, y el mando tiene luz.' },
       { who: ['clara', 'nico', 'noemi', 'vera', 'greta', 'dante', 'robles', 'maidana', 'lucio', 'amparo', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'El montacargas está ahí, en el rincón. Es la única forma de subir. Quedó abajo, y el mando tiene luz.' },
-      { who: ['greta', 'lucio', 'robles', 'noemi', 'maidana', 'clara', 'dante', 'nico', 'vera', 'duarte', 'amparo', 'ibarra', 'quiroga'], text: 'Ese motor va a calentar todo el depósito. En cuanto arranque empiezan a despertar. Y si queda uno solo, sube detrás de nosotros por el hueco.' },
-      { who: 'amparo', si: ['con:duarte'], text: 'Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema.' },
-      { who: ['maidana', 'dante', 'robles', 'nico', 'lucio', 'greta', 'noemi'], text: 'Se puede limpiar de a uno y encenderlo al final. O encenderlo ya, y que vengan todos juntos.' }
+      { who: 'amparo', si: ['con:duarte'], text: 'Son muchos. ¿Son muchos? Son muchos. Y nosotros también, que es el problema.' }
     ],
 
-    montacargas: [
-      { text: 'El motor tose, se para y arranca. El calor sale por la rejilla y cruza todo el depósito.' },
-      { who: ['duarte', 'greta', 'robles', 'lucio', 'maidana', 'noemi', 'clara', 'amparo', 'nico', 'dante', 'vera', 'ibarra', 'quiroga'], text: 'Funciona. Cuando aquí no quede ninguno, subimos todos.' }
+    // al lado del control: las dos maneras de pasar
+    entrada: [
+      { who: 'duarte', text: 'Ese control es la calefacción del depósito. Si lo encendemos, se derrite todo el hielo de la sala y despiertan todos a la vez.' },
+      { who: ['greta', 'robles', 'noemi', 'clara', 'maidana', 'dante', 'nico', 'vera', 'amparo', 'lucio', 'ibarra', 'quiroga'], si: ['sin:duarte'], text: 'Este control es la calefacción del depósito. Si se enciende, se derrite todo el hielo de la sala y despiertan todos a la vez.' },
+      { who: 'lucio', si: ['!solo_uno'], text: 'Entonces conviene pelear aquí, juntos y a cubierto. Por esta entrada no pueden venir muchos a la vez, y yo cubro con el escudo.' },
+      { who: ['robles', 'maidana', 'dante', 'noemi', 'greta', 'clara', 'nico', 'duarte', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['sin:lucio', '!solo_uno'], otro: true, text: 'Entonces conviene pelear aquí, juntos y a cubierto. Por esta entrada no pueden venir muchos a la vez.' },
+      { who: 'amparo', si: ['!solo_uno'], text: 'Y cuando se amontonen, una carga. Se van a amontonar. Se amontonan siempre. Una carga en el medio.' },
+      { who: ['nico', 'clara', 'noemi', 'vera', 'greta', 'dante', 'robles', 'maidana', 'duarte', 'lucio', 'ibarra', 'quiroga'], si: ['!solo_uno'], otro: true, text: 'O no encendemos nada. Pasamos entre ellos uno a uno, con cuidado, hasta el montacargas, y nos vamos.' },
+      { who: ['maidana', 'greta', 'dante', 'robles', 'duarte', 'noemi', 'clara', 'nico', 'lucio', 'vera', 'amparo', 'ibarra', 'quiroga'], si: ['!solo_uno'], otro: true, text: 'También se puede. Pero los que dejemos congelados van a seguir aquí. El día que algo los caliente, suben por nosotros.' },
+      { who: TODOS, si: ['solo_uno'], text: 'Puedo encenderlo y esperarlos aquí, a cubierto: por esta entrada no pueden venir muchos a la vez.' },
+      { who: TODOS, si: ['solo_uno'], text: 'O pasar entre ellos con cuidado, hasta el montacargas, y dejarlos congelados. Pero el día que algo los caliente, suben por nosotros.' }
+    ],
+
+    calefaccion: [
+      { text: 'Los caños golpean dentro de los mamparos. El aire se vuelve tibio, y el hielo del depósito se afloja y cae.' },
+      { who: ['robles', 'maidana', 'dante', 'duarte', 'noemi', 'greta', 'clara', 'nico', 'lucio', 'vera', 'amparo', 'ibarra', 'quiroga'], si: ['!solo_uno'], text: 'Están despertando. Todos. Atrás, a la entrada.' },
+      { who: TODOS, si: ['solo_uno'], text: 'Están despertando. Todos. Atrás, a la entrada.' }
     ],
 
     // ---- Duarte ----

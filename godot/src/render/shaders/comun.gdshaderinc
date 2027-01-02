@@ -81,6 +81,13 @@ vec3 alumbrar(vec3 rgb) {
 	return mix(TAPADO, alertar(con_luz), texture(vista, v_penumbra).r);
 }
 
+// La calefacción del depósito de la cubierta helada (ver helada.gd): cuánto llegó el calor a un punto
+// del piso. hasta: desde qué x ya está tibio (el calor avanza desde la entrada, hacia la izquierda),
+// dónde termina el depósito de ese lado y dónde empieza de arriba.
+float tibieza(vec2 xz, vec3 hasta) {
+	return smoothstep(-1.1, 1.1, xz.x - hasta.x) * (1.0 - smoothstep(hasta.y - 0.9, hasta.y + 0.9, xz.x)) * step(hasta.z, xz.y);
+}
+
 vec3 a_lineal(vec3 c) {
 	if (!salida_lineal) {
 		return c;

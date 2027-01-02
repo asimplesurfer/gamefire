@@ -140,8 +140,9 @@ export const TERRAIN = {
   Ú: { name: 'Cuna escarchada', group: 'Nave', nave: true, h: 0, hint: 'Adentro duerme alguien. Se despierta desde la casilla de al lado, en dos turnos. Al enjambre no le interesa.' },
   Ü: { name: 'Cuna vacía', group: 'Nave', nave: true, h: 0, hint: 'Una cuna abierta, sin nadie adentro. No se pisa, pero deja pasar los disparos.' },
   Á: { name: 'Compuerta helada', group: 'Nave', nave: true, opaque: true, wall: true, h: 0.7, hint: 'La compuerta por donde se bajó. El hielo la trabó: por aquí no se vuelve.' },
-  Ó: { name: 'Montacargas', group: 'Nave', nave: true, walk: true, h: 0.08, hint: 'La plataforma del montacargas, la única salida de la cubierta. Se enciende desde su mando.' },
-  Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. El motor calienta todo el depósito.' },
+  Ó: { name: 'Montacargas', group: 'Nave', nave: true, walk: true, h: 0.08, hint: 'La plataforma del montacargas, la única salida de la cubierta. Sube cuando están todos encima y no queda ningún bicho despierto.' },
+  Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'El mando del montacargas. Sube cuando están todos en la plataforma y no queda ningún bicho despierto.' },
+  å: { name: 'Calefacción del depósito', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. Derrite todo el hielo del depósito, y despiertan todos a la vez.' },
 
   // La nave en corte (capítulo 8; ver «peso muerto» en godot/src/core/game.gd): el pasillo central,
   // las seis salas que se pueden soltar y el puente. Lo que se va o se traga la boca deja de existir.

@@ -358,7 +358,7 @@ insignia y el nombre, y el panel de objetivos le hace lugar y vuelve. Suena una 
 difícil que sea (`dificultad`, de 1 a 4): la del más fácil dura menos de dos segundos, la del más
 difícil, seis. Cada uno se avisa una sola vez.
 
-Son treinta y siete. Todos se probaron con jugadores automáticos, o siguiendo el camino por las reglas de
+Son treinta y ocho. Todos se probaron con jugadores automáticos, o siguiendo el camino por las reglas de
 siempre, para saber que se puede.
 
 **Capítulo a capítulo.** Uno por cada capítulo, que se consigue al terminarlo, también en retirada: Sala
@@ -404,8 +404,13 @@ desde el título:
 - **El aprendiz.** Defender «El quinto golpe» sin que nadie más que Nico derribe a un enemigo en el
   turno de la tripulación, y que Nico salga vivo. Los que caen al contraatacar no cuentan. Salió en
   14 de 48.
-- **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 71 congelados. Romperlos
-  mientras duermen no los despierta. Bajando Maidana y Nico salió en 6 de 6, en más de cuarenta turnos.
+- **Pies de plomo.** Terminar «Todos arriba» sin despertar a ninguno de los 53 congelados. Romperlos
+  mientras duermen no los despierta. Bajando Maidana y Nico salió en 6 de 6, en unos treinta y cinco turnos
+  (medido antes de que el calor dependiera de la distancia).
+- **No molestar.** Terminar «Todos arriba» con los 53 congelados enteros: ninguno despierto y ninguno roto. A los que
+  ya estaban despiertos hay que matarlos igual, porque el montacargas no sube con ellos cerca. Se cruza el
+  depósito entre todos, de a uno y sin encender la calefacción. Con Nico, el jugador automático lo logró en 11 de 12 partidas (en 28 a 37
+  turnos); sin él, en 3 de 16 (ver «Dificultad medida», en el nivel 7).
 - **Carga viva.** En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de
   la tripulación. Con alguien de carnada salió en 3 de 12, siempre con la sala de carga.
 - **Mudanza.** Llevar al comedor las ocho cajas de suministros de «Puertas adentro», las cuatro salas
@@ -595,6 +600,11 @@ el capitán pierde prestigio para el resto de la partida.
 
 El enjambre: **cortadores**, rápidos y frágiles, que van a buscar a la tripulación, y un
 **perforador**, grande y lento, que cuida la abertura del fondo.
+
+A quién atacan: primero, a quien puedan matar; después, a quien más daño le hagan sin que la respuesta
+los mate; si no hay, a quien sea. Quien tiene a alguien a mano ataca siempre, aunque el golpe no haga
+nada o le cueste la vida. (Antes, si el golpe no hacía daño, se quedaban parados al lado.) Vale en todos
+los niveles, salvo en el casco, que tiene su propia cuenta (buscan sacar a la gente de la nave).
 
 ### Dificultad medida
 
@@ -1211,7 +1221,8 @@ llama, golpea la puerta de la bodega, que aguanta siete. Hay una sola manera de 
 - **El precio.** El señuelo llama a todos: mientras dure, el enjambre entero va por la misma
   persona. Y si la carrera no choca con nada, a quien persigue le hace 14 de daño, y 8 a
   quien se le cruce.
-- **Los mosquitos.** Vuelan por encima de todos, se mueven 8 y se curan lo que muerden.
+- **Los mosquitos.** Tienen Paso ligero, la misma habilidad que puede aprender Nico (en la ficha sale su
+  insignia): pasan entre la tripulación. Se mueven 8 y se curan lo que muerden.
   Contra una burbuja láser no sacan nada.
 - **La espuma.** Cuatro cargas para todo el capítulo. Tapa una grieta de una vez, o levanta
   una **pared de tres casillas** que dura tres turnos: corta el paso, y si el perforador se
@@ -1815,30 +1826,35 @@ botón de volver) sin perder a quién se había marcado, las veces que haga falt
 ### El hielo y el calor
 
 Un bicho congelado no se mueve, no esquiva y no responde, y romperlo da cuatro veces menos
-experiencia. El número que lleva encima es el hielo que le queda (roedor 3, mosquito 4, cortador
-6, perforador 10), y es el único: **baja en el momento** en que le llega el calor. Pierde:
+experiencia. El número que lleva encima es el hielo que le queda (roedor 8, mosquito 8, cortador
+12, perforador 12), y es el único: **baja en el momento** en que le llega el calor. El calor llega a
+cuatro casillas, sin atravesar muros, y **cuanto más cerca, más saca**:
 
-- 1 cuando un tripulante termina lo suyo a cuatro casillas o menos, sin atravesar muros (esperar,
-  pegar, curar…). Cada uno calienta una vez por turno a cada congelado; los que no hicieron nada
-  cuentan al pasar el turno. **El enjambre no calienta**: los que están despiertos no despiertan a
-  los demás;
-- 2 con cada golpe caliente dado ahí (láser, fusil, remaches, soplete o una carga);
-- 2 al encender una cuna cerca, y 2 más al empezar cada turno mientras siga encendida;
-- 2 en todo el depósito al arrancar el montacargas, y otra vez al empezar cada turno;
-- y además, con el primer calor del turno, **1 por cada turno seguido** que ya venía recibiendo. Con
-  las mismas tres personas al lado pierde 3, después 4, después 5.
+| A cuántas casillas | Pegado | Dos | Tres | Cuatro |
+|---|---|---|---|---|
+| Una persona | 4 | 3 | 2 | 1 |
+| Un golpe caliente, contado desde donde da | 8 | 6 | 4 | 2 |
+| Una cuna encendida, contada desde sus casillas de al lado | 8 | 6 | 4 | 2 |
 
-Un turno entero sin nada cerca corta la cuenta y le devuelve 1. **Sin hielo despierta ahí mismo**, en
+- Una persona calienta cuando termina lo suyo (esperar, pegar, curar…), una vez por turno a cada
+  congelado; los que no hicieron nada cuentan al pasar el turno. **El enjambre no calienta**: los que
+  están despiertos no despiertan a los demás.
+- Son golpes calientes los del láser, el fusil, los remaches, el soplete y las cargas.
+- Una cuna calienta al encenderla y al empezar cada turno, hasta que se abre.
+- Lo de varios se suma. Lo que pasó en los turnos anteriores no cambia cuánto saca cada uno.
+
+Un turno entero sin nada cerca le devuelve 4. **Sin hielo despierta ahí mismo**, en
 el turno de quien le dio el último calor: queda aturdido lo que resta de ese turno y el del
 enjambre, y desde el siguiente caza como cualquiera. Con una pieza en la mano, el número muestra
-cuánto le quedaría a cada uno si se la deja ahí, en ámbar, o en rojo si se despertaría. No hay
-refuerzos.
+cuánto le quedaría a cada uno si se la deja ahí, en ámbar, o en rojo si se despertaría. Lo mismo al señalar una cuna en el menú; y si encenderla o abrirla va a despertar a
+alguien, pregunta antes. No hay refuerzos.
 
 ### Las cunas, y lo que se les cuenta
 
 Encender una cuna gasta el turno de quien esté al lado; en otro turno, él u otro saca a quien
 duerme. Cualquiera puede despertar a todos. Quien despierta no pelea ese turno, y en el
-siguiente solo camina.
+siguiente solo camina. Aparece en la casilla libre más cercana desde la que su calor no despierte a
+ninguno; si hay varias igual de cerca, en la que menos caliente.
 
 Quien lo saca **le cuenta lo que pasó a su manera**. Si confía en el capitán, el nuevo empieza con
 2 más de lealtad; si desconfía, con 2 menos; en el medio, igual. Los que despiertan también pueden
@@ -1867,21 +1883,56 @@ Se los puede despertar, y no hace falta para terminar.
 
 Un camino largo y de ida, en cuatro partes: el **dormitorio de carga** (tres bichos despiertos y
 cinco congelados), la **galería rota** (diecinueve; por los huecos del piso no se pasa: hay una
-plancha sana en cada corte), el **pasillo** (nueve, y tres despiertos; de frente no pasan más de
-dos) y el **depósito**, con treinta y ocho, cada vez más juntos a medida que se acerca a la pared
-del fondo. Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
+plancha sana en cada corte; al borde del primero, derecho desde la puerta, hay un perforador congelado:
+Duarte lo engancha desde el otro lado del hueco y se cae, con la vida entera), el **pasillo** (nueve, y
+tres despiertos; de frente no pasan más de dos) y el **depósito**, con veinte, cada vez más juntos a medida que se acerca a la pared
+del fondo (eran treinta y ocho, y limpiarlo se hacía eterno). Si en el capítulo 2 se perdió la sala de relevo, lo que la tomó siguió bajando: hay
 cuatro bichos más en el dormitorio.
+
+### Las dos maneras de pasar el depósito
+
+En la entrada, en la pared, está **el control de la calefacción** del depósito. Cualquiera lo enciende desde al lado, una
+sola vez, y pregunta antes. Se derrite de golpe todo el hielo de la sala, y despiertan todos a la vez: ese turno
+no actúan, y desde el siguiente vienen. La sala cambia: el piso y las paredes pierden la escarcha, y la
+luz pasa de fría a cálida, en una ola que sale de la entrada. Al acercarse, la tripulación discute las dos opciones:
+
+- **Encenderla y esperarlos en la entrada**, todos juntos y a cubierto. Por ahí no pasan muchos a la vez,
+  Lucio cubre con el escudo, y a los que se amontonan les cae una carga de Amparo.
+- **No encenderla** y pasar entre ellos de a uno, con cuidado, hasta el montacargas. Los que queden
+  congelados pueden volver: en el nivel 8 suben desde la cubierta de carga.
+
+También se los puede romper de a uno. Los congelados están puestos para que la segunda opción sea posible con los veinte en su lugar:
+entre ellos siempre queda un camino por el que el calor de una persona no alcanza a despertar a ninguno. **Una
+casilla puede cerrarlo**, así que antes de mover un congelado hay que volver a probarlo. `godot/tests/helada.gd`
+guarda un recorrido entero de 32 turnos, con Greta y Maidana, que saca a los cinco con los 53 en el hielo (sin los seis que están despiertos desde el principio).
+
+### El hielo más bajo
+
+Los números del hielo son los mínimos con los que todavía se puede cruzar sin despertar a nadie, redondeados
+a una idea fácil de recordar: **el roedor y el mosquito aguantan un turno con alguien pegado y despiertan en el
+segundo; el cortador y el perforador aguantan dos, y despiertan en el tercero.** Salieron de un buscador que juega
+con las reglas de verdad: una persona sola se calcula exacta (todas las maneras posibles de cruzar), y el grupo
+entero con una búsqueda guiada por ese cálculo, con varias semillas.
+
+- **Roedor: 8.** Con 7 no encuentra camino, salvo que baje Nico, que camina más, o que se empiece por Lucio.
+- **Mosquito: 8.** Con 7 todavía pasa; quedó igual que el roedor.
+- **Cortador: 12.** Con 11 solo pasa si se despierta primero a Lucio, que es el que está más lejos. Con 10, solo con Nico.
+- **Perforador: 12.** Alcanzaría con 8, porque ninguno está junto a una cuna y se les pasa por al lado sin quedarse.
+  Quedó igual que el cortador para que el más grande no sea el que menos aguanta.
+
+Lo que sube el mínimo son los que están **al lado de las cunas**, porque una cuna encendida calienta dos turnos
+seguidos como dos personas. Por eso el mosquito de junto a Duarte está en (8, 6) y el cortador de junto a Lucio en
+(32, 17), a cuatro casillas: una más cerca, y el mosquito necesita 9 y el cortador 15.
 
 ### Cómo termina
 
 **El montacargas** es la razón para llegar hasta el fondo: la compuerta por donde se bajó queda
 trabada por el hielo, y no hay otra forma de volver a subir. Está en el rincón del depósito, contra
-la pared ciega, y se enciende una vez desde al lado de su mando. El motor calienta todo el
-depósito: se puede limpiar primero y encenderlo al final, o encenderlo y que vengan todos juntos.
-Si queda uno vivo, sube detrás por el hueco: por eso no sube nadie hasta que no queda ninguno.
+la pared ciega. No hay que encenderlo y no calienta nada: sube solo cuando están en la plataforma
+todos los que siguen vivos, con los nuevos despiertos y nadie del enjambre despierto. Si queda uno
+despierto, sube detrás por el hueco: por eso no arranca.
 
-Se gana con todos los nuevos despiertos, el montacargas en marcha, el depósito sin ninguno
-(tampoco congelado) y nadie del enjambre despierto. Lo que quede congelado por el camino se anota para el capítulo siguiente. Se
+Los que sigan congelados no lo impiden, y se anotan para el capítulo siguiente. Se
 pierde si caen todos los que están abajo.
 
 En la mesa, si Amparo despertó en el nivel 2, Duarte desmiente lo de la refrigeración. Después pregunta quién abrió la bodega: el sello de la cerradura está cortado con
@@ -1890,20 +1941,28 @@ herramienta. Ni el capitán ni Ibarra saben quién fue.
 ### Dificultad medida
 
 Un jugador automático sencillo (`godot/tests/helada.gd -- medir 10`), diez partidas por caso, con
-la tripulación en los niveles que trae el mapa:
+la tripulación en los niveles que trae el mapa. Con `modo=calefaccion` la enciende y los espera en la
+entrada; con `modo=romper` los rompe de a uno:
 
-| Quiénes bajan | Gana | Turnos | Bajas | Despiertan | A la vez, como mucho |
+| Quiénes bajan | Gana | Turnos, con la calefacción | Bajas | Turnos, de a uno | Bajas |
 | --- | --- | --- | --- | --- | --- |
-| Maidana y Nico | 10 de 10 | 36,8 | 0,3 | 24,6 | 5,3 |
-| Maidana y Noemí | 10 de 10 | 41,9 | 0,3 | 33,1 | 6,9 |
-| Dante y Robles | 10 de 10 | 48,1 | 0,8 | 33,0 | 7,4 |
-| Noemí y Greta | 10 de 10 | 39,8 | 0,0 | 39,5 | 8,1 |
-| Nico y Clara | 10 de 10 | 42,4 | 1,9 | 35,4 | 6,7 |
-| Greta y Noemí, con los otros muertos | 9 de 10 | 43,6 | 0,9 | 40,0 | 8,0 |
+| Maidana y Nico | 20 de 20 | 37,1 | 0,2 | 33,5 | 0,2 |
+| Maidana y Noemí | 20 de 20 | 42,2 | 0,2 | 37,7 | 0,2 |
+| Dante y Robles | 20 de 20 | 46,7 | 0,6 | 41,7 | 0,4 |
+| Noemí y Greta | 20 de 20 | 43,3 | 0,1 | 37,9 | 0,1 |
+| Nico y Clara | 20 de 20 | 39,6 | 0,3 | 35,1 | 0,2 |
+| Con Maidana, Nico, Dante y Robles muertos | 20 de 20 | 44,0 | 0,1 | 37,9 | 0,0 |
+| Cuatro abajo | 20 de 20 | 35,7 | 0,0 | 30,8 | 0,0 |
 
-El bot no tiene apuro: rompe lo congelado de a uno, limpia el depósito y recién entonces enciende
-el montacargas. Como no hay límite de turnos ni refuerzos, casi siempre llega. Con 25 congelados
-en vez de 71 (como era antes) tardaba unos diez turnos menos, y despertaban entre 3 y 8.
+Con la calefacción hay entre 15 y 18 despiertos a la vez; de a uno, entre 4 y 8. El bot no tiene apuro, y
+como no hay límite de turnos ni refuerzos, siempre llega.
+
+**Sin despertar a nadie** se probó con otro jugador automático, que busca el camino con las reglas de
+verdad, pelea contra los seis despiertos y, antes de elegir una jugada, mira si después queda por dónde seguir. Con
+Nico lo logró en 11 de 12 partidas, en 28 a 37 turnos, con cada uno de los otros: Maidana, Greta, Noemí, Clara, Robles y Dante.
+Sin Nico, en 3 de 16 (unos 40 turnos): Noemí y Maidana, Dante y Maidana, y Greta y Maidana. De las otras trece, en nueve cayó
+alguien en la pelea del pasillo, con los 53 todavía en el hielo; en las otras cuatro despertó alguno durante esa misma pelea.
+El camino está para cualquier pareja: sin Nico, lo difícil es ganarles a los tres del pasillo entre dos o tres, sin lugar donde esperar.
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»), el mapa en
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con

@@ -400,7 +400,7 @@ func _datos(s: Dictionary, u: Dictionary) -> void:
 	if u.get("debil", false):
 		_renglon("debil", "Ciclo cortado", "despertó antes de tiempo: sus números quedaron más bajos", AMBAR)
 	# lo que aprendió: una insignia por habilidad. Al pasar por encima, un globo dice qué hace
-	var habs: Array = u.get("skills", [])
+	var habs: Array = Game.skills_of(u)
 	if not habs.is_empty():
 		_rotulo("HABILIDADES")
 		var f := HFlowContainer.new()

@@ -7,6 +7,9 @@
 // dibujo por casilla), iluminado de costado: así se ve gruesa donde se acumuló y apenas un velo
 // donde no. La usan también los mamparos (muros.js).
 //
+// s.tibia: la cubierta con la calefacción andando. La escarcha se fue, y donde era más gruesa quedó
+// un charco (ver «calefaccion» en tools/godot/arte.mjs, que guarda así el depósito).
+//
 // Los pinta pintarNave (nave.js). Lo que tiene volumen (la carga, las cápsulas, el hielo de los
 // bichos, las puntas del piso roto) son piezas: tools/tallas/helada.py.
 
@@ -127,8 +130,27 @@ function sombra(g, X, Y, x, y, s, es, k) {
   }
 }
 
+// Lo que queda de la escarcha cuando se derrite: la chapa mojada, más oscura, con el filo de luz del
+// lado de donde viene.
+function charco(x, y, campo) {
+  const P = 80, c = document.createElement('canvas');
+  c.width = c.height = P;
+  const g = c.getContext('2d'), img = g.createImageData(P, P), d = img.data;
+  const alto = (i, j) => suave(0.56, 0.62, 0.62 * ruido((x + i / P) * 0.62, (y + j / P) * 0.62, 610) + 0.3 * ruido((x + i / P) * 1.9, (y + j / P) * 1.9, 611) + campo(i / P, j / P));
+  for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
+    const k = alto(i, j), n = (j * P + i) * 4;
+    if (k <= 0) continue;
+    const filo = Math.max(0, k - alto(i - 2, j - 2)) + 0.5 * Math.max(0, k - alto(i + 2, j + 2)), brillo = 0.5 * ruido((x + i / P) * 1.3 + (y + j / P) * 0.5, (y + j / P) * 3.1, 655) ** 3;
+    d[n] = 14 + 190 * (filo + brillo * 0.5); d[n + 1] = 18 + 176 * (filo + brillo * 0.5); d[n + 2] = 24 + 158 * (filo + brillo * 0.5);
+    d[n + 3] = 255 * Math.min(0.8, k * 0.42 + filo * 0.5);
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
 const ponerEscarcha = (g, X, Y, x, y, s, extra = 0, fuerza = 1) => {
   const campo = junta(s, x, y);
+  if (s.tibia) { g.drawImage(charco(x, y, campo), X, Y, T, T); return; }
   g.drawImage(escarcha(`piso ${x} ${y} ${letra(s, x, y)}`, 1, 1, x, y, 610, (u, v) => campo(u, v) + extra, fuerza), X, Y, T, T);
 };
 
@@ -193,7 +215,7 @@ function mamparo(g, px, py, x, y, s) {
     const da = (dx, dy) => { const c = letra(s, x + dx, y + dy); return c !== ' ' && c !== 'ü' && c !== 'Á'; };
     const lados = [[0, -1], [1, 0], [0, 1], [-1, 0]].filter(([a, b]) => da(a, b));
     for (const [a, b] of lados) plano(g, 0, 0, papel('pizarra', 1.6), a ? caja(X + (a > 0 ? 34 : 0), Y, X + (a > 0 ? T : 6), Y + T) : caja(X, Y + (b > 0 ? 34 : 0), X + T, Y + (b > 0 ? T : 6)));
-    g.drawImage(escarcha(`techo ${x} ${y}`, 1, 1, x, y, 640, (u, v) => { let k = -0.04; for (const [a, b] of lados) k += 0.24 * (1 - suave(0, 0.7, (a < 0 ? u : a > 0 ? 1 - u : 0) + (b < 0 ? v : b > 0 ? 1 - v : 0))); return k; }, 0.9), X, Y, T, T);
+    if (!s.tibia) g.drawImage(escarcha(`techo ${x} ${y}`, 1, 1, x, y, 640, (u, v) => { let k = -0.04; for (const [a, b] of lados) k += 0.24 * (1 - suave(0, 0.7, (a < 0 ? u : a > 0 ? 1 - u : 0) + (b < 0 ? v : b > 0 ? 1 - v : 0))); return k; }, 0.9), X, Y, T, T);
   });
 }
 
@@ -212,7 +234,7 @@ function pie(g, px, py, x, y, s) {
 }
 
 export function pintarHelada(g, px, py, x, y, ch, s) {
-  if (ch === 'ñ' || ch === 'É' || ch === 'Ó' || ch === 'Ñ' || (ch === '[' && s.tiles[0][0] === 'ü')) piso(g, px, py, x, y, s, ch);
+  if (ch === 'ñ' || ch === 'É' || ch === 'Ó' || ch === 'Ñ' || ch === 'å' || (ch === '[' && s.tiles[0][0] === 'ü')) piso(g, px, py, x, y, s, ch);
   else if (ch === 'ú') hueco(g, px, py, x, y, s);
   else if (ch === 'Í') plancha(g, px, py, x, y, s);
   else if (ch === 'ü') mamparo(g, px, py, x, y, s);

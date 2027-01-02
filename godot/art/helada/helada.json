@@ -29,6 +29,11 @@
 		"vertices": 1358,
 		"triangulos": 1502
 	},
+	"calefactor": {
+		"alto": 1.44,
+		"vertices": 6739,
+		"triangulos": 7762
+	},
 	"explosivo": {
 		"alto": 0.35084,
 		"vertices": 1310,

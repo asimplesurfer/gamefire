@@ -195,7 +195,7 @@ func _correr() -> void:
 	await empezar(5)
 	s = main.s
 	ok(s.modo == "boveda" and s.mio == "planeta" and gente("quiroga").team == "rival", "ahora se juega con Ibarra")
-	ok(marcador().begins_with("Abrir la bóveda | La tarjeta del capitán Quiroga | La llave de Duarte Duarte"), "el marcador, con quién tiene cada llave: %s" % marcador())
+	ok(marcador().begins_with("Abrir la bóveda | La tarjeta del capitán Quiroga"), "el marcador, con quién tiene la tarjeta: %s" % marcador())
 	ok(dijo("Quiroga: ") and sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
 	Motin.sin_enjambre(s)
 	for id in Game.side_ids(s, "mision"): llevar(id, 36 + Game.side_ids(s, "mision").find(id) % 6, 4 + Game.side_ids(s, "mision").find(id) / 6)
@@ -210,7 +210,7 @@ func _correr() -> void:
 	await hasta("idle")
 	ok(s.llaves[0].por == "" and marcador().contains("La tarjeta del capitán en el suelo"), "al caer el capitán, la tarjeta queda en el suelo: %s" % marcador())
 	await cuadros(3)
-	ok(tab.motin._nudos.tarjeta.visible and tab.motin._nudos.tarjeta.position.y < tab.stand(24, 11) + 0.05 and not tab.motin._nudos.llave.visible, "apoyada en el piso")
+	ok(tab.motin._nudos.tarjeta.visible and tab.motin._nudos.tarjeta.position.y < tab.stand(24, 11) + 0.05, "apoyada en el piso")
 	# matar a quien está en el suelo: se pregunta, y se puede decir que no
 	llevar("ibarra", 23, 11)
 	await menu_de("ibarra")
@@ -226,7 +226,7 @@ func _correr() -> void:
 	main.pick_menu("quitar")
 	await hasta("idle")
 	ok(s.llaves[0].por == "ibarra" and marcador().contains("La tarjeta del capitán Ibarra"), "toma la tarjeta: %s" % marcador())
-	ok(tab.motin.lleva("ibarra") == ["tarjeta"] and not tab.motin._nudos.tarjeta.visible and not tab.motin._nudos.llave.visible, "con una chapita al lado de la del arma, y nada flotando: %s" % [tab.motin.lleva("ibarra")])
+	ok(tab.motin.lleva("ibarra") == ["tarjeta"] and not tab.motin._nudos.tarjeta.visible, "con una chapita al lado de la del arma, y nada flotando: %s" % [tab.motin.lleva("ibarra")])
 	# la puerta, tocándola
 	llevar("duarte", 6, 9)
 	llevar("ibarra", 9, 8)
@@ -237,8 +237,8 @@ func _correr() -> void:
 	await cuadros(20)
 	main.click_tile(5, 8)
 	await hasta_que(func(): return s.parte == "boveda" and main.mode == "idle")
-	ok(s.gana == "planeta" and s.reason == "boveda", "tocar la puerta con las dos llaves la abre: %s/%s" % [s.gana, s.reason])
-	ok(dijo("Las dos llaves giran a la vez.") and dijo("Entonces late."), "y se entra: %s" % [dichos.slice(0, 4)])
+	ok(s.gana == "planeta" and s.reason == "boveda", "tocar la puerta con la tarjeta la abre: %s/%s" % [s.gana, s.reason])
+	ok(dijo("La tarjeta entra.") and dijo("Entonces late."), "y se entra: %s" % [dichos.slice(0, 4)])
 	ok(dijo("Adentro no hay nadie.") and dijo("La puerta quedó abierta. Entran por ahí") and dijo("Por esto no se abría."), "adentro no había nadie: entran detrás de la tripulación, y se entiende por qué estaba cerrada")
 	ok(tab.boveda._entraron and not tab.boveda._adentro.is_empty() and tab.boveda._adentro.all(func(n): return n.visible), "y se quedan alrededor de la baliza")
 	ok(tab.boveda._abierta == 0.0 and tab.boveda.vista == null and is_zero_approx(tab.cam.yaw_to), "con la puerta otra vez cerrada, y la cámara como estaba")

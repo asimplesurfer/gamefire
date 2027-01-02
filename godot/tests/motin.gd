@@ -106,7 +106,7 @@ func medir(n: int, ver: int, parte: String) -> void:
 static func legado(muertos: Array = [], lealtad: Dictionary = {}, mas: Dictionary = {}) -> Dictionary:
 	var s := nueva()
 	if lealtad.is_empty(): lealtad = Data.chapter(CAPITULO).antes.lealtad
-	var l := {"v": 1, "de": "peso", "caidos": muertos.map(func(id): return {"id": id, "name": str(id).capitalize()}), "tripulacion": {}, "salas": [], "lealtad": lealtad, "leal": 1,
+	var l := {"v": 1, "de": "sacudida", "caidos": muertos.map(func(id): return {"id": id, "name": str(id).capitalize()}), "tripulacion": {}, "salas": [], "lealtad": lealtad, "leal": 1,
 		"perdida": false, "prestigio": 0, "salas_sueltas": ["carga", "taller", "despensa", "dormitorio"], "salas_mordidas": [], "fardos": {"repuestos": 2, "botiquin": 2}, "despensa": 2}
 	for u in s.units:
 		if u.team == "player" and not muertos.has(u.id): l.tripulacion[u.id] = Game._ficha(u)
@@ -249,10 +249,10 @@ func _la_pelea() -> void:
 	ok(Game.commands_at(s, de(s, "ibarra"), 40, 8).timon and not Game.commands_at(s, de(s, "nico"), 41, 9).timon, "solo Ibarra toma el timón")
 	ev = Game.act_helm(s, de(s, "ibarra"))
 	ok(s.result == "victory" and s.gana == "planeta" and s.reason == "timon" and evento(ev, "timon") != null, "y con eso ganan los del planeta")
-	# la bóveda: las dos llaves, las dos al lado de la puerta
+	# la bóveda: la tarjeta, en manos de quien llega a la puerta
 	s = sin_enjambre(pelea("calla", "planeta"))
-	ok(Game.keys_of(s, "quiroga").size() == 1 and Game.keys_of(s, "duarte").size() == 1, "la tarjeta la tiene el capitán, y la llave Duarte")
-	ok(not Game.can_open_vault(s, de(s, "ibarra"), 6, 8), "sin llaves no se abre")
+	ok(s.llaves.size() == 1 and Game.keys_of(s, "quiroga").size() == 1, "la tarjeta la tiene el capitán, y no hace falta nada más")
+	ok(not Game.can_open_vault(s, de(s, "ibarra"), 6, 8), "sin la tarjeta no se abre")
 	tirar(s, "quiroga")
 	var suelta: Dictionary = s.llaves[0]
 	ok(suelta.por == "" and suelta.x == de(s, "quiroga").x, "al caer, la suelta donde cayó")
@@ -260,11 +260,10 @@ func _la_pelea() -> void:
 	ok(Game.commands_at(s, de(s, "ibarra"), suelta.x - 1, suelta.y).quitar.size() == 1, "y la puede tomar cualquiera de al lado")
 	Game.act_take_keys(s, de(s, "ibarra"))
 	ok(suelta.por == "ibarra", "la tiene Ibarra")
-	poner(s, "duarte", 20, 8)
-	ok(not Game.can_open_vault(s, de(s, "ibarra"), 6, 8), "con la otra lejos, no se abre")
+	ok(not Game.can_open_vault(s, de(s, "ibarra"), 20, 8), "lejos de la puerta, no se abre")
 	poner(s, "duarte", 6, 9)
 	poner(s, "ibarra", 6, 8)
-	ok(Game.can_open_vault(s, de(s, "ibarra"), 6, 8) and Game.can_open_vault(s, de(s, "duarte"), 6, 9), "con las dos en la puerta, sí")
+	ok(Game.can_open_vault(s, de(s, "ibarra"), 6, 8) and not Game.can_open_vault(s, de(s, "duarte"), 6, 9), "en la puerta la abre quien lleva la tarjeta")
 	Game.act_vault(s, de(s, "ibarra"))
 	ok(s.gana == "planeta" and s.reason == "boveda" and Game.tile_at(s, 5, 8) == "ð", "y se abre: %s/%s" % [s.gana, s.reason])
 	# cae quien los encabeza: se terminó

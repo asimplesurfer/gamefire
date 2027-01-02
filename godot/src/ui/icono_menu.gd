@@ -14,7 +14,9 @@ const DE := {
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "calefaccion": "calefaccion", "palanca": "palanca",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro",
-	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "llave", "rematar": "peligro",
+	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "tarjeta", "rematar": "peligro",
+	"rumbo_izq": "cae_izq", "rumbo_der": "cae_der", "aguantar": "firme", "soltar_timon": "suelta", "tomar_timon": "timon", "soltarse": "suelta",
+	"compuerta": "compuerta", "empujar": "empujar", "soldar": "agarradera", "reparar": "agarradera", "plantar": "defensa", "bajar": "escala_baja", "subir": "escala_sube",
 	"mirar_placa": "ojo", "mirar_carga": "ojo", "mirar_rumbo": "ojo", "mirar_enjambre": "ojo", "mirar_baliza": "baliza"}
 
 
@@ -212,16 +214,62 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			for i in 8:
 				var q := Vector2.from_angle(i * TAU / 8.0)
 				ci.draw_line(c + q * r * (0.14 if i % 2 == 0 else 0.5), c + q * r * 0.88, color, w * 0.9, true)
+		"cae_izq", "cae_der":                               # la nave que gira, y hacia dónde cae todo
+			var l := -1.0 if icono == "cae_izq" else 1.0
+			ci.draw_arc(c + Vector2(0, 0.24) * r, r * 0.72, -PI * 0.5 - 1.15, -PI * 0.5 + 1.15, 22, color, w, true)
+			var punta := c + Vector2(0, 0.24) * r + Vector2(l * sin(1.15), -cos(1.15)) * r * 0.72
+			Arma._linea(ci, c, r, [[(punta.x - c.x) / r - l * 0.42, (punta.y - c.y) / r - 0.06], [(punta.x - c.x) / r, (punta.y - c.y) / r], [(punta.x - c.x) / r + l * 0.06, (punta.y - c.y) / r - 0.42]], color, w)
+			Arma._linea(ci, c, r, [[-0.3, 0.16], [0.3, 0.16], [0.3, 0.72], [-0.3, 0.72], [-0.3, 0.16]], color, w)
+		"giro":                                             # una vuelta entera, con su punta
+			ci.draw_arc(c, r * 0.72, -PI * 0.5, PI * 1.12, 30, color, w, true)
+			Arma._linea(ci, c, r, [[-0.36, -1.0], [0.0, -0.72], [-0.34, -0.38]], color, w)
+		"firme":                                            # algo quieto entre dos paredes que aprietan
+			Arma._linea(ci, c, r, [[-0.9, -0.7], [-0.9, 0.7]], color, w)
+			Arma._linea(ci, c, r, [[0.9, -0.7], [0.9, 0.7]], color, w)
+			Arma._linea(ci, c, r, [[-0.66, 0], [-0.3, 0]], color, w)
+			Arma._linea(ci, c, r, [[0.66, 0], [0.3, 0]], color, w)
+			ci.draw_circle(c, r * 0.26, color)
+		"suelta":                                           # de una barra, hacia abajo
+			Arma._linea(ci, c, r, [[-0.7, -0.78], [0.7, -0.78]], color, w * 1.2)
+			Arma._linea(ci, c, r, [[0, -0.36], [0, 0.78]], color, w)
+			Arma._linea(ci, c, r, [[-0.44, 0.34], [0, 0.78], [0.44, 0.34]], color, w)
+		"empujar":
+			Arma._linea(ci, c, r, [[-0.9, 0], [0.24, 0]], color, w)
+			Arma._linea(ci, c, r, [[-0.18, -0.42], [0.24, 0], [-0.18, 0.42]], color, w)
+			Arma._linea(ci, c, r, [[0.48, -0.5], [0.9, -0.5], [0.9, 0.5], [0.48, 0.5], [0.48, -0.5]], color, w)
+		"agarradera":                                       # el arco, con sus dos pies
+			ci.draw_arc(c + Vector2(0, 0.24) * r, r * 0.58, PI, TAU, 22, color, w * 1.5, true)
+			Arma._linea(ci, c, r, [[-0.58, 0.24], [-0.58, 0.6]], color, w * 1.5)
+			Arma._linea(ci, c, r, [[0.58, 0.24], [0.58, 0.6]], color, w * 1.5)
+			Arma._linea(ci, c, r, [[-0.9, 0.66], [-0.26, 0.66]], color, w)
+			Arma._linea(ci, c, r, [[0.26, 0.66], [0.9, 0.66]], color, w)
+		"escala_baja", "escala_sube":
+			var l := 1.0 if icono == "escala_baja" else -1.0
+			for x in [-0.78, -0.14]: Arma._linea(ci, c, r, [[x, -0.84], [x, 0.84]], color, w)
+			for y in [-0.5, 0.0, 0.5]: Arma._linea(ci, c, r, [[-0.78, y], [-0.14, y]], color, w * 0.9)
+			Arma._linea(ci, c, r, [[0.54, -0.6], [0.54, 0.6]], color, w)
+			Arma._linea(ci, c, r, [[0.24, 0.28 * l], [0.54, 0.6 * l], [0.84, 0.28 * l]], color, w)
+		"cajon":                                            # una caja de carga, con sus flejes
+			Arma._linea(ci, c, r, [[-0.8, -0.62], [0.8, -0.62], [0.8, 0.7], [-0.8, 0.7], [-0.8, -0.62]], color, w)
+			Arma._linea(ci, c, r, [[-0.8, -0.2], [0.8, -0.2]], color, w)
+			Arma._linea(ci, c, r, [[-0.24, 0.16], [0.24, 0.16]], color, w)
+		"llave_inglesa":
+			ci.draw_arc(c + Vector2(-0.4, -0.4) * r, r * 0.38, -PI * 0.5, PI, 22, color, w * 1.3, true)
+			Arma._linea(ci, c, r, [[-0.12, -0.12], [0.74, 0.74]], color, w * 1.7)
+		"cama":
+			Arma._linea(ci, c, r, [[-0.88, -0.56], [-0.88, 0.6]], color, w)
+			Arma._linea(ci, c, r, [[-0.88, 0.3], [0.88, 0.3], [0.88, 0.6]], color, w)
+			Arma._linea(ci, c, r, [[-0.3, 0.22], [-0.3, -0.12], [0.6, -0.12], [0.88, 0.1], [0.88, 0.3]], color, w)
+			ci.draw_circle(c + Vector2(-0.6, 0.02) * r, r * 0.17, color)
+		"taza":
+			Arma._linea(ci, c, r, [[-0.72, -0.5], [-0.72, 0.28], [-0.46, 0.62], [0.14, 0.62], [0.4, 0.28], [0.4, -0.5], [-0.72, -0.5]], color, w)
+			ci.draw_arc(c + Vector2(0.42, -0.06) * r, r * 0.34, -PI * 0.5, PI * 0.5, 14, color, w, true)
 		"boveda":                                           # una puerta redonda con sus cerrojos
 			ci.draw_arc(c, r * 0.82, 0, TAU, 40, color, w, true)
 			ci.draw_arc(c, r * 0.32, 0, TAU, 24, color, w, true)
 			for i in 4:
 				var q := Vector2.from_angle(PI / 4.0 + i * TAU / 4.0)
 				ci.draw_line(c + q * r * 0.32, c + q * r * 0.66, color, w, true)
-		"llave":
-			ci.draw_arc(c + Vector2(-0.48, 0) * r, r * 0.34, 0, TAU, 28, color, w, true)
-			Arma._linea(ci, c, r, [[-0.14, 0], [0.86, 0], [0.86, 0.36]], color, w)
-			Arma._linea(ci, c, r, [[0.5, 0], [0.5, 0.28]], color, w)
 		"tarjeta":
 			Arma._linea(ci, c, r, [[-0.82, -0.54], [0.82, -0.54], [0.82, 0.54], [-0.82, 0.54], [-0.82, -0.54]], color, w)
 			Arma._linea(ci, c, r, [[-0.8, -0.16], [0.8, -0.16]], color, w * 1.5)

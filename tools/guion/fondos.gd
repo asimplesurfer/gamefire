@@ -7,6 +7,7 @@ extends "res://tests/captura_motin.gd"
 #
 # El cuadro de diálogo tapa la parte de abajo: lo que importa va de la mitad para arriba.
 
+const Cruz = preload("res://src/core/cruz.gd")
 const PERFIL := ["player", "ally", "rival"]
 
 
@@ -216,16 +217,28 @@ func correr() -> void:
 		await ver(14, 19.5, 78)
 		await par("helada-tibia", true)
 	if "8" in cuales:
-		poner_peso()
+		poner_sacudida()
 		main.hud.visible = false
-		await ver(15.5, 10.0, 62)
-		await par("nave")
-		await ver(3.0, 10.0, 62)
-		await par("nave-boca", true)
-		for r in main.chapter.rooms:
-			if r.id == "dormitorio":
-				await ver((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0 + 1.0, 100)
-				await par("nave-dormitorio", true)
+		await cruz(Vector2i(10, 24), 64)
+		await par("cruz")
+		t.cam.zoom = t.sacudida.zoom_entera()
+		await esperar(70)
+		await foto("cruz-entera")
+		# la compuerta de la punta de abajo, abierta, con el racimo del otro lado
+		main.s.compuertas["0"] = {"por": "nico", "fija": true}
+		Game._armar_cruz(main.s)
+		t.set_state(main.s)
+		t.resize()
+		await cruz(Vector2i(10, 41), 62)
+		await par("cruz-pozo", true)
+		poner_sacudida()
+		main.hud.visible = false
+		main.s.lado = -1
+		Game._girar(main.s, [])
+		t.set_state(main.s)
+		t.resize()
+		await cruz(Vector2i(10, 24), 64)
+		await par("cruz-girada", true)
 	if "9" in cuales:
 		await empezar(8, se_dice("De un lado de la mesa"))
 		await esperar(60)
@@ -267,8 +280,8 @@ func correr() -> void:
 	quit()
 
 
-func poner_peso() -> void:
-	var c := Data.chapter("chapter_peso")
+func poner_sacudida() -> void:
+	var c := Data.chapter("chapter_sacudida")
 	var s: Dictionary = Game.create_game(c, 4, null)
 	main.chapter = c
 	main.s = s
@@ -280,3 +293,17 @@ func poner_peso() -> void:
 	main.hud.show_title(false)
 	main.set_mode("idle")
 	main.refresh()
+
+
+# De cerca, mirando a una casilla de la nave que gira.
+func cruz(p: Vector2i, zoom: float) -> void:
+	var t = main.tablero
+	t._zoom_set = true
+	t.cam.zoom = zoom
+	t.sacudida._nivel = Cruz.nivel_de(p.x, p.y)
+	var donde: Vector3 = t.sacudida.adonde(p.x, p.y)
+	t.stop_glide()
+	t.cam.x = donde.x
+	t.cam.z = donde.z
+	t.clamp_cam()
+	await esperar(90)

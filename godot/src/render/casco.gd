@@ -54,6 +54,9 @@ const DERIVA := [Vector3(0, 0, 0), Vector3(4.6, -1.5, 6), Vector3(-5.2, 1.3, 9),
 # a qué altura, cuánto más grandes que el que cruzó la nave, hacia dónde van y su compás.
 const ENORMES := [[10.0, -38.0, -12.0, 3.4, 0.5, 0.0], [34.0, 30.0, -17.0, 3.7, -0.4, 1.7], [78.0, -60.0, -26.0, 4.0, 0.6, 4.4], [104.0, 6.0, -50.0, 4.2, 0.2, 3.1],
 	[128.0, 74.0, -24.0, 4.4, -0.6, 0.9], [190.0, -46.0, -44.0, 4.8, 0.34, 5.2], [250.0, 74.0, -62.0, 5.0, -0.3, 2.3]]
+# A prueba: cuánto se achican todos, para que el que cruzó la nave siga pareciendo grande al lado de ellos.
+# Con 1.0 vuelven a medir lo de antes (de tres a cinco veces aquel).
+static var ENORME := 0.5
 
 var t                                        # el tablero
 var s: Dictionary = {}
@@ -358,7 +361,7 @@ func _los_enormes() -> void:
 
 # Por dónde pasa el cuerpo del enorme g, a cierta distancia de su cabeza: nada de lado a lado.
 func _en_el_enorme(g: Array, atras: float) -> Vector3:
-	var largo: float = g[3] * Perforador.LARGO
+	var largo: float = g[3] * ENORME * Perforador.LARGO
 	var c: float = _hora * 0.42 + g[5]
 	var de_lado: float = sin(c - atras * 5.2 / largo) * largo * 0.13 * (0.35 + atras / largo)
 	var baja: float = sin(c * 0.7 - atras * 3.6 / largo) * largo * 0.055
@@ -374,11 +377,12 @@ func _mover_enormes() -> void:
 		for k in e.partes.size():
 			var g: Array = ENORMES[e.partes[k][0]]
 			var i: int = e.partes[k][1]
-			var a: float = Perforador.atras(i) * g[3]
-			var delante := (_en_el_enorme(g, a - 0.6 * g[3]) - _en_el_enorme(g, a + 0.6 * g[3])).normalized()
+			var m: float = g[3] * ENORME
+			var a: float = Perforador.atras(i) * m
+			var delante := (_en_el_enorme(g, a - 0.6 * m) - _en_el_enorme(g, a + 0.6 * m)).normalized()
 			var arriba := Perforador.lomo(delante, Vector3.UP)
 			var b := Basis(arriba.cross(delante), arriba, delante)
-			e.nodo.multimesh.set_instance_transform(k, Transform3D(b.scaled_local(Vector3.ONE * Perforador.grueso(i) * g[3]), _en_el_enorme(g, a)))
+			e.nodo.multimesh.set_instance_transform(k, Transform3D(b.scaled_local(Vector3.ONE * Perforador.grueso(i) * m), _en_el_enorme(g, a)))
 
 
 # Hasta dónde llega la corriente: se acerca con cada grieta que se cierra, y nunca a la popa. Es

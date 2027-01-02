@@ -1,6 +1,6 @@
 extends Node3D
 # Lo que hay de bulto en lo que queda de la nave (los capítulos con kind "motin"): la puerta de la bóveda
-# (lo que hay adentro es otro mapa: ver boveda.gd), la mesa, el puente, los muebles de las dos salas que se salvaron, las dos llaves, los
+# (lo que hay adentro es otro mapa: ver boveda.gd), la mesa, el puente, los muebles de las dos salas que se salvaron, la tarjeta que la abre, los
 # que están en el piso y la luz. Lo usa tablero.gd, que pone el piso, los mamparos y las unidades.
 #
 # Los que caen siguen siendo la misma pieza, volcada (v.tumba, de 0 a 1: la vuelca _poner_unidades, en
@@ -32,7 +32,7 @@ var _mats := {}                              # look -> su material
 var _hojas: Array = []                       # las dos de la puerta
 var _abierta := 0.0                          # cuánto corrieron, de 0 a 1
 var _tambor: ShaderMaterial = null
-var _nudos := {}                             # "tarjeta" y "llave" -> su nodo
+var _nudos := {}                             # "tarjeta" -> su nodo
 var _version := 0                            # cambia cuando hay que volver a iluminar
 
 
@@ -94,7 +94,7 @@ func poner_estado(estado: Dictionary) -> void:
 	_armar_muebles()
 	_armar_puerta()
 	_armar_tambor()
-	for id in ["tarjeta", "llave"]:
+	for id in ["tarjeta"]:
 		_nudos[id] = _nodo(id)
 		_nudos[id].visible = false
 
@@ -203,7 +203,7 @@ func poner(delta: float, luz: Vector3) -> void:
 		_mats[look].set_shader_parameter("luz", luz)
 	if _tambor != null:
 		_tambor.set_shader_parameter("latido", Vector4(TAMBOR.x, TAMBOR.y, 11.0 + 6.0 * _latido(), _abierta))
-	_poner_las_llaves()
+	_poner_la_tarjeta()
 	_poner_a_los_caidos(delta)
 
 
@@ -211,9 +211,9 @@ func _latido() -> float:
 	return 0.5 if t.reduced else pow(0.5 + 0.5 * sin(t.now / 620.0), 1.6)
 
 
-# La tarjeta y la llave, apoyadas en la casilla donde cayeron. Si alguien las lleva no se ven: lo dice una
+# La tarjeta, apoyada en la casilla donde cayó. Si alguien la lleva no se ve: lo dice una
 # chapita al lado de la del arma (tablero.gd) y el objetivo.
-func _poner_las_llaves() -> void:
+func _poner_la_tarjeta() -> void:
 	for id in _nudos:
 		_nudos[id].visible = false
 	for k in s.llaves:
@@ -221,11 +221,10 @@ func _poner_las_llaves() -> void:
 			continue
 		var n: MeshInstance3D = _nudos[k.id]
 		n.visible = true
-		var es_llave: bool = k.id == "llave"
-		n.transform = Transform3D(Basis(Vector3.UP, 0.5 if es_llave else -0.35).scaled(Vector3.ONE * 1.35), Vector3(k.x + (0.62 if es_llave else 0.34), t.stand(k.x, k.y) + 0.006, k.y + (0.3 if es_llave else 0.76)))
+		n.transform = Transform3D(Basis(Vector3.UP, -0.35).scaled(Vector3.ONE * 1.35), Vector3(k.x + 0.34, t.stand(k.x, k.y) + 0.006, k.y + 0.76))
 
 
-# Cuáles de las dos lleva encima.
+# Si la lleva encima.
 func lleva(id: String) -> Array:
 	if not es_de(s) or s.parte == "boveda":
 		return []

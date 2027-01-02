@@ -147,7 +147,11 @@ export const CLASSES = {
   // veces. Está del lado de la tripulación: el enjambre la puede romper, y la médica la
   // repara igual que cura a un compañero.
   capsula: { name: 'Cápsula en deshielo', hp: 12, str: 0, skl: 0, spd: 0, def: 3, mov: 0, weapon: null, cosa: true,
-    note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, quien duerme adentro muere.' }
+    note: 'Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, quien duerme adentro muere.' },
+
+  // La carga suelta de «La sacudida»: cae con todo lo demás, y pesa. Cualquiera la empuja.
+  bulto: { name: 'Carga suelta', hp: 30, str: 0, skl: 0, spd: 0, def: 99, mov: 0, weapon: null, cosa: true,
+    note: 'Un contenedor que se soltó de la cubierta. Se empuja una casilla desde al lado. Cuando la nave gira, cae con todo lo demás.' }
 };
 
 // Las habilidades que se eligen al subir de nivel. Todas son pasivas y usan solo lo que hay

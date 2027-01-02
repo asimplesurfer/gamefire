@@ -345,7 +345,7 @@
 					"!contra:lucio",
 					"!lector"
 				],
-				"text": "No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que vale más que cuatro salas."
+				"text": "No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que, por lo visto, vale más que todos nosotros."
 			},
 			{
 				"who": [
@@ -384,7 +384,7 @@
 					"hay_manda",
 					"!contra:lucio"
 				],
-				"text": "Esa puerta la sellé yo, y una de las dos llaves es mía. Hasta hoy no pregunté."
+				"text": "Esa puerta la cerré yo. Hasta hoy no pregunté qué cerraba."
 			},
 			{
 				"who": "@contra",
@@ -797,100 +797,36 @@
 				"si": [
 					"modo:boveda",
 					"manda:quiroga",
-					"con:duarte",
-					"!contra:duarte"
-				],
-				"text": "Entonces la abro yo. Hacen falta su tarjeta y la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
-			},
-			{
-				"who": "duarte",
-				"si": [
-					"modo:boveda",
-					"manda:quiroga",
-					"contra:duarte",
 					"!duelo"
 				],
-				"text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
-			},
-			{
-				"who": "@contra",
-				"si": [
-					"modo:boveda",
-					"manda:quiroga",
-					"sin:duarte",
-					"!duelo"
-				],
-				"text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
+				"text": "Entonces la abro yo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
 			},
 			{
 				"who": "@contra",
 				"si": [
 					"modo:boveda",
 					"manda:lucio",
-					"con:duarte",
-					"!contra:duarte"
-				],
-				"text": "Tengo la tarjeta del capitán. Me falta la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
-			},
-			{
-				"who": "@contra",
-				"si": [
-					"modo:boveda",
-					"manda:lucio",
-					"sin:duarte",
 					"!duelo"
 				],
-				"text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
-			},
-			{
-				"who": "duarte",
-				"si": [
-					"modo:boveda",
-					"manda:lucio",
-					"contra:duarte",
-					"!duelo"
-				],
-				"text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
+				"text": "Tengo la tarjeta del capitán, y no le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
 			},
 			{
 				"who": "@contra",
 				"si": [
 					"modo:boveda",
 					"duelo",
-					"manda:quiroga",
-					"!contra:duarte"
+					"manda:quiroga"
 				],
-				"text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta, y no queda nadie que se ponga en medio."
-			},
-			{
-				"who": "duarte",
-				"si": [
-					"modo:boveda",
-					"duelo",
-					"manda:quiroga",
-					"contra:duarte"
-				],
-				"text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta, y no queda nadie que se ponga en medio."
+				"text": "Entonces la abro yo. Me falta su tarjeta, y no queda nadie que se ponga en medio."
 			},
 			{
 				"who": "@contra",
 				"si": [
 					"modo:boveda",
 					"duelo",
-					"manda:lucio",
-					"!contra:duarte"
+					"manda:lucio"
 				],
-				"text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso."
-			},
-			{
-				"who": "duarte",
-				"si": [
-					"modo:boveda",
-					"duelo",
-					"manda:lucio",
-					"contra:duarte"
-				],
-				"text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso."
+				"text": "Tengo la tarjeta del capitán. No le estoy pidiendo permiso."
 			},
 			{
 				"fx": "mapa",
@@ -1211,7 +1147,7 @@
 					"va:duarte=confia"
 				],
 				"fx": "pasa",
-				"text": "La otra llave la tengo yo. Se queda conmigo, y yo me quedo aquí."
+				"text": "Esa puerta la cerré yo. Cerrada se queda, y yo me quedo aquí."
 			},
 			{
 				"who": "duarte",
@@ -1219,7 +1155,7 @@
 					"va:duarte=desconfia"
 				],
 				"fx": "pasa",
-				"text": "La otra llave la tengo yo. Hoy se usa."
+				"text": "Esa puerta la cerré yo. Hoy se abre."
 			},
 			{
 				"who": "duarte",
@@ -1227,7 +1163,7 @@
 					"va:duarte=duda"
 				],
 				"fx": "pasa",
-				"text": "La llave va conmigo. Y yo voy con los demás."
+				"text": "La cerré sin preguntar. Esta vez voy con los demás."
 			},
 			{
 				"who": "amparo",
@@ -1583,7 +1519,7 @@
 					"!hay_manda",
 					"!solo"
 				],
-				"text": "Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán, y tengo la otra llave. Hoy se abre."
+				"text": "Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán. Hoy se abre."
 			},
 			{
 				"who": [
@@ -1644,7 +1580,7 @@
 				"si": [
 					"solo"
 				],
-				"text": "Bitácora. Tengo la tarjeta del capitán y la otra llave. Hoy la abro. Alguien tiene que saber por qué murieron todos."
+				"text": "Bitácora. Tengo la tarjeta del capitán. Hoy abro la bóveda. Alguien tiene que saber por qué murieron todos."
 			},
 			{
 				"fx": "mapa",
@@ -1763,7 +1699,7 @@
 					{
 						"v": "planeta",
 						"name": "{contra}",
-						"text": "Con {planeta}. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+						"text": "Con {planeta}. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.",
 						"si": [
 							"!sin_planeta"
 						]
@@ -1771,7 +1707,7 @@
 					{
 						"v": "planeta",
 						"name": "{contra}",
-						"text": "Nadie más se va. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+						"text": "Nadie más se va. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.",
 						"si": [
 							"sin_planeta",
 							"!duelo"
@@ -2342,7 +2278,7 @@
 					"dec:respuesta=verdad",
 					"con_manda"
 				],
-				"text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+				"text": "{manda} pasa la tarjeta. La puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2351,7 +2287,7 @@
 					"con_manda",
 					"con_contra"
 				],
-				"text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+				"text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta."
 			},
 			{
 				"si": [
@@ -2361,7 +2297,7 @@
 					"!con_contra",
 					"!duelo"
 				],
-				"text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+				"text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta."
 			},
 			{
 				"si": [
@@ -2371,14 +2307,14 @@
 					"!con_contra",
 					"duelo"
 				],
-				"text": "De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta. Gira la llave."
+				"text": "De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta."
 			},
 			{
 				"si": [
 					"gana:mision",
 					"!con_manda"
 				],
-				"text": "{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2446,7 +2382,7 @@
 					"modo:timon",
 					"entra_uno"
 				],
-				"text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2455,7 +2391,7 @@
 					"!entra_uno",
 					"duelo"
 				],
-				"text": "Bajan los dos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "Bajan los dos. La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2464,7 +2400,7 @@
 					"!entra_uno",
 					"!duelo"
 				],
-				"text": "Bajan todos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "Bajan todos. La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2472,7 +2408,7 @@
 					"modo:boveda",
 					"razon:boveda"
 				],
-				"text": "Las dos llaves giran a la vez. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+				"text": "La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
 			},
 			{
 				"si": [
@@ -2481,7 +2417,7 @@
 					"razon:nadie",
 					"!duelo"
 				],
-				"text": "Del lado de {manda} no queda nadie de pie. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+				"text": "Del lado de {manda} no queda nadie de pie. {contra} pasa la tarjeta. La puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2490,7 +2426,7 @@
 					"razon:nadie",
 					"duelo"
 				],
-				"text": "{manda} queda en el suelo. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+				"text": "{manda} queda en el suelo. {contra} pasa la tarjeta. La puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2661,7 +2597,7 @@
 					"razon:habla",
 					"manda:lucio"
 				],
-				"text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2688,7 +2624,7 @@
 				"si": [
 					"razon:tarde"
 				],
-				"text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+				"text": "La tarjeta entra, y la puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2697,7 +2633,7 @@
 					"hay_manda",
 					"!solo"
 				],
-				"text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+				"text": "{manda} pasa la tarjeta. La puerta tarda en abrirse."
 			},
 			{
 				"si": [
@@ -2706,7 +2642,7 @@
 					"hay_manda",
 					"solo"
 				],
-				"text": "La tarjeta entra. La llave gira. Nadie más oye abrirse la puerta."
+				"text": "La tarjeta entra. Nadie más oye abrirse la puerta."
 			},
 			{
 				"si": [
@@ -2714,7 +2650,7 @@
 					"gana:nadie",
 					"!hay_manda"
 				],
-				"text": "La tarjeta entra. La llave gira. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+				"text": "La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
 			}
 		],
 		"adentro": [
@@ -3305,7 +3241,7 @@
 					"dec:respuesta=calla",
 					"con_manda"
 				],
-				"text": "Se queda un rato mirándola. Después sale, y cierra con las dos llaves. Ellos se quedan adentro."
+				"text": "Se queda un rato mirándola. Después sale, y vuelve a cerrar. Ellos se quedan adentro."
 			},
 			{
 				"who": "amparo",
@@ -4908,17 +4844,17 @@
 			"verdad": [
 				{
 					"who": "duarte",
-					"text": "Me hizo sellar una puerta sin decirme qué cerraba."
+					"text": "Me hizo cerrar una puerta sin decirme qué había adentro."
 				},
 				{
 					"who": "quiroga",
-					"text": "Y la selló bien."
+					"text": "Y la cerró bien."
 				}
 			],
 			"calla": [
 				{
 					"who": "duarte",
-					"text": "Deme la tarjeta, capitán. La llave ya la tengo."
+					"text": "Deme la tarjeta, capitán. Por las buenas."
 				},
 				{
 					"who": "quiroga",
@@ -5244,15 +5180,15 @@
 			"calla": [
 				{
 					"who": "ibarra",
-					"text": "Deme la llave, Duarte."
+					"text": "Usted cerró esa puerta, Duarte. ¿Nunca preguntó qué había?"
 				},
 				{
 					"who": "duarte",
-					"text": "Pídamela por las buenas."
+					"text": "Me dijeron que no preguntara."
 				},
 				{
 					"who": "ibarra",
-					"text": "Se la estoy pidiendo por las buenas."
+					"text": "Y así estamos."
 				}
 			]
 		},
@@ -5432,7 +5368,7 @@
 		},
 		"duarte": {
 			"verdad": "Toda la vida cargando bultos. Esto pesa más.",
-			"calla": "Yo solo tenía que cuidar una llave."
+			"calla": "Yo solo vine a llevar la carga."
 		},
 		"lucio": {
 			"verdad": "No gaste fuerzas. Ya hice la cuenta.",
@@ -6190,7 +6126,7 @@
 		"leal": 1,
 		"perdida": false,
 		"prestigio": 0,
-		"de": "peso",
+		"de": "sacudida",
 		"lealtad": {
 			"noemi": -1,
 			"greta": -1.5,
@@ -6206,12 +6142,7 @@
 		],
 		"intruso": "ibarra",
 		"descubierto": true,
-		"salas_sueltas": [
-			"carga",
-			"taller",
-			"despensa",
-			"dormitorio"
-		],
+		"salas_sueltas": [],
 		"salas_mordidas": [],
 		"fardos": {
 			"repuestos": 2,

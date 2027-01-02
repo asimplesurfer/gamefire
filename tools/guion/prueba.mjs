@@ -38,7 +38,7 @@ for (const cap of DATOS.capitulos) {
   const conocidas = new Set(ESCENAS[cap.id].flatMap(e => e.versiones || [e.id]));
   ok(new Set(ESCENAS[cap.id].map(e => e.id)).size === ESCENAS[cap.id].length, `cada escena de ${cap.id} tiene su nombre`);
   for (const [nombre, lineas] of Object.entries(cap.guion)) {
-    ok(conocidas.has(nombre) || cap.tripulacion.includes(/^cae-(.+)$/.exec(nombre)?.[1]), `el visor muestra la escena ${cap.id}.${nombre}`);
+    ok(conocidas.has(nombre) || (/^cae-(.+)$/.exec(nombre)?.[1] in DATOS.elenco), `el visor muestra la escena ${cap.id}.${nombre}`);
     for (const l of lineas) {
       for (const cond of l.si || []) {
         let texto = '';
@@ -49,7 +49,7 @@ for (const cap of DATOS.capitulos) {
       // '@intruso' es quien se llevó la tarjeta del capitán, sea quien sea; '@rescata', quien
       // va por refuerzos, y '@rocia', quien lleva el señuelo; '@contra', quien le discute al
       // capitán, y '@antena', quien la revisa
-      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : id === '@contra' ? !!(cap.casco || cap.peso || cap.motin) : ['@manda', '@lector', '@abrio', '@remata'].includes(id) ? !!cap.motin : id === '@antena' ? !!cap.casco : id === '@por' ? !!cap.helada : ['@sello', '@halla'].includes(id) ? !!cap.peso : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
+      for (const id of l.who ? [].concat(l.who) : []) ok(id === '@intruso' ? !!cap.intruso : ['@rescata', '@rocia'].includes(id) ? !!cap.tunel : id === '@contra' ? !!(cap.casco || cap.sacudida || cap.motin) : ['@manda', '@lector', '@abrio', '@remata'].includes(id) ? !!cap.motin : id === '@antena' ? !!cap.casco : id === '@por' ? !!cap.helada : ['@piloto', '@sostiene', '@sostenido'].includes(id) ? !!cap.sacudida : !!DATOS.elenco[id], `habla alguien que existe: ${id}`);
     }
   }
 }
@@ -779,7 +779,7 @@ for (const cap of DATOS.capitulos) {
   ok(dijo(dichos(g, 'despierta_duarte'), 'Maidana: No, contramaestre. Arriba.') && dijo(dichos(g, 'despierta_duarte'), 'Eso es por el capitán.') && dijo(dichos(g, 'despierta_duarte'), 'Sigo trabajando para él.'), 'a Duarte lo despierta Maidana, que confía en el capitán');
   ok(dijo(dichos(g, 'galeria'), 'Duarte: Queda una plancha sana') && dijo(dichos(g, 'despierta_amparo'), 'Tengo cuatro.') && dijo(dichos(g, 'despierta_lucio'), 'Maidana: Porque no alcanzamos.') && dijo(dichos(g, 'despierta_lucio'), 'Mientras él viva, no lo abro.'), 'los tres despiertan, cada uno con lo suyo');
   let fin = dichos(g, 'final');
-  ok(dijo(fin, 'Vuelven todos.') && dijo(fin, 'Lucio: Capitán. Me alegra no tener que hacer mi trabajo.') && dijo(fin, 'Duarte: Una pregunta. ¿Quién abrió la bodega?') && dijo(fin, 'El capitán mira a Ibarra. Ibarra mira al capitán.'), 'y en la mesa Duarte pregunta quién abrió la bodega');
+  ok(dijo(fin, 'Vuelven todos.') && dijo(fin, 'Lucio: Capitán. Me alegra no tener que hacer mi trabajo.') && dijo(fin, 'Duarte: Yo mismo cerré esa bodega, capitán') && dijo(fin, '¿Nos va a decir qué llevamos') && dijo(fin, 'Quiroga: Mañana, en esta mesa.') && dijo(fin, 'se oye algo que camina por afuera del casco'), 'y en la mesa el capitán promete contestar mañana');
 
   // con la tripulación desconfiada, la versión contraria; y quien ya lo contó, más corto
   e.previa = 'baja'; e.bajan = ['greta', 'nico']; e.por = { duarte: 'greta', amparo: 'greta', lucio: 'duarte' };
@@ -829,14 +829,10 @@ for (const cap of DATOS.capitulos) {
   ok(String(de(e).hechos.nuevos) === 'duarte,amparo,lucio' && dichos(de(e), 'despierta_amparo') !== null, 'si no la subieron, está en su cuna');
   e.tropa.amparo = 'muerta';
   ok(String(de(e).hechos.nuevos) === 'duarte,lucio' && dichos(de(e), 'despierta_amparo') === null && !dijo(dichos(de(e), 'final'), 'Amparo:'), 'y si murió, no aparece');
-  // la pared del fondo no da a ninguna puerta; y en la mesa Duarte cuenta por dónde vio la de la bodega
+  // la pared del fondo no da a ninguna puerta
   e = nuevo();
   g = de(e);
-  ok(dijo(dichos(g, 'deposito'), 'Duarte: Entraron por este lado y llegaron hasta donde pudieron.') && !dijo(dichos(g, 'deposito'), 'puerta') && dijo(dichos(g, 'final'), 'Al subir pasé por la antesala.'), 'el enjambre llegó hasta una pared que no pudo tirar');
-  e.antesala = 'rota';
-  ok(dijo(dichos(de(e), 'final'), 'La puerta de afuera está partida al medio'), 'si el capitán detuvo la apertura, Duarte vio las dos puertas');
-  e.antesala = 'perdida';
-  ok(dijo(dichos(de(e), 'final'), 'Lo que quedó de la puerta se ve por el vidrio del pasillo.'), 'si la antesala se perdió, la ve desde afuera');
+  ok(dijo(dichos(g, 'deposito'), 'Duarte: Entraron por este lado y llegaron hasta donde pudieron.') && !dijo(dichos(g, 'deposito'), 'puerta') && !dijo(dichos(g, 'final'), 'sello'), 'el enjambre llegó hasta una pared que no pudo tirar');
   // las dos maneras de pasar el depósito, al lado del control de la calefacción
   e = nuevo();
   g = de(e);
@@ -878,80 +874,74 @@ for (const cap of DATOS.capitulos) {
   ok(armadas > 2000, `se arman ${armadas} partidas del capítulo 7 sin que nada reviente`);
 }
 
-// --- el capítulo 8: los mismos casos que revisan godot/tests/peso.gd y salas.gd ---
+// --- el capítulo 8: los mismos casos que revisan godot/tests/sacudida.gd y vuelcos.gd ---
 {
-  const nuevo = () => estadoInicial(DATOS).peso;
-  const de = e => guion(DATOS, 'peso', e);
+  const nuevo = () => estadoInicial(DATOS).sacudida;
+  const de = e => guion(DATOS, 'sacudida', e);
   const con = f => { const e = nuevo(); f(e); return de(e); };
-  const ocurre = (g, id) => !!g.bloques.find(b => b.id === id)?.ocurre;
+  const ocurre = (g, id) => !!g.bloques.find(b => b.id === id && b.tipo === 'escena')?.ocurre;
+  const ultima = (g, id) => g.bloques.find(b => b.id === id && b.tipo === 'caida')?.ultima;
   const caen = (e, ids) => ids.forEach(id => { if (id in e.seis) e.seis[id] = 'antes'; else if (id in e.relevos) e.relevos[id] = 'antes'; else e.tropa[id] = 'muerta'; });
   const SEIS = Object.keys(nuevo().seis), TROPA = Object.keys(nuevo().tropa);
 
   // con todos
   let g = de(nuevo());
   let d = dichos(g, 'intro');
-  ok(dijo(d, 'Vera: La despensa: tres cajas de comida.') && dijo(d, 'La nave se frena de golpe.') && dijo(d, 'Muestra dientes.'), 'la mesa, y el tirón');
-  ok(dijo(d, 'Duarte: Cada una tiene dos palancas') && dijo(d, 'Greta: Una por vez.') && dijo(d, 'Con cuatro de las seis, alcanza.'), 'y cómo se sale de esta');
-  ok(dijo(d, 'El capitán apoya las dos manos en la mesa.'), 'lo interrumpe justo antes de contestar');
-  d = dichos(g, 'primera');
-  ok(dijo(d, 'La bodega pesa más que las seis salas juntas.') && dijo(d, 'Ibarra: Entonces ya está. Suéltela, capitán.') && dijo(d, 'Quiroga: No.'), 'Greta hace la cuenta, y el capitán lo prohíbe');
-  ok(dijo(d, 'Noemí: Por lo menos no nos miente.') && String(g.hechos.cambios.bodega.maidana) === '-1' && g.hechos.cambios.bodega.noemi === 1, 'lo que admite mueve la lealtad');
-  ok(dijo(dichos(g, 'final'), 'Ibarra: Mañana hay que abrir esa bodega.'), 'y mañana se abre la bodega');
-  ok(g.hechos.sueltas.length === 4 && g.hechos.mordidas.join() === 'carga', 'cuatro sueltas y una mordida');
+  ok(dijo(d, 'Vera: Esto es todo lo que queda en la despensa: tres cajas de comida.') && dijo(d, 'La mesa se va de costado') && dijo(d, 'en cuatro racimos'), 'la mesa, y el vuelco');
+  ok(dijo(d, 'El capitán deja el vaso y apoya las dos manos en la mesa.') && dijo(d, 'Lo que llevamos en la bodega…'), 'lo interrumpe justo antes de contestar');
+  ok(dijo(d, 'Ibarra: Voy al timón.') && dijo(d, 'tiene una compuerta de carga') && dijo(d, 'todos a una agarradera') && dijo(d, 'Cuiden a quien esté en el timón.'), 'y cómo se sale de esta');
+  ok(dijo(dichos(g, 'compuerta'), 'Ibarra: Avísenme cuándo la quieren abajo'), 'Ibarra está en el timón cuando se abre la primera');
+  d = dichos(g, 'racimo');
+  ok(dijo(d, 'El racimo se desprende entero') && dijo(d, 'Abra la bodega y que se lo lleven.') && dijo(d, 'Quiroga: No.'), 'se suelta el primero, y el capitán no abre la bodega');
+  ok(dijo(d, 'Por lo menos esta vez no nos está mintiendo.') && g.hechos.cambios.bodega.maidana === -1 && g.hechos.cambios.bodega.noemi === 1, 'lo que admite mueve la lealtad');
+  ok(dijo(dichos(g, 'libre'), 'Ibarra: Todavía no. Tuve los motores a fondo'), 'el último: la nave está por arrancar');
+  d = dichos(g, 'final');
+  ok(dijo(d, 'Ibarra: Pudo haberme soltado, capitán.') && dijo(d, 'Quiroga: Sí, y nadie se habría enterado.') && dijo(d, 'está el planeta que habían visto'), 'el capitán sostuvo a Ibarra, y adelante está el planeta');
+  ok(g.hechos.racimos === 4 && g.hechos.libres && !ocurre(g, 'perdido'), 'cuatro racimos, y no se perdió a nadie');
+  ok(con(e => { e.sostiene = 'nadie'; }).hechos.lealtad.ibarra === g.hechos.lealtad.ibarra - 2, 'que lo sostenga el capitán suma dos puntos');
 
   // lo que contesta de la bodega
   g = con(e => { e.bodega = 'orden'; });
-  ok(dijo(dichos(g, 'primera'), 'Es una orden.') && dijo(dichos(g, 'primera'), 'Maidana: Ya lo oyeron.') && g.hechos.cambios.bodega.maidana === 1 && g.hechos.cambios.bodega.greta === -1, 'si da una orden');
+  ok(dijo(dichos(g, 'racimo'), 'es una orden. El que la toque responde ante mí.') && dijo(dichos(g, 'racimo'), 'Maidana: Ya lo oyeron.') && g.hechos.cambios.bodega.maidana === 1 && g.hechos.cambios.bodega.greta === -1, 'si da una orden');
   g = con(e => { e.bodega = 'mentira'; });
-  ok(dijo(dichos(g, 'primera'), 'la nave se parte al medio') && dijo(dichos(g, 'primera'), 'Greta: Yo soldé ese casco, capitán.') && g.hechos.cambios.bodega.greta === -2, 'si miente, Greta lo sabe');
+  ok(dijo(dichos(g, 'racimo'), 'Son animales, no buscan nada.') && dijo(dichos(g, 'racimo'), 'Greta: Hace meses que arreglo lo que rompen') && g.hechos.cambios.bodega.greta === -2, 'si miente, Greta lo sabe');
   g = con(e => { e.bodega = 'mentira'; caen(e, ['greta']); });
-  ok(dijo(dichos(g, 'primera'), 'Duarte: Una. Faltan tres.') && dijo(dichos(g, 'primera'), 'Duarte: Esa bodega entró con una grúa'), 'sin Greta, lo sabe Duarte');
+  ok(dijo(dichos(g, 'racimo'), 'Duarte: Un animal que no busca nada'), 'sin Greta, lo sabe Duarte');
 
   // sin el capitán
   g = con(e => caen(e, ['quiroga']));
-  ok(dijo(dichos(g, 'primera'), 'Lucio rompe el sobre delante de todos') && dijo(dichos(g, 'primera'), 'Lucio: La bodega no se suelta.') && !dijo(dichos(g, 'primera'), 'Quiroga:'), 'sin el capitán, lo prohíbe Lucio, que abre el sobre');
-  ok(dijo(dichos(g, 'final'), 'Lucio: No, mientras yo tenga este papel.') && !Object.keys(g.hechos.cambios).length, 'y a nadie le cambia la lealtad');
+  ok(dijo(dichos(g, 'racimo'), 'Lucio saca el sobre') && dijo(dichos(g, 'racimo'), 'Lucio: La bodega no se abre.') && !dijo(dichos(g, 'racimo'), 'Quiroga:'), 'sin el capitán, lo prohíbe Lucio, que abre el sobre');
+  ok(dijo(dichos(g, 'final'), 'Ibarra: Entonces mañana vamos a tener un problema, Lucio.') && !Object.keys(g.hechos.cambios).length, 'y a nadie le cambia la lealtad');
   g = con(e => caen(e, ['quiroga', 'lucio']));
-  ok(dijo(dichos(g, 'primera'), 'No pasa nada. La baja otra vez.') && dijo(dichos(g, 'primera'), 'Está desconectado.') && !dijo(dichos(g, 'primera'), 'Lucio'), 'sin ninguno de los dos, el acople no responde');
+  ok(dijo(dichos(g, 'racimo'), 'Si supiera cómo abrirla') && dijo(dichos(g, 'racimo'), 'no le dijo a nadie cómo') && !dijo(dichos(g, 'racimo'), 'Lucio'), 'sin ninguno de los dos, nadie sabe cómo abrirla');
 
   // uno solo
-  g = con(e => caen(e, [...SEIS.filter(id => id !== 'quiroga'), ...TROPA, 'vera']));
-  ok(g.hechos.solo && dijo(dichos(g, 'intro'), 'Quiroga: Bitácora.') && dijo(dichos(g, 'primera'), 'No la voy a tocar.') && dijo(dichos(g, 'final'), 'Ya no queda nadie que me lo reproche.'), 'el capitán solo');
+  g = con(e => { caen(e, [...SEIS.filter(id => id !== 'quiroga'), ...TROPA, 'vera']); e.piloto = 'quiroga'; });
+  ok(g.hechos.solo && g.hechos.racimos === 2 && dijo(dichos(g, 'intro'), 'Quiroga: Bitácora del capitán.') && dijo(dichos(g, 'racimo'), 'Yo sé qué es lo que quieren') && dijo(dichos(g, 'final'), 'Corrijo el rumbo.'), 'el capitán solo');
   ok(g.bloques.every(b => !b.ocurre || !b.lineas?.some(l => l.dicha && l.quien && l.quien !== 'quiroga')), 'y no habla nadie más');
 
-  // Ibarra preso
+  // Ibarra preso, o muerto
   g = con(e => { e.preso = true; });
-  ok(dijo(dichos(g, 'intro'), 'La silla de Ibarra está vacía.') && dijo(dichos(g, 'intro'), 'Que alguien abra el calabozo.') && dijo(dichos(g, 'intro'), 'Ibarra: Cada vez que la nave se rompe'), 'a Ibarra lo sueltan para esto');
+  ok(dijo(dichos(g, 'intro'), 'La única silla vacía es la de Ibarra') && dijo(dichos(g, 'intro'), 'Abran el calabozo.') && dijo(dichos(g, 'intro'), 'Ibarra: Cada vez que la nave se rompe'), 'a Ibarra lo sueltan para esto');
+  g = con(e => { caen(e, ['ibarra']); e.piloto = 'nadie'; });
+  ok(dijo(dichos(g, 'intro'), 'Cualquiera de nosotros puede tomar el timón') && !dijo(dichos(g, 'compuerta'), 'Avísenme') && !dijo(dichos(g, 'final'), 'Ibarra:'), 'sin Ibarra, el timón lo toma cualquiera');
 
-  // lo que quedó en el hielo, lo que se lleva la boca
-  ok(ocurre(de(nuevo()), 'helados') && !ocurre(con(e => { e.heladas = false; }), 'helados'), 'si abajo no quedó ninguno, no sube ninguno');
-  ok(!ocurre(con(e => { e.sala_carga = 'queda'; }), 'mordida') && ocurre(de(nuevo()), 'mordida'), 'sin salas mordidas no hay escena');
-  g = con(e => { e.sala_taller = 'mordida'; e.sala_enfermeria = 'mordida'; });
-  ok(!g.hechos.libres && !ocurre(g, 'final'), 'con menos de cuatro, no hay final');
-  g = con(e => { e.sala_comedor = 'suelta'; e.sala_dormitorio = 'queda'; });
-  ok(dijo(dichos(g, 'final'), 'Ya no hay mesa.') && !dijo(dichos(g, 'final'), 'Hay platos en el suelo.'), 'sin el comedor, se sientan en el puente');
-
-  // la sierra
-  ok(!ocurre(con(e => { e.halla = 'nadie'; e.sala_dormitorio = 'queda'; }), 'sello') && ocurre(con(e => { e.halla = 'nadie'; }), 'sello'), 'si nadie revisa el dormitorio no aparece; si se lo suelta, sí');
-  g = con(e => { e.previa = 'baja'; e.sello = 'expone'; });
-  ok(g.hechos.sello.como === 'desconfia' && g.hechos.sello.id === 'greta' && dijo(dichos(g, 'sello'), 'Quiroga: A todos. El sello de la bodega lo cortó Greta.') && dijo(dichos(g, 'sello'), 'Greta: El sello, sí.'), 'es de quien más desconfía, y lo dice delante de todos');
-  g = con(e => { e.previa = 'baja'; });
-  ok(dijo(dichos(g, 'sello'), 'se la guarda y no dice nada') && g.hechos.cambios.sello.greta === 2, 'si calla, quien la cortó se lo agradece');
-  g = con(e => { e.previa = 'alta'; caen(e, ['maidana']); e.sello = 'expone'; });
-  ok(g.hechos.sello.como === 'muerto' && g.hechos.sello.id === 'maidana' && dijo(dichos(g, 'sello'), 'Ya no hay a quién preguntarle.'), 'si nadie desconfía, de alguien que ya murió');
-  g = con(e => { e.previa = 'alta'; });
-  ok(g.hechos.sello.como === 'apenas', 'y si no murió nadie, de quien confía menos');
-  for (const p of ['alta', 'media', 'baja']) ok(con(e => { e.previa = p; }).hechos.sello.id !== 'ibarra', `nunca de Ibarra (${p})`);
-
-  // quien no llega a salir
-  ok(!ocurre(de(nuevo()), 'perdido'), 'si salen todos, no se pierde a nadie');
-  g = con(e => { e.seis.nico = 'sala'; });
-  ok(dijo(dichos(g, 'perdido'), 'La sala se aleja con Nico adentro.') && dijo(dichos(g, 'perdido'), 'Dante: Nico. No.') && dijo(dichos(g, 'final'), 'Cayó Nico.'), 'Nico se va con una sala');
-  g = con(e => { e.tropa.robles = 'boca'; });
-  ok(dijo(dichos(g, 'perdido'), 'La boca se cierra sobre Robles.') && !dijo(dichos(g, 'final'), 'Robles:'), 'y a Robles se lo lleva la boca');
+  // quien no llega a agarrarse
+  g = con(e => { e.seis.nico = 'espacio'; });
+  ok(dijo(dichos(g, 'perdido'), 'Nico sale de la nave por la compuerta.') && ultima(g, 'nico') === '¡Dante! ¡Dante, no llego!' && dijo(dichos(g, 'final'), 'Cayó Nico.'), 'Nico sale por una compuerta');
+  ok(ultima(con(e => { e.seis.nico = 'espacio'; e.tropa.dante = 'muerta'; }), 'nico') === 'Estaba agarrado… creí que estaba agarrado.', 'y si Dante ya no está, no lo llama');
+  g = con(e => { e.tropa.robles = 'caida'; });
+  ok(dijo(dichos(g, 'perdido'), 'Robles no se levanta.') && !dijo(dichos(g, 'final'), 'Robles:'), 'a Robles lo mata la caída');
+  g = con(e => { e.seis.noemi = 'final'; });
+  ok(!ocurre(g, 'perdido') && ultima(g, 'noemi') === 'No vengan a buscarme. Es una orden médica.' && dijo(dichos(g, 'final'), 'Cayó Noemí.'), 'y a Noemí se la lleva la pared del fondo');
+  g = con(e => { e.sueltan = 2; });
+  ok(!g.hechos.libres && !ocurre(g, 'libre') && !ocurre(g, 'final'), 'si quedan racimos, no hay final');
+  g = con(e => { e.sueltan = 0; });
+  ok(!ocurre(g, 'racimo') && !g.hechos.discuten, 'y sin soltar ninguno, no vuelve la pregunta');
+  ok(!JSON.stringify(DATOS).match(/\b(sierra|sellos? (cortado|de la bodega))\b/i), 'de la sierra y del sello no queda nada');
 
   let armadas = 0;
-  const A = AJUSTES.peso, E = ESTADOS.peso;
+  const A = AJUSTES.sacudida, E = ESTADOS.sacudida;
   let semilla = 29;
   const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
   const uno = a => a[Math.floor(azar() * a.length)];
@@ -968,7 +958,7 @@ for (const cap of DATOS.capitulos) {
       if (gx.bloques.some(b => b.tipo === 'escena' && b.ocurre && b.lineas.some(l => l.dicha && ((l.texto || '') + (l.nota || '') + (l.opciones || []).map(o => o.text).join('')).match(/[{}]|undefined/)))) { ok(false, `queda un dato sin completar con ${JSON.stringify(x)}`); break; }
       const faltan = [...gx.hechos.bajas, ...gx.hechos.duermen];
       if (gx.bloques.some(b => b.ocurre && b.lineas?.some(l => l.dicha && faltan.includes(l.quien)))) { ok(false, `habla quien no está con ${JSON.stringify(x)}`); break; }
-      if (gx.hechos.sueltas.length > 4 || gx.hechos.sello?.id === 'ibarra') { ok(false, `cuentas mal hechas con ${JSON.stringify(x)}`); break; }
+      if (gx.hechos.sueltan > gx.hechos.racimos) { ok(false, `cuentas mal hechas con ${JSON.stringify(x)}`); break; }
       armadas++;
     } catch (err) { ok(false, `revienta con ${JSON.stringify(x)}: ${err.stack}`); break; }
   }
@@ -1064,7 +1054,7 @@ for (const cap of DATOS.capitulos) {
 
   // los finales, y quiénes ven la baliza
   g = con(e => { e.respuesta = 'calla'; });
-  ok(g.hechos.entran.join() === 'quiroga' && dijo(dichos(g, 'final'), 'baja a la bóveda sin avisarle a nadie') && dijo(dichos(g, 'mira_baliza'), 'cierra con las dos llaves'), 'si se calló y ganó, entra solo, y nadie se entera');
+  ok(g.hechos.entran.join() === 'quiroga' && dijo(dichos(g, 'final'), 'baja a la bóveda sin avisarle a nadie') && dijo(dichos(g, 'mira_baliza'), 'sale, y vuelve a cerrar'), 'si se calló y ganó, entra solo, y nadie se entera');
   g = con(e => { e.respuesta = 'calla'; e.seis.quiroga = 'comido'; });
   ok(!g.hechos.conManda && g.hechos.entran.length > 5 && dijo(dichos(g, 'mira_baliza'), 'Quiroga murió para que siguiera encendida.'), 'si además murió, ya no hay quien guarde el secreto');
   for (const [x, quien] of [['perdona', true], ['encierra', false], ['espacio', false]]) {
@@ -1137,7 +1127,7 @@ for (const cap of DATOS.capitulos) {
         const t = l.texto, sigue = L[i + 1];
         if (/\{|undefined|NaN/.test(t)) malas.add(`${cap}/${b.id}: sin completar: ${t}`);
         if (/\?$/.test(t) && sigue?.quien === l.quien && !RETORICAS.some(r => t.endsWith(r))) malas.add(`${cap}/${b.id}: ${l.quien} se contesta: ${t} // ${sigue.texto}`);
-        if (/, capitán[.,?!…]|^Capitán[,.… ]/.test(t) && !hablan.has('quiroga') && e.seis.quiroga !== 'vivo' && !(cap === 'peso' && ['sala', 'boca', 'final'].includes(e.seis.quiroga) && b.id !== 'final')) malas.add(`${cap}/${b.id}: le habla al capitán, que no está: ${t}`);
+        if (/, capitán[.,?!…]|^Capitán[,.… ]/.test(t) && !hablan.has('quiroga') && e.seis.quiroga !== 'vivo' && !(cap === 'sacudida' && ['caida', 'espacio', 'final'].includes(e.seis.quiroga) && b.id !== 'final')) malas.add(`${cap}/${b.id}: le habla al capitán, que no está: ${t}`);
         if (nombres.filter(([nom]) => t.includes(nom)).length === 1) for (const [nom, id] of nombres)
           if (new RegExp(`, ${nom}[.?!…]`).test(t) && id !== l.quien && !hablan.has(id)) malas.add(`${cap}/${b.id}: le habla a ${nom}, que no está: ${t}`);
       });

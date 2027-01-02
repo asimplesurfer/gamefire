@@ -21,13 +21,15 @@ const Insignia = preload("res://src/ui/insignia.gd")
 const FichaHex = preload("res://src/ui/ficha_hex.gd")
 const Riel = preload("res://src/ui/riel.gd")
 const Marcador = preload("res://src/ui/marcador.gd")
-const PlanoNave = preload("res://src/ui/plano_nave.gd")
+const Cruz = preload("res://src/core/cruz.gd")
+const PlanoCruz = preload("res://src/ui/plano_cruz.gd")
 const Tema = preload("res://src/ui/tema.gd")
 const Detalle = preload("res://src/ui/detalle.gd")
 const Mando = preload("res://src/mando.gd")
 const DibujoMando = preload("res://src/ui/dibujo_mando.gd")
 
 signal pedido(nombre: String)
+signal toco_la_sala(r: int)                 # en el plano de la nave (ver plano_cruz.gd)
 
 var al_apuntar := Callable()              # (id): la ficha del menú que queda resaltada, por si el tablero tiene algo que mostrar
 
@@ -119,7 +121,11 @@ var _marcador_margen: MarginContainer
 var _logro: AvisoLogro                      # el aviso de un logro, arriba a la derecha; y los que esperan
 var _logros_por_avisar: Array = []
 var _marcador: Control                  # el objetivo, siempre a la vista arriba a la derecha
-var _plano: Control                     # el plano de la nave en corte, debajo del objetivo (Peso muerto)
+var _plano: Control                     # el plano de la nave en cruz, debajo del objetivo (La sacudida)
+var rumbo := 0:                         # el que se está por elegir en el timón, para verlo en el plano
+	set(v):
+		rumbo = v
+		if _plano != null and _plano.visible: _plano.plano = _plano_de(state)
 var _marcador_dos: Control              # y debajo, el de quien anda aparte de los demás con el suyo
 var _menu_velo: StyleBoxFlat
 var claro := false                      # los menús y el marcador en modo claro (ver tema.gd y set_claro)
@@ -589,7 +595,8 @@ func _armar_marcador() -> void:
 		m.fuente_fuerte = _fuente_fuerte
 		m.size_flags_horizontal = Control.SIZE_SHRINK_END
 		v.add_child(m)
-	_plano = PlanoNave.new()                                # la nave en corte, con la boca (solo en Peso muerto)
+	_plano = PlanoCruz.new()                                # las cinco salas, como están ahora (solo en La sacudida)
+	_plano.toco.connect(func(r: int): toco_la_sala.emit(r))
 	_plano.visible = false
 	_plano.fuente = _fuente_fuerte
 	_plano.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -614,8 +621,8 @@ func _filas_del_marcador(s: Dictionary) -> Array:
 		return _filas_del_casco(s)
 	if s.get("kind") == "helada":
 		return _filas_de_la_helada(s)
-	if s.get("kind") == "peso":
-		return _filas_del_peso(s)
+	if s.get("kind") == "sacudida":
+		return _filas_de_la_sacudida(s)
 	if s.get("kind") == "motin":
 		return _filas_del_motin(s)
 	if s.has("kind"):
@@ -848,28 +855,37 @@ static func lo_que_falta_del_frio(s: Dictionary) -> String:
 	return " · ".join(dichos)
 
 
-# La nave en corte: cuántas salas van, cuál se está soltando y cuánto falta para que la boca avance.
-func _filas_del_peso(s: Dictionary) -> Array:
-	var sueltas: int = Game.modules_in(s, "suelta").size()
-	var filas := [{"marca": "hecho" if sueltas >= int(s.need) else "pend", "texto": "Soltar cuatro salas", "valor": "%d/%d" % [sueltas, int(s.need)], "valor_color": VERDE if sueltas >= int(s.need) else TINTA}]
-	if s.acople != null:
-		var n: int = Game.count_in(s)
-		filas.append({"icono": "palanca", "aparte": true, "color": AMBAR, "texto": "Se suelta: %s" % str(Game.module_by_id(s, str(s.acople.id)).name).to_lower(), "valor": "este turno" if n <= 1 else "en %d turnos" % n})
-	if sueltas < int(s.need):
-		var b: int = Game.bite_in(s)
-		filas.append({"icono": "garras", "aparte": s.acople == null, "color": ROJO if b <= 1 else TINTA, "texto": "La boca avanza", "valor": "este turno" if b <= 1 else "en %d turnos" % b})
+# En cuántos turnos gira la nave. Recién girada, todavía es el turno en que giró: ese no se cuenta.
+static func gira_en(s: Dictionary) -> int:
+	return mini(Game.roll_in(s), int(s.cada)) if s.has("cada") else Game.roll_in(s)
+
+
+# La nave que gira: cuántos racimos van, y qué viene. Cada racimo está en el plano.
+func _filas_de_la_sacudida(s: Dictionary) -> Array:
+	var total: int = s.racimos.size()
+	var sueltos: int = total - Game.clusters_left(s).size()
+	var filas := [{"marca": "hecho" if sueltos == total else "pend", "texto": "Soltar los racimos", "valor": "%d/%d" % [sueltos, total], "valor_color": VERDE if sueltos == total else TINTA}]
+	if int(s.final) > 0:
+		var n: int = Game.stand_in(s)
+		var gente: int = s.units.filter(func(u): return u.team == "player" and Game.on_map(u)).size()
+		var firmes: int = gente - Game.final_grip(s).caen.size()
+		filas.append({"marca": "hecho" if firmes == gente else "pend", "texto": "Agarrarse", "valor": "%d/%d" % [firmes, gente], "valor_color": VERDE if firmes == gente else TINTA})
+		filas.append({"icono": "viento", "aparte": true, "color": ROJO if n <= 1 else AMBAR, "texto": "La nave acelera al final de este turno" if n <= 1 else "La nave acelera en %d turnos" % n})
+		return filas
+	var en: int = gira_en(s)
+	filas.append({"icono": "giro", "aparte": true, "color": ROJO if en <= 1 else TINTA, "texto": "La nave gira al final de este turno" if en <= 1 else "La nave gira en %d turnos" % en})
+	if Game.pilot(s) == null: filas.append({"icono": "timon", "color": AMBAR, "texto": "Nadie en el timón"})
+	if int(s.aguanta) <= 4: filas.append({"icono": "peligro", "color": ROJO if int(s.aguanta) <= 2 else AMBAR, "texto": "El casco aguanta %s más" % _plural(int(s.aguanta), "giro", "giros")})
 	return filas
 
 
 # Lo mismo, en una línea: lo que dice el cartel de cada turno.
-static func lo_que_falta_soltar(s: Dictionary) -> String:
-	var b: int = Game.bite_in(s)
-	var dichos := ["Salas sueltas: %d de %d" % [Game.modules_in(s, "suelta").size(), int(s.need)]]
-	if s.acople != null:
-		var n: int = Game.count_in(s)
-		dichos.append("%s se suelta %s" % [str(Game.module_by_id(s, str(s.acople.id)).name), "al final de este turno" if n <= 1 else "en %d turnos" % n])
-	dichos.append("La boca avanza al final de este turno" if b <= 1 else "La boca avanza en %d turnos" % b)
-	return " · ".join(dichos)
+static func lo_que_viene(s: Dictionary) -> String:
+	var total: int = s.racimos.size()
+	if int(s.final) > 0:
+		return "La nave acelera al final de este turno: todos agarrados" if Game.stand_in(s) <= 1 else "La nave acelera en %d turnos: hay que agarrarse" % Game.stand_in(s)
+	var en: int = gira_en(s)
+	return "Racimos sueltos: %d de %d · %s" % [total - Game.clusters_left(s).size(), total, "La nave gira al final de este turno" if en <= 1 else "La nave gira en %d turnos" % en]
 
 
 # El motín: qué tiene que lograr el bando del jugador. Adentro de la bóveda, adónde ir.
@@ -908,7 +924,7 @@ static func lo_que_falta_del_motin(s: Dictionary) -> String:
 		return "Reducir a %s" % (contra if s.mio == "mision" else _como_se_llama(s, s.manda))
 	match str(s.modo):
 		"timon": return ("%s tiene que tomar el timón" if s.mio == "planeta" else "Reducir a %s antes de que tome el timón") % contra
-		"boveda": return "Abrir la bóveda, con la tarjeta del capitán y la llave de Duarte" if s.mio == "planeta" else "Reducir a %s antes de que abran la bóveda" % contra
+		"boveda": return "Abrir la bóveda, con la tarjeta del capitán" if s.mio == "planeta" else "Reducir a %s antes de que abran la bóveda" % contra
 		"hablar": return "Llegar hasta %s y hablar" % contra
 	return "Llegar a la bóveda y abrirla"
 
@@ -921,27 +937,24 @@ static func aviso_del_motin(s: Dictionary) -> String:
 	var cae := " Quien llega a cero queda en el suelo: hay que levantarlo y dejarlo en una sala, o el enjambre lo termina."
 	match str(s.modo):
 		"timon": return ("El timón está en el puente, y solo %s sabe bajar la nave." if s.mio == "planeta" else "%s va hacia el timón, en el puente. Si cae antes de llegar, el motín termina.") % contra + cae
-		"boveda": return ("Hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto a la puerta. Quien las lleve las suelta al caer." if s.mio == "planeta" else "Para abrir la bóveda necesitan la tarjeta del capitán y la llave de Duarte. Quien las lleve las suelta al caer.") + cae
+		"boveda": return ("La bóveda se abre con la tarjeta del capitán. Quien la lleve la suelta al caer." if s.mio == "planeta" else "Para abrir la bóveda necesitan la tarjeta del capitán. Quien la lleve la suelta al caer.") + cae
 		"hablar": return "%s está contra la puerta de la bóveda, sin nadie más, y el enjambre ya está adentro.%s" % [contra, cae]
 	return "La bóveda está en la otra punta de la nave, y el enjambre ya está adentro.%s" % cae
 
 
-# Cómo está cada sala, para el plano (ver plano_nave.gd).
-static func _plano_de(s: Dictionary) -> Dictionary:
-	if s.get("kind") != "peso":
-		return {}
+# Cómo está cada sala, para el plano (ver plano_cruz.gd).
+func _plano_de(s: Dictionary) -> Dictionary:
+	if s.get("kind") != "sacudida": return {}
 	var salas := []
-	for m in s.modulos:
-		var como: String = m.estado
-		var n := 0
-		if como == "unida" and s.acople != null and s.acople.id == m.id:
-			como = "cuenta"
-			n = Game.count_in(s)
-		elif como == "unida" and (m.afuera.baja or m.adentro.baja):
-			como = "media"
-		salas.append({"x0": int(m.x0), "x1": int(m.x1), "y0": int(m.y0), "y1": int(m.y1), "como": como, "n": n})
-	return {"w": int(s.w), "h": int(s.h), "salas": salas, "f": int(s.boca.f), "va": Game.bite_to(s),
-		"pasillo": {"x0": 0, "x1": 33, "y0": 7, "y1": 10}, "puente": {"x0": 34, "x1": 41, "y0": 4, "y1": 13}}
+	for r in range(5):
+		salas.append({"r": r, "q": Cruz.ahora(r, int(s.giro)), "propios": 0, "bichos": 0, "abierta": r < 4 and Game.hatch_open(s, r), "racimo": null, "tuvo": r < 4 and Game.cluster(s, r) != null})
+		if r < 4 and Game.cluster(s, r) != null and Game.cluster(s, r).vivo: salas[r].racimo = {"lleva": int(Game.cluster(s, r).lleva), "pide": int(Game.cluster(s, r).pide)}
+	for u in s.units:
+		if not Game.on_map(u) or u.has("cosa"): continue
+		var d: Array = Game.spot_of(s, u.x, u.y)
+		var r: int = d[0] if not d.is_empty() else 4      # quien está en una puerta cuenta en el puente
+		salas[r]["propios" if u.team == "player" else "bichos"] += 1
+	return {"salas": salas, "lado": rumbo if rumbo != 0 else int(s.lado), "en": gira_en(s), "punta": Game.stand_in(s)}
 
 
 # El marcador se ve mientras hay una partida en el tablero.
@@ -958,7 +971,7 @@ func _ver_marcador() -> void:
 		_marcador_dos.titulo = "OBJETIVO DE %s" % str(Game.intruder(state).name).to_upper()
 	_marcador.titulada = _marcador_dos.visible
 	_marcador_dos.titulada = true
-	_plano.visible = _marcador.visible and state.get("kind") == "peso"
+	_plano.visible = _marcador.visible and state.get("kind") == "sacudida"
 	if _plano.visible:
 		_plano.plano = _plano_de(state)
 	_ver_jefe()
@@ -1800,7 +1813,7 @@ const TITULOS := {
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
 		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan unos pocos, sin el capitán ni el primer oficial: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
-		["CAPÍTULO 8", "CIMBEL", "Peso muerto", "Uno de los gigantes del enjambre mordió la popa, y el motor no puede con el peso. Para escapar hay que soltar cuatro de las seis salas de la nave, con dos palancas cada una, y salir a tiempo. La boca avanza cada tres turnos, y lo que no se saque en brazos se pierde."],
+		["CAPÍTULO 8", "CIMBEL", "La sacudida", "El enjambre se prendió del casco en racimos, y la nave gira sobre sí misma sin que nadie pueda frenarla. Cada dos turnos, lo que era pared pasa a ser piso. La única forma de quitárselos de encima es tirarles peso: abrir las compuertas y dejar que los suyos les caigan encima. Y lo que no esté agarrado, cae."],
 		["CAPÍTULO 9", "CIMBEL", "Mantener encendido", "Ibarra pone sobre la mesa lo que encontró y pide que se abra la bóveda. Lo que conteste el capitán decide quién se levanta de la mesa y de qué lado se para. Después hay que elegir a quién seguir, y pelear contra la gente con la que se hizo todo el viaje, con el enjambre adentro de la nave."]]
 }
 
@@ -3046,7 +3059,7 @@ func show_help() -> void:
 			"La tripulación se parte en dos, y el enjambre ya está adentro. Cómo termina depende de lo que conteste el capitán en la mesa y de con quién se vaya el jugador. No hay límite de turnos.",
 			"",
 			"• Si el capitán dice la verdad, cada uno elige por lo que piensa de la misión: cuánto confíe en él no cuenta. Quien se le oponga necesita llegar al timón, en el puente. Se pelea para reducir: a quien cae no se lo puede matar.",
-			"• Si se calla, cada uno elige por cuánto confía en él. Los otros van a la bóveda, y para abrirla hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto a la puerta. Quien las lleva las suelta al caer, y cualquiera puede tomarlas. A quien está en el suelo, además, se lo puede matar.",
+			"• Si se calla, cada uno elige por cuánto confía en él. Los otros van a la bóveda, que se abre con la tarjeta del capitán. Quien la lleva la suelta al caer, y cualquiera puede tomarla. A quien está en el suelo, además, se lo puede matar.",
 			"• Si nadie le discute, o si a Ibarra no lo sigue nadie, no hay motín: hay que cruzar la nave hasta la bóveda.",
 			"• Durante la pelea nadie cambia de bando.",
 			"• Quien llega a cero queda en el suelo. No muere en el momento: si al final del turno del enjambre tiene un bicho al lado, aguanta unos turnos. Cualquiera puede levantarlo, de un bando o del otro, y dejarlo adentro de una sala, donde el enjambre no entra. Cuando todo termina, vuelve a ponerse de pie.",
@@ -3066,18 +3079,19 @@ func show_help() -> void:
 		return
 	if campania == "cimbel" and capitulo == 7:
 		_ayuda_txt.text = "\n".join([
-			"Un gigante tiene la popa en la boca, y el motor no puede con el peso. Hay que soltar cuatro de las seis salas antes de que muerda tres.",
+			"El enjambre está prendido del casco en racimos, uno en cada punta de la nave. Hay que soltarlos tirándoles peso encima. Con el último, la nave queda libre, y hay que estar agarrado para cuando acelere.",
 			"",
-			"• Cada sala tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Cualquiera las baja desde la casilla de al lado. La primera no hace nada sola: se puede dejar baja de antes.",
-			"• Con las dos bajas, la sala se suelta. Quedan dos turnos para salir: al final del tercero se va, con todo lo que tenga adentro. A quien esté en la puerta, el acople lo empuja al pasillo.",
-			"• Una por vez: mientras una sala se está soltando, la segunda palanca de otra no baja.",
-			"• Duarte puede sacar a alguien con el gancho a último momento, y una carga de Amparo puede empujarlo afuera.",
-			"• La boca avanza cada tres turnos (cada cuatro, si queda muy poca gente) y se traga lo que alcance, tripulación y enjambre. El turno antes, el suelo que va a alcanzar se oscurece. Detrás de ella entra enjambre: viene contado, no se repone.",
-			"• Una sala mordida ya no se puede soltar: sigue colgando de la nave, y sigue pesando.",
-			"• Los bultos del suelo se cargan en brazos, como las cajas. Los que se saquen a tiempo no se pierden. Quien lleva uno no ataca, no baja palancas y camina un paso menos.",
-			"• Cubierta de carga: no se pierde nada. Si en el capítulo anterior quedaron bichos congelados, suben por ahí; sin esa sala, no suben más.",
-			"• Taller: sin repuestos, Amparo tiene menos cargas y quien lleva el proyector, menos usos. Enfermería: las curas rinden menos. Despensa: no queda comida.",
-			"• Dormitorio: las cosas de todos; perderlas baja un punto la lealtad al capitán. Comedor: no hay nada que sacar, y perderlo la baja dos.",
+			"• La nave gira un cuarto de vuelta cada dos turnos, al terminar el de la tripulación: una pared pasa a ser el piso. Todo lo que no esté agarrado cae hacia ahí, y pierde un punto de vida por cada casilla que cae después de la primera (diez, como mucho). Si cae encima de alguien, se lastiman los dos.",
+			"• En el turno del giro, sobre cada pieza se ve lo que va a perder. El arco verde quiere decir que no se cae. Con una pieza en la mano, el número cambia según dónde se la vaya a dejar.",
+			"• Las agarraderas sostienen a una persona cada una. También sostienen las manivelas de las compuertas. Quien queda colgado de una pared no camina, pero puede atacar, curar y soltarse.",
+			"• El puente tiene dos pozos cruzados: cuando uno es el pasillo, el otro es un agujero en el piso. Por los costados del pozo se baja o se sube una sala por la escalerilla.",
+			"• Cada punta tiene una compuerta. Se abre con su manivela, y se queda abierta mientras haya alguien ahí. Con ocho personas o menos, alcanza con abrirla una vez.",
+			"• Lo que cae por la compuerta que quedó abajo sale al espacio y le pega al racimo: un roedor pesa 1, un cortador 2, una persona 2, un bulto 3 y un perforador 4. Para lograrlo se puede esperar al giro, empujar al pozo, traer con el gancho o usar una carga.",
+			"• El timón está en el puente. Quien lo tiene elige hacia qué lado gira la nave, todas las veces que quiera antes de terminar el turno, pero no camina, no ataca y no contraataca: hay que cuidarlo. Sin nadie, gira siempre hacia la derecha.",
+			"• Ibarra es quien sabe pilotar: puede aguantar la nave un turno más, dos veces. Si falta, cualquiera puede tomar el timón, pero no aguantarla.",
+			"• Los mosquitos vuelan y no se caen: suelen ir por quien está en el timón. Los perforadores arrancan de su agarradera a quien golpean. Los roedores se comen las agarraderas.",
+			"• Quien sabe soldar arregla las rotas y puede poner tres nuevas. Lucio puede plantar el escudo para no caerse.",
+			"• Cuando la nave acelera, quien esté agarrado puede sostener a una persona que tenga al lado.",
 			"",
 			"Ratón: clic para tocar, arrastrar mueve la cámara, la rueda acerca y aleja, el botón derecho cancela. Pantalla táctil: un toque, arrastrar y pellizcar.",
 			_ayuda_teclado(), _ayuda_mando()
@@ -3900,21 +3914,21 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_pie.text = aviso_del_motin(s)
 		_meta_suelo.text = "No hay límite de turnos. El enjambre ataca a quien tenga más cerca, sea del bando que sea, y por cada uno que cae entra otro."
 		return
-	if s.get("kind") == "peso":
-		var sueltas: int = Game.modules_in(s, "suelta").size()
-		var perdidas: int = Game.modules_in(s, "mordida").size()
+	if s.get("kind") == "sacudida":
+		var total: int = s.racimos.size()
+		var sueltos: int = total - Game.clusters_left(s).size()
 		_meta_cayo.visible = true
 		_meta_lena.visible = true
 		_meta_suelo.visible = true
 		_meta_suelo.add_theme_color_override("font_color", TENUE)
-		_meta_cayo.text = "· Soltar cuatro de las seis salas (%d de %d)" % [sueltas, int(s.need)]
-		_meta_cayo.add_theme_color_override("font_color", TINTA)
-		_meta_lena.text = "· Que la boca no muerda tres (lleva %d)" % perdidas
-		_meta_lena.add_theme_color_override("font_color", ROJO if perdidas >= 2 else TINTA)
+		_meta_cayo.text = "%s Soltar los racimos del casco (%d de %d)" % ["✔" if sueltos == total else "·", sueltos, total]
+		_meta_cayo.add_theme_color_override("font_color", VERDE if sueltos == total else TINTA)
+		_meta_lena.text = "· Después, agarrarse antes de que la nave acelere"
+		_meta_lena.add_theme_color_override("font_color", TINTA)
 		_meta_vecinos.text = "· Que siga alguien en pie"
 		_meta_vecinos.add_theme_color_override("font_color", TINTA)
-		_meta_pie.text = "Cada sala tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Con las dos bajas, se suelta en dos turnos con todo lo que tenga adentro. De a una por vez."
-		_meta_suelo.text = "Lo que se saque en brazos no se pierde. La boca avanza cada %d turnos: una sala mordida ya no se puede soltar, y sigue pesando." % int(s.boca.every)
+		_meta_pie.text = "Cada racimo se suelta cuando le cae encima peso suficiente, por la compuerta abierta de la sala que quedó abajo."
+		_meta_suelo.text = "El casco aguanta %s más. Quien está en el timón elige hacia qué lado gira la nave." % _plural(int(s.aguanta), "giro", "giros")
 		return
 	if s.get("kind") == "helada":
 		var f: Dictionary = Game.frost_left(s)
@@ -4386,8 +4400,8 @@ func show_end(s: Dictionary, sigue: bool = false) -> void:
 	if s.get("kind") == "helada":
 		_fin_de_la_helada(s, sigue)
 		return
-	if s.get("kind") == "peso":
-		_fin_del_peso(s, sigue)
+	if s.get("kind") == "sacudida":
+		_fin_de_la_sacudida(s, sigue)
 		return
 	if s.get("kind") == "motin":
 		_fin_del_motin(s, sigue)
@@ -4848,59 +4862,38 @@ func _fin_de_la_helada(s: Dictionary, sigue: bool) -> void:
 	_ver_marcador()
 
 
-# Qué se pierde en los capítulos que siguen por cada sala que ya no está, según lo que se haya sacado.
-static func lo_que_costo(s: Dictionary) -> Array:
-	var notas := []
-	var dichos := {"taller": ["repuestos", "No queda taller: menos cargas para Amparo y menos usos de burbuja y señuelo.", "Del taller se salvó la mitad: una carga y un uso menos."],
-		"enfermeria": ["botiquin", "No queda enfermería: las curas rinden menos.", "De la enfermería se salvó la mitad: las curas rinden un poco menos."],
-		"despensa": ["comida", "No queda comida: nadie come antes del próximo capítulo.", "De la despensa se salvó la mitad."],
-		"dormitorio": ["recuerdos", "Con el dormitorio se fue lo de todos, y eso pesa en la lealtad al capitán.", "Algo del dormitorio se salvó, y algo no."]}
-	for m in s.modulos:
-		if m.estado == "unida": continue
-		if m.id == "comedor":
-			notas.append("Ya no hay mesa donde sentarse, y eso también pesa.")
-		elif dichos.has(m.id):
-			var n: int = Game.bundles_of(s, dichos[m.id][0])
-			if n < 2: notas.append(dichos[m.id][1 if n == 0 else 2])
-	return notas
-
-
-func _fin_del_peso(s: Dictionary, sigue: bool) -> void:
+func _fin_de_la_sacudida(s: Dictionary, sigue: bool) -> void:
 	var win: bool = s.result == "victory"
-	_fin_antetitulo.text = "CIMBEL · PESO MUERTO"
-	_fin_titulo.text = "Media nave" if win else ("Sin sobrevivientes" if s.reason == "todos" else "Demasiado peso")
+	_fin_antetitulo.text = "CIMBEL · LA SACUDIDA"
+	_fin_titulo.text = "Rumbo fijo" if win else ("Sin sobrevivientes" if s.reason == "todos" else "El casco se abrió")
 	_fin_titulo.add_theme_color_override("font_color", VERDE if win else ROJO)
 	var caidos := []
 	for u in s.units:
 		if u.team == "player" and not u.alive:
 			caidos.append(str(u.name))
-	var nombres := func(estado: String) -> String:
-		return ", ".join(Game.modules_in(s, estado).map(func(m): return str(m.name).to_lower()))
-	var mordidas: int = Game.modules_in(s, "mordida").size()
+	var total: int = s.racimos.size()
+	var sueltos: int = total - Game.clusters_left(s).size()
 	if win:
-		_fin_txt.text = "La nave se soltó. Quedaron atrás: %s.%s El gigante se quedó con la popa en la boca." % [nombres.call("suelta"), " Y lo que mordió: %s." % nombres.call("mordida") if mordidas > 0 else ""]
+		_fin_txt.text = "Sin el enjambre encima, la nave aceleró de golpe y se paró de punta. La pared del fondo de la sala trasera no aguantó. Lo que queda apunta derecho al planeta."
 	elif s.reason == "todos":
-		_fin_txt.text = "No quedó nadie para bajar una palanca. El gigante siguió cerrando la boca."
+		_fin_txt.text = "No quedó nadie agarrado a nada. La nave siguió girando sola."
 	else:
-		_fin_txt.text = "Con tres salas entre los dientes del gigante ya no quedaban cuatro para soltar. El enjambre alcanzó a la nave esa misma tarde."
+		_fin_txt.text = "Fueron demasiadas vueltas con el enjambre encima: el casco se abrió por las juntas."
 	for c in _fin_stats.get_children():
 		_fin_stats.remove_child(c)
 		c.queue_free()
-	var salvos := 0
-	for tipo in s.perdidos: salvos += Game.bundles_of(s, tipo)
-	for par in [["Turno", s.turn], ["Salas sueltas", "%d/%d" % [Game.modules_in(s, "suelta").size(), int(s.need)]], ["Bultos que quedan", "%d/%d" % [salvos, s.perdidos.size() * 2]], ["Bajas", caidos.size()]]:
+	for par in [["Turno", s.turn], ["Racimos sueltos", "%d/%d" % [sueltos, total]], ["Tirados al espacio", int(s.cuentas.get("afuera", 0))], ["Bajas", caidos.size()]]:
 		_fin_stats.add_child(_dato(par[0], str(par[1])))
 	var notas := []
 	if not caidos.is_empty():
 		notas.append("Cayeron: %s." % ", ".join(caidos))
 	if win:
-		notas.append_array(lo_que_costo(s))
 		notas.append_array(_notas_de_los_bandos(s))
 		notas.append_array(_notas_de_lealtad(s))
 		if not sigue:
 			notas.append("Es el último capítulo hecho hasta ahora.")
 	else:
-		notas.append("La sala más cercana a la boca es la primera que se pierde. Conviene bajar la palanca del pasillo de la siguiente mientras otra se está soltando: así, apenas se va, alcanza con la de adentro.")
+		notas.append("Conviene elegir una sola punta por vez: alguien en la manivela, el timón para ponerla abajo, y el resto lejos del pasillo cuando la nave gire, para que lo que venga detrás caiga solo.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)

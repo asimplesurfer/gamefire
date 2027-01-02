@@ -158,7 +158,8 @@ un mapa editado).
 | `src/render/mamparos.gd` | Los mamparos de la nave: siempre levantados, y cuál tramo se baja un momento porque tapa algo |
 | `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
 | `src/render/casco.gd` | El casco por afuera: la isla de chapa con sus huecos y grietas, la sombra del sol, los cables entre las parejas, quien flota, la espuma y, lejos, lo que se descubre al salir (los cuerpos, el enjambre entero y el planeta), con las miradas de la cámara a cada cosa. El enjambre son dos capas: los de adelante, un MultiMesh que el shader mueve como bandada, y atrás una masa de puntos y bruma |
-| `src/render/motin.gd` | El motín: los que van y vienen de la mesa, quien queda en el suelo y quien lo carga, las compuertas, la tarjeta y la llave, el timón y los aros de cada bando |
+| `src/render/sacudida.gd` | La nave que gira: las cinco salas en corte, los pozos, las compuertas y los racimos, las agarraderas, el timón, la cámara que gira con la nave, las caídas y adónde va a parar cada pieza. La geometría (qué casilla es cada lugar según el giro) está en `src/core/cruz.gd`, y la nave en chico del marcador, en `src/ui/plano_cruz.gd` |
+| `src/render/motin.gd` | El motín: los que van y vienen de la mesa, quien queda en el suelo y quien lo carga, las compuertas, la tarjeta, el timón y los aros de cada bando |
 | `src/render/boveda.gd` | La bóveda: la baliza y su latido, la luz que corre por el piso hasta las paredes y el enjambre quieto alrededor (dos MultiMesh: los de adelante, con su pieza, y atrás una masa más simple) |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
 | `src/audio/sonido.gd` | Los efectos de sonido: carga los WAV de `audio/` y los reparte entre unas pocas voces |
@@ -567,21 +568,22 @@ antes de mover, encender y abrir una cuna, el gancho y su aviso, una carga, el m
 reglas.
 
 ```bash
-godot --headless --path godot --script res://tests/peso.gd -- medir 6
+godot --headless --path godot --script res://tests/sacudida.gd
 ```
 
-Comprueba las reglas del capítulo 8 (432 cosas): el mapa, las palancas, quien se queda adentro, la
-boca, los bultos, lo que se descongela, el sello, lo que se dice de la bodega y cómo termina. Con
-`medir` juega seis partidas por caso con un bot (`parte=0/6` reparte los casos; `ver=0` muestra una).
+Comprueba las reglas del capítulo 8 (131 cosas): las salas y los pozos según cómo esté girada la nave, las
+caídas y a quién le pegan, las agarraderas, las compuertas, lo que pesa cada cosa, los racimos, el timón, los
+mosquitos, con poca gente, el final y quién le da la mano a quién. Con `-- medir 16` juega dieciséis partidas
+por caso con un bot, `tests/sacudida_bot.gd` (`parte=0/6` reparte los casos; `ver=0` muestra una).
 
 ```bash
-godot --headless --path godot --fixed-fps 60 --script res://tests/salas.gd
+godot --headless --path godot --fixed-fps 60 --script res://tests/vuelcos.gd
 ```
 
-Juega ese capítulo por la interfaz (53 cosas): la mesa, las dos palancas y lo que se pregunta antes, la
-sala que se va y el hueco que queda, los bultos, la boca que avanza, la sierra, lo que contesta el
-capitán, guardar y continuar, quien no llega a salir y el final. Con `-- entera` juega cinco partidas enteras con el bot y
-compara en cada turno el tablero con las reglas.
+Juega ese capítulo por la interfaz (49 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
+timón, la compuerta, adónde va a caer cada uno, el plano de la nave, lo que contesta el capitán, guardar y
+continuar, y el final. Con `-- entera` juega partidas enteras con el bot y compara en cada turno el
+tablero con las reglas. `tests/mando_sacudida.gd` lo juega con el mando (23 cosas).
 
 ```bash
 godot --headless --path godot --script res://tests/motin.gd -- medir 6
@@ -589,7 +591,7 @@ godot --headless --path godot --script res://tests/motin.gd -- medir 6
 
 Comprueba las reglas del capítulo 9 (222 cosas): quién va con quién según la respuesta, cada motivo,
 los golpes entre tripulantes, quien queda en el suelo (y que no pegue más), a quién atrae el señuelo, cómo
-va el otro bando a buscar a los suyos, el duelo de dos, las compuertas, el timón, la tarjeta y la llave,
+va el otro bando a buscar a los suyos, el duelo de dos, las compuertas, el timón, la tarjeta,
 el enjambre, qué se hace con quien perdió y quiénes entran en la bóveda. Con `medir` juega seis partidas por
 caso, con los dos bandos manejados por la misma máquina (`parte=0/4` reparte los casos; `ver=0` muestra una).
 
@@ -656,7 +658,7 @@ consola, una caja en brazos, una conversación, el pasillo de servicio, lo que d
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
 las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
-solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_peso.gd`, las del 8, y
+solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_sacudida.gd`, las del 8, y
 `tests/captura_motin.gd`, las del 9 y la bóveda (con `j`, jugado desde la mesa hasta la baliza; con `m`, el otro bando que lleva a un caído a una sala; con
 `n`, el duelo de Quiroga e Ibarra, el aviso de «Némesis» y la pantalla de logros).
 

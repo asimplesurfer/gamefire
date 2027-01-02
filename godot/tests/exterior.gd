@@ -13,7 +13,7 @@ const Game = preload("res://src/core/game.gd")
 const Data = preload("res://src/data/data.gd")
 const Reglas = preload("res://tests/casco.gd")
 
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.peso.v1.json"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.sacudida.v1.json"]
 const RACION := "¿Cuánta comida se reparte?"
 
 var main: Node

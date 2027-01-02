@@ -269,7 +269,6 @@ export const helada = {
       { who: 'duarte', si: ['cuenta:contra'], text: 'Me pagaron por no preguntar. Nadie me dijo que se iba a morir gente por no preguntar. Eso no estaba en el precio.' },
       { who: 'duarte', si: ['cuenta:duda'], text: 'O sea que nadie sabe nada. Bien. Yo tampoco: me pagaron para eso.' },
       { who: 'duarte', si: ['cuenta:sola'], text: 'Muerto. Entonces, ¿quién me debe el sueldo?' },
-      { who: 'duarte', text: 'La puerta de la bodega pide dos cosas: la tarjeta del capitán y mi llave. Es la única. Duermo con ella puesta.' },
       { who: 'duarte', text: 'Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también.' },
       { who: 'duarte', text: '¿Bajaron por la compuerta? Entonces ya está trabada. Se vuelve por el montacargas, al fondo de todo.' }
     ],
@@ -406,17 +405,14 @@ export const helada = {
       { who: 'duarte', si: ['!cuna:amparo', 'con:quiroga', 'con:amparo', '!dicho:carga=confiesa'], text: 'Esa bodega no tiene refrigeración.' },
       { si: ['!cuna:amparo', 'con:quiroga', 'con:amparo', 'con:duarte', '!dicho:carga=confiesa'], text: 'Amparo mira al capitán. El capitán no levanta la vista del plato.' },
 
-      // quién tocó la puerta
-      { who: 'duarte', text: 'Una pregunta. ¿Quién abrió la bodega?' },
-      { who: ['quiroga', 'ibarra', ...GENTE, 'lucio'], si: ['con:duarte'], text: 'Nadie. Hace falta la llave, y la tiene usted.' },
+      // lo que quedó para mañana (ver el comienzo de sacudida.js)
+      { who: 'duarte', si: ['con:quiroga'], text: 'Yo mismo cerré esa bodega, capitán, y usted no me dijo qué había adentro. Tampoco se lo pregunté.' },
       // en el capítulo 2, al subir a Amparo, le preguntaron por él
       { who: LEYERON, si: ['mintio', 'con:duarte'], text: 'Por eso no quiso subirlo aquel día, capitán. «Duarte se queda con la carga».' },
-      { who: 'duarte', si: ['puerta_rota'], text: 'Por eso pregunto. Al subir pasé por la antesala. La puerta de afuera está partida al medio, y eso lo hizo aquel bicho grande. Pero el sello de la de adentro está cortado. Con herramienta, y con paciencia.' },
-      { who: 'duarte', si: ['!sala:tunel', '!puerta_rota'], text: 'Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
-      { who: 'duarte', si: ['sala:tunel'], text: 'Por eso pregunto. Lo que quedó de la puerta se ve por el vidrio del pasillo. Los golpes de ese bicho grande son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia.' },
-      { si: ['con:duarte', 'con:quiroga', 'con:ibarra'], text: 'El capitán mira a Ibarra. Ibarra mira al capitán. Es la primera vez en semanas que se miran sin saber.' },
-      { si: ['con:duarte', 'con:quiroga', 'sin:ibarra'], text: 'El capitán deja el vaso en la mesa. No contesta, y esta vez no parece que lo esté callando.' },
-      { si: ['con:duarte', 'sin:quiroga'], text: 'Se miran unos a otros. Alguien en esta mesa, o alguien que ya no está.' }
+      { who: ['ibarra', ...GENTE, 'lucio'], si: ['con:quiroga', '!solo'], text: 'Ya estamos todos los que quedamos, capitán. ¿Nos va a decir qué llevamos, y por qué no vamos a ese planeta?' },
+      { who: 'quiroga', si: ['!solo'], text: 'Mañana, en esta mesa. Hoy coman y duerman, que ya hicieron bastante.' },
+      { si: ['con:quiroga', '!solo'], text: 'Nadie insiste. Pero esa noche, en las literas, nadie habla de otra cosa.' },
+      { text: 'Cuando se apagan las luces, se oye algo que camina por afuera del casco. Después se oyen muchos más.' }
     ]
   },
   ...map

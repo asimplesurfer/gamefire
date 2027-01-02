@@ -59,7 +59,7 @@ const CAMINO = [
   ['todosALaMesa', 'Todos a la mesa', 'nave3', 'Puertas adentro'],
   ['nadieSuelta', 'Nadie suelta', 'casco', 'El mismo cable'],
   ['deVueltaArriba', 'De vuelta arriba', 'helada', 'Todos arriba'],
-  ['masLivianos', 'Más livianos', 'peso', 'Peso muerto'],
+  ['patasArriba', 'Patas arriba', 'sacudida', 'La sacudida'],
   ['luzEncendida', 'Luz encendida', 'motin', 'Mantener encendido']
 ].map(([id, name, chapter, titulo]) => ({
   id, campaign: 'cimbel', dificultad: 1, name,
@@ -154,11 +154,11 @@ export const LOGROS = [
     steps: [{ kind: 'quietos', chapter: 'helada', enteros: true }]
   },
   {
-    // n: lo que le sale a un jugador automático que usa a alguien de carnada
+    // n: al jugador automático casi siempre le salen cuatro; cinco, una de cada setenta, sin buscarlo
     id: 'cargaViva', campaign: 'cimbel', dificultad: 3, name: 'Carga viva',
     pista: 'Si hay que soltar peso, que sea del que muerde.',
-    text: 'En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.',
-    steps: [{ kind: 'cuenta', chapter: 'peso', que: 'de_carga', n: 4 }]
+    text: 'En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.',
+    steps: [{ kind: 'cuenta', chapter: 'sacudida', que: 'de_carga', n: 5 }]
   },
   {
     // n: todas las cajas que hay
@@ -228,12 +228,12 @@ export const LOGROS = [
   {
     id: 'bocaCerrada', campaign: 'cimbel', dificultad: 3, name: 'Boca cerrada', corrido: true,
     pista: 'Nunca es buen momento para contestar.',
-    text: 'Que Quiroga esquive todas las preguntas, las tres de «El mismo cable», la de «Peso muerto» y la de «Mantener encendido», y que gane igual.',
+    text: 'Que Quiroga esquive todas las preguntas, las tres de «El mismo cable», la de «La sacudida» y la de «Mantener encendido», y que gane igual.',
     steps: [
       { kind: 'decide', chapter: 'casco', clave: 'dichos.radio', es: ['calla'] },
       { kind: 'decide', chapter: 'casco', clave: 'dichos.carga', es: ['calla'] },
       { kind: 'decide', chapter: 'casco', clave: 'dichos.planeta', es: ['seguir', 'despues'] },
-      { kind: 'decide', chapter: 'peso', clave: 'dichos.bodega', es: ['orden'] },
+      { kind: 'decide', chapter: 'sacudida', clave: 'dichos.bodega', es: ['orden'] },
       { kind: 'decide', chapter: 'motin', clave: 'motin.respuesta', es: ['calla'] },
       { kind: 'gana', chapter: 'motin', bando: 'mision', quien: 'quiroga' }
     ]
@@ -242,8 +242,8 @@ export const LOGROS = [
     // n: lo que da la cosecha, entera
     id: 'huelgaDeHambre', campaign: 'cimbel', dificultad: 3, name: 'Huelga de hambre', corrido: true,
     pista: 'La comida se cuenta, se cuida y no se toca.',
-    text: 'Terminar «Peso muerto» con doce cajas o más en la despensa, sin haber servido ni una ración en toda la campaña.',
-    steps: [{ kind: 'ayuno', desde: 'tunel', chapter: 'peso', n: 12 }]
+    text: 'Terminar «La sacudida» con doce cajas o más en la despensa, sin haber servido ni una ración en toda la campaña.',
+    steps: [{ kind: 'ayuno', desde: 'tunel', chapter: 'sacudida', n: 12 }]
   },
   {
     id: 'ultimoGrumete', campaign: 'cimbel', dificultad: 3, name: 'El último grumete',

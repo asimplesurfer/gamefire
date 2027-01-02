@@ -7,10 +7,10 @@ import { FONDOS } from './fondos/lista.js';
 import { AJUSTES, ESTADOS, capitulo, estadoInicial, guion, hechos, unaEscena } from './motor.js';
 
 export const EFECTOS = { telon: 'Baja el telón', mapa: 'Se levanta el telón', apagon: 'Apagón', pasillo: 'El pasillo de servicio', esclusa: 'Se oye la esclusa', temblor: 'Tiembla la sala', alarma: 'Suena la alarma', marca: 'Se marca por dónde va a cruzar y dónde va a caer el árbol',
-  cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón', sacudon: 'La nave se frena de golpe', golpe: 'Un golpe sacude la nave y suena la alarma', salto: 'La nave se suelta',
+  cuerpos: 'La vista busca los cuerpos, a lo lejos', estela: 'La vista gira hacia popa', planeta: 'La vista gira a babor', gancho: 'Se abre un mosquetón', vuelco: 'La nave se da vuelta', golpe: 'Un golpe sacude la nave y suena la alarma',
   pasa: 'Elige su lado', oscuro: 'Se queda todo a oscuras', late: 'Se enciende la luz, y se ve la bóveda entera',
   entran: 'El enjambre entra por la puerta que quedó abierta', cierra: 'Se cierra la puerta', rodean: 'El enjambre ya rodea la baliza' };
-const TIEMBLA = ['temblor', 'sacudon', 'salto', 'golpe'];
+const TIEMBLA = ['temblor', 'vuelco', 'golpe'];
 
 // Qué foto del juego va detrás. de: la de cada escena (_ es la del capítulo); en: la de adónde mira
 // la cámara (at); fx: la que deja un efecto. Las fotos las saca tools/guion/fondos.sh.
@@ -22,12 +22,12 @@ const SALAS = {
   nave3: { _: 'comedor', de: { llegada: 'pasillo', tarjeta: 'comedor-consola', anulada: 'pasillo', prueba_radio: 'pasillo', prueba_cartas: 'pasillo', prueba_manifiesto: 'pasillo', prueba_orden: 'pasillo', retirada: 'pasillo' }, en: { consola: 'comedor-consola' }, fx: { pasillo: 'pasillo' } },
   casco: { _: 'casco', fx: { cuerpos: 'casco-cuerpos', estela: 'casco-estela', planeta: 'casco-planeta' } },
   helada: { _: 'helada', de: { galeria: 'helada-galeria', fondo: 'helada-galeria', pasillo: 'helada-pasillo', puerta: 'helada-pasillo', deposito: 'helada-deposito', despierta_duarte: 'cuna-duarte', despierta_amparo: 'cuna-amparo', despierta_lucio: 'helada-deposito', entrada: 'helada-entrada', calefaccion: 'helada-tibia', final: 'helada-deposito' } },
-  peso: { _: 'nave', de: { mordida: 'nave-boca', perdido: 'nave-boca', sello: 'nave-dormitorio' } },
+  sacudida: { _: 'cruz', de: { primer_giro: 'cruz-girada', compuerta: 'cruz-pozo', racimo: 'cruz-pozo', perdido: 'cruz-pozo', libre: 'cruz-girada' } },
   motin: { _: 'salon', de: { rematado: 'salon-puerta', adentro: 'boveda-oscura', mira_placa: 'boveda-placa', mira_carga: 'boveda-carga', mira_rumbo: 'boveda-rumbo', mira_enjambre: 'boveda-enjambre', mira_baliza: 'boveda' },
     fx: { oscuro: 'boveda-oscura', late: 'boveda-sola', entran: 'boveda-entran', rodean: 'boveda' }, mesa: 'salon-mesa' }
 };
 // la foto con la que se presenta cada capítulo
-export const PORTADA = { nave1: 'popa', nave2: 'relevo', cosecha: 'huerta-arbol', tunel: 'sala-mayor', nave3: 'comedor', casco: 'casco-planeta', helada: 'helada', peso: 'nave', motin: 'boveda' };
+export const PORTADA = { nave1: 'popa', nave2: 'relevo', cosecha: 'huerta-arbol', tunel: 'sala-mayor', nave3: 'comedor', casco: 'casco-planeta', helada: 'helada', sacudida: 'cruz-entera', motin: 'boveda' };
 
 // Si la partida es la que el juego da por defecto: entonces las fotos pueden mostrar a la
 // tripulación. Con alguien menos, se usa la de la sala vacía: no se ve a quien no está.

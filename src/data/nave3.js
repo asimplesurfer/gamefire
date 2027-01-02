@@ -140,7 +140,7 @@ export const nave3 = {
 
     // Turno llega: quien robó la tarjeta aparece en el pasillo de servicio.
     llegada: [
-      { fx: 'pasillo', text: 'Pasillo de servicio de babor. Cerrado con la llave del capitán desde el día de la salida.' },
+      { fx: 'pasillo', text: 'Pasillo de servicio de babor. Cerrado por orden del capitán desde el día de la salida.' },
       { who: 'ibarra', si: ['con:quiroga'], text: 'La tarjeta del capitán. Veinte años sin soltarla, y hoy la dejó en el abrigo mientras servían la sopa.' },
       { who: 'ibarra', si: ['sin:quiroga'], text: 'La tarjeta del capitán. Ya no la necesita. Yo sí.' },
       { who: 'ibarra', text: 'Cuatro puertas que solo él abría. Si en esta nave hay respuestas, están detrás de alguna.' },
@@ -274,8 +274,7 @@ export const nave3 = {
       // sin capitán: lo cuenta a todos
       { who: '@intruso', si: ['sin:quiroga', 'pruebas_min:1'], text: 'Abrí las puertas del capitán. Leí {npruebas}. Lo que dicen lo tienen que leer todos.' },
       { who: '@intruso', si: ['sin:quiroga', 'pruebas:0'], text: 'Abrí las puertas del capitán y no llegué a leer nada. Hay que volver.' },
-      // (con la tarjeta no alcanza: la llave que falta la tiene Duarte, que duerme; capítulo 7)
-      { who: '@intruso', si: ['sin:quiroga'], text: 'También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene.' },
+      { who: '@intruso', si: ['sin:quiroga'], text: 'También probé la de la bodega. Con la tarjeta no alcanza, pide algo más, y no sé qué es.' },
       { who: 'maidana', si: ['sin:quiroga', 'intruso', 'pruebas_min:1'], text: 'El capitán tenía sus razones. Las tenía.' },
 
       // descubierto: el capitán lo enfrenta

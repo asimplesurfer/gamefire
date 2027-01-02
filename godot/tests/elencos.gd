@@ -422,7 +422,7 @@ func _correr() -> void:
 	main._pedido("elencos")
 	await cuadros(3)
 	t = textos(hud._elencos)
-	ok(t.has("Elenco 1") and t.has("Usar") and t.has("Borrar") and t.has("Guardar una copia") and t.filter(func(x): return x.begins_with("después de «La sala de popa»")).size() == 2 and t.count("Nv 6") == 2 and t.has("Historia nueva"), "el panel muestra los dos, con sus niveles: %s" % [t])
+	ok(t.has("Elenco 1") and t.has("Usar") and t.has("Borrar") and t.has("Guardar una copia") and t.filter(func(x): return x.begins_with("después de «El quinto golpe»")).size() == 2 and t.count("Nv 6") == 2 and t.has("Historia nueva"), "el panel muestra los dos, con sus niveles: %s" % [t])
 	var caras: int = hud._elencos_caja.find_children("*", "TextureRect", true, false).size()
 	ok(caras == 16, "y las caras de los seis del principio y, dos veces, de los cinco que quedan: %d" % caras)
 	boton(hud._elencos, "Guardar una copia").pressed.emit()

@@ -23,8 +23,8 @@
 //   huerta/<look>.glb y .webp      los cultivos, el árbol y el perforador mayor
 //   garganta/<look>.glb y .webp    el carro, las columnas, la puerta de la bodega y la espuma
 //   casco/<look>.glb y .webp       la nave por fuera, con el sol horneado
-//   peso/<look>.glb y .webp        las palancas, los muebles y el gigante, en la nave en corte
-//   motin/<look>.glb y .webp       la puerta de la bóveda, el timón, la mesa y las dos llaves
+//   peso/<look>.glb y .webp        los muebles de las salas, en el motín
+//   motin/<look>.glb y .webp       la puerta de la bóveda, el timón, la mesa y la tarjeta
 //   boveda/<look>.glb y .webp      lo que hay adentro: la baliza, la pasarela, los cajones, el rumbo
 //   helada/<look>.glb y .webp      la carga, el hielo, el montacargas y la carga de Amparo, en la cubierta helada
 //   capsulas/<look>.glb y .webp    las cápsulas y las cunas, su vidrio y quien duerme adentro
@@ -55,7 +55,7 @@ const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const salida = path.join(raiz, 'godot/art');
 const Q = 2;                              // píxeles de textura por cada píxel del dibujo
 // tunel_sala y motin_boveda son el segundo tablero de su capítulo (Game lo pone en juego a mitad de camino)
-const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada', 'peso', 'motin', 'motin_boveda'];
+const CAPITULOS = ['chapter1', 'nave1', 'nave2', 'cosecha', 'tunel', 'tunel_sala', 'nave3', 'helada', 'motin', 'motin_boveda'];
 const MIRAR = process.argv.includes('--mirar');
 const SOLO = process.argv.slice(2).filter(a => a !== '--mirar');
 const CALIDAD = 0.92;                     // de los .webp
@@ -277,12 +277,6 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
         lista.push(...parches(pintar(se), { cuando: 'casilla', x, y, letra: ',' }));
       }
     }
-    // La nave en corte: la puerta que se sella cuando se va su sala.
-    for (const r of capitulo.kind === 'peso' ? capitulo.rooms : []) {
-      const sg = nuevo(), [x, y] = r.puerta[0];
-      for (const [tx, ty] of r.puerta) sg.tiles[ty][tx] = 'û';
-      lista.push(...parches(pintar(sg), { cuando: 'casilla', x, y, letra: 'û' }, [x, y]));
-    }
     // La cubierta helada: el depósito con la calefacción encendida, con el techo de sus mamparos. No se
     // pega sobre el papel: el tablero lo va descubriendo a medida que llega el calor (ver helada.gd).
     if (capitulo.heater) {
@@ -324,7 +318,7 @@ for (const nombre of CAPITULOS.filter(n => !SOLO.length || SOLO.includes(n))) {
     borde.width = W; borde.height = H;
     const gb = borde.getContext('2d');
     gb.drawImage(base.c, 0, 0);
-    const entera = ['helada', 'peso', 'motin'].includes(capitulo.kind);              // donde no se cae nada, ni el canto ni las grietas
+    const entera = ['helada', 'motin'].includes(capitulo.kind);              // donde no se cae nada, ni el canto ni las grietas
     for (let y = entera ? -1 : s0.h - 2; y >= 0; y--) {
       const sf = nuevo(); sf.fallen = s0.h - 1 - y;
       gb.drawImage(pintar(sf).c, 0, y * lado, W, lado, 0, y * lado, W, lado);

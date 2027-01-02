@@ -123,8 +123,8 @@ elenco está en `tools/tallas/elenco.py` (`--lista` dice qué piezas hay), y la 
 Candelaria y el enjambre, en `tools/tallas/nave.py`; los cultivos, el árbol y el perforador
 mayor, en `tools/tallas/huerta.py`; el carro, las columnas, la espuma y la puerta de la bodega,
 en `tools/tallas/garganta.py`; las cápsulas y las cunas, con quien duerme adentro, en
-`tools/tallas/capsulas.py`; lo de la cubierta de carga, en `tools/tallas/helada.py`; y el gigante, las
-palancas y los muebles de las salas que se sueltan, en `tools/tallas/peso.py`. Las
+`tools/tallas/capsulas.py`; lo de la cubierta de carga, en `tools/tallas/helada.py`; los muebles
+de las salas, en `tools/tallas/peso.py`, y lo de la nave que gira, en `tools/tallas/sacudida.py`. Las
 piezas no llevan el arma tallada (con `--armas` se la tallan igual, para fotos de referencia):
 en el juego, el arma de cada una la dice un icono junto a su vida. Cada script escribe
 `src/art/tallas/<pieza>.js`, con la malla, su textura y el retrato de la ficha; tarda unos

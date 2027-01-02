@@ -13,19 +13,20 @@ const Logros = preload("res://src/core/logros.gd")
 const Cosecha = preload("res://tests/cosecha.gd")
 const Tunel = preload("res://tests/tunel.gd")
 const Helada = preload("res://tests/helada.gd")
-const Peso = preload("res://tests/peso.gd")
+const Sacudida = preload("res://tests/sacudida.gd")
+const Cruz = preload("res://src/core/cruz.gd")
 const Motin = preload("res://tests/motin.gd")
 
-const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "peso", "motin"]
+const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "sacudida", "motin"]
 # Cuatro campañas enteras: a quién se pierde, qué se come y qué contesta el capitán.
-const SEPARADOS := {"racion": "ayuno", "casco": {"radio": "confiesa", "carga": "calla", "planeta": "seguir", "antena": "juntos"}, "peso": {"bodega": "orden", "sello": "calla"},
-	"relevos": {"duarte": "nico", "amparo": "nico", "lucio": "nico"}, "sueltan": ["carga", "taller", "dormitorio", "comedor"]}
-const TODOS_EN_CONTRA := {"racion": "ayuno", "casco": {"radio": "calla", "carga": "calla", "planeta": "despues", "antena": "no"}, "peso": {"bodega": "mentira", "sello": "expone"},
-	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "sueltan": ["despensa", "taller", "dormitorio", "comedor"], "mueren": {"peso": ["duarte", "lucio"]}}
-const TODOS_CON_EL := {"racion": "media", "casco": {"radio": "confiesa", "carga": "confiesa", "planeta": "mision", "antena": "juntos"}, "peso": {"bodega": "admite", "sello": "calla"},
-	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "sueltan": ["carga", "taller", "enfermeria", "despensa"]}
-const CALLADO := {"racion": "media", "casco": {"radio": "calla", "carga": "calla", "planeta": "despues", "antena": "juntos"}, "peso": {"bodega": "orden", "sello": "calla"},
-	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "sueltan": ["carga", "taller", "enfermeria", "dormitorio"]}
+const SEPARADOS := {"racion": "ayuno", "casco": {"radio": "confiesa", "carga": "calla", "planeta": "seguir", "antena": "juntos"}, "sacudida": {"bodega": "orden"},
+	"relevos": {"duarte": "nico", "amparo": "nico", "lucio": "nico"}}
+const TODOS_EN_CONTRA := {"racion": "ayuno", "casco": {"radio": "calla", "carga": "calla", "planeta": "despues", "antena": "no"}, "sacudida": {"bodega": "admite"},
+	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}, "mueren": {"sacudida": ["duarte", "lucio", "nico", "amparo"]}}
+const TODOS_CON_EL := {"racion": "media", "casco": {"radio": "confiesa", "carga": "confiesa", "planeta": "mision", "antena": "juntos"}, "sacudida": {"bodega": "admite"},
+	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}}
+const CALLADO := {"racion": "media", "casco": {"radio": "calla", "carga": "calla", "planeta": "despues", "antena": "juntos"}, "sacudida": {"bodega": "orden"},
+	"relevos": {"duarte": "maidana", "amparo": "nico", "lucio": "maidana"}}
 # Y dos que llegan hasta la cubierta helada: con el protocolo de siempre, y con lo que hace falta para que
 # ahí duerman cinco (en popa caen los dos que van por refuerzos, y se despierta una sola cápsula).
 const PROTOCOLO := {"racion": "media", "capsulas": 2, "rescate": true, "hasta": 6}
@@ -248,27 +249,20 @@ func pies_de_plomo() -> void:
 
 func carga_viva() -> void:
 	print("Carga viva")
-	for caso in [[3, false], [4, false], [5, true]]:
-		var s: Dictionary = Peso.calma(Peso.nueva())
-		var m: Dictionary = Game.module_by_id(s, "taller")
-		Peso.soltar(s, "taller")
-		Peso.poner(s, "dante", 26, 8)
-		Peso.poner(s, "nico", 26, 9)
-		for i in 2: Peso.pasar(s)
-		var van := 0
-		for y in range(m.y0, m.y1 + 1):
-			for x in range(m.x0, m.x1 + 1):
-				if van < caso[0] and Game.walkable(s, x, y) and Game.unit_at(s, x, y) == null:
-					bicho(s, x, y).stun = 9
-					van += 1
-				elif van == caso[0] and caso[1] and Game.walkable(s, x, y) and Game.unit_at(s, x, y) == null:
-					Peso.poner(s, "maidana", x, y)
-					van += 1
-		var ev: Array = Peso.pasar(s)
-		var se_fue = Peso.evento(ev, "module_gone")
-		ok(se_fue != null and se_fue.victims.size() == van, "la sala se va con %d adentro" % van)
-		var bien: bool = caso[0] == 4
-		ok(Logros.cumplido(el("cargaViva"), "peso", s) == bien and va("cargaViva", 8, s) == bien, "%d del enjambre%s: %s" % [caso[0], " y Maidana" if caso[1] else "", "salta" if bien else "no"])
+	for caso in [[4, false], [5, false], [6, true]]:
+		var s: Dictionary = Sacudida.calma(Sacudida.nueva())
+		Sacudida.a_salvo(s)
+		Sacudida.pasar(s)
+		Sacudida.a_salvo(s)
+		var r: int = Game.next_down(s, int(s.lado))
+		s.compuertas[str(r)] = {"por": "", "fija": true}
+		for i in caso[0]: Sacudida.bicho(s, "roedor", Cruz.casilla(4, 0, i % 7, Cruz.pasillo(s.giro)[i / 7]))
+		if caso[1]: Sacudida.poner(Game.unit_by_id(s, "maidana"), Cruz.casilla(4, 0, 0, Cruz.pasillo(s.giro)[1]))
+		ok(Game.roll_in(s) == 1 and not Logros.cumplido(el("cargaViva"), "sacudida", s), "antes de que gire, no")
+		Game.end_phase(s)
+		ok(int(s.cuentas.get("afuera", 0)) == caso[0], "salen %d" % caso[0])
+		var bien: bool = caso[0] == 5
+		ok(Logros.cumplido(el("cargaViva"), "sacudida", s) == bien and va("cargaViva", 8, s) == bien, "%d del enjambre%s: %s" % [caso[0], " y Maidana" if caso[1] else "", "salta" if bien else "no"])
 
 
 func el_comedor() -> void:
@@ -337,10 +331,8 @@ static func campania(plan: Dictionary) -> Dictionary:
 				Game.set_down(s, [plan.relevos[id], "robles"])
 				Helada.despertar(s, id, plan.relevos[id])
 		for clave in s.get("respuestas", {}):
-			if plan.get(k, {}).has(clave) and (clave != "sello" or s.sello != null): Game.decidir(s, c, clave, plan[k][clave])
-		if k == "peso":
-			for m in s.modulos: if plan.sueltan.has(m.id): Game._perder_la_sala(s, m, [])
-		elif k == "nave3" and plan.get("juicio", "nada") != "nada":      # lo descubren, y el capitán decide
+			if plan.get(k, {}).has(clave): Game.decidir(s, c, clave, plan[k][clave])
+		if k == "nave3" and plan.get("juicio", "nada") != "nada":      # lo descubren, y el capitán decide
 			Game._revocar(s)
 			Game.decidir(s, c, "juicio", plan.juicio)
 			Game.cumplir_juicio(s)
@@ -466,7 +458,7 @@ func los_dos_extremos() -> void:
 		s = en_la_mesa(van, respuesta, "planeta")
 		ok(Logros.cumplido(solo, "motin", s) == (Game.side_ids(s, "mision") == ["quiroga"]), "si %s, con Quiroga quedan %s" % [respuesta, Game.side_ids(s, "mision")])
 		if respuesta == "calla":
-			ok(Logros.cumplido(solo, "motin", s) and Game.side_ids(s, "planeta").size() == 9, "se van ocho con Ibarra, y salta: %s" % [Game.side_ids(s, "planeta")])
+			ok(Logros.cumplido(solo, "motin", s) and Game.side_ids(s, "planeta").size() == 7, "se van seis con Ibarra, y salta: %s" % [Game.side_ids(s, "planeta")])
 			ok(Logros.completo(solo, van.merged({"9": dejar(s)}), IDS), "y queda hecho")
 
 
@@ -505,7 +497,7 @@ func los_de_toda_la_campania() -> void:
 		for como in [["mision", "timon", "mision", true], ["mision", "timon", "planeta", false], ["planeta", "timon", "planeta", false], ["planeta", "timon", "mision", false]]:
 			nueve.motin.merge({"bando": como[0], "modo": como[1], "gana": como[2]}, true)
 			ok(Logros.completo(el("bocaCerrada"), van.merged({"9": nueve}), IDS) == como[3], "peleando con %s y si gana %s: %s" % [como[0], como[2], como[3]])
-	for otra in [["casco", "radio", "niega"], ["casco", "planeta", "mision"], ["peso", "bodega", "mentira"]]:
+	for otra in [["casco", "radio", "niega"], ["casco", "planeta", "mision"], ["sacudida", "bodega", "mentira"]]:
 		var plan := CALLADO.duplicate(true)
 		plan[otra[0]][otra[1]] = otra[2]
 		var o := campania(plan)

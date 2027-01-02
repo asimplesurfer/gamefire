@@ -5627,7 +5627,7 @@ export const DATOS = {
     "llegada": [
      {
       "fx": "pasillo",
-      "text": "Pasillo de servicio de babor. Cerrado con la llave del capitán desde el día de la salida."
+      "text": "Pasillo de servicio de babor. Cerrado por orden del capitán desde el día de la salida."
      },
      {
       "who": "ibarra",
@@ -6342,7 +6342,7 @@ export const DATOS = {
       "si": [
        "sin:quiroga"
       ],
-      "text": "También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene."
+      "text": "También probé la de la bodega. Con la tarjeta no alcanza, pide algo más, y no sé qué es."
      },
      {
       "who": "maidana",
@@ -12357,10 +12357,6 @@ export const DATOS = {
      },
      {
       "who": "duarte",
-      "text": "La puerta de la bodega pide dos cosas: la tarjeta del capitán y mi llave. Es la única. Duermo con ella puesta."
-     },
-     {
-      "who": "duarte",
       "text": "Y este gancho mueve contenedores. Un bicho de esos pesa menos. Uno de los nuestros, también."
      },
      {
@@ -14305,27 +14301,10 @@ export const DATOS = {
      },
      {
       "who": "duarte",
-      "text": "Una pregunta. ¿Quién abrió la bodega?"
-     },
-     {
-      "who": [
-       "quiroga",
-       "ibarra",
-       "noemi",
-       "greta",
-       "maidana",
-       "robles",
-       "dante",
-       "clara",
-       "nico",
-       "amparo",
-       "vera",
-       "lucio"
-      ],
       "si": [
-       "con:duarte"
+       "con:quiroga"
       ],
-      "text": "Nadie. Hace falta la llave, y la tiene usted."
+      "text": "Yo mismo cerré esa bodega, capitán, y usted no me dijo qué había adentro. Tampoco se lo pregunté."
      },
      {
       "who": [
@@ -14341,49 +14320,41 @@ export const DATOS = {
       "text": "Por eso no quiso subirlo aquel día, capitán. «Duarte se queda con la carga»."
      },
      {
-      "who": "duarte",
-      "si": [
-       "puerta_rota"
+      "who": [
+       "ibarra",
+       "noemi",
+       "greta",
+       "maidana",
+       "robles",
+       "dante",
+       "clara",
+       "nico",
+       "amparo",
+       "vera",
+       "lucio"
       ],
-      "text": "Por eso pregunto. Al subir pasé por la antesala. La puerta de afuera está partida al medio, y eso lo hizo aquel bicho grande. Pero el sello de la de adentro está cortado. Con herramienta, y con paciencia."
-     },
-     {
-      "who": "duarte",
       "si": [
-       "!sala:tunel",
-       "!puerta_rota"
-      ],
-      "text": "Por eso pregunto. Al subir pasé por la antesala. Los golpes de ese bicho grande los vi, y son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "sala:tunel"
-      ],
-      "text": "Por eso pregunto. Lo que quedó de la puerta se ve por el vidrio del pasillo. Los golpes de ese bicho grande son golpes. Pero el sello de la cerradura está cortado. Con herramienta, y con paciencia."
-     },
-     {
-      "si": [
-       "con:duarte",
        "con:quiroga",
-       "con:ibarra"
+       "!solo"
       ],
-      "text": "El capitán mira a Ibarra. Ibarra mira al capitán. Es la primera vez en semanas que se miran sin saber."
+      "text": "Ya estamos todos los que quedamos, capitán. ¿Nos va a decir qué llevamos, y por qué no vamos a ese planeta?"
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "!solo"
+      ],
+      "text": "Mañana, en esta mesa. Hoy coman y duerman, que ya hicieron bastante."
      },
      {
       "si": [
-       "con:duarte",
        "con:quiroga",
-       "sin:ibarra"
+       "!solo"
       ],
-      "text": "El capitán deja el vaso en la mesa. No contesta, y esta vez no parece que lo esté callando."
+      "text": "Nadie insiste. Pero esa noche, en las literas, nadie habla de otra cosa."
      },
      {
-      "si": [
-       "con:duarte",
-       "sin:quiroga"
-      ],
-      "text": "Se miran unos a otros. Alguien en esta mesa, o alguien que ya no está."
+      "text": "Cuando se apagan las luces, se oye algo que camina por afuera del casco. Después se oyen muchos más."
      }
     ]
    },
@@ -14454,9 +14425,9 @@ export const DATOS = {
    ]
   },
   {
-   "id": "peso",
+   "id": "sacudida",
    "numero": 8,
-   "titulo": "Peso muerto",
+   "titulo": "La sacudida",
    "lugar": "Nave",
    "tripulacion": [
     "quiroga",
@@ -14476,7 +14447,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "Comedor. Es de mañana, o lo que esta nave llama mañana."
+      "text": "Es de mañana, o por lo menos eso dice el reloj del comedor. Por primera vez en semanas están todos sentados a la misma mesa."
      },
      {
       "who": [
@@ -14496,7 +14467,7 @@ export const DATOS = {
        "!solo",
        "despensa_min:1"
       ],
-      "text": "La despensa: {despensa}. Siéntense. Hoy se come en la mesa."
+      "text": "Esto es todo lo que queda en la despensa: {despensa}. Siéntense, que hoy se come en la mesa."
      },
      {
       "who": [
@@ -14516,7 +14487,7 @@ export const DATOS = {
        "!solo",
        "!despensa_min:1"
       ],
-      "text": "No queda nada en la despensa. Hay agua caliente. Siéntense igual."
+      "text": "No queda nada en la despensa, así que hoy hay agua caliente. Siéntense igual."
      },
      {
       "elige": "racion",
@@ -14552,21 +14523,21 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Puse un plato. Prometí contestar unas preguntas en esta mesa, y ya no queda nadie que las haga."
+      "text": "Bitácora del capitán. Les prometí a todos que iba a contestar sus preguntas en esta mesa, y ya no queda nadie que las haga."
      },
      {
       "who": "ibarra",
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Trece sillas. Hoy pongo el rumbo a ese planeta. No hace falta votarlo."
+      "text": "Bitácora del primer oficial. Hoy pongo rumbo a ese planeta, y por primera vez no tengo que discutirlo con nadie."
      },
      {
       "who": "lucio",
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Me despertaron para reemplazar a un capitán. No me dijeron que también a la tripulación."
+      "text": "Bitácora. Me despertaron por si había que reemplazar al capitán. Nadie me avisó que iba a tener que reemplazarlos a todos."
      },
      {
       "who": [
@@ -14584,28 +14555,14 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Me siento siempre en la misma silla. No sé por qué, si están todas libres."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "!solo"
-      ],
-      "text": "Buenos días. Supongo que nadie se acordó durante la noche de haber cortado mi sello."
-     },
-     {
-      "si": [
-       "con:duarte",
-       "!solo"
-      ],
-      "text": "Nadie levanta la vista del plato."
+      "text": "Bitácora. Me sigo sentando en la misma silla de siempre, aunque ahora estén todas libres."
      },
      {
       "si": [
        "preso:ibarra",
        "con:quiroga"
       ],
-      "text": "La silla de Ibarra está vacía. Ibarra está dos cubiertas más abajo, y todos miran la silla."
+      "text": "La única silla vacía es la de Ibarra, que sigue en el calabozo. Nadie lo menciona, pero todos la miran."
      },
      {
       "who": "@contra",
@@ -14614,7 +14571,7 @@ export const DATOS = {
        "!preso:ibarra",
        "dicho:planeta=despues"
       ],
-      "text": "Dio su palabra, capitán. «En la mesa, con todos sentados». Estamos sentados."
+      "text": "Capitán, usted dio su palabra. Dijo que iba a contestar en la mesa, con todos sentados, y ya estamos todos sentados."
      },
      {
       "who": [
@@ -14629,7 +14586,7 @@ export const DATOS = {
        "preso:ibarra",
        "dicho:planeta=despues"
       ],
-      "text": "Dio su palabra, capitán. «En la mesa, con todos sentados». Falta uno, pero estamos sentados."
+      "text": "Capitán, usted dio su palabra. Dijo que iba a contestar en la mesa. Falta Ibarra, pero los demás estamos todos."
      },
      {
       "who": "quiroga",
@@ -14637,7 +14594,7 @@ export const DATOS = {
        "contra",
        "dicho:planeta=despues"
       ],
-      "text": "La di."
+      "text": "Sí, lo dije."
      },
      {
       "who": "@contra",
@@ -14646,7 +14603,7 @@ export const DATOS = {
        "!preso:ibarra",
        "dicho:planeta=mision"
       ],
-      "text": "Dijo que hay gente que está viva porque vamos hacia ese punto. ¿Quiénes, capitán? Un nombre. Uno solo."
+      "text": "Capitán, usted dijo que hay gente que sigue viva porque nosotros vamos hacia ese punto. ¿Quiénes son? Díganos aunque sea un nombre."
      },
      {
       "who": "@contra",
@@ -14656,7 +14613,7 @@ export const DATOS = {
        "!dicho:planeta=mision",
        "!dicho:planeta=despues"
       ],
-      "text": "Ese planeta sigue ahí, capitán. Ya no hay una grieta ni una guardia de por medio. Hablemos."
+      "text": "Capitán, desde el casco vimos un planeta al que podemos llegar. Explíquenos por qué no vamos hacia ahí."
      },
      {
       "who": "quiroga",
@@ -14676,7 +14633,7 @@ export const DATOS = {
        "!dicho:planeta=mision",
        "!dicho:planeta=despues"
       ],
-      "text": "No le pregunté por el rumbo. Le pregunté por qué."
+      "text": "No le pregunté si cambia, le pregunté por qué."
      },
      {
       "who": [
@@ -14690,13 +14647,20 @@ export const DATOS = {
        "preso:ibarra",
        "!dicho:planeta=despues"
       ],
-      "text": "Lo que preguntaba Ibarra lo preguntamos todos, capitán. ¿Por qué no podemos ir a ese planeta?"
+      "text": "Ibarra no está en la mesa, así que lo pregunto yo, capitán. ¿Por qué no podemos ir a ese planeta?"
      },
      {
       "si": [
        "contra"
       ],
-      "text": "El capitán apoya las dos manos en la mesa. Todos dejan de comer. Va a contestar."
+      "text": "El capitán deja el vaso y apoya las dos manos en la mesa. Todos dejan de comer."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "contra"
+      ],
+      "text": "Está bien, tienen derecho a saberlo. Lo que llevamos en la bodega…"
      },
      {
       "who": "ibarra",
@@ -14704,7 +14668,7 @@ export const DATOS = {
        "!con_capitan",
        "!solo"
       ],
-      "text": "Hoy fijo el rumbo a ese planeta. Si alguien tiene algo que decir, que sea ahora."
+      "text": "Hoy pongo rumbo a ese planeta. Si alguien no está de acuerdo, que lo diga ahora."
      },
      {
       "who": "lucio",
@@ -14712,15 +14676,7 @@ export const DATOS = {
        "!con_capitan",
        "!solo"
       ],
-      "text": "Antes, el sobre. Dije que lo abría en esta mesa."
-     },
-     {
-      "si": [
-       "!con_capitan",
-       "con:lucio",
-       "!solo"
-      ],
-      "text": "Lucio pone el sobre al lado del plato. Lo miran todos. Él también."
+      "text": "Yo, por ejemplo. Antes de tocar el rumbo hay un sobre que tengo que…"
      },
      {
       "who": [
@@ -14741,14 +14697,11 @@ export const DATOS = {
        "sin:lucio",
        "!solo"
       ],
-      "text": "Alguien tiene que fijar un rumbo. ¿Quién sabe hacerlo?"
+      "text": "Alguien tiene que decidir adónde vamos, y yo no sé leer una carta de navegación. ¿Alguno de ustedes sí?"
      },
      {
-      "fx": "sacudon",
-      "text": "La nave se frena de golpe. Los platos siguen de largo."
-     },
-     {
-      "text": "Después, un ruido que viene de popa. Metal que se dobla despacio."
+      "fx": "vuelco",
+      "text": "La mesa se va de costado, con los platos y con todos los que estaban sentados. Un segundo después, la pared es el piso."
      },
      {
       "who": [
@@ -14762,7 +14715,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "¿Chocamos?"
+      "text": "¿Qué fue eso? ¿Chocamos con algo?"
      },
      {
       "who": [
@@ -14779,186 +14732,52 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "No hay nada con qué chocar."
+      "text": "No chocamos. Algo dio vuelta la nave entera."
      },
      {
       "who": [
-       "greta",
-       "nico",
        "clara",
-       "duarte",
+       "greta",
        "robles",
-       "maidana",
-       "noemi",
        "dante",
-       "amparo",
+       "noemi",
+       "maidana",
+       "nico",
        "vera",
+       "amparo",
+       "duarte",
        "lucio",
        "ibarra",
        "quiroga"
       ],
-      "text": "El motor está al máximo y perdemos velocidad. Algo nos tiene agarrados."
-     },
-     {
-      "text": "La cámara de popa no muestra el espacio. Muestra dientes."
+      "text": "Lo veo en las cámaras de afuera. El enjambre se prendió del casco en {racimos} racimos, en las puntas de la nave, y todos empujan para el mismo lado."
      },
      {
       "who": [
-       "clara",
-       "dante",
-       "robles",
        "noemi",
-       "maidana",
        "nico",
-       "vera",
-       "amparo",
-       "duarte",
-       "greta",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Es uno de los grandes. De los que se veían desde el casco. Tiene la popa entera en la boca."
-     },
-     {
-      "who": [
-       "robles",
-       "maidana",
-       "clara",
-       "dante",
-       "noemi",
-       "vera",
-       "ibarra",
-       "greta",
-       "nico",
-       "lucio",
-       "duarte",
-       "amparo",
-       "quiroga"
-      ],
-      "text": "Y los demás vienen detrás. A esta velocidad nos alcanzan hoy."
-     },
-     {
-      "who": [
-       "greta",
-       "nico",
-       "clara",
-       "robles",
-       "maidana",
-       "noemi",
        "dante",
        "amparo",
        "vera",
-       "lucio",
-       "ibarra",
-       "quiroga",
-       "duarte"
-      ],
-      "text": "Al motor no se le puede pedir más. Hay que pesar menos."
-     },
-     {
-      "who": [
+       "maidana",
+       "robles",
        "duarte",
        "greta",
-       "robles",
-       "nico",
-       "maidana",
        "ibarra",
-       "quiroga",
-       "lucio",
-       "clara",
-       "dante",
-       "noemi",
-       "amparo",
-       "vera"
-      ],
-      "text": "Esta nave se armó por partes. Cada sala cuelga del pasillo con su propio acople. Se pueden soltar. Con cuatro de las seis, alcanza."
-     },
-     {
-      "who": [
-       "duarte",
-       "greta",
-       "robles",
-       "nico",
-       "maidana",
-       "ibarra",
-       "quiroga",
-       "lucio",
-       "clara",
-       "dante",
-       "noemi",
-       "amparo",
-       "vera"
-      ],
-      "text": "Cada una tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Hay que bajar las dos. Quien baje la de adentro tiene dos turnos para salir, o se va con la sala."
-     },
-     {
-      "who": [
-       "greta",
-       "nico",
-       "duarte",
-       "clara",
-       "robles",
-       "maidana",
-       "noemi",
-       "dante",
-       "amparo",
-       "vera",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Una por vez. Con dos sueltas a la vez, el pasillo se quiebra. Y la que muerda él no cuenta: la tiene agarrada, y sigue pesando."
-     },
-     {
-      "who": "noemi",
-      "si": [
-       "!solo"
-      ],
-      "text": "Una de las seis es la enfermería."
-     },
-     {
-      "who": "vera",
-      "si": [
-       "!solo"
-      ],
-      "text": "Otra es la despensa."
-     },
-     {
-      "who": [
-       "clara",
-       "nico",
-       "dante",
-       "amparo",
-       "maidana"
-      ],
-      "si": [
-       "!solo"
-      ],
-      "text": "Y el dormitorio. Lo que tenemos está ahí."
-     },
-     {
-      "who": [
-       "maidana",
-       "dante",
-       "robles",
-       "greta",
-       "nico",
-       "noemi",
-       "duarte"
+       "lucio"
       ],
       "si": [
        "!solo"
       ],
       "otro": true,
-      "text": "Y esta mesa."
+      "text": "Nos están sacudiendo, como cuando uno sacude una caja para que se caiga lo que tiene adentro."
      },
      {
       "who": "quiroga",
       "si": [
        "preso:ibarra"
       ],
-      "text": "Que alguien abra el calabozo. Hoy hacen falta todos."
+      "text": "Abran el calabozo. Ibarra es el único que sabe llevar esta nave a mano, y lo necesito en el timón."
      },
      {
       "who": "ibarra",
@@ -14966,7 +14785,107 @@ export const DATOS = {
        "preso:ibarra",
        "con:quiroga"
       ],
-      "text": "Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desearlo."
+      "text": "Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "!solo"
+      ],
+      "text": "Voy al timón. Son demasiados para frenar los giros, pero puedo elegir hacia qué lado caemos."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "solo"
+      ],
+      "text": "Son demasiados para frenar los giros. Desde el timón puedo elegir hacia qué lado caigo, y con eso me tengo que arreglar."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "robles",
+       "nico",
+       "duarte",
+       "dante",
+       "noemi",
+       "maidana",
+       "amparo",
+       "vera",
+       "lucio",
+       "quiroga"
+      ],
+      "si": [
+       "sin:ibarra",
+       "!solo"
+      ],
+      "text": "Ibarra era el único que sabía llevar la nave a mano. Cualquiera de nosotros puede tomar el timón y elegir hacia qué lado caemos, pero frenarla ya no."
+     },
+     {
+      "who": [
+       "greta",
+       "maidana",
+       "robles",
+       "nico",
+       "clara",
+       "dante",
+       "noemi",
+       "amparo",
+       "vera",
+       "lucio",
+       "ibarra",
+       "quiroga",
+       "duarte"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "text": "Desde adentro no les podemos disparar. Lo único que los va a soltar es un buen golpe."
+     },
+     {
+      "who": [
+       "duarte",
+       "greta",
+       "robles",
+       "nico",
+       "maidana",
+       "ibarra",
+       "quiroga",
+       "lucio",
+       "clara",
+       "dante",
+       "noemi",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Cada punta de la nave tiene una compuerta de carga. Si la abrimos y esa punta queda abajo, todo lo que caiga por ahí les pega de lleno."
+     },
+     {
+      "who": [
+       "robles",
+       "dante",
+       "maidana",
+       "clara",
+       "noemi",
+       "nico",
+       "greta",
+       "amparo",
+       "vera",
+       "lucio",
+       "quiroga",
+       "ibarra",
+       "duarte"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Ya están entrando, y son pesados. Que salgan por donde vinieron."
      },
      {
       "who": [
@@ -14985,152 +14904,211 @@ export const DATOS = {
        "vera"
       ],
       "si": [
+       "solo"
+      ],
+      "text": "Cada punta tiene una compuerta de carga. Si la abro y esa punta queda abajo, lo que caiga por ahí les pega de lleno. Los que ya entraron me van a servir de peso."
+     },
+     {
+      "who": [
+       "quiroga",
+       "noemi",
+       "ibarra",
+       "robles",
+       "greta",
+       "maidana",
+       "duarte",
+       "clara",
+       "dante",
+       "lucio",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
        "!solo"
       ],
-      "text": "Lo que puedan sacar en brazos, lo sacan. Lo demás son cosas."
+      "text": "Nosotros también pesamos. Antes de cada giro, todos a una agarradera, y que no quede nadie suelto."
      },
      {
       "fx": "mapa",
-      "text": "El pasillo central. Hacia popa, las luces se apagan una por una."
-     },
-     {
       "who": [
+       "clara",
+       "greta",
        "dante",
+       "robles",
        "maidana",
        "nico",
-       "robles",
-       "clara",
        "noemi",
-       "greta",
        "duarte",
        "amparo",
        "vera",
+       "quiroga",
        "ibarra",
-       "lucio",
-       "quiroga"
-      ],
-      "text": "Está entrando enjambre por la popa. Salen de la boca."
-     },
-     {
-      "who": [
-       "greta",
-       "noemi",
-       "robles",
-       "duarte",
-       "clara",
-       "maidana",
-       "vera",
-       "nico",
-       "amparo",
-       "dante",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Cada vez que muerde, avanza. Cuando el suelo se oscurezca, hay que salir de ahí."
-     }
-    ],
-    "helados": [
-     {
-      "text": "Algo se arrastra en la cubierta de carga. Deja un rastro de agua."
-     },
-     {
-      "who": [
-       "dante",
-       "nico",
-       "vera",
-       "maidana",
-       "clara",
-       "noemi",
-       "robles",
-       "amparo",
-       "greta",
-       "duarte",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Son los de abajo. Los que dejamos en el hielo. Se están descongelando."
-     },
-     {
-      "who": [
-       "greta",
-       "duarte",
-       "robles",
-       "maidana",
-       "noemi",
-       "clara",
-       "nico",
-       "dante",
-       "vera",
-       "amparo",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Suben por la cubierta de carga. Si esa sala se va, no sube ninguno más."
-     }
-    ],
-    "primera": [
-     {
-      "text": "La sala se suelta con un crujido largo. Por la ventanilla de la puerta se la ve alejarse, entera, con las luces encendidas."
-     },
-     {
-      "who": "greta",
-      "text": "Una. Faltan tres… Un momento. Hice la cuenta con todo lo que llevamos. La bodega pesa más que las seis salas juntas."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "sin:greta"
-      ],
-      "text": "Una. Faltan tres. Y hay algo que nadie está diciendo. Esa bodega la cargué yo. Pesa más que las seis salas juntas."
-     },
-     {
-      "who": [
-       "nico",
-       "robles",
-       "clara",
-       "noemi",
-       "maidana",
-       "dante",
-       "amparo",
-       "vera",
-       "lucio",
-       "ibarra"
+       "lucio"
       ],
       "si": [
-       "sin:greta",
-       "sin:duarte",
        "!solo"
       ],
-      "text": "Una. Faltan tres. Pero miren el tablero: la bodega pesa más que las seis salas juntas."
+      "text": "Cuiden a quien esté en el timón. Los que vuelan no se caen cuando la nave gira, y van a ir directo para ahí."
+     },
+     {
+      "fx": "mapa",
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Los que vuelan no se caen cuando la nave gira. De esos me voy a tener que ocupar yo."
+     }
+    ],
+    "primer_giro": [
+     {
+      "who": [
+       "nico",
+       "amparo",
+       "clara",
+       "vera",
+       "dante",
+       "noemi",
+       "maidana",
+       "robles",
+       "duarte",
+       "greta"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "text": "Hasta hace un momento eso era una pared. No sé si me voy a acostumbrar."
      },
      {
       "who": [
+       "greta",
        "duarte",
-       "nico",
        "robles",
        "noemi",
-       "clara",
+       "quiroga",
+       "ibarra",
        "maidana",
+       "clara",
        "dante",
-       "vera",
+       "lucio",
+       "nico",
        "amparo",
-       "ibarra"
+       "vera"
       ],
       "si": [
        "!solo"
       ],
       "otro": true,
-      "text": "También tiene acople. Se maneja desde el puente. Si se suelta la bodega, no hace falta soltar nada más."
+      "text": "No hay tiempo para acostumbrarse, enseguida vuelve a girar. Fíjense ahora de dónde se van a agarrar."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "La pared es el piso, y dentro de un rato va a ser el techo. Tengo que pensar siempre un giro por adelantado."
+     }
+    ],
+    "compuerta": [
+     {
+      "who": [
+       "duarte",
+       "greta",
+       "nico",
+       "robles",
+       "noemi",
+       "clara",
+       "dante",
+       "maidana",
+       "amparo",
+       "vera",
+       "quiroga",
+       "ibarra",
+       "lucio"
+      ],
+      "text": "La compuerta está abierta. Cuando esta punta quede abajo, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "piloto:ibarra",
+       "!solo"
+      ],
+      "text": "Avísenme cuándo la quieren abajo, que yo la llevo."
+     }
+    ],
+    "racimo": [
+     {
+      "text": "El racimo se desprende entero y se aleja girando, con todas las patas buscando algo de qué prenderse."
+     },
+     {
+      "who": [
+       "nico",
+       "amparo",
+       "dante",
+       "clara",
+       "vera",
+       "maidana",
+       "robles"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "text": "¡Se soltó! ¡Funciona!"
+     },
+     {
+      "who": [
+       "clara",
+       "greta",
+       "noemi",
+       "duarte",
+       "robles",
+       "vera",
+       "dante",
+       "maidana",
+       "nico",
+       "amparo"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Desde aquí se ve la bodega, y no tiene ni uno solo encima. Dan vueltas alrededor y no la tocan. Sacuden todo lo demás."
      },
      {
       "who": "@contra",
       "si": [
        "contra"
       ],
-      "text": "Entonces ya está. Suéltela, capitán."
+      "text": "Es eso lo que quieren, capitán, y no van a parar hasta que se caiga. Abra la bodega y que se lo lleven."
      },
      {
       "who": "quiroga",
@@ -15145,7 +15123,7 @@ export const DATOS = {
        "contra",
        "bodega_perdida"
       ],
-      "text": "La dimos por perdida hace días. Está llena de ellos. ¿Qué estamos cuidando?"
+      "text": "Esa bodega ya la dimos por perdida. ¿Qué es lo que estamos cuidando?"
      },
      {
       "who": "@contra",
@@ -15154,7 +15132,7 @@ export const DATOS = {
        "!bodega_perdida",
        "dicho:carga=confiesa"
       ],
-      "text": "Un solo bulto, dijo. Que no se puede apagar. No dijo que tampoco se puede soltar."
+      "text": "Usted dijo que era un solo bulto y que no se podía apagar. No dijo que tampoco se pudiera soltar."
      },
      {
       "who": "@contra",
@@ -15163,13 +15141,7 @@ export const DATOS = {
        "!bodega_perdida",
        "dicho:carga=niega"
       ],
-      "text": "Suministros, dijo. ¿Vamos a tirar la enfermería para salvar unos suministros?"
-     },
-     {
-      "si": [
-       "contra"
-      ],
-      "text": "Nadie más habla. Se oye el metal, que sigue cediendo."
+      "text": "Usted dijo que eran suministros. ¿Nos vamos a matar todos por unos suministros?"
      },
      {
       "elige": "bodega",
@@ -15177,17 +15149,17 @@ export const DATOS = {
        "contra"
       ],
       "titulo": "¿Qué contesta el capitán?",
-      "nota": "La bodega no se suelta. Lo que se elige es cómo decirlo.",
+      "nota": "La bodega no se abre. Lo que se elige es cómo decirlo.",
       "opciones": [
        {
         "v": "orden",
         "name": "Es una orden",
-        "text": "La bodega no se suelta, y no se discute."
+        "text": "La bodega no se abre, y no se discute."
        },
        {
         "v": "mentira",
-        "name": "La nave se parte",
-        "text": "Decir que la bodega sostiene toda la estructura. No es cierto, y quien entienda de naves lo va a notar."
+        "name": "No buscan nada",
+        "text": "Decir que son animales, y que sacuden lo que encuentran. No es cierto, y quien los conozca lo va a notar."
        },
        {
         "v": "admite",
@@ -15203,7 +15175,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=orden"
       ],
-      "text": "La bodega no se suelta. Es una orden. Quien toque ese acople responde ante mí."
+      "text": "La bodega no se abre, y es una orden. El que la toque responde ante mí."
      },
      {
       "who": [
@@ -15215,7 +15187,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=orden"
       ],
-      "text": "Ya lo oyeron. A las palancas."
+      "text": "Ya lo oyeron. Cada uno a lo suyo."
      },
      {
       "who": [
@@ -15229,7 +15201,7 @@ export const DATOS = {
        "dec:bodega=orden"
       ],
       "otro": true,
-      "text": "Cuatro salas a cambio de una puerta cerrada. Quería oírlo en voz alta."
+      "text": "Nos estamos cayendo de las paredes por una puerta cerrada. Quería que alguien lo dijera en voz alta."
      },
      {
       "who": "quiroga",
@@ -15237,7 +15209,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=mentira"
       ],
-      "text": "No se puede. Todo el casco cuelga de la bodega. Si se suelta, la nave se parte al medio."
+      "text": "Son animales, no buscan nada. Sacuden lo que encuentran, y hoy nos encontraron a nosotros."
      },
      {
       "who": [
@@ -15249,7 +15221,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=mentira"
       ],
-      "text": "Entonces, las salas. Vamos."
+      "text": "Entonces nos los sacamos de encima y listo. Sigamos."
      },
      {
       "who": "greta",
@@ -15257,7 +15229,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=mentira"
       ],
-      "text": "Yo soldé ese casco, capitán. De ahí no cuelga nada."
+      "text": "Hace meses que arreglo lo que rompen, capitán, y siempre rompen hacia el mismo lado."
      },
      {
       "who": "duarte",
@@ -15266,7 +15238,7 @@ export const DATOS = {
        "dec:bodega=mentira",
        "sin:greta"
       ],
-      "text": "Esa bodega entró con una grúa y se puede sacar con una grúa, capitán. No sostiene nada."
+      "text": "Un animal que no busca nada no da vueltas alrededor de una puerta, capitán."
      },
      {
       "who": "lucio",
@@ -15274,7 +15246,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=mentira"
       ],
-      "text": "Hace días que nadie duerme. Cualquiera se confunde. A las palancas."
+      "text": "Hace días que nadie duerme bien. Cualquiera ve cosas donde no las hay. Sigamos."
      },
      {
       "who": "quiroga",
@@ -15282,7 +15254,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=admite"
       ],
-      "text": "No. Hay un motivo, y no puedo decirlo. Sé cómo suena. Suelten las salas, y después piensen de mí lo que quieran."
+      "text": "No puedo abrirla. Hay un motivo, y tampoco se los puedo decir. Ya sé cómo suena. Salgamos de esta, y después piensen de mí lo que quieran."
      },
      {
       "who": [
@@ -15297,7 +15269,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=admite"
       ],
-      "text": "Por lo menos no nos miente."
+      "text": "Por lo menos esta vez no nos está mintiendo."
      },
      {
       "who": [
@@ -15308,7 +15280,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=admite"
       ],
-      "text": "No hacía falta dar explicaciones, capitán."
+      "text": "No hacía falta que diera explicaciones, capitán."
      },
      {
       "si": [
@@ -15321,7 +15293,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas, y tiene su palanca en el puente. No la voy a tocar. Que conste que lo pensé."
+      "text": "Bitácora del capitán. Se soltó uno. Yo sé qué es lo que quieren, y no se lo voy a dar."
      },
      {
       "who": [
@@ -15342,7 +15314,7 @@ export const DATOS = {
        "con:lucio",
        "!solo"
       ],
-      "text": "Se suelta la bodega, entonces. Aquí ya no queda nadie que lo prohíba."
+      "text": "Lo que quieren está en la bodega. Abrámosla y que se lo lleven, que aquí ya no queda nadie que lo prohíba."
      },
      {
       "who": "lucio",
@@ -15355,9 +15327,10 @@ export const DATOS = {
      {
       "si": [
        "!con_capitan",
-       "con:lucio"
+       "con:lucio",
+       "!solo"
       ],
-      "text": "Lucio rompe el sobre delante de todos y lee la hoja. Tarda demasiado para ser una sola hoja. La dobla en cuatro y se la guarda."
+      "text": "Lucio saca el sobre, lo abre delante de todos y lee la hoja. Después la dobla en cuatro y se la guarda."
      },
      {
       "who": "lucio",
@@ -15365,7 +15338,7 @@ export const DATOS = {
        "!con_capitan",
        "!solo"
       ],
-      "text": "La bodega no se suelta."
+      "text": "La bodega no se abre."
      },
      {
       "who": [
@@ -15386,7 +15359,7 @@ export const DATOS = {
        "con:lucio",
        "!solo"
       ],
-      "text": "¿Qué dice ese papel?"
+      "text": "¿Qué más dice ese papel?"
      },
      {
       "who": "lucio",
@@ -15394,14 +15367,14 @@ export const DATOS = {
        "!con_capitan",
        "!solo"
       ],
-      "text": "Que la bodega no se suelta."
+      "text": "Que nadie iba a estar de acuerdo."
      },
      {
       "who": "lucio",
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. No se suelta. Para saber eso no me hizo falta abrir ningún sobre."
+      "text": "Bitácora. Se soltó uno. Van por la bodega, como estaba previsto."
      },
      {
       "who": [
@@ -15422,50 +15395,20 @@ export const DATOS = {
        "sin:lucio",
        "!solo"
       ],
-      "text": "Suéltenla. Ahora."
-     },
-     {
-      "si": [
-       "!con_capitan",
-       "sin:lucio",
-       "!solo"
-      ],
-      "text": "Alguien baja la palanca de la bodega en el puente. No pasa nada. La baja otra vez."
+      "text": "Lo que quieren está en la bodega. Si supiera cómo abrirla, se lo daba ahora mismo."
      },
      {
       "who": [
        "greta",
-       "nico",
        "duarte",
-       "clara",
-       "robles",
-       "noemi",
-       "maidana",
-       "dante",
-       "amparo",
-       "vera",
-       "ibarra"
-      ],
-      "si": [
-       "!con_capitan",
-       "sin:lucio",
-       "!solo"
-      ],
-      "text": "No está roto. Está desconectado. Y el polvo que tiene encima es de antes de salir de puerto."
-     },
-     {
-      "who": [
-       "ibarra",
-       "noemi",
-       "duarte",
-       "clara",
-       "robles",
-       "maidana",
-       "dante",
        "nico",
+       "robles",
+       "clara",
+       "noemi",
+       "dante",
+       "maidana",
        "amparo",
-       "vera",
-       "greta"
+       "vera"
       ],
       "si": [
        "!con_capitan",
@@ -15473,7 +15416,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Alguien sabía que un día íbamos a querer soltarla. Las salas, entonces."
+      "text": "El capitán era el único que podía, y no le dijo a nadie cómo. Sigamos con los que quedan."
      },
      {
       "who": [
@@ -15492,369 +15435,22 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Una. Faltan tres. La bodega pesa más que las seis juntas. Bajé su palanca y no pasó nada: la desconectaron antes de salir de puerto."
-     }
-    ],
-    "mordida": [
-     {
-      "text": "{mordida}: las paredes se doblan hacia adentro, y la sala desaparece."
-     },
-     {
-      "who": [
-       "greta",
-       "duarte",
-       "nico",
-       "robles",
-       "clara",
-       "maidana",
-       "noemi",
-       "dante",
-       "amparo",
-       "vera",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Esa no cuenta. La tiene entre los dientes, y sigue colgando de nosotros."
-     },
-     {
-      "who": [
-       "robles",
-       "noemi",
-       "maidana",
-       "clara",
-       "duarte",
-       "dante",
-       "greta",
-       "nico",
-       "vera",
-       "amparo",
-       "lucio",
-       "ibarra",
-       "quiroga"
-      ],
-      "text": "Podemos perder una más. Con la tercera ya no quedan cuatro para soltar."
-     }
-    ],
-    "sello": [
-     {
-      "text": "Entre las mantas cae una sierra de hilo, de las que se enrollan y entran en un puño. En los dientes quedó plomo. Es el plomo del sello de la bodega."
-     },
-     {
-      "si": [
-       "halla:sello"
-      ],
-      "text": "{sello} la tapa con la mano. Tarde."
-     },
-     {
-      "who": "@halla",
-      "si": [
-       "!halla:sello",
-       "como:muerto",
-       "!solo"
-      ],
-      "text": "Estaba en la litera de {sello}. Nadie había tocado sus cosas."
-     },
-     {
-      "who": "@halla",
-      "si": [
-       "!halla:sello",
-       "!como:muerto",
-       "con:quiroga",
-       "!halla:quiroga"
-      ],
-      "text": "Capitán, por el canal privado. Encontré con qué cortaron el sello. Estaba entre las cosas de {sello}."
-     },
-     {
-      "who": "@halla",
-      "si": [
-       "!halla:sello",
-       "como:muerto",
-       "con:quiroga",
-       "!halla:quiroga"
-      ],
-      "text": "Es con lo que cortaron el sello, capitán. Se lo digo solo a usted."
-     },
-     {
-      "si": [
-       "halla:quiroga",
-       "!solo"
-      ],
-      "text": "El capitán reconoce la litera. Es la de {sello}."
-     },
-     {
-      "who": "quiroga",
-      "si": [
-       "solo"
-      ],
-      "text": "Bitácora. Encontré la sierra con que cortaron el sello. Era de {sello}. Ya no tengo nada que reprocharle."
-     },
-     {
-      "elige": "sello",
-      "si": [
-       "con:quiroga",
-       "!solo"
-      ],
-      "titulo": "¿Qué hace el capitán con lo que sabe?",
-      "nota": "La sierra era de {sello}.",
-      "opciones": [
-       {
-        "v": "expone",
-        "name": "Decirlo delante de todos",
-        "text": "Que la tripulación sepa quién cortó el sello. Quien lo hizo no se lo va a perdonar, y a varios no les va a gustar."
-       },
-       {
-        "v": "calla",
-        "name": "Guardársela",
-        "text": "No decir nada. Quien lo hizo va a saber que el capitán lo sabe, y que calló.",
-        "si": [
-         "!como:muerto"
-        ],
-        "marca": true
-       },
-       {
-        "v": "calla",
-        "name": "Guardársela",
-        "text": "No decir nada. Ya no puede defenderse.",
-        "si": [
-         "como:muerto"
-        ],
-        "marca": true
-       }
-      ]
-     },
-     {
-      "who": "quiroga",
-      "si": [
-       "dec:sello=expone",
-       "!como:muerto"
-      ],
-      "text": "A todos. El sello de la bodega lo cortó {sello}. Prefiero que lo sepan por mí."
-     },
-     {
-      "who": "quiroga",
-      "si": [
-       "dec:sello=expone",
-       "como:muerto"
-      ],
-      "text": "A todos. El sello de la bodega lo cortó {sello}. Ya no hay a quién preguntarle. Dejen de mirarse unos a otros."
-     },
-     {
-      "who": "noemi",
-      "si": [
-       "dec:sello=expone",
-       "sello:noemi"
-      ],
-      "text": "Sí. Quería saber por qué estoy cosiendo gente. Es una pregunta médica, capitán."
-     },
-     {
-      "who": "greta",
-      "si": [
-       "dec:sello=expone",
-       "sello:greta"
-      ],
-      "text": "El sello, sí. La puerta no pude. Está mejor hecha que el resto de la nave."
-     },
-     {
-      "who": "maidana",
-      "si": [
-       "dec:sello=expone",
-       "sello:maidana"
-      ],
-      "text": "Fui yo, señor. Es lo único que le oculté en todos estos años. No volví a dormir bien."
-     },
-     {
-      "who": "nico",
-      "si": [
-       "dec:sello=expone",
-       "sello:nico"
-      ],
-      "text": "Fui yo. Esperé semanas a que alguien preguntara. A mí no me preguntó nadie."
-     },
-     {
-      "who": "dante",
-      "si": [
-       "dec:sello=expone",
-       "sello:dante"
-      ],
-      "text": "Fui yo. Me despertaron para cuidar esa puerta. Quise saber qué cuidaba."
-     },
-     {
-      "who": "robles",
-      "si": [
-       "dec:sello=expone",
-       "sello:robles"
-      ],
-      "text": "Fui yo. Acepto lo que corresponda, señor. Y volvería a hacerlo."
-     },
-     {
-      "who": "clara",
-      "si": [
-       "dec:sello=expone",
-       "sello:clara"
-      ],
-      "text": "Fui yo. La radio no contesta y usted tampoco. Fui a preguntarle a la puerta."
-     },
-     {
-      "who": "vera",
-      "si": [
-       "dec:sello=expone",
-       "sello:vera"
-      ],
-      "text": "Fui yo. Perdí una sala entera por esa bodega. Quería verle la cara."
-     },
-     {
-      "who": "amparo",
-      "si": [
-       "dec:sello=expone",
-       "sello:amparo"
-      ],
-      "text": "Fui yo. Encendí algo ahí adentro y nadie me dice qué. ¿Usted podría dormir? Yo no podía dormir."
-     },
-     {
-      "who": [
-       "noemi",
-       "clara",
-       "vera",
-       "amparo",
-       "nico"
-      ],
-      "si": [
-       "dec:sello=expone",
-       "como:muerto"
-      ],
-      "text": "No hacía falta, capitán. No puede defenderse."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "dec:sello=expone"
-      ],
-      "text": "Gracias, capitán. Solo quería dejar de dormir con un ojo abierto."
-     },
-     {
-      "si": [
-       "dec:sello=calla",
-       "!como:muerto"
-      ],
-      "text": "El capitán enrolla la sierra, se la guarda y no dice nada. {sello} lo ve hacerlo."
-     },
-     {
-      "si": [
-       "dec:sello=calla",
-       "como:muerto"
-      ],
-      "text": "El capitán enrolla la sierra, se la guarda y no dice nada."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "dec:sello=calla",
-       "!sello:duarte"
-      ],
-      "text": "Usted ya sabe quién fue, capitán. Se le nota en lo rápido que dejó de buscar."
-     },
-     {
-      "si": [
-       "cambio:sello"
-      ],
-      "text": "{cambio}"
-     },
-     {
-      "who": "@halla",
-      "si": [
-       "!con_capitan",
-       "!halla:sello",
-       "!como:muerto",
-       "!solo"
-      ],
-      "text": "Estaba entre las cosas de {sello}. Con esto cortaron el sello."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "!con_capitan",
-       "!solo"
-      ],
-      "text": "Todos nos hicimos la misma pregunta. {sello} fue a buscar la respuesta con una sierra."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "!con_capitan",
-       "!solo"
-      ],
-      "text": "Entonces ya sé quién fue. Y la puerta sigue cerrada."
-     },
-     {
-      "who": [
-       "ibarra",
-       "lucio",
-       "noemi",
-       "greta",
-       "maidana",
-       "robles",
-       "dante",
-       "clara",
-       "nico",
-       "amparo",
-       "duarte",
-       "vera"
-      ],
-      "si": [
-       "solo",
-       "!como:muerto"
-      ],
-      "text": "Bitácora. Esto es mío. El sello lo corté yo. Ya no queda nadie a quien le importe."
-     },
-     {
-      "who": [
-       "ibarra",
-       "lucio",
-       "noemi",
-       "greta",
-       "maidana",
-       "robles",
-       "dante",
-       "clara",
-       "nico",
-       "amparo",
-       "duarte",
-       "vera"
-      ],
-      "si": [
-       "solo",
-       "como:muerto"
-      ],
-      "text": "Bitácora. Era de {sello}. El sello lo cortó {sello}, y nunca lo dijo."
+      "text": "Bitácora. Se soltó uno. Dan vueltas alrededor de la bodega y no la tocan. Me gustaría saber qué hay ahí adentro."
      }
     ],
     "perdido": [
      {
       "si": [
-       "perdido:sala"
+       "perdido:espacio",
+       "!acelera"
       ],
-      "text": "La sala se aleja con {perdido} adentro. Por la radio se oye respirar, cada vez más lejos."
+      "text": "{perdido} sale de la nave por la compuerta. Por la radio se oye su respiración, cada vez más lejos."
      },
      {
       "si": [
-       "perdido:boca"
+       "perdido:caida"
       ],
-      "text": "La boca se cierra sobre {perdido}. No se oye nada."
-     },
-     {
-      "who": "nico",
-      "si": [
-       "perdido:dante"
-      ],
-      "text": "¡Dante! ¡Dante, contesta! ¡Dante!"
-     },
-     {
-      "who": "dante",
-      "si": [
-       "perdido:nico"
-      ],
-      "text": "Nico. No. Nico, contéstame."
+      "text": "{perdido} no se levanta."
      },
      {
       "who": [
@@ -15865,15 +15461,17 @@ export const DATOS = {
        "greta",
        "duarte",
        "robles",
+       "maidana",
        "nico",
        "dante",
-       "maidana"
+       "ibarra"
       ],
       "si": [
        "!perdido:nico",
-       "!perdido:dante"
+       "!perdido:dante",
+       "!solo"
       ],
-      "text": "No hubo tiempo."
+      "text": "Estaba ahí, al lado nuestro, hace un segundo."
      },
      {
       "who": [
@@ -15891,45 +15489,204 @@ export const DATOS = {
        "amparo",
        "vera"
       ],
+      "si": [
+       "!solo",
+       "!acelera"
+      ],
       "otro": true,
-      "text": "Sigan. Todavía nos tiene agarrados."
+      "text": "Ahora no podemos parar. Agárrense bien y sigan."
+     }
+    ],
+    "libre": [
+     {
+      "text": "El último racimo se desprende, y por primera vez en horas la nave deja de girar."
+     },
+     {
+      "who": [
+       "nico",
+       "vera",
+       "amparo",
+       "clara",
+       "dante",
+       "maidana",
+       "noemi"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "text": "¿Ya está? ¿Se terminó?"
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "piloto:ibarra",
+       "!solo"
+      ],
+      "text": "Todavía no. Tuve los motores a fondo todo este tiempo para que no nos llevaran, y ahora no hay nada que los frene."
+     },
+     {
+      "who": [
+       "greta",
+       "duarte",
+       "robles",
+       "nico",
+       "clara",
+       "maidana",
+       "dante",
+       "noemi",
+       "ibarra",
+       "quiroga",
+       "lucio",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!piloto:ibarra",
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Todavía no. Los motores estuvieron a fondo todo este tiempo para que no nos llevaran, y ahora no hay nada que los frene."
+     },
+     {
+      "who": [
+       "greta",
+       "duarte",
+       "robles",
+       "nico",
+       "clara",
+       "maidana",
+       "dante",
+       "noemi",
+       "quiroga",
+       "lucio",
+       "amparo",
+       "vera",
+       "ibarra"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "text": "Cuando la nave arranque, todo lo que esté suelto se va a ir contra el fondo, y esa pared no va a aguantar."
+     },
+     {
+      "who": [
+       "quiroga",
+       "noemi",
+       "robles",
+       "dante",
+       "maidana",
+       "duarte",
+       "clara",
+       "ibarra",
+       "greta",
+       "nico",
+       "lucio",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Agárrense de lo que sea. Y el que esté firme, que le dé la mano a alguien."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Los motores están a fondo desde que empezó esto, y ya no hay nada que los frene. Cuando la nave arranque, todo lo que esté suelto se va contra el fondo. Tengo que agarrarme."
      }
     ],
     "final": [
      {
-      "fx": "salto",
-      "text": "La cuarta sala se va, y la nave salta hacia adelante como si la hubieran empujado."
-     },
-     {
-      "text": "El gigante queda atrás, cada vez más chico, con la popa en la boca."
-     },
-     {
       "fx": "telon",
-      "lugar": "Comedor",
-      "si": [
-       "!falta:comedor"
-      ]
-     },
-     {
-      "fx": "telon",
-      "lugar": "Puente",
-      "si": [
-       "falta:comedor"
-      ]
+      "lugar": "Puente"
      },
      {
       "si": [
-       "!falta:comedor",
        "!solo"
       ],
-      "text": "El comedor sigue en su sitio. Hay platos en el suelo. Se sientan sin levantarlos."
+      "text": "La nave deja de temblar. Por la sala trasera entra la luz de las estrellas, porque la pared del fondo ya no está."
      },
      {
       "si": [
-       "falta:comedor",
-       "!solo"
+       "solo"
       ],
-      "text": "Ya no hay mesa. Se sientan en el suelo del puente, con la espalda contra la pared."
+      "text": "La nave deja de temblar. Por la sala trasera entra la luz de las estrellas, porque la pared del fondo ya no está."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sostiene:quiroga",
+       "sostenido:ibarra"
+      ],
+      "text": "Pudo haberme soltado, capitán."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sostiene:quiroga",
+       "sostenido:ibarra"
+      ],
+      "text": "Sí, y nadie se habría enterado."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "sostiene:ibarra",
+       "sostenido:quiroga"
+      ],
+      "text": "Pudo haberme soltado, Ibarra."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "sostiene:ibarra",
+       "sostenido:quiroga"
+      ],
+      "text": "Lo pensé, capitán. Un segundo, pero lo pensé."
+     },
+     {
+      "who": "dante",
+      "si": [
+       "sostiene:dante",
+       "sostenido:nico"
+      ],
+      "text": "A ti no te suelto nunca, ya lo sabes."
+     },
+     {
+      "who": "nico",
+      "si": [
+       "sostiene:nico",
+       "sostenido:dante"
+      ],
+      "text": "¿Ves? Esta vez te agarré yo."
+     },
+     {
+      "who": "@sostenido",
+      "si": [
+       "manos",
+       "!sostenido:quiroga",
+       "!sostenido:ibarra",
+       "!sostenido:dante",
+       "!sostenido:nico"
+      ],
+      "text": "Gracias. Creí que me iba con la pared."
      },
      {
       "who": [
@@ -15951,23 +15708,14 @@ export const DATOS = {
        "cayeron",
        "!solo"
       ],
-      "text": "{cayeron}."
-     },
-     {
-      "who": "nico",
-      "si": [
-       "con:maidana",
-       "falta:comedor",
-       "!solo"
-      ],
-      "text": "Nos sentábamos siempre en el mismo lugar. Me doy cuenta ahora."
+      "text": "{cayeron}. No quiero que nadie se olvide de lo que pasó hoy."
      },
      {
       "who": "greta",
       "si": [
        "!solo"
       ],
-      "text": "El motor responde. Quedó media nave, pero responde."
+      "text": "Ya cerré la puerta de la sala trasera. El aire aguanta y el motor responde, así que por hoy seguimos teniendo nave."
      },
      {
       "who": [
@@ -15975,93 +15723,20 @@ export const DATOS = {
        "robles",
        "clara",
        "dante",
-       "maidana"
+       "maidana",
+       "nico",
+       "noemi",
+       "amparo",
+       "vera"
       ],
       "si": [
        "sin:greta",
        "!solo"
       ],
-      "text": "Quedó media nave. Pero anda."
+      "text": "Ya cerré la puerta de la sala trasera. El aire aguanta y el motor responde, así que por hoy seguimos teniendo nave."
      },
      {
-      "who": "noemi",
-      "si": [
-       "falta:enfermeria",
-       "!salvo:botiquin"
-      ],
-      "text": "No me quedó ni una venda. La próxima herida la coso con lo que encuentre."
-     },
-     {
-      "who": "noemi",
-      "si": [
-       "falta:enfermeria",
-       "salvo:botiquin"
-      ],
-      "text": "Tenía una enfermería. Ahora tengo lo que entró en dos brazos."
-     },
-     {
-      "who": "vera",
-      "si": [
-       "falta:despensa",
-       "!salvo:comida",
-       "!solo"
-      ],
-      "text": "No hay comida. No digo que quede poca."
-     },
-     {
-      "who": "vera",
-      "si": [
-       "falta:despensa",
-       "salvo:comida",
-       "!solo"
-      ],
-      "text": "Algo de comida se salvó. Voy a tener que contar las porciones una por una."
-     },
-     {
-      "who": [
-       "clara",
-       "dante",
-       "noemi",
-       "robles",
-       "amparo"
-      ],
-      "si": [
-       "falta:dormitorio",
-       "!salvo:recuerdos",
-       "!solo"
-      ],
-      "text": "Tenía una foto debajo de la almohada. Nada, una foto."
-     },
-     {
-      "who": [
-       "nico",
-       "clara",
-       "dante",
-       "amparo",
-       "robles"
-      ],
-      "si": [
-       "falta:dormitorio",
-       "salvo:recuerdos",
-       "!solo"
-      ],
-      "text": "Saqué del dormitorio lo que pude. No sé de quién es cada cosa. Vengan a buscar."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "!sello",
-       "falta:dormitorio",
-       "!solo"
-      ],
-      "text": "Y quien cortó mi sello está de suerte. Si había algo en las literas, ya no está."
-     },
-     {
-      "si": [
-       "con_capitan",
-       "con_contra"
-      ],
-      "text": "{contra} mira el plano de la nave en el tablero. Mira lo que falta. Se toma su tiempo."
+      "text": "En la ventana del puente, justo en el centro, está el planeta que habían visto desde el casco."
      },
      {
       "who": "@contra",
@@ -16069,7 +15744,23 @@ export const DATOS = {
        "con_capitan",
        "con_contra"
       ],
-      "text": "Cuatro salas, capitán. Cuatro, para no soltar una."
+      "text": "Mire adónde quedamos apuntando, capitán. Ni siquiera tuve que tocar nada."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "con_capitan",
+       "con_contra"
+      ],
+      "text": "Corrija el rumbo."
+     },
+     {
+      "who": "@contra",
+      "si": [
+       "con_capitan",
+       "con_contra"
+      ],
+      "text": "En la mesa nos iba a decir algo."
      },
      {
       "who": "quiroga",
@@ -16078,7 +15769,7 @@ export const DATOS = {
        "con_contra",
        "dec:bodega=admite"
       ],
-      "text": "Ya le dije que no puedo decirlo."
+      "text": "Y no pude. Corrija el rumbo, por favor."
      },
      {
       "who": "quiroga",
@@ -16087,27 +15778,16 @@ export const DATOS = {
        "con_contra",
        "!dec:bodega=admite"
       ],
-      "text": "Estamos vivos."
+      "text": "Corrija el rumbo."
      },
      {
       "who": "@contra",
       "si": [
        "con_capitan",
        "con_contra",
-       "mayoria",
-       "!falta:comedor"
+       "mayoria"
       ],
-      "text": "Mañana hay que abrir esa bodega. Prefiero que la abra usted."
-     },
-     {
-      "who": "@contra",
-      "si": [
-       "con_capitan",
-       "con_contra",
-       "mayoria",
-       "falta:comedor"
-      ],
-      "text": "Mañana se abre la bodega. Ojalá la abra usted."
+      "text": "Lo corrijo. Pero mañana, en la mesa, nos va a decir qué hay en esa bodega."
      },
      {
       "who": "@contra",
@@ -16116,7 +15796,7 @@ export const DATOS = {
        "con_contra",
        "!mayoria"
       ],
-      "text": "Mañana se abre la bodega. No se lo estoy pidiendo."
+      "text": "Hoy lo corrijo. Mañana se abre esa bodega, y no se lo estoy pidiendo."
      },
      {
       "si": [
@@ -16125,7 +15805,7 @@ export const DATOS = {
        "mayoria",
        "!despiertos_max:2"
       ],
-      "text": "Nadie más lo repite. Pero nadie dice que no."
+      "text": "Los demás vuelven a lo suyo sin decir nada. Pero nadie dijo que no."
      },
      {
       "si": [
@@ -16135,7 +15815,7 @@ export const DATOS = {
        "!contra_mayoria",
        "!despiertos_max:2"
       ],
-      "text": "Unos miran al capitán, otros a {contra}. Por ahora nadie se cambia de lugar."
+      "text": "Unos miran al capitán, y otros siguen mirando el planeta."
      },
      {
       "si": [
@@ -16144,7 +15824,7 @@ export const DATOS = {
        "contra_mayoria",
        "!despiertos_max:2"
       ],
-      "text": "Uno por uno, se van levantando. Ninguno se queda del lado del capitán."
+      "text": "Nadie vuelve a lo suyo. Siguen todos mirando el planeta, hasta que deja de verse."
      },
      {
       "who": "ibarra",
@@ -16152,7 +15832,23 @@ export const DATOS = {
        "!con_capitan",
        "!solo"
       ],
-      "text": "Mañana se abre la bodega."
+      "text": "Ahí está. Esta vez no pienso corregir nada."
+     },
+     {
+      "who": "lucio",
+      "si": [
+       "!con_capitan",
+       "!solo"
+      ],
+      "text": "Hay que volver al rumbo de antes. Es lo que dice el papel."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "!con_capitan",
+       "con:lucio"
+      ],
+      "text": "Entonces mañana vamos a tener un problema, Lucio."
      },
      {
       "who": [
@@ -16172,41 +15868,32 @@ export const DATOS = {
        "sin:ibarra",
        "!solo"
       ],
-      "text": "Mañana se abre esa bodega. La tendríamos que haber abierto hace mucho."
-     },
-     {
-      "who": "lucio",
-      "si": [
-       "!con_capitan",
-       "!solo"
-      ],
-      "text": "No, mientras yo tenga este papel."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "!con_capitan",
-       "con:lucio"
-      ],
-      "text": "Entonces mañana vamos a tener un problema, Lucio."
+      "otro": true,
+      "text": "Mañana decidimos si vamos. Pero antes quiero saber qué hay en esa bodega."
      },
      {
       "who": "quiroga",
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Solté cuatro salas para no soltar una. Ya no queda nadie que me lo reproche."
+      "text": "Bitácora del capitán. Ahí está el planeta que Ibarra quería, justo adelante. Corrijo el rumbo."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "solo"
+      ],
+      "text": "Bitácora del primer oficial. Ahí está, justo adelante. Mañana abro esa bodega, y después decido."
      },
      {
       "who": "lucio",
       "si": [
        "solo"
       ],
-      "text": "Bitácora. La bodega sigue en su sitio. Yo también. Es lo que firmé."
+      "text": "Bitácora. Hay un planeta justo adelante. No está en mis órdenes, así que corrijo el rumbo."
      },
      {
       "who": [
-       "ibarra",
        "noemi",
        "greta",
        "maidana",
@@ -16221,7 +15908,125 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Media nave, y la bodega entera. Mañana la abro. No queda nadie que me lo prohíba."
+      "text": "Bitácora. Hay un planeta justo adelante. Mañana abro esa bodega, que ya no queda nadie que me lo prohíba."
+     }
+    ],
+    "cae-quiroga": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "No abran la bodega. Pase lo que pase, no la abran."
+     }
+    ],
+    "cae-ibarra": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "El timón… que alguien tome el timón, no dejen que gire sola."
+     }
+    ],
+    "cae-greta": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "La que soldé yo aguantaba. Era yo la que no llegaba."
+     }
+    ],
+    "cae-maidana": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Así que esto era lo que se veía desde afuera."
+     }
+    ],
+    "cae-noemi": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "No vengan a buscarme. Es una orden médica."
+     }
+    ],
+    "cae-nico": [
+     {
+      "si": [
+       "perdido:espacio",
+       "con:dante"
+      ],
+      "text": "¡Dante! ¡Dante, no llego!"
+     },
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Estaba agarrado… creí que estaba agarrado."
+     }
+    ],
+    "cae-dante": [
+     {
+      "si": [
+       "perdido:espacio",
+       "con:nico"
+      ],
+      "text": "Nico, no te sueltes. Tú no te sueltes."
+     },
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Cierren esa compuerta. Ya no hace falta que esperen."
+     }
+    ],
+    "cae-robles": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Teniente Robles, fuera de la nave. Sigan con la maniobra."
+     }
+    ],
+    "cae-clara": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "¿Me copian? Desde aquí se ve la nave entera. Es muy chica."
+     }
+    ],
+    "cae-vera": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Planten algo cuando lleguen. Lo que sea, adonde sea."
+     }
+    ],
+    "cae-duarte": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Toda la vida atando cargas, y el que se suelta soy yo."
+     }
+    ],
+    "cae-amparo": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Estoy bien, estoy bien… no, no estoy bien."
+     }
+    ],
+    "cae-lucio": [
+     {
+      "si": [
+       "perdido:espacio"
+      ],
+      "text": "Había un plan para todo lo que pudiera salir mal. Esto no estaba."
      }
     ]
    },
@@ -16251,65 +16056,28 @@ export const DATOS = {
      "protocolo": true
     }
    ],
-   "peso": {
+   "sacudida": {
     "nuevos": [
      "duarte",
      "amparo",
      "lucio"
     ],
-    "salas": [
+    "sabe": "ibarra",
+    "racimos": 4,
+    "pocos": [
      {
-      "id": "carga",
-      "nombre": "Cubierta de carga",
-      "cuesta": "No hay nada que se pierda con ella",
-      "fardo": "",
-      "lealtad": 0,
-      "cada": false
+      "crew": 2,
+      "racimos": 2
      },
      {
-      "id": "taller",
-      "nombre": "Taller",
-      "cuesta": "Con ella se van cargas de Amparo y usos de la burbuja y el señuelo",
-      "fardo": "repuestos",
-      "lealtad": 0,
-      "cada": false
+      "crew": 4,
+      "racimos": 2
      },
      {
-      "id": "enfermeria",
-      "nombre": "Enfermería",
-      "cuesta": "Sin ella, las curas rinden menos",
-      "fardo": "botiquin",
-      "lealtad": 0,
-      "cada": false
-     },
-     {
-      "id": "despensa",
-      "nombre": "Despensa",
-      "cuesta": "Con ella se va la comida",
-      "fardo": "comida",
-      "lealtad": 0,
-      "cada": false
-     },
-     {
-      "id": "dormitorio",
-      "nombre": "Dormitorio",
-      "cuesta": "Con ella se van las cosas de todos: baja la lealtad al capitán",
-      "fardo": "recuerdos",
-      "lealtad": -0.5,
-      "cada": true
-     },
-     {
-      "id": "comedor",
-      "nombre": "Comedor",
-      "cuesta": "Es la mesa de todos: perderla baja la lealtad más que ninguna",
-      "fardo": "",
-      "lealtad": -2,
-      "cada": false
+      "crew": 8,
+      "racimos": 3
      }
     ],
-    "hacen_falta": 4,
-    "cuenta": 2,
-    "avanza": 3,
     "respuestas": {
      "bodega": {
       "orden": {
@@ -16323,7 +16091,7 @@ export const DATOS = {
         "ibarra": -1,
         "duarte": -1
        },
-       "por": "El capitán prohibió soltar la bodega y dijo que era una orden"
+       "por": "El capitán prohibió abrir la bodega y dijo que era una orden"
       },
       "mentira": {
        "lealtad": {
@@ -16334,7 +16102,7 @@ export const DATOS = {
         "duarte": -2,
         "ibarra": -1
        },
-       "por": "El capitán dijo que sin la bodega la nave se partía"
+       "por": "El capitán dijo que el enjambre no buscaba nada en la bodega"
       },
       "admite": {
        "lealtad": {
@@ -16347,32 +16115,7 @@ export const DATOS = {
         "maidana": -1,
         "robles": -1
        },
-       "por": "El capitán admitió que no podía decir por qué no soltaba la bodega"
-      }
-     },
-     "sello": {
-      "expone": {
-       "lealtad": {
-        "maidana": 1,
-        "robles": 1,
-        "duarte": 1,
-        "lucio": 1,
-        "noemi": -1,
-        "clara": -1,
-        "vera": -1,
-        "amparo": -1
-       },
-       "culpable": -2,
-       "por": "El capitán contó delante de todos quién cortó el sello",
-       "por_culpable": "El capitán dijo su nombre delante de todos"
-      },
-      "calla": {
-       "lealtad": {
-        "duarte": -1
-       },
-       "culpable": 2,
-       "por": "El capitán supo quién cortó el sello, y no lo dijo",
-       "por_culpable": "El capitán supo quién cortó el sello, y no dijo su nombre"
+       "por": "El capitán admitió que no podía decir por qué no abría la bodega"
       }
      }
     }
@@ -16733,7 +16476,7 @@ export const DATOS = {
        "!contra:lucio",
        "!lector"
       ],
-      "text": "No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que vale más que cuatro salas."
+      "text": "No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que, por lo visto, vale más que todos nosotros."
      },
      {
       "who": [
@@ -16772,7 +16515,7 @@ export const DATOS = {
        "hay_manda",
        "!contra:lucio"
       ],
-      "text": "Esa puerta la sellé yo, y una de las dos llaves es mía. Hasta hoy no pregunté."
+      "text": "Esa puerta la cerré yo. Hasta hoy no pregunté qué cerraba."
      },
      {
       "who": "@contra",
@@ -17185,100 +16928,36 @@ export const DATOS = {
       "si": [
        "modo:boveda",
        "manda:quiroga",
-       "con:duarte",
-       "!contra:duarte"
-      ],
-      "text": "Entonces la abro yo. Hacen falta su tarjeta y la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "modo:boveda",
-       "manda:quiroga",
-       "contra:duarte",
        "!duelo"
       ],
-      "text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
-     },
-     {
-      "who": "@contra",
-      "si": [
-       "modo:boveda",
-       "manda:quiroga",
-       "sin:duarte",
-       "!duelo"
-      ],
-      "text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
+      "text": "Entonces la abro yo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie."
      },
      {
       "who": "@contra",
       "si": [
        "modo:boveda",
        "manda:lucio",
-       "con:duarte",
-       "!contra:duarte"
-      ],
-      "text": "Tengo la tarjeta del capitán. Me falta la llave de Duarte. Quien quiera saber qué cuidamos, de pie."
-     },
-     {
-      "who": "@contra",
-      "si": [
-       "modo:boveda",
-       "manda:lucio",
-       "sin:duarte",
        "!duelo"
       ],
-      "text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "modo:boveda",
-       "manda:lucio",
-       "contra:duarte",
-       "!duelo"
-      ],
-      "text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
+      "text": "Tengo la tarjeta del capitán, y no le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie."
      },
      {
       "who": "@contra",
       "si": [
        "modo:boveda",
        "duelo",
-       "manda:quiroga",
-       "!contra:duarte"
+       "manda:quiroga"
       ],
-      "text": "Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta, y no queda nadie que se ponga en medio."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "modo:boveda",
-       "duelo",
-       "manda:quiroga",
-       "contra:duarte"
-      ],
-      "text": "Entonces la abro yo. La llave la tengo. Me falta su tarjeta, y no queda nadie que se ponga en medio."
+      "text": "Entonces la abro yo. Me falta su tarjeta, y no queda nadie que se ponga en medio."
      },
      {
       "who": "@contra",
       "si": [
        "modo:boveda",
        "duelo",
-       "manda:lucio",
-       "!contra:duarte"
+       "manda:lucio"
       ],
-      "text": "Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso."
-     },
-     {
-      "who": "duarte",
-      "si": [
-       "modo:boveda",
-       "duelo",
-       "manda:lucio",
-       "contra:duarte"
-      ],
-      "text": "Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso."
+      "text": "Tengo la tarjeta del capitán. No le estoy pidiendo permiso."
      },
      {
       "fx": "mapa",
@@ -17599,7 +17278,7 @@ export const DATOS = {
        "va:duarte=confia"
       ],
       "fx": "pasa",
-      "text": "La otra llave la tengo yo. Se queda conmigo, y yo me quedo aquí."
+      "text": "Esa puerta la cerré yo. Cerrada se queda, y yo me quedo aquí."
      },
      {
       "who": "duarte",
@@ -17607,7 +17286,7 @@ export const DATOS = {
        "va:duarte=desconfia"
       ],
       "fx": "pasa",
-      "text": "La otra llave la tengo yo. Hoy se usa."
+      "text": "Esa puerta la cerré yo. Hoy se abre."
      },
      {
       "who": "duarte",
@@ -17615,7 +17294,7 @@ export const DATOS = {
        "va:duarte=duda"
       ],
       "fx": "pasa",
-      "text": "La llave va conmigo. Y yo voy con los demás."
+      "text": "La cerré sin preguntar. Esta vez voy con los demás."
      },
      {
       "who": "amparo",
@@ -17971,7 +17650,7 @@ export const DATOS = {
        "!hay_manda",
        "!solo"
       ],
-      "text": "Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán, y tengo la otra llave. Hoy se abre."
+      "text": "Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán. Hoy se abre."
      },
      {
       "who": [
@@ -18032,7 +17711,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Bitácora. Tengo la tarjeta del capitán y la otra llave. Hoy la abro. Alguien tiene que saber por qué murieron todos."
+      "text": "Bitácora. Tengo la tarjeta del capitán. Hoy abro la bóveda. Alguien tiene que saber por qué murieron todos."
      },
      {
       "fx": "mapa",
@@ -18151,7 +17830,7 @@ export const DATOS = {
        {
         "v": "planeta",
         "name": "{contra}",
-        "text": "Con {planeta}. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+        "text": "Con {planeta}. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.",
         "si": [
          "!sin_planeta"
         ]
@@ -18159,7 +17838,7 @@ export const DATOS = {
        {
         "v": "planeta",
         "name": "{contra}",
-        "text": "Nadie más se va. Hay que juntar la tarjeta y la llave, y abrir la bóveda.",
+        "text": "Nadie más se va. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.",
         "si": [
          "sin_planeta",
          "!duelo"
@@ -18730,7 +18409,7 @@ export const DATOS = {
        "dec:respuesta=verdad",
        "con_manda"
       ],
-      "text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+      "text": "{manda} pasa la tarjeta. La puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18739,7 +18418,7 @@ export const DATOS = {
        "con_manda",
        "con_contra"
       ],
-      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta."
      },
      {
       "si": [
@@ -18749,7 +18428,7 @@ export const DATOS = {
        "!con_contra",
        "!duelo"
       ],
-      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave."
+      "text": "De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta."
      },
      {
       "si": [
@@ -18759,14 +18438,14 @@ export const DATOS = {
        "!con_contra",
        "duelo"
       ],
-      "text": "De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta. Gira la llave."
+      "text": "De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta."
      },
      {
       "si": [
        "gana:mision",
        "!con_manda"
       ],
-      "text": "{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18834,7 +18513,7 @@ export const DATOS = {
        "modo:timon",
        "entra_uno"
       ],
-      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18843,7 +18522,7 @@ export const DATOS = {
        "!entra_uno",
        "duelo"
       ],
-      "text": "Bajan los dos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "Bajan los dos. La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18852,7 +18531,7 @@ export const DATOS = {
        "!entra_uno",
        "!duelo"
       ],
-      "text": "Bajan todos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "Bajan todos. La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18860,7 +18539,7 @@ export const DATOS = {
        "modo:boveda",
        "razon:boveda"
       ],
-      "text": "Las dos llaves giran a la vez. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+      "text": "La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
      },
      {
       "si": [
@@ -18869,7 +18548,7 @@ export const DATOS = {
        "razon:nadie",
        "!duelo"
       ],
-      "text": "Del lado de {manda} no queda nadie de pie. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+      "text": "Del lado de {manda} no queda nadie de pie. {contra} pasa la tarjeta. La puerta tarda en abrirse."
      },
      {
       "si": [
@@ -18878,7 +18557,7 @@ export const DATOS = {
        "razon:nadie",
        "duelo"
       ],
-      "text": "{manda} queda en el suelo. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse."
+      "text": "{manda} queda en el suelo. {contra} pasa la tarjeta. La puerta tarda en abrirse."
      },
      {
       "si": [
@@ -19049,7 +18728,7 @@ export const DATOS = {
        "razon:habla",
        "manda:lucio"
       ],
-      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -19076,7 +18755,7 @@ export const DATOS = {
       "si": [
        "razon:tarde"
       ],
-      "text": "La tarjeta entra, la llave gira, y la puerta tarda en abrirse."
+      "text": "La tarjeta entra, y la puerta tarda en abrirse."
      },
      {
       "si": [
@@ -19085,7 +18764,7 @@ export const DATOS = {
        "hay_manda",
        "!solo"
       ],
-      "text": "{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse."
+      "text": "{manda} pasa la tarjeta. La puerta tarda en abrirse."
      },
      {
       "si": [
@@ -19094,7 +18773,7 @@ export const DATOS = {
        "hay_manda",
        "solo"
       ],
-      "text": "La tarjeta entra. La llave gira. Nadie más oye abrirse la puerta."
+      "text": "La tarjeta entra. Nadie más oye abrirse la puerta."
      },
      {
       "si": [
@@ -19102,7 +18781,7 @@ export const DATOS = {
        "gana:nadie",
        "!hay_manda"
       ],
-      "text": "La tarjeta entra. La llave gira. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
+      "text": "La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho."
      }
     ],
     "adentro": [
@@ -19693,7 +19372,7 @@ export const DATOS = {
        "dec:respuesta=calla",
        "con_manda"
       ],
-      "text": "Se queda un rato mirándola. Después sale, y cierra con las dos llaves. Ellos se quedan adentro."
+      "text": "Se queda un rato mirándola. Después sale, y vuelve a cerrar. Ellos se quedan adentro."
      },
      {
       "who": "amparo",
@@ -21368,17 +21047,17 @@ export const DATOS = {
       "verdad": [
        {
         "who": "duarte",
-        "text": "Me hizo sellar una puerta sin decirme qué cerraba."
+        "text": "Me hizo cerrar una puerta sin decirme qué había adentro."
        },
        {
         "who": "quiroga",
-        "text": "Y la selló bien."
+        "text": "Y la cerró bien."
        }
       ],
       "calla": [
        {
         "who": "duarte",
-        "text": "Deme la tarjeta, capitán. La llave ya la tengo."
+        "text": "Deme la tarjeta, capitán. Por las buenas."
        },
        {
         "who": "quiroga",
@@ -21704,15 +21383,15 @@ export const DATOS = {
       "calla": [
        {
         "who": "ibarra",
-        "text": "Deme la llave, Duarte."
+        "text": "Usted cerró esa puerta, Duarte. ¿Nunca preguntó qué había?"
        },
        {
         "who": "duarte",
-        "text": "Pídamela por las buenas."
+        "text": "Me dijeron que no preguntara."
        },
        {
         "who": "ibarra",
-        "text": "Se la estoy pidiendo por las buenas."
+        "text": "Y así estamos."
        }
       ]
      },
@@ -21892,7 +21571,7 @@ export const DATOS = {
      },
      "duarte": {
       "verdad": "Toda la vida cargando bultos. Esto pesa más.",
-      "calla": "Yo solo tenía que cuidar una llave."
+      "calla": "Yo solo vine a llevar la carga."
      },
      "lucio": {
       "verdad": "No gaste fuerzas. Ya hice la cuenta.",

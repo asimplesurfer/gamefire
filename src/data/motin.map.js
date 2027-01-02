@@ -122,10 +122,10 @@ export default {
   // Lo que se da por pasado si se empieza por este capítulo: cuánto se movió la lealtad de cada uno, qué
   // leyó Ibarra en el capítulo 5 y qué se salvó de la nave.
   antes: {
-    caidos: [], tripulacion: {}, salas: [], leal: 1, perdida: false, prestigio: 0, de: 'peso',
+    caidos: [], tripulacion: {}, salas: [], leal: 1, perdida: false, prestigio: 0, de: 'sacudida',
     lealtad: { noemi: -1, greta: -1.5, clara: -2, duarte: -2.5, robles: -1, amparo: 0.5 },
     pruebas: ['radio', 'manifiesto', 'orden'], intruso: 'ibarra', descubierto: true,
-    salas_sueltas: ['carga', 'taller', 'despensa', 'dormitorio'], salas_mordidas: [], fardos: { repuestos: 2, botiquin: 2, comida: 2, recuerdos: 2 },
+    salas_sueltas: [], salas_mordidas: [], fardos: { repuestos: 2, botiquin: 2, comida: 2, recuerdos: 2 },
     relevos: { duarte: { por: 'noemi', version: 'cuida' }, lucio: { por: 'quiroga', version: 'cuida' } }
   },
   // Por dónde pasan los que van por el pasillo de servicio, según adónde van.

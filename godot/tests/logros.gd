@@ -14,12 +14,12 @@ const Data = preload("res://src/data/data.gd")
 const Logros = preload("res://src/core/logros.gd")
 const Tunel = preload("res://tests/tunel.gd")
 const Motin = preload("res://tests/motin.gd")
-const Peso = preload("res://tests/peso.gd")
+const Sacudida = preload("res://tests/sacudida.gd")
 const Helada = preload("res://tests/helada.gd")
 const Desafios = preload("res://tests/desafios.gd")
 
-const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.peso.v1.json", "user://cimbel.motin.v1.json", "user://logros.json"]
-const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "peso", "motin"]
+const ARCHIVOS := ["user://cimbel.avance.v1.json", "user://cimbel.cap1.v1.json", "user://cimbel.cap2.v1.json", "user://cimbel.cosecha.v1.json", "user://cimbel.tunel.v1.json", "user://cimbel.cap3.v1.json", "user://cimbel.casco.v1.json", "user://cimbel.helada.v1.json", "user://cimbel.sacudida.v1.json", "user://cimbel.motin.v1.json", "user://logros.json"]
+const IDS := ["nave1", "nave2", "cosecha", "tunel", "nave3", "casco", "helada", "sacudida", "motin"]
 const DIEZ := ["amparo", "clara", "dante", "greta", "ibarra", "maidana", "nico", "noemi", "robles", "vera"]
 
 var main: Node
@@ -168,29 +168,21 @@ func el_camino() -> void:
 # «Némesis»: el 7 obliga a despertar a todos, así que los demás caen en el 8, con las reglas de siempre
 func frente_a_frente() -> void:
 	var l: Dictionary = el("nemesis")
-	var siete: Dictionary = Peso.legado_con()
+	var siete: Dictionary = Sacudida.legado_con()
 	ok(siete.tripulacion.size() == 12, "al 8 se puede llegar con los doce")
 	var pide: Dictionary = l.steps[0]
 	var demas := func(leg) -> int: return Logros._ademas_de(pide.who, leg, pide.mira)
 	ok(not Logros.completo(l, {}, IDS) and demas.call(siete) == 11, "después del 7, además de los dos hay once, con Vera: %d" % demas.call(siete))
-	# con dos salas sueltas, Clara cae primero; Vera entra a pelear, y cae con los demás
-	var s: Dictionary = Peso.calma(Peso.nueva(1, siete))
-	for id in ["carga", "taller", "enfermeria"]:
-		Peso.soltar(s, id)
-		Peso.poner(s, "dante", 26, 8)
-		Peso.poner(s, "nico", 26, 9)
-		for i in 3: Peso.pasar(s)
+	# Clara cae primero; Vera entra a pelear, y cae con los demás
+	var s: Dictionary = Sacudida.calma(Sacudida.nueva(1, siete))
 	matar(s, ["clara"], "combat")
 	Game._check_result(s, [])
 	ok(s.result == null and vivos(s).has("vera") and not vivos(s).has("clara"), "si cae Clara en el 8, Vera toma su puesto ahí mismo: %s" % [vivos(s)])
 	matar(s, vivos(s).filter(func(id): return not id in ["quiroga", "ibarra"]), "combat")
 	Game._check_result(s, [])
 	ok(s.result == null and vivos(s) == ["ibarra", "quiroga"], "quedan dos, y el capítulo sigue: %s" % [vivos(s)])
-	Peso.soltar(s, "despensa", "quiroga", "ibarra")
-	Peso.poner(s, "quiroga", 26, 8)
-	Peso.poner(s, "ibarra", 26, 9)
-	for i in 3: if s.result == null: Peso.pasar(s)
-	ok(s.result == "victory" and s.reason == "libres" and vivos(s) == ["ibarra", "quiroga"], "y lo terminan entre los dos: %s %s %s" % [s.result, s.reason, vivos(s)])
+	Sacudida.ganar(s)
+	ok(s.result == "victory" and s.reason == "planeta" and vivos(s) == ["ibarra", "quiroga"], "y lo terminan entre los dos: %s %s %s" % [s.result, s.reason, vivos(s)])
 	solos = Game.legado(s)
 	ok(solos.tripulacion.keys().size() == 2 and solos.caidos.size() == 11, "al 9 llegan solo ellos: %s" % [solos.tripulacion.keys()])
 	ok(demas.call(solos) == 0 and not Logros.completo(l, {"7": siete, "8": solos}, IDS), "terminado el 8, falta sentarse a la mesa")
@@ -203,7 +195,7 @@ func frente_a_frente() -> void:
 			Game.decidir(s, c, "respuesta", respuesta)
 			Game.decidir(s, c, "bando", bando)
 			Game.break_table(s)
-			ok(Logros.cumplido(l, "motin", s) and not Logros.cumplido(l, "peso", s), "%s, con %s: se cumple" % [respuesta, bando])
+			ok(Logros.cumplido(l, "motin", s) and not Logros.cumplido(l, "sacudida", s), "%s, con %s: se cumple" % [respuesta, bando])
 	s.result = "victory"
 	ok(Logros.completo(l, {"8": solos, "9": Game.legado(s)}, IDS), "y queda hecho")
 	# por dónde se pierde

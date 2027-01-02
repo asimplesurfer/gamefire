@@ -1,7 +1,7 @@
 // Los papeles de lo que queda de la nave (capítulo 9 de la campaña de la nave, «Mantener encendido»):
 // el umbral de la bóveda, la antesala, el pasillo, la sala de la mesa,
 // el puente y el pasillo de servicio. Las dos salas que se salvaron en el capítulo 8 llevan el piso, el
-// dibujo y el color de siempre (ver peso.js); cuáles son depende de la partida: por eso van aparte, en
+// dibujo y el color de siempre (ver salas.js); cuáles son depende de la partida: por eso van aparte, en
 // parches (ver tools/godot/arte.mjs), y s.modulos dice cuál pintar en cada lugar.
 //
 // Con s.adentro pinta el otro mapa del capítulo, el de adentro de la bóveda.
@@ -12,7 +12,7 @@
 import { T, cara, plano, papel } from './tiles.js';
 import { hash } from './relieve.js';
 import { central, comedor } from './nave.js';
-import { COLOR_DE_SALA, PISOS, caja, letra, trazo, enCasilla, sombra, losetas, dibujo, mamparo, sellada } from './peso.js';
+import { COLOR_DE_SALA, PISOS, caja, letra, trazo, enCasilla, sombra, losetas, dibujo, mamparo, sellada } from './salas.js';
 
 const moduloDe = (s, x, y, borde = 0) => (s.modulos || []).find(m => x >= m.x0 - borde && x <= m.x1 + borde && y >= m.y0 - borde && y <= m.y1 + borde);
 const puertaDe = (s, x, y) => (s.modulos || []).find(m => m.puerta.some(p => p[0] === x && p[1] === y));

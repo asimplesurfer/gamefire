@@ -251,7 +251,7 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if h < 0.46 and near:
 			return color + "_puerta"
 		return color + "_liso"
-	if Data.NAVE.has(ch) and Game.tile_at(s, x + dx, y + dy) in ["B", "ö"]:
+	if Data.NAVE.has(ch) and Game.tile_at(s, x + dx, y + dy) == "B":
 		return "nave_rotura"                                # da a una abertura: el casco roto, de canto
 	if ch == "H":                                           # la nave: mamparos blancos por dentro, grafito por fuera
 		if x + dx < 0 or x + dx >= int(s.w) or y + dy < 0 or y + dy >= int(s.h):
@@ -278,7 +278,7 @@ static func _wall_paper(ch: String, s: Dictionary, H, x: int, y: int, dx: int, d
 		if Data.WALLS.has(otra):
 			return "nave_exterior"
 		return _mamparo_helado(s, x, y, dx, h, bajo)
-	if "ùûìîä".contains(ch):                                # la nave en corte: cada sala con su color
+	if "ùûä".contains(ch):                                  # la nave en corte: cada sala con su color
 		var otra: String = Game.tile_at(s, x + dx, y + dy)
 		if otra == " ":
 			return "nave_exterior_luz" if h < 0.1 else "nave_exterior"
@@ -731,7 +731,7 @@ static func _cell(tops: Buf, walls: Buf, s: Dictionary, H, x: int, y: int, uvw: 
 	var level := h - 0.5 if stairs else h        # la escalera arranca desde abajo
 	var hondo: float = 0.26 if str(s.get("parte", "")) == "boveda" else BASE      # la pasarela de la bóveda cuelga sobre un pozo
 
-	if ch == " " or ch == "ö":                              # ahí no hay nave
+	if ch == " ":                                           # ahí no hay nave
 		return
 	if ch == "B":                                           # una abertura: no hay casilla, hay un boquete
 		_abertura(walls, s, H, x, y, uvw)

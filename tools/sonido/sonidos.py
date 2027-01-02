@@ -823,7 +823,72 @@ def tiron(rng):
     return poner(y, ruido(rng, 0.12, 1500, 5200) * caida(0.12, 0.02), 0.0, 0.25)
 
 
+def giro(rng):
+    """La nave entera que se da vuelta: el casco que gruñe, lo suelto que rueda, y el golpe al llegar."""
+    dur = 1.7
+    tt = t(dur)
+    env = loma(dur, 0.6, 0.8)
+    f = 34 + 26 * loma(dur, 0.62, 0.9) + 1.6 * np.sin(2 * np.pi * 5.0 * tt)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = (np.sin(fase) + 0.6 * np.sin(2.01 * fase) + 0.32 * np.sin(3.98 * fase) + 0.2 * np.sin(6.05 * fase)) * env * 0.85
+    y = poner(y, ruido(rng, dur, 60, 700, -3) * env * _borboteo(rng, dur, 6, 20, 0.5), 0, 0.7)
+    cuando = 0.12
+    while cuando < 1.3:                                                   # las juntas que se quejan
+        g = rng.uniform(190, 420)
+        y = poner(y, chapa(rng, [(g, 1.0, 0.16), (g * 2.3, 0.5, 0.1), (g * 4.7, 0.22, 0.06)], 0.12), cuando, rng.uniform(0.1, 0.24))
+        cuando += rng.uniform(0.12, 0.26)
+    y = poner(y, tambor(0.9, 74, 30, 0.22), 1.36, 1.2)
+    return poner(y, chapa(rng, [(83, 1.0, 0.4), (207, 0.6, 0.26), (561, 0.25, 0.14)], 0.4), 1.37, 0.6)
+
+
+def desprende(rng):
+    """El racimo que se suelta del casco: las garras que saltan de a una, y la masa que se va."""
+    y = np.zeros(1)
+    cuando = 0.0
+    paso = 0.16
+    for i in range(11):                                                   # las garras
+        y = poner(y, chapa(rng, [(rng.uniform(240, 520), 1.0, 0.05), (rng.uniform(900, 1900), 0.5, 0.03)], 0.8), cuando, 0.35 + 0.04 * i)
+        y = poner(y, ruido(rng, 0.05, 700, 5200) * caida(0.05, 0.012), cuando, 0.35)
+        cuando += paso * rng.uniform(0.7, 1.2)
+        paso = max(0.04, paso * 0.84)
+    y = poner(y, tambor(0.8, 110, 36, 0.2), cuando, 1.2)
+    y = poner(y, soplo(rng, 1.3, (160, 1500), (60, 480), 0.16, 0.9), cuando, 0.9)
+    return poner(y, _hojas(rng, 1.0, 34, 1500, 7000), cuando + 0.05, 0.3)
+
+
+def compuerta(rng):
+    """La compuerta: el cerrojo, las dos hojas que se abren con un siseo, y el tope."""
+    y = chapa(rng, [(132, 1.0, 0.16), (318, 0.6, 0.1), (870, 0.3, 0.05)], 0.6)
+    dur = 0.62
+    tt = t(dur)
+    f = 92 + 60 * tt / dur
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = poner(y, (np.sin(fase) + 0.45 * np.sin(3.02 * fase)) * loma(dur, 0.4, 0.6), 0.12, 0.45)
+    y = poner(y, ruido(rng, dur, 1400, 7000) * loma(dur, 0.2, 0.8), 0.1, 0.22)
+    y = poner(y, chapa(rng, [(88, 1.0, 0.26), (214, 0.6, 0.18), (590, 0.25, 0.09)], 0.5), 0.7, 0.9)
+    return poner(y, tambor(0.4, 92, 44, 0.1), 0.7, 0.7)
+
+
+def motores(rng):
+    """Los motores a fondo: una subida larga, que tapa todo, y el casco que tiembla."""
+    dur = 3.0
+    tt = t(dur)
+    env = loma(dur, 0.72, 0.9)
+    f = 38 + 72 * (tt / dur) ** 1.6
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    y = (np.sin(fase) + 0.6 * np.sin(2.01 * fase) + 0.4 * np.sin(3.03 * fase) + 0.22 * np.sin(6.1 * fase)) * env
+    y = poner(y, ruido(rng, dur, 50, 900, -2) * env, 0, 1.0)
+    y = poner(y, ruido(rng, dur, 700, 4200, -2) * loma(dur, 0.8, 1.6), 0, 0.3)
+    cuando = 0.5
+    while cuando < 2.5:
+        g = rng.uniform(150, 330)
+        y = poner(y, chapa(rng, [(g, 1.0, 0.1), (g * 2.6, 0.5, 0.06)], 0.3), cuando, rng.uniform(0.12, 0.3))
+        cuando += rng.uniform(0.07, 0.18)
+    return y
+
+
 SONIDOS = {
+    'giro': (giro, -5), 'desprende': (desprende, -5), 'compuerta': (compuerta, -8), 'motores': (motores, -5),
     'vapor': (vapor, -15), 'hielo': (hielo, -8),
     'empuje': (empuje, -7), 'tiron': (tiron, -9),
     'motor': (motor, -9), 'grieta': (grieta, -6), 'espuma': (espuma, -10), 'portazo': (portazo, -4),

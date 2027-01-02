@@ -11,7 +11,7 @@
 import { T, cara, papel, granoDePapel, remache, volante } from './tiles.js';
 import { hash, COLORES } from './relieve.js';
 import { escarcha, ruido } from './helada.js';
-import { COLOR_DE_SALA } from './peso.js';
+import { COLOR_DE_SALA } from './salas.js';
 
 export const WALL_H = 1.75;
 const HP = WALL_H * T;            // alto de un papel, en unidades de dibujo

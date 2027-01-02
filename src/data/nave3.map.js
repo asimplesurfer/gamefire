@@ -59,7 +59,7 @@ export default {
 
   // Las compuertas. Cada una es una o dos casillas (hojas) que se abren y se cierran
   // juntas. sector 'cubierta': las maneja la consola, y cualquiera las mueve a mano desde
-  // al lado. sector 'servicio': están bajo la llave del capitán; a mano solo las mueve
+  // al lado. sector 'servicio': están cerradas por orden del capitán; a mano solo las mueve
   // quien lleva su tarjeta, y la consola recién cuando alguien la sigue (ver nave3.js).
   // name: cómo la nombra la consola. abierta: arranca abierta.
   //

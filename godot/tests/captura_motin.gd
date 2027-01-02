@@ -5,7 +5,7 @@ extends "res://tests/captura_helada.gd"
 #
 #   a  el mapa de la nave, desde los cuatro lados y de cerca
 #   b  la bóveda, desde los cuatro lados          c  la bóveda, con la cámara baja
-#   l  quién lleva la tarjeta y la llave, y cómo se ven en el suelo
+#   l  quién lleva la tarjeta, y cómo se ve en el suelo
 #   d  la bóveda, lo que se puede mirar           e  la bóveda, antes de que entre el enjambre, y cómo entra
 #   j  jugado por la interfaz, desde la mesa hasta la baliza, con lo que se ve en la pantalla
 #   k  cuánto se dibuja en cada cuadro, adentro de la bóveda

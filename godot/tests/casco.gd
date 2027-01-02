@@ -409,7 +409,8 @@ func medir(n: int, ver: String, legado, rotulo: String) -> void:
 	print("  sin bajas %d%% · bajas %.2f · despedidos %.1f · tirados al vacío %.1f · llegan %.1f · derribados %.1f · vida perdida %.0f · %s · por %s · soldaduras %.1f" % [round(100.0 * sin_bajas / fn), total / fn, vuelos / fn, tirados / fn, nacidos / fn, derribos / fn, perdida / fn, " · ".join(lista), ", ".join(causas.keys().map(func(k): return "%s %.1f" % [k, causas[k] / fn])), soldado / fn])
 
 
-# En todos los capítulos: nadie empieza parado en un muro ni puede terminar en uno.
+# En todos los capítulos: nadie empieza parado en un muro ni puede terminar en uno. (En «La sacudida»,
+# quien vuela se posa en cualquier cara de la sala: ver sacudida.gd.)
 func _nadie_en_los_muros() -> void:
 	for f in DirAccess.get_files_at("res://data"):
 		if not f.begins_with("chapter"): continue
@@ -420,7 +421,7 @@ func _nadie_en_los_muros() -> void:
 		for u in s.units:
 			if not Game.on_map(u): continue
 			ok(Game.walkable(s, u.x, u.y), "%s: %s empieza en un muro (%d, %d)" % [f, u.id, u.x, u.y])
-			ok(Game.reachable(s, u, occ).values().all(func(n): return Game.walkable(s, n.x, n.y)), "%s: %s no llega a ningún muro" % [f, u.id])
+			ok(Game.reachable(s, u, occ).values().all(func(n): return Game.walkable(s, n.x, n.y) or (s.has("giro") and Game.flies(u))), "%s: %s no llega a ningún muro" % [f, u.id])
 
 
 # ---------- las reglas ----------

@@ -468,7 +468,7 @@ def noMolestar():
 
 
 def cargaViva():
-    # una sala suelta, colgada de su gancho, con las patas asomando por todos lados
+    # una jaula de carga, colgada de su gancho, con las patas asomando por todos lados
     for x in (-27, 27):
         for i in range(4):
             a, b = (x * (1 - i / 4.6), -19 - i * 6), (x * (1 - (i + 0.8) / 4.6), -19 - (i + 0.8) * 6)
@@ -642,18 +642,24 @@ def deVueltaArriba():
     for x in range(-40, 38, 13): capa([[(x + 5, 21), (x + 11, 21), (x + 6, 30), (x, 30)]], 16, 2.4, '#d9a92f', 0.6)
 
 
-def masLivianos():
-    # una pesa de hierro, con la cadena cortada
-    eslabon = lambda x, y, g, k=1.0: mov(caja(-5.4, -10, 10.8, 20, 5.4) + caja(-2, -6.6, 4, 13.2, 2), x, y, k, g)
-    capa(eslabon(0, -22, 0), 3, 5, 'acero', 1.6)
-    capa(mov(P('M-5.4 10 L-5.4 -1 L-2 -4 L-2 6.6 L2 6.6 L2 -1 L5.4 -5 L5.4 10 Z'), 0, -36, 1, 12), 6, 5, 'acero', 1.4)
-    capa(mov(P('M-5.4 -8 L-5.4 3 L-2 0 L-2 -5 L2 -5 L2 4 L5.4 1 L5.4 -8 Z'), 12, -48, 1, 38), 2, 5, 'acero', 1.4)
-    for x, y, g in [(-14, -45, -50), (-17, -34, -82), (18, -33, 78)]: capa(mov(caja(-1.1, -4.6, 2.2, 9.2, 1), x, y, 1, g), 3, 2.4, 'brasa', 0.8)
-    capa(anillo(0, -7, 12, 6.4), 4, 9, 'plomo', 2.6)
-    capa(P('M-21 -2 L21 -2 C27 -2 29 1 30.4 6 L41 40 C43 47 39 50 33 50 L-33 50 C-39 50 -43 47 -41 40 L-30.4 6 C-29 1 -27 -2 -21 -2 Z'), 4, 16, 'oscuro', 4)
-    capa(P('M-17 6 L17 6 L27.5 41 L-27.5 41 Z'), 18, 4, '#7a2320', 1.3)
-    capa(P('M0 12 L9 23 L3.6 23 L3.6 35 L-3.6 35 L-3.6 23 L-9 23 Z'), 21, 2.8, 'oro', 0.9)
-    remaches([(-31, 43.5), (31, 43.5)], 18.6, 2, 'acero')
+def patasArriba():
+    # una mesa patas arriba y una taza en el aire, dentro de una flecha que da la vuelta
+    capa(anillo(0, 0, 47, 40.5), 1, 5, 'acero', 1.8)
+    for g in (52, 232):
+        capa(mov(P('M-7 -52 L10 -44 L-7 -35.5 Z'), 0, 0, 1, g), 5, 5, 'oro', 1.4)
+        for k in range(1, 6): capa(mov(caja(-3.2, -46.2, 6.4, 5, 1.2), 0, 0, 1, g - 4 - k * 9), 6, 2.4, 'oro', 0.8)
+    # el tablero, apoyado en lo que era el techo, y las patas para arriba
+    capa(caja(-31, 17, 62, 10, 2.6), 6, 14, '#8a5a2c', 2.4)
+    capa(caja(-26, 11.5, 52, 6, 1.6), 8, 9, 'plomo', 1.6)
+    for x in (-24, 17.5):
+        capa(caja(x, -14, 6.5, 27, 1.8), 9, 8, 'acero', 1.8)
+        capa(caja(x - 1.6, -18.5, 9.7, 5.4, 2), 9, 9.4, 'oscuro', 1.6)
+    capa(caja(-17, -3, 34, 4.2, 1.4), 10, 4, 'plomo', 1.1)
+    # la taza, que se cayó y derrama
+    capa(mov(anillo(8.6, 0, 6.2, 3.4), -1, -21, 1, 152), 14, 4, 'hielo', 1.2)
+    capa(mov(P('M-8 -8 L8 -8 L6.4 8 C5.6 10 -5.6 10 -6.4 8 Z'), -1, -21, 1, 152), 13, 8, 'hielo', 2)
+    for x, y, r in ((6, -7.5, 2.7), (3.4, -1.2, 2.0), (8.6, 1.6, 1.5)): bola(x, y, 18, r, r * 1.25, r, 'brasa')
+    remaches([(-27, 22), (27, 22)], 20, 1.7, 'oro')
 
 
 def luzEncendida():
@@ -883,14 +889,14 @@ def listaCompleta():
     capa(E(P('M-1.3 21 L1.3 21 L0 25.6 Z')), 16, 4, 'negro', 0.6); capa(E(caja(-3.8, -42, 7.6, 7, 2)), 13.6, 8, '#b8382f', 2)
 
 
-INSIGNIAS = {f.__name__: f for f in (popaCerrada, buenosDias, adiosAlArbol, finDelTunel, todosALaMesa, nadieSuelta, deVueltaArriba, masLivianos, luzEncendida,
+INSIGNIAS = {f.__name__: f for f in (popaCerrada, buenosDias, adiosAlArbol, finDelTunel, todosALaMesa, nadieSuelta, deVueltaArriba, patasArriba, luzEncendida,
     boquete, tierraQuemada, licenciaDeConducir, coartadaPerfecta, llevameAMi, yoyo, mudanza, elQueLasHace, delCalabozoAlTimon, bocaCerrada, huelgaDeHambre, ultimoGrumete, listaCompleta,
     cosechaCompleta, unSoloChoque, bajoElArbol, niUnaColumna, elAprendiz, piesDePlomo, noMolestar, cargaViva, todosArriba, cincoBajoCero, menteFria, nemesis, hermanos, capitanDeNadie, nadieLoSigue, nuevoOficio)}
-VISTA = {'coartadaPerfecta': 117, 'elQueLasHace': 120, 'masLivianos': 116, 'luzEncendida': 116, 'mudanza': 112, 'huelgaDeHambre': 110, 'listaCompleta': 112,
+VISTA = {'coartadaPerfecta': 117, 'elQueLasHace': 120, 'luzEncendida': 116, 'mudanza': 112, 'huelgaDeHambre': 110, 'listaCompleta': 112,
     'nuevoOficio': 122, 'todosArriba': 110, 'cincoBajoCero': 112, 'cosechaCompleta': 112, 'unSoloChoque': 106, 'menteFria': 106, 'nemesis': 108, 'bajoElArbol': 118, 'niUnaColumna': 106, 'elAprendiz': 108, 'piesDePlomo': 106, 'noMolestar': 124, 'cargaViva': 108, 'hermanos': 106, 'capitanDeNadie': 112, 'nadieLoSigue': 120}      # cuánto entra en la imagen
 
 
-CENTRO = {'noMolestar': 7, 'masLivianos': -4, 'luzEncendida': -3, 'elQueLasHace': 2, 'coartadaPerfecta': -3, 'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
+CENTRO = {'noMolestar': 7, 'luzEncendida': -3, 'elQueLasHace': 2, 'coartadaPerfecta': -3, 'cosechaCompleta': -3, 'bajoElArbol': -4, 'nadieLoSigue': 1, 'capitanDeNadie': 2}
 
 
 # ---------- la luz y la cámara ----------

@@ -82,7 +82,7 @@ func _correr() -> void:
 		ok(en_su_lugar() == "" and Game.awake(s) >= 1, "%s: se puede jugar: %s" % [NOMBRES[n], en_su_lugar()])
 		if n == 2: ok(dijo("No queda nadie que me lo discuta.") and dijo("No está en la lista porque la saqué yo."), "lo que calló lo anota en la bitácora")
 		if n == 7: ok(not Game.lied_to(s) and not dijo("Todos pierden medio punto"), "sin nadie que lo escuchara, no hay mentira que descubrir")
-		if n == 8: ok(dijo("ya no queda nadie que las haga") and s.sello == null, "y a la mesa se sienta solo")
+		if n == 8: ok(dijo("ya no queda nadie que las haga"), "y a la mesa se sienta solo")
 		if n == 9: ok(s.flags.get("solo", false) and s.modo == "abrir" and preguntas.is_empty(), "no hay quien le pida que abra, ni a quién seguir: va él: %s %s" % [s.modo, preguntas])
 
 	# --- el cuaderno sin el capitán: nadie puede explicarlo ---

@@ -185,7 +185,7 @@ static func _numero(s: Dictionary, u: Dictionary, que: String, e: Dictionary) ->
 		"movimiento":
 			e.titulo = "Movimiento"
 			e.valor = str(u.mov)
-			e.parrafos.append("Cuántas casillas puede andar en un turno.%s" % (({"peso": " Con un bulto en brazos, una menos.", "motin": " Con alguien en brazos, una menos."}.get(s.get("kind"), " Con una caja en brazos, una menos.")) if s.has("cajas") else ""))
+			e.parrafos.append("Cuántas casillas puede andar en un turno.%s" % (({"motin": " Con alguien en brazos, una menos."}.get(s.get("kind"), " Con una caja en brazos, una menos.")) if s.has("cajas") else ""))
 			if int(u.get("paso", 0)) > 0: e.parrafos.append("En este turno tiene %d más." % int(u.paso))
 	_habilidades(u, que, e)
 

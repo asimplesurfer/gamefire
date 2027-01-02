@@ -62,7 +62,7 @@ export const ELENCO = {
   // los tres que duermen aparte, en la cubierta de carga (capítulo 7). A quién le creen depende de
   // quién los despierte (ver «lo que les cuentan» en game.gd)
   duarte: { cargo: 'Contramaestre de bodega', lealtad: { base: 1 },
-    lore: 'Cargó la bodega con sus propias manos y cobró un extra por no preguntar qué cargaba. Manda casi todo a su casa. Tiene la única llave.',
+    lore: 'Cargó la bodega con sus propias manos y cobró un extra por no preguntar qué cargaba. Manda casi todo a su casa.',
     cae: 'La paga… que le llegue a mi familia.' },
   amparo: { cargo: 'Técnica de carga', lealtad: { base: 0 },
     lore: 'Cuando se pone nerviosa habla sin parar. Lo último que hizo antes de dormir fue encender una máquina en la bodega, y nadie le dijo para qué era.',

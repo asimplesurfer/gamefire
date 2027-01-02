@@ -6,7 +6,7 @@
 // con quién: si se calla, cada uno elige por cuánto confía en él (la lealtad); si habla, por si daría la
 // vida por lo que llevan, y la lealtad no cuenta. Después el jugador elige a quién seguir.
 //
-// Las escenas se escriben como en nave2.js y peso.js, con esto de más:
+// Las escenas se escriben como en nave2.js y sacudida.js, con esto de más:
 //   who   '@manda' es quien manda (el capitán o, si murió, Lucio); '@contra', quien pide abrir la
 //         bóveda; '@lector', quien leyó los registros del capitán y sigue ahí; '@abrio', quien abrió
 //         la bóveda o habló con Ibarra; '@remata', quien acaba de terminar con alguien que estaba en el suelo.
@@ -27,7 +27,7 @@
 //                          guardianes, alguien se quedaría
 //         dos              quedan dos con vida en toda la nave (solo: una)
 //         duelo            a la mesa llegaron solo dos, uno de cada lado: se pelea hasta que uno caiga
-//         falta:comedor    el comedor se perdió en el capítulo 8
+//         falta:comedor    la nave ya no tiene comedor
 //         entra_uno        a la bóveda entra una sola persona (adentro, con: y sin: miran quién entró)
 //   fx    'pasa' la pieza de quien habla camina hasta su lado de la mesa; 'oscuro', adentro de la bóveda
 //         no se ve nada; 'late', la baliza late por primera vez y se ve todo; 'entran', la vista va a
@@ -117,10 +117,10 @@ export const motin = {
       { who: 'maidana', si: ['manda:quiroga', 'saben_antesala', '!contra:maidana', '!lector:maidana'], text: 'Señor. Dígame que eso no es cierto.' },
       { who: 'quiroga', si: ['saben_antesala', 'hay_contra', '!contra:lucio'], text: 'Es cierto.' },
       { si: ['con:maidana', 'manda:quiroga', 'saben_antesala', '!contra:maidana', '!lector:maidana'], text: 'Maidana no dice nada más. Se mira las manos.' },
-      { who: '@contra', si: ['hay_contra', 'hay_manda', '!contra:lucio', '!lector'], text: 'No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que vale más que cuatro salas.' },
+      { who: '@contra', si: ['hay_contra', 'hay_manda', '!contra:lucio', '!lector'], text: 'No tengo ningún papel que mostrar. Tengo una radio muda, un rumbo que nadie explica y una bodega que, por lo visto, vale más que todos nosotros.' },
       { who: ['noemi', 'clara', 'vera', 'greta', 'robles', 'nico', 'dante', 'amparo', 'duarte', 'maidana'], si: ['hay_contra', 'hay_manda', '!contra:lucio', 'bajas'], text: '{caidos}. Por lo que hay detrás de esa puerta.' },
       { who: 'amparo', si: ['hay_contra', 'hay_manda', '!contra:lucio'], text: 'Lo encendí yo. Nadie me dijo qué era. Me dijeron que no lo apagara.' },
-      { who: 'duarte', si: ['hay_contra', 'hay_manda', '!contra:lucio'], text: 'Esa puerta la sellé yo, y una de las dos llaves es mía. Hasta hoy no pregunté.' },
+      { who: 'duarte', si: ['hay_contra', 'hay_manda', '!contra:lucio'], text: 'Esa puerta la cerré yo. Hasta hoy no pregunté qué cerraba.' },
       { who: '@contra', si: ['hay_contra', 'hay_manda', '!contra:lucio'], text: 'Abra, o diga qué hay adentro. Una de las dos.' },
       { si: ['hay_contra', 'hay_manda', '!contra:lucio', '!dos'], text: '{manda} los mira uno por uno. Se toma su tiempo.' },
       { si: ['hay_contra', 'hay_manda', '!contra:lucio', 'dos'], text: '{manda} mira las sillas vacías, una por una. Se toma su tiempo.' },
@@ -179,17 +179,11 @@ export const motin = {
       { who: 'ibarra', si: [VERDAD, 'duelo', 'contra:ibarra'], text: 'El timón está en el puente, y sé bajar esta nave. No queda nadie más que elija. Usted o yo.' },
       { who: '@contra', si: [VERDAD, 'modo:timon', '!contra:ibarra', '!duelo'], text: 'Nunca bajé una nave. Voy a bajar esta. Quien venga conmigo, de pie.' },
       { who: '@contra', si: [VERDAD, 'duelo', '!contra:ibarra'], text: 'Nunca bajé una nave. Voy a bajar esta. No queda nadie más que elija. Usted o yo.' },
-      { who: '@contra', si: ['modo:boveda', 'manda:quiroga', 'con:duarte', '!contra:duarte'], text: 'Entonces la abro yo. Hacen falta su tarjeta y la llave de Duarte. Quien quiera saber qué cuidamos, de pie.' },
-      { who: 'duarte', si: ['modo:boveda', 'manda:quiroga', 'contra:duarte', '!duelo'], text: 'Entonces la abro yo. La llave la tengo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie.' },
-      { who: '@contra', si: ['modo:boveda', 'manda:quiroga', 'sin:duarte', '!duelo'], text: 'Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie.' },
-      { who: '@contra', si: ['modo:boveda', 'manda:lucio', 'con:duarte', '!contra:duarte'], text: 'Tengo la tarjeta del capitán. Me falta la llave de Duarte. Quien quiera saber qué cuidamos, de pie.' },
-      { who: '@contra', si: ['modo:boveda', 'manda:lucio', 'sin:duarte', '!duelo'], text: 'Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie.' },
-      { who: 'duarte', si: ['modo:boveda', 'manda:lucio', 'contra:duarte', '!duelo'], text: 'Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie.' },
+      { who: '@contra', si: ['modo:boveda', 'manda:quiroga', '!duelo'], text: 'Entonces la abro yo. Me falta su tarjeta. Quien quiera saber qué cuidamos, de pie.' },
+      { who: '@contra', si: ['modo:boveda', 'manda:lucio', '!duelo'], text: 'Tengo la tarjeta del capitán, y no le estoy pidiendo permiso. Quien quiera saber qué cuidamos, de pie.' },
       // quedan solo dos: no hay a quién convencer
-      { who: '@contra', si: ['modo:boveda', 'duelo', 'manda:quiroga', '!contra:duarte'], text: 'Entonces la abro yo. La llave de Duarte me la quedé. Me falta su tarjeta, y no queda nadie que se ponga en medio.' },
-      { who: 'duarte', si: ['modo:boveda', 'duelo', 'manda:quiroga', 'contra:duarte'], text: 'Entonces la abro yo. La llave la tengo. Me falta su tarjeta, y no queda nadie que se ponga en medio.' },
-      { who: '@contra', si: ['modo:boveda', 'duelo', 'manda:lucio', '!contra:duarte'], text: 'Tengo la tarjeta del capitán y la llave de Duarte. No le estoy pidiendo permiso.' },
-      { who: 'duarte', si: ['modo:boveda', 'duelo', 'manda:lucio', 'contra:duarte'], text: 'Tengo la tarjeta del capitán y tengo mi llave. No le estoy pidiendo permiso.' },
+      { who: '@contra', si: ['modo:boveda', 'duelo', 'manda:quiroga'], text: 'Entonces la abro yo. Me falta su tarjeta, y no queda nadie que se ponga en medio.' },
+      { who: '@contra', si: ['modo:boveda', 'duelo', 'manda:lucio'], text: 'Tengo la tarjeta del capitán. No le estoy pidiendo permiso.' },
 
       // uno por uno
       { fx: 'mapa', si: ['modo:timon'], text: 'De un lado de la mesa, el puente. Del otro, la popa. {contra} se pone de pie.' },
@@ -236,9 +230,9 @@ export const motin = {
 
       pasa('duarte', 'deuda', '{desperto} me sacó del hielo, y ya no está para cobrármelo. Me quedo en su lugar.'),
       pasa('duarte', 'contrato', 'Yo firmé para llevar la carga. No firmé para irme con ella.'),
-      pasa('duarte', 'confia', 'La otra llave la tengo yo. Se queda conmigo, y yo me quedo aquí.'),
-      pasa('duarte', 'desconfia', 'La otra llave la tengo yo. Hoy se usa.'),
-      pasa('duarte', 'duda', 'La llave va conmigo. Y yo voy con los demás.'),
+      pasa('duarte', 'confia', 'Esa puerta la cerré yo. Cerrada se queda, y yo me quedo aquí.'),
+      pasa('duarte', 'desconfia', 'Esa puerta la cerré yo. Hoy se abre.'),
+      pasa('duarte', 'duda', 'La cerré sin preguntar. Esta vez voy con los demás.'),
 
       pasa('amparo', 'baliza', 'La encendí yo. Si hay que cuidarla, la cuido yo.'),
       pasa('amparo', 'medica', 'La encendí yo, sí. Pero después me dieron un botiquín. Ahora me toca que vivan.'),
@@ -289,12 +283,12 @@ export const motin = {
 
       // no queda quien mande
       { fx: 'mapa', si: ['!hay_manda', '!solo'], text: 'La silla del capitán está vacía. Se sientan alrededor, y nadie la corre.' },
-      { who: '@contra', si: ['!hay_manda', '!solo'], text: 'Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán, y tengo la otra llave. Hoy se abre.' },
+      { who: '@contra', si: ['!hay_manda', '!solo'], text: 'Ya no queda nadie que lo prohíba. Tengo la tarjeta del capitán. Hoy se abre.' },
       { who: GENTE, si: ['!hay_manda', '!solo'], otro: true, text: '¿Y si no nos gusta lo que hay adentro?' },
       { who: '@contra', si: ['!hay_manda', '!solo'], text: 'Lo que hay afuera tampoco me gusta.' },
       { who: 'quiroga', si: ['solo'], text: 'Bitácora. Puse todos los platos. Hoy bajo a la bóveda. Quiero ver si sigue encendida.' },
       { who: 'lucio', si: ['solo'], text: 'Bitácora. Soy la tripulación. Hoy bajo a la bóveda, a ver si lo que firmé sigue encendido.' },
-      { who: ['ibarra', ...GENTE], si: ['solo'], text: 'Bitácora. Tengo la tarjeta del capitán y la otra llave. Hoy la abro. Alguien tiene que saber por qué murieron todos.' },
+      { who: ['ibarra', ...GENTE], si: ['solo'], text: 'Bitácora. Tengo la tarjeta del capitán. Hoy abro la bóveda. Alguien tiene que saber por qué murieron todos.' },
       { fx: 'mapa', si: ['solo'], text: 'De camino a la bóveda hay luces apagadas, y ruidos en los conductos.' },
       { fx: 'mapa', si: ['contra:lucio', '!solo'], text: 'De camino a la bóveda hay luces apagadas, y ruidos en los conductos.' },
 
@@ -313,8 +307,8 @@ export const motin = {
           { v: 'mision', name: '{manda}', text: 'Con {mision}. Que nadie abra la bóveda.', marca: true, si: ['!sin_mision'] },
           { v: 'mision', name: '{manda}', text: 'Nadie más se queda. Que nadie abra la bóveda.', marca: true, si: ['sin_mision', '!duelo'] },
           { v: 'mision', name: '{manda}', text: 'No queda nadie más. Termina cuando {contra} caiga.', marca: true, si: ['duelo'] },
-          { v: 'planeta', name: '{contra}', text: 'Con {planeta}. Hay que juntar la tarjeta y la llave, y abrir la bóveda.', si: ['!sin_planeta'] },
-          { v: 'planeta', name: '{contra}', text: 'Nadie más se va. Hay que juntar la tarjeta y la llave, y abrir la bóveda.', si: ['sin_planeta', '!duelo'] },
+          { v: 'planeta', name: '{contra}', text: 'Con {planeta}. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.', si: ['!sin_planeta'] },
+          { v: 'planeta', name: '{contra}', text: 'Nadie más se va. Hay que llevar la tarjeta del capitán hasta la bóveda, y abrirla.', si: ['sin_planeta', '!duelo'] },
           { v: 'planeta', name: '{contra}', text: 'No queda nadie más. Termina cuando {manda} caiga.', si: ['duelo'] }
         ] },
       { who: '@manda', si: ['modo:timon', '!duelo'], text: 'Aquí no se mata a nadie. Quien caiga, queda afuera. Nada más.' },
@@ -390,13 +384,13 @@ export const motin = {
 
       { who: '@manda', si: ['gana:mision', VERDAD, 'con_manda', '!entra_uno', '!duelo'], text: 'Ya saben lo que llevamos. Ahora quiero que lo vean.' },
       { who: '@manda', si: ['gana:mision', VERDAD, 'con_manda', '!entra_uno', 'duelo'], text: 'Ya sabe lo que llevamos. Ahora quiero que lo vea.' },
-      { si: ['gana:mision', VERDAD, 'con_manda'], text: '{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse.' },
+      { si: ['gana:mision', VERDAD, 'con_manda'], text: '{manda} pasa la tarjeta. La puerta tarda en abrirse.' },
       // se calló, y ganó: baja solo, y nadie más que el jugador ve lo que hay
-      { si: ['gana:mision', CALLA, 'con_manda', 'con_contra'], text: 'De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave.' },
-      { si: ['gana:mision', CALLA, 'con_manda', '!con_contra', '!duelo'], text: 'De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta. Gira la llave.' },
-      { si: ['gana:mision', CALLA, 'con_manda', '!con_contra', 'duelo'], text: 'De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta. Gira la llave.' },
+      { si: ['gana:mision', CALLA, 'con_manda', 'con_contra'], text: 'De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta.' },
+      { si: ['gana:mision', CALLA, 'con_manda', '!con_contra', '!duelo'], text: 'De madrugada, {manda} baja a la bóveda sin avisarle a nadie. Pasa la tarjeta.' },
+      { si: ['gana:mision', CALLA, 'con_manda', '!con_contra', 'duelo'], text: 'De madrugada, {manda} baja a la bóveda. Ya no hay a quién ocultárselo. Pasa la tarjeta.' },
       // murió en la pelea: ya no hay quien guarde el secreto
-      { si: ['gana:mision', '!con_manda'], text: '{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
+      { si: ['gana:mision', '!con_manda'], text: '{manda} no llegó a verlo. Nadie discute lo que hay que hacer. La tarjeta entra, y la puerta tarda en abrirse.' },
 
       // --- llegan al timón ---
       { si: ['gana:planeta', 'modo:timon', 'razon:timon'], text: '{contra} pone las dos manos en el timón. El suelo se inclina: la nave empieza a girar.' },
@@ -406,14 +400,14 @@ export const motin = {
       { si: ['gana:planeta', 'modo:timon', 'duelo', 'con_manda'], text: 'Después vuelve, y levanta a {manda}.' },
       { si: ['gana:planeta', 'modo:timon', 'cayeron', '!duelo'], text: 'Levantan a los que quedaron en el suelo, a los de un lado y a los del otro.' },
       { who: '@contra', si: ['gana:planeta', 'modo:timon'], text: 'Antes de soltarla quiero verla. Por esa cosa murió gente.' },
-      { si: ['gana:planeta', 'modo:timon', 'entra_uno'], text: 'La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
-      { si: ['gana:planeta', 'modo:timon', '!entra_uno', 'duelo'], text: 'Bajan los dos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
-      { si: ['gana:planeta', 'modo:timon', '!entra_uno', '!duelo'], text: 'Bajan todos. La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
+      { si: ['gana:planeta', 'modo:timon', 'entra_uno'], text: 'La tarjeta entra, y la puerta tarda en abrirse.' },
+      { si: ['gana:planeta', 'modo:timon', '!entra_uno', 'duelo'], text: 'Bajan los dos. La tarjeta entra, y la puerta tarda en abrirse.' },
+      { si: ['gana:planeta', 'modo:timon', '!entra_uno', '!duelo'], text: 'Bajan todos. La tarjeta entra, y la puerta tarda en abrirse.' },
 
       // --- abren la bóveda sin saber qué había ---
-      { si: ['gana:planeta', 'modo:boveda', 'razon:boveda'], text: 'Las dos llaves giran a la vez. La puerta tarda en abrirse, como si nunca lo hubiera hecho.' },
-      { si: ['gana:planeta', 'modo:boveda', 'razon:nadie', '!duelo'], text: 'Del lado de {manda} no queda nadie de pie. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse.' },
-      { si: ['gana:planeta', 'modo:boveda', 'razon:nadie', 'duelo'], text: '{manda} queda en el suelo. {contra} junta la tarjeta y la llave. La puerta tarda en abrirse.' },
+      { si: ['gana:planeta', 'modo:boveda', 'razon:boveda'], text: 'La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho.' },
+      { si: ['gana:planeta', 'modo:boveda', 'razon:nadie', '!duelo'], text: 'Del lado de {manda} no queda nadie de pie. {contra} pasa la tarjeta. La puerta tarda en abrirse.' },
+      { si: ['gana:planeta', 'modo:boveda', 'razon:nadie', 'duelo'], text: '{manda} queda en el suelo. {contra} pasa la tarjeta. La puerta tarda en abrirse.' },
       { si: ['gana:planeta', 'modo:boveda', 'duelo', 'con_manda'], text: '{contra} vuelve, y levanta a {manda}. Entran los dos.' },
       { si: ['gana:planeta', 'modo:boveda', 'cayeron', '!duelo'], text: 'Levantan a los que quedaron en el suelo. Nadie quiere quedarse afuera, ni los que peleaban para que no se abriera.' },
 
@@ -435,14 +429,14 @@ export const motin = {
       { who: 'lucio', si: ['razon:habla', VERDAD, 'abrio:lucio', 'manda:lucio'], text: 'Es razonable. Véalo, y vuelva a la mesa. Lo necesito en el timón.' },
       { who: '@abrio', si: ['razon:habla', 'manda:lucio', '!abrio:lucio', 'con:lucio'], text: 'Lucio cayó viniendo a buscarlo. No sé qué iba a decirle. Yo solo quiero que esto termine.' },
       { who: '@abrio', si: ['razon:habla', 'manda:lucio', 'sin:lucio'], text: 'Lucio murió viniendo a buscarlo. No sé qué iba a decirle. Yo solo quiero que esto termine.' },
-      { si: ['razon:habla', 'manda:lucio'], text: 'La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
+      { si: ['razon:habla', 'manda:lucio'], text: 'La tarjeta entra, y la puerta tarda en abrirse.' },
       { si: ['razon:tarde'], text: 'Cuando llegan a la puerta, ya no hay con quién hablar. Ibarra murió con la mano en la cerradura.' },
       { who: 'quiroga', si: ['razon:tarde'], text: 'Nunca le contesté. Abran. Que alguien vea lo que él quería ver.' },
       { who: 'lucio', si: ['razon:tarde', 'manda:lucio'], text: 'Abran. Ya no tiene sentido seguir callándolo.' },
-      { si: ['razon:tarde'], text: 'La tarjeta entra, la llave gira, y la puerta tarda en abrirse.' },
-      { si: ['razon:boveda', 'gana:nadie', 'hay_manda', '!solo'], text: '{manda} pasa la tarjeta y gira la llave. La puerta tarda en abrirse.' },
-      { si: ['razon:boveda', 'gana:nadie', 'hay_manda', 'solo'], text: 'La tarjeta entra. La llave gira. Nadie más oye abrirse la puerta.' },
-      { si: ['razon:boveda', 'gana:nadie', '!hay_manda'], text: 'La tarjeta entra. La llave gira. La puerta tarda en abrirse, como si nunca lo hubiera hecho.' },
+      { si: ['razon:tarde'], text: 'La tarjeta entra, y la puerta tarda en abrirse.' },
+      { si: ['razon:boveda', 'gana:nadie', 'hay_manda', '!solo'], text: '{manda} pasa la tarjeta. La puerta tarda en abrirse.' },
+      { si: ['razon:boveda', 'gana:nadie', 'hay_manda', 'solo'], text: 'La tarjeta entra. Nadie más oye abrirse la puerta.' },
+      { si: ['razon:boveda', 'gana:nadie', '!hay_manda'], text: 'La tarjeta entra. La puerta tarda en abrirse, como si nunca lo hubiera hecho.' },
     ],
 
     // --- adentro de la bóveda ---
@@ -536,7 +530,7 @@ export const motin = {
       { who: 'lucio', si: ['gana:mision', CALLA, 'manda:lucio'], text: 'Bitácora. Sigue encendida, y el enjambre la sigue. Los mundos que dejamos atrás no van a enterarse nunca. Así estaba previsto.' },
       { who: 'lucio', si: ['gana:mision', CALLA, 'manda:lucio'], text: 'Costó más gente de la que había calculado. El resultado es el mismo.' },
       { who: 'lucio', si: ['gana:mision', CALLA, 'manda:lucio'], text: 'Entraron algunos. No alcanzan a dañarla. Todos, sí. Por eso no se abre.' },
-      { si: ['gana:mision', CALLA, 'con_manda'], text: 'Se queda un rato mirándola. Después sale, y cierra con las dos llaves. Ellos se quedan adentro.' },
+      { si: ['gana:mision', CALLA, 'con_manda'], text: 'Se queda un rato mirándola. Después sale, y vuelve a cerrar. Ellos se quedan adentro.' },
 
       // dijo la verdad, y ganó
       { who: 'amparo', si: ['!entra_uno'], text: 'Es esta. La encendí yo.' },
@@ -726,8 +720,8 @@ export const motin = {
       verdad: cruce(['clara', 'Bastaba con preguntar.'], ['quiroga', '¿Y si decían que no?'], ['clara', 'Entonces ya tenía su respuesta.']),
       calla: cruce(['clara', 'Nunca me contestó. Ni una sola vez.'], ['quiroga', 'Le contesté. No le gustó la respuesta.']) },
     'duarte|quiroga': {
-      verdad: cruce(['duarte', 'Me hizo sellar una puerta sin decirme qué cerraba.'], ['quiroga', 'Y la selló bien.']),
-      calla: cruce(['duarte', 'Deme la tarjeta, capitán. La llave ya la tengo.'], ['quiroga', 'Venga a buscarla.']) },
+      verdad: cruce(['duarte', 'Me hizo cerrar una puerta sin decirme qué había adentro.'], ['quiroga', 'Y la cerró bien.']),
+      calla: cruce(['duarte', 'Deme la tarjeta, capitán. Por las buenas.'], ['quiroga', 'Venga a buscarla.']) },
     'greta|quiroga': {
       verdad: cruce(['greta', 'Le mantuve la nave volando por una mentira.'], ['quiroga', 'La mantuvo volando. Eso no fue mentira.']),
       calla: cruce(['greta', 'La próxima grieta la suelda usted.'], ['quiroga', 'Voy a tener que aprender.']) },
@@ -766,7 +760,7 @@ export const motin = {
       calla: cruce(['ibarra', 'Ayúdeme a abrirla.'], ['greta', 'Esa puerta está mejor hecha que la nave. Por algo será.']) },
     'duarte|ibarra': {
       verdad: cruce(['ibarra', 'Usted firmó para cargar bultos, no para morirse con ellos.'], ['duarte', 'Le debo algo a alguien que ya no está.']),
-      calla: cruce(['ibarra', 'Deme la llave, Duarte.'], ['duarte', 'Pídamela por las buenas.'], ['ibarra', 'Se la estoy pidiendo por las buenas.']) },
+      calla: cruce(['ibarra', 'Usted cerró esa puerta, Duarte. ¿Nunca preguntó qué había?'], ['duarte', 'Me dijeron que no preguntara.'], ['ibarra', 'Y así estamos.']) },
     'amparo|ibarra': {
       verdad: cruce(['ibarra', 'No tienes que cargar con eso.'], ['amparo', 'La encendí yo. ¿Quién va a cargar, si no?']),
       calla: cruce(['ibarra', 'Tú también quieres saber qué encendiste.'], ['amparo', 'Me da más miedo saberlo.']) },
@@ -798,7 +792,7 @@ export const motin = {
     dante: { verdad: 'No me hagan elegir otra vez.', calla: 'Solo quiero que termine.' },
     amparo: { verdad: 'Cuidado. Esto explota.', calla: 'Cuidado. Esto explota.' },
     clara: { verdad: 'Ayer comíamos en la misma mesa.', calla: 'Nadie contesta nada, y ahora esto.' },
-    duarte: { verdad: 'Toda la vida cargando bultos. Esto pesa más.', calla: 'Yo solo tenía que cuidar una llave.' },
+    duarte: { verdad: 'Toda la vida cargando bultos. Esto pesa más.', calla: 'Yo solo vine a llevar la carga.' },
     lucio: { verdad: 'No gaste fuerzas. Ya hice la cuenta.', calla: 'Todos tienen un precio. Lo anoté el primer día.' },
     vera: { verdad: 'Yo planto cosas. No sé qué hago aquí.', calla: 'Yo planto cosas. No sé qué hago aquí.' }
   },

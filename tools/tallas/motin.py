@@ -44,7 +44,7 @@ def marco(t):
             caja(t, x * 14.1 - 0.35, 3.4 + i * 4.4, 3.7, x * 14.1 + 0.35, 5.6 + i * 4.4, 3.98, 'faro', bisel=0.05)
     caja(t, -15, A - 0.9, -2.0, 15, A + 1.2, 3.4, 'nervio', bisel=0.16)
     caja(t, -13.2, 0, -0.9, 13.2, 0.14, 1.9, 'nervio', bisel=0.03)          # la corredera
-    for x, m in ((-11.6, 'ambar'), (11.6, 'ambar')):                          # las dos cerraduras: tarjeta y llave
+    for x, m in ((-11.6, 'ambar'), (11.6, 'ambar')):                          # los dos lectores
         caja(t, x - 1.3, A - 0.5, 3.3, x + 1.3, A + 0.8, 3.9, 'hojaOsc', bisel=0.08)
         caja(t, x - 0.9, A - 0.1, 3.8, x + 0.9, A + 0.4, 4.0, m, bisel=0.03)
 
@@ -151,23 +151,11 @@ def tarjeta(t):
         barra(t, a, b, 0.14, 'rojo', n=5, bisel=0.02)
 
 
-def llave(t):
-    """La llave de Duarte: de las viejas, de bronce, con el diente ancho."""
-    with t.con(mover=(0, 0.45, 0)):
-        for i in range(10):
-            a, b = i / 10 * TAU, (i + 1) / 10 * TAU
-            barra(t, (-1.9 + math.cos(a) * 0.95, 0, math.sin(a) * 0.95), (-1.9 + math.cos(b) * 0.95, 0, math.sin(b) * 0.95), 0.28, 'bronce', n=7, bisel=0.04)
-        barra(t, (-1.0, 0, 0), (2.5, 0, 0), 0.3, 'bronce', n=8, bisel=0.04)
-        barra(t, (-0.7, 0, 0), (-0.3, 0, 0), 0.5, 'bronce', n=8, bisel=0.04)
-        for x, l in ((1.3, 1.1), (1.9, 0.8), (2.4, 1.2)):
-            caja(t, x - 0.2, -0.16, 0.0, x + 0.2, 0.16, l, 'bronce', bisel=0.04)
-
-
 MOTIN = {
     'bovedaMarco': (marco, 512, (0, 8, 0), 110),
     'bovedaIzq': (lambda t: hoja(t, -1), 512, (-6, 8, 0), 90), 'bovedaDer': (lambda t: hoja(t, 1), 512, (6, 8, 0), 90),
     'timon': (timon, 512, (0, 4.5, 0), 56), 'mesaGrande': (mesa_grande, 1024, (0, 3, 0), 110),
-    'tarjeta': (tarjeta, 256, (0, 0.4, 0), 22), 'llave': (llave, 256, (0, 0.4, 0), 22),
+    'tarjeta': (tarjeta, 256, (0, 0.4, 0), 22),
 }
 
 

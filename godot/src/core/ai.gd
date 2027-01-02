@@ -109,6 +109,9 @@ static func build_threat(s: Dictionary, occ = null) -> Array:
 		var tiles := {}
 		var wmin: int = arma.min
 		var wmax: int = arma.max
+		if s.has("giro"):                             # también le llega a quien cuelga de una pared
+			list.append({"e": e, "tiles": _alcance_girando(s, e, stops, wmax)})
+			continue
 		for p in stops:
 			var px: int = p.x
 			var py: int = p.y
@@ -153,6 +156,7 @@ static func threat_at(s: Dictionary, threat: Array, u: Dictionary, x: int, y: in
 static func danger_tiles(s: Dictionary, seen = null) -> Dictionary:
 	var all := {}
 	for th in build_threat(s):
+		if s.has("giro") and Game.flies(th.e): continue      # el que vuela llega a todos lados: marcarlo todo no dice nada
 		if not Game.sees(seen, th.e): continue
 		for k in th.tiles: all[k] = true
 	return all
@@ -163,6 +167,7 @@ static func plan_enemy(s: Dictionary, e: Dictionary) -> Dictionary:
 	if e.team == "rival": return plan_mutiny(s, e)
 	var cebo := _plan_senuelo(s, e)
 	if not cebo.is_empty(): return cebo
+	if s.has("giro"): return _plan_sacudida(s, e)
 	if e.ai == "roe": return _plan_roedor(s, e)
 	if e.ai == "plaga": return _plan_plaga(s, e)
 	if e.ai == "hunt" or e.ai == "lair": return _plan_swarm(s, e)
@@ -593,6 +598,73 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 	else:
 		Game.stable_sort(list, func(a, b): return b.y - a.y)
 	return list
+
+
+# ---------- la sacudida ----------
+#
+# El enjambre no sabe cuándo va a girar la nave: por eso se lo puede tirar por la compuerta. El mosquito,
+# que no se cae, va derecho a quien tenga el timón. El roedor busca una agarradera libre y la muerde
+# (Game._roen), salvo que tenga a alguien al lado. Los demás van a lo más cercano, y primero al timón.
+
+static func _plan_sacudida(s: Dictionary, e: Dictionary) -> Dictionary:
+	var occ := Game.occupancy(s)
+	var es := _enemy_stops(s, e, occ)
+	var reach = es.reach
+	if reach == null or es.stops.is_empty(): return _stay(e)
+	var best = null
+	for p in es.stops:
+		for t in Game.targets_from(s, e, p.x, p.y):
+			if t.has("cosa"): continue
+			var f := Game.forecast(s, e, t, p.x, p.y)
+			if f.out == null: continue
+			var sc: float = Game.expected_damage(f.out) - Game.expected_damage(f.back) * 0.3 - p.cost * 0.05
+			if f.out.dmg * f.out.times >= t.hp: sc += float(20 * f.out.hit) / 100.0
+			if str(t.id) == s.piloto: sc += 40.0 if Game.flies(e) else 4.0
+			if best == null or sc > best.sc: best = {"sc": sc, "p": p, "t": t}
+	var pegado: bool = best != null and best.p.x == e.x and best.p.y == e.y
+	if e.cls == "roedor" and not pegado and Game.targets_from(s, e, e.x, e.y).is_empty():
+		var libre = null
+		for p in es.stops:
+			if Game.grip_at(s, p.x, p.y) == null: continue
+			if libre == null or p.cost < libre.cost: libre = p
+		if libre != null: return _go(reach, libre, null)
+	if best != null: return _go(reach, best.p, {"type": "attack", "target": best.t.id})
+	if Game.flies(e):                               # todavía no llega: se acerca por el aire a quien tiene el timón, o a alguien
+		var a = Game.pilot(s)
+		if a == null:
+			for u in s.units:
+				if u.team == "player" and Game.on_map(u) and (a == null or Game.steps_to(s, e.x, e.y, u.x, u.y) < Game.steps_to(s, e.x, e.y, a.x, a.y)): a = u
+		if a == null: return _stay(e)
+		var m = null
+		for p in es.stops:
+			var d := Game.steps_to(s, p.x, p.y, a.x, a.y)
+			if m == null or d < m.d: m = {"d": d, "p": p}
+		return _stay(e) if m == null or m.d >= Game.steps_to(s, e.x, e.y, a.x, a.y) else _go(reach, m.p, null)
+	# a pie, por el pasillo: hacia las casillas que quedan debajo o al lado de la gente
+	var metas := []
+	for u in s.units:
+		if u.team != "player" or not Game.on_map(u): continue
+		var c := Game.Cruz.cubo(u.x, u.y)
+		var piso := Vector2i(u.x, u.y) if not Game.Cruz.en_pared(u.y) else Game.Cruz.casilla(Game.Cruz.lugar(u.x, u.y)[0], 0, c.x - int(Game.Cruz.COLUMNA[Game.Cruz.lugar(u.x, u.y)[0]]), c.z)
+		metas.append([piso.x, piso.y])
+	return _acercarse(s, e, reach, es.stops, metas)
+
+
+static func _alcance_girando(s: Dictionary, e: Dictionary, stops: Array, wmax: int) -> Dictionary:
+	var out := {}
+	if Game.flies(e): return out
+	for p in stops:
+		var c := Game.Cruz.cubo(p.x, p.y)
+		for dz in range(-wmax, wmax + 1):
+			for dy in range(0, wmax - absi(dz) + 1):
+				var queda := wmax - absi(dz) - dy
+				for dx in range(-queda, queda + 1):
+					var v := Vector3i(c.x + dx, c.y + dy, c.z + dz)
+					if not Game.Cruz.hay_aire(v, s.giro): continue
+					for q in Game.Cruz.caras_de(v):
+						var k := Game.key(q.x, q.y)
+						if not out.has(k) and Data.WALKABLE.has(s.tiles[q.y][q.x]) or Game.grip_at(s, q.x, q.y) != null or Game.crank_at(s, q.x, q.y) != null: out[k] = true
+	return out
 
 
 # ---------- el motín ----------

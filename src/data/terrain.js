@@ -144,27 +144,36 @@ export const TERRAIN = {
   Ñ: { name: 'Mando del montacargas', group: 'Nave', nave: true, h: 0, hint: 'El mando del montacargas. Sube cuando están todos en la plataforma y no queda ningún bicho despierto.' },
   å: { name: 'Calefacción del depósito', group: 'Nave', nave: true, h: 0, hint: 'Se enciende desde la casilla de al lado. Derrite todo el hielo del depósito, y despiertan todos a la vez.' },
 
-  // La nave en corte (capítulo 8; ver «peso muerto» en godot/src/core/game.gd): el pasillo central,
-  // las seis salas que se pueden soltar y el puente. Lo que se va o se traga la boca deja de existir.
-  à: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El pasillo que une todas las salas. La boca lo va tragando desde la popa.' },
-  â: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso de una sala. Quien esté adentro cuando la sala se suelte se va con ella.' },
-  è: { name: 'Puerta de la sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El umbral queda del lado del pasillo: quien esté aquí cuando la sala se suelte se salva.' },
-  û: { name: 'Puerta sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Detrás ya no hay nada: la sala se soltó.' },
+  // La nave en corte (capítulo 9; ver «el motín» en godot/src/core/game.gd): el pasillo central, las
+  // salas y el puente.
+  à: { name: 'Pasillo', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El pasillo que une todas las salas.' },
+  â: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El piso de una sala.' },
+  è: { name: 'Puerta de la sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'El umbral queda del lado del pasillo.' },
+  û: { name: 'Puerta sellada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Detrás no hay nada.' },
   ù: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Los mamparos de la nave. No se pisa y tapa los disparos.' },
-  ì: { name: 'Palanca de acople', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Sujeta la sala a la nave. Cada sala tiene dos, una en el pasillo y otra adentro: con las dos abajo, se suelta.' },
-  î: { name: 'Palanca bajada', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Esta palanca ya está abajo.' },
   ê: { name: 'Mueble', group: 'Nave', nave: true, h: 0, hint: 'No se pisa, pero deja pasar los disparos.' },
   ô: { name: 'Mueble alto', group: 'Nave', nave: true, opaque: true, h: 0, hint: 'No se pisa y tapa los disparos.' },
   ä: { name: 'Ventanal', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'El ventanal del puente.' },
-  ö: { name: 'La boca', group: 'Nave', nave: true, h: -6, hint: 'Lo que el gigante ya se tragó. Avanza cada pocos turnos, y se lleva todo lo que alcanza.' },
 
   // La nave: el motín (capítulo 9; ver «el motín» en godot/src/core/game.gd). La bóveda y el puente, una
   // en cada punta.
   ç: { name: 'Puerta de la sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Se cierra sola: el enjambre no la pasa. Quien esté en el piso ahí adentro está a salvo.' },
-  Ç: { name: 'Puerta de la bóveda', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta blindada de la bodega. Pide una tarjeta y una llave.' },
+  Ç: { name: 'Puerta de la bóveda', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'La puerta blindada de la bodega. Se abre con la tarjeta del capitán.' },
   ð: { name: 'La bóveda', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Lo que había detrás de la puerta.' },
   Þ: { name: 'La baliza', group: 'Nave', nave: true, h: 0, hint: 'Mantener encendido.' },
-  Ð: { name: 'El timón', group: 'Nave', nave: true, h: 0, hint: 'Desde aquí se cambia el rumbo.' }
+  Ð: { name: 'El timón', group: 'Nave', nave: true, h: 0, hint: 'Desde aquí se cambia el rumbo.' },
+
+  // La nave que gira (capítulo 8; ver src/data/sacudida.map.js y godot/src/core/cruz.gd). El tablero se
+  // arma solo, con lo que quedó de piso en cada giro: estas letras no se dibujan en ningún plano.
+  ā: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Ahora es el piso. En otro giro, una pared o el techo.' },
+  ē: { name: 'Agarradera', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Sostiene a una persona: quien está aquí no se cae cuando la nave gira.' },
+  ī: { name: 'Manivela', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Abre la compuerta de esta sala, y sostiene a quien la mueve.' },
+  ō: { name: 'Timón', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Quien lo toma queda atado: elige hacia qué lado gira la nave, y nada más.' },
+  ă: { name: 'Compuerta', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Cerrada, se camina por encima. Abierta, da al espacio.' },
+  ū: { name: 'Pozo', group: 'Nave', nave: true, h: -1.2, hint: 'Lo que cae por aquí no para hasta la última sala. Si la compuerta de abajo está abierta, sale al espacio.' },
+  ĕ: { name: 'Mueble', group: 'Nave', nave: true, h: 0.6, hint: 'Atornillado. No se pisa.' },
+  ĭ: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Separa dos salas.' },
+  ŏ: { name: 'Pared', group: 'Nave', nave: true, h: 0, hint: 'Ahora es una pared o el techo. En otro giro, el piso.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

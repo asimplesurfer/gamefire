@@ -636,7 +636,7 @@
 		"llegada": [
 			{
 				"fx": "pasillo",
-				"text": "Pasillo de servicio de babor. Cerrado con la llave del capitán desde el día de la salida."
+				"text": "Pasillo de servicio de babor. Cerrado por orden del capitán desde el día de la salida."
 			},
 			{
 				"who": "ibarra",
@@ -1351,7 +1351,7 @@
 				"si": [
 					"sin:quiroga"
 				],
-				"text": "También probé la de la bodega. Con la tarjeta no alcanza: pide además una llave, y no sé quién la tiene."
+				"text": "También probé la de la bodega. Con la tarjeta no alcanza, pide algo más, y no sé qué es."
 			},
 			{
 				"who": "maidana",

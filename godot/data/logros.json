@@ -35,7 +35,7 @@
 				-275,
 				-152
 			],
-			"masLivianos": [
+			"patasArriba": [
 				-238,
 				-564
 			],
@@ -254,15 +254,15 @@
 			]
 		},
 		{
-			"id": "masLivianos",
+			"id": "patasArriba",
 			"campaign": "cimbel",
 			"dificultad": 1,
-			"name": "Más livianos",
-			"text": "Terminar «Peso muerto».",
+			"name": "Patas arriba",
+			"text": "Terminar «La sacudida».",
 			"steps": [
 				{
 					"kind": "pasar",
-					"chapter": "peso"
+					"chapter": "sacudida"
 				}
 			]
 		},
@@ -483,13 +483,13 @@
 			"dificultad": 3,
 			"name": "Carga viva",
 			"pista": "Si hay que soltar peso, que sea del que muerde.",
-			"text": "En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de la tripulación.",
+			"text": "En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.",
 			"steps": [
 				{
 					"kind": "cuenta",
-					"chapter": "peso",
+					"chapter": "sacudida",
 					"que": "de_carga",
-					"n": 4
+					"n": 5
 				}
 			]
 		},
@@ -678,7 +678,7 @@
 			"name": "Boca cerrada",
 			"corrido": true,
 			"pista": "Nunca es buen momento para contestar.",
-			"text": "Que Quiroga esquive todas las preguntas, las tres de «El mismo cable», la de «Peso muerto» y la de «Mantener encendido», y que gane igual.",
+			"text": "Que Quiroga esquive todas las preguntas, las tres de «El mismo cable», la de «La sacudida» y la de «Mantener encendido», y que gane igual.",
 			"steps": [
 				{
 					"kind": "decide",
@@ -707,7 +707,7 @@
 				},
 				{
 					"kind": "decide",
-					"chapter": "peso",
+					"chapter": "sacudida",
 					"clave": "dichos.bodega",
 					"es": [
 						"orden"
@@ -736,12 +736,12 @@
 			"name": "Huelga de hambre",
 			"corrido": true,
 			"pista": "La comida se cuenta, se cuida y no se toca.",
-			"text": "Terminar «Peso muerto» con doce cajas o más en la despensa, sin haber servido ni una ración en toda la campaña.",
+			"text": "Terminar «La sacudida» con doce cajas o más en la despensa, sin haber servido ni una ración en toda la campaña.",
 			"steps": [
 				{
 					"kind": "ayuno",
 					"desde": "tunel",
-					"chapter": "peso",
+					"chapter": "sacudida",
 					"n": 12
 				}
 			]

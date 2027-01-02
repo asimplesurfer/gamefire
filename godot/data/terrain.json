@@ -865,7 +865,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "El pasillo que une todas las salas. La boca lo va tragando desde la popa."
+			"hint": "El pasillo que une todas las salas."
 		},
 		"â": {
 			"name": "Sala",
@@ -873,7 +873,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "El piso de una sala. Quien esté adentro cuando la sala se suelte se va con ella."
+			"hint": "El piso de una sala."
 		},
 		"è": {
 			"name": "Puerta de la sala",
@@ -881,7 +881,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "El umbral queda del lado del pasillo: quien esté aquí cuando la sala se suelte se salva."
+			"hint": "El umbral queda del lado del pasillo."
 		},
 		"û": {
 			"name": "Puerta sellada",
@@ -890,7 +890,7 @@
 			"opaque": true,
 			"wall": true,
 			"h": 1.5,
-			"hint": "Detrás ya no hay nada: la sala se soltó."
+			"hint": "Detrás no hay nada."
 		},
 		"ù": {
 			"name": "Mamparo",
@@ -900,24 +900,6 @@
 			"wall": true,
 			"h": 1.5,
 			"hint": "Los mamparos de la nave. No se pisa y tapa los disparos."
-		},
-		"ì": {
-			"name": "Palanca de acople",
-			"group": "Nave",
-			"nave": true,
-			"opaque": true,
-			"wall": true,
-			"h": 1.5,
-			"hint": "Sujeta la sala a la nave. Cada sala tiene dos, una en el pasillo y otra adentro: con las dos abajo, se suelta."
-		},
-		"î": {
-			"name": "Palanca bajada",
-			"group": "Nave",
-			"nave": true,
-			"opaque": true,
-			"wall": true,
-			"h": 1.5,
-			"hint": "Esta palanca ya está abajo."
 		},
 		"ê": {
 			"name": "Mueble",
@@ -943,13 +925,6 @@
 			"h": 1.5,
 			"hint": "El ventanal del puente."
 		},
-		"ö": {
-			"name": "La boca",
-			"group": "Nave",
-			"nave": true,
-			"h": -6,
-			"hint": "Lo que el gigante ya se tragó. Avanza cada pocos turnos, y se lleva todo lo que alcanza."
-		},
 		"ç": {
 			"name": "Puerta de la sala",
 			"group": "Nave",
@@ -965,7 +940,7 @@
 			"opaque": true,
 			"wall": true,
 			"h": 1.5,
-			"hint": "La puerta blindada de la bodega. Pide una tarjeta y una llave."
+			"hint": "La puerta blindada de la bodega. Se abre con la tarjeta del capitán."
 		},
 		"ð": {
 			"name": "La bóveda",
@@ -988,6 +963,76 @@
 			"nave": true,
 			"h": 0,
 			"hint": "Desde aquí se cambia el rumbo."
+		},
+		"ā": {
+			"name": "Sala",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Ahora es el piso. En otro giro, una pared o el techo."
+		},
+		"ē": {
+			"name": "Agarradera",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Sostiene a una persona: quien está aquí no se cae cuando la nave gira."
+		},
+		"ī": {
+			"name": "Manivela",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Abre la compuerta de esta sala, y sostiene a quien la mueve."
+		},
+		"ō": {
+			"name": "Timón",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Quien lo toma queda atado: elige hacia qué lado gira la nave, y nada más."
+		},
+		"ă": {
+			"name": "Compuerta",
+			"group": "Nave",
+			"nave": true,
+			"walk": true,
+			"h": 0,
+			"hint": "Cerrada, se camina por encima. Abierta, da al espacio."
+		},
+		"ū": {
+			"name": "Pozo",
+			"group": "Nave",
+			"nave": true,
+			"h": -1.2,
+			"hint": "Lo que cae por aquí no para hasta la última sala. Si la compuerta de abajo está abierta, sale al espacio."
+		},
+		"ĕ": {
+			"name": "Mueble",
+			"group": "Nave",
+			"nave": true,
+			"h": 0.6,
+			"hint": "Atornillado. No se pisa."
+		},
+		"ĭ": {
+			"name": "Mamparo",
+			"group": "Nave",
+			"nave": true,
+			"opaque": true,
+			"wall": true,
+			"h": 1.5,
+			"hint": "Separa dos salas."
+		},
+		"ŏ": {
+			"name": "Pared",
+			"group": "Nave",
+			"nave": true,
+			"h": 0,
+			"hint": "Ahora es una pared o el techo. En otro giro, el piso."
 		}
 	}
 }

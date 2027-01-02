@@ -22,9 +22,9 @@ const Huerta = preload("res://src/render/huerta.gd")
 const Tunel = preload("res://src/render/tunel.gd")
 const Casco = preload("res://src/render/casco.gd")
 const Helada = preload("res://src/render/helada.gd")
-const Peso = preload("res://src/render/peso.gd")
 const Motin = preload("res://src/render/motin.gd")
 const Boveda = preload("res://src/render/boveda.gd")
+const Sacudida = preload("res://src/render/sacudida.gd")
 const Capsulas = preload("res://src/render/capsulas.gd")
 const Sellos = preload("res://src/render/sellos.gd")
 
@@ -125,11 +125,11 @@ var _cajas := {}                            # id de la caja -> su nodo
 var _mallas_caja := {}                      # tipo -> malla
 var huerta: Huerta                          # lo que crece en la sala de agricultura (ver huerta.gd)
 var tunel: Tunel                            # el carro, el perforador y lo de la antesala de la bodega (ver tunel.gd)
-var peso: Peso                              # la nave en corte y el gigante que la muerde (ver peso.gd)
 var motin: Motin                            # la puerta de la bóveda, el puente y los que están en el piso (ver motin.gd)
 var boveda: Boveda                          # lo que hay adentro (ver boveda.gd)
 var helada: Helada                          # la cubierta helada, el gancho, las cargas y el montacargas (ver helada.gd)
 var capsulas: Capsulas                      # las cápsulas y cunas, con quien duerme adentro (ver capsulas.gd)
+var sacudida: Sacudida                      # la nave que gira: su tablero no es un plano (ver sacudida.gd)
 var casco                                   # el capítulo de afuera: la nave, los cables y el fondo (ver casco.gd)
 var _nodo_sueltas: Node3D
 var _carteles: Control
@@ -216,12 +216,12 @@ func _ready() -> void:
 	capsulas = Capsulas.new(self)
 	helada = Helada.new(self)
 	add_child(helada)
-	peso = Peso.new(self)
-	add_child(peso)
 	motin = Motin.new(self)
 	add_child(motin)
 	boveda = Boveda.new(self)
 	add_child(boveda)
+	sacudida = Sacudida.new(self)
+	add_child(sacudida)
 
 	var lienzo := CanvasLayer.new()
 	lienzo.layer = 0
@@ -503,7 +503,7 @@ func _de_descanso() -> bool:
 
 # Las que llevan la textura de la luz.
 func _con_penumbra() -> bool:
-	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s) or Peso.es_de(s) or Motin.es_de(s)
+	return s.get("dark", false) or _de_descanso() or Tunel.es_de(s) or Helada.es_de(s) or Motin.es_de(s)
 
 
 # Se prenden las luces de la sala (al terminar el deshielo).
@@ -558,8 +558,6 @@ func _luces_fijas() -> Array:
 		out.append_array(tunel.luces_fijas())
 	if Helada.es_de(s):
 		return helada.luces_fijas()
-	if Peso.es_de(s):
-		return peso.luces_fijas()
 	if Motin.es_de(s):
 		return motin.luces_fijas()
 	for u in Game.pods(s):
@@ -601,7 +599,7 @@ func _poner_penumbra(delta: float) -> void:
 	if _pen_tam == Vector2.ZERO or _pen_tex == null:
 		return
 	var cambio := false
-	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), peso.firma(), motin.firma(), helada.firma()])
+	var firma := hash([s.tiles, Game.pods(s).map(func(u): return u.id), motin.firma(), helada.firma()])
 	if firma != _pen_firma:
 		_pen_firma = firma
 		_pen_luz.resize(_pen_w * _pen_h * 3)
@@ -620,17 +618,13 @@ func _poner_penumbra(delta: float) -> void:
 			fondo = tunel.fondo()
 		elif Helada.es_de(s):
 			fondo = Helada.FONDO
-		elif Peso.es_de(s):
-			fondo = Peso.FONDO
 		elif Motin.es_de(s):
 			fondo = Boveda.FONDO_LUZ if Boveda.es_de(s) else Motin.FONDO
 		var f := [fondo.r, fondo.g, fondo.b]
 		_pen_base.resize(_pen_luz.size())
 		for n in _pen_luz.size():
 			_pen_base[n] = mini(255, int((f[n % 3] + _pen_luz[n]) * 127.5))
-		if Peso.es_de(s):
-			peso.sombrear(_pen_base, _pen_w, PEN_Q)
-		elif Helada.es_de(s):
+		if Helada.es_de(s):
 			helada.entibiar(_pen_base, _pen_w, PEN_Q)
 	var lamparas := []
 	var firma_l := ""
@@ -643,7 +637,7 @@ func _poner_penumbra(delta: float) -> void:
 		else:
 			lamparas.append([it.p.x, it.p.z, 2.5, PEN_LAMPARA])
 		firma_l += "%d,%d;" % [roundi(it.p.x * 12), roundi(it.p.z * 12)]
-	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else (peso.luces() if Peso.es_de(s) else (motin.luces() if Motin.es_de(s) else [])))
+	var moviles: Array = tunel.luces() if tunel.visible else (helada.luces() if Helada.es_de(s) else (motin.luces() if Motin.es_de(s) else []))
 	for l in moviles:
 		firma_l += "%d,%d,%d;" % [roundi(l[0] * 12), roundi(l[1] * 12), roundi(l[3].r * 40)]
 	if not cambio and firma_l == _pen_lamparas:
@@ -657,7 +651,7 @@ func _poner_penumbra(delta: float) -> void:
 		k = 0.4
 	elif Helada.es_de(s):
 		k = 1.0
-	elif Peso.es_de(s) or Motin.es_de(s):
+	elif Motin.es_de(s):
 		k = 0.14
 	for l in lamparas:
 		_sumar_luz(l, bytes, k)
@@ -794,7 +788,7 @@ func set_state(state: Dictionary) -> void:
 	var mapa := str(s.chapter) + str({"sala": "_sala", "boveda": "_boveda"}.get(str(s.get("parte", "")), ""))      # la garganta y el motín tienen dos tableros
 	if _capitulo != mapa:
 		_capitulo = mapa
-		if Casco.es_de(s):                                    # no lleva el plano pintado: la nave es una sola malla
+		if Casco.es_de(s) or Sacudida.es_de(s):               # no lleva el plano pintado: la nave es una sola malla
 			_info = {"casilla": 1, "q": 1, "parches": []}
 			_props = []
 			_img_mapa = Image.create(int(s.w), int(s.h), false, Image.FORMAT_RGBA8)
@@ -824,11 +818,11 @@ func set_state(state: Dictionary) -> void:
 	tunel.poner_estado(s)
 	casco.poner_estado(s)
 	helada.poner_estado(s)
-	peso.poner_estado(s)
 	motin.poner_estado(s)
 	boveda.poner_estado(s)
+	sacudida.poner_estado(s)
 	_estrellas.visible = _en_nave and not casco.visible     # afuera, las estrellas giran con la cámara
-	_suelo.visible = not casco.visible
+	_suelo.visible = not casco.visible and not sacudida.visible
 	rebuild()
 	sync_views()
 	helada.congelar()
@@ -837,6 +831,10 @@ func set_state(state: Dictionary) -> void:
 
 # repinta el papel de arriba y vuelve a armar las cajas
 func rebuild() -> void:
+	if sacudida.visible:
+		_armar_muros_casco()
+		remesh()
+		return
 	repaint()
 	remesh()
 	_armar_muros_casco()
@@ -958,6 +956,11 @@ func repaint() -> void:
 
 
 func remesh() -> void:
+	if sacudida.visible:                                    # no hay plano que armar
+		_hl_sucio = true
+		_poner(_capa_derrumbe, null)
+		sacudida.sincronizar()
+		return
 	var rows := filas()
 	var t := Terreno.build_terrain(s, rows, _uvw, _props.filter(func(c): return c[1] < rows))
 	H = t.H
@@ -984,7 +987,6 @@ func remesh() -> void:
 	tunel.al_rearmar()
 	casco.sincronizar()
 	helada.sincronizar()
-	peso.sincronizar()
 
 
 # ---------- las cajas de suministros ----------
@@ -1145,7 +1147,7 @@ func flotando(u: Dictionary) -> bool:
 
 # altura a la que se para una figura en una casilla
 func stand(x: int, y: int) -> float:
-	if y < 0 or y >= s.h or x < 0 or x >= s.w:
+	if y < 0 or y >= s.h or x < 0 or x >= s.w or sacudida.visible:
 		return 0.0
 	var ch: String = s.tiles[y][x]
 	if casco.visible and casco.alto_en(x, y) != INF:         # flota en el vacío, al final de su cable
@@ -1155,7 +1157,7 @@ func stand(x: int, y: int) -> float:
 
 # altura de la superficie de una casilla en un punto suyo (fx, fy entre 0 y 1)
 func surf(x: int, y: int, fx: float = 0.5, fy: float = 0.5) -> float:
-	if x < 0 or y < 0 or x >= s.w or y >= s.h:
+	if x < 0 or y < 0 or x >= s.w or y >= s.h or sacudida.visible:
 		return 0.0
 	var ch: String = s.tiles[y][x]
 	if ch == "t" or ch == "u":
@@ -1223,7 +1225,7 @@ func _ocultar_apoyo(v: Dictionary) -> void:
 		v.n_cebo.visible = false
 
 
-func _poner_apoyo(v: Dictionary, p: Vector3, alpha: float) -> void:
+func _poner_apoyo(v: Dictionary, p: Vector3, alpha: float, m0: Transform3D = Transform3D()) -> void:
 	var b: float = v.get("burb", 0.0)
 	if b > 0.0:
 		if not v.has("n_burb"):
@@ -1238,6 +1240,9 @@ func _poner_apoyo(v: Dictionary, p: Vector3, alpha: float) -> void:
 		var k: float = lerpf(0.55, 1.0, _smooth(minf(1.0, b))) + maxf(0.0, b - 1.0) * 0.35       # al romperse se abre un poco
 		n.visible = true
 		n.transform = Transform3D(Basis.from_scale(Vector3(1.18 * k, (alto + 0.2) * k, 1.18 * k)), Vector3(p.x, p.y + v.lift + alto * 0.5, p.z))
+		if v.has("aire"):
+			n.transform = Transform3D(n.transform.basis, v.aire.origin + v.aire.basis.y.normalized() * alto * 0.5)
+		else: n.transform = m0 * n.transform
 		var m: ShaderMaterial = n.material_override
 		m.set_shader_parameter("alfa", minf(1.0, b) * alpha * (1.0 - maxf(0.0, b - 1.0)))
 		m.set_shader_parameter("golpe", 1.0 if now < v.get("burb_golpe", 0.0) else 0.0)
@@ -1253,7 +1258,8 @@ func _poner_apoyo(v: Dictionary, p: Vector3, alpha: float) -> void:
 			v["n_cebo"] = _nodo_apoyo(disco, SH_SENUELO)
 		var n: MeshInstance3D = v.n_cebo
 		n.visible = true
-		n.position = Vector3(p.x, v.hy + 0.05, p.z)
+		n.transform = m0 * Transform3D(Basis(), Vector3(p.x, v.hy + 0.05, p.z))
+		if v.has("aire"): n.visible = false
 		n.material_override.set_shader_parameter("alfa", c * alpha)
 	elif v.has("n_cebo"):
 		v.n_cebo.visible = false
@@ -1501,6 +1507,9 @@ func zoom_to(z: float, tope: float = 0.0) -> void:
 # Se acerca a una casilla: desliza la cámara hasta dejarla `bajo` unidades de pantalla por
 # debajo del centro (lugar para un cartel encima) y, a la vez, lleva el zoom a z.
 func lean_to(x: int, y: int, z: float, bajo: float = 0.0) -> void:
+	if sacudida.visible:
+		sacudida.acercarse(x, y, z, bajo)
+		return
 	z = clampf(z, _min_zoom, _max_zoom)
 	var b := _bounds_at(z)
 	var f: float = bajo / (z * _sin_p)
@@ -1523,6 +1532,10 @@ var a_solas := ""                           # y a quién: las demás piezas no s
 func mirar_de_cerca(quien: String, x: int, y: int, alza: float, z: float, lugar: Vector2) -> void:
 	stop_glide()
 	a_solas = quien
+	if sacudida.visible:
+		de_cerca = [x, y]
+		sacudida.primer_plano(x, y, alza, z, lugar)
+		return
 	_libre = true
 	de_cerca = [x, y]
 	zoom_to(z, z)
@@ -1555,6 +1568,7 @@ func mirar_de_lejos(x: float, z: float, zoom: float, cabeceo: float, giro = null
 # La cámara vuelve a respetar los bordes del mapa.
 func soltar_camara() -> void:
 	de_cerca = null
+	sacudida.soltar_plano()
 	if boveda.vista != null:
 		cam.yaw_to = boveda.vista.giro
 	boveda.vista = null
@@ -1571,6 +1585,9 @@ func soltar_camara() -> void:
 
 # Encuadra dos casillas a la vez (un combate): se centra entre las dos y se acerca.
 func lean_between(x0: int, y0: int, x1: int, y1: int, z: float) -> void:
+	if sacudida.visible:
+		sacudida.entre(x0, y0, x1, y1, z)
+		return
 	z = clampf(z, _min_zoom, _max_zoom)
 	var b := _bounds_at(z)
 	stop_glide()
@@ -1613,6 +1630,9 @@ func _step_zoom(f: float) -> void:
 
 # gira la cámara un cuarto de vuelta
 func rotate_step(dir: int) -> void:
+	if sacudida.visible:                                    # de frente, o asomada a una de las dos paredes
+		cam.yaw_to = clampf(cam.yaw_to + dir * Sacudida.ASOMA, -Sacudida.ASOMA, Sacudida.ASOMA)
+		return
 	cam.yaw_to += dir * PI / 2
 	if not s.is_empty() and tunel.visible:             # en el túnel, el frente sin abrir se baja si queda adelante
 		tunel.al_girar()
@@ -1646,7 +1666,9 @@ func _span(size: float, e: float, lo: float, hi: float) -> Vector2:
 
 func bounds() -> Dictionary:
 	var e := _extent()
-	var bx := _span(s.w, e.x, 9.0 if Peso.es_de(s) else 3.2, 3.2)      # a la izquierda está el gigante
+	if sacudida.visible:
+		return sacudida.bounds(e)
+	var bx := _span(s.w, e.x, 3.2, 3.2)
 	var bz := _span(filas(), e.y, 2.6, 7.0 if s.get("kind") == "motin" else 3.4)      # abajo, lugar para ver entera a la tripulación al entrar en la bóveda
 	return {"min_x": bx.x, "max_x": bx.y, "min_z": bz.x, "max_z": bz.y}
 
@@ -1681,6 +1703,9 @@ func drag_by(dx: float, dy: float) -> void:
 # Mueve la cámara hasta centrar una casilla. Si ya se ve con margen, no hace nada.
 func focus(x: int, y: int, force: bool = false) -> void:
 	_libre = false
+	if sacudida.visible:
+		await sacudida.enfocar(x, y, force)
+		return
 	if not force:
 		var p := project(x + 0.5, surf(x, y), y + 0.5)
 		var mx := minf(_css.x * 0.2, cam.zoom * 2)
@@ -1722,6 +1747,9 @@ func abarcar(casillas: Array) -> void:
 		await focus(int(casillas[0][0]), int(casillas[0][1]))
 		return
 	_libre = false
+	if sacudida.visible:
+		await sacudida.abarcar(casillas)
+		return
 	var x0 := INF
 	var x1 := -INF
 	var y0 := INF
@@ -1774,15 +1802,19 @@ func _update_camera(sx: float, sz: float) -> void:
 	var yaw: float = cam.yaw + cam.sway
 	var f := Vector3(_cos_p * sin(yaw), -_sin_p, -_cos_p * cos(yaw))
 	_dist = _focal / cam.zoom
-	var target := Vector3(cam.x + sx, TARGET_Y, cam.z + sz)
+	var target := Vector3(cam.x + sx, sacudida.alto if sacudida.visible else TARGET_Y, cam.z + sz)
 	_eye = target - f * _dist
 	_fwd = f
 	_side = Vector2(cos(yaw), sin(yaw))
 	_camara.near = maxf(0.5, _dist * 0.3)
 	_camara.far = _dist * 3 + 70
 	_camara.look_at_from_position(_eye, target, Vector3.UP)
+	if sacudida.visible:
+		_camara.near = 0.5
+		_camara.far = 700.0
+		sacudida.camara(_camara)
 	casco.camara()
-	var niebla := Vector3(_dist + 3, 1.0 / 30.0, 0.5)
+	var niebla := Vector3(1000, 0, 0) if sacudida.visible else Vector3(_dist + 3, 1.0 / 30.0, 0.5)
 	if not niebla.is_equal_approx(_niebla):
 		_niebla = niebla
 		var vivos := []
@@ -1805,6 +1837,8 @@ func project(x: float, y: float, z: float) -> Vector3:
 func pick(cx: float, cy: float) -> Array:
 	var o := _camara.project_ray_origin(Vector2(cx, cy))
 	var d := _camara.project_ray_normal(Vector2(cx, cy))
+	if sacudida.visible:
+		return sacudida.pick(o, d)
 	if d.y >= -1e-4:
 		return [-1, -1]
 	var t0 := maxf(0, (2.4 - o.y) / d.y)
@@ -1859,6 +1893,12 @@ func tile_at_css(cx: float, cy: float) -> Array:
 		var v = views.get(u.id)
 		if not Game.on_map(u) or v == null or v.alpha <= 0 or v.held != null or not a_la_vista(u):
 			continue                                        # la que va en la mano no está en su casilla: no cuenta
+		if sacudida.visible:                                # acostada en una pared o cabeza abajo: lo que se ve de ella
+			var w := sacudida.toca(v, Vector2(cx, cy))
+			if w < best_w:
+				best = u
+				best_w = w
+			continue
 		var q := project(v.x + 0.5, v.hy, v.y + 0.5)
 		var ppu := _focal / q.z
 		var f := frame(u)
@@ -1870,6 +1910,8 @@ func tile_at_css(cx: float, cy: float) -> Array:
 
 # Dónde poner un cartel sobre la figura de una casilla: [x, y de arriba de la cabeza, tamaño de la casilla].
 func css_of_tile(x: int, y: int) -> Array:
+	if sacudida.visible:
+		return sacudida.cartel(x, y)
 	var q := project(x + 0.5, stand(x, y), y + 0.5)
 	var ppu := _focal / q.z
 	return [q.x, q.y - 1.35 * ppu, ppu]
@@ -1883,6 +1925,8 @@ func css_of_unit(id: String) -> Array:
 	var u = Game.unit_by_id(s, id)
 	if v == null or u == null or v.alpha <= 0 or v.fall != null:
 		return []
+	if sacudida.visible:
+		return sacudida.cartel_de(v)
 	var px: float = v.x + 0.5 + v.ox
 	var pz: float = v.y + 0.5 + v.oz
 	var alto: float = v.hy + v.lift
@@ -1973,6 +2017,8 @@ func place(id: String, x: int, y: int) -> void:
 
 # la cabeza de una figura, en el mundo
 func _head(v: Dictionary) -> Vector3:
+	if sacudida.visible:
+		return sacudida.cabeza(v) + Vector3(0, 0.4, 0)
 	return Vector3(v.x + 0.5, v.hy + 1.3 / _cos_p, v.y + 0.5)
 
 
@@ -1982,10 +2028,11 @@ func number(v: Dictionary, text: String, color: Color) -> void:
 
 
 func sparks(v: Dictionary, color: Color, n: int = 7) -> void:
+	var de: Vector3 = sacudida.cabeza(v) if sacudida.visible else Vector3(v.x + 0.5, v.hy + 0.9, v.y + 0.5)
 	for i in n:
 		var a := randf() * TAU
 		var sp := 0.0012 + randf() * 0.002
-		_fx.append({"type": "dot", "x": v.x + 0.5, "y": v.hy + 0.9, "z": v.y + 0.5, "vx": cos(a) * sp, "vy": 0.001 + randf() * 0.002, "vz": sin(a) * sp, "color": color, "t0": _ahora(), "dur": 420.0, "size": 0.07, "spin": randf() * 3})
+		_fx.append({"type": "dot", "x": de.x, "y": de.y, "z": de.z, "vx": cos(a) * sp, "vy": 0.001 + randf() * 0.002, "vz": sin(a) * sp, "color": color, "t0": _ahora(), "dur": 420.0, "size": 0.07, "spin": randf() * 3})
 
 
 func puff(x: float, y: float, z: float, n: int = 6, spread: float = 0.25, color: Color = Color("f4efe4")) -> void:
@@ -2003,6 +2050,10 @@ func anim_strikes(golpes: Array, from: Dictionary) -> void:
 	var fondo: float = 0.42 if golpes.size() > 1 else 0.28          # la que atraviesa se tira más a fondo
 	var dx: float = signf(en[0] - a.x) * fondo
 	var dz: float = signf(en[1] - a.y) * fondo
+	if sacudida.visible:                                    # de una cara a otra: hacia donde quede, sobre su propio piso
+		var va := sacudida.hacia(a, d) * fondo
+		dx = va.x
+		dz = va.y
 	var ida := func(t: float) -> void:
 		a.ox = dx * _ease(t)
 		a.oz = dz * _ease(t)
@@ -2336,7 +2387,9 @@ func drop(id: String, x: int, y: int) -> void:
 	place(id, x, y)
 	v.lift = 0.0
 	_son("apoya")
-	if not reduced:                                       # el polvo del golpe, alrededor de la peana
+	if sacudida.visible and not reduced:
+		sacudida.polvo(sacudida.mundo(x + 0.5, 0.0, y + 0.5), 6)
+	elif not reduced:                                     # el polvo del golpe, alrededor de la peana
 		for i in 6:
 			var a := (i / 6.0) * TAU + randf()
 			var sp := 0.0011 + randf() * 0.0008
@@ -2442,7 +2495,7 @@ func _process(delta: float) -> void:
 
 	_step_pieces()
 	_visibles = _visible_units()
-	if s.has("kind"):
+	if s.has("kind") and not sacudida.visible:
 		mamparos.poner(delta)
 	_velar(_visibles, f)
 	_poner_unidades(f)
@@ -2451,9 +2504,9 @@ func _process(delta: float) -> void:
 	casco.poner(delta)
 	casco.poner_piezas(_visibles)
 	helada.poner(delta, _luz_de_la_camara())
-	peso.poner(delta, _luz_de_la_camara())
 	motin.poner(delta, _luz_de_la_camara())
 	boveda.poner(delta)
+	sacudida.poner(delta)
 	_poner_cajas()
 	_mover_sueltas()
 	_poner_agua()
@@ -2476,6 +2529,8 @@ func _process(delta: float) -> void:
 func _cabeceo_meta() -> float:
 	if boveda.vista != null:
 		return float(boveda.vista.cabeceo)
+	if sacudida.visible:
+		return sacudida.cabeceo()
 	return DE_CERCA if de_cerca != null else PITCH
 
 
@@ -2493,6 +2548,7 @@ func _velar(lista: Array, f: float) -> void:
 			if it.u.x == cur[0] and it.u.y == cur[1] and it.v.held == null:
 				alto = 1.0
 		var base := Vector3(cur[0] + 0.5, surf(cur[0], cur[1]), cur[1] + 0.5)
+		if sacudida.visible: base = sacudida.mundo(base.x, 0.0, base.z)
 		c0 = project(base.x, base.y, base.z)
 		c1 = project(base.x, base.y + alto, base.z)
 	for it in lista:
@@ -2503,6 +2559,7 @@ func _velar(lista: Array, f: float) -> void:
 			var alto: float = (v.pieza.alto * TALLA) if v.pieza != null else 1.3
 			var b0 := project(p.x, p.y, p.z)
 			var b1 := project(p.x, p.y + alto, p.z)
+			if sacudida.visible: b1 = project(it.cima.x, it.cima.y, it.cima.z)
 			var ancho: float = cam.zoom * 0.4 + margen
 			if b0.z < c0.z - 0.2 and absf(b0.x - c0.x) < ancho and b1.y < c0.y + margen and b0.y > c1.y - margen:
 				meta = 1.0
@@ -2538,13 +2595,17 @@ func _visible_units() -> Array:
 			elif t > 0:
 				caida = t * t * 9
 				alpha *= 1 - t * t * t
+		if sacudida.visible and se_nota and not sacudida.a_la_vista(v): se_nota = false
 		v.ficha.visible = se_nota and v.fall == null and not v.get("aparte", false)
 		v.cuerpo.visible = se_nota and not v.get("aparte", false)
 		if not se_nota:
 			_ocultar_apoyo(v)
 			continue
 		var p := Vector3(v.x + 0.5 + v.ox, v.hy - caida, v.y + 0.5 + v.oz)
-		out.append({"u": u, "v": v, "p": p, "alpha": alpha, "depth": (p - _eye).dot(_fwd)})
+		var it := {"u": u, "v": v, "p": p, "alpha": alpha}
+		if sacudida.visible: sacudida.ubicar(it)
+		it["depth"] = (it.p - _eye).dot(_fwd)
+		out.append(it)
 	out.sort_custom(func(a, b): return a.depth > b.depth)
 	return out
 
@@ -2578,7 +2639,8 @@ func _poner_unidades(f: float) -> void:
 	for it in _visibles:
 		var u: Dictionary = it.u
 		var v: Dictionary = it.v
-		var p: Vector3 = it.p
+		var p: Vector3 = it.get("plano", it.p)
+		var m0: Transform3D = it.get("marco", Transform3D())       # de qué cara es su casilla (ver sacudida.gd)
 		var alpha: float = it.alpha
 		var down: bool = aturdida(u) and Game.on_map(u)
 		v["down"] = down
@@ -2588,7 +2650,8 @@ func _poner_unidades(f: float) -> void:
 
 		if v.get("tumba", 0.0) >= 1.0: apagado = 2.0
 		v.ficha.position = Vector3(p.x, v.hy + 0.02 + (v.lift if v.has("montada") else 0.0), p.z)      # sobre la plataforma, el aro sube con ella
-		v.ficha.visible = v.ficha.visible and v.get("lomo") == null
+		v.ficha.visible = v.ficha.visible and v.get("lomo") == null and not v.has("aire")
+		if it.has("marco"): v.ficha.transform = m0 * Transform3D(Basis(), v.ficha.position)
 		v.mat_ficha.set_shader_parameter("alfa", alpha * (0.45 if apagado > 1.0 else (0.22 if helada.congelado(u.id) else 1.0)))
 
 		var cuerpo: MeshInstance3D = v.cuerpo
@@ -2608,6 +2671,7 @@ func _poner_unidades(f: float) -> void:
 			var t := pose(Vector3(p.x, p.y + v.lift + bob + (0.1 if down else 0.012) + 0.2 * tumba, p.z), v.get("lomo", v.yaw), 0.62 if down else Motin.ACOSTADO * tumba, TALLA, v.lx, v.lz, v.pieza.alto * 0.85)
 			if tumba > 0.0:                                     # al volcarse, queda centrada en su casilla
 				t.origin += t.basis.y * (-0.42 * v.pieza.alto * tumba)
+			t = v.aire if v.has("aire") else m0 * t
 			cuerpo.transform = t
 			var mat: ShaderMaterial = v.mat_tenue if alpha < 1 else (helada.material_de(u.id) if helada.congelado(u.id) else v.mat)
 			if cuerpo.material_override != mat:
@@ -2631,7 +2695,7 @@ func _poner_unidades(f: float) -> void:
 			v.mat.set_shader_parameter("destello", destello)
 			v.mat.set_shader_parameter("apagado", apagado)
 			v.mat.set_shader_parameter("alfa", alpha)
-		_poner_apoyo(v, p, alpha if v.fall == null else 0.0)
+		_poner_apoyo(v, p, alpha if v.fall == null else 0.0, m0)
 	capsulas.poner(luz)
 
 
@@ -2657,10 +2721,21 @@ func _poner(capa: MeshInstance3D, b) -> void:
 
 
 func _quad(b, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, c: Color) -> void:
+	if sacudida.visible:
+		var m := sacudida.marco((p0.x + p2.x) / 2.0, (p0.z + p2.z) / 2.0)
+		p0 = m * p0
+		p1 = m * p1
+		p2 = m * p2
+		p3 = m * p3
 	b.quad([p0, p1, p2, p3], [Vector2(_hoja[0], _hoja[1]), Vector2(_hoja[2], _hoja[1]), Vector2(_hoja[2], _hoja[3]), Vector2(_hoja[0], _hoja[3])], c)
 
 
 func _tri(b, p0: Vector3, p1: Vector3, p2: Vector3, c: Color) -> void:
+	if sacudida.visible:
+		var m := sacudida.marco((p0.x + p1.x + p2.x) / 3.0, (p0.z + p1.z + p2.z) / 3.0)
+		p0 = m * p0
+		p1 = m * p1
+		p2 = m * p2
 	b.tri([p0, p1, p2], [Vector2(_hoja[0], _hoja[1]), Vector2(_hoja[2], _hoja[1]), Vector2(_hoja[2], _hoja[3])], c)
 
 
@@ -2769,6 +2844,8 @@ func _poner_resaltes() -> void:
 	_rellenar(b, hl.attack, Color(0.91, 0.31, 0.24, 0.36), Color(1, 0.7, 0.62, 0.62))
 	_rellenar(b, hl.move, Color(0.27, 0.5, 0.98, 0.36), Color(0.72, 0.84, 1, 0.66))
 	_rellenar(b, hl.heal, Color(0.35, 0.8, 0.51, 0.36), Color(0.74, 0.97, 0.8, 0.66))
+	if sacudida.visible and hl.move != null:                # de las que alcanza, las que sostienen cuando la nave gira
+		_rellenar(b, sacudida.sostienen(hl.move), Color(1.0, 0.72, 0.16, 0.5), Color(1, 0.88, 0.5, 0.95))
 
 	# lo que muestra la consola: cada compuerta, abierta o cerrada, se vea o no
 	if hl.puertas != null:
@@ -2919,6 +2996,7 @@ func _poner_ensayo(delta: float) -> void:
 			p.y -= 2.0 * cae * cae
 			alfa *= 1.0 - cae
 		var tr := pose(p, v.yaw if v.yaw != null else 0.0, 0.0, TALLA)
+		if sacudida.visible: tr = sacudida.marco(tiro.de[0] + 0.5, tiro.de[1] + 0.5) * tr
 		_ensayos[id].nodo.transform = tr
 		var mat: ShaderMaterial = _ensayos[id].nodo.material_override
 		mat.set_shader_parameter("luz", tr.basis.orthonormalized().transposed() * _luz_de_la_camara())
@@ -2970,8 +3048,8 @@ static func _pintar_icono(g: CanvasItem, c: Vector2, icono: String, tinta: Color
 	Arma.dibujar(g, icono, c, r * 0.68, tinta.lerp(Color.WHITE, 0.72))
 
 
-# Lo que lleva encima, además del arma: la tarjeta del capitán, la llave de la bóveda.
-static func _pintar_llave(g: CanvasItem, c: Vector2, icono: String, r: float) -> void:
+# Lo que lleva encima, además del arma: la tarjeta del capitán.
+static func _pintar_tarjeta(g: CanvasItem, c: Vector2, icono: String, r: float) -> void:
 	Arma.chapa(g, c, r + 1.5, Color(0.063, 0.075, 0.133, 0.82))
 	Arma.chapa(g, c, r, Color("e9b64a"))
 	IconoMenu.dibujar(g, icono, c, r * 0.72, Color(0.13, 0.09, 0.03))
@@ -3005,6 +3083,9 @@ func _dibujar_carteles() -> void:
 			continue
 		var p: Vector3 = it.p
 		var q := project(p.x, p.y + v.lift, p.z)
+		if sacudida.visible:
+			if sacudida.tapada(it.cima): continue
+			q = sacudida.medio(it)
 		if q.z <= 0:
 			continue
 		var ppu := _focal / q.z
@@ -3014,6 +3095,7 @@ func _dibujar_carteles() -> void:
 		var top: float
 		if v.pieza != null:
 			top = project(p.x, p.y + v.lift + v.pieza.alto * (0.8 if aturdida(u) else 1.0), p.z).y - 0.2 * ppu
+			if sacudida.visible: top = sacudida.tope(it) - 0.2 * ppu
 		else:
 			top = q.y - frame(u).h * (0.62 if aturdida(u) else 1.0) * ppu
 		# barra de vida: una tirita de papel sobre la cabeza. Solo la lleva quien está herido,
@@ -3044,7 +3126,7 @@ func _dibujar_carteles() -> void:
 				helada.dibujar_hielo(u.id, ic, ir * 1.12, it.alpha)
 			else: sellos.estampar(_estampas, "%s|%s|%s" % [icono, u.team, base], ic, ir / base, it.alpha, base + 1.5, _pintar_icono.bind(icono, TEAM_CSS[u.team], base))
 			for i in encima.size():
-				sellos.estampar(_estampas, "encima|%s|%s" % [encima[i], base], ic + Vector2(paso * (i + 1), 0), ir / base, it.alpha, base + 1.5, _pintar_llave.bind(encima[i], base))
+				sellos.estampar(_estampas, "encima|%s|%s" % [encima[i], base], ic + Vector2(paso * (i + 1), 0), ir / base, it.alpha, base + 1.5, _pintar_tarjeta.bind(encima[i], base))
 		if u.id != con_ficha and con_barra:
 			g.draw_rect(Rect2(bx - 1.5, by - 1.5, bw + 3, bh + 3), Color(0.063, 0.075, 0.133, 0.88))
 			g.draw_rect(Rect2(bx, by, bw, bh), Color("3b3f52"))
@@ -3060,6 +3142,8 @@ func _dibujar_carteles() -> void:
 				var sitio := Vector2(bx + bw / 2 - 60, by - bh * 0.5 - 4)
 				g.draw_string_outline(_fuente, sitio, dicho, HORIZONTAL_ALIGNMENT_CENTER, 120, letra2, 5, Color(0.063, 0.075, 0.133, 0.92))
 				g.draw_string(_fuente, sitio, dicho, HORIZONTAL_ALIGNMENT_CENTER, 120, letra2, Color("ff9a7a") if cae else Color("ffd9a8"))
+		if sacudida.visible and v.get("aire") == null:         # lo que le va a hacer el próximo giro
+			sacudida.dibujar_caida(g, str(u.id), Vector2(q.x, by - (bh + 9.0 if con_barra else 15.0)), ppu, _fuente)
 		if xp != null and u.id != con_ficha:                   # del mismo tamaño que la de vida, y se llena ahí mismo
 			var ey := by - bh - 4.5
 			var af: float = xp.alfa
@@ -3444,12 +3528,13 @@ func _abertura_de(id) -> Variant:
 
 # El enjambre que entra: cada uno sale de su abertura y baja a su casilla. lista: eventos spawn.
 func anim_spawn(lista: Array) -> void:
+	if sacudida.visible:
+		await sacudida.anim_brotan(lista)
+		return
 	var entran := []
 	for ev in lista:
 		var u = Game.unit_by_id(s, ev.id)
 		var b = {"x": 0, "y": 8} if ev.has("boca") else _abertura_de(ev.get("breach", -1))      # por la boca del túnel, o por una abertura
-		if ev.has("boca") and s.get("kind") == "peso":                   # por entre los dientes, a la altura a la que entra
-			b = {"x": int(s.boca.f) - 1, "y": ev.y}
 		if b == null and s.get("kind") == "motin":                       # por la popa rota, o por un conducto
 			for d in [[0, -1], [0, 1], [1, 0], [-1, 0]]:
 				if b == null and Game.in_map(s, ev.x + d[0], ev.y + d[1]) and "BV".contains(Game.tile_at(s, ev.x + d[0], ev.y + d[1])):

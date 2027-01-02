@@ -738,6 +738,18 @@
 			"weapon": null,
 			"cosa": true,
 			"note": "Adentro duerme un tripulante. Si el enjambre la rompe antes de que termine el deshielo, quien duerme adentro muere."
+		},
+		"bulto": {
+			"name": "Carga suelta",
+			"hp": 30,
+			"str": 0,
+			"skl": 0,
+			"spd": 0,
+			"def": 99,
+			"mov": 0,
+			"weapon": null,
+			"cosa": true,
+			"note": "Un contenedor que se soltó de la cubierta. Se empuja una casilla desde al lado. Cuando la nave gira, cae con todo lo demás."
 		}
 	},
 	"weapons": {

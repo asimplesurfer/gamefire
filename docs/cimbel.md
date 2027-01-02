@@ -38,7 +38,7 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
   más y dice que no. (Si es el único que queda, lo anota en la bitácora.) Nadie baja a buscarla: el
   riel sube la cápsula entera, y por eso nadie ve quién más duerme ahí. De Duarte sí saben, porque
   figura en la lista; preguntan si lo suben, y el capitán contesta que se queda con la carga. En
-  el 7 se entiende por qué: tiene la otra llave de la bodega.
+  el 7 se entiende por qué: fue quien la cargó y cerró la bodega, y puede contarlo.
 - **«La refrigeración de la carga»** (niveles 2 a 7). Amparo despierta preguntando si sigue
   encendida. El capitán contesta por ella que es la refrigeración, y ella lo repite mal cada vez
   que se pone nerviosa. En el nivel 6, si él confiesa lo que puede decir de la carga, ella
@@ -50,16 +50,10 @@ sin nadie que se preocupe por ellos. De ahí sale el motín.
   y todos pierden medio punto de lealtad (`lie`, en `helada.map.js`). Si Noemí vive, es ella quien cuenta que
   durmió a alguien que no estaba en la lista, y que le dijeron que era un error. Si el capitán
   murió, queda el cuaderno, y nadie que lo explique.
-- **La tarjeta y la llave.** Si el capitán murió, Ibarra encuentra su tarjeta en el camarote (nivel 5) y la
-  prueba en la bodega: pide además una llave. Es la de Duarte.
-- **Cuánto pesa la bodega** (nivel 8). Más que las otras seis salas juntas: con soltarla sola alcanzaba.
-  El capitán lo prohíbe sin decir por qué. Si él murió, lo prohíbe Lucio, que abre su sobre, lo lee en
-  silencio y no cuenta qué dice. Si faltan los dos, el acople no responde: alguien lo desconectó antes
-  de zarpar.
-- **Quién cortó el sello de la bodega** (niveles 7 y 8). En el 7, Duarte encuentra el sello cortado; en el
-  8, entre las cosas del dormitorio, aparece la sierra. Es de quien más desconfíe del capitán en esa
-  partida (nunca de Ibarra, que lo habría dicho, ni de quien dormía abajo); si no desconfía nadie,
-  de alguien que ya murió. El sello se cortó, pero la puerta no se abrió: pide la tarjeta y la llave.
+- **Qué quiere el enjambre** (nivel 8). Al soltarse el primer racimo se ve la bodega desde afuera: no tiene
+  ninguno encima. Dan vueltas alrededor y sacuden todo lo demás. Le piden al capitán que la abra y se niega
+  (se elige cómo lo dice). Si él murió, lo prohíbe Lucio, que saca su sobre, lo lee en silencio y no cuenta
+  qué dice. Si faltan los dos, nadie sabe cómo abrirla.
 - **Qué hay en la bóveda** (nivel 9). La baliza, y nada más, hasta que se abre la puerta y el enjambre
   entra a rodearla. No es que los persigan a ellos: la siguen a ella, que se siente a través del
   blindaje, y mientras lata se alejan de los mundos habitados. No hay
@@ -148,9 +142,9 @@ No todos empiezan en el mismo lugar: Maidana en 3; Nico y Robles en 2; Noemí, D
 | Las conversaciones de la mesa y el juicio del capitán | lo que diga cada uno |
 | Ver los cuerpos de los que se llevó el vacío (nivel 6) | −1 a todos |
 | Lo que el capitán contesta por la radio abierta (nivel 6) | depende de la respuesta y de cada uno |
-| Lo que contesta cuando le piden soltar la bodega, y si dice quién cortó el sello (nivel 8) | depende de la respuesta y de cada uno |
-| Se pierde el dormitorio (nivel 8) | −0,5 a todos por cada bulto que no se sacó |
-| Se pierde el comedor (nivel 8) | −2 a todos |
+| Lo que contesta cuando le piden que abra la bodega (nivel 8) | depende de la respuesta y de cada uno |
+| El capitán le da la mano a alguien cuando la nave arranca (nivel 8) | +2 a quien sostuvo |
+| Alguien le da la mano al capitán (nivel 8) | +1 a quien lo sostuvo |
 
 Con eso, un capitán que no perdió salas ni gente llega al capítulo 6 con casi todos de su
 lado aunque Ibarra haya leído los cuatro registros. La pantalla del final de cada capítulo
@@ -411,8 +405,9 @@ desde el título:
   ya estaban despiertos hay que matarlos igual, porque el montacargas no sube con ellos cerca. Se cruza el
   depósito entre todos, de a uno y sin encender la calefacción. Con Nico, el jugador automático lo logró en 11 de 12 partidas (en 28 a 37
   turnos); sin él, en 3 de 16 (ver «Dificultad medida», en el nivel 7).
-- **Carga viva.** En «Peso muerto», soltar una sala con cuatro o más del enjambre adentro y nadie de
-  la tripulación. Con alguien de carnada salió en 3 de 12, siempre con la sala de carga.
+- **Carga viva.** En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y
+  nadie de la tripulación. Al jugador automático casi siempre le salen cuatro; cinco, en una de unas setenta partidas,
+  sin buscarlo.
 - **Mudanza.** Llevar al comedor las ocho cajas de suministros de «Puertas adentro», las cuatro salas
   enteras. Es el más justo de todos: salió en 1 de unas 180, con una baja; siete cajas sin perder a nadie,
   varias veces.
@@ -440,7 +435,7 @@ desde el título:
 - **Némesis.** Que a «Mantener encendido» lleguen solo Quiroga e Ibarra, cada uno en su bando. Se
   consigue cuando se rompe la mesa y empieza la pelea: da lo mismo qué conteste el capitán, a cuál de
   los dos se siga y quién gane después. Como en «Todos arriba» hay que despertar a los que quedan, la
-  tripulación se termina de perder en «Peso muerto», y ese capítulo lo tienen que cerrar entre los dos.
+  tripulación se termina de perder en «La sacudida», y ese capítulo lo tienen que cerrar entre los dos.
   Vera también cuenta: mientras viva Clara está a bordo sin pelear, y si Clara cae toma su puesto.
 - **Hermanos.** Que Nico y Dante peleen en bandos distintos en «Mantener encendido», que se gane y
   que los dos terminen en pie. Si el capitán dice la verdad, cada uno decide por lo que cree, y los dos
@@ -451,9 +446,9 @@ desde el título:
   cuando se rompe la mesa. Jugando al azar pasa en una de cada ocho. Lucio se queda siempre con la
   misión: para que no quede nadie, tiene que haber caído antes.
 - **Boca cerrada.** Que Quiroga esquive las cinco preguntas (la radio, la carga y el planeta en «El mismo
-  cable», la bodega en «Peso muerto» y la de la mesa), y que gane igual: que los suyos ganen la pelea, o que
+  cable», la bodega en «La sacudida» y la de la mesa), y que gane igual: que los suyos ganen la pelea, o que
   no lo desafíe nadie.
-- **Huelga de hambre.** Terminar «Peso muerto» con doce cajas o más en la despensa sin haber servido ni una
+- **Huelga de hambre.** Terminar «La sacudida» con doce cajas o más en la despensa sin haber servido ni una
   ración. Con diez de la cosecha y la rama de Vera dando fruto se llega a quince; a cambio, todos
   empiezan cada capítulo con menos vida y el capitán pierde lealtad.
 - **El último grumete.** Que Nico entre en la bóveda sin nadie más. Tiene que llegar solo a «Mantener
@@ -1368,7 +1363,7 @@ W W W W W W W W W W W W W W W W W W W W W W W W W W W
 Son dos tableros en uno (27 por 19 casillas). Arriba, el comedor en el centro, un anillo de
 pasillos alrededor y un depósito en cada esquina, con dos cajas cada uno. Los dos pasillos
 largos, el de popa y el de proa, tienen tres conductos cada uno y dos cortes que los parten
-en tres tramos. Abajo, el pasillo de servicio de babor: cuatro cuartos cerrados con la llave
+en tres tramos. Abajo, el pasillo de servicio de babor: cuatro cuartos cerrados por orden
 del capitán.
 
 ### El turno franco
@@ -1804,8 +1799,8 @@ calor de quien se acerca.
 **Dónde queda.** La cubierta de carga está a un par de salas de la bodega, y no se comunica con
 ella. El enjambre entró por este lado, avanzó todo lo que pudo y llegó a una pared que no
 consiguió tirar: ahí se congeló, de cara a ella. La pared es ciega, y está rayada y abollada. **A
-la bodega se entra por un solo lado**, la antesala del capítulo 4, y esa puerta pide dos cosas: la
-tarjeta del capitán y la llave de Duarte.
+la bodega se entra por un solo lado**, la antesala del capítulo 4, y esa puerta se abre con la
+tarjeta del capitán.
 
 ### Quiénes bajan
 
@@ -1935,8 +1930,9 @@ despierto, sube detrás por el hueco: por eso no arranca.
 Los que sigan congelados no lo impiden, y se anotan para el capítulo siguiente. Se
 pierde si caen todos los que están abajo.
 
-En la mesa, si Amparo despertó en el nivel 2, Duarte desmiente lo de la refrigeración. Después pregunta quién abrió la bodega: el sello de la cerradura está cortado con
-herramienta. Ni el capitán ni Ibarra saben quién fue.
+En la mesa, si Amparo despertó en el nivel 2, Duarte desmiente lo de la refrigeración. Después le preguntan
+al capitán qué llevan y por qué no van al planeta, y contesta que mañana, en esa misma mesa. Esa noche se
+oyen pasos por afuera del casco.
 
 ### Dificultad medida
 
@@ -1968,109 +1964,135 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»),
 `src/data/helada.map.js`, el guion en `src/data/helada.js`, y se prueban con
 `godot/tests/helada.gd` (reglas y bot) y `godot/tests/cubierta.gd` (por la interfaz).
 
-## Nivel 8: Peso muerto
+## Nivel 8: La sacudida
 
-Uno de los perforadores enormes que se veían desde el casco mordió la popa. El motor no puede con el
-peso, y el enjambre alcanza a la nave. La única salida es soltar pedazos con lo que tengan
-adentro. Empieza en la mesa, tranquilo: el capitán había prometido contestar ahí, y el tirón llega justo
-cuando va a hacerlo. Juegan todos.
+La mañana siguiente, en la mesa. El capitán va a contestar, y la nave se da vuelta con todos adentro: el
+enjambre se prendió del casco en racimos, uno en cada punta, y la sacude como a una caja para que se caiga
+lo que tiene adentro. Desde adentro no se les puede disparar. Se los suelta tirándoles peso encima, y lo
+que pesa son ellos mismos.
 
-**El mapa** es la nave en corte, a lo largo: un pasillo con tres salas de cada lado, la boca del gigante
-en la popa y el puente en la otra punta. **Se achica a medida que se juega.**
+### La nave
 
-### La boca
+Cinco salas en cruz, cortadas de frente como una casa de muñecas: el puente en el medio y, en las
+puntas, la cubierta de carga, el taller, el dormitorio y el comedor. Cada una mide 7 por 7 y tiene 12 de
+fondo. Se camina por el piso de cada sala, y el piso es el que esté abajo en ese momento: **cada dos turnos,
+al terminar el de la tripulación, la nave gira un cuarto de vuelta** y la pared pasa a ser el piso.
 
-Cada tres turnos, al terminar el de la tripulación, avanza cuatro columnas y se traga lo que alcance:
-piso, muebles, tripulación y enjambre (con cuatro personas o menos, avanza cada cuatro). El turno
-anterior el suelo que va a alcanzar se oscurece. Una sala a la que le llega queda **mordida**: no
-se puede soltar y sigue pesando. Hacen falta **cuatro sueltas**, así que a la tercera mordida se
-pierde.
+Dos franjas del fondo atraviesan la nave entera. En cada posición, una es el **pasillo** por el que se va
+de una sala a la otra y la otra es un **pozo** que cae hasta la punta de abajo. Con cada giro se cambian:
+quien quedó parado en el pasillo queda en el pozo.
 
-Detrás de cada avance entra una tanda del enjambre, por el pasillo y por lo que quede de las salas
-mordidas. Son seis tandas contadas, de siete; no hay más. Con seis personas o menos entran menos.
+En el marcador de arriba a la izquierda está la nave en chico: cómo está ahora, hacia dónde cae, qué
+compuertas están abiertas y cuánto le falta a cada racimo.
 
-### Cómo se suelta una sala
+### El giro
 
-Cada una tiene dos palancas: una en el pasillo, al lado de la puerta, y otra adentro, al fondo. Se
-bajan desde la casilla de al lado, en cualquier orden, y bajar una gasta el turno. La primera no hace
-nada sola: se puede dejar baja de antes. La segunda condena la sala, así que antes de bajarla el
-juego pregunta y dice qué queda adentro.
+- Todo lo que no esté agarrado cae hacia la pared que va a ser el piso. Un solo cubo no duele; desde ahí, un punto por cada
+  uno, hasta 10.
+  Quien ya estaba contra esa pared no se lastima.
+- Si alguien cae encima de otro, se lastiman los dos.
+- Lo que cae por el pozo sigue hasta la punta de abajo; si la compuerta está abierta, sale de la nave.
+  También la tripulación.
+- **Los mosquitos vuelan** y no se caen: entre giro y giro van a buscar a quien está en el timón.
+- Antes de cada giro se ve adónde va a parar cada pieza. El turno en que gira, suena la alarma.
 
-- Con las dos bajas quedan ese turno y **dos más** para salir. Al final del último se va, con quien esté
-  adentro. A quien esté en la puerta, el acople lo empuja al pasillo.
-- **De a una por vez**: mientras una se suelta, la segunda palanca de otra espera.
-- Duarte puede sacar a alguien con el gancho a último momento, y una carga de Amparo puede empujarlo
-  afuera.
-- Antes de terminar un turno en que la sala o la boca se llevarían a alguien, el juego lo dice con su
-  nombre y pregunta.
+### El timón
 
-### Lo que cuesta cada una
+Está en el puente, sin nada cerca de donde agarrarse. Quien lo toma queda atado: no se cae, pero no se mueve,
+no ataca, no contesta los golpes y su defensa vale la mitad. Hay que cuidarlo. Elige **hacia qué lado**
+gira la nave. Ibarra, que sabe pilotarla, puede además **aguantarla un turno más**, dos veces en todo el
+capítulo. Si no hay nadie, gira sola y siempre hacia la derecha; si Ibarra murió, puede tomarlo cualquiera.
 
-| Sala | Si se pierde, suelta o mordida | Qué se puede sacar |
+### Agarrarse
+
+- Cada **agarradera** sostiene a una persona. Están atornilladas a pisos, paredes y techos, y por eso las
+  que sirven cambian en cada giro.
+- Quien se agarra queda colgado donde estaba. Desde ahí ataca y usa lo suyo, o se **suelta** y cae.
+- Los roedores las muerden: a la segunda, se rompen. Un perforador arranca a quien golpea.
+- Por el borde del pozo hay una **escalerilla**: se sube o se baja un piso, y gasta la acción.
+
+### Soltar los racimos
+
+Cada punta tiene una compuerta con dos manivelas. Está abierta mientras alguien se quede al lado de una.
+Cuando esa punta queda abajo, lo que sale le pega al racimo, y cada cosa pesa lo suyo: un roedor 1, un
+cortador 2, un perforador 4, una persona 2. Cuando junta lo que aguanta, se suelta:
+
+| Punta | Aguanta | Qué manda adentro |
 | --- | --- | --- |
-| Cubierta de carga | Nada, pero es la más cercana a la boca. Por ahí sube lo que quedó congelado en el nivel 7: sin ella, no sube más | — |
-| Taller | Menos cargas de Amparo y menos usos de la burbuja y el señuelo | 2 bultos de repuestos |
-| Enfermería | Las curas rinden menos | 2 botiquines |
-| Despensa | No queda comida | 2 bultos de comida |
-| Dormitorio | −0,5 de lealtad a todos por cada bulto perdido | 2 bultos con las cosas de todos |
-| Comedor | −2 de lealtad a todos: es la mesa donde se sentaban | — |
+| Cubierta de carga | 5 | cortadores y roedores, y antes que nada lo que quedó congelado en el nivel 7 |
+| Taller | 6 | cortadores y perforadores |
+| Dormitorio | 4 | mosquitos, cortadores y roedores |
+| Comedor | 5 | roedores y cortadores |
 
-Los bultos se cargan en brazos, como las cajas del nivel 3: quien lleva uno no ataca, no baja palancas
-y camina un paso menos. Con uno de los dos a salvo se pierde la mitad.
+Entran dos por turno entre todos los que queden prendidos, hasta doce a la vez, y nunca más de dos mosquitos. A los
+dieciséis giros el casco no aguanta más y se pierde.
 
-Si en el nivel 7 quedaron bichos congelados, se descongelan: desde el turno 3 suben de a tres por la
-cubierta de carga, hasta doce. Si se limpió todo, no viene nadie.
+### Para qué sirve cada uno
 
-### El choque
+| Quién | Qué hace aquí |
+| --- | --- |
+| Ibarra | El timón: elige el lado y puede aguantar un giro |
+| Nico | Llega antes que nadie a las manivelas |
+| Duarte | Con el gancho trae a quien quedó lejos, o tira a un bicho al pasillo |
+| Amparo | Su carga empuja a varios a la vez, también al pozo |
+| Clara (o Vera) | El señuelo los junta donde haga falta; la burbuja cubre a quien esté en el timón |
+| Dante | Tapa el pasillo, y es el único que puede empujar a un perforador |
+| Greta (o Nico) | Repara agarraderas y suelda hasta tres nuevas donde quiera |
+| Lucio | Planta el escudo y no se cae |
+| Maidana, Robles, Noemí, Quiroga | Lo de siempre: pelear y curar |
 
-Con la primera sala que se va, Greta (o quien sepa) hace la cuenta: la bodega pesa más que las seis juntas.
-Ibarra pide soltarla y el capitán dice que no. El jugador elige cómo:
+Cualquiera puede **empujar** a un enemigo una casilla, en vez de atacarlo.
 
-| Respuesta | Confían más | Confían menos |
-| --- | --- | --- |
-| Es una orden | Maidana, Robles, Lucio | Noemí, Greta, Clara, Ibarra, Duarte |
-| «La nave se parte al medio» (es mentira) | Nico, Dante, Maidana | Greta y Duarte (−2), Ibarra |
-| «Hay un motivo, y no puedo decirlo» | Noemí, Clara, Vera, Nico, Dante, Amparo | Maidana, Robles |
+### Con poca gente
 
-**La sierra** aparece al levantar un bulto del dormitorio o al bajar su palanca del fondo. Se lo dicen al
-capitán en privado, y el jugador decide si cuenta de quién era o si se lo guarda. Quien la usó se lo
-agradece (+2) o no se lo perdona (−2).
+| Vivos | Racimos | Lo que aguantan | A la vez, como mucho |
+| --- | --- | --- | --- |
+| 9 o más | 4 | todo | 12 |
+| 5 a 8 | 3 | todo | 9 |
+| 3 o 4 | 2 | tres cuartos | 6 |
+| 1 o 2 | 2 | la mitad | 3 |
+
+Con ocho o menos, las compuertas quedan abiertas con abrirlas una vez.
 
 ### Cómo termina
 
-Con la cuarta sala, la nave salta hacia adelante y el gigante queda atrás con la popa en la boca. Queda
-media nave. Ibarra mira el plano, mira lo que falta y dice que mañana se abre la bodega. Ahí empieza el
-capítulo 9.
+Con el último racimo la nave deja de girar, pero los motores venían a fondo y ya nada los frena: hay un
+turno para agarrarse. Cuando arranca, se para de punta, el fondo pasa a ser el piso y se lleva la pared. Se salvan los que
+estén agarrados y, al lado de cada uno, una persona más: **le da la mano**. Si el capitán sostiene a alguien,
+esa persona gana dos puntos de lealtad; si lo sostienen a él, gana uno quien lo sostuvo.
 
-Soltar cuatro sin tocar el comedor, y vaciando antes el dormitorio, deja la lealtad casi como estaba: jugar
-bien ablanda el motín.
+La nave queda apuntando al planeta. Le piden al capitán que no corrija el rumbo, y lo corrige. Mañana se
+abre la bodega.
 
 ### Lo que pasa al capítulo siguiente
 
-`salas_sueltas` y `salas_mordidas` (qué le falta a la nave), `fardos` (cuántos bultos de cada clase se
-salvaron, de 0 a 2; 2 es todo), `sello` (quién lo cortó, por qué se sabe, quién lo encontró y si el
-capitán lo dijo), `dichos.bodega` (qué contestó), `despensa` y `bandos`.
+`manos` (quién sostuvo a quién), `dichos.bodega` (qué contestó el capitán) y los bandos. No se pierde ninguna sala.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/peso.gd -- medir 6`), seis partidas por caso, con la
-tripulación en los niveles que trae el mapa. No usa el gancho para rescatar ni saca los bultos:
+Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 16`), dieciséis partidas por caso, con la
+tripulación en los niveles que trae el mapa. No usa bien las manos del final y muchas veces llega
+al giro sin la compuerta abierta:
 
-| En qué orden suelta, y con quiénes | Gana | Turnos | Bajas | A la vez, como mucho |
-| --- | --- | --- | --- | --- |
-| De popa a proa, empezando por la cubierta de carga | 3 de 6 | 16,7 | 3,7 | 14,0 |
-| Dejando que muerda la cubierta de carga | 6 de 6 | 15,0 | 1,0 | 14,0 |
-| De proa a popa | 0 de 6 | 12,0 | 2,8 | 20,8 |
-| Dejando la cubierta de carga, con descongelados | 6 de 6 | 14,8 | 4,2 | 14,2 |
-| Lo mismo, sin Maidana, Nico, Dante, Robles ni Ibarra | 5 de 6 | 14,3 | 3,5 | 14,0 |
-| Lo mismo, con cuatro personas | 6 de 6 | 14,8 | 2,2 | 7,3 |
+| Con quiénes | Gana | Turnos | Siguen vivos |
+| --- | --- | --- | --- |
+| Los doce (28 de 32, con más partidas) | 14 de 16 | 25,6 | 6,7 de 12 |
+| Ocho | 16 de 16 | 14,0 | 7,4 de 8 |
+| Seis | 16 de 16 | 13,8 | 5,2 de 6 |
+| Cuatro | 16 de 16 | 12,9 | 3,5 de 4 |
+| Cuatro, sin Ibarra | 16 de 16 | 10,2 | 3,6 de 4 |
+| Dos fuertes: Quiroga e Ibarra | 0 de 16 | 29,5 | 0,8 de 2 |
+| El capitán solo | 0 de 16 | 10,8 | 0 de 1 |
+| Los doce, sin prever los giros | 0 de 16 | 20,5 | 0,1 de 12 |
+| Los doce, sin abrir ninguna compuerta | 0 de 16 | 32,8 | 3,4 de 12 |
 
-Lo que decide es el orden. Empezar por las salas de proa es perder las de popa y no llegar a cuatro; ir
-a buscar la cubierta de carga, que es la más cercana a la boca, sale bien la mitad de las veces.
+Lo que más vida saca no es el enjambre sino caerse: por eso caer de un solo cubo no lastima. Con esa caída
+también contando, los doce ganaban 14 de 32.
 
-Las reglas están en `godot/src/core/game.gd` (sección «la nave: peso muerto»), el mapa en
-`src/data/peso.map.js`, el guion en `src/data/peso.js`, y se prueban con `godot/tests/peso.gd` (reglas y
-bot) y `godot/tests/salas.gd` (por la interfaz).
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: la sacudida»), la geometría de la nave que gira en
+`godot/src/core/cruz.gd`, el mapa en `src/data/sacudida.map.js`, el guion en `src/data/sacudida.js`, el
+tablero en `godot/src/render/sacudida.gd`, y se prueban con `godot/tests/sacudida.gd` (reglas),
+`godot/tests/vuelcos.gd` (por la interfaz, y partidas enteras) y `godot/tests/mando_sacudida.gd` (con el mando).
 
 ## Nivel 9: Mantener encendido
 
@@ -2128,13 +2150,12 @@ conviene oír. Lo del sobre es otra cosa: no dice qué hay adentro, y queda para
 Lo que queda de la nave, a lo largo: la puerta de la bóveda en una punta, el puente en la otra y la mesa
 en el medio. Hay dos caminos, el pasillo central (corto y fácil de tapar) y el de servicio, abajo. Cinco
 compuertas se abren y se cierran a mano; el enjambre no las abre, pero en dos turnos las rompe. Arriba,
-los dos lugares los ocupan las salas que se salvaron en el nivel 8; lo que se perdió, falta.
+dos salas de la nave.
 
 - **Dicha la verdad**, los de Ibarra van al **timón**: es quien sabe bajar la nave, y tiene que llegar en
   persona.
-- **Callada**, van a **la bóveda**. Hacen falta la tarjeta del capitán y la llave de Duarte, las dos junto
-  a la puerta. Quien las lleva tiene un icono dorado al lado del del arma; las suelta al caer, y las puede
-  levantar cualquiera.
+- **Callada**, van a **la bóveda**, que se abre con la tarjeta del capitán. Quien la lleva tiene un
+  icono dorado al lado del del arma; la suelta al caer, y la puede levantar cualquiera.
 
 **Sin límite de turnos.** Gana la misión si cae quien encabeza el motín; gana el planeta si llega, o si no
 queda en pie nadie del otro lado.
@@ -2214,13 +2235,13 @@ con la tripulación en los niveles que trae el mapa:
 
 | La respuesta, y a quién se sigue | Quién gana | Turnos | En el suelo al final | Mueren |
 | --- | --- | --- | --- | --- |
-| La verdad, con Quiroga | La misión, 10 de 12 | 12,3 | 3,2 | 0,8 |
-| La verdad, con Ibarra | La misión, 10 de 12 | 14,8 | 4,1 | 0,7 |
-| La verdad, sin Dante, Greta ni Clara | La misión, 12 de 12 | 15,5 | 2,8 | 0,4 |
+| La verdad, con Quiroga | La misión, 10 de 12 | 12,7 | 3,7 | 0,3 |
+| La verdad, con Ibarra | La misión, 9 de 12 | 15,2 | 4,2 | 0,4 |
+| La verdad, sin Dante, Greta ni Clara | La misión, 12 de 12 | 12,2 | 2,8 | 0,2 |
 | La verdad, sin Maidana, Lucio, Amparo ni Duarte | El planeta, 12 de 12 | 4,5 | 2,0 | 0,0 |
-| Callada, con Quiroga | La misión, 11 de 12 | 21,2 | 4,9 | 0,9 |
-| Callada, con Ibarra | La misión, 11 de 12 | 17,8 | 4,1 | 1,0 |
-| Callada, sin Noemí, Nico ni Robles | La misión, 10 de 12 | 18,6 | 4,8 | 0,6 |
+| Callada, con Quiroga | La misión, 10 de 12 | 16,7 | 4,6 | 0,6 |
+| Callada, con Ibarra | La misión, 10 de 12 | 14,4 | 4,8 | 0,2 |
+| Callada, sin Noemí, Nico ni Robles | El planeta, 9 de 12 | 12,7 | 3,9 | 0,2 |
 
 Acá los dos bandos levantan a sus caídos, así que las partidas son un poco más largas que antes. Contra
 quien no los levanta, el bando que rescata pierde terreno: gasta turnos en eso. Entre dos máquinas la
@@ -2318,9 +2339,9 @@ la tripulación con el capitán), quién quedó a la deriva, qué contesta el ca
 se vuelve. Debajo de cada respuesta dice a quién le cambió la confianza, y arriba, de qué lado
 quedó cada uno.
 
-En el capítulo 8 se elige qué le pasa a cada sala (queda, se suelta o se la lleva la boca), cuánto se
-sacó de cada una, quién encuentra la sierra, qué contesta el capitán las dos veces y quién no llega a
-salir. La página deduce de quién era la sierra, quién le discute al capitán y de qué lado queda
+En el capítulo 8 se elige quién está en el timón, cuántos racimos se sueltan, qué contesta el capitán de la
+bodega, quién no aguanta una caída, sale por una compuerta o no se agarra a tiempo, y quién le da la mano a
+quién al final. La página deduce cuántos racimos hay, quién le discute al capitán y de qué lado queda
 cada uno.
 
 En el capítulo 9 se elige cómo se llega (con quiénes, cuánto confía cada uno, qué registros se leyeron, si se

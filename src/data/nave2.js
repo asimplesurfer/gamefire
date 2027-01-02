@@ -144,7 +144,7 @@ export const nave2 = {
       { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'No figura porque la saqué yo. Duerme abajo, con la carga. No hace falta que baje nadie: el riel sube la cápsula que se le pida.' },
       { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: '¿Hay alguien más fuera de la lista?' },
       { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'No.' },
-      // Duarte sí figura, y duerme al lado: por qué no lo sube se entiende en el capítulo 7 (la llave)
+      // Duarte sí figura, y duerme al lado: por qué no lo sube se entiende en el capítulo 7
       { who: LEYERON, si: ['murio:noemi', 'con:quiroga'], text: 'Duarte, el contramaestre, también duerme abajo. ¿Lo subimos a él?' },
       { who: 'quiroga', si: ['murio:noemi', '!solo'], text: 'Duarte se queda con la carga.' },
       { who: LEYERON, si: ['murio:noemi', 'sin:quiroga'], text: 'No la conozco, y en la lista de a bordo no está. Alguien la borró. El único que podía explicarlo murió en la sala trasera.' },

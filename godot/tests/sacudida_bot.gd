@@ -161,9 +161,6 @@ static func _turno(s: Dictionary, ver: bool) -> void:
 	for vuelta in range(2):
 		for u in gente:
 			if u.acted or not Game.on_map(u) or str(u.id) == s.piloto or s.result != null: continue
-			if s.compuertas.keys().any(func(r): return s.compuertas[r].por == str(u.id) and not s.compuertas[r].fija and Game.cluster(s, int(r)) != null and Game.cluster(s, int(r)).vivo):
-				_pegar_desde(s, u)
-				continue
 			_mejor(s, u, abajo, falta, sueltos, torpe)
 	# la aguanta si alguno de los suyos se cae al espacio
 	var i = Game.pilot(s)

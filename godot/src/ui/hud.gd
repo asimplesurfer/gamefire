@@ -125,7 +125,9 @@ var _plano: Control                     # el plano de la nave en cruz, debajo de
 var rumbo := 0:                         # el lado que se está por elegir en el control, para verlo en el plano
 	set(v):
 		rumbo = v
-		if _plano != null and _plano.visible: _plano.plano = _plano_de(state)
+		if _plano != null and _plano.visible:
+			_plano.plano = _plano_de(state)
+			_marcador.filas = _filas_del_marcador(state)
 var _marcador_dos: Control              # y debajo, el de quien anda aparte de los demás con el suyo
 var _menu_velo: StyleBoxFlat
 var claro := false                      # los menús y el marcador en modo claro (ver tema.gd y set_claro)
@@ -176,6 +178,7 @@ var _suben_mano := -1                       # el que se tocó primero, a la espe
 
 var _aviso: PanelContainer
 var _aviso_txt: Label
+var _aviso_pasos: VBoxContainer         # y debajo, si explica algo por partes, los pasos con su número (ver carta)
 var _aviso_resta := 0.0
 var _cartel: PanelContainer
 var _cartel_txt: Label
@@ -880,11 +883,34 @@ func _filas_de_la_sacudida(s: Dictionary) -> Array:
 		filas.append({"marca": "hecho" if firmes == gente else "pend", "texto": "Agarrarse", "valor": "%d/%d" % [firmes, gente], "valor_color": VERDE if firmes == gente else TINTA})
 		filas.append({"icono": "viento", "aparte": true, "color": ROJO if n <= 1 else AMBAR, "texto": "La nave acelera al final de este turno" if n <= 1 else "La nave acelera en %d turnos" % n})
 		return filas
+	# los pasos para soltar el racimo de la sala hacia la que va a caer todo: cada uno se marca solo
 	var en: int = gira_en(s)
-	filas.append({"icono": "giro", "aparte": true, "color": ROJO if en <= 1 else TINTA, "texto": "La gravedad descarga al final de este turno" if en <= 1 else "La gravedad descarga en %d turnos" % en})
+	var p: Dictionary = Game.roll_plan(s, rumbo if rumbo != 0 else int(s.lado))
+	filas.append({"icono": "giro", "aparte": true, "color": ROJO if en <= 1 else AMBAR, "texto": "Todo cae hacia %s" % la_sala(s, p.sala), "valor": "este turno" if en <= 1 else "en %d turnos" % en})
 	if Game.pilot(s) == null: filas.append({"icono": "timon", "color": AMBAR, "texto": "Nadie en el control"})
-	if int(s.aguanta) <= 4: filas.append({"icono": "peligro", "color": ROJO if int(s.aguanta) <= 2 else AMBAR, "texto": "El casco aguanta %s más" % _plural(int(s.aguanta), "descarga", "descargas")})
+	var paso := 1
+	if p.racimo != null:
+		var va: int = int(p.racimo.lleva) + int(p.peso)
+		filas.append(_paso(1, p.abierta, "Abrir su compuerta con la manivela", "abierta" if p.abierta else "cerrada"))
+		filas.append(_paso(2, p.alcanza, "Llevar enemigos a las flechas", "peso %d/%d" % [va, int(p.racimo.pide)]))
+		paso = 3
+	elif int(p.otra) >= 0:
+		filas.append(_paso(1, false, "Ya está suelto: elegir en el control", str(s.salas[p.otra].name).to_lower()))
+		paso = 2
+	else: filas.append({"icono": "reloj", "color": TENUE, "texto": "Esta vez no queda racimo de ningún lado"})
+	filas.append(_paso(paso, p.firmes == p.gente, "Agarrarse todos", "%d/%d" % [p.firmes, p.gente]))
+	if int(s.aguanta) <= 4: filas.append({"icono": "peligro", "aparte": true, "color": ROJO if int(s.aguanta) <= 2 else AMBAR, "texto": "El casco aguanta %s más" % _plural(int(s.aguanta), "descarga", "descargas")})
 	return filas
+
+
+func _paso(n: int, hecho: bool, texto: String, valor: String) -> Dictionary:
+	return {"marca": "hecho" if hecho else "pend", "n": n, "texto": texto, "valor": valor, "valor_color": VERDE if hecho else TINTA}
+
+
+# Una sala dentro de una frase: «la cubierta de carga», «el taller»; con de, «de la cubierta de carga», «del taller».
+static func la_sala(s: Dictionary, r: int, de: bool = false) -> String:
+	var ella: bool = str(s.salas[r].id) == "carga"
+	return ("de la " if ella else "del ") + str(s.salas[r].name).to_lower() if de else ("la " if ella else "el ") + str(s.salas[r].name).to_lower()
 
 
 # Lo mismo, en una línea: lo que dice el cartel de cada turno.
@@ -893,7 +919,7 @@ static func lo_que_viene(s: Dictionary) -> String:
 	if int(s.final) > 0:
 		return "La nave acelera al final de este turno: todos agarrados" if Game.stand_in(s) <= 1 else "La nave acelera en %d turnos: hay que agarrarse" % Game.stand_in(s)
 	var en: int = gira_en(s)
-	return "Racimos sueltos: %d de %d · %s" % [total - Game.clusters_left(s).size(), total, "La gravedad descarga al final de este turno" if en <= 1 else "La gravedad descarga en %d turnos" % en]
+	return "Racimos sueltos: %d de %d · %s todo cae hacia %s" % [total - Game.clusters_left(s).size(), total, "Al terminar este turno" if en <= 1 else "En %d turnos" % en, la_sala(s, Game.next_down(s, int(s.lado)))]
 
 
 # El motín: qué tiene que lograr el bando del jugador. Adentro de la bóveda, adónde ir.
@@ -962,6 +988,9 @@ func _plano_de(s: Dictionary) -> Dictionary:
 		var d: Array = Game.spot_of(s, u.x, u.y)
 		var r: int = d[0] if not d.is_empty() else 4      # quien está en una puerta cuenta en el puente
 		salas[r]["propios" if u.team == "player" else "bichos"] += 1
+	if int(s.final) == 0:                                   # y cuánto más le caería al de la sala que va a quedar abajo
+		var p: Dictionary = Game.roll_plan(s, rumbo if rumbo != 0 else int(s.lado))
+		if p.racimo != null: salas[p.sala].racimo["va"] = p.peso
 	return {"salas": salas, "lado": rumbo if rumbo != 0 else int(s.lado), "en": gira_en(s), "vista": vista, "punta": Game.stand_in(s)}
 
 
@@ -1425,7 +1454,12 @@ func _armar_avisos() -> void:
 	_aviso_margen = _colgar(_aviso, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, MARGEN, MARGEN, MARGEN, MARGEN)
 	_aviso_txt = _texto("", 14)
 	_aviso_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_aviso.add_child(_aviso_txt)
+	var dentro := _columna(7)
+	_aviso.add_child(dentro)
+	dentro.add_child(_aviso_txt)
+	_aviso_pasos = _columna(5)
+	_aviso_pasos.visible = false
+	dentro.add_child(_aviso_pasos)
 
 	# el cartel de fase: una banda de lado a lado
 	_cartel = PanelContainer.new()
@@ -2461,6 +2495,7 @@ func confirmar_pronostico() -> void:
 # Un aviso corto arriba de la pantalla. Con ms se va solo; sin ms queda hasta que lo
 # reemplace otro o se lo borre con toast(""). team le da el color del bando.
 func toast(text: String, ms: float = 0.0, team: String = "") -> void:
+	_aviso_pasos.visible = false
 	_aviso_txt.text = text
 	_aviso_txt.add_theme_color_override("font_color", TEAM_COLOR.get(team, TINTA))
 	_aviso_resta = ms
@@ -2472,6 +2507,47 @@ func toast(text: String, ms: float = 0.0, team: String = "") -> void:
 		_aparecer(_aviso)
 
 
+# Un aviso que explica algo por partes: el título y, debajo, cada paso con su número, como en el objetivo.
+# Sin ms, se queda hasta que se toque algo. numeros: si van numerados, o con la ficha vacía.
+func carta(titulo: String, pasos: Array, ms: float = 0.0, numeros: bool = true) -> void:
+	toast(titulo, ms)
+	for c in _aviso_pasos.get_children():
+		_aviso_pasos.remove_child(c)
+		c.queue_free()
+	for i in range(pasos.size()):
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 9)
+		fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ficha := Control.new()
+		ficha.custom_minimum_size = Vector2(18, 20)
+		ficha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var n := str(i + 1) if numeros else ""
+		ficha.draw.connect(func():
+			var c := Vector2(9, 10)
+			var r := 8.5 if n != "" else 4.5
+			ficha.draw_colored_polygon(FichaHex.hexagono(c, r), Tema.ficha(claro))
+			ficha.draw_polyline(FichaHex.hexagono(c, r, true), Tema.filo(claro, 0.6), 1.3, true)
+			if n != "": ficha.draw_string(_fuente_fuerte, c + Vector2(-_fuente_fuerte.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 4.0), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TINTA))
+		fila.add_child(ficha)
+		var txt := _texto(str(pasos[i]), 14, TINTA, true)
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_child(txt)
+		_aviso_pasos.add_child(fila)
+	_aviso_txt.add_theme_color_override("font_color", ORO)
+	_aviso_pasos.visible = true
+	_acomodar_aviso()
+
+
+# Lo que dice el aviso, entero.
+func aviso_dicho() -> String:
+	if not _aviso.visible: return ""
+	var out := [_aviso_txt.text]
+	if _aviso_pasos.visible:
+		for f in _aviso_pasos.get_children(): out.append(f.get_child(1).text)
+	return "\n".join(out)
+
+
 func toast_open() -> bool:
 	return _aviso.visible
 
@@ -2480,17 +2556,21 @@ func toast_open() -> bool:
 # Si centrado pisa al marcador, se centra en lo que queda libre a su izquierda.
 func _acomodar_aviso() -> void:
 	var libre := _raiz.size.x - 2 * MARGEN - 20
-	var tope := minf(560, libre)
+	var pasos: bool = _aviso_pasos.visible
+	var tope := minf(600 if pasos else 560, libre)
+	var natural := tope if pasos else _ancho_de(_aviso_txt.text, 14) + 2      # los pasos se parten en renglones: a lo ancho
 	var corre := 0.0
+	var baja := 52.0 if _jefe != null and _jefe.visible else 0.0      # debajo de la vida del perforador
 	if _marcador != null and _marcador.visible:
 		var ocupa: float = maxf(_marcador.get_combined_minimum_size().x, _marcador_dos.get_combined_minimum_size().x if _marcador_dos.visible else 0.0) + 12
-		if minf(_ancho_de(_aviso_txt.text, 14) + 22, tope + 20) > _raiz.size.x - 2 * (MARGEN + ocupa):
+		if pasos and libre - ocupa < 260:                       # en un teléfono parado no queda lugar al costado: abajo del objetivo
+			baja = _marcador.get_combined_minimum_size().y + 8 + (_plano.get_combined_minimum_size().y + 8 if _plano.visible else 0.0)
+		elif minf(natural + 20, tope + 20) > _raiz.size.x - 2 * (MARGEN + ocupa):
 			corre = ocupa
-			tope = minf(560, maxf(160, libre - ocupa))
+			tope = minf(tope, maxf(160, libre - ocupa))
 	_aviso_margen.add_theme_constant_override("margin_right", MARGEN + roundi(corre))
-	_aviso_margen.add_theme_constant_override("margin_top", MARGEN + (52 if _jefe != null and _jefe.visible else 0))      # debajo de la vida del perforador
-	var natural := _ancho_de(_aviso_txt.text, 14) + 2
-	_aviso_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > tope else TextServer.AUTOWRAP_OFF
+	_aviso_margen.add_theme_constant_override("margin_top", MARGEN + roundi(baja))
+	_aviso_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > tope or pasos else TextServer.AUTOWRAP_OFF
 	_aviso_txt.custom_minimum_size.x = minf(natural, tope)
 
 
@@ -3099,13 +3179,19 @@ func show_help() -> void:
 		_ayuda_txt.text = "\n".join([
 			"El enjambre está prendido del casco en racimos, uno en cada punta de la nave. Hay que soltarlos tirándoles peso encima. Con el último, la nave queda libre, y hay que estar agarrado para cuando acelere.",
 			"",
+			"Cómo se suelta un racimo:",
+			"1. Mirar hacia qué sala va a caer todo en la próxima descarga. Lo dice el objetivo, arriba a la derecha.",
+			"2. Abrir la compuerta de esa sala desde una de sus dos manivelas. Lleva la acción de quien la abre.",
+			"3. Llevar enemigos al pasillo de las flechas: lo que esté ahí sale por la compuerta y le pega al racimo. El objetivo dice cuánto peso caería y cuánto hace falta.",
+			"4. Terminar el turno de la descarga con todos los demás agarrados. Si no alcanzó, el peso que ya recibió no se pierde.",
+			"",
 			"• No hay gravedad, y las botas sostienen a cualquiera en el piso, en las paredes y en el techo. Para pasar de una cara a otra se llega hasta el borde y se sigue caminando. El enjambre también lo hace.",
 			"• Girar la cámara inclina la vista un cuarto de vuelta, y la pared se ve como piso. La nave no se mueve: el dibujo de las cinco salas muestra cómo se la está mirando, y la flecha, hacia dónde va a caer todo.",
 			"• Cada dos turnos, al terminar el de la tripulación, la gravedad se descarga hacia un costado: esa pared pasa a ser el piso. Todo lo que no esté agarrado cae hacia ahí, y pierde un punto de vida por cada casilla que cae después de la primera (diez, como mucho). Si cae encima de alguien, se lastiman los dos. Después, deja de haber gravedad otra vez.",
 			"• En ese turno, sobre cada pieza se ve lo que va a perder. El arco verde quiere decir que no se cae. Con una pieza en la mano, el número cambia según dónde se la vaya a dejar.",
 			"• Las botas no aguantan la descarga. Las agarraderas sí: sostienen a una persona cada una. También sostienen las manivelas de las compuertas. Quien se agarró queda en la cara donde estaba, y desde ahí sigue caminando.",
 			"• El puente tiene dos pozos cruzados, y nadie se cae por ellos mientras no haya gravedad. Lo que desde una cara es un pozo, desde la de al lado es el pasillo hacia otra sala.",
-			"• Cada punta tiene una compuerta. Se abre con su manivela, y se queda abierta mientras haya alguien ahí. Con ocho personas o menos, alcanza con abrirla una vez.",
+			"• Una compuerta abierta sigue así aunque no quede nadie en la manivela, y con la descarga, cuando ya cayó todo, se cierra sola. Para la próxima hay que volver a abrirla.",
 			"• Lo que la descarga tira por una compuerta abierta sale al espacio y le pega al racimo: un roedor pesa 1, un cortador 2, una persona 2, un bulto 3 y un perforador 4. Empujar, traer con el gancho o usar una carga sirve para dejarlos donde vayan a caer.",
 			"• El control de la gravedad está en el puente. Quien lo tiene elige hacia qué lado cae todo, las veces que quiera antes de terminar el turno, pero no camina, no ataca y no contraataca: hay que cuidarlo. Sin nadie, descarga sola, siempre hacia el mismo lado.",
 			"• Ibarra es quien mejor lo maneja: puede demorar la descarga un turno, dos veces. Si falta, cualquiera puede tomar el control, pero no demorarla.",
@@ -3948,7 +4034,7 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_lena.add_theme_color_override("font_color", TINTA)
 		_meta_vecinos.text = "· Que siga alguien en pie"
 		_meta_vecinos.add_theme_color_override("font_color", TINTA)
-		_meta_pie.text = "Cada racimo se suelta cuando le cae encima peso suficiente, por la compuerta abierta de la sala hacia la que se descarga la gravedad."
+		_meta_pie.text = "Para soltar uno: 1) abrir la compuerta de la sala hacia la que va a caer todo, con su manivela; 2) llevar enemigos al pasillo de las flechas, que caen por ahí y le pegan; 3) terminar el turno de la descarga con todos los demás agarrados."
 		_meta_suelo.text = "El casco aguanta %s más. Quien está en el control de la gravedad elige hacia qué lado cae todo." % _plural(int(s.aguanta), "descarga", "descargas")
 		return
 	if s.get("kind") == "helada":
@@ -4914,7 +5000,7 @@ func _fin_de_la_sacudida(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("Es el último capítulo hecho hasta ahora.")
 	else:
-		notas.append("Conviene elegir una sola punta por vez: alguien en la manivela, la gravedad hacia ese lado, y el resto agarrado o lejos del pasillo con cada descarga, para que lo que venga detrás caiga solo.")
+		notas.append("Conviene elegir una sola punta por vez: su compuerta abierta, la gravedad hacia ese lado, y el resto agarrado o lejos del pasillo con cada descarga, para que lo que venga detrás caiga solo.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)

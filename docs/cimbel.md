@@ -2032,7 +2032,16 @@ Si faltan algunos, los demás conservan su lugar. Con poca gente también hay me
 primeros están en el taller y en el comedor: uno encerrado en la punta de abajo sería peso regalado.
 
 En el marcador de arriba a la derecha está la nave en chico, puesta como se la está mirando: qué compuertas están
-abiertas, cuánto le falta a cada racimo y, con una flecha, hacia dónde va a caer todo en la próxima descarga.
+abiertas, cuánto le falta a cada racimo (más claro, lo que está por caerle) y, con una flecha, hacia dónde va a caer
+todo en la próxima descarga.
+
+**Los pasos están en el objetivo**, encima del plano, y se marcan solos (`Game.roll_plan` y `_filas_de_la_sacudida`):
+hacia qué sala cae todo y en cuántos turnos; abrir su compuerta con la manivela; llevar enemigos a las flechas, con
+cuánto peso caería y cuánto hace falta; agarrarse todos. El peso no cuenta a la tripulación. Si el racimo de esa sala ya
+se soltó, el paso es elegir el otro lado. Las dos manivelas que sirven quedan marcadas en el mapa. El primer turno los
+explica una tarjeta que se queda hasta tocar algo; en el turno de la descarga, otra dice qué son los números y cuánto
+pesa cada cosa, y después de caer todo se dice qué le llegó al racimo o por qué no le llegó nada. En la mesa, la
+tripulación repasa los mismos pasos.
 
 ### La descarga
 
@@ -2065,9 +2074,11 @@ murió, puede tomarlo cualquiera.
 
 ### Soltar los racimos
 
-Cada punta tiene una compuerta con dos manivelas. Está abierta mientras alguien se quede al lado de una.
+Cada punta tiene una compuerta con dos manivelas. Abrirla desde cualquiera de las dos lleva la acción. Queda abierta
+hasta la próxima descarga, aunque no quede nadie en la manivela, y **cuando ya cayó todo se cierra sola**, esté quien
+esté al lado. Para la siguiente hay que volver a abrir, y la descarga cierra todas, también las que no se usaron.
 Cuando la descarga va hacia esa punta, lo que sale le pega al racimo, y cada cosa pesa lo suyo: un roedor 1, un
-cortador 2, un perforador 4, una persona 2. Cuando junta lo que aguanta, se suelta:
+cortador 2, un perforador 4, un bulto 3 y una persona 2. Lo que ya recibió no se pierde. Cuando junta lo que aguanta, se suelta:
 
 | Punta | Aguanta | Qué manda adentro |
 | --- | --- | --- |
@@ -2104,8 +2115,6 @@ Cualquiera puede **empujar** a un enemigo una casilla, en vez de atacarlo.
 | 3 o 4 | 2 | tres cuartos | 9 |
 | 1 o 2 | 2 | la mitad | 4 |
 
-Con ocho o menos, las compuertas quedan abiertas con abrirlas una vez.
-
 ### Cómo termina
 
 Con el último racimo la nave queda libre, pero los motores venían a fondo y ya nada los frena: hay un
@@ -2123,21 +2132,21 @@ abre la bodega.
 ### Dificultad medida
 
 Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 8`), ocho partidas por caso, con la tripulación en
-los niveles que trae el mapa. La última columna es la versión anterior, con menos enemigos, que no trepaban:
+los niveles que trae el mapa. La última columna es de antes de que las compuertas se cerraran solas con la descarga:
 
 | Con quiénes | Gana | Turnos | Siguen vivos | Antes |
 | --- | --- | --- | --- | --- |
-| Los doce | 0 de 8 | 32,5 | 9,0 de 12 | 27 de 32 |
-| Los doce, juntándolos con el señuelo | 3 de 8 | 31,5 | 9,8 de 12 | |
-| Los doce, con dos compuertas a la vez | 4 de 8 | 31,4 | 9,1 de 12 | |
-| Ocho | 8 de 8 | 21,5 | 7,6 de 8 | 32 de 32 |
-| Seis | 8 de 8 | 21,5 | 5,6 de 6 | 32 de 32 |
-| Cuatro | 8 de 8 | 14,0 | 2,4 de 4 | 32 de 32 |
-| Cuatro, sin Ibarra | 0 de 8 | 27,8 | 0,6 de 4 | 32 de 32 |
-| Dos fuertes: Quiroga e Ibarra | 4 de 8 | 15,2 | 1,0 de 2 | 1 de 32 |
-| El capitán solo | 0 de 8 | 8,6 | 0 de 1 | 0 de 32 |
-| Los doce, sin prever las descargas | 0 de 8 | 18,9 | 0 de 12 | 0 de 32 |
-| Los doce, sin abrir ninguna compuerta | 0 de 8 | 32,5 | 7,1 de 12 | 0 de 16 |
+| Los doce | 0 de 8 | 32,0 | 9,4 de 12 | 0 de 8 |
+| Los doce, juntándolos con el señuelo | 4 de 8 | 31,6 | 10,4 de 12 | 3 de 8 |
+| Los doce, con dos compuertas a la vez | 4 de 8 | 30,8 | 10,9 de 12 | 4 de 8 |
+| Ocho | 8 de 8 | 22,9 | 7,2 de 8 | 8 de 8 |
+| Seis | 7 de 8 | 22,8 | 4,8 de 6 | 8 de 8 |
+| Cuatro | 8 de 8 | 13,5 | 2,4 de 4 | 8 de 8 |
+| Cuatro, sin Ibarra | 0 de 8 | 26,2 | 0,4 de 4 | 0 de 8 |
+| Dos fuertes: Quiroga e Ibarra | 1 de 8 | 18,4 | 0,4 de 2 | 4 de 8 |
+| El capitán solo | 0 de 8 | 8,6 | 0 de 1 | 0 de 8 |
+| Los doce, sin prever las descargas | 0 de 8 | 20,1 | 0 de 12 | 0 de 8 |
+| Los doce, sin abrir ninguna compuerta | 0 de 8 | 32,5 | 7,6 de 12 | 0 de 8 |
 
 Los doce no pierden gente: se les acaban las dieciséis descargas con un racimo sin soltar. Queda para balancear
 jugándolo.

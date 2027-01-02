@@ -89,16 +89,17 @@ export const sacudida = {
       { who: ['noemi', 'nico', 'dante', 'amparo', 'vera', 'maidana', 'robles', 'duarte', 'greta', 'ibarra', 'lucio'], si: ['!solo'], otro: true, text: 'Enciendan las botas magnéticas. Sin gravedad se puede caminar por las paredes igual que por el piso, y por el techo también.' },
 
       // qué se puede hacer: lo que falló solo, hacerlo a propósito
-      { who: ['greta', 'maidana', 'robles', 'nico', 'clara', 'dante', 'noemi', 'amparo', 'vera', 'lucio', 'ibarra', 'quiroga', 'duarte'], si: ['!solo'], text: 'Desde adentro no les podemos disparar. Lo único que los va a soltar es un buen golpe.' },
+      { who: ['greta', 'maidana', 'robles', 'nico', 'clara', 'dante', 'noemi', 'amparo', 'vera', 'lucio', 'ibarra', 'quiroga', 'duarte'], si: ['!solo'], text: 'Desde adentro no les podemos disparar. Para que se suelten hay que pegarles con algo pesado.' },
       { who: ['duarte', 'greta', 'robles', 'nico', 'maidana', 'ibarra', 'quiroga', 'lucio', 'clara', 'dante', 'noemi', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Entonces hagamos a propósito lo que recién pasó solo. Desde el puente se puede encender la gravedad de golpe, hacia un lado o hacia el otro, y todo lo que esté suelto cae para ahí.' },
-      { who: ['nico', 'greta', 'clara', 'dante', 'duarte', 'robles', 'noemi', 'maidana', 'amparo', 'vera', 'ibarra', 'lucio', 'quiroga'], si: ['!solo'], otro: true, text: 'Y cada punta de la nave tiene una compuerta de carga. Si la abrimos y tiramos la gravedad para ese lado, les cae todo encima.' },
-      { who: ['robles', 'dante', 'maidana', 'clara', 'noemi', 'nico', 'greta', 'amparo', 'vera', 'lucio', 'quiroga', 'ibarra', 'duarte'], si: ['!solo'], otro: true, text: 'Ya están entrando, y son pesados. Que salgan por donde vinieron.' },
-      { who: MANDA, si: ['solo'], text: 'Lo que recién pasó solo lo puedo hacer a propósito. Si abro la compuerta de una punta y enciendo la gravedad para ese lado, les cae todo encima. Los que ya entraron me van a servir de peso.' },
+      { who: ['nico', 'greta', 'clara', 'dante', 'duarte', 'robles', 'noemi', 'maidana', 'amparo', 'vera', 'ibarra', 'lucio', 'quiroga'], si: ['!solo'], otro: true, text: 'Y cada punta de la nave tiene una compuerta de carga. Los racimos están justo del otro lado. Si la compuerta está abierta cuando todo caiga hacia ahí, lo que salga les pega de lleno.' },
+      { who: ['robles', 'dante', 'maidana', 'clara', 'noemi', 'nico', 'greta', 'amparo', 'vera', 'lucio', 'quiroga', 'ibarra', 'duarte'], si: ['!solo'], otro: true, text: 'Y tenemos con qué pegarles. Los que están entrando son pesados: que nos sigan hasta el pasillo que da a esa compuerta, y van a salir por donde vinieron.' },
+      { who: MANDA, si: ['solo'], text: 'Lo que recién pasó solo lo puedo hacer a propósito. En las puntas hay compuertas de carga, y los racimos están justo del otro lado. Si abro una y enciendo la gravedad para ahí, lo que salga les pega de lleno.' },
+      { who: MANDA, si: ['solo'], text: 'Los que ya entraron me van a servir de peso. Abro la compuerta con la manivela, dejo que me sigan hasta el pasillo, y antes de que descargue me agarro yo.' },
 
       // el control de la gravedad
       { who: 'quiroga', si: ['preso:ibarra'], text: 'Abran el calabozo. Ibarra es quien mejor sabe manejar ese control, y lo necesito en el puente.' },
       { who: 'ibarra', si: ['preso:ibarra', 'con:quiroga'], text: 'Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa.' },
-      { who: 'ibarra', si: ['!solo'], text: 'Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado.' },
+      { who: 'ibarra', si: ['!solo'], text: 'Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado, así que díganme qué compuerta van a abrir.' },
       { who: 'ibarra', si: ['solo'], text: 'El control tarda un rato en cargar y después descarga solo. Puedo elegir para qué lado, y con eso me tengo que arreglar.' },
       { who: ['greta', 'clara', 'robles', 'nico', 'duarte', 'dante', 'noemi', 'maidana', 'amparo', 'vera', 'lucio', 'quiroga'], si: ['sin:ibarra', '!solo'], text: 'El control tarda un rato en cargar y después descarga solo. Cualquiera de nosotros puede elegir para qué lado, pero el único que sabía hacerlo esperar era Ibarra.' },
       { who: MANDA, si: ['solo', 'sin:ibarra'], text: 'El control tarda un rato en cargar y después descarga solo. Si llego a tiempo elijo para qué lado, y si no, elige él.' },
@@ -108,6 +109,10 @@ export const sacudida = {
       { who: ['quiroga', 'ibarra', 'robles', 'maidana', 'noemi', 'duarte', 'greta', 'dante', 'clara', 'lucio', 'amparo', 'nico', 'vera'], si: ['!solo', 'despiertos_max:5', '!despiertos_max:2'], otro: true, text: 'No alcanzamos para cubrir toda la nave, pero nos tenemos que repartir igual. Si alguien no puede solo, que vaya hacia el puente.' },
       { who: ['noemi', 'greta', 'duarte', 'robles', 'ibarra', 'quiroga', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Nosotros también pesamos. Las botas alcanzan para caminar, pero no van a aguantar ese tirón. Antes de cada descarga, todos a una agarradera.' },
 
+      // el repaso: los mismos pasos que después se marcan en el objetivo
+      { who: ['quiroga', 'ibarra', 'robles', 'noemi', 'maidana', 'greta', 'duarte', 'dante', 'clara', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo', '!despiertos_max:2'], otro: true, text: 'Entonces es así. Antes de cada descarga, uno abre la compuerta con la manivela, los demás llevan al enjambre al pasillo, y todos se agarran. Después la compuerta se cierra sola, y hay que empezar de nuevo.' },
+      { who: ['quiroga', 'ibarra', 'robles', 'noemi', 'maidana', 'greta', 'duarte', 'dante', 'clara', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo', 'despiertos_max:2'], otro: true, text: 'Entonces es así. Antes de cada descarga, uno de los dos abre la compuerta con la manivela, el otro los lleva al pasillo, y los dos nos agarramos. Después la compuerta se cierra sola, y hay que empezar de nuevo.' },
+
       { fx: 'mapa', who: ['clara', 'greta', 'dante', 'robles', 'maidana', 'nico', 'noemi', 'duarte', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], si: ['!solo'], text: 'Cuiden a quien esté en el control de la gravedad. Los que vuelan no se caen, y van a ir directo para ahí.' },
       { fx: 'mapa', who: MANDA, si: ['solo'], text: 'Los que vuelan no se caen con la gravedad. De esos me voy a tener que ocupar yo.' }
     ],
@@ -116,12 +121,14 @@ export const sacudida = {
     primer_giro: [
       { who: ['nico', 'amparo', 'clara', 'vera', 'dante', 'noemi', 'maidana', 'robles', 'duarte', 'greta'], si: ['!solo'], text: 'Se cayó todo para el costado, de golpe. No sé si me voy a acostumbrar.' },
       { who: ['duarte', 'greta', 'robles', 'noemi', 'quiroga', 'ibarra', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Ya no pesa nada otra vez. El que se agarró y quedó en una pared puede seguir caminando por ahí.' },
-      { who: ['greta', 'robles', 'quiroga', 'ibarra', 'noemi', 'duarte', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Pero enseguida vuelve a descargar. Fíjense ahora de dónde se van a agarrar.' },
-      { who: MANDA, si: ['solo'], text: 'Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo. Tengo que pensar siempre una descarga por adelantado.' }
+      { who: ['greta', 'robles', 'quiroga', 'ibarra', 'noemi', 'duarte', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Pero enseguida vuelve a descargar, y hacia otra sala. Es lo mismo de nuevo: abrir la compuerta de ahí, llevarlos al pasillo y agarrarse.' },
+      { who: MANDA, si: ['solo'], text: 'Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo, hacia otra sala. Tengo que abrir esa compuerta antes, y pensar siempre una descarga por adelantado.' }
     ],
 
     compuerta: [
-      { who: ['duarte', 'greta', 'nico', 'robles', 'noemi', 'clara', 'dante', 'maidana', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], text: 'La compuerta está abierta. Cuando la gravedad tire para este lado, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros.' },
+      { who: ['duarte', 'greta', 'nico', 'robles', 'noemi', 'clara', 'dante', 'maidana', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], si: ['!solo'], text: 'La compuerta está abierta, y va a seguir así hasta la próxima descarga. Cuando la gravedad tire para este lado, todo lo que esté en el pasillo sale por ahí, y eso nos incluye a nosotros.' },
+      { who: ['robles', 'maidana', 'duarte', 'greta', 'noemi', 'dante', 'clara', 'quiroga', 'ibarra', 'nico', 'lucio', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Ahora hay que traerlos. No gasten fuerza en matarlos a todos: mientras estén en el pasillo, son el peso que necesitamos.' },
+      { who: MANDA, si: ['solo'], text: 'La compuerta está abierta, y va a seguir así hasta la próxima descarga. Cuando la gravedad tire para este lado, todo lo que esté en el pasillo sale por ahí, y yo también si me descuido. No me conviene matarlos a todos: son el peso que necesito.' },
       { who: 'ibarra', si: ['piloto:ibarra', '!solo'], text: 'Avísenme cuándo la quieren abajo, que de eso me encargo yo.' }
     ],
 

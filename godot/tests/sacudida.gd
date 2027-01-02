@@ -104,7 +104,7 @@ static func ganar(s: Dictionary) -> Dictionary:
 		if Game.clusters_left(s).size() == 1 and Game.roll_in(s) == 1:
 			var c: Dictionary = Game.cluster(s, Game.next_down(s, int(s.lado)))
 			c.lleva = int(c.pide) - 1
-			s.compuertas[str(c.r)] = {"por": "", "fija": true}
+			s.compuertas[str(c.r)] = {"por": ""}
 			bicho(s, "cortador", Cruz.casilla(4, 0, 3, Cruz.pasillo(s.giro)[1]))
 		pasar(s)
 	return s
@@ -390,7 +390,11 @@ func _pozos() -> void:
 	ok(not Game.cluster(s, 3).vivo and ev.any(func(e): return e.t == "racimo" and e.cae), "y se lleva el racimo del comedor")
 	ok(n.xp + n.lvl * 100 > xp, "a quien tenía la compuerta abierta le da experiencia")
 	ok(int(s.final) == 0 and Game.clusters_left(s).size() == 1, "queda el otro racimo: no termina")
-	ok(Game.hatch_open(s, 3) and Cruz.en_pared(n.y), "sigue abierta mientras no la suelte, agarrado en la pared")
+	ok(not Game.hatch_open(s, 3) and ev.any(func(e): return e.t == "compuerta" and not e.abre and int(e.r) == 3) and Cruz.en_pared(n.y), "con la descarga se cierra sola, aunque siga alguien en la manivela")
+	ok(Game.commands_at(s, n, n.x, n.y).compuerta.abre, "y desde ahí la puede volver a abrir")
+	n.acted = false
+	Game.act_hatch(s, n, 3)
+	ok(Game.hatch_open(s, 3) and n.acted, "pero le lleva la acción")
 	# al abrir una compuerta, quien está encima se corre al borde
 	s = solos(["nico"])
 	n = u_de(s, "nico")
@@ -403,10 +407,12 @@ func _pozos() -> void:
 	ev = Game.act_hatch(s, n, 3)
 	ok(b.alive and Game.walkable(s, b.x, b.y) and ev.any(func(e): return e.t == "shove" and e.id == b.id), "se abre, y se corre al borde: sin descarga no cae nadie")
 	ok(Game.tile_at(s, 10, Cruz.casilla(0, 0, 2, 8).y) == "ū", "y queda un agujero")
-	# si la suelta, se cierra
+	# si la suelta, sigue abierta; la cierra la descarga, también si todo cae hacia otra sala
 	poner(n, Cruz.casilla(0, 0, 0, 0))
-	Game._revisar_compuertas(s, [])
-	ok(not Game.hatch_open(s, 3) and Game.tile_at(s, 10, Cruz.casilla(0, 0, 2, 8).y) == "ă", "si se aleja de la manivela, se cierra")
+	pasar(s)
+	ok(Game.hatch_open(s, 3) and int(s.giros) == 0, "si se aleja de la manivela, sigue abierta hasta la descarga")
+	pasar(s)
+	ok(int(s.giros) == 1 and s.compuertas.is_empty(), "y cualquier descarga las cierra a todas")
 	# empujar: una casilla, para dejarlo donde la descarga se lo lleve
 	s = solos(["quiroga", "dante"])
 	q = u_de(s, "quiroga")

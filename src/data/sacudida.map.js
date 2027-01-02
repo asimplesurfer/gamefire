@@ -73,11 +73,11 @@ export default {
   spawn: { max: 18, turno: 3, desde: 1, vuelan: 2 },
   nivel: 5,
   // Con poca gente: menos racimos (los que quedan, en orden), que se sueltan con menos (peso: qué parte de
-  // lo que piden), las compuertas quedan abiertas con abrirlas una vez (fija) y entran menos bichos.
+  // lo que piden) y entran menos bichos.
   pocos: [
-    { crew: 2, racimos: [0, 1], peso: 0.5, fija: true, max: 4, turno: 1, empiezan: 4 },
-    { crew: 4, racimos: [0, 1], peso: 0.75, fija: true, max: 9, turno: 2, empiezan: 7 },
-    { crew: 8, racimos: [0, 1, 3], peso: 1, fija: true, max: 13, turno: 3, empiezan: 10 }
+    { crew: 2, racimos: [0, 1], peso: 0.5, max: 4, turno: 1, empiezan: 4 },
+    { crew: 4, racimos: [0, 1], peso: 0.75, max: 9, turno: 2, empiezan: 7 },
+    { crew: 8, racimos: [0, 1, 3], peso: 1, max: 13, turno: 3, empiezan: 10 }
   ],
   // Lo que quedó congelado en la cubierta de carga en el capítulo 7 se descongela: sale con el racimo
   // de esa punta, antes que los suyos. tope: cuántos, como mucho.

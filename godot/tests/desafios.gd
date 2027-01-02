@@ -255,7 +255,7 @@ func carga_viva() -> void:
 		Sacudida.pasar(s)
 		Sacudida.a_salvo(s)
 		var r: int = Game.next_down(s, int(s.lado))
-		s.compuertas[str(r)] = {"por": "", "fija": true}
+		s.compuertas[str(r)] = {"por": ""}
 		for i in caso[0]: Sacudida.bicho(s, "roedor", Cruz.casilla(4, 0, i % 7, Cruz.pasillo(s.giro)[i / 7]))
 		if caso[1]: Sacudida.poner(Game.unit_by_id(s, "maidana"), Cruz.casilla(4, 0, 0, Cruz.pasillo(s.giro)[1]))
 		ok(Game.roll_in(s) == 1 and not Logros.cumplido(el("cargaViva"), "sacudida", s), "antes de que gire, no")

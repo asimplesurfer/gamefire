@@ -6,7 +6,6 @@ const Game = preload("res://src/core/game.gd")
 const Logros = preload("res://src/core/logros.gd")
 const Elenco = preload("res://src/core/elenco.gd")
 const AI = preload("res://src/core/ai.gd")
-const Cruz = preload("res://src/core/cruz.gd")
 const Data = preload("res://src/data/data.gd")
 const Tablero = preload("res://src/render/tablero.gd")
 const Hud = preload("res://src/ui/hud.gd")
@@ -3248,10 +3247,15 @@ func cycle() -> void:
 		if s.result != null:
 			await finish()
 			return
+	var descarga := {}
+	if _sacudida() and Game.roll_in(s) == 1:
+		descarga = Game.roll_plan(s)
+		if descarga.racimo != null: descarga["lleva"] = int(descarga.racimo.lleva)
 	await play(Game.end_phase(s))
 	if _recien_giro:                                        # ya se contó quién cayó y quién no
 		_recien_giro = false
 		await _la_primera("primer_giro")
+		if not descarga.is_empty(): _como_fue_la_descarga(descarga)
 	if s.result == null and s.phase in ["ally", "rival"]:
 		await run_ai(str(s.phase))
 		if s.result == null:
@@ -4356,19 +4360,59 @@ func _se_cae(u: Dictionary, como: String) -> void:
 	await _duelo(str(u.id), "cae")
 
 
-# Lo que se explica, de a una cosa, cuando hace falta saberlo.
+# Lo que se explica, de a una cosa, cuando hace falta saberlo. Lo que tiene pasos va en una tarjeta que se
+# queda hasta que se toque algo: son los mismos del objetivo, que se van marcando solos.
 func _consejo_de_la_sacudida() -> void:
 	tablero.sacudida.al_dia()
 	if int(s.final) > 0:
 		hud.toast("Cuando la nave acelere, todo lo que no esté agarrado sale por atrás. Sirve una agarradera, una manivela o el timón, y quien esté agarrado puede sostener a una persona que tenga al lado.", 14000.0)
-	elif s.turn == 1:
-		hud.toast("No hay gravedad, y las botas sostienen en cualquier cara. Para pasar del piso a una pared se llega hasta el borde y se sigue caminando. Los botones de girar la cámara ponen esa pared como piso.", 14000.0)
-	elif Game.roll_in(s) == 1 and not s.flags.get("aviso_giro", false):
+		return
+	var p: Dictionary = Game.roll_plan(s)
+	var sala: String = Hud.la_sala(s, p.sala)
+	var en: int = Game.roll_in(s)
+	if p.racimo != null and not s.flags.get("aviso_racimo", false):
+		s.flags["aviso_racimo"] = true
+		hud.carta("Cómo se suelta un racimo", [
+			"Abrir la compuerta %s desde una de sus dos manivelas. Queda abierta hasta la próxima descarga, y después se cierra sola." % Hud.la_sala(s, p.sala, true),
+			"Llevar enemigos al pasillo de las flechas. %s, todo cae hacia %s: lo que esté sobre las flechas sale por la compuerta y le pega al racimo." % ["Al terminar este turno" if en <= 1 else "Dentro de %d turnos" % en, sala],
+			"Terminar ese turno con todos los demás en una agarradera. Quien esté suelto también cae."])
+	elif en == 1 and not s.flags.get("aviso_giro", false):
 		s.flags["aviso_giro"] = true
-		hud.toast("Al terminar este turno se descarga la gravedad: todo lo que no esté agarrado cae hacia donde marca la flecha. El número sobre cada pieza es lo que pierde. Quien termina en una agarradera, o contra la pared que va a quedar abajo, no se lastima.", 14000.0)
-	elif not s.flags.get("aviso_compuerta", false) and int(s.giros) > 0:
-		s.flags["aviso_compuerta"] = true
-		hud.toast("Para soltar un racimo hay que tirarle peso: se abre la compuerta de su sala con la manivela, y lo que caiga por ella le pega. %s" % ("Una vez abierta, queda abierta." if s.flags.get("fijas", false) else "Se queda abierta mientras haya alguien en la manivela."), 14000.0)
+		hud.carta("Al terminar este turno, todo cae hacia %s" % sala, [
+			"El número sobre cada pieza es la vida que pierde al caer. El arco verde quiere decir que está agarrada y no se cae.",
+			"«Sale» quiere decir que se va por la compuerta abierta, y el número es el peso que le cae al racimo: un roedor 1, un cortador 2, un bulto 3, un perforador 4. Los mosquitos vuelan y no caen.",
+			"Una persona pesa 2 y también le pega al racimo, pero no vuelve.",
+			"El peso se acumula. Si ahora no alcanza, lo que falte puede caer en otra descarga."], 0.0, false)
+	elif p.racimo == null and int(p.otra) >= 0 and Game.pilot(s) != null:
+		hud.toast("El racimo %s ya está suelto. Desde el control se puede elegir que todo caiga hacia %s, donde todavía queda uno." % [Hud.la_sala(s, p.sala, true), Hud.la_sala(s, p.otra)], 14000.0)
+	elif int(s.giros) > 0 and p.racimo != null and not s.flags.get("aviso_otra", false):
+		s.flags["aviso_otra"] = true
+		var cambia := " Quien está en el control puede cambiarlo por %s." % Hud.la_sala(s, p.otra) if int(p.otra) >= 0 and Game.pilot(s) != null else ""
+		hud.toast("Con cada descarga cambia la sala, y los pasos son los mismos. Ahora todo va a caer hacia %s.%s" % [sala, cambia], 14000.0)
+	elif not s.flags.get("aviso_botas", false):
+		_consejo_de_las_botas()
+
+
+# Cómo se pasa de una cara a otra. Después de la tarjeta de los pasos: cuando ya se movió la primera pieza.
+func _consejo_de_las_botas() -> void:
+	s.flags["aviso_botas"] = true
+	hud.toast("No hay gravedad, y las botas sostienen en cualquier cara. Para pasar del piso a una pared se llega hasta el borde y se sigue caminando. Los botones de girar la cámara ponen esa pared como piso.", 14000.0)
+
+
+# Qué le llegó al racimo con la descarga que acaba de pasar, y si no le llegó nada, por qué. antes: cómo
+# venía (ver Game.roll_plan), de antes de que cayera.
+func _como_fue_la_descarga(antes: Dictionary) -> void:
+	if antes.racimo == null or int(s.final) > 0 or s.result != null: return
+	var c: Dictionary = Game.cluster(s, antes.sala)
+	var de: String = Hud.la_sala(s, antes.sala, true)
+	if not c.vivo: return                                   # ya se vio cómo se soltaba
+	if int(c.lleva) > int(antes.lleva):
+		var falta: int = int(c.pide) - int(c.lleva)
+		hud.toast("Al racimo %s le cayeron %d de peso. %s %d para soltarlo, y lo que ya recibió no se pierde." % [de, int(c.lleva) - int(antes.lleva), "Falta" if falta == 1 else "Faltan", falta], 8000.0)
+	elif not antes.abierta:
+		hud.toast("La compuerta %s estaba cerrada: nada le pegó al racimo." % de, 8000.0)
+	else:
+		hud.toast("La compuerta %s estaba abierta, pero no había nada de peso sobre las flechas." % de, 8000.0)
 
 
 # Lo que se puede hacer en la sacudida, además de pelear.
@@ -4389,8 +4433,8 @@ func _items_de_la_sacudida(c: Dictionary, antes: Array) -> Array:
 	if c.timon:
 		out.push_front({"id": "tomar_timon", "label": "Tomar el control de la gravedad", "corto": "Control"})
 	if c.compuerta != null:
-		var abajo: bool = Cruz.ahora(int(c.compuerta.r), int(s.giro)) == 0
-		out.append({"id": "compuerta", "label": "Abrir la compuerta" if c.compuerta.abre else "Cerrar la compuerta", "corto": "Abrir" if c.compuerta.abre else "Cerrar", "nota": "está abajo" if abajo and c.compuerta.abre else ""})
+		var cae := "la próxima no cae aquí" if Game.next_down(s, int(s.lado)) != int(c.compuerta.r) else ("cae aquí este turno" if Game.roll_in(s) == 1 else "cae aquí en %d turnos" % Game.roll_in(s))      # la descarga la cierra, caiga donde caiga
+		out.append({"id": "compuerta", "label": "Abrir la compuerta" if c.compuerta.abre else "Cerrar la compuerta", "corto": "Abrir" if c.compuerta.abre else "Cerrar", "nota": cae if c.compuerta.abre and Game.roll_in(s) > 0 else ""})
 	if not c.empujar.is_empty():
 		out.append({"id": "empujar", "label": "Empujar"})
 	if not c.reparar.is_empty():
@@ -4834,6 +4878,7 @@ func after_action(_u: Dictionary, ev: Array) -> void:
 		await cycle()
 		return
 	set_mode("idle")
+	if _sacudida() and s.turn == 1 and not s.flags.get("aviso_botas", false): _consejo_de_las_botas()
 	# golpe y fuga, cura y sigue, remate: la unidad sigue en la mano, para terminar su turno
 	var sigue: Array = ev.filter(func(e): return e.t == "again" and e.id == _u.id)
 	if not sigue.is_empty() and Game.on_map(_u) and not _u.acted:

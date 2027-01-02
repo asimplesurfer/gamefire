@@ -14967,7 +14967,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "Desde adentro no les podemos disparar. Lo único que los va a soltar es un buen golpe."
+      "text": "Desde adentro no les podemos disparar. Para que se suelten hay que pegarles con algo pesado."
      },
      {
       "who": [
@@ -15011,7 +15011,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Y cada punta de la nave tiene una compuerta de carga. Si la abrimos y tiramos la gravedad para ese lado, les cae todo encima."
+      "text": "Y cada punta de la nave tiene una compuerta de carga. Los racimos están justo del otro lado. Si la compuerta está abierta cuando todo caiga hacia ahí, lo que salga les pega de lleno."
      },
      {
       "who": [
@@ -15033,7 +15033,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Ya están entrando, y son pesados. Que salgan por donde vinieron."
+      "text": "Y tenemos con qué pegarles. Los que están entrando son pesados: que nos sigan hasta el pasillo que da a esa compuerta, y van a salir por donde vinieron."
      },
      {
       "who": [
@@ -15054,7 +15054,28 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Lo que recién pasó solo lo puedo hacer a propósito. Si abro la compuerta de una punta y enciendo la gravedad para ese lado, les cae todo encima. Los que ya entraron me van a servir de peso."
+      "text": "Lo que recién pasó solo lo puedo hacer a propósito. En las puntas hay compuertas de carga, y los racimos están justo del otro lado. Si abro una y enciendo la gravedad para ahí, lo que salga les pega de lleno."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "Los que ya entraron me van a servir de peso. Abro la compuerta con la manivela, dejo que me sigan hasta el pasillo, y antes de que descargue me agarro yo."
      },
      {
       "who": "quiroga",
@@ -15076,7 +15097,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado."
+      "text": "Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado, así que díganme qué compuerta van a abrir."
      },
      {
       "who": "ibarra",
@@ -15198,6 +15219,52 @@ export const DATOS = {
       "text": "Nosotros también pesamos. Las botas alcanzan para caminar, pero no van a aguantar ese tirón. Antes de cada descarga, todos a una agarradera."
      },
      {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "robles",
+       "noemi",
+       "maidana",
+       "greta",
+       "duarte",
+       "dante",
+       "clara",
+       "lucio",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo",
+       "!despiertos_max:2"
+      ],
+      "otro": true,
+      "text": "Entonces es así. Antes de cada descarga, uno abre la compuerta con la manivela, los demás llevan al enjambre al pasillo, y todos se agarran. Después la compuerta se cierra sola, y hay que empezar de nuevo."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "robles",
+       "noemi",
+       "maidana",
+       "greta",
+       "duarte",
+       "dante",
+       "clara",
+       "lucio",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo",
+       "despiertos_max:2"
+      ],
+      "otro": true,
+      "text": "Entonces es así. Antes de cada descarga, uno de los dos abre la compuerta con la manivela, el otro los lleva al pasillo, y los dos nos agarramos. Después la compuerta se cierra sola, y hay que empezar de nuevo."
+     },
+     {
       "fx": "mapa",
       "who": [
        "clara",
@@ -15303,7 +15370,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Pero enseguida vuelve a descargar. Fíjense ahora de dónde se van a agarrar."
+      "text": "Pero enseguida vuelve a descargar, y hacia otra sala. Es lo mismo de nuevo: abrir la compuerta de ahí, llevarlos al pasillo y agarrarse."
      },
      {
       "who": [
@@ -15324,7 +15391,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo. Tengo que pensar siempre una descarga por adelantado."
+      "text": "Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo, hacia otra sala. Tengo que abrir esa compuerta antes, y pensar siempre una descarga por adelantado."
      }
     ],
     "compuerta": [
@@ -15344,7 +15411,53 @@ export const DATOS = {
        "ibarra",
        "lucio"
       ],
-      "text": "La compuerta está abierta. Cuando la gravedad tire para este lado, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros."
+      "si": [
+       "!solo"
+      ],
+      "text": "La compuerta está abierta, y va a seguir así hasta la próxima descarga. Cuando la gravedad tire para este lado, todo lo que esté en el pasillo sale por ahí, y eso nos incluye a nosotros."
+     },
+     {
+      "who": [
+       "robles",
+       "maidana",
+       "duarte",
+       "greta",
+       "noemi",
+       "dante",
+       "clara",
+       "quiroga",
+       "ibarra",
+       "nico",
+       "lucio",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Ahora hay que traerlos. No gasten fuerza en matarlos a todos: mientras estén en el pasillo, son el peso que necesitamos."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo"
+      ],
+      "text": "La compuerta está abierta, y va a seguir así hasta la próxima descarga. Cuando la gravedad tire para este lado, todo lo que esté en el pasillo sale por ahí, y yo también si me descuido. No me conviene matarlos a todos: son el peso que necesito."
      },
      {
       "who": "ibarra",

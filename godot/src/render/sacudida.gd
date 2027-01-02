@@ -818,12 +818,19 @@ func _poner_avisos() -> void:
 	var falta := Game.roll_in(s)
 	var late := floori(_hora * 3.0) % 4 if falta == 1 else 0
 	var lado: int = rumbo if rumbo != 0 else int(s.lado)
-	var firma := hash([_g, vista, lado, falta, late, _abiertas.keys(), girando, int(s.final) > 0])
+	var abajo := Game.next_down(s, lado)
+	var c = Game.cluster(s, abajo)
+	var abrir: bool = c != null and c.vivo and not _abiertas.has(abajo)      # falta abrirla: se marcan sus dos manivelas
+	var firma := hash([_g, vista, lado, falta, late, _abiertas.keys(), girando, int(s.final) > 0, abrir])
 	if firma == _firma_avisos: return
 	_firma_avisos = firma
 	var b := Terreno.Buf.new()
 	if not girando and falta > 0 and de_punta == 0.0:
-		var abajo := Game.next_down(s, lado)
+		if abrir:
+			for m in s.manivelas:
+				if int(m.r) != abajo: continue
+				var e: Array = Game.tile_of(s, m)
+				t._esquinas(b, e[0], e[1], 0.05, Color(AMBAR, 0.95 if falta == 1 and late % 2 == 0 else 0.7))
 		var tono := ROJO if _abiertas.has(abajo) else AMBAR
 		for xp in range(46):
 			var x := xp % 23
@@ -890,7 +897,9 @@ func caidas() -> Dictionary:
 			if u.has("cosa"): continue
 			var sale: bool = c.get("sale", false)
 			var nuestro: bool = u.team == "player"
-			if sale: _caidas[c.id] = {"dicho": "sale", "tono": "mal" if nuestro else "afuera"}
+			if sale:                                        # y cuánto le pega al racimo, si ahí todavía queda uno
+				var n: int = Game.weight_of(s, u) if Game.cluster(s, p.sala) != null and Game.cluster(s, p.sala).vivo else 0
+				_caidas[c.id] = {"dicho": "sale %d" % n if n > 0 else "sale", "tono": "mal" if nuestro else "afuera"}
 			elif c.get("burbuja", false): _caidas[c.id] = {"dicho": "burbuja", "tono": "duele"}
 			elif int(c.dmg) > 0: _caidas[c.id] = {"dicho": "−%d" % int(c.dmg), "tono": ("mal" if nuestro else "afuera") if int(c.hp) <= 0 else "duele"}
 			elif nuestro: _caidas[c.id] = {"dicho": "", "tono": "bien"}

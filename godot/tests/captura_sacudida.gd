@@ -293,7 +293,7 @@ func empujones() -> void:
 	de_lejos()
 	pone("nico", 11, 21)
 	await esperar(30)
-	s.compuertas["0"] = {"por": "", "fija": true}
+	s.compuertas["0"] = {"por": ""}
 	main.tablero.sacudida.anim_compuerta({"r": 0, "abre": true, "by": ""})
 	await esperar(60)
 	await foto("se0-abierta")

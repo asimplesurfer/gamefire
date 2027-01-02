@@ -154,8 +154,16 @@ func _correr() -> void:
 	ok(preguntas.has(RACION), "se reparte la comida: %s" % [preguntas])
 	ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
 	ok(nave.visible and nuestros().size() == 12 and en_su_lugar() == "", "están los doce, cada pieza en su lugar: %s" % en_su_lugar())
-	ok(marcador().contains("Soltar los racimos 0/4") and marcador().contains("La gravedad descarga en 2 turnos"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Soltar los racimos 0/4") and marcador().contains("Todo cae hacia el taller en 2 turnos") and marcador().contains("Abrir su compuerta con la manivela cerrada") and marcador().contains("Llevar enemigos a las flechas peso") and marcador().contains("Agarrarse todos"), "el marcador, con los pasos: %s" % marcador())
 	ok(hud._plano.visible and hud._plano.plano.salas.size() == 5 and hud._plano.plano.salas.filter(func(c): return c.racimo != null).size() == 4, "y el plano, con las cinco salas y los cuatro racimos")
+
+	ok(hud.toast_open() and hud.aviso_dicho().begins_with("Cómo se suelta un racimo") and hud.aviso_dicho().contains("Abrir la compuerta del taller desde una de sus dos manivelas") and hud.aviso_dicho().contains("todo cae hacia el taller"), "y la tarjeta de arriba explica los tres pasos: %s" % hud.aviso_dicho())
+	var plan: Dictionary = Game.roll_plan(s)
+	ok(hud._plano.plano.salas[1].racimo.va == plan.peso and marcador().contains("peso %d/6" % plan.peso) and marcador().contains("%d/12" % plan.firmes), "el peso que caería es el mismo en los pasos y en el plano: %s" % [plan])
+	hud.rumbo = -int(s.lado)
+	ok(marcador().contains("Todo cae hacia el comedor") and marcador().contains("/5"), "al mirar el otro lado en el control, los pasos son los de esa sala: %s" % marcador())
+	hud.rumbo = 0
+	ok(marcador().contains("Todo cae hacia el taller"), "y al soltarlo, vuelven")
 
 	# --- tocar una sala en el plano lleva la cámara ahí; otra vez, se aleja ---
 	hud.toco_la_sala.emit(2)
@@ -226,22 +234,30 @@ func _correr() -> void:
 	var p := al_lado_de(taller)
 	llevar("nico", p.x, p.y)
 	dichos.clear()
+	gente("nico").acted = false
+	await menu_de("nico")
+	ok(main.hud._menu_items.any(func(i): return i.id == "compuerta" and i.nota == "cae aquí en 2 turnos"), "el menú dice cuándo cae todo en esa sala: %s" % [main.hud._menu_items])
+	main.cancel()
+	await hasta("idle")
 	ok(await hacer("nico", "compuerta"), "al lado de la manivela se puede abrir la compuerta: %s" % [menu()])
 	await hasta("idle")
-	ok(Game.hatch_open(s, 1) and nave._abiertas.has(1) and dijo("La compuerta está abierta."), "se abre, y lo explican: %s" % [dichos])
+	ok(Game.hatch_open(s, 1) and nave._abiertas.has(1) and dijo("La compuerta está abierta"), "se abre, y lo explican: %s" % [dichos])
 	ok(hud._plano.plano.salas.any(func(c): return c.r == 1 and c.abierta), "y en el plano")
+	ok(hud._marcador.filas.any(func(f): return int(f.get("n", 0)) == 1 and f.marca == "hecho"), "el primer paso se marca solo: %s" % marcador())
+	ok(s.flags.get("aviso_botas", false), "y cómo se camina se explica después de mover la primera pieza")
 
 	# --- el turno de la descarga: qué le pasa a cada uno ---
 	await otro_turno()
 	s = main.s
-	ok(Game.roll_in(s) == 1 and marcador().contains("descarga al final de este turno"), "llega el turno de la descarga: %s" % marcador())
+	ok(Game.roll_in(s) == 1 and marcador().contains("hacia el taller este turno") and marcador().contains("con la manivela abierta"), "llega el turno de la descarga: %s" % marcador())
+	ok(hud.aviso_dicho().begins_with("Al terminar este turno, todo cae hacia el taller") and hud.aviso_dicho().contains("un perforador 4"), "y la tarjeta explica los números y el peso: %s" % hud.aviso_dicho())
 	calma()
 	a_salvo(["nico", "dante", "duarte"])
 	a_la("dante", 4, 0, 0, Cruz.pasillo(s.giro)[1])        # en el pasillo: se va por la compuerta abierta
 	a_la("duarte", 3, 0, 3, 0)
 	await cuadros(4)
 	var c: Dictionary = nave.caidas()
-	ok(c.dante.dicho == "sale" and c.dante.tono == "mal" and c.duarte.dicho.begins_with("−") and c.nico.tono == "bien" and c.nico.dicho == "", "se ve quién sale, quién se lastima y quién no: %s" % [c])
+	ok(c.dante.dicho == "sale 2" and c.dante.tono == "mal" and c.duarte.dicho.begins_with("−") and c.nico.tono == "bien" and c.nico.dicho == "", "se ve quién sale, quién se lastima y quién no: %s" % [c])
 	pedidos.clear()
 	contesta = false
 	main._pedido("end")
@@ -259,7 +275,7 @@ func _correr() -> void:
 	ok(menu().has("aguantar"), "en ese turno, Ibarra la puede demorar: %s" % [menu()])
 	main.pick_menu("aguantar")
 	await hasta("idle")
-	ok(Game.roll_in(s) == 2 and int(s.timon.quedan) == 1 and marcador().contains("La gravedad descarga en 2 turnos"), "un turno más: %s" % marcador())
+	ok(Game.roll_in(s) == 2 and int(s.timon.quedan) == 1 and marcador().contains(" en 2 turnos"), "un turno más: %s" % marcador())
 	s.proximo -= 1
 	main.refresh()
 
@@ -280,6 +296,8 @@ func _correr() -> void:
 	ok(Game.cluster(s, 1).lleva >= int(Game.cluster(s, 1).pide) and not Game.cluster(s, 1).vivo and marcador().contains("1/4"), "los cuatro cortadores sueltan el racimo del taller: %s" % marcador())
 	ok(dijo("El racimo se desprende entero") and dijo("no tiene ni uno solo encima") and preguntas.has(POR_QUE), "y vuelve la pregunta: %s" % [preguntas])
 	ok(dijo("Quiroga: No puedo abrirla.") and s.decisiones.bodega == "admite" and sin_completar().is_empty(), "el capitán contesta lo elegido: %s" % [s.decisiones])
+
+	ok(s.compuertas.is_empty() and not nave._abiertas.has(1), "y la compuerta se cerró sola, con Nico todavía en la manivela")
 
 	# --- quien se agarró sigue en su pared, y camina por ahí; nadie se cae ---
 	calma()
@@ -331,8 +349,6 @@ func _correr() -> void:
 	dichos.clear()
 	for r in s.racimos:
 		if r.vivo and int(r.r) != 3: r.vivo = false
-	s.compuertas["3"] = {"por": "", "fija": true}
-	nave.al_dia()
 	var n := 0
 	while Game.next_down(s, int(s.lado)) != 3 and n < 4:
 		s.lado = -int(s.lado)
@@ -346,6 +362,8 @@ func _correr() -> void:
 	while Game.roll_in(s) != 1: await otro_turno()
 	a_salvo()
 	calma()
+	s.compuertas["3"] = {"por": ""}
+	nave.al_dia()
 	for i in 3: Game._nace_en(s, "cortador", _xy(Cruz.casilla(4, 0, 1 + i, Cruz.pasillo(s.giro)[1])), ev, {})
 	main.tablero.sync_views()
 	dichos.clear()

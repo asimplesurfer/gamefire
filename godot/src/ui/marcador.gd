@@ -21,7 +21,7 @@ var fuente_fuerte: Font
 var titulo := "OBJETIVO"
 # Los renglones: { texto, valor? (un dato a la derecha), color? (el de la letra), marca?
 # ("pend", "hecho" o "mal": un objetivo, con su ficha), icono? (un símbolo en vez de la
-# ficha), aparte? (deja aire arriba: no es un objetivo sino un dato) }
+# ficha), n? (el número del paso, adentro de la ficha), aparte? (deja aire arriba: no es un objetivo sino un dato) }
 var filas: Array = []:
 	set(v):
 		filas = v
@@ -68,6 +68,10 @@ func _ancho(texto: String, f: Font) -> float:
 	return f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, _tam()).x if f != null else 0.0
 
 
+func _ancho_n(n: String) -> float:
+	return fuente_fuerte.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+
+
 func _medir() -> void:
 	var ancho := 0.0
 	var alto := BORDE * 2 - 4 + _cabeza()
@@ -107,7 +111,7 @@ func _draw() -> void:
 		if marca != "":
 			if anterior >= 0:
 				draw_line(Vector2(cx, anterior + 7.5), Vector2(cx, cy - 7.5), Tema.riel(), 1.5, true)
-			_ficha(Vector2(cx, cy), marca)
+			_ficha(Vector2(cx, cy), marca, int(f.get("n", 0)))
 			anterior = cy
 		else:
 			anterior = -1.0
@@ -123,8 +127,8 @@ func _draw() -> void:
 
 # La ficha de un objetivo: vacía si falta, verde con su tilde si está, roja con su cruz si
 # ya no se puede.
-func _ficha(c: Vector2, marca: String) -> void:
-	var r := 7.0
+func _ficha(c: Vector2, marca: String, n: int = 0) -> void:
+	var r := 7.0 if n == 0 else 8.5
 	var verde := VERDE
 	var rojo := Tema.de(ROJO, claro)
 	match marca:
@@ -140,3 +144,4 @@ func _ficha(c: Vector2, marca: String) -> void:
 		_:
 			draw_colored_polygon(FichaHex.hexagono(c, r), Tema.ficha(claro))
 			draw_polyline(FichaHex.hexagono(c, r, true), Tema.filo(claro, 0.6), 1.3, true)
+			if n > 0: draw_string(fuente_fuerte, c + Vector2(-_ancho_n(str(n)) / 2.0, 4.0), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Tema.de(TINTA, claro))

@@ -7500,8 +7500,8 @@ static func _bandos_de(s: Dictionary, out: Dictionary) -> Dictionary:
 #               aguantar la nave un turno más (act_hold), s.timon.quedan veces
 #   s.agarres   las agarraderas: { r, f, a, k, rota?, nueva?, mordida }. Sostienen a quien esté en su casilla
 #   s.manivelas { r, f, a, k }: también sostienen. Desde ahí, o desde al lado, se abre la compuerta
-#   s.compuertas  por sala ("0" a "3"), quién la tiene abierta ({ por, fija }). Se cierra si esa persona
-#               se aleja, salvo fija (con poca gente)
+#   s.compuertas  por sala ("0" a "3"), las abiertas, y quién abrió cada una ({ por }). Siguen así aunque esa
+#               persona se vaya, y la próxima descarga las cierra a todas: para otra hay que abrir de nuevo
 #   s.racimos   { r, pide, lleva, vivo, cls, van }: cae cuando por su compuerta, que tiene que haber
 #               quedado abajo, salió tanto peso (pide)
 #   s.aguanta   cuántos giros más soporta el casco
@@ -7567,7 +7567,6 @@ static func _crear_sacudida(s: Dictionary, chapter: Dictionary) -> void:
 		s.spawn.max = int(p.max)
 		s.spawn.turno = int(p.turno)
 		parte = float(p.peso)
-		if p.get("fija", false): s.flags["fijas"] = true
 		var sobran: Array = s.units.filter(func(u): return u.team == "enemy").slice(int(p.empiezan))
 		s.units = s.units.filter(func(u): return not sobran.has(u))
 		break
@@ -7851,6 +7850,34 @@ static func roll_preview(s: Dictionary, lado = null) -> Dictionary:
 	return {"lado": int(lado), "giro": g2, "caen": caen, "quedan": quedan, "tocados": tocados, "sala": abajo, "peso": peso}
 
 
+# Cómo viene la próxima descarga, para contárselo paso a paso a quien juega (ver _filas_de_la_sacudida en
+# hud.gd), con cada uno donde está ahora:
+#   sala      la que queda abajo; racimo, el suyo si todavía está prendido, o null; abierta, su compuerta
+#   peso      cuánto hay sobre el pozo que da a esa compuerta, esté abierta o no, sin contar a la tripulación
+#   alcanza   con eso y lo que ya le cayó, el racimo se suelta
+#   firmes    cuántos de la tripulación (gente) no se lastiman ni quedan sobre el pozo
+#   otra      la sala del otro lado, si ahí queda un racimo prendido, o -1
+static func roll_plan(s: Dictionary, lado = null) -> Dictionary:
+	if lado == null: lado = int(s.lado)
+	var p := roll_preview(s, lado)
+	var c = cluster(s, p.sala)
+	if c != null and not c.vivo: c = null
+	var gente := 0
+	for u in s.units:
+		if u.team == "player" and on_map(u) and not u.has("cosa"): gente += 1
+	var peso := 0
+	var mal := {}
+	for q in p.caen + p.tocados:
+		var u: Dictionary = unit_by_id(s, q.id)
+		if u.team == "player" and not u.has("cosa"):
+			if q.get("pozo", false) or int(q.dmg) > 0 or q.burbuja: mal[q.id] = true
+		elif q.get("pozo", false): peso += weight_of(s, u)
+	var otra := next_down(s, -int(lado))
+	var d = cluster(s, otra)
+	return {"sala": int(p.sala), "racimo": c, "abierta": hatch_open(s, p.sala), "peso": peso, "alcanza": c != null and int(c.lleva) + peso >= int(c.pide),
+		"firmes": gente - mal.size(), "gente": gente, "otra": otra if d != null and d.vivo else -1}
+
+
 # La casilla libre más cercana a la que quería, sin salir de esa cara de esa sala.
 static func _donde_para(casillas: Array, ocupa: Dictionary, quiere: Vector2i) -> Variant:
 	var de := Cruz.lugar(quiere.x, quiere.y)
@@ -7945,7 +7972,6 @@ static func _girar(s: Dictionary, ev: Array) -> void:
 		var u: Dictionary = unit_by_id(s, c.id)
 		u.x = c.a[0]
 		u.y = c.a[1]
-	_revisar_compuertas(s, ev)
 	_armar_cruz(s)
 	var sale := 0
 	var solo_ellos := true
@@ -7960,6 +7986,7 @@ static func _girar(s: Dictionary, ev: Array) -> void:
 	if solo_ellos: _contar(s, "de_carga", maxi(0, sale - int(s.cuentas.get("de_carga", 0))))      # el giro en que más salieron
 	var piloto = pilot(s)
 	if sale > 0 and piloto != null: gain_xp(s, piloto, XP_TIMON * mini(sale, 4), ev)
+	_cerrar_compuertas(s, ev)
 
 
 # --- las compuertas ---
@@ -7978,7 +8005,7 @@ static func cranks_near(s: Dictionary, x: int, y: int) -> Array:
 # u abre la compuerta de esa sala. Quien esté parado encima se corre al borde: sin gravedad, nadie se cae.
 static func act_hatch(s: Dictionary, u: Dictionary, r: int) -> Array:
 	var ev := []
-	s.compuertas[str(r)] = {"por": str(u.id), "fija": s.flags.get("fijas", false)}
+	s.compuertas[str(r)] = {"por": str(u.id)}
 	u.acted = true
 	ev.append({"t": "compuerta", "r": r, "abre": true, "by": u.id})
 	gain_xp(s, u, XP_MANIOBRA, ev)
@@ -8003,18 +8030,12 @@ static func act_shut(s: Dictionary, u: Dictionary, r: int) -> Array:
 	return [{"t": "compuerta", "r": r, "abre": false, "by": u.id}]
 
 
-# Se cierran las que quedaron sin nadie al lado de una de sus manivelas.
-static func _revisar_compuertas(s: Dictionary, ev: Array) -> void:
-	var cerro := false
-	for r in s.compuertas.keys():
-		var c: Dictionary = s.compuertas[r]
-		if c.fija: continue
-		var u = unit_by_id(s, c.por)
-		if u != null and on_map(u) and cranks_near(s, u.x, u.y).any(func(m): return str(m.r) == r): continue
-		s.compuertas.erase(r)
-		cerro = true
-		ev.append({"t": "compuerta", "r": int(r), "abre": false, "by": ""})
-	if cerro: _armar_cruz(s)
+# Ya cayó lo que tenía que caer: se cierran solas, esté quien esté en la manivela.
+static func _cerrar_compuertas(s: Dictionary, ev: Array) -> void:
+	if s.compuertas.is_empty(): return
+	for r in s.compuertas.keys(): ev.append({"t": "compuerta", "r": int(r), "abre": false, "by": ""})
+	s.compuertas.clear()
+	_armar_cruz(s)
 
 
 # --- el timón ---
@@ -8310,7 +8331,6 @@ static func _fin_de_fase_sacudida(s: Dictionary, ev: Array) -> Array:
 	if s.result != null: return ev
 	s.turn += 1
 	ev.append({"t": "turn", "n": s.turn})
-	_revisar_compuertas(s, ev)
 	var arranque := []
 	start_phase(s, "player", arranque)
 	ev.append({"t": "phase", "team": "player"})
@@ -8331,7 +8351,6 @@ static func _check_sacudida(s: Dictionary, ev: Array) -> void:
 			s.piloto = ""
 			s.lado = int(s.sola)
 			ev.append({"t": "sin_piloto"})
-		_revisar_compuertas(s, ev)
 		_suplir(s, ev)
 		return
 	ev.append({"t": "result", "result": s.result, "reason": s.reason})

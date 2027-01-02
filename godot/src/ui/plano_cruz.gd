@@ -31,7 +31,7 @@ var chica := false:
 	set(v):
 		chica = v
 		_medir()
-# { salas: [{ r, q, propios, bichos, abierta, racimo: { lleva, pide } o null, tuvo }], lado, en, vista, punta }
+# { salas: [{ r, q, propios, bichos, abierta, racimo: { lleva, pide, va? (lo que está por caerle) } o null, tuvo }], lado, en, vista, punta }
 var plano: Dictionary = {}:
 	set(v):
 		if v == plano: return
@@ -140,6 +140,8 @@ func _draw() -> void:
 		var va := clampf(float(c.racimo.lleva) / int(c.racimo.pide), 0.0, 1.0)
 		var de := b - n * largo if f.x == 0.0 and n.x > 0 or f.y == 0.0 and n.y < 0 else b + n * largo
 		var hacia := n if de == b - n * largo else -n
+		var mas := clampf(float(c.racimo.lleva + c.racimo.get("va", 0)) / int(c.racimo.pide), 0.0, 1.0)      # lo que le caería en la próxima
+		if mas > va: draw_line(de + hacia * largo * 2.0 * va, de + hacia * largo * 2.0 * mas, Color(ambar, 0.5), 4.0 * e)
 		if va > 0: draw_line(de, de + hacia * largo * 2.0 * va, ambar, 4.0 * e)
 		var txt := "%d/%d" % [int(c.racimo.lleva), int(c.racimo.pide)]
 		var tam := int(11 * e)

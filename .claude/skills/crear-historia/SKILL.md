@@ -48,6 +48,19 @@ alcanza con una o dos, las que la premisa pida.
 - El terror fantasmal, de clima más que de sangre.
 - Mundos imaginados que dicen algo de una persona.
 
+### Si la gracia es averiguar algo
+
+En un misterio (quién fue, quién miente, dónde está), la respuesta **se sortea en cada partida**: si
+es fija, quien ya la sabe no vuelve a jugar. Para que funcione:
+
+- Cualquiera puede ser el culpable, con motivo, manera y final propios. Los inocentes también
+  esconden algo.
+- Las pistas salen del sorteo, alcanzan para deducirlo sin adivinar y nunca se contradicen.
+- El golpe emocional no depende de quién sea: cambia de forma con cada uno.
+- Ningún texto fijo ni habilidad delata o descarta a alguien.
+
+Las historias que no son de misterio pueden tener un giro fijo.
+
 ### Trampas
 
 - **El giro automático.** Que un compañero traicione al grupo, que todo fuera un sueño o que

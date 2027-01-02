@@ -94,29 +94,37 @@ No hay rey: llamar «reina» a Marta confundió.
 
 **Gustó:** que sean vecinos, lo actual, simple y cotidiano; los mundos imaginados.
 
-## 4. Nueve a la mesa (propuesta, sin devolución todavía)
+## 4. Nueve a la mesa (en pulido)
 
-**Género:** asesinato en una mansión, casa del terror, hoy.
+**Género:** asesinato en una mansión, casa del terror, hoy. Rejugable.
 
-**Premisa.** Casimiro Baltar, dueño de un parque de diversiones cerrado, invita a ocho ex empleados
-a una cena con asesinato de mentira: cada uno recibe la tarjeta de un personaje. Se corta la luz y
-Baltar aparece muerto de verdad. La mansión, llena de sus autómatas, queda trabada hasta las seis.
+**Premisa.** Casimiro Baltar, dueño de un parque de diversiones cerrado, invita a ocho personas
+ligadas al parque a una cena con asesinato de mentira: cada una recibe la tarjeta de un personaje.
+Se corta la luz y Baltar aparece muerto de verdad. La mansión, llena de sus autómatas, queda
+trabada hasta las seis. Hace veinte años, Inés, de 19, murió en el tren fantasma y se tapó.
 
-**Regla.** Se maneja a todos, también al asesino. A quien termina el turno sin que nadie lo vea le
-falta coartada, y el asesino, si nadie lo ve, hace algo por su cuenta.
+**Pedido que manda:** el asesino es **al azar en cada partida**. Con un culpable fijo (era Octavio,
+el mayordomo), quien ya lo sabe no tiene motivo para volver a jugar.
 
-**Protagonistas.** Julia Ferrer (la Viuda; maneja un micro escolar), Gastón (el Detective; vende
-seguros, vino en lugar de su padre), Octavio (el mayordomo).
+**Regla.** Se maneja a los nueve, también al asesino, sin saber quién es. Se sortea al empezar y
+queda guardado. Si termina el turno sin que nadie lo vea, hace algo por su cuenta.
 
-**Resto.** Nélida (la Doctora; veterinaria), Ramón (el Coronel; fue payaso), Susana (la Actriz; era
-la voz de la bruja), Wilson (el Jardinero; mecánico), Camila (la Heredera; hija de Baltar), Tito (el
-Cura; vendía algodón de azúcar).
+**Los nueve.** Cada uno tiene un secreto que, si es culpable, es su motivo y, si no, lo hace
+sospechoso igual. Cruzar cómo y por qué señala a uno solo:
 
-**Giro.** Octavio no tiene tarjeta: los invitados creyeron que era de la casa y Baltar, que era un
-invitado. Su hija Inés murió en el tren fantasma y todos firmaron que fue culpa de ella. El sobre
-con la solución del juego era la confesión que Baltar iba a leer esa noche.
+| | Por amor a Inés | Por miedo a la verdad | Por plata |
+|---|---|---|---|
+| **Con una máquina** | Julia (la Viuda): su mejor amiga | Wilson (el Jardinero): firmó que los frenos andaban | Camila (la Heredera): hija de Baltar, pierde la herencia |
+| **Con la copa** | Octavio (el mayordomo): la crió | Nélida (la Doctora): falsificó el informe | Gastón (el Detective): su familia cobró el seguro |
+| **Con un engaño** | Susana (la Actriz): su hermana | Tito (el Cura): lo vio y calló | Ramón (el Coronel): chantajeaba a Baltar |
+
+**También se sortea la actitud del asesino:** se arrepiente y ayuda a escondidas, quiere borrar a los
+testigos o quiere que lo descubran.
+
+**Giro.** El sobre con la solución del juego es la confesión de Baltar, que iba a leerla esa noche, y
+está dirigida a quien lo mató. Hay una carta distinta para cada uno de los nueve.
 
 **Capítulos.** La cena · El guion · La galería de cera · La casa gira · Los espejos · El tren
-fantasma · La reconstrucción · La última función.
+fantasma · La reconstrucción (se repiten los turnos a oscuras del 1 y se acusa) · La última función.
 
-**Se pierde** si quedan menos de tres vivos.
+**Se pierde** si quedan menos de tres vivos. Acusar mal no corta la partida: cambia el final.

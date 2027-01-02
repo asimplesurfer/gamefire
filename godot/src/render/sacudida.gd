@@ -22,6 +22,9 @@ const EJE := Vector3(11.5, 3.5, 0.0)          # por dónde pasa el eje del giro
 const ANCHO := 23.0                           # las tres salas del medio
 const FONDO := 12.0
 const GRUESO := 1.0                           # los mamparos y el casco
+# Lo que tapa a quien esté debajo: [altura de arriba, de qué x, a qué x, si la atraviesa el pozo]. El
+# techo de la sala de arriba, su piso con el casco de las dos de al lado, y el piso del medio.
+const LOSAS := [[16.0, 7.0, 16.0, false], [8.0, -1.0, 24.0, true], [0.0, -1.0, 24.0, true]]
 const CERCA := 0.84                           # cuánto mira hacia abajo la cámara sobre un piso: 48°
 const LEJOS := 0.46                           # y con la cruz entera: 26°
 const ASOMA := 0.46                           # cuánto se corre la cámara para ver de frente una pared del costado
@@ -616,15 +619,40 @@ func a_la_vista(v: Dictionary) -> bool:
 	return cabeza(v).y < _techo + 0.6
 
 
-# ¿La tapa el suelo que se mira? Lo que está un piso más abajo se ve solo por el hueco del pozo. Con la
-# cámara en la sala de arriba, a los costados está el casco de las otras dos, que también tapa.
+# ¿La tapa la nave? Lo que está debajo de un piso se ve solo por el hueco del pozo: lo demás queda detrás
+# de ese piso, de su canto o del casco de las salas de al lado. Con toda la cruz a la vista también.
 func tapada(p: Vector3) -> bool:
-	if entera() or p.y > _nivel: return false
-	var o: Vector3 = t._eye
-	var c := o.lerp(p, (o.y - _nivel) / maxf(0.01, o.y - p.y))
-	if c.x < -GRUESO or c.x > ANCHO + GRUESO or c.z < 0.0 or c.z > FONDO: return false
 	var h := Cruz.pozo(_g)
-	return not (c.x > 8.0 and c.x < 15.0 and c.z > FONDO - h[2] - 1.0 and c.z < FONDO - h[0])
+	var z0: float = FONDO - h[2] - 1.0
+	var z1: float = FONDO - h[0]
+	for l in LOSAS:
+		if p.y > l[0]: continue
+		var y1: float = minf(l[0], _techo)                    # de ahí para arriba está cortada
+		var y0: float = l[0] - GRUESO
+		if y1 <= y0: continue
+		if not l[3]:
+			if _cruza(p, l[1], l[2], y0, y1, 0.0, FONDO): return true
+			continue
+		for c in [[l[1], 8.0, 0.0, FONDO], [15.0, l[2], 0.0, FONDO], [8.0, 15.0, 0.0, z0], [8.0, 15.0, z1, FONDO]]:
+			if _cruza(p, c[0], c[1], y0, y1, c[2], c[3]): return true
+	return false
+
+
+# ¿Pasa por esa caja la mirada que va de la cámara a p?
+func _cruza(p: Vector3, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> bool:
+	var o: Vector3 = t._eye
+	var d := p - o
+	var a := 0.0
+	var b := 1.0
+	for e in [[o.x, d.x, x0, x1], [o.y, d.y, y0, y1], [o.z, d.z, z0, z1]]:
+		if absf(e[1]) < 0.0001:
+			if e[0] < e[2] or e[0] > e[3]: return false
+			continue
+		var u: float = (e[2] - e[0]) / e[1]
+		var w: float = (e[3] - e[0]) / e[1]
+		a = maxf(a, minf(u, w))
+		b = minf(b, maxf(u, w))
+	return a < b
 
 
 # Dónde tiene la cabeza, en el mundo.

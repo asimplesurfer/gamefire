@@ -1982,7 +1982,25 @@ Dos franjas del fondo atraviesan la nave entera. En cada posición, una es el **
 de una sala a la otra y la otra es un **pozo** que cae hasta la punta de abajo. Con cada giro se cambian:
 quien quedó parado en el pasillo queda en el pozo.
 
-En el marcador de arriba a la izquierda está la nave en chico: cómo está ahora, hacia dónde cae, qué
+### Cómo arranca
+
+La tripulación empieza **repartida, con alguien en cada sala**: antes de que se abra el telón, el capitán (o
+quien siga vivo) da la orden de repartirse. Ya entraron ocho del enjambre, dos en cada punta, del otro lado de
+la sala. En cada una hay agarraderas en el piso para todos los que empiezan ahí, y el primer turno es de la
+tripulación.
+
+| Sala | Quiénes | Qué tienen enfrente |
+| --- | --- | --- |
+| Puente | Ibarra en el timón, Quiroga y Clara (o Vera) | nada todavía: es adonde van a venir |
+| Cubierta de carga | Maidana y Duarte | dos cortadores, del otro lado de la compuerta |
+| Taller | Robles y Greta | un cortador y un perforador |
+| Dormitorio | Dante y Amparo | un mosquito y un cortador |
+| Comedor | Lucio, Nico y Noemí | un roedor y un cortador |
+
+Si faltan algunos, los demás conservan su lugar. Con poca gente también hay menos bichos al empezar, y los
+primeros están en el taller y en el comedor: uno encerrado en la punta de abajo sería peso regalado.
+
+En el marcador de arriba a la derecha está la nave en chico: cómo está ahora, hacia dónde cae, qué
 compuertas están abiertas y cuánto le falta a cada racimo.
 
 ### El giro
@@ -2070,21 +2088,21 @@ abre la bodega.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 16`), dieciséis partidas por caso, con la
-tripulación en los niveles que trae el mapa. No usa bien las manos del final y muchas veces llega
+Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 32`), treinta y dos partidas por caso, con
+la tripulación en los niveles que trae el mapa. No usa bien las manos del final y muchas veces llega
 al giro sin la compuerta abierta:
 
 | Con quiénes | Gana | Turnos | Siguen vivos |
 | --- | --- | --- | --- |
-| Los doce (28 de 32, con más partidas) | 14 de 16 | 25,6 | 6,7 de 12 |
-| Ocho | 16 de 16 | 14,0 | 7,4 de 8 |
-| Seis | 16 de 16 | 13,8 | 5,2 de 6 |
-| Cuatro | 16 de 16 | 12,9 | 3,5 de 4 |
-| Cuatro, sin Ibarra | 16 de 16 | 10,2 | 3,6 de 4 |
-| Dos fuertes: Quiroga e Ibarra | 0 de 16 | 29,5 | 0,8 de 2 |
-| El capitán solo | 0 de 16 | 10,8 | 0 de 1 |
-| Los doce, sin prever los giros | 0 de 16 | 20,5 | 0,1 de 12 |
-| Los doce, sin abrir ninguna compuerta | 0 de 16 | 32,8 | 3,4 de 12 |
+| Los doce | 27 de 32 | 28,4 | 7,2 de 12 |
+| Ocho | 32 de 32 | 16,1 | 7,1 de 8 |
+| Seis | 32 de 32 | 17,1 | 5,2 de 6 |
+| Cuatro | 32 de 32 | 10,0 | 3,4 de 4 |
+| Cuatro, sin Ibarra | 32 de 32 | 10,0 | 3,6 de 4 |
+| Dos fuertes: Quiroga e Ibarra | 1 de 32 | 31,9 | 1,0 de 2 |
+| El capitán solo | 0 de 32 | 18,8 | 0 de 1 |
+| Los doce, sin prever los giros | 0 de 32 | 25,6 | 0 de 12 |
+| Los doce, sin abrir ninguna compuerta (16 partidas) | 0 de 16 | 33,3 | 7,0 de 12 |
 
 Lo que más vida saca no es el enjambre sino caerse: por eso caer de un solo cubo no lastima. Con esa caída
 también contando, los doce ganaban 14 de 32.

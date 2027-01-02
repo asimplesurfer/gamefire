@@ -122,6 +122,7 @@ func _initialize() -> void:
 func _correr() -> void:
 	_geometria()
 	_tablero()
+	_arranque()
 	_giros()
 	_pozos()
 	_timon()
@@ -131,6 +132,35 @@ func _correr() -> void:
 	_final()
 	_partida_entera()
 	print("%d pruebas, %d fallas" % [pruebas, fallas])
+
+
+# Cómo empieza: la tripulación repartida por toda la nave, y nadie en un lugar sin salida.
+func _arranque() -> void:
+	var s := nueva()
+	var gente := {}
+	var bichos := {}
+	for u in s.units:
+		if u.team == "ally": continue
+		var l := Cruz.lugar(u.x, u.y)
+		if not l.is_empty() and l[0] < 5 and l[1] == 0: (gente if u.team == "player" else bichos).get_or_add(l[0], []).append(u)
+	ok(gente.size() == 5 and gente.values().all(func(g): return g.size() >= 2 and g.size() <= 3) and gente.values().reduce(func(n, g): return n + g.size(), 0) == 12, "los doce arrancan repartidos: dos o tres en cada sala")
+	ok(bichos.size() == 4 and not bichos.has(4) and bichos.values().all(func(b): return b.size() == 2), "y los que ya entraron, de a dos en cada punta")
+	ok(gente[4].any(func(u): return u.id == "ibarra") and Game.pilot(s).id == "ibarra", "Ibarra ya está en el timón")
+	var mal := []
+	for u in s.units:
+		var l := Cruz.lugar(u.x, u.y)
+		if s.units.any(func(o): return not is_same(o, u) and o.x == u.x and o.y == u.y) or (not Game.walkable(s, u.x, u.y) and u.id != s.piloto): mal.append("%s no está parado en el piso" % u.id)
+		if u.team != "player" or u.id == s.piloto: continue
+		if l[3] in Cruz.pozo(0) and l[0] in [0, 2, 4]: mal.append("%s está sobre un pozo" % u.id)
+		if s.units.any(func(o): return o.team == "enemy" and Cruz.lejos(u.x, u.y, o.x, o.y) < 3): mal.append("%s arranca encima de un bicho" % u.id)
+	for q in gente:
+		var agarres: int = s.agarres.filter(func(h): return Cruz.lugar(Game.tile_of(s, h)[0], Game.tile_of(s, h)[1]).slice(0, 2) == [q, 0]).size() + s.manivelas.filter(func(h): return Cruz.lugar(Game.tile_of(s, h)[0], Game.tile_of(s, h)[1]).slice(0, 2) == [q, 0]).size()
+		if agarres < gente[q].filter(func(u): return u.id != s.piloto).size(): mal.append("no alcanzan las agarraderas del piso en la posición %d" % q)
+	ok(mal.is_empty(), "nadie arranca en un pozo ni al lado de un bicho, y cada uno tiene de dónde agarrarse en su sala: %s" % [mal])
+	# con poca gente, los que entraron están donde se puede llegar a ellos: uno encerrado en la punta de abajo es peso regalado
+	for n in [["quiroga"], ["quiroga", "ibarra"]]:
+		s = load("res://tests/sacudida_bot.gd")._con(n, 1)
+		ok(s.units.filter(func(u): return u.team == "enemy").all(func(u): return Cruz.lugar(u.x, u.y)[0] in [1, 3]), "con %d, los bichos del principio están en las puntas de los costados" % n.size())
 
 
 func _geometria() -> void:

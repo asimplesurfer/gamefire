@@ -1009,8 +1009,8 @@ func _centro_de_arranque() -> Vector2i:
 		return Vector2i(12, 13)
 	if _helada():                                           # el dormitorio de carga, entero
 		return Vector2i(6, 5)
-	if _sacudida():                                         # el comedor, contra la puerta del puente
-		return Vector2i(10, 24)
+	if _sacudida():                                         # el timón, en el medio de la nave
+		return Vector2i(11, 23)
 	if _motin():                                            # la mesa; en la bóveda, la baliza con la pasarela delante
 		return Vector2i(12, 12) if _en_la_boveda() else Vector2i(24, 8)
 	if not _descanso():

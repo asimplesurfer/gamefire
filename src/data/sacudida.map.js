@@ -97,25 +97,32 @@ export default {
   },
   veterans: { quiroga: 7, ibarra: 7, noemi: 6, greta: 6, maidana: 7, nico: 8, dante: 6, clara: 6, robles: 6, duarte: 6, amparo: 6, lucio: 6 },
   pantry: { cajas: 3 },
-  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 4, y: 28 },
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 12, y: 21 },
   adrenaline: { sin: 'noemi' },
 
-  // La tripulación arranca en el comedor, adonde la tiró la primera sacudida: contra la pared de la
-  // puerta. Ibarra, en el timón. Las casillas son las del tablero con la nave derecha: el comedor va
-  // de (0, 18) a (6, 29) y el puente, de (8, 18) a (14, 29).
+  // La tripulación arranca repartida, con alguien en cada sala. Las casillas son las del tablero con la
+  // nave derecha: el dormitorio va de (8, 0) a (14, 11); el comedor, de (0, 18) a (6, 29); el puente, de
+  // (8, 18) a (14, 29); el taller, de (16, 18) a (22, 29), y la cubierta de carga, de (8, 36) a (14, 47).
+  // En cada sala hay agarraderas en el piso para todos los que empiezan ahí, nadie arranca en un pozo y
+  // los del enjambre están del otro lado: el primer turno es de la tripulación.
   units: [
-    { id: 'quiroga', cls: 'capitan', team: 'player', name: 'Quiroga', x: 5, y: 23, look: 'quiroga' },
+    // el puente: Ibarra en el timón, y quienes lo cuidan
+    { id: 'quiroga', cls: 'capitan', team: 'player', name: 'Quiroga', x: 10, y: 22, look: 'quiroga' },
     { id: 'ibarra', cls: 'segundo', team: 'player', name: 'Ibarra', x: 11, y: 24, look: 'ibarra' },
-    { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 6, y: 23, look: 'maidana' },
-    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 6, y: 24, look: 'robles', despierto: true, protocolo: true },
-    { id: 'lucio', cls: 'reemplazo', team: 'player', name: 'Lucio', x: 6, y: 22, look: 'lucio', despierto: true, protocolo: true },
-    { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 5, y: 22, look: 'dante', despierto: true, protocolo: true },
-    { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 5, y: 24, look: 'nico' },
-    { id: 'duarte', cls: 'contramaestre', team: 'player', name: 'Duarte', x: 6, y: 25, look: 'duarte', despierto: true, protocolo: true },
-    { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 5, y: 25, look: 'greta' },
-    { id: 'amparo', cls: 'tecnica', team: 'player', name: 'Amparo', x: 6, y: 27, look: 'amparo', despierto: true, protocolo: true },
-    { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 5, y: 26, look: 'noemi' },
-    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 6, y: 26, look: 'clara', despierto: true, protocolo: true },
+    { id: 'clara', cls: 'operadora', team: 'player', name: 'Clara', x: 12, y: 21, look: 'clara', despierto: true, protocolo: true },
+    // la cubierta de carga
+    { id: 'maidana', cls: 'artillero', team: 'player', name: 'Maidana', x: 11, y: 41, look: 'maidana' },
+    { id: 'duarte', cls: 'contramaestre', team: 'player', name: 'Duarte', x: 13, y: 40, look: 'duarte', despierto: true, protocolo: true },
+    // el taller
+    { id: 'robles', cls: 'teniente', team: 'player', name: 'Robles', x: 18, y: 23, look: 'robles', despierto: true, protocolo: true },
+    { id: 'greta', cls: 'ingeniera', team: 'player', name: 'Greta', x: 17, y: 24, look: 'greta' },
+    // el dormitorio
+    { id: 'dante', cls: 'infante', team: 'player', name: 'Dante', x: 11, y: 5, look: 'dante', despierto: true, protocolo: true },
+    { id: 'amparo', cls: 'tecnica', team: 'player', name: 'Amparo', x: 12, y: 6, look: 'amparo', despierto: true, protocolo: true },
+    // el comedor
+    { id: 'lucio', cls: 'reemplazo', team: 'player', name: 'Lucio', x: 4, y: 22, look: 'lucio', despierto: true, protocolo: true },
+    { id: 'nico', cls: 'grumete', team: 'player', name: 'Nico', x: 5, y: 23, look: 'nico' },
+    { id: 'noemi', cls: 'medica', team: 'player', name: 'Noemí', x: 5, y: 25, look: 'noemi' },
 
     // la carga suelta: cae con todo lo demás, y pesa
     { id: 'bulto1', cls: 'bulto', team: 'ally', x: 9, y: 37, look: 'cargaA' },
@@ -123,14 +130,15 @@ export default {
     { id: 'bulto3', cls: 'bulto', team: 'ally', x: 17, y: 28, look: 'cargaB' },
     { id: 'bulto4', cls: 'bulto', team: 'ally', x: 21, y: 19, look: 'cargaA' },
 
-    // los que ya entraron
-    { cls: 'cortador', team: 'enemy', x: 19, y: 21, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 20, y: 22, ai: 'hunt' },
-    { cls: 'perforador', team: 'enemy', x: 21, y: 21, ai: 'hunt' },
-    { cls: 'roedor', team: 'enemy', x: 18, y: 20, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 10, y: 41, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 12, y: 42, ai: 'hunt' },
-    { cls: 'mosquito', team: 'enemy', x: 10, y: 3, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 12, y: 2, ai: 'hunt' }
+    // los que ya entraron, dos en cada punta. Con poca gente quedan los primeros (ver pocos), y ninguno de
+    // los tres primeros está en la de abajo: ahí, encerrado, sería peso regalado para soltar ese racimo
+    { cls: 'cortador', team: 'enemy', x: 21, y: 21, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 1, y: 23, ai: 'hunt' },
+    { cls: 'perforador', team: 'enemy', x: 22, y: 23, ai: 'hunt' },
+    { cls: 'roedor', team: 'enemy', x: 0, y: 21, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 12, y: 47, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 10, y: 46, ai: 'hunt' },
+    { cls: 'mosquito', team: 'enemy', x: 13, y: 1, ai: 'hunt' },
+    { cls: 'cortador', team: 'enemy', x: 9, y: 2, ai: 'hunt' }
   ]
 };

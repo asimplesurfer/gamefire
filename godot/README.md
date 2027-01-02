@@ -571,7 +571,7 @@ reglas.
 godot --headless --path godot --script res://tests/sacudida.gd
 ```
 
-Comprueba las reglas del capítulo 8 (131 cosas): las salas y los pozos según cómo esté girada la nave, las
+Comprueba las reglas del capítulo 8 (137 cosas): las salas y los pozos según cómo esté girada la nave, las
 caídas y a quién le pegan, las agarraderas, las compuertas, lo que pesa cada cosa, los racimos, el timón, los
 mosquitos, con poca gente, el final y quién le da la mano a quién. Con `-- medir 16` juega dieciséis partidas
 por caso con un bot, `tests/sacudida_bot.gd` (`parte=0/6` reparte los casos; `ver=0` muestra una).
@@ -580,7 +580,7 @@ por caso con un bot, `tests/sacudida_bot.gd` (`parte=0/6` reparte los casos; `ve
 godot --headless --path godot --fixed-fps 60 --script res://tests/vuelcos.gd
 ```
 
-Juega ese capítulo por la interfaz (50 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
+Juega ese capítulo por la interfaz (53 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
 timón, la compuerta, adónde va a caer cada uno, el plano de la nave, lo que contesta el capitán, guardar y
 continuar, y el final. Con `-- entera` juega partidas enteras con el bot y compara en cada turno el
 tablero con las reglas. `tests/mando_sacudida.gd` lo juega con el mando (23 cosas).

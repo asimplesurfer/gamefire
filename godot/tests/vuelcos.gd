@@ -131,11 +131,20 @@ func _correr() -> void:
 	hud.toco_la_sala.emit(2)
 	await cuadros(60)
 	ok(not nave.entera() and nave._nivel == Cruz.nivel(Cruz.ahora(2, int(s.giro))), "tocar el dormitorio en el plano lo muestra de cerca")
-	var al_costado: Dictionary = nuestros().filter(func(u): return Cruz.nivel_de(u.x, u.y) == 0)[0]
+	var al_costado: Dictionary = nuestros().filter(func(u): return Cruz.lugar(u.x, u.y)[0] in [1, 3])[0]
 	ok(nave._nivel == 8 and nave.tapada(nave.cabeza(main.tablero.views[al_costado.id])) and is_inf(nave.toca(main.tablero.views[al_costado.id], Vector2.ZERO)), "a quien queda debajo del casco de la sala de al lado no se le ve ni la barra de vida")
+	ok(not nave.tapada(nave.cabeza(main.tablero.views["quiroga"])) and not nave.tapada(nave.cabeza(main.tablero.views["dante"])), "a quien está en esa sala, o justo debajo del pozo, sí")
 	hud.toco_la_sala.emit(2)
 	await cuadros(60)
 	ok(nave.entera(), "y tocarlo otra vez vuelve a la nave entera")
+	ok(nuestros().all(func(u): return not nave.tapada(nave.cabeza(main.tablero.views[u.id]))), "de lejos se los ve a los doce, cada uno en su sala")
+	var duarte: Dictionary = Game.unit_by_id(s, "duarte")
+	var estaba := [duarte.x, duarte.y]
+	a_la("duarte", 0, 0, 4, 11)
+	await cuadros(4)
+	ok(nave.tapada(nave.cabeza(main.tablero.views["duarte"])), "a quien está en el fondo de la sala de abajo lo tapa el piso del medio: no se le asoma el icono por el borde")
+	llevar("duarte", estaba[0], estaba[1])
+	await cuadros(4)
 
 	# --- el timón ---
 	calma()

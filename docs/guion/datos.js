@@ -14433,8 +14433,8 @@ export const DATOS = {
     "quiroga",
     "ibarra",
     "maidana",
-    "nico",
     "greta",
+    "nico",
     "noemi"
    ],
    "guion": {
@@ -14911,12 +14911,59 @@ export const DATOS = {
      {
       "who": [
        "quiroga",
-       "noemi",
        "ibarra",
        "robles",
-       "greta",
        "maidana",
+       "noemi",
        "duarte",
+       "greta",
+       "dante",
+       "clara",
+       "lucio",
+       "amparo",
+       "nico",
+       "vera"
+      ],
+      "si": [
+       "!solo",
+       "!despiertos_max:5"
+      ],
+      "otro": true,
+      "text": "Están entrando por varios lados a la vez, así que nos repartimos. Quiero por lo menos a alguien en cada sala."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "robles",
+       "maidana",
+       "noemi",
+       "duarte",
+       "greta",
+       "dante",
+       "clara",
+       "lucio",
+       "amparo",
+       "nico",
+       "vera"
+      ],
+      "si": [
+       "!solo",
+       "despiertos_max:5",
+       "!despiertos_max:2"
+      ],
+      "otro": true,
+      "text": "No alcanzamos para cubrir toda la nave, pero nos tenemos que repartir igual. Si alguien no puede solo, que vaya hacia el puente."
+     },
+     {
+      "who": [
+       "noemi",
+       "greta",
+       "duarte",
+       "robles",
+       "ibarra",
+       "quiroga",
+       "maidana",
        "clara",
        "dante",
        "lucio",
@@ -14927,6 +14974,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
+      "otro": true,
       "text": "Nosotros también pesamos. Antes de cada giro, todos a una agarradera, y que no quede nadie suelto."
      },
      {
@@ -16032,15 +16080,7 @@ export const DATOS = {
    },
    "tropa": [
     {
-     "id": "robles",
-     "protocolo": true
-    },
-    {
-     "id": "lucio",
-     "protocolo": true
-    },
-    {
-     "id": "dante",
+     "id": "clara",
      "protocolo": true
     },
     {
@@ -16048,11 +16088,19 @@ export const DATOS = {
      "protocolo": true
     },
     {
+     "id": "robles",
+     "protocolo": true
+    },
+    {
+     "id": "dante",
+     "protocolo": true
+    },
+    {
      "id": "amparo",
      "protocolo": true
     },
     {
-     "id": "clara",
+     "id": "lucio",
      "protocolo": true
     }
    ],

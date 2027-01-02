@@ -326,14 +326,14 @@ static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
 	var presa = null
 	var menos := 0.0
 	for t in s.units:
-		if t.team != "player" or not Game.on_map(t) or t.get("flota", false): continue
+		if t.team != "player" or not Game.on_map(t) or t.get("flota", false) or t.has("cosa"): continue
 		var lejos: float = absi(t.x - e.x) + absi(t.y - e.y)
 		for o in s.units:
 			if o.team == "enemy" and Game.on_map(o) and not is_same(o, e) and absi(o.x - t.x) + absi(o.y - t.y) <= 3: lejos += 1.5
 		if presa == null or lejos < menos:
 			presa = t
 			menos = lejos
-	if presa == null: return _stay(e)
+	if presa == null: return _acercarse(s, e, reach, stops, _el_borde_de(s, Game.adrift(s)))
 	var metas := []                               # al lado de la presa: primero, donde un golpe la saque de la nave
 	var cerca := []
 	for j in range(4):
@@ -345,6 +345,21 @@ static func _plan_casco(s: Dictionary, e: Dictionary) -> Dictionary:
 	if metas.is_empty(): metas = cerca
 	if metas.is_empty(): metas = [[presa.x, presa.y]]
 	return _acercarse(s, e, reach, stops, metas)
+
+
+# Quien salió solo flota lejos de la nave: las casillas desde donde más cerca se lo ve. [] si nadie.
+static func _el_borde_de(s: Dictionary, f) -> Array:
+	var out := []
+	if f == null: return out
+	var menos := 99
+	for y in range(s.h):
+		for x in range(s.w):
+			var d: int = absi(x - f.x) + absi(y - f.y)
+			if d > menos or not Game.walkable(s, x, y): continue
+			if d < menos: out.clear()
+			menos = d
+			out.append([x, y])
+	return out
 
 
 # Lo que vale el empujón de e a t desde p: mandarlo al vacío es casi todo; si alguien lo
@@ -591,7 +606,7 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 	if team == "ally":
 		Game.stable_sort(list, func(a, b): return a.y - b.y if a.ai == b.ai else (-1 if a.ai == "milicia" else 1))
 	elif s.has("empujon"):                          # en el casco, primero los que ya están encima
-		var gente: Array = s.units.filter(func(u): return u.team == "player" and Game.on_map(u) and not u.get("flota", false))
+		var gente: Array = s.units.filter(func(u): return u.team == "player" and Game.on_map(u) and not u.get("flota", false) and not u.has("cosa"))
 		var lejos := {}
 		for e in list: lejos[e.id] = gente.reduce(func(m, u): return mini(m, absi(u.x - e.x) + absi(u.y - e.y)), 99)
 		Game.stable_sort(list, func(a, b): return lejos[a.id] - lejos[b.id])

@@ -252,6 +252,7 @@ static func _make_unit(def: Dictionary, i: int) -> Dictionary:
 		"stun": 0, "wet": false, "noShield": false
 	}
 	if c.get("cosa", false): u["cosa"] = true     # no es gente: una cápsula (ver «el deshielo»)
+	if c.get("robot", false): u["robot"] = true   # ni estorba: se pasa por su casilla (ver «el robot»)
 	# la experiencia (ver «la experiencia»): solo donde la clase la trae, así las partidas de
 	# las campañas que no la usan quedan como estaban
 	if c.has("lvl") or def.has("lvl"): u["lvl"] = int(def.get("lvl", c.get("lvl", 1)))
@@ -447,7 +448,7 @@ static func reachable(s: Dictionary, u: Dictionary, occ = null, max_cost = null)
 			var kk := (y << 6) | x
 			if not cab.is_empty() and cab.has(kk) == enemigo: continue
 			var o = occ.get(kk)
-			if o != null and not is_same(o, u) and (o.has("cosa") or (not pasa and CAMPO[o.team] != campo)): continue
+			if o != null and not is_same(o, u) and not o.has("robot") and (o.has("cosa") or (not pasa and CAMPO[o.team] != campo)): continue
 			var c := nc + (2 if agua and x >= hondo.x0 and x <= hondo.x1 and y >= hondo.y0 and y <= hondo.y1 else 1)
 			if c > max_cost or (ata != null and not _da(ata, x, y, nx, ny)): continue
 			var old = out.get(kk)
@@ -621,7 +622,7 @@ static func targets_from(s: Dictionary, u: Dictionary, x: int, y: int) -> Array:
 	var motin: bool = s.get("kind") == "motin"
 	for t in s.units:
 		# en el mapa, del otro bando y a tiro (lo mismo que can_hit)
-		if not t.alive or t.escaped or CAMPO[t.team] == campo or t.get("coraza", false) or t.get("flota", false): continue
+		if not t.alive or t.escaped or CAMPO[t.team] == campo or t.get("coraza", false) or t.get("flota", false) or t.has("robot"): continue
 		if motin and brothers(u, t): continue
 		if t.has("coraza"):                   # el perforador mayor: cualquiera de las casillas de su boca
 			if not mouth_reached(s, w, x, y).is_empty(): out.append(t)
@@ -823,7 +824,7 @@ static func pierce_hits(s: Dictionary, a: Dictionary, t: Dictionary, ax: int, ay
 		if not parado.is_empty():
 			if x == parado[0] and y == parado[1]: o = t
 			elif o != null and is_same(o, t): o = null
-		if o == null or is_same(o, a) or out.any(func(g): return is_same(g.u, o)): continue      # la boca del perforador ocupa varias
+		if o == null or is_same(o, a) or o.has("robot") or out.any(func(g): return is_same(g.u, o)): continue      # la boca del perforador ocupa varias
 		if friendly(o, a) and _sabe(a, "tiroLimpio"): continue      # pasa de largo a los suyos
 		var st := _golpe(s, a, o, w, ax, ay, x, y)
 		st.times = 1
@@ -875,7 +876,7 @@ static func commands_at(s: Dictionary, u: Dictionary, x = null, y = null) -> Dic
 	var apoyo: int = apoyo_of(u) if libre else 0
 	if apoyo > 0:                                 # la operadora: a quién le llega con el proyector
 		for o in s.units:
-			if not on_map(o) or not friendly(o, u) or o.get("flota", false): continue
+			if not on_map(o) or not friendly(o, u) or o.get("flota", false) or o.has("robot"): continue
 			if not is_same(o, u) and steps_to(s, x, y, o.x, o.y) > apoyo: continue
 			if int(o.get("burbuja", 0)) <= 0 and uses_left(u, "burb") > 0: c.burb.append(o)            # también a una cápsula
 			if not o.has("cosa") and not o.get("senuelo", false) and uses_left(u, "cebo") > 0: c.cebo.append(o)
@@ -1466,6 +1467,7 @@ static func start_phase(s: Dictionary, team: String, ev = null) -> void:
 	for u in s.units:
 		if u.team == team and on_map(u):
 			u.acted = u.stun > 0 or u.get("flota", false)
+			if u.get("flota", false) and team == "player": u["espera"] = true      # si lo traen en este turno, todavía puede jugarlo (ver act_haul)
 			if u.has("xp"):
 				hay = true
 				u["sx"] = u.x                         # dónde empezó el turno (plantado, y lo que le queda de movimiento)
@@ -5701,6 +5703,8 @@ static func _legar_tunel(s: Dictionary, out: Dictionary) -> void:
 #               se puede alejar. Si a este también lo sacan de la nave, se pierden los dos. Si
 #               muere de un golpe, el que flotaba trepa por el cable hasta donde cayó. El que
 #               se queda sin compañero, o se suelta, no se vuelve a atar a nadie.
+#   el robot    (s.robot) si sale uno solo, lo que lo trae de vuelta es un robot, y no un cable
+#               (ver «el robot»).
 #   las grietas (s.breaches) son tres y llevan cuatro soldaduras cada una. Al salir hay dos: la
 #               otra (s.tardias) se abre al cerrar la que tiene por delante. Suelda la ingeniera
 #               (o su relevo) desde al lado, y cada carga de espuma cuenta como una soldadura:
@@ -5776,7 +5780,9 @@ static func _crear_casco(s: Dictionary, chapter: Dictionary) -> void:
 	_sacar_presos(s)
 	_suplir(s, [])
 	var nuestros: Array = s.units.filter(func(u): return u.team == "player")
-	if nuestros.size() == 1: s.flags["solo"] = true
+	if nuestros.size() == 1:
+		s.flags["solo"] = true
+		_armar_robot(s, chapter.robot)
 	if nuestros.size() <= int(chapter.few.crew): s.flags["pocos"] = true
 	var sobran := {}                              # por el lugar en que empiezan: los del enjambre no traen id en el capítulo
 	for d in chapter.units:
@@ -6012,14 +6018,11 @@ static func push_plan(s: Dictionary, a: Dictionary, d: Dictionary, ax: int, ay: 
 			out.por = "cable"
 			break
 		if not in_map(s, x, y) or VACIO.has(tile_at(s, x, y)):
-			if s.flags.get("solo", false) and d.team == "player":      # salió uno solo, atado a la esclusa: el cable lo frena en el borde
-				out.por = "choca"
-				break
 			var p := _a_la_deriva(s, d, x, y, vx, vy, pasos - i, ata)
 			out.que = "fuera"
 			out.x = p[0]
 			out.y = p[1]
-			out.flota = holder_of(s, d) != null
+			out.flota = holder_of(s, d) != null or (d.team == "player" and robot_of(s) != null)
 			return out
 		if not walkable(s, x, y):
 			if breach_at(s, x, y) != null: continue           # una grieta no sobresale: le pasa por arriba
@@ -6107,7 +6110,11 @@ static func _sacudir(s: Dictionary, a: Dictionary, tocados: Array, contesta, baj
 			ev.append({"t": "shove", "id": u.id, "x": u.x, "y": u.y, "from": de})
 			continue
 		ev.append({"t": "fling", "id": u.id, "x": u.x, "y": u.y, "from": de, "cable": plan.flota, "atado": not mates_of(s, u).is_empty()})
-		if plan.flota:
+		if plan.flota and holder_of(s, u) == null:          # no va atado a nadie: cuenta los turnos hasta que llegue el robot
+			u["flota"] = true
+			u["deriva"] = int(s.turn) + int(s.robot.turnos) - (1 if s.phase == "player" and not robot_of(s).acted else 0)
+			ev[-1]["robot"] = true
+		elif plan.flota:
 			var o: Dictionary = holder_of(s, u)
 			var tira := tug_plan(s, g[1], o, u.x, u.y)
 			u["flota"] = true
@@ -6135,23 +6142,33 @@ static func _soltar_cable(s: Dictionary, u: Dictionary, cause: String, ev: Array
 		if p == null:
 			_kill(s, f, ev, "space")
 			continue
-		f.erase("flota")
+		for k in ["flota", "espera"]: f.erase(k)
 		_contar(s, "vueltas", 1, str(f.id))
 		f.x = p[0]
 		f.y = p[1]
 		ev.append({"t": "haul", "id": f.id, "by": "", "x": f.x, "y": f.y})
 
 
-# u trae de vuelta a quien flota al otro lado de su cable: cae en la casilla libre más
-# cercana. Gasta el turno quien lo trae; el otro, si todavía no actuó, puede actuar.
+# A quién puede traer u desde (x, y): a quien flota al otro lado de su cable o, si u es el robot, a
+# quien tenga a tiro. null si a nadie.
+static func hauls(s: Dictionary, u: Dictionary, x: int, y: int) -> Variant:
+	if not u.has("robot"): return holding(s, u)
+	var f = adrift(s)
+	return f if f != null and absi(f.x - x) + absi(f.y - y) <= int(s.robot.alcance) else null
+
+
+# u trae de vuelta a quien flota (ver hauls): cae en la casilla libre más cercana. Gasta el turno
+# quien lo trae; el otro, si ya flotaba al empezar este, puede actuar.
 static func act_haul(s: Dictionary, u: Dictionary) -> Array:
 	var ev := []
-	var f = holding(s, u)
+	var f = hauls(s, u, u.x, u.y)
 	if f == null: return ev
-	var p = _libre_junto_a(s, u.x, u.y, 6)
+	var p = _junto_al_robot(s, u) if u.has("robot") else null
+	if p == null: p = _libre_junto_a(s, u.x, u.y, 6)
 	if p == null: return ev
 	face(u, f.x, f.y)
-	f.erase("flota")
+	if f.has("espera"): f.acted = f.stun > 0
+	for k in ["flota", "deriva", "espera"]: f.erase(k)
 	_contar(s, "vueltas", 1, str(f.id))
 	f.x = p[0]
 	f.y = p[1]
@@ -6161,16 +6178,132 @@ static func act_haul(s: Dictionary, u: Dictionary) -> Array:
 	return ev
 
 
+# --- el robot ---
+#
+# Quien sale solo no tiene a quién atarse: se arma un robot con partes del carro (s.robot, del
+# capítulo) y salen los dos. Es una pieza de la tripulación que no es gente: anda poco, no pelea,
+# nadie le pega ni lo empuja, no estorba el paso y no entra en la nave ni en ninguna cuenta. Hace
+# dos cosas. A quien salió despedido le lanza el cable, si lo tiene a s.robot.alcance casillas, y
+# lo trae; si no llega a tiempo (u.deriva: el último turno), se pierde. Y lleva la mochila de
+# repuesto: quien esté al lado recarga la espuma.
+
+static func _armar_robot(s: Dictionary, def: Dictionary) -> void:
+	s["robot"] = Data.ints(def.duplicate(true))
+	var u := _make_unit({"id": "robot", "cls": "robot", "team": "player", "x": def.x, "y": def.y}, 0)
+	var p = _libre_junto_a(s, u.x, u.y, 8)
+	if p != null:
+		u.x = p[0]
+		u.y = p[1]
+	u.dir = [0, -1]
+	s.units.append(u)
+
+
+static func robot_of(s: Dictionary) -> Variant:
+	if not s.has("robot"): return null
+	var r = unit_by_id(s, "robot")
+	return r if r != null and on_map(r) else null
+
+
+# Quien salió despedido y espera al robot. null si nadie.
+static func adrift(s: Dictionary) -> Variant:
+	for u in s.units:
+		if u.has("deriva") and u.get("flota", false) and on_map(u): return u
+	return null
+
+
+# Cuántos turnos le quedan al robot para traer a u, contando este si todavía no lo usó.
+static func drift_left(s: Dictionary, u: Dictionary) -> int:
+	var r = robot_of(s)
+	return maxi(0, int(u.deriva) - int(s.turn) + (1 if s.phase == "player" and r != null and not r.acted else 0))
+
+
+# ¿Llega el robot a traer a quien quede flotando en (x, y)? En cuántos turnos: 0, desde donde está;
+# 99, si no llega antes de que se pierda.
+static func robot_reaches(s: Dictionary, x: int, y: int) -> int:
+	var r = robot_of(s)
+	if r == null: return 99
+	var lejos: int = int(s.robot.alcance)
+	if absi(r.x - x) + absi(r.y - y) <= lejos: return 0
+	var metas := []
+	for ty in range(maxi(0, y - lejos), mini(int(s.h) - 1, y + lejos) + 1):
+		for tx in range(maxi(0, x - lejos), mini(int(s.w) - 1, x + lejos) + 1):
+			if absi(tx - x) + absi(ty - y) <= lejos and walkable(s, tx, ty): metas.append([tx, ty])
+	var pasos: int = distance_field(s, metas).get(key(r.x, r.y), 9999) if not metas.is_empty() else 9999
+	var n: int = ceili(float(pasos) / maxi(1, int(r.mov)))
+	return n if n <= int(s.robot.turnos) else 99
+
+
+# Lo peor que le puede pasar a u parado en (x, y): que lo saquen por el borde más lejano al robot.
+# 0 si de ahí no lo sacan; si no, en cuántos turnos lo trae el robot (1 o más; 99, no llega).
+static func robot_risk(s: Dictionary, u: Dictionary, x: int, y: int) -> int:
+	if robot_of(s) == null or not al_borde(s, x, y): return 0
+	var peor := 0
+	var fuerte: int = int(s.empujon.n)
+	for k in s.empujon.get("fuerte", {}): fuerte = maxi(fuerte, int(s.empujon.fuerte[k]))
+	for j in range(4):
+		var d := to_void(s, x, y, DIR_X[j], DIR_Y[j])
+		if d > fuerte or not walkable(s, x - DIR_X[j], y - DIR_Y[j]): continue
+		var p := _a_la_deriva(s, u, x + DIR_X[j] * d, y + DIR_Y[j] * d, DIR_X[j], DIR_Y[j], fuerte - d + 1)
+		peor = maxi(peor, maxi(1, robot_reaches(s, p[0], p[1])))
+	return peor
+
+
+# Dónde deja el robot a quien trae: al lado, en la casilla libre con el vacío más lejos.
+static func _junto_al_robot(s: Dictionary, r: Dictionary) -> Variant:
+	var mejor = null
+	var m := -1
+	for j in range(4):
+		var x: int = r.x + DIR_X[j]
+		var y: int = r.y + DIR_Y[j]
+		if not can_step(s, r.x, r.y, x, y) or unit_at(s, x, y) != null: continue
+		var n: int = 100 if has_grip(s, x, y) else void_near(s, x, y)
+		if n > m:
+			m = n
+			mejor = [x, y]
+	return mejor
+
+
+# Cuánta espuma podría recargar u desde (x, y): la que le falta para llenar la mochila, de la que
+# todavía lleva el robot. 0 si no está al lado, si la lleva llena o si no la sabe usar.
+static func refill_at(s: Dictionary, u: Dictionary, x: int, y: int) -> int:
+	var r = robot_of(s)
+	if r == null or u.has("cosa") or spray_of(s, u) <= 0 or absi(r.x - x) + absi(r.y - y) != 1: return 0
+	return clampi(int(s.robot.mochila) - int(s.espuma), 0, int(s.robot.repuesto))
+
+
+static func act_refill(s: Dictionary, u: Dictionary) -> Array:
+	var n := refill_at(s, u, u.x, u.y)
+	if n <= 0: return []
+	var r: Dictionary = robot_of(s)
+	face(u, r.x, r.y)
+	s.espuma = int(s.espuma) + n
+	s.robot.repuesto = int(s.robot.repuesto) - n
+	u.acted = true
+	return [{"t": "refill", "id": u.id, "by": r.id, "n": n, "left": s.espuma, "queda": s.robot.repuesto}]
+
+
+# Terminó el turno de la tripulación: a quien el robot no alcanzó a traer, se lo traga el espacio.
+static func _se_pierde_a_la_deriva(s: Dictionary, ev: Array) -> void:
+	var f = adrift(s)
+	if f != null and int(s.turn) >= int(f.deriva): _kill(s, f, ev, "space")
+
+
 # --- lo que se puede hacer ---
 
 # Lo propio del casco en commands_at: traer a quien flota (c.recoger: quién, o null), la
-# espuma y el aerosol, como en la garganta, y revisar la antena (c.antena).
+# espuma y el aerosol, como en la garganta, recargarla junto al robot (c.recarga: cuántas cargas) y
+# revisar la antena (c.antena).
 static func _comandos_del_casco(s: Dictionary, u: Dictionary, x: int, y: int, c: Dictionary, libre: bool) -> void:
 	c["espuma"] = null
 	c["recoger"] = null
 	c["antena"] = false
 	c["debe"] = false
+	c["recarga"] = 0
 	if u.team != "player": return
+	if u.has("robot"):                            # el robot no entra en la nave, ni hace otra cosa
+		c.escape = false
+		if libre: c.recoger = hauls(s, u, x, y)
+		return
 	if u.get("flota", false):
 		for k in ["attack", "heal", "seal", "adre", "burb", "cebo"]: c[k] = []
 		c.escape = false
@@ -6182,6 +6315,7 @@ static func _comandos_del_casco(s: Dictionary, u: Dictionary, x: int, y: int, c:
 	if not libre: return
 	c.recoger = f
 	c.antena = antenna_open(s, u) and absi(int(s.antena.x) - x) + absi(int(s.antena.y) - y) == 1
+	c.recarga = refill_at(s, u, x, y)
 	_comandos_de_espuma(s, u, x, y, c)
 
 
@@ -6337,6 +6471,8 @@ static func sides(s: Dictionary) -> Dictionary:
 
 static func _fin_de_fase_casco(s: Dictionary, ev: Array) -> Array:
 	if s.phase != "enemy":
+		_se_pierde_a_la_deriva(s, ev)
+		if s.result != null: return ev
 		start_phase(s, "enemy")
 		ev.append({"t": "phase", "team": "enemy"})
 		return ev
@@ -6355,7 +6491,7 @@ static func _suben_al_casco(s: Dictionary, ev: Array) -> void:
 	var tope: int = int(s.olas.max) + (int(s.olas.get("final", 0)) if s.flags.get("soldadas", false) and not s.flags.get("pocos", false) else 0)
 	var faltan: int = tope - _bichos_en_pie(s)
 	if faltan <= 0: return
-	var gente: Array = s.units.filter(func(u): return u.team == "player" and on_map(u))
+	var gente: Array = s.units.filter(func(u): return u.team == "player" and on_map(u) and not u.has("cosa"))
 	var bocas: Array = s.olas.bordes.map(func(b): return {"x": int(b[0]), "y": int(b[1]), "de": {"borde": true}})
 	for n in s.nidos: bocas.append({"x": int(n.boca[0]), "y": int(n.boca[1]), "de": {"nido": n.sala}})
 	for b in bocas: b["lejos"] = gente.reduce(func(m, u): return mini(m, absi(u.x - b.x) + absi(u.y - b.y)), 99)
@@ -6384,9 +6520,9 @@ static func _a_pura_espuma(s: Dictionary, ev) -> void:
 	var falta := 0
 	for b in s.breaches: if b.open: falta += int(b.need) - int(b.done)
 	for b in s.tardias: falta += int(b.need)
-	s.espuma = maxi(int(s.espuma), falta + int(s.gomas.sobran))
+	if not s.has("robot"): s.espuma = maxi(int(s.espuma), falta + int(s.gomas.sobran))      # quien sale solo lleva lo que puede cargar: el resto, en el robot
 	for u in s.units:
-		if u.team == "player" and u.alive and apoyo_of(u) == 0: u["aerosol"] = true
+		if u.team == "player" and u.alive and not u.has("cosa") and apoyo_of(u) == 0: u["aerosol"] = true
 	if ev != null: ev.append({"t": "mochilas", "cargas": int(s.espuma)})
 
 
@@ -6394,7 +6530,7 @@ static func _check_casco(s: Dictionary, ev: Array) -> void:
 	var afuera := 0
 	var adentro := 0
 	for u in s.units:
-		if u.team != "player" or not u.alive: continue
+		if u.team != "player" or not u.alive or u.has("cosa"): continue
 		if u.escaped: adentro += 1
 		else: afuera += 1
 	var abiertas: int = open_breaches(s).size()
@@ -7043,7 +7179,7 @@ static func blast(s: Dictionary, u: Dictionary, cx: int, cy: int) -> Array:
 	var dmg := charge_damage(u)
 	var out := []
 	for o in s.units:
-		if not on_map(o) or o.has("coraza"): continue
+		if not on_map(o) or o.has("coraza") or o.has("robot") or o.get("flota", false): continue
 		var dx: int = o.x - cx
 		var dy: int = o.y - cy
 		if maxi(absi(dx), absi(dy)) > 1 or not _llega_la_onda(s, cx, cy, o.x, o.y): continue

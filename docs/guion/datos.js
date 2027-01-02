@@ -7578,22 +7578,164 @@ export const DATOS = {
      },
      {
       "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
        "robles",
        "greta",
-       "maidana",
-       "dante",
        "noemi",
-       "clara",
+       "dante",
        "nico",
+       "clara",
        "amparo",
-       "vera",
+       "vera"
+      ],
+      "si": [
+       "flag:solo",
+       "sin:vera"
+      ],
+      "text": "Al casco no se sale de a uno: alguien tiene que sostener el cable. Y no queda nadie."
+     },
+     {
+      "who": [
+       "quiroga",
        "ibarra",
-       "quiroga"
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:solo",
+       "con:vera",
+       "murio:clara"
+      ],
+      "text": "Al casco no se sale de a uno: alguien tiene que sostener el cable. Y no queda nadie."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:solo",
+       "con:vera",
+       "!murio:clara"
+      ],
+      "text": "Al casco no se sale de a uno: alguien tiene que sostener el cable. Y Vera hace falta aquí, para abrir la esclusa."
+     },
+     {
+      "si": [
+       "flag:solo",
+       "!sala:tunel"
+      ],
+      "text": "El carro de la cosecha sigue en la antesala de la bodega, donde quedó. Ya no hay nada que cosechar."
+     },
+     {
+      "si": [
+       "flag:solo",
+       "sala:tunel"
+      ],
+      "text": "El carro de la cosecha se fue al vacío con la antesala. En el taller quedaron sus repuestos."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
       ],
       "si": [
        "flag:solo"
       ],
-      "text": "No queda nadie a quien atarse. Ato el cable a la esclusa. Tendrá que alcanzar."
+      "text": "Cuatro ruedas, una batería, un cabrestante. Con eso se puede armar algo que tire de un cable."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Taller",
+      "si": [
+       "flag:solo"
+      ]
+     },
+     {
+      "si": [
+       "flag:solo",
+       "!sala:tunel"
+      ],
+      "text": "Lo desarma en el piso del taller. Unas horas después, eso anda solo. Tiene el faro torcido, un gancho en la punta de un caño y una mochila de espuma atada atrás."
+     },
+     {
+      "si": [
+       "flag:solo",
+       "sala:tunel"
+      ],
+      "text": "Unas horas después, eso anda solo. Tiene el faro torcido, un gancho en la punta de un caño y una mochila de espuma atada atrás."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:solo"
+      ],
+      "text": "Si quedara alguien más, no haría falta. Anda despacio, pero tira fuerte. Si un golpe me saca de la nave, más vale que esté cerca."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "flag:solo"
+      ],
+      "text": "Y que cargue la otra mochila. Yo llevo la mía, y cuando se vacíe, la lleno con esa."
+     },
+     {
+      "fx": "telon",
+      "lugar": "Esclusa de servicio",
+      "si": [
+       "flag:solo"
+      ]
      },
      {
       "who": "clara",
@@ -8208,14 +8350,23 @@ export const DATOS = {
       "si": [
        "flag:solo"
       ],
-      "text": "En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa."
+      "text": "En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa. Y conviene tener el robot cerca."
      },
      {
       "who": "vera",
       "si": [
-       "!murio:clara"
+       "!murio:clara",
+       "!flag:solo"
       ],
       "text": "Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me hagan cerrarla con alguien afuera."
+     },
+     {
+      "who": "vera",
+      "si": [
+       "!murio:clara",
+       "flag:solo"
+      ],
+      "text": "Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me haga cerrarla antes de tiempo."
      }
     ],
     "charla1": [
@@ -8513,6 +8664,24 @@ export const DATOS = {
        "quiroga"
       ],
       "text": "Se echa desde tres pasos y se pega sola. Alcanza para lo que falta. Para mucho más, no."
+     }
+    ],
+    "vacia": [
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "maidana",
+       "robles",
+       "greta",
+       "noemi",
+       "dante",
+       "nico",
+       "clara",
+       "amparo",
+       "vera"
+      ],
+      "text": "Vacía. La otra la lleva el robot."
      }
     ],
     "tercera": [
@@ -9349,9 +9518,16 @@ export const DATOS = {
      },
      {
       "si": [
-       "!cayeron"
+       "!cayeron",
+       "!flag:solo"
       ],
       "text": "La esclusa se cierra con todos adentro. Un momento después, algo empieza a golpear del otro lado. Después, muchos."
+     },
+     {
+      "si": [
+       "flag:solo"
+      ],
+      "text": "La esclusa se cierra. El robot queda afuera, con el faro encendido. Un momento después, algo empieza a golpear del otro lado. Después, muchos."
      },
      {
       "si": [

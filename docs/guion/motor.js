@@ -123,6 +123,8 @@ export const ESCENAS = {
       cuando: 'Cuando caen afuera los dos que saben soldar y todavía quedan grietas: desde ahí, todos pueden cerrarlas con la espuma de su traje.' },
     { id: 'charla1', titulo: 'Primera grieta: la radio', momento: 'asedio', grieta: 1,
       cuando: 'Al cerrar la primera grieta, sea cual sea. Con el canal abierto: lo que se dice lo oyen todos.' },
+    { id: 'vacia', titulo: 'Se vacía la mochila', momento: 'asedio', grieta: 1,
+      cuando: 'Si salió uno solo: cuando echa la última carga de la mochila que lleva puesta. La otra la carga el robot que armó con el carro.' },
     { id: 'tercera', titulo: 'Se abre la tercera', momento: 'asedio', grieta: 2,
       cuando: 'Al salir hay dos grietas a la vista. Al cerrar la de arriba a la izquierda, sea la primera o la segunda, se abre otra junto a la antena.' },
     { id: 'charla2', titulo: 'Segunda grieta: la carga', momento: 'asedio', grieta: 2,
@@ -2116,10 +2118,11 @@ function ocurre(datos, capId, e, esc, c) {
     if (!h.aBordo.length) return 'no queda nadie a bordo';
     if (esc.id === 'intro') return '';
     if (!h.afuera.length) return 'no queda nadie afuera: la partida se pierde';
+    if (esc.id === 'vacia' && h.aBordo.length > 1) return 'no sale uno solo: nadie lleva el robot';
     if (esc.grieta) return h.cerradas >= esc.grieta ? '' : 'esa grieta queda abierta';
     switch (esc.id) {
       case 'mochilas':
-        return !h.sella ? 'ya salieron todos con su espuma' : h.afuera.includes('greta') || h.afuera.includes('nico') ? 'afuera queda quien sabe soldar' : '';
+        return h.aBordo.length === 1 ? 'salió uno solo, con su espuma' : !h.sella ? 'ya salieron todos con su espuma' : h.afuera.includes('greta') || h.afuera.includes('nico') ? 'afuera queda quien sabe soldar' : '';
       case 'antena':
         if (h.revisa) return '';
         return h.cerradas < cap.casco.grietas ? 'nadie va mientras queden grietas abiertas' : 'nadie llega a revisarla';
@@ -2510,7 +2513,7 @@ export function guion(datos, capId, e) {
     const caen = (ids, momento) => { for (const id of ids) bloques.push(caida(datos, capId, e, id, momento, 'cae')); };
     bloques.push(de('intro'));
     caen(h.caen, 'asedio');
-    for (const id of ['mochilas', 'charla1', 'tercera', 'charla2', 'charla3', 'antena']) bloques.push(de(id));
+    for (const id of ['mochilas', 'charla1', 'vacia', 'tercera', 'charla2', 'charla3', 'antena']) bloques.push(de(id));
     caen(h.caenFinal, 'final');
     bloques.push(de('final'), de('retirada'));
   } else if (cap.helada) {

@@ -96,6 +96,13 @@ export default {
   foam: { cargas: 6, sobran: 3, largo: 3, dura: 3 },
   spray: { alcance: 3, quien: ['noemi', 'amparo', 'nico', 'dante', 'greta', 'quiroga', 'maidana', 'robles', 'ibarra'] },
 
+  // Quien sale solo no tiene a quién atarse, y lo que hace es armar un robot con partes del carro:
+  // anda poco, el enjambre no le hace caso y, con quien salió despedido a alcance casillas o
+  // menos, le lanza el cable y lo trae. turnos: cuántos de la tripulación se aguanta flotando,
+  // contando desde que vuelve a tocarle. mochila: las cargas de espuma que lleva puestas quien
+  // sale (y hasta cuántas las recarga al lado del robot); repuesto: las que carga el robot.
+  robot: { x: 13, y: 18, alcance: 6, turnos: 2, mochila: 6, repuesto: 12 },
+
   // La antena de popa, encendida sin que nadie la haya encendido. harto: con esa lealtad o
   // menos, y un capitán sin prestigio, quien le discute se suelta del cable sin esperar respuesta.
   antena: { x: 25, y: 3, harto: -2 },

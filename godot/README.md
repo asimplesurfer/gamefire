@@ -526,7 +526,7 @@ deja guardado, como `nave.gd` y `relevo.gd`: no hay que correrlas a la vez.
 godot --headless --path godot --script res://tests/casco.gd -- medir 14
 ```
 
-Comprueba las reglas del casco, el capítulo 6 (4345 cosas: el mapa, las parejas y el que sale
+Comprueba las reglas del casco, el capítulo 6 (5524 cosas: el mapa, las parejas y el que sale
 sin cable, el empujón de cada golpe, lo que da el cable, salir despedido y que el compañero lo
 sujete, el tirón que lo arrastra, recogerlo, perderse los dos, que nadie se vuelva a atar, la
 zanja, la tercera grieta que se abre al cerrar la de babor, que el enjambre persiga y ataque siempre, que suban tantos como caen, que en un turno puedan soldar varios, sellar con espuma, las paredes de espuma, el nivel con que
@@ -548,6 +548,15 @@ capitán y a quién le cambian la confianza, la antena, el aviso de Vera, los do
 y continuar y lo que queda para la campaña. Con `-- entera` juega seis partidas enteras con el
 bot de `casco.gd` y compara en cada paso el tablero con las reglas (`-- entera/0` a
 `-- entera/5`, una sola). `tests/legado_casco.json` es la campaña con que arranca.
+
+```bash
+godot --headless --path godot --fixed-fps 60 --script res://tests/robot.gd
+```
+
+El mismo capítulo con uno solo, también por la interfaz (56 cosas): el robot que arma con el carro, que
+nadie lo ataque, el menú de cada uno, salir despedido y que lo traiga con el cable, no llegar a
+tiempo, recargar la espuma a su lado y lo que se dice. Con `-- entera` juega cuatro partidas enteras
+(`-- entera/0` a `-- entera/3`, una sola), y con `-- leer` escribe el guion.
 
 ```bash
 godot --headless --path godot --script res://tests/helada.gd -- medir 6
@@ -658,7 +667,7 @@ consola, una caja en brazos, una conversación, el pasillo de servicio, lo que d
 Greta, una terminal, el juicio y los dos finales. `tests/vista_descanso.gd` saca vistas
 de la cubierta vacía. `tests/captura_casco.gd` saca las del capítulo 6: lo que se ve al salir,
 las parejas, el casco, los cables, quien flota, las respuestas y el final (con letras al final,
-solo esas). `tests/captura_helada.gd`, las del 7, `tests/captura_sacudida.gd`, las del 8, y
+solo esas), y `tests/captura_robot.gd`, las de quien sale solo con el robot. `tests/captura_helada.gd`, las del 7, `tests/captura_sacudida.gd`, las del 8, y
 `tests/captura_motin.gd`, las del 9 y la bóveda (con `j`, jugado desde la mesa hasta la baliza; con `m`, el otro bando que lleva a un caído a una sala; con
 `n`, el duelo de Quiroga e Ibarra, el aviso de «Némesis» y la pantalla de logros).
 

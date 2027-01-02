@@ -721,6 +721,21 @@ for (const cap of DATOS.capitulos) {
   g = de(e);
   ok(g.hechos.suplente.desde === 'antes' && g.hechos.aBordo.includes('vera') && dijo(dichos(g, 'intro'), 'Vera: La espuma la llevo yo.'), 'sin Clara, sale Vera con la espuma');
 
+  // queda uno solo: no tiene a quién atarse, y arma un robot con el carro
+  for (const quien of ['quiroga', 'maidana']) {
+    e = nuevo();
+    for (const id of Object.keys(e.seis)) if (id !== quien) e.seis[id] = 'antes';
+    for (const id of Object.keys(e.tropa)) e.tropa[id] = 'muerta';
+    for (const id of Object.keys(e.relevos)) e.relevos[id] = 'antes';
+    g = de(e);
+    intro = dichos(g, 'intro');
+    ok(g.hechos.aBordo.length === 1 && dijo(intro, 'El carro de la cosecha sigue en la antesala') && dijo(intro, 'Cuatro ruedas, una batería, un cabrestante.') && dijo(intro, 'Lo desarma en el piso del taller.') && !dijo(intro, 'El mismo cable.'), `${quien}, a solas, arma el robot`);
+    ok(dijo(dichos(g, 'vacia'), 'Vacía. La otra la lleva el robot.') && dichos(g, 'mochilas') === null && dijo(dichos(g, 'final'), 'El robot queda afuera'), 'la segunda mochila la lleva el robot, que queda afuera');
+    e.antesala = true;
+    ok(!dijo(dichos(de(e), 'intro'), 'El carro de la cosecha sigue') && dijo(dichos(de(e), 'intro'), 'En el taller quedaron sus repuestos.'), 'sin la antesala no hay carro: quedan los repuestos');
+  }
+  ok(dichos(de(nuevo()), 'vacia') === null && !dijo(dichos(de(nuevo()), 'intro'), 'Cuatro ruedas'), 'y con más gente no hay robot');
+
   // sin quien suelde: salen todos con espuma, o la sacan cuando caen los dos
   e = nuevo();
   ok(dichos(de(e), 'mochilas') === null, 'con Greta y Nico, se suelda');

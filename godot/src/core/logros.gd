@@ -201,7 +201,7 @@ static func cumplido(logro: Dictionary, capitulo: String, s: Dictionary) -> bool
 		"columnas": return _cayo(s) and int(cuentas.get("rotas", 0)) == 0
 		"carnada": return _cayo(s) and _solo_de(cuentas.get("carnada"), "propia")
 		"deriva":
-			var queda: Array = s.units.filter(func(u): return u.team == "player" and u.alive).map(func(u): return str(u.id))
+			var queda: Array = s.units.filter(func(u): return u.team == "player" and u.alive and not u.has("cosa")).map(func(u): return str(u.id))
 			return s.get("cuerpos", []).size() >= int(p.n) and queda == [str(p.who)]
 		"duelo": return Game.face_off(s, p.who)
 		"capsulas":                                         # y que sea una partida de corrido lo mira main.gd

@@ -750,6 +750,19 @@
 			"weapon": null,
 			"cosa": true,
 			"note": "Un contenedor que se soltó de la cubierta. Se empuja una casilla desde al lado. Cuando la nave gira, cae con todo lo demás."
+		},
+		"robot": {
+			"name": "Robot",
+			"hp": 1,
+			"str": 0,
+			"skl": 0,
+			"spd": 0,
+			"def": 0,
+			"mov": 3,
+			"weapon": null,
+			"cosa": true,
+			"robot": true,
+			"note": "Un carro desarmado y vuelto a armar. Lanza su cable a quien salió despedido y lo trae, y lleva una mochila de espuma de repuesto. El enjambre no le hace caso."
 		}
 	},
 	"weapons": {

@@ -1839,6 +1839,14 @@ func pick(cx: float, cy: float) -> Array:
 	var d := _camara.project_ray_normal(Vector2(cx, cy))
 	if sacudida.visible:
 		return sacudida.pick(o, d)
+	if casco.visible:                                       # quien flota no está parado en su casilla: cuenta tocar su figura
+		for u in s.units:
+			var v = views.get(u.id)
+			if v == null or not Game.on_map(u) or not flotando(u):
+				continue
+			var q := project(v.x + 0.5, v.hy + 0.6, v.y + 0.5)
+			if Vector2(q.x - cx, q.y - cy).length() < 0.62 * cam.zoom:
+				return [int(u.x), int(u.y)]
 	if d.y >= -1e-4:
 		return [-1, -1]
 	var t0 := maxf(0, (2.4 - o.y) / d.y)
@@ -2742,8 +2750,9 @@ func _tri(b, p0: Vector3, p1: Vector3, p2: Vector3, c: Color) -> void:
 # polígono apoyado sobre una casilla; pts en coordenadas de la casilla (0 a 1)
 func _lay(b, x: int, y: int, pts: Array, lift: float, c: Color) -> void:
 	var p := []
+	var flota: bool = casco.visible and x >= 0 and y >= 0 and x < s.w and y < s.h and casco.alto_en(x, y) != INF      # en el vacío, a los pies de quien flota
 	for q in pts:
-		p.append(Vector3(x + q[0], surf(x, y, clampf(q[0], 0, 1), clampf(q[1], 0, 1)) + lift, y + q[1]))
+		p.append(Vector3(x + q[0], (casco.alto_en(x, y) if flota else surf(x, y, clampf(q[0], 0, 1), clampf(q[1], 0, 1))) + lift, y + q[1]))
 	if p.size() == 4:
 		_quad(b, p[0], p[1], p[2], p[3], c)
 	else:
@@ -3111,7 +3120,7 @@ func _dibujar_carteles() -> void:
 		# una cápsula en deshielo lleva la suya siempre: es lo que hay que cuidar
 		var xp = v.get("xp")                                 # está sumando experiencia: su barra va encima de la de vida
 		var golpe = null if hl.onda == null else hl.onda.golpes.get(u.id)      # lo que le va a hacer la carga que se está por lanzar
-		var con_barra: bool = xp != null or golpe != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca))
+		var con_barra: bool = not u.has("robot") and (xp != null or golpe != null or v.hp < u.maxhp or bars_always or u.has("cosa") or (hl.cursor != null and hl.cursor == aca) or (hl.targets != null and hl.targets.has(aca)))
 		var icono: String = Arma.de(Game.weapon_of(u))
 		var hielo: bool = helada.congelado(u.id)
 		if u.id != con_ficha and (icono != "" or hielo):

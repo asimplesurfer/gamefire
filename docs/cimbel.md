@@ -1688,11 +1688,30 @@ Están lejos una de otra (de 16 a 27 casillas) y a unas seis de la zanja: no se 
   queda al lado y puede actuar.
 - **De a dos.** El capitán y quien le discute van siempre juntos; los demás se eligen. Si son
   impares, **uno sale sin cable**, y a ese no lo sostiene nadie: conviene que sea quien se la
-  aguante. Quien se queda sin compañero, o se suelta, **no se vuelve a atar**. Si sale uno solo, va
-  atado a la esclusa.
+  aguante. Quien se queda sin compañero, o se suelta, **no se vuelve a atar**. Si sale uno solo, lo
+  acompaña un robot (ver abajo).
 - **En la zanja no empujan a nadie.** En el resto del casco no hay manera de afirmarse.
 - La casilla desde la que un golpe puede sacar a alguien de la nave se ve al elegir adónde
   mover, y el pronóstico del combate dice adónde va a parar cada uno.
+
+### Uno solo: el robot
+
+Si a este capítulo llega una sola persona, no hay a quién atarse. En el taller, desarma lo que quedó
+del carro de la cosecha (o sus repuestos, si el carro se fue con la antesala) y **arma un robot con lo
+que hay**: no es un equipo de la nave, es un arreglo de quien no tiene a nadie más. Con dos o más no
+aparece.
+
+- **No pelea y no lo atacan.** El enjambre lo ignora: no lo persigue, no lo golpea y no lo empuja.
+  Tampoco estorba el paso. Se mueve con la tripulación, **tres casillas** por turno.
+- **Trae a quien sale despedido.** Le lanza un cable que llega a **seis casillas** y lo deja al lado,
+  con su turno entero. Hay **dos turnos** para hacerlo; si no llega, esa persona se pierde en el
+  espacio y termina la partida. Al elegir al robot se ven en verde las casillas desde donde llega, y
+  al mover a la persona el aviso dice si el robot la alcanzaría desde ahí.
+- **Lleva la mochila de repuesto.** Quien sale solo lleva **seis cargas** de espuma y el robot,
+  **doce** más. Al lado del robot, «Recargar la espuma» llena la mochila y gasta la acción.
+
+Todo eso está en `robot`, en `src/data/casco.map.js`. Si murió Clara y Vera vive, Vera sale con la espuma: entonces
+son dos, van atados y no hay robot.
 
 ### Las grietas y la vuelta
 
@@ -1785,7 +1804,8 @@ bichos en nivel 5 que hacen la tercera parte del daño (`waves` y `push`, en
 
 Las reglas están en `godot/src/core/game.gd` (sección «la nave: el casco»), el mapa en
 `src/data/casco.map.js`, el guion en `src/data/casco.js`, y se prueban con
-`godot/tests/casco.gd` (reglas y bot) y `godot/tests/exterior.gd` (por la interfaz).
+`godot/tests/casco.gd` (reglas y bot), `godot/tests/exterior.gd` (por la interfaz) y
+`godot/tests/robot.gd` (por la interfaz, con uno solo).
 
 ## Nivel 7: Todos arriba
 

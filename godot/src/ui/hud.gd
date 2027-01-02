@@ -824,8 +824,12 @@ func _filas_del_casco(s: Dictionary) -> Array:
 		filas.append({"marca": "hecho" if ya else "pend", "texto": "Revisar la antena de popa", "valor": "", "valor_color": TENUE})
 	var afuera := 0
 	for u in s.units:
-		if u.team == "player" and Game.on_map(u):
+		if u.team == "player" and Game.on_map(u) and not u.has("cosa"):
 			afuera += 1
+	var f = Game.adrift(s)                                  # salió solo, y está afuera de la nave: antes que nada, eso
+	if f != null:
+		var quedan: int = Game.drift_left(s, f)
+		filas.push_front({"marca": "pend", "texto": "Traer a %s con el robot" % f.name, "valor": "último turno" if quedan <= 1 else "%d turnos" % quedan, "color": ROJO, "valor_color": ROJO})
 	var toca: bool = cerradas == total
 	filas.append({"marca": "pend", "texto": "Volver a la esclusa", "valor": ("falta 1" if afuera == 1 else "faltan %d" % afuera) if toca else "", "valor_color": AMBAR})
 	return filas
@@ -1818,6 +1822,13 @@ const TITULOS := {
 }
 
 
+# El capítulo 6, si a salir llega uno solo.
+const TITULO_A_SOLAS := "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, y no queda nadie que sostenga el cable. Habrá que arreglarse con lo que haya en el taller."
+
+func titulo_a_solas() -> void:
+	_titulo_txt.text = TITULO_A_SOLAS
+
+
 # Qué campaña y qué capítulo muestra la pantalla de título (y con qué textos sigue la
 # interfaz). cuantos: los capítulos que tiene la campaña. nota: con qué tripulación arranca.
 func set_campaign(id: String, cap: int = 0, cuantos: int = 1, nota: String = "") -> void:
@@ -1999,9 +2010,10 @@ func show_unit(s: Dictionary, u) -> void:
 		_xp_barra.value = u.xp
 		_xp_txt.text = "exp %d" % int(u.xp)
 	var r: float = float(u.hp) / u.maxhp
+	_pv_barra.visible = not u.has("robot")                   # no tiene vida que cuidar: en su lugar, lo que lleva
 	_pv_barra.value = r * 100
 	_pv_barra.add_theme_stylebox_override("fill", _caja(VERDE if r > 0.5 else (AMBAR if r > 0.25 else ROJO), Color.TRANSPARENT, 2, 0, 0))
-	_pv.text = "%d/%d" % [u.hp, u.maxhp]
+	_pv.text = "%d/%d" % [u.hp, u.maxhp] if not u.has("robot") else "Espuma: %s" % _plural(int(s.robot.repuesto), "carga", "cargas")
 	_arma_icono.icono = Arma.de(w)                      # el arma, solo su símbolo: el alcance se ve en el mapa
 	_arma_icono.color = color.lerp(Color.WHITE, 0.55)
 	_arma_icono.fondo = Color(color, 0.2)
@@ -2021,6 +2033,8 @@ func show_unit(s: Dictionary, u) -> void:
 		marcas.append("Sin escudo")
 	if u.wet and w != null and w.type == "arco":
 		marcas.append("Cuerda mojada")
+	if u.has("robot"):
+		marcas.append("Su cable llega a %d casillas" % int(s.robot.alcance))
 	_marcas.text = " · ".join(marcas)
 	_marcas.visible = not marcas.is_empty()
 	# las insignias de lo que aprendió
@@ -3133,6 +3147,7 @@ func show_help() -> void:
 			"",
 			"• El empujón: todo golpe manda cuatro casillas hacia atrás a quien lo recibe, del enjambre o de la tripulación. El de un cortador, seis. Pasa por encima de quien haya en el medio, y solo lo frena lo que sobresale del casco. Si llega al vacío, sale despedido: un bicho se pierde para siempre, y cuenta como derribado. En la zanja no se mueve nadie, y a los perforadores no los mueve nada.",
 			"• El cable: se sale de a dos, atados. Quien sale despedido queda flotando, y no se pierde mientras su compañero tenga los pies en la nave. El tirón arrastra también al compañero, la mitad de las casillas del golpe y nunca más allá del borde; en la zanja no lo mueve. El compañero lo trae de vuelta con «Recoger el cable», y al que vuelve le queda su turno. Si el enjambre saca también a quien lo sujeta, se pierden los dos. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro, ni caminando ni de un golpe. Si la tripulación es impar, uno sale sin cable, y a ese no lo sostiene nadie. Quien se suelta, o se queda sin compañero, no se vuelve a atar.",
+			"• Si sale uno solo, no hay a quién atarse: lo acompaña un robot que arma con lo que encuentra. El robot no pelea, anda tres casillas por turno y el enjambre no le hace caso. A quien salió despedido le lanza el cable desde seis casillas o menos y lo deja a su lado, y al que vuelve le queda su turno; si en dos turnos no llega, se pierde. También lleva espuma de repuesto: quien sale solo carga seis, y con «Recargar la espuma», al lado del robot, vuelve a llenar la mochila.",
 			"• Todo el enjambre del casco viene a buscar a la tripulación, y ataca siempre que tenga a alguien a mano. Por cada uno que cae sube otro, por la punta más lejana. Lo que busca es sacarla de la nave: sus golpes, afuera, lastiman bastante menos.",
 			"• Las grietas llevan cuatro soldaduras cada una. Suelda la ingeniera desde al lado, y cada carga de espuma cuenta como una soldadura: si en un turno suelda más de uno, se cierra antes. En el piso, la espuma levanta una pared que frena al enjambre y a quien un golpe empuje contra ella; antes de echarla se la puede girar.",
 			"• La radio está abierta. Con cada grieta que se cierra, quien va atado con el capitán le hace una pregunta, y lo que él conteste le cambia la lealtad a cada uno. Admitir algo no les gusta a todos; negarlo, si el otro tiene el registro, es peor.",

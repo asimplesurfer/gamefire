@@ -151,7 +151,13 @@ export const CLASSES = {
 
   // La carga suelta de «La sacudida»: cae con todo lo demás, y pesa. Cualquiera la empuja.
   bulto: { name: 'Carga suelta', hp: 30, str: 0, skl: 0, spd: 0, def: 99, mov: 0, weapon: null, cosa: true,
-    note: 'Un contenedor que se soltó de la cubierta. Se empuja una casilla desde al lado. Cuando la nave gira, cae con todo lo demás.' }
+    note: 'Un contenedor que se soltó de la cubierta. Se empuja una casilla desde al lado. Cuando la nave gira, cae con todo lo demás.' },
+
+  // Lo que arma quien sale solo en «El mismo cable», con partes del carro de la cosecha. Tampoco
+  // es gente: no pelea, no le pegan, y cualquiera pasa por su casilla (robot: ver «el robot», en
+  // godot/src/core/game.gd).
+  robot: { name: 'Robot', hp: 1, str: 0, skl: 0, spd: 0, def: 0, mov: 3, weapon: null, cosa: true, robot: true,
+    note: 'Un carro desarmado y vuelto a armar. Lanza su cable a quien salió despedido y lo trae, y lleva una mochila de espuma de repuesto. El enjambre no le hace caso.' }
 };
 
 // Las habilidades que se eligen al subir de nivel. Todas son pasivas y usan solo lo que hay

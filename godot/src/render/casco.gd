@@ -34,7 +34,7 @@ const MADEJAS := 11
 const LEJOS := 74.0                          # a cuánto está el frente al empezar el capítulo
 const CABLE := Color("e2a63c")
 const TIRANTE := Color("e8543a")
-const ESCLUSA := Vector3(14.5, 0.5, 21.2)     # de dónde sale el cable de quien va solo
+const GANCHO := Vector3(0.035, 0.5, 0.5)      # de dónde sale el cable del robot, en su pieza
 const ALTO_FLOTA := 0.55                     # a qué altura queda quien cuelga de su cable
 
 # Desde dónde se mira cada cosa: el ojo, adónde apunta y cuánto se abre la vista (grados).
@@ -587,7 +587,10 @@ func _punta(id: String) -> Vector3:
 	return c
 
 
-# Un tramo por cada pareja atada. A quien salió solo lo ata uno a la esclusa.
+# El cable que lanza el robot, mientras dura: { de, a: a quién, k: cuánto le falta para llegarle (de 0 a 1) }.
+var _lanza := {}
+
+# Un tramo por cada pareja atada.
 func _tramos() -> Array:
 	var out := []
 	for c in s.cuerdas:
@@ -596,18 +599,18 @@ func _tramos() -> Array:
 			return u != null and u.alive and not u.escaped)
 		if ids.size() == 2:
 			out.append([str(ids[0]), str(ids[1])])
-	if s.flags.get("solo", false):
-		for u in s.units:
-			if u.team == "player" and Game.on_map(u):
-				out.append([str(u.id), ""])
 	return out
 
 
 func _poner_cables() -> void:
 	var quedan := {}
-	for par in ([] if solo_la_nave else _tramos()):
+	for par in ([] if solo_la_nave else _tramos() + ([[str(_lanza.de), str(_lanza.a)]] if not _lanza.is_empty() else [])):
+		var lanzado: bool = not _lanza.is_empty() and par == [str(_lanza.de), str(_lanza.a)]
 		var p := _punta(par[0])
-		var q := _punta(par[1]) if par[1] != "" else ESCLUSA
+		var q := _punta(par[1])
+		if lanzado and p != Vector3.INF and q != Vector3.INF:
+			p = t.views[par[0]].cuerpo.transform * GANCHO
+			q = p.lerp(q, float(_lanza.k))
 		if p == Vector3.INF or q == Vector3.INF:
 			continue
 		var k: String = par[0] + "|" + par[1]
@@ -617,11 +620,11 @@ func _poner_cables() -> void:
 			mat.shader = SH_CABLE
 			_cables[k] = {"nodo": _suelta(ArrayMesh.new(), mat), "tira": 0.0}
 		var o: Dictionary = _cables[k]
-		var sujeta: bool = par.any(func(id): return id != "" and t.flotando(Game.unit_by_id(s, id)))
+		var sujeta: bool = not lanzado and par.any(func(id): return t.flotando(Game.unit_by_id(s, id)))
 		# cuánto le queda: con largo casillas de por medio, está tirante
 		var da: float = float(s.cable.get("largo", Game.LARGO_CABLE))
-		var flojo := clampf(1.0 - (absf(p.x - q.x) + absf(p.z - q.z)) / da, 0.0, 1.0) if par[1] != "" else 0.4
-		var tirante: bool = par[1] != "" and flojo < 0.06
+		var flojo := clampf(1.0 - (absf(p.x - q.x) + absf(p.z - q.z)) / da, 0.0, 1.0) if not lanzado else float(_lanza.get("flojo", 0.3))
+		var tirante: bool = flojo < 0.06
 		if sujeta:
 			flojo *= 0.2
 		o.tira = move_toward(o.tira, 0.0, get_process_delta_time() * 1.6)
@@ -863,9 +866,10 @@ func anim_despedido(ev: Dictionary) -> void:
 			v.hy = lerpf(h0, ALTO_FLOTA, e) + 0.6 * sin(PI * k)
 			v.vuela = -1.4 * (1.0 - e)
 		await t.tween(420.0 + 90.0 * lejos, sale)
-		_tironear(str(ev.id))
-		t._son("tiron")
-		t.shake(140)
+		if not ev.get("robot", false):                             # el tirón del cable. Quien salió solo no va atado: se queda girando
+			_tironear(str(ev.id))
+			t._son("tiron")
+			t.shake(140)
 		v.erase("vuela")
 		await t.pause(200)
 		return
@@ -918,11 +922,41 @@ func anim_tiron(ev: Dictionary) -> void:
 	t.shake(60)
 
 
+# El robot gira hacia quien flota y le lanza el cable, que se desenrolla hasta engancharlo.
+func _lanza_el_cable(r: Dictionary, v: Dictionary, ev: Dictionary) -> void:
+	r.face = atan2(v.x - r.x, v.y - r.y)
+	await t.pause(180)
+	t._son("empuje", -6.0, 1.4)
+	_lanza = {"de": str(ev.by), "a": str(ev.id), "k": 0.0, "flojo": 0.35}
+	var lejos := Vector2(v.x - r.x, v.y - r.y).length()
+	await t.tween(260.0 + 70.0 * lejos, func(k: float) -> void:
+		_lanza.k = 1.0 - pow(1.0 - k, 2.0)
+		_lanza.flojo = 0.35 * (1.0 - k * k))
+	_tironear(str(ev.id))
+
+
+# La espuma de repuesto: pasa del robot a quien la recarga. ev: { id, by, n }.
+func anim_recarga(ev: Dictionary) -> void:
+	var v = t.views.get(ev.id)
+	var r = t.views.get(ev.by)
+	if v == null or r == null:
+		return
+	v.face = atan2(r.x - v.x, r.y - v.y)
+	t._son("espuma", -4.0, 1.2)
+	for i in 3:
+		_saltan(Vector3(lerpf(r.x, v.x, 0.35 + 0.15 * i) + 0.5, 0.55, lerpf(r.y, v.y, 0.35 + 0.15 * i) + 0.5), 5, [Color("f6b9cf"), Color("ffe6ee")], 0.35)
+		await t.pause(150)
+	v.face = null
+
+
 # Vuelve al casco quien colgaba. ev: { id, by, x, y }.
 func anim_recoge(ev: Dictionary) -> void:
 	var v = t.views.get(ev.id)
 	if v == null:
 		return
+	var r = t.views.get(ev.by) if str(ev.by) != "" and Game.unit_by_id(s, ev.by).has("robot") else null
+	if r != null:
+		await _lanza_el_cable(r, v, ev)
 	t._son("tiron", -4.0, 0.8)
 	var de := [v.x, v.y, v.ox, v.oz, v.hy]
 	var piso: float = t.stand(int(ev.x), int(ev.y))
@@ -938,6 +972,9 @@ func anim_recoge(ev: Dictionary) -> void:
 	await t.tween(820, vuelve)
 	v.erase("vuela")
 	v.hy = piso
+	_lanza = {}
+	if r != null:
+		r.face = null
 	t._son("apoya")
 	t.shake(80)
 	await t.pause(160)

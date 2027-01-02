@@ -493,7 +493,7 @@ func _como_va() -> Dictionary:
 	var d := Time.get_datetime_dict_from_system()
 	return {"cuando": "%04d-%02d-%02d" % [d.year, d.month, d.day], "hora": "%02d:%02d" % [d.hour, d.minute],
 		"capitulo": hud.nombre_de_capitulo(cap), "turno": int(s.turn),
-		"con": s.units.filter(func(u): return u.team == "player" and u.alive).map(func(u): return str(u.name))}
+		"con": s.units.filter(func(u): return u.team == "player" and u.alive and not u.has("cosa")).map(func(u): return str(u.name))}
 
 
 # Si con lo que acaba de pasar se consigue un logro por primera vez, se avisa ahí mismo.
@@ -604,6 +604,10 @@ func zoom(dir: int) -> void:
 func _acercar(u: Dictionary) -> void:
 	if not Game.on_map(u):
 		return
+	var f = Game.adrift(s) if u.has("robot") else null
+	if f != null:                                           # el robot va por alguien: que se vean los dos, sin acercarse
+		_mirar_entre(u, f)
+		return
 	if _zoom_antes == null:
 		_zoom_antes = tablero.zoom_goal()
 	tablero.lean_to(u.x, u.y, _zoom_antes * ACERCA, get_viewport().get_visible_rect().size.y * 0.1)
@@ -631,6 +635,8 @@ func show_title() -> void:
 	hud.toast("")
 	mode = "title"
 	hud.set_campaign(campania.id, cap, campania.capitulos.size(), _nota_del_legado())
+	if chapter.has("robot") and Game.create_game(chapter, 1, legado_de(cap)).has("robot"):      # llega uno solo
+		hud.titulo_a_solas()
 	_ver_el_camino()
 	hud.con_logros(not Logros.de(campania.id).is_empty())
 	hud.con_elencos(campania.has("avance"), Elenco.lista(campania.id), 0 if elenco == null else int(elenco.id))
@@ -922,6 +928,8 @@ func _al_dia(d: Dictionary) -> Dictionary:
 		b.y = y
 	if d.has("ice"):
 		Game._hielo_al_dia(d, chapter)
+	if str(d.get("kind", "")) == "casco" and d.flags.get("solo", false) and not d.has("robot"):      # antes, quien salía solo iba atado a la esclusa
+		Game._armar_robot(d, chapter.robot)
 	if d.has("llaves"):                                       # antes, la bóveda pedía algo más que la tarjeta
 		d.llaves = d.llaves.filter(func(k): return k.id == "tarjeta")
 	return d
@@ -1140,7 +1148,7 @@ func cartel_de_turno() -> void:
 
 # Los de la tripulación que siguen en el casco.
 func _afuera() -> Array:
-	return s.units.filter(func(u): return u.team == "player" and Game.on_map(u))
+	return s.units.filter(func(u): return u.team == "player" and Game.on_map(u) and not u.has("cosa"))
 
 
 # ---------- escenas ----------
@@ -2267,7 +2275,11 @@ func play(events: Array) -> void:
 				var u: Dictionary = Game.unit_by_id(s, ev.id)
 				if _casco() and str(ev.get("cause", "")) == "space":
 					if not events.slice(0, i).any(func(e): return e.t == "fling" and e.id == ev.id and not e.cable):
+						if s.has("robot"):                              # el robot no llegó
+							await tablero.focus(int(u.x), int(u.y))
 						await tablero.casco.anim_se_pierde(ev)      # se fue quien lo sujetaba
+						if s.has("robot"):
+							await hud.banner("%s se pierde en el espacio" % str(u.name), "enemy", "El robot no llegó a tiempo")
 					if u.team == "player":
 						await _ultima_linea(u, false)
 						await _duelo(str(u.id), "cae")
@@ -2419,13 +2431,19 @@ func play(events: Array) -> void:
 			"fling":                                                # afuera: el golpe lo saca de la nave
 				tablero.todavia.erase("flota:" + str(ev.id))
 				await tablero.casco.anim_despedido(ev)
+				if ev.get("robot", false):
+					var flota: Dictionary = Game.unit_by_id(s, ev.id)
+					await hud.banner("Un golpe saca a %s de la nave" % str(flota.name), "enemy", "Quedan %s para traerlo con el robot" % Hud._plural(int(s.robot.turnos), "turno", "turnos"))
 				if not ev.cable and Game.unit_by_id(s, ev.id).team == "player":
 					await hud.banner("%s se pierde en el espacio" % str(Game.unit_by_id(s, ev.id).name), "enemy", "Nadie de su cable tiene los pies en la nave" if ev.atado else "No va atado a nadie")
 			"tug":                                                  # y el cable arrastra al que lo sostiene
 				await tablero.focus(int(ev.x), int(ev.y))
 				await tablero.casco.anim_tiron(ev)
 			"haul":
-				await tablero.focus(int(ev.x), int(ev.y))
+				if str(ev.by) == "robot":                            # que se vean los dos: el cable cruza de uno a otro
+					await _mirar_entre(Game.unit_by_id(s, ev.by), tablero.views[ev.id])
+				else:
+					await tablero.focus(int(ev.x), int(ev.y))
 				tablero.todavia.erase("flota:" + str(ev.id))
 				await tablero.casco.anim_recoge(ev)
 			"antenna":
@@ -2672,6 +2690,14 @@ func play(events: Array) -> void:
 			"foam":
 				await tablero.focus(int(ev.tiles[0][0]), clampi(int(ev.tiles[0][1]), 1, int(s.h) - 2))
 				await (tablero.casco if _casco() else tablero.tunel).anim_espuma(ev)
+				if int(ev.left) <= 0 and s.has("robot") and int(s.robot.repuesto) > 0:
+					vacia = true
+			"refill":                                               # la mochila de repuesto, que lleva el robot
+				await tablero.focus(int(Game.unit_by_id(s, ev.id).x), int(Game.unit_by_id(s, ev.id).y))
+				await tablero.casco.anim_recarga(ev)
+				if tablero.views.has(ev.id):
+					tablero.number(tablero.views[ev.id], "+%d de espuma" % int(ev.n), Color("a8f0bf"))
+				await tablero.pause(420)
 			"foam_end":
 				await (tablero.casco if _casco() else tablero.tunel).anim_deshace(ev.tiles)
 			"radio":
@@ -3125,9 +3151,13 @@ func begin_player_phase(first: bool) -> void:
 			if s.turn == 1:
 				hud.toast(Hud.aviso_del_motin(s), 14000.0)
 		elif _casco():
-			if s.turn == 1:
-				if s.flags.get("solo", false):
-					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. Va atado a la esclusa: ningún golpe lo saca de la nave.", 14000.0)
+			if Game.adrift(s) != null:
+				var f: Dictionary = Game.adrift(s)
+				var ultimo: bool = Game.drift_left(s, f) <= 1
+				hud.toast("%s flota a la deriva. El robot lanza su cable hasta seis casillas: hay que traerlo %s." % [f.name, "en este turno" if ultimo else "en este turno o en el próximo"], 12000.0)
+			elif s.turn == 1:
+				if s.has("robot"):
+					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. A quien sale despedido lo trae el robot, si llega a seis casillas en dos turnos. Al lado del robot se recarga la espuma.", 14000.0)
 				else:
 					hud.toast("Un golpe empuja cuatro casillas, y el de un cortador, seis. En la zanja nadie se mueve. A quien sale despedido lo sostiene su compañero mientras tenga los pies en la nave. El cable da siete casillas: ninguno de los dos se aleja más que eso del otro.", 14000.0)
 		elif _en_el_tunel():
@@ -3578,6 +3608,14 @@ func select(u: Dictionary) -> void:
 				usos[Game.tile_of(s, s.timon)] = true
 		if not usos.is_empty():
 			tablero.hl.targets = usos.keys()
+	if u.has("robot") and Game.adrift(s) != null:          # el robot: con esquinas, a quién traer; en verde, desde dónde le llega
+		var f: Dictionary = Game.adrift(s)
+		var desde := {}
+		for k in stops:
+			if Game.hauls(s, u, Game.key_x(k), Game.key_y(k)) != null:
+				desde[k] = true
+		tablero.hl.heal = desde
+		tablero.hl.targets = [[int(f.x), int(f.y)]]
 	set_mode("move")
 	_marcar_charlas(u)
 	_llevada = false
@@ -3666,7 +3704,7 @@ func open_menu() -> void:
 	var c: Dictionary = Game.commands_at(s, sel)
 	var items := []
 	if c.get("recoger") != null:                            # alguien cuelga del cable: primero, eso
-		items.append({"id": "recoger", "label": "Recoger el cable", "corto": "Recoger", "nota": "vuelve %s" % str(c.recoger.name)})
+		items.append({"id": "recoger", "label": "Lanzar el cable" if sel.has("robot") else "Recoger el cable", "corto": "Lanzar" if sel.has("robot") else "Recoger", "nota": "vuelve %s" % str(c.recoger.name)})
 	if not c.attack.is_empty():
 		items.append({"id": "attack", "label": "Atacar"})
 	if not c.heal.is_empty():
@@ -3680,6 +3718,10 @@ func open_menu() -> void:
 				items.append({"id": k[0], "label": k[1], "corto": k[2], "gris": true, "nota": "se recarga abajo" if k[0] == "cebo" and _en_el_tunel() else "sin usos"})
 	if c.get("espuma") != null:
 		items.append({"id": "espuma", "label": "Espuma de sellado", "corto": "Espuma", "nota": "queda 1" if int(s.espuma) == 1 else "quedan %d" % int(s.espuma)})
+	elif s.has("robot") and int(s.espuma) <= 0 and int(c.get("recarga", 0)) <= 0 and Game.spray_of(s, sel) > 0 and not sel.get("flota", false):
+		items.append({"id": "espuma", "label": "Espuma de sellado", "corto": "Espuma", "gris": true, "nota": "se recarga en el robot" if int(s.robot.repuesto) > 0 else "no queda"})
+	if int(c.get("recarga", 0)) > 0:
+		items.append({"id": "recargar", "label": "Recargar la espuma", "corto": "Recargar", "nota": "+%d" % int(c.recarga)})
 	for q in c.get("despertar", []):                        # de a una: casi nunca hay dos cunas a mano
 		var quien: String = str(q.def.name) if q.id == "duarte" or not q.get("hace_falta", false) else "quien duerme"
 		items.append({"id": "despertar", "label": "Encender la cuna" if int(q.fase) == 0 else "Despertar a %s" % quien, "corto": "Encender" if int(q.fase) == 0 else "Despertar", "nota": "se abre en 1 turno" if int(q.fase) == 0 else ""})
@@ -3792,13 +3834,17 @@ func open_menu() -> void:
 	if _casco():
 		var colgado = Game.holding(s, sel)
 		var al_otro_lado = Game.partner_of(s, sel)
-		if colgado != null:
+		if sel.has("robot"):
+			cabecera.append_array(_lo_que_puede_el_robot(c))
+		elif colgado != null:
 			cabecera.append(["Sujeta a %s: si sale despedido, se pierden los dos" % str(colgado.name) if Game.only_holder(s, sel) else "Sujeta a %s" % str(colgado.name), Hud.ROJO])
 		elif Game.has_grip(s, sel.x, sel.y):
 			cabecera.append(["En la zanja: ningún golpe lo mueve", Hud.VERDE])
 		elif Game.al_borde(s, sel.x, sel.y):
-			if s.flags.get("solo", false):
-				cabecera.append(["Atado a la esclusa: ningún golpe lo saca de la nave", Hud.VERDE])
+			if Game.robot_of(s) != null:
+				var n: int = Game.robot_risk(s, sel, sel.x, sel.y)
+				cabecera.append(["Un golpe puede sacarlo de la nave, y el robot no llegaría a traerlo", Hud.ROJO] if n > int(s.robot.turnos)
+					else ["Un golpe puede sacarlo de la nave. El robot lo traería %s" % ("en el turno siguiente" if n <= 1 else "en %d turnos" % n), Hud.AMBAR])
 			elif Game.holder_of(s, sel) != null:
 				var firme: Dictionary = Game.holder_of(s, sel)
 				cabecera.append(["Un golpe puede sacarlo de la nave. Lo sostiene %s%s" % [str(firme.name), ", firme en la zanja" if Game.has_grip(s, firme.x, firme.y) else ", y el cable lo arrastraría"], Hud.AMBAR])
@@ -3829,6 +3875,22 @@ func open_menu() -> void:
 	sonido.tocar("menu")
 	hud.show_menu(items, pick_menu, cabecera)
 	_ubicar_menu()
+
+
+# La cámara, en el medio de a y b (piezas, o lo que tenga x e y).
+func _mirar_entre(a: Dictionary, b: Dictionary) -> void:
+	await tablero.focus(roundi((a.x + b.x) / 2.0), roundi((a.y + b.y) / 2.0), true)
+
+
+# El robot, en su menú: a cuánto está de quien salió despedido o, si no hay nadie, la espuma que lleva.
+func _lo_que_puede_el_robot(c: Dictionary) -> Array:
+	var f = Game.adrift(s)
+	if f == null:
+		return [["Lleva %s de espuma" % Hud._plural(int(s.robot.repuesto), "carga", "cargas") if int(s.robot.repuesto) > 0 else "Ya no lleva espuma", Hud.TINTA]]
+	if c.recoger != null:
+		return []
+	var faltan: int = absi(f.x - sel.x) + absi(f.y - sel.y) - int(s.robot.alcance)
+	return [["El cable no llega: hay que acercarse %s más" % Hud._plural(faltan, "casilla", "casillas"), Hud.AMBAR]]
 
 
 # Lo que se puede hacer en el motín además de pelear. Lo que termina el capítulo, primero de todo.
@@ -4012,6 +4074,9 @@ func pick_menu(id: String) -> void:
 			return
 		"recoger":
 			act(func(): return Game.act_haul(s, u))
+			return
+		"recargar":
+			act(func(): return Game.act_refill(s, u))
 			return
 		"antena":
 			act(func(): return Game.act_antenna(s, u))
@@ -4701,7 +4766,11 @@ func _notas_del_empujon(u: Dictionary, t: Dictionary, f: Dictionary) -> Array:
 	if f.back != null and not f.back.get("burbuja", false):
 		var viene: Dictionary = Game.push_plan(s, t, u, t.x, t.y, u.x, u.y)
 		if viene.que == "fuera":
-			notas.append("Su respuesta saca a %s de la nave%s" % [u.name, _nota_del_tiron(t, u, viene) if viene.flota else ", y nadie lo sostiene"])
+			if viene.flota and Game.holder_of(s, u) == null:
+				var n: int = Game.robot_reaches(s, int(viene.x), int(viene.y))
+				notas.append("Su respuesta saca a %s de la nave, y el robot %s" % [u.name, "no llega a traerlo" if n > int(s.robot.turnos) else "llega a traerlo"])
+			else:
+				notas.append("Su respuesta saca a %s de la nave%s" % [u.name, _nota_del_tiron(t, u, viene) if viene.flota else ", y nadie lo sostiene"])
 	return notas
 
 
@@ -4753,6 +4822,8 @@ func act(fn: Callable) -> void:
 	await after_action(u, ev)
 
 
+var vacia := false                          # recién echó la última carga que llevaba (ver "foam")
+
 func after_action(_u: Dictionary, ev: Array) -> void:
 	clear_selection()
 	if s.result == null and ev.any(func(e): return e.t == "open") and not s.flags.get("sawDoor", false):
@@ -4772,6 +4843,9 @@ func after_action(_u: Dictionary, ev: Array) -> void:
 			select(_u)
 		return
 	if _casco():
+		if vacia:                                       # se le terminó la espuma de la mochila: la otra la lleva el robot
+			vacia = false
+			await _la_primera("vacia")
 		await _hablan_en_el_casco()
 		refresh()
 	if _descanso():                                     # alguien acaba de sentarse a la consola
@@ -5701,6 +5775,17 @@ func click_move(x: int, y: int, u) -> void:
 			await move_sel(spot.x, spot.y)
 			show_cure(u, "heal")
 			return
+	if u != null and s.has("robot") and not actuo and not is_same(u, me):      # el robot va por quien flota; y al lado del robot se recarga
+		var trae: bool = me.has("robot") and u.get("flota", false)
+		if trae or (u.has("robot") and Game.refill_at(s, me, u.x - 1, u.y) > 0):
+			var spot = best_spot(func(p: Dictionary) -> bool: return Game.hauls(s, me, p.x, p.y) != null if trae else Game.refill_at(s, me, p.x, p.y) > 0)
+			if spot != null:
+				await move_sel(spot.x, spot.y)
+				if trae:
+					act(func(): return Game.act_haul(s, me))
+				else:
+					open_menu()
+				return
 	var t: String = Game.tile_at(s, x, y) if not actuo else ""
 	if _helada() and not actuo:                             # una cuna: se la enciende, o se saca a quien duerme, desde al lado
 		var cuna = Game.berth_at(s, x, y)
@@ -6209,11 +6294,14 @@ func end_turn() -> void:
 
 
 # En el último turno de la cosecha, quien siga en la sala muere al cerrarse la compuerta; y en
-# la antesala de la bodega, cuando se abre al vacío. Antes de pasarlo hay que confirmarlo.
+# la antesala de la bodega, cuando se abre al vacío; y quien salió solo al casco y flota, si el robot no lo trajo. Antes de pasarlo hay que confirmarlo.
 func _dejar_a_alguien() -> bool:
 	if Game.opening(s) == "cuenta" and int(s.apertura.quedan) == 1 and (mode == "idle" or mode == "move"):
 		var quedan: Array = Game.still_in_hall(s).map(func(u): return str(u.name))
 		return quedan.is_empty() or await hud.ask("La antesala se abre al vacío al final de este turno, y %s: %s. A quien quede adentro se lo lleva." % ["falta salir uno" if quedan.size() == 1 else "faltan salir %d" % quedan.size(), _lista(quedan)], "Terminar el turno", "Seguir jugando")
+	var f = Game.adrift(s) if _casco() else null
+	if f != null and int(f.deriva) <= int(s.turn) and (mode == "idle" or mode == "move"):
+		return await hud.ask("Es el último turno para traer a %s con el robot. Si el turno termina así, se pierde en el espacio." % f.name, "Terminar el turno", "Seguir jugando")
 	if _sacudida() and (mode == "idle" or mode == "move"):
 		var van := _quienes_se_pierden()
 		return van == "" or await hud.ask(van, "Terminar el turno", "Seguir jugando")

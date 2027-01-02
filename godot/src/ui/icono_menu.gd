@@ -13,7 +13,7 @@ const DE := {
 	"adre": "jeringa", "supply": "caja", "title": "casa", "pad": "mando", "burb": "burbuja", "cebo": "senuelo",
 	"consola": "consola", "puerta": "compuerta", "cargar": "caja", "soltar": "dejar", "pasar": "pasar", "tomar": "tomar",
 	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "calefaccion": "calefaccion", "palanca": "palanca",
-	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "manejar": "carro",
+	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "recargar": "recarga", "recoger": "gancho", "manejar": "carro",
 	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "tarjeta", "rematar": "peligro",
 	"rumbo_izq": "cae_izq", "rumbo_der": "cae_der", "aguantar": "firme", "soltar_timon": "suelta", "tomar_timon": "timon", "soltarse": "suelta",
 	"compuerta": "compuerta", "empujar": "empujar", "soldar": "agarradera", "reparar": "agarradera", "plantar": "defensa", "bajar": "escala_baja", "subir": "escala_sube",
@@ -49,6 +49,12 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 		"espuma":                                           # la espuma de sellado: burbujas pegadas unas a otras
 			for b in [[-0.42, 0.3, 0.42], [0.36, 0.36, 0.38], [0.0, -0.3, 0.44]]:
 				ci.draw_arc(c + Vector2(b[0], b[1]) * r, r * b[2], 0, TAU, 28, color, w, true)
+		"recarga":                                          # la mochila que se llena: la espuma que entra, y el envase
+			for b in [[-0.2, -0.66, 0.2], [0.24, -0.5, 0.16]]:
+				ci.draw_arc(c + Vector2(b[0], b[1]) * r, r * b[2], 0, TAU, 20, color, w * 0.9, true)
+			Arma._linea(ci, c, r, [[-0.62, -0.3], [-0.62, 0.8], [0.62, 0.8], [0.62, -0.3]], color, w)
+			Arma._linea(ci, c, r, [[0, -0.14], [0, 0.5]], color, w)
+			Arma._linea(ci, c, r, [[-0.28, 0.22], [0, 0.5], [0.28, 0.22]], color, w)
 		"carro":                                            # el carro, de costado, con sus dos ruedas
 			Arma._linea(ci, c, r, [[-0.86, -0.3], [-0.86, 0.3], [0.86, 0.3], [0.86, -0.1], [0.42, -0.1], [0.42, -0.3], [-0.86, -0.3]], color, w)
 			for x in [-0.46, 0.46]:

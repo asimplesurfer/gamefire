@@ -149,6 +149,11 @@
 		"vertices": 6346,
 		"triangulos": 7928
 	},
+	"robot": {
+		"alto": 0.97016,
+		"vertices": 19074,
+		"triangulos": 21160
+	},
 	"capsula": {
 		"alto": 1.17344,
 		"vertices": 9048,

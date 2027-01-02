@@ -15,7 +15,7 @@
 //                          cuerpos_varios, más de uno)
 //         vacio:como       alguno llegó ahí así: racha, sala (quedó en la sala de agricultura
 //                          cuando se fue al vacío) o lanzado (lo ordenó el capitán)
-//         flag:solo        sale uno solo, atado a la esclusa
+//         flag:solo        sale uno solo, con el robot que arma
 //         preso:id         sale del calabozo para esto
 //         cambio:cual      lo que contestó a eso le movió la lealtad a alguien
 //         atados           quien discute y el capitán siguen en el mismo cable (si cae Ibarra a
@@ -42,12 +42,15 @@
 //
 // Escenas: intro; tercera, al abrirse la que falta (cuando se cierra la de babor); charla1,
 // charla2 y charla3, al cerrar la primera, la segunda y la tercera grieta (sea cual sea);
-// antena, al revisarla; final y retirada.
+// antena, al revisarla; vacia, si sale uno solo y se le termina la espuma que lleva puesta; final
+// y retirada.
 
 import map from './casco.map.js';
 
 const CUENTAN = ['vera', 'noemi', 'amparo', 'greta', 'maidana', 'robles', 'nico', 'dante', 'clara', 'ibarra', 'quiroga'];      // quién dice cuánta comida queda
 const GENTE = ['maidana', 'robles', 'greta', 'noemi', 'dante', 'clara', 'nico', 'amparo', 'vera'];      // sin el capitán ni Ibarra: quien quede
+// quien sale solo. Vera, al final: si otro sale, ella es la voz de la esclusa.
+const SOLO = ['quiroga', 'ibarra', 'maidana', 'robles', 'greta', 'noemi', 'dante', 'nico', 'clara', 'amparo', 'vera'];
 const DUDAN = ['noemi', 'greta', 'clara', 'nico', 'dante'];
 
 export const casco = {
@@ -95,7 +98,19 @@ export const casco = {
       { who: ['robles', 'greta', 'maidana', 'dante', 'noemi', 'clara', 'nico', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'De a dos, y atados. Afuera no hay peso: un golpe levanta a cualquiera de la chapa y ya no hay con qué frenar. Mientras el otro tenga los pies en la nave, el cable aguanta. Si salen los dos, se pierden los dos.' },
       { who: ['greta', 'maidana', 'robles', 'noemi', 'dante', 'nico', 'clara', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'Y el cable da para siete pasos, no más. Adonde va uno, va el otro: si a uno lo sacan de la nave, el tirón arrastra al que queda. Que no esté parado en el borde.' },
       { who: ['maidana', 'robles', 'dante', 'noemi', 'greta', 'clara', 'nico', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['impares', '!flag:solo'], text: 'Somos impares: uno sale sin cable. Que sea alguien que sepa quedarse de pie, porque a ese no lo trae nadie.' },
-      { who: ['robles', 'greta', 'maidana', 'dante', 'noemi', 'clara', 'nico', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['flag:solo'], text: 'No queda nadie a quien atarse. Ato el cable a la esclusa. Tendrá que alcanzar.' },
+      // uno solo no tiene a quién atarse: arma algo con lo que queda del carro de la cosecha (ver la antesala, en tunel.js)
+      { who: SOLO, si: ['flag:solo', 'sin:vera'], text: 'Al casco no se sale de a uno: alguien tiene que sostener el cable. Y no queda nadie.' },
+      { who: SOLO, si: ['flag:solo', 'con:vera', 'murio:clara'], text: 'Al casco no se sale de a uno: alguien tiene que sostener el cable. Y no queda nadie.' },
+      { who: SOLO, si: ['flag:solo', 'con:vera', '!murio:clara'], text: 'Al casco no se sale de a uno: alguien tiene que sostener el cable. Y Vera hace falta aquí, para abrir la esclusa.' },
+      { si: ['flag:solo', '!sala:tunel'], text: 'El carro de la cosecha sigue en la antesala de la bodega, donde quedó. Ya no hay nada que cosechar.' },
+      { si: ['flag:solo', 'sala:tunel'], text: 'El carro de la cosecha se fue al vacío con la antesala. En el taller quedaron sus repuestos.' },
+      { who: SOLO, si: ['flag:solo'], text: 'Cuatro ruedas, una batería, un cabrestante. Con eso se puede armar algo que tire de un cable.' },
+      { fx: 'telon', lugar: 'Taller', si: ['flag:solo'] },
+      { si: ['flag:solo', '!sala:tunel'], text: 'Lo desarma en el piso del taller. Unas horas después, eso anda solo. Tiene el faro torcido, un gancho en la punta de un caño y una mochila de espuma atada atrás.' },
+      { si: ['flag:solo', 'sala:tunel'], text: 'Unas horas después, eso anda solo. Tiene el faro torcido, un gancho en la punta de un caño y una mochila de espuma atada atrás.' },
+      { who: SOLO, si: ['flag:solo'], text: 'Si quedara alguien más, no haría falta. Anda despacio, pero tira fuerte. Si un golpe me saca de la nave, más vale que esté cerca.' },
+      { who: SOLO, si: ['flag:solo'], text: 'Y que cargue la otra mochila. Yo llevo la mía, y cuando se vacíe, la lleno con esa.' },
+      { fx: 'telon', lugar: 'Esclusa de servicio', si: ['flag:solo'] },
       { who: 'clara', text: 'Yo llevo la espuma de sellado. Sirve para las grietas. Y para hacer una pared, si a alguien le hace falta una pared.' },
       { who: 'vera', si: ['murio:clara'], text: 'La espuma la llevo yo. Clara me enseñó a no apuntar a la gente.' },
       { who: 'quiroga', si: ['contra:ibarra', 'flag:descubierto', '!preso:ibarra'], text: 'Ibarra, conmigo. Quiero saber siempre dónde está.' },
@@ -159,8 +174,9 @@ export const casco = {
       { who: ['maidana', 'robles', 'dante', 'ibarra', 'nico', 'noemi', 'greta', 'clara', 'amparo', 'vera', 'quiroga'], text: 'Y ellos, por todo el casco. Ya se dieron vuelta: vienen todos. No buscan morder. Buscan sacar gente de la nave.' },
       { who: ['robles', 'dante', 'noemi', 'greta', 'clara', 'maidana', 'nico', 'amparo', 'vera', 'ibarra', 'quiroga'], text: 'Y por cada uno que cae sube otro, por la otra punta. A estos no se les gana. Se sueldan las grietas y se vuelve.' },
       { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['!flag:solo'], text: 'En la zanja hay de dónde sujetarse: ahí ningún golpe mueve a nadie. De cada cable, que uno se quede en la zanja mientras el otro trabaja. Si sale despedido, lo traemos.' },
-      { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['flag:solo'], text: 'En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa.' },
-      { who: 'vera', si: ['!murio:clara'], text: 'Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me hagan cerrarla con alguien afuera.' }
+      { who: ['robles', 'maidana', 'dante', 'nico', 'noemi', 'greta', 'clara', 'amparo', 'vera', 'ibarra', 'quiroga'], si: ['flag:solo'], text: 'En la zanja hay de dónde sujetarse. Todo lo demás es chapa lisa. Y conviene tener el robot cerca.' },
+      { who: 'vera', si: ['!murio:clara', '!flag:solo'], text: 'Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me hagan cerrarla con alguien afuera.' },
+      { who: 'vera', si: ['!murio:clara', 'flag:solo'], text: 'Yo cuido la esclusa. Cuando los tenga encima, la cierro. No me haga cerrarla antes de tiempo.' }
     ],
 
     // Se cerró la primera: la radio de largo alcance.
@@ -202,6 +218,11 @@ export const casco = {
       { who: ['maidana', 'robles', 'noemi', 'clara', 'dante', 'amparo', 'ibarra', 'quiroga', 'vera'], text: 'Aquí afuera ya no queda nadie que sepa soldar.' },
       { who: ['quiroga', 'ibarra', 'robles', 'maidana', 'noemi', 'dante', 'clara', 'amparo', 'vera'], text: 'Cada traje lleva espuma para los pinchazos. Hoy el pinchazo es la nave. Hay que usarla toda.' },
       { who: ['clara', 'vera', 'noemi', 'dante', 'maidana', 'robles', 'amparo', 'ibarra', 'quiroga'], text: 'Se echa desde tres pasos y se pega sola. Alcanza para lo que falta. Para mucho más, no.' }
+    ],
+
+    // Salió uno solo, y echó la última carga que llevaba puesta.
+    vacia: [
+      { who: SOLO, text: 'Vacía. La otra la lleva el robot.' }
     ],
 
     // Se cerró la de babor, y la chapa cede por la otra punta: aparece la tercera.
@@ -317,7 +338,8 @@ export const casco = {
 
     final: [
       { fx: 'telon', lugar: 'Esclusa de servicio' },
-      { si: ['!cayeron'], text: 'La esclusa se cierra con todos adentro. Un momento después, algo empieza a golpear del otro lado. Después, muchos.' },
+      { si: ['!cayeron', '!flag:solo'], text: 'La esclusa se cierra con todos adentro. Un momento después, algo empieza a golpear del otro lado. Después, muchos.' },
+      { si: ['flag:solo'], text: 'La esclusa se cierra. El robot queda afuera, con el faro encendido. Un momento después, algo empieza a golpear del otro lado. Después, muchos.' },
       { si: ['cayeron'], text: 'La esclusa se cierra. Un momento después, algo empieza a golpear del otro lado. Después, muchos.' },
       { who: ['maidana', 'robles', 'dante'], si: ['con_capitan', '!cayeron', '!contra_mayoria'], text: 'Tres grietas cerradas y nadie quedó afuera. Con ese capitán salgo otra vez mañana.' },
       { who: ['noemi', 'greta', 'dante', 'nico', 'clara', 'maidana', 'amparo', 'vera', 'robles', 'ibarra', 'quiroga'], si: ['cayeron'], text: '{cayeron}. Por tres grietas.' },

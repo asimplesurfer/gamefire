@@ -11,6 +11,7 @@ extends SceneTree
 #   ... -- medir 30 'olas={"nivel":4}'   con otros números en waves ('golpe={"flojo":3}', en push)
 #   ... -- medir 30 cable=7 llega=36   con otro largo del cable, y otro plazo
 #   ... -- medir 30 quita=0.4            con cuatro de cada diez enemigos menos
+#   ... -- medir 30 uno=quiroga          sale uno solo, con el robot
 #   ... -- medir 30 solo=0,8             solo sin partida anterior (0) y con el legado 8
 
 const Game = preload("res://src/core/game.gd")
@@ -46,7 +47,7 @@ static func enjambre(s: Dictionary) -> Array:
 
 
 static func nuestros(s: Dictionary) -> Array:
-	return s.units.filter(func(u): return u.team == "player" and Game.on_map(u))
+	return s.units.filter(func(u): return u.team == "player" and Game.on_map(u) and not u.has("cosa"))
 
 
 static func poner(s: Dictionary, id: String, x: int, y: int) -> Dictionary:
@@ -97,7 +98,8 @@ static func _riesgo(s: Dictionary, threat: Array, u: Dictionary, x: int, y: int)
 			var va := Game.push_plan(s, {"skills": []}, u, ax, ay, x, y)
 			if va.que == "fuera":
 				var ancla: bool = Game.mates_of(s, u).any(func(o): return not o.get("flota", false) and Game.has_grip(s, o.x, o.y))
-				r += (1.0 if ancla else 5.0) if va.flota and Game.holding(s, u) == null else 14.0
+				if Game.robot_of(s) != null: r += 4.0 if Game.robot_risk(s, u, x, y) < 99 else 14.0
+				else: r += (1.0 if ancla else 5.0) if va.flota and Game.holding(s, u) == null else 14.0
 				break
 	return r
 
@@ -176,6 +178,7 @@ static func _acercar(s: Dictionary, u: Dictionary, metas: Array, threat: Array, 
 	for n in _paradas(s, u):
 		var d: int = field.get(Game.key(n.x, n.y), 99)
 		var sc: float = -float(d) - _riesgo(s, threat, u, n.x, n.y) * cuidado - n.cost * 0.01
+		if Game.robot_of(s) != null and not u.has("cosa") and Game.robot_risk(s, u, n.x, n.y) == 99: sc -= 12.0      # no se aleja del robot
 		if mejor == null or sc > mejor.sc: mejor = {"sc": sc, "n": n, "d": d}
 	if mejor == null: return 99
 	Game.move_unit(s, u, mejor.n.x, mejor.n.y)
@@ -202,7 +205,44 @@ static func _anclas(s: Dictionary) -> Dictionary:
 	return out
 
 
+# El robot de quien sale solo: va por quien flota o, si no hay nadie, se queda cerca.
+static func _el_robot(s: Dictionary, al_final: bool) -> void:
+	var r = Game.robot_of(s)
+	if r == null or r.acted or s.result != null: return
+	var f = Game.adrift(s)
+	if f != null:
+		var desde: Array = _paradas(s, r).filter(func(n): return Game.hauls(s, r, n.x, n.y) != null)
+		desde.sort_custom(func(a, b): return Game.void_near(s, a.x, a.y) > Game.void_near(s, b.x, b.y))
+		if desde.is_empty():
+			var metas := []
+			for y in s.h: for x in s.w: if Game.walkable(s, x, y) and absi(f.x - x) + absi(f.y - y) <= int(s.robot.alcance): metas.append([x, y])
+			_acercar(s, r, metas, [], 0.0)
+			Game.act_wait(s, r)
+		else:
+			Game.move_unit(s, r, desde[0].x, desde[0].y)
+			Game.act_haul(s, r)
+	elif al_final and not nuestros(s).is_empty():
+		var u: Dictionary = nuestros(s)[0]
+		_acercar(s, r, _junto_a(s, u.x, u.y), [], 0.0)
+		Game.act_wait(s, r)
+
+
+# Con la mochila vacía: al lado del robot, a llenarla.
+static func _recargar(s: Dictionary, u: Dictionary, threat: Array) -> bool:
+	var r = Game.robot_of(s)
+	if r == null or int(s.espuma) > 0 or int(s.robot.repuesto) <= 0 or Game.open_breaches(s).is_empty(): return false
+	_acercar(s, u, _junto_a(s, r.x, r.y), threat, 0.1)
+	if Game.act_refill(s, u).is_empty(): Game.act_wait(s, u)
+	return true
+
+
 static func turno(s: Dictionary) -> void:
+	_el_robot(s, false)
+	_mover_a_todos(s)
+	_el_robot(s, true)
+
+
+static func _mover_a_todos(s: Dictionary) -> void:
 	var exits := Game.exit_tiles(s, "á")
 	var abiertas: Array = Game.open_breaches(s)
 	for u in nuestros(s):                           # primero, traer a quien flota
@@ -271,9 +311,10 @@ static func turno(s: Dictionary) -> void:
 			if not cerca.is_empty() and Game.forecast(s, u, cerca[0]).out != null: Game.act_attack(s, u, cerca[0])
 			else: Game.act_wait(s, u)
 			continue
+		if _recargar(s, u, threat): continue
 		var suya = otra if (Game.mates_of(s, u) + [u]).any(func(o): return Game.spray_of(s, o) > 0) and not (Game.mates_of(s, u) + [u]).any(func(o): return Game.class_of(o).get("seals", false)) else meta
 		var firme: bool = Game.mates_of(s, u).any(func(o): return not o.get("flota", false) and Game.has_grip(s, o.x, o.y))      # lo sujeta alguien a quien no van a mover
-		if (anclas.has(u.id) or aguantar or not firme) and not (Game.heal_of(u) > 0 and _curar(s, u, threat, aguantar)) and _a_la_zanja(s, u, _zanja_de(s, zanja, suya), threat): continue
+		if (anclas.has(u.id) or aguantar or not firme) and Game.robot_of(s) == null and not (Game.heal_of(u) > 0 and _curar(s, u, threat, aguantar)) and _a_la_zanja(s, u, _zanja_de(s, zanja, suya), threat): continue
 		if u.acted: continue
 		if _curar(s, u, threat): continue
 		if Game.class_of(u).get("seals", false) and meta != null:
@@ -336,7 +377,7 @@ static func dibujo(s: Dictionary) -> String:
 		filas.append(r)
 	var vidas := []
 	for u in s.units:
-		if u.team == "player": vidas.append("%s %s" % [u.id, (str(u.hp) + ("~" if u.get("flota", false) else "") + (">" if u.escaped else "")) if u.alive else "†"])
+		if u.team == "player" and not u.has("cosa"): vidas.append("%s %s" % [u.id, (str(u.hp) + ("~" if u.get("flota", false) else "") + (">" if u.escaped else "")) if u.alive else "†"])
 	return "\n".join(filas) + "\n   " + " · ".join(vidas)
 
 
@@ -803,6 +844,179 @@ func _a_espuma(s: Dictionary, que: Array) -> void:
 	ok(Game.open_breaches(s).is_empty() and s.breaches.size() == 3 and s.flags.get("soldadas", false), "sin %s se cierran las tres con espuma, y sobran %d cargas" % [que, s.espuma])
 
 
+# ---------- uno solo, con el robot ----------
+
+# El capítulo con uno solo: los demás no llegaron vivos hasta acá.
+static func solo_con(semilla: int, id: String) -> Dictionary:
+	var l: Dictionary = Data.ints(JSON.parse_string(FileAccess.get_file_as_string("res://tests/legado_casco.json")))
+	for k in l.tripulacion.keys() + ["vera"]:          # Vera también: sin Clara, sale ella
+		if k == id: continue
+		l.tripulacion.erase(k)
+		l.caidos.append({"id": k, "donde": "nave3", "como": "hit"})
+	return nueva(semilla, l)
+
+
+# Y sin enjambre, con quien sale bien entero.
+func _a_solas(semilla: int, id: String = "quiroga") -> Dictionary:
+	var s := solo_con(semilla, id)
+	sin_enjambre(s)
+	var u: Dictionary = Game.unit_by_id(s, id)
+	u.merge({"maxhp": 200, "hp": 200, "def": 0, "spd": 0}, true)
+	return s
+
+
+func el_robot() -> void:
+	# se arma solo cuando sale uno
+	for s in [nueva(31), _solos(31, ["maidana"])]:
+		ok(not s.has("robot") and Game.unit_by_id(s, "robot") == null, "con tripulación no hay robot, ni aunque después quede uno")
+	for id in ["quiroga", "ibarra", "maidana", "greta", "noemi", "dante", "nico", "clara", "robles"]:
+		var s := solo_con(32, id)
+		var u = Game.unit_by_id(s, id)
+		var r = Game.robot_of(s)
+		ok(nuestros(s).size() == 1 and u != null and r != null and s.flags.get("solo", false) and s.cuerdas.is_empty(), "%s: sale con el robot, sin cable" % id)
+		ok(r.weapon == null and Game.targets_from(s, r, r.x, r.y).is_empty() and r.mov < u.mov, "y el robot no pelea, y anda menos")
+		ok(int(s.espuma) == int(s.robot.mochila) and Game.spray_of(s, u) > 0 and int(s.espuma) + int(s.robot.repuesto) >= s.breaches.size() * 4 + 4, "%s: lleva una mochila, y entre las dos alcanza para las tres grietas" % id)
+		ok(Game.walkable(s, r.x, r.y) and not (r.x == u.x and r.y == u.y), "y empieza en el piso, al lado")
+	# el enjambre no le hace caso, y no estorba
+	var s := _a_solas(33)
+	var q: Dictionary = poner(s, "quiroga", 14, 12)
+	var r: Dictionary = poner(s, "robot", 14, 9)
+	var b := _bicho(s, "cortador", 14, 8)
+	ok(Game.targets_from(s, b, b.x, b.y).is_empty(), "el robot no es un blanco")
+	var plan := AI.plan_enemy(s, b)
+	ok(plan.action != null and str(plan.action.target) == "quiroga", "y el que lo tiene al lado va por la persona: %s" % [[plan.x, plan.y, plan.action]])
+	ok(Game.reachable(s, b, Game.occupancy(s)).has(Game.key(14, 10)) and not Game.can_stop(Game.occupancy(s), b, 14, 9), "le pasa por encima, pero no se queda en su casilla")
+	ok(Game.reachable(s, q, Game.occupancy(s)).has(Game.key(14, 8)) == false and not Game.can_stop(Game.occupancy(s), q, 14, 9), "y la persona, igual")
+	# despedido: queda flotando y el robot lo trae
+	s = _a_solas(34)
+	q = poner(s, "quiroga", 25, 9)
+	r = poner(s, "robot", 20, 9)
+	b = _bicho(s, "cortador", 24, 9)
+	s.phase = "enemy"
+	var ev := _pega(s, b, q)
+	var e = evento(ev, "fling")
+	ok(e != null and e.cable and e.get("robot", false) and q.alive and q.get("flota", false) and Game.holder_of(s, q) == null and Game.adrift(s) == q, "un golpe lo saca de la nave y queda a la deriva")
+	ok(evento(ev, "tug") == null and [r.x, r.y] == [20, 9], "sin cable, no arrastra a nadie")
+	ok(Game.drift_left(s, q) == 2, "y quedan dos turnos: %d" % Game.drift_left(s, q))
+	s.turn += 1
+	Game.start_phase(s, "player")
+	ok(Game.drift_left(s, q) == 2 and q.acted and not r.acted, "al empezar el turno, los dos, y mueve el robot")
+	var c := Game.commands_at(s, r)
+	ok(c.recoger == null or absi(q.x - r.x) + absi(q.y - r.y) <= 6, "desde seis casillas: está a %d" % (absi(q.x - r.x) + absi(q.y - r.y)))
+	poner(s, "robot", q.x - 7, q.y)
+	ok(Game.commands_at(s, r).recoger == null, "a siete no llega")
+	poner(s, "robot", q.x - 6, q.y)
+	ok(Game.commands_at(s, r).recoger == q and not Game.commands_at(s, r).escape and int(Game.commands_at(s, r).get("recarga", 0)) == 0, "a seis, sí")
+	ev = Game.act_haul(s, r)
+	e = evento(ev, "haul")
+	ok(e != null and e.by == "robot" and absi(q.x - r.x) + absi(q.y - r.y) == 1 and not q.has("flota") and not q.has("deriva") and Game.adrift(s) == null, "lo deja a su lado")
+	ok(r.acted and not q.acted, "el robot gasta su turno, y a la persona le queda el suyo")
+	ok(evento(ev, "xp") == null, "y el robot no junta experiencia")
+	# dos turnos sin llegar, y se pierde
+	s = _a_solas(35)
+	q = poner(s, "quiroga", 25, 9)
+	r = poner(s, "robot", 3, 9)
+	ok(Game.robot_risk(s, q, 25, 9) == 99 and Game.robot_risk(s, q, 14, 12) == 0, "de lejos no llega; en la zanja no hace falta")
+	b = _bicho(s, "cortador", 24, 9)
+	s.phase = "enemy"
+	_pega(s, b, q)
+	b.alive = false
+	s.turn += 1
+	Game.start_phase(s, "player")
+	ev = Game.end_phase(s)
+	ok(q.alive and s.result == null, "al terminar el primer turno sigue ahí")
+	while s.phase != "player" and s.result == null: ev = Game.end_phase(s)
+	for u in s.units: if u.team == "enemy": u.alive = false
+	ok(Game.drift_left(s, q) == 1, "el segundo es el último")
+	ev = Game.end_phase(s)
+	ok(not q.alive and evento(ev, "die") != null and evento(ev, "die").cause == "space" and s.result == "defeat", "al terminar el segundo se pierde, y con él la partida: %s" % s.result)
+	# en su propio turno, por un contragolpe
+	for movio in [false, true]:
+		s = _a_solas(36)
+		q = poner(s, "quiroga", 25, 9)
+		r = poner(s, "robot", 21, 9)
+		r.acted = movio
+		q["flota"] = false
+		b = _bicho(s, "cortador", 24, 9)
+		q.str = 0
+		for i in 60:
+			if q.get("flota", false): break
+			poner(s, "quiroga", 25, 9)
+			b.x = 24
+			b.y = 9
+			b.hp = 200
+			q.hp = 200
+			q.acted = false
+			Game.act_attack(s, q, b)
+		ok(q.get("flota", false) and Game.drift_left(s, q) == 2, "de un contragolpe también, y son dos turnos %s: %d" % ["después de este" if movio else "contando este", Game.drift_left(s, q)])
+	# la espuma
+	s = _a_solas(37)
+	q = poner(s, "quiroga", 14, 12)
+	r = poner(s, "robot", 13, 12)
+	ok(int(Game.commands_at(s, q).recarga) == 0, "con la mochila llena no hay nada que recargar")
+	s.espuma = 0
+	ok(int(Game.commands_at(s, q).recarga) == 6 and int(Game.commands_at(s, q, 15, 12).recarga) == 0, "vacía, seis cargas, desde al lado")
+	ev = Game.act_refill(s, q)
+	ok(evento(ev, "refill").n == 6 and s.espuma == 6 and s.robot.repuesto == 6 and q.acted, "se llena, y gasta el turno")
+	s.espuma = 2
+	ok(int(Game.commands_at(s, q).recarga) == 4, "a medio llenar, lo que falta")
+	s.robot.repuesto = 1
+	ok(int(Game.commands_at(s, q).recarga) == 1, "y lo que quede en el robot")
+	s.robot.repuesto = 0
+	ok(int(Game.commands_at(s, q).recarga) == 0 and Game.act_refill(s, q).is_empty(), "cuando no queda nada, nada")
+	# los tres agujeros, con lo que hay entre las dos mochilas
+	s = _a_solas(38, "maidana")
+	var m: Dictionary = Game.unit_by_id(s, "maidana")
+	for n in 20:
+		var abiertas := Game.open_breaches(s)
+		if abiertas.is_empty(): break
+		m.acted = false
+		if int(s.espuma) == 0:
+			poner(s, "maidana", 14, 12)
+			poner(s, "robot", 13, 12)
+			ok(not Game.act_refill(s, m).is_empty(), "se recarga")
+			continue
+		poner(s, "maidana", abiertas[0].x, abiertas[0].y - 2)
+		Game.act_foam(s, m, abiertas[0].x, abiertas[0].y)
+	ok(Game.open_breaches(s).is_empty() and s.breaches.size() == 3 and s.espuma + s.robot.repuesto >= 4, "se cierran las tres, y sobran %d cargas" % (s.espuma + s.robot.repuesto))
+	# entra la persona y se termina: al robot nadie lo espera
+	poner(s, "maidana", Game.exit_tiles(s, "á")[0][0], Game.exit_tiles(s, "á")[0][1])
+	m.acted = false
+	Game.act_escape(s, m)
+	ok(s.result == "victory", "con la persona adentro se termina: %s" % s.result)
+	ok(not Game.legado(s).tripulacion.has("robot") and not str(Game.legado(s)).contains("\"robot\""), "y el robot no sigue en el capítulo siguiente")
+	# y si muere la persona, el robot no sostiene la partida
+	s = _a_solas(39)
+	Game._kill(s, Game.unit_by_id(s, "quiroga"), [], "hit")
+	ok(s.result == "defeat", "sin la persona, se pierde")
+	# a quien flota no lo pueden golpear: lo esperan en el borde
+	s = _a_solas(40)
+	q = poner(s, "quiroga", 25, 9)
+	poner(s, "robot", 20, 9)
+	b = _bicho(s, "cortador", 24, 9)
+	s.phase = "enemy"
+	_pega(s, b, q)
+	b.x = 10
+	b.y = 9
+	b.acted = false
+	plan = AI.plan_enemy(s, b)
+	ok(plan.action == null and absi(plan.x - q.x) + absi(plan.y - q.y) < absi(10 - q.x) + absi(9 - q.y), "y el enjambre lo espera en el borde")
+	# también con parejas: a quien recogen le queda su turno
+	s = _solos(41, ["maidana", "nico"])
+	poner(s, "maidana", 22, 9)
+	var n := poner(s, "nico", 25, 9)
+	b = _bicho(s, "cortador", 24, 9)
+	s.phase = "enemy"
+	_pega(s, b, n)
+	b.alive = false
+	if n.get("flota", false):
+		s.turn += 1
+		Game.start_phase(s, "player")
+		Game.act_haul(s, Game.unit_by_id(s, "maidana"))
+		ok(not n.acted, "a quien recoge su pareja le queda el turno")
+	else: ok(false, "Nico tenía que quedar flotando")
+
+
 # Vienen de a decenas, por todos lados, y buscan ponerse del lado de adentro para sacar a la
 # tripulación por el borde.
 func los_rodean() -> void:
@@ -1046,6 +1260,7 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var ver := ""
 	var legado = null
+	var solitario := ""
 	var cuales := range(0, 9)
 	for a in args:
 		if a.begins_with("ver="): ver = a.substr(4)
@@ -1063,10 +1278,12 @@ func _init() -> void:
 				if u.team != "enemy": return true
 				van[0] += 1
 				return fmod(van[0] * 0.6180339, 1.0) >= float(a.substr(6)))
+		elif a.begins_with("uno="): solitario = a.substr(4)
 		elif a.begins_with("legado="): legado = Data.ints(JSON.parse_string(FileAccess.get_file_as_string(a.substr(7))))
 	if args.size() > 1 and args[0] == "medir":
 		var n := int(args[1])
-		if legado != null: medir(n, ver, legado, "con el legado")
+		if solitario != "": medir(n, ver, solo_con(1, solitario).legado, "%s, a solas" % solitario)
+		elif legado != null: medir(n, ver, legado, "con el legado")
 		else:
 			if cuales.has(0): medir(n, ver, null, "sin partida anterior")
 			for i in range(1, 9):
@@ -1084,6 +1301,7 @@ func _init() -> void:
 	la_lanza_contesta()
 	los_rodean()
 	con_pocos()
+	el_robot()
 	sin_reloj()
 	mas_fuertes()
 	la_discusion()

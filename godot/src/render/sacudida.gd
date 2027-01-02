@@ -616,13 +616,13 @@ func a_la_vista(v: Dictionary) -> bool:
 	return cabeza(v).y < _techo + 0.6
 
 
-# ¿La tapa el suelo que se mira? Lo que está un piso más abajo se ve solo por el hueco del pozo.
+# ¿La tapa el suelo que se mira? Lo que está un piso más abajo se ve solo por el hueco del pozo. Con la
+# cámara en la sala de arriba, a los costados está el casco de las otras dos, que también tapa.
 func tapada(p: Vector3) -> bool:
 	if entera() or p.y > _nivel: return false
 	var o: Vector3 = t._eye
 	var c := o.lerp(p, (o.y - _nivel) / maxf(0.01, o.y - p.y))
-	var x0 := 0.0 if _nivel == 0 else 8.0
-	if c.x < x0 or c.x > ANCHO - x0 or c.z < 0.0 or c.z > FONDO: return false
+	if c.x < -GRUESO or c.x > ANCHO + GRUESO or c.z < 0.0 or c.z > FONDO: return false
 	var h := Cruz.pozo(_g)
 	return not (c.x > 8.0 and c.x < 15.0 and c.z > FONDO - h[2] - 1.0 and c.z < FONDO - h[0])
 

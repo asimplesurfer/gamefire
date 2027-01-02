@@ -131,6 +131,8 @@ func _correr() -> void:
 	hud.toco_la_sala.emit(2)
 	await cuadros(60)
 	ok(not nave.entera() and nave._nivel == Cruz.nivel(Cruz.ahora(2, int(s.giro))), "tocar el dormitorio en el plano lo muestra de cerca")
+	var al_costado: Dictionary = nuestros().filter(func(u): return Cruz.nivel_de(u.x, u.y) == 0)[0]
+	ok(nave._nivel == 8 and nave.tapada(nave.cabeza(main.tablero.views[al_costado.id])) and is_inf(nave.toca(main.tablero.views[al_costado.id], Vector2.ZERO)), "a quien queda debajo del casco de la sala de al lado no se le ve ni la barra de vida")
 	hud.toco_la_sala.emit(2)
 	await cuadros(60)
 	ok(nave.entera(), "y tocarlo otra vez vuelve a la nave entera")

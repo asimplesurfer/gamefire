@@ -580,7 +580,7 @@ por caso con un bot, `tests/sacudida_bot.gd` (`parte=0/6` reparte los casos; `ve
 godot --headless --path godot --fixed-fps 60 --script res://tests/vuelcos.gd
 ```
 
-Juega ese capítulo por la interfaz (49 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
+Juega ese capítulo por la interfaz (50 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
 timón, la compuerta, adónde va a caer cada uno, el plano de la nave, lo que contesta el capitán, guardar y
 continuar, y el final. Con `-- entera` juega partidas enteras con el bot y compara en cada turno el
 tablero con las reglas. `tests/mando_sacudida.gd` lo juega con el mando (23 cosas).

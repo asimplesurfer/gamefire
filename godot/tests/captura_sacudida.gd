@@ -4,6 +4,7 @@ extends "res://tests/captura_helada.gd"
 #   $GODOT --path godot --rendering-driver opengl3 --resolution 1600x1000 --fixed-fps 60 --script res://tests/captura_sacudida.gd -- <carpeta> <cuáles>
 #
 #   a  la cruz entera, en las cuatro posiciones     b  cada piso, de cerca
+#   o  la sala de arriba de cerca, con gente debajo del casco de las otras
 #   k  cuánto se dibuja en cada cuadro
 #   q  cómo arranca: de lejos, de cerca y con alguien elegido, tal como queda después de la charla
 #   p  una partida, desde la mesa hasta el final, jugada por el jugador automático (sacudida_bot.gd)
@@ -88,6 +89,15 @@ func correr() -> void:
 	if "e" in cuales: await empujones()
 	if "p" in cuales: await partida()
 	if "q" in cuales: await arranque()
+	if "o" in cuales:
+		main.hud.visible = true
+		var arriba := Cruz.casilla(2, 0, 3, 6)
+		cerca(arriba.x, arriba.y, 62)
+		await esperar(90)
+		await foto("so-arriba")
+		main.tablero.sacudida.ir_a(Cruz.sala_en(0, int(main.s.giro)))
+		await esperar(90)
+		await foto("so-abajo")
 	if "k" in cuales:
 		RenderingServer.render_loop_enabled = true
 		for z in ["entera", "cerca"]:

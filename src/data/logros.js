@@ -157,7 +157,7 @@ export const LOGROS = [
     // n: al jugador automático casi siempre le salen cuatro; cinco, una de cada setenta, sin buscarlo
     id: 'cargaViva', campaign: 'cimbel', dificultad: 3, name: 'Carga viva',
     pista: 'Si hay que soltar peso, que sea del que muerde.',
-    text: 'En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.',
+    text: 'En «La sacudida», que en una misma descarga salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.',
     steps: [{ kind: 'cuenta', chapter: 'sacudida', que: 'de_carga', n: 5 }]
   },
   {

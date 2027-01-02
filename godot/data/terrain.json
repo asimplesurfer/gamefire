@@ -970,7 +970,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "Ahora es el piso. En otro giro, una pared o el techo."
+			"hint": "Las botas se pegan a cualquier cara: al llegar al borde se sigue por la de al lado."
 		},
 		"ē": {
 			"name": "Agarradera",
@@ -978,7 +978,7 @@
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "Sostiene a una persona: quien está aquí no se cae cuando la nave gira."
+			"hint": "Sostiene a una persona: quien está aquí no cae con la descarga."
 		},
 		"ī": {
 			"name": "Manivela",
@@ -989,12 +989,12 @@
 			"hint": "Abre la compuerta de esta sala, y sostiene a quien la mueve."
 		},
 		"ō": {
-			"name": "Timón",
+			"name": "Control de la gravedad",
 			"group": "Nave",
 			"nave": true,
 			"walk": true,
 			"h": 0,
-			"hint": "Quien lo toma queda atado: elige hacia qué lado gira la nave, y nada más."
+			"hint": "Quien lo toma queda atado: elige hacia qué lado tira la gravedad, y nada más."
 		},
 		"ă": {
 			"name": "Compuerta",
@@ -1009,7 +1009,7 @@
 			"group": "Nave",
 			"nave": true,
 			"h": -1.2,
-			"hint": "Lo que cae por aquí no para hasta la última sala. Si la compuerta de abajo está abierta, sale al espacio."
+			"hint": "Da a la sala de al lado. Se pasa caminando por las paredes. Con la compuerta abierta, da al espacio."
 		},
 		"ĕ": {
 			"name": "Mueble",
@@ -1026,13 +1026,6 @@
 			"wall": true,
 			"h": 1.5,
 			"hint": "Separa dos salas."
-		},
-		"ŏ": {
-			"name": "Pared",
-			"group": "Nave",
-			"nave": true,
-			"h": 0,
-			"hint": "Ahora es una pared o el techo. En otro giro, el piso."
 		}
 	}
 }

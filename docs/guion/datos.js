@@ -14877,7 +14877,7 @@ export const DATOS = {
      },
      {
       "fx": "vuelco",
-      "text": "La mesa se va de costado, con los platos y con todos los que estaban sentados. Un segundo después, la pared es el piso."
+      "text": "La mesa se va de costado, con los platos y con todos los que estaban sentados, como si la pared fuera el piso. Un segundo después, los platos quedan flotando."
      },
      {
       "who": [
@@ -14908,7 +14908,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "No chocamos. Algo dio vuelta la nave entera."
+      "text": "No chocamos. Falló la gravedad: tiró para un costado, y después se apagó."
      },
      {
       "who": [
@@ -14926,7 +14926,7 @@ export const DATOS = {
        "ibarra",
        "quiroga"
       ],
-      "text": "Lo veo en las cámaras de afuera. El enjambre se prendió del casco en {racimos} racimos, en las puntas de la nave, y todos empujan para el mismo lado."
+      "text": "Lo veo en las cámaras de afuera. El enjambre se prendió del casco en {racimos} racimos, en las puntas de la nave, y está rompiendo todo lo que hay debajo."
      },
      {
       "who": [
@@ -14946,57 +14946,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Nos están sacudiendo, como cuando uno sacude una caja para que se caiga lo que tiene adentro."
-     },
-     {
-      "who": "quiroga",
-      "si": [
-       "preso:ibarra"
-      ],
-      "text": "Abran el calabozo. Ibarra es el único que sabe llevar esta nave a mano, y lo necesito en el timón."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "preso:ibarra",
-       "con:quiroga"
-      ],
-      "text": "Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "!solo"
-      ],
-      "text": "Voy al timón. Son demasiados para frenar los giros, pero puedo elegir hacia qué lado caemos."
-     },
-     {
-      "who": "ibarra",
-      "si": [
-       "solo"
-      ],
-      "text": "Son demasiados para frenar los giros. Desde el timón puedo elegir hacia qué lado caigo, y con eso me tengo que arreglar."
-     },
-     {
-      "who": [
-       "greta",
-       "clara",
-       "robles",
-       "nico",
-       "duarte",
-       "dante",
-       "noemi",
-       "maidana",
-       "amparo",
-       "vera",
-       "lucio",
-       "quiroga"
-      ],
-      "si": [
-       "sin:ibarra",
-       "!solo"
-      ],
-      "text": "Ibarra era el único que sabía llevar la nave a mano. Cualquiera de nosotros puede tomar el timón y elegir hacia qué lado caemos, pero frenarla ya no."
+      "text": "Enciendan las botas magnéticas. Sin gravedad se puede caminar por las paredes igual que por el piso, y por el techo también."
      },
      {
       "who": [
@@ -15039,7 +14989,29 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Cada punta de la nave tiene una compuerta de carga. Si la abrimos y esa punta queda abajo, todo lo que caiga por ahí les pega de lleno."
+      "text": "Entonces hagamos a propósito lo que recién pasó solo. Desde el puente se puede encender la gravedad de golpe, hacia un lado o hacia el otro, y todo lo que esté suelto cae para ahí."
+     },
+     {
+      "who": [
+       "nico",
+       "greta",
+       "clara",
+       "dante",
+       "duarte",
+       "robles",
+       "noemi",
+       "maidana",
+       "amparo",
+       "vera",
+       "ibarra",
+       "lucio",
+       "quiroga"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Y cada punta de la nave tiene una compuerta de carga. Si la abrimos y tiramos la gravedad para ese lado, les cae todo encima."
      },
      {
       "who": [
@@ -15082,7 +15054,79 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Cada punta tiene una compuerta de carga. Si la abro y esa punta queda abajo, lo que caiga por ahí les pega de lleno. Los que ya entraron me van a servir de peso."
+      "text": "Lo que recién pasó solo lo puedo hacer a propósito. Si abro la compuerta de una punta y enciendo la gravedad para ese lado, les cae todo encima. Los que ya entraron me van a servir de peso."
+     },
+     {
+      "who": "quiroga",
+      "si": [
+       "preso:ibarra"
+      ],
+      "text": "Abran el calabozo. Ibarra es quien mejor sabe manejar ese control, y lo necesito en el puente."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "preso:ibarra",
+       "con:quiroga"
+      ],
+      "text": "Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "!solo"
+      ],
+      "text": "Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado."
+     },
+     {
+      "who": "ibarra",
+      "si": [
+       "solo"
+      ],
+      "text": "El control tarda un rato en cargar y después descarga solo. Puedo elegir para qué lado, y con eso me tengo que arreglar."
+     },
+     {
+      "who": [
+       "greta",
+       "clara",
+       "robles",
+       "nico",
+       "duarte",
+       "dante",
+       "noemi",
+       "maidana",
+       "amparo",
+       "vera",
+       "lucio",
+       "quiroga"
+      ],
+      "si": [
+       "sin:ibarra",
+       "!solo"
+      ],
+      "text": "El control tarda un rato en cargar y después descarga solo. Cualquiera de nosotros puede elegir para qué lado, pero el único que sabía hacerlo esperar era Ibarra."
+     },
+     {
+      "who": [
+       "quiroga",
+       "ibarra",
+       "lucio",
+       "robles",
+       "maidana",
+       "noemi",
+       "greta",
+       "dante",
+       "duarte",
+       "clara",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "solo",
+       "sin:ibarra"
+      ],
+      "text": "El control tarda un rato en cargar y después descarga solo. Si llego a tiempo elijo para qué lado, y si no, elige él."
      },
      {
       "who": [
@@ -15151,7 +15195,7 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Nosotros también pesamos. Antes de cada giro, todos a una agarradera, y que no quede nadie suelto."
+      "text": "Nosotros también pesamos. Las botas alcanzan para caminar, pero no van a aguantar ese tirón. Antes de cada descarga, todos a una agarradera."
      },
      {
       "fx": "mapa",
@@ -15173,7 +15217,7 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "Cuiden a quien esté en el timón. Los que vuelan no se caen cuando la nave gira, y van a ir directo para ahí."
+      "text": "Cuiden a quien esté en el control de la gravedad. Los que vuelan no se caen, y van a ir directo para ahí."
      },
      {
       "fx": "mapa",
@@ -15195,7 +15239,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "Los que vuelan no se caen cuando la nave gira. De esos me voy a tener que ocupar yo."
+      "text": "Los que vuelan no se caen con la gravedad. De esos me voy a tener que ocupar yo."
      }
     ],
     "primer_giro": [
@@ -15215,12 +15259,12 @@ export const DATOS = {
       "si": [
        "!solo"
       ],
-      "text": "Hasta hace un momento eso era una pared. No sé si me voy a acostumbrar."
+      "text": "Se cayó todo para el costado, de golpe. No sé si me voy a acostumbrar."
      },
      {
       "who": [
-       "greta",
        "duarte",
+       "greta",
        "robles",
        "noemi",
        "quiroga",
@@ -15237,7 +15281,29 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "No hay tiempo para acostumbrarse, enseguida vuelve a girar. Fíjense ahora de dónde se van a agarrar."
+      "text": "Ya no pesa nada otra vez. El que se agarró y quedó en una pared puede seguir caminando por ahí."
+     },
+     {
+      "who": [
+       "greta",
+       "robles",
+       "quiroga",
+       "ibarra",
+       "noemi",
+       "duarte",
+       "maidana",
+       "clara",
+       "dante",
+       "lucio",
+       "nico",
+       "amparo",
+       "vera"
+      ],
+      "si": [
+       "!solo"
+      ],
+      "otro": true,
+      "text": "Pero enseguida vuelve a descargar. Fíjense ahora de dónde se van a agarrar."
      },
      {
       "who": [
@@ -15258,7 +15324,7 @@ export const DATOS = {
       "si": [
        "solo"
       ],
-      "text": "La pared es el piso, y dentro de un rato va a ser el techo. Tengo que pensar siempre un giro por adelantado."
+      "text": "Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo. Tengo que pensar siempre una descarga por adelantado."
      }
     ],
     "compuerta": [
@@ -15278,7 +15344,7 @@ export const DATOS = {
        "ibarra",
        "lucio"
       ],
-      "text": "La compuerta está abierta. Cuando esta punta quede abajo, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros."
+      "text": "La compuerta está abierta. Cuando la gravedad tire para este lado, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros."
      },
      {
       "who": "ibarra",
@@ -15286,7 +15352,7 @@ export const DATOS = {
        "piloto:ibarra",
        "!solo"
       ],
-      "text": "Avísenme cuándo la quieren abajo, que yo la llevo."
+      "text": "Avísenme cuándo la quieren abajo, que de eso me encargo yo."
      }
     ],
     "racimo": [
@@ -15325,14 +15391,14 @@ export const DATOS = {
        "!solo"
       ],
       "otro": true,
-      "text": "Desde aquí se ve la bodega, y no tiene ni uno solo encima. Dan vueltas alrededor y no la tocan. Sacuden todo lo demás."
+      "text": "Desde aquí se ve la bodega, y no tiene ni uno solo encima. Dan vueltas alrededor y no la tocan. Rompen todo lo demás."
      },
      {
       "who": "@contra",
       "si": [
        "contra"
       ],
-      "text": "Es eso lo que quieren, capitán, y no van a parar hasta que se caiga. Abra la bodega y que se lo lleven."
+      "text": "Es eso lo que quieren, capitán, y no van a parar hasta tenerlo. Abra la bodega y que se lo lleven."
      },
      {
       "who": "quiroga",
@@ -15383,7 +15449,7 @@ export const DATOS = {
        {
         "v": "mentira",
         "name": "No buscan nada",
-        "text": "Decir que son animales, y que sacuden lo que encuentran. No es cierto, y quien los conozca lo va a notar."
+        "text": "Decir que son animales, y que rompen lo que encuentran. No es cierto, y quien los conozca lo va a notar."
        },
        {
         "v": "admite",
@@ -15425,7 +15491,7 @@ export const DATOS = {
        "dec:bodega=orden"
       ],
       "otro": true,
-      "text": "Nos estamos cayendo de las paredes por una puerta cerrada. Quería que alguien lo dijera en voz alta."
+      "text": "Nos estamos tirando contra las paredes por una puerta cerrada. Quería que alguien lo dijera en voz alta."
      },
      {
       "who": "quiroga",
@@ -15433,7 +15499,7 @@ export const DATOS = {
        "contra",
        "dec:bodega=mentira"
       ],
-      "text": "Son animales, no buscan nada. Sacuden lo que encuentran, y hoy nos encontraron a nosotros."
+      "text": "Son animales, no buscan nada. Rompen lo que encuentran, y hoy nos encontraron a nosotros."
      },
      {
       "who": [
@@ -15723,7 +15789,7 @@ export const DATOS = {
     ],
     "libre": [
      {
-      "text": "El último racimo se desprende, y por primera vez en horas la nave deja de girar."
+      "text": "El último racimo se desprende, y por primera vez en horas no se oye nada que raspe el casco."
      },
      {
       "who": [
@@ -15746,7 +15812,7 @@ export const DATOS = {
        "piloto:ibarra",
        "!solo"
       ],
-      "text": "Todavía no. Tuve los motores a fondo todo este tiempo para que no nos llevaran, y ahora no hay nada que los frene."
+      "text": "Todavía no. Los motores están a fondo desde que empezó esto, para que no nos llevaran, y ahora no hay nada que los frene."
      },
      {
       "who": [
@@ -16148,7 +16214,7 @@ export const DATOS = {
       "si": [
        "perdido:espacio"
       ],
-      "text": "El timón… que alguien tome el timón, no dejen que gire sola."
+      "text": "El control… que alguien tome el control, no dejen que descargue solo."
      }
     ],
     "cae-greta": [

@@ -1,8 +1,8 @@
-// Mapa del capítulo 8 de la campaña de la nave, «La sacudida»: cinco salas en cruz, vistas de
-// frente, y una nave que gira de a cuartos de vuelta. El piso de una sala es la pared de la sala un
-// giro después, así que no hay un plano dibujado casilla por casilla: acá se dice qué hay atornillado
-// en cada cara de cada sala, y las reglas arman el tablero según cómo esté girada la nave (ver
-// godot/src/core/cruz.gd, que explica las salas, las caras, los carriles y los fondos).
+// Mapa del capítulo 8 de la campaña de la nave, «La sacudida»: cinco salas en cruz, vistas de frente, sin
+// gravedad y con gente caminando por todas las caras. Cada dos turnos la gravedad se descarga hacia un
+// costado, y la pared de ese lado pasa a ser el piso. No hay un plano dibujado casilla por casilla: acá se
+// dice qué hay atornillado en cada cara de cada sala, y las reglas arman el tablero según cómo haya
+// quedado la nave (ver godot/src/core/cruz.gd, que explica las salas, las caras, los carriles y los fondos).
 //
 // Una cosa se ubica con [cara, carril, fondo]:
 //   cara     0 a 3: la que al empezar es el piso, la pared derecha, el techo y la pared izquierda
@@ -11,10 +11,10 @@
 //   fondo    0 adelante, 11 atrás
 //
 // Los fondos 2 a 4 y 7 a 9 son los dos pozos: cuando uno es el pasillo por el que se camina, el otro
-// es un agujero en el piso, y en cada giro se cambian. Ahí no va nada atornillado.
+// es un agujero en el piso, y en cada descarga se cambian. Ahí no va nada atornillado.
 
-const ANCHO = 59;
-const ALTO = 102;
+const ANCHO = 23;
+const ALTO = 216;                                 // cuatro tableros de 54 filas, uno por cara
 
 export default {
   rows: Array.from({ length: ALTO }, () => ' '.repeat(ANCHO)),
@@ -46,13 +46,13 @@ export default {
       manivelas: [],
       muebles: [[0, 2, 11, 'consola', 3], [1, 2, 11, 'panel', 2], [2, 3, 11, 'panel', 2], [3, 3, 11, 'panel', 2]] }
   ],
-  // El timón: atornillado al piso del puente, en la franja que queda entre los dos pozos. No hay ninguna
-  // agarradera cerca.
+  // El control de la gravedad: atornillado al piso del puente, en la franja que queda entre los dos pozos.
+  // No hay ninguna agarradera cerca.
   helm: [0, 3, 5],
 
-  // La nave gira sola al terminar el turno de la tripulación, cada tantos turnos. Quien la sabe
-  // pilotar (sabe) puede aguantarla un turno más, tantas veces (sostiene). Después de tantos giros
-  // (aguanta), el casco no da más. sola: hacia dónde cae cuando no hay nadie en el timón (-1 a la derecha).
+  // La gravedad tarda estos turnos en cargarse, y se descarga sola al terminar el de la tripulación. Quien
+  // sabe (sabe) puede aguantarla un turno más, tantas veces (sostiene). Después de tantas descargas
+  // (aguanta), el casco no da más. sola: hacia dónde cae cuando no hay nadie en el control (-1 a la derecha).
   roll: { every: 2, sabe: 'ibarra', sostiene: 2, aguanta: 16, sola: -1 },
 
   // Lo que lastima caer: un punto por cubo, menos los primeros (gratis), hasta tope; y golpe, a los dos,
@@ -70,14 +70,14 @@ export default {
   weights: { roedor: 1, cortador: 2, perforador: 4, mosquito: 0, carga: 3, gente: 2 },
   // Cuántos entran por turno, entre todos los racimos que quedan: cuando quedan menos, mandan más seguido.
   // vuelan: cuántos mosquitos puede haber a la vez (después, en su lugar entra un cortador, que pesa).
-  spawn: { max: 12, turno: 2, desde: 1, vuelan: 2 },
+  spawn: { max: 18, turno: 3, desde: 1, vuelan: 2 },
   nivel: 5,
   // Con poca gente: menos racimos (los que quedan, en orden), que se sueltan con menos (peso: qué parte de
   // lo que piden), las compuertas quedan abiertas con abrirlas una vez (fija) y entran menos bichos.
   pocos: [
-    { crew: 2, racimos: [0, 1], peso: 0.5, fija: true, max: 3, turno: 1, empiezan: 3 },
-    { crew: 4, racimos: [0, 1], peso: 0.75, fija: true, max: 6, turno: 2, empiezan: 5 },
-    { crew: 8, racimos: [0, 1, 3], peso: 1, fija: true, max: 9, turno: 2, empiezan: 7 }
+    { crew: 2, racimos: [0, 1], peso: 0.5, fija: true, max: 4, turno: 1, empiezan: 4 },
+    { crew: 4, racimos: [0, 1], peso: 0.75, fija: true, max: 9, turno: 2, empiezan: 7 },
+    { crew: 8, racimos: [0, 1, 3], peso: 1, fija: true, max: 13, turno: 3, empiezan: 10 }
   ],
   // Lo que quedó congelado en la cubierta de carga en el capítulo 7 se descongela: sale con el racimo
   // de esa punta, antes que los suyos. tope: cuántos, como mucho.
@@ -97,12 +97,16 @@ export default {
   },
   veterans: { quiroga: 7, ibarra: 7, noemi: 6, greta: 6, maidana: 7, nico: 8, dante: 6, clara: 6, robles: 6, duarte: 6, amparo: 6, lucio: 6 },
   pantry: { cajas: 3 },
-  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 12, y: 21 },
+  // En el puente, en una de las filas del fondo por donde no pasa ninguno de los dos pozos: puede hacer
+  // falta en cualquier momento, y ahí hay piso haya caído para donde haya caído la gravedad.
+  stand: { de: 'clara', id: 'vera', cls: 'radista', name: 'Vera', look: 'veraCasco', x: 12, y: 23 },
   adrenaline: { sin: 'noemi' },
 
   // La tripulación arranca repartida, con alguien en cada sala. Las casillas son las del tablero con la
-  // nave derecha: el dormitorio va de (8, 0) a (14, 11); el comedor, de (0, 18) a (6, 29); el puente, de
-  // (8, 18) a (14, 29); el taller, de (16, 18) a (22, 29), y la cubierta de carga, de (8, 36) a (14, 47).
+  // nave derecha, que tiene 54 filas por cara. En el del piso, que es el primero, el dormitorio va de (8, 0) a
+  // (14, 11); el comedor, de (0, 18) a (6, 29); el puente, de (8, 18) a (14, 29); el taller, de (16, 18) a
+  // (22, 29), y la cubierta de carga, de (8, 36) a (14, 47). En el de una pared está todo corrido un cuarto
+  // de vuelta (ver cruz.gd): la sala de la derecha queda abajo en el segundo, y así.
   // En cada sala hay agarraderas en el piso para todos los que empiezan ahí, nadie arranca en un pozo y
   // los del enjambre están del otro lado: el primer turno es de la tripulación.
   units: [
@@ -130,15 +134,20 @@ export default {
     { id: 'bulto3', cls: 'bulto', team: 'ally', x: 17, y: 28, look: 'cargaB' },
     { id: 'bulto4', cls: 'bulto', team: 'ally', x: 21, y: 19, look: 'cargaA' },
 
-    // los que ya entraron, dos en cada punta. Con poca gente quedan los primeros (ver pocos), y ninguno de
-    // los tres primeros está en la de abajo: ahí, encerrado, sería peso regalado para soltar ese racimo
+    // los que ya entraron, tres en cada punta: dos por el piso y uno por una pared o por el techo. Con poca
+    // gente quedan los primeros (ver pocos), y ninguno de los cuatro primeros está en la de abajo: ahí,
+    // encerrado, sería peso regalado para soltar ese racimo
     { cls: 'cortador', team: 'enemy', x: 21, y: 21, ai: 'hunt' },
     { cls: 'cortador', team: 'enemy', x: 1, y: 23, ai: 'hunt' },
     { cls: 'perforador', team: 'enemy', x: 22, y: 23, ai: 'hunt' },
     { cls: 'roedor', team: 'enemy', x: 0, y: 21, ai: 'hunt' },
     { cls: 'cortador', team: 'enemy', x: 12, y: 47, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 10, y: 46, ai: 'hunt' },
     { cls: 'mosquito', team: 'enemy', x: 13, y: 1, ai: 'hunt' },
-    { cls: 'cortador', team: 'enemy', x: 9, y: 2, ai: 'hunt' }
+    { cls: 'cortador', team: 'enemy', x: 10, y: 198, ai: 'hunt' },                  // la pared del fondo del comedor
+    { cls: 'cortador', team: 'enemy', x: 10, y: 46, ai: 'hunt' },
+    { cls: 'roedor', team: 'enemy', x: 12, y: 91, ai: 'hunt' },                     // la pared del fondo del taller
+    { cls: 'cortador', team: 'enemy', x: 9, y: 2, ai: 'hunt' },
+    { cls: 'roedor', team: 'enemy', x: 10, y: 145, ai: 'hunt' },                    // el techo del dormitorio
+    { cls: 'cortador', team: 'enemy', x: 4, y: 73, ai: 'hunt' }                     // una pared de la cubierta de carga
   ]
 };

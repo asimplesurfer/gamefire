@@ -5,6 +5,7 @@ extends "res://tests/captura_helada.gd"
 #
 #   a  la cruz entera, en las cuatro posiciones     b  cada piso, de cerca
 #   o  la sala de arriba de cerca, con gente debajo del casco de las otras
+#   v  la vista que rota: las cuatro caras como piso, y un cuarto de vuelta cuadro por cuadro
 #   k  cuánto se dibuja en cada cuadro
 #   q  cómo arranca: de lejos, de cerca y con alguien elegido, tal como queda después de la charla
 #   p  una partida, desde la mesa hasta el final, jugada por el jugador automático (sacudida_bot.gd)
@@ -89,6 +90,7 @@ func correr() -> void:
 	if "e" in cuales: await empujones()
 	if "p" in cuales: await partida()
 	if "q" in cuales: await arranque()
+	if "v" in cuales: await vistas()
 	if "o" in cuales:
 		main.hud.visible = true
 		var arriba := Cruz.casilla(2, 0, 3, 6)
@@ -107,6 +109,47 @@ func correr() -> void:
 			print("%s: %d triángulos, %d dibujos" % [z, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		RenderingServer.render_loop_enabled = false
 	quit()
+
+
+# Las cuatro caras como piso, de cerca y enteras, y el paso de una a otra.
+func vistas() -> void:
+	var n = main.tablero.sacudida
+	main.hud.visible = true
+	await esperar(4)
+	for z in ["cerca", "entera"]:
+		for v in 4:
+			if z == "entera": de_lejos()
+			else: main.tablero.cam.zoom = 62.0
+			await esperar(70)
+			await foto("sv-%s-%d" % [z, n.vista])
+			main.girar(1)
+			for i in 200:
+				if not n.rolando: break
+				await esperar(1)
+	main.tablero.cam.zoom = 62.0
+	main.tablero.hl.cursor = [11, 24]
+	await esperar(60)
+	await foto("sv-pasa-0")
+	n.rodar(1)
+	for i in 6:
+		await esperar(1)
+		await foto("sv-pasa-%d" % (i + 1))
+		await esperar(3)
+	await esperar(60)
+	# alguien en una pared: se lo elige y la pared pasa a ser el piso
+	var u := quien("maidana")
+	var c := Cruz.casilla(4, 1, 2, 6)
+	pone("maidana", c.x, c.y)
+	main._elegir(u)
+	await esperar(90)
+	await foto("sv-elegida")
+	var lejos: Array = main.stops.keys().filter(func(k): return Cruz.cara_en(Game.key_y(k)) != Cruz.cara_en(u.y))
+	if not lejos.is_empty():
+		var k: int = lejos[0]
+		for o in lejos: if int(main.reach[o].cost if main.reach[o] is Dictionary and main.reach[o].has("cost") else 0) > 0: k = o
+		main.point_at(Game.key_x(k), Game.key_y(k))
+		await esperar(40)
+		await foto("sv-camino")
 
 
 func quien(id: String) -> Dictionary: return Game.unit_by_id(main.s, id)
@@ -184,6 +227,7 @@ func pantalla() -> void:
 	await foto("sg4-para-el-otro-lado")
 	main._mirar_rumbo(0)
 	main.clear_selection()
+	main.set_mode("idle")
 	main.refresh()
 
 
@@ -199,11 +243,13 @@ func manos() -> void:
 	await esperar(40)
 	await foto("sm0-nico")
 	main.clear_selection()
+	main.set_mode("idle")
 	u = quien("greta")
 	main.click_tile(u.x, u.y)
 	await esperar(40)
 	await foto("sm1-greta")
 	main.clear_selection()
+	main.set_mode("idle")
 	main.hud.show_detail(s, u) if main.hud.has_method("show_detail") else null
 	await esperar(40)
 	await foto("sm2-detalle")

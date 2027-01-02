@@ -1,8 +1,9 @@
 extends Control
-# El plano de la nave en «La sacudida», debajo del objetivo: las cinco salas en cruz, puestas como están
-# ahora. De cada una se ve cuánta gente hay (azul), cuánto enjambre (rojo), si su compuerta está abierta
-# y cuánto peso le falta a su racimo para soltarse. La flecha del rincón dice hacia dónde va a girar la
-# nave y en cuántos turnos; la sala con el borde encendido es la que va a quedar abajo.
+# El plano de la nave en «La sacudida», debajo del objetivo: las cinco salas en cruz, puestas como se las
+# está mirando (la vista se puede girar: ver render/sacudida.gd). De cada una se ve cuánta gente hay (azul),
+# cuánto enjambre (rojo), si su compuerta está abierta y cuánto peso le falta a su racimo para soltarse. La
+# flecha dice hacia dónde va a tirar la gravedad en la próxima descarga, y el número, en cuántos turnos; la
+# sala con el borde encendido es adonde va a caer todo.
 # Tocar una sala lleva la cámara ahí.
 
 signal toco(r: int)
@@ -30,7 +31,7 @@ var chica := false:
 	set(v):
 		chica = v
 		_medir()
-# { salas: [{ r, q, propios, bichos, abierta, racimo: { lleva, pide } o null, tuvo }], lado, en, punta }
+# { salas: [{ r, q, propios, bichos, abierta, racimo: { lleva, pide } o null, tuvo }], lado, en, vista, punta }
 var plano: Dictionary = {}:
 	set(v):
 		if v == plano: return
@@ -103,7 +104,7 @@ func _draw() -> void:
 	var ambar := Tema.de(AMBAR, claro)
 	var aviso: Color = Tema.de(ROJO, claro) if int(plano.en) == 1 else ambar
 	var abajo := -1
-	if int(plano.en) > 0: abajo = 1 if int(plano.lado) < 0 else 3      # la que hoy está a la derecha, o a la izquierda
+	if int(plano.en) > 0: abajo = posmod((1 if int(plano.lado) < 0 else 3) - int(plano.vista), 4)      # de la que quedó abajo, la de la derecha o la de la izquierda
 	for c in plano.salas:
 		var q: int = c.q
 		var r := caja(q)
@@ -151,7 +152,7 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			continue
 		draw_string(fuente, pt, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Tema.de(TINTA, claro))
-	if int(plano.en) > 0: _flecha(aviso, e)
+	if int(plano.en) > 0: _flecha(abajo, aviso, e)
 
 
 func _puntos(c: Vector2, n: int, color: Color, e: float) -> void:
@@ -161,25 +162,18 @@ func _puntos(c: Vector2, n: int, color: Color, e: float) -> void:
 	if n > 6: draw_string(fuente, c + Vector2(van / 2.0 * paso, 4.0 * e), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * e), color)
 
 
-# En el rincón entre la sala que baja y el fondo: el arco del giro, y en cuántos turnos.
-func _flecha(color: Color, e: float) -> void:
-	var c := size / 2.0
-	var l := 1.0 if int(plano.lado) < 0 else -1.0
-	var radio := (LADO * 1.28 + AIRE) * e
-	var a0 := PI * 0.14
-	var a1 := PI * 0.36
-	var pts := PackedVector2Array()
-	for i in 15:
-		var a := lerpf(a0, a1, i / 14.0)
-		pts.append(c + Vector2(cos(a) * l, sin(a)) * radio)
-	draw_polyline(pts, color, 3.0 * e, true)
-	var punta := pts[-1]
-	var va := (pts[-1] - pts[-2]).normalized()
-	var n := Vector2(-va.y, va.x)
-	draw_line(punta + va * 2.0 * e, punta - va * 8.0 * e + n * 6.5 * e, color, 3.0 * e, true)
-	draw_line(punta + va * 2.0 * e, punta - va * 8.0 * e - n * 6.5 * e, color, 3.0 * e, true)
+# En el rincón entre la sala hacia la que va a caer todo y la que ahora está abajo: para dónde, y en
+# cuántos turnos.
+func _flecha(q: int, color: Color, e: float) -> void:
+	var d: Vector2 = AFUERA[q]
+	var f: Vector2 = AFUERA[posmod(-int(plano.vista), 4)]
+	var c := size / 2.0 + (d + f) * (LADO + AIRE) * 0.96 * e
+	var a := c - f * 9.0 * e
+	var punta := a + d * 17.0 * e
+	var n := Vector2(-d.y, d.x)
+	draw_line(a - d * 15.0 * e, punta, color, 3.4 * e, true)
+	for l in [-1.0, 1.0]: draw_line(punta + d * 1.2 * e, punta - d * 9.0 * e + n * 8.0 * e * l, color, 3.4 * e, true)
 	var txt := str(int(plano.en))
-	var tam := int(17 * e)
-	var p := c + Vector2(cos((a0 + a1) / 2.0) * l, sin((a0 + a1) / 2.0)) * (radio + 19.0 * e)
+	var tam := int(19 * e)
 	var ancho := fuente.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	draw_string(fuente, p + Vector2(-ancho / 2.0, tam * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, color)
+	draw_string(fuente, c + f * 9.0 * e + Vector2(-ancho / 2.0, tam * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, color)

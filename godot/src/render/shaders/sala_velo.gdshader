@@ -11,6 +11,6 @@ void fragment() {
 		discard;
 	}
 	float linea;
-	ALBEDO = a_lineal(chapa(UV, UV2, COLOR, (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, linea) * mix(1.0, 1.25, k));
+	ALBEDO = a_lineal(chapa(UV, UV2, COLOR, (cuadro * (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0))).xyz, linea) * mix(1.0, 1.25, k));
 	ALPHA = mix(1.0, 0.1 + 0.24 * linea, k);
 }

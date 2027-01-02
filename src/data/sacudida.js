@@ -1,15 +1,16 @@
-// Campaña de la nave, capítulo 8: La sacudida. El mapa (salas, agarraderas, manivelas, racimos, timón y
-// unidades) está en sacudida.map.js. La tripulación habla en español neutro.
+// Campaña de la nave, capítulo 8: La sacudida. El mapa (salas, agarraderas, manivelas, racimos, control de la
+// gravedad y unidades) está en sacudida.map.js. La tripulación habla en español neutro.
 //
 // kind: 'sacudida' elige las reglas del capítulo (ver «la nave: la sacudida» en godot/src/core/game.gd):
-// el enjambre se prendió del casco en racimos y la nave gira un cuarto de vuelta cada dos turnos. Hay que
-// soltar los racimos tirándoles peso por las compuertas.
+// el enjambre se prendió del casco en racimos y la nave se quedó sin gravedad. Con las botas magnéticas se
+// camina por cualquier cara. Cada dos turnos la gravedad se descarga de golpe hacia un costado, que es lo
+// que la tripulación usa para tirarles peso a los racimos por las compuertas, hasta soltarlos.
 //
 // Las escenas se escriben como en nave2.js y casco.js (contra, preso, prueba, cambio, mayoria…
 // valen igual), con esto de más:
-//   who   '@piloto' es quien está en el timón; '@sostiene' y '@sostenido', al final, quien le dio la mano a
+//   who   '@piloto' es quien está en el control de la gravedad; '@sostiene' y '@sostenido', al final, quien le dio la mano a
 //         alguien y a quién.
-//   si    piloto, piloto:id        hay alguien en el timón; es esa persona
+//   si    piloto, piloto:id        hay alguien en el control de la gravedad; es esa persona
 //         perdido:espacio, caida   a quien se acaba de perder lo sacó una compuerta, o lo mató la caída
 //         perdido:id               y es esa persona
 //         acelera                  ya no quedan racimos: la nave está por acelerar
@@ -19,7 +20,7 @@
 //   En el texto: {contra}, {cambio}, {cayeron}, {perdido}, {piloto}, {racimos} (cuántos, en letras),
 //   {sostiene}, {sostenido}.
 //
-// Escenas: intro; primer_giro, apenas la nave gira por primera vez; compuerta, al abrir la primera;
+// Escenas: intro; primer_giro, apenas se descarga la gravedad por primera vez; compuerta, al abrir la primera;
 // racimo, con el primero que se suelta si quedan otros; perdido, la primera vez que se pierde a alguien
 // por la caída o por una compuerta; libre, con el último racimo; final; y cae-id, lo último que dice cada
 // uno (la primera línea que valga; si no vale ninguna, la de elenco.js).
@@ -81,53 +82,57 @@ export const sacudida = {
       { who: 'lucio', si: ['!con_capitan', '!solo'], text: 'Yo, por ejemplo. Antes de tocar el rumbo hay un sobre que tengo que…' },
       { who: GENTE, si: ['!con_capitan', 'sin:ibarra', 'sin:lucio', '!solo'], text: 'Alguien tiene que decidir adónde vamos, y yo no sé leer una carta de navegación. ¿Alguno de ustedes sí?' },
 
-      { fx: 'vuelco', text: 'La mesa se va de costado, con los platos y con todos los que estaban sentados. Un segundo después, la pared es el piso.' },
+      { fx: 'vuelco', text: 'La mesa se va de costado, con los platos y con todos los que estaban sentados, como si la pared fuera el piso. Un segundo después, los platos quedan flotando.' },
       { who: ['nico', 'vera', 'amparo', 'clara', 'dante', 'noemi'], si: ['!solo'], text: '¿Qué fue eso? ¿Chocamos con algo?' },
-      { who: ['maidana', 'robles', 'duarte', 'dante', 'noemi', 'greta', 'lucio', 'ibarra'], si: ['!solo'], otro: true, text: 'No chocamos. Algo dio vuelta la nave entera.' },
-      { who: ['clara', 'greta', 'robles', 'dante', 'noemi', 'maidana', 'nico', 'vera', 'amparo', 'duarte', 'lucio', 'ibarra', 'quiroga'], text: 'Lo veo en las cámaras de afuera. El enjambre se prendió del casco en {racimos} racimos, en las puntas de la nave, y todos empujan para el mismo lado.' },
-      { who: ['noemi', 'nico', 'dante', 'amparo', 'vera', 'maidana', 'robles', 'duarte', 'greta', 'ibarra', 'lucio'], si: ['!solo'], otro: true, text: 'Nos están sacudiendo, como cuando uno sacude una caja para que se caiga lo que tiene adentro.' },
+      { who: ['maidana', 'robles', 'duarte', 'dante', 'noemi', 'greta', 'lucio', 'ibarra'], si: ['!solo'], otro: true, text: 'No chocamos. Falló la gravedad: tiró para un costado, y después se apagó.' },
+      { who: ['clara', 'greta', 'robles', 'dante', 'noemi', 'maidana', 'nico', 'vera', 'amparo', 'duarte', 'lucio', 'ibarra', 'quiroga'], text: 'Lo veo en las cámaras de afuera. El enjambre se prendió del casco en {racimos} racimos, en las puntas de la nave, y está rompiendo todo lo que hay debajo.' },
+      { who: ['noemi', 'nico', 'dante', 'amparo', 'vera', 'maidana', 'robles', 'duarte', 'greta', 'ibarra', 'lucio'], si: ['!solo'], otro: true, text: 'Enciendan las botas magnéticas. Sin gravedad se puede caminar por las paredes igual que por el piso, y por el techo también.' },
 
-      // el timón
-      { who: 'quiroga', si: ['preso:ibarra'], text: 'Abran el calabozo. Ibarra es el único que sabe llevar esta nave a mano, y lo necesito en el timón.' },
-      { who: 'ibarra', si: ['preso:ibarra', 'con:quiroga'], text: 'Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa.' },
-      { who: 'ibarra', si: ['!solo'], text: 'Voy al timón. Son demasiados para frenar los giros, pero puedo elegir hacia qué lado caemos.' },
-      { who: 'ibarra', si: ['solo'], text: 'Son demasiados para frenar los giros. Desde el timón puedo elegir hacia qué lado caigo, y con eso me tengo que arreglar.' },
-      { who: ['greta', 'clara', 'robles', 'nico', 'duarte', 'dante', 'noemi', 'maidana', 'amparo', 'vera', 'lucio', 'quiroga'], si: ['sin:ibarra', '!solo'], text: 'Ibarra era el único que sabía llevar la nave a mano. Cualquiera de nosotros puede tomar el timón y elegir hacia qué lado caemos, pero frenarla ya no.' },
-
-      // qué se puede hacer
+      // qué se puede hacer: lo que falló solo, hacerlo a propósito
       { who: ['greta', 'maidana', 'robles', 'nico', 'clara', 'dante', 'noemi', 'amparo', 'vera', 'lucio', 'ibarra', 'quiroga', 'duarte'], si: ['!solo'], text: 'Desde adentro no les podemos disparar. Lo único que los va a soltar es un buen golpe.' },
-      { who: ['duarte', 'greta', 'robles', 'nico', 'maidana', 'ibarra', 'quiroga', 'lucio', 'clara', 'dante', 'noemi', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Cada punta de la nave tiene una compuerta de carga. Si la abrimos y esa punta queda abajo, todo lo que caiga por ahí les pega de lleno.' },
+      { who: ['duarte', 'greta', 'robles', 'nico', 'maidana', 'ibarra', 'quiroga', 'lucio', 'clara', 'dante', 'noemi', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Entonces hagamos a propósito lo que recién pasó solo. Desde el puente se puede encender la gravedad de golpe, hacia un lado o hacia el otro, y todo lo que esté suelto cae para ahí.' },
+      { who: ['nico', 'greta', 'clara', 'dante', 'duarte', 'robles', 'noemi', 'maidana', 'amparo', 'vera', 'ibarra', 'lucio', 'quiroga'], si: ['!solo'], otro: true, text: 'Y cada punta de la nave tiene una compuerta de carga. Si la abrimos y tiramos la gravedad para ese lado, les cae todo encima.' },
       { who: ['robles', 'dante', 'maidana', 'clara', 'noemi', 'nico', 'greta', 'amparo', 'vera', 'lucio', 'quiroga', 'ibarra', 'duarte'], si: ['!solo'], otro: true, text: 'Ya están entrando, y son pesados. Que salgan por donde vinieron.' },
-      { who: MANDA, si: ['solo'], text: 'Cada punta tiene una compuerta de carga. Si la abro y esa punta queda abajo, lo que caiga por ahí les pega de lleno. Los que ya entraron me van a servir de peso.' },
+      { who: MANDA, si: ['solo'], text: 'Lo que recién pasó solo lo puedo hacer a propósito. Si abro la compuerta de una punta y enciendo la gravedad para ese lado, les cae todo encima. Los que ya entraron me van a servir de peso.' },
+
+      // el control de la gravedad
+      { who: 'quiroga', si: ['preso:ibarra'], text: 'Abran el calabozo. Ibarra es quien mejor sabe manejar ese control, y lo necesito en el puente.' },
+      { who: 'ibarra', si: ['preso:ibarra', 'con:quiroga'], text: 'Cada vez que la nave se rompe me dejan salir, capitán. Voy a empezar a desear que se rompa.' },
+      { who: 'ibarra', si: ['!solo'], text: 'Voy al control. Tarda un rato en cargar y después descarga solo, estén listos o no. Lo único que puedo elegir es para qué lado.' },
+      { who: 'ibarra', si: ['solo'], text: 'El control tarda un rato en cargar y después descarga solo. Puedo elegir para qué lado, y con eso me tengo que arreglar.' },
+      { who: ['greta', 'clara', 'robles', 'nico', 'duarte', 'dante', 'noemi', 'maidana', 'amparo', 'vera', 'lucio', 'quiroga'], si: ['sin:ibarra', '!solo'], text: 'El control tarda un rato en cargar y después descarga solo. Cualquiera de nosotros puede elegir para qué lado, pero el único que sabía hacerlo esperar era Ibarra.' },
+      { who: MANDA, si: ['solo', 'sin:ibarra'], text: 'El control tarda un rato en cargar y después descarga solo. Si llego a tiempo elijo para qué lado, y si no, elige él.' },
+
       // por qué al abrirse el telón hay alguien en cada sala
       { who: ['quiroga', 'ibarra', 'robles', 'maidana', 'noemi', 'duarte', 'greta', 'dante', 'clara', 'lucio', 'amparo', 'nico', 'vera'], si: ['!solo', '!despiertos_max:5'], otro: true, text: 'Están entrando por varios lados a la vez, así que nos repartimos. Quiero por lo menos a alguien en cada sala.' },
       { who: ['quiroga', 'ibarra', 'robles', 'maidana', 'noemi', 'duarte', 'greta', 'dante', 'clara', 'lucio', 'amparo', 'nico', 'vera'], si: ['!solo', 'despiertos_max:5', '!despiertos_max:2'], otro: true, text: 'No alcanzamos para cubrir toda la nave, pero nos tenemos que repartir igual. Si alguien no puede solo, que vaya hacia el puente.' },
-      { who: ['noemi', 'greta', 'duarte', 'robles', 'ibarra', 'quiroga', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Nosotros también pesamos. Antes de cada giro, todos a una agarradera, y que no quede nadie suelto.' },
+      { who: ['noemi', 'greta', 'duarte', 'robles', 'ibarra', 'quiroga', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Nosotros también pesamos. Las botas alcanzan para caminar, pero no van a aguantar ese tirón. Antes de cada descarga, todos a una agarradera.' },
 
-      { fx: 'mapa', who: ['clara', 'greta', 'dante', 'robles', 'maidana', 'nico', 'noemi', 'duarte', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], si: ['!solo'], text: 'Cuiden a quien esté en el timón. Los que vuelan no se caen cuando la nave gira, y van a ir directo para ahí.' },
-      { fx: 'mapa', who: MANDA, si: ['solo'], text: 'Los que vuelan no se caen cuando la nave gira. De esos me voy a tener que ocupar yo.' }
+      { fx: 'mapa', who: ['clara', 'greta', 'dante', 'robles', 'maidana', 'nico', 'noemi', 'duarte', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], si: ['!solo'], text: 'Cuiden a quien esté en el control de la gravedad. Los que vuelan no se caen, y van a ir directo para ahí.' },
+      { fx: 'mapa', who: MANDA, si: ['solo'], text: 'Los que vuelan no se caen con la gravedad. De esos me voy a tener que ocupar yo.' }
     ],
 
-    // Apenas termina de girar por primera vez, con cada cual donde haya quedado.
+    // Apenas pasa la primera descarga, con cada cual donde haya quedado.
     primer_giro: [
-      { who: ['nico', 'amparo', 'clara', 'vera', 'dante', 'noemi', 'maidana', 'robles', 'duarte', 'greta'], si: ['!solo'], text: 'Hasta hace un momento eso era una pared. No sé si me voy a acostumbrar.' },
-      { who: ['greta', 'duarte', 'robles', 'noemi', 'quiroga', 'ibarra', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'No hay tiempo para acostumbrarse, enseguida vuelve a girar. Fíjense ahora de dónde se van a agarrar.' },
-      { who: MANDA, si: ['solo'], text: 'La pared es el piso, y dentro de un rato va a ser el techo. Tengo que pensar siempre un giro por adelantado.' }
+      { who: ['nico', 'amparo', 'clara', 'vera', 'dante', 'noemi', 'maidana', 'robles', 'duarte', 'greta'], si: ['!solo'], text: 'Se cayó todo para el costado, de golpe. No sé si me voy a acostumbrar.' },
+      { who: ['duarte', 'greta', 'robles', 'noemi', 'quiroga', 'ibarra', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Ya no pesa nada otra vez. El que se agarró y quedó en una pared puede seguir caminando por ahí.' },
+      { who: ['greta', 'robles', 'quiroga', 'ibarra', 'noemi', 'duarte', 'maidana', 'clara', 'dante', 'lucio', 'nico', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Pero enseguida vuelve a descargar. Fíjense ahora de dónde se van a agarrar.' },
+      { who: MANDA, si: ['solo'], text: 'Ya no pesa nada otra vez, y dentro de un rato vuelve a caer todo. Tengo que pensar siempre una descarga por adelantado.' }
     ],
 
     compuerta: [
-      { who: ['duarte', 'greta', 'nico', 'robles', 'noemi', 'clara', 'dante', 'maidana', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], text: 'La compuerta está abierta. Cuando esta punta quede abajo, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros.' },
-      { who: 'ibarra', si: ['piloto:ibarra', '!solo'], text: 'Avísenme cuándo la quieren abajo, que yo la llevo.' }
+      { who: ['duarte', 'greta', 'nico', 'robles', 'noemi', 'clara', 'dante', 'maidana', 'amparo', 'vera', 'quiroga', 'ibarra', 'lucio'], text: 'La compuerta está abierta. Cuando la gravedad tire para este lado, todo lo que caiga por el pozo sale por ahí, y eso nos incluye a nosotros.' },
+      { who: 'ibarra', si: ['piloto:ibarra', '!solo'], text: 'Avísenme cuándo la quieren abajo, que de eso me encargo yo.' }
     ],
 
     // El primer racimo que se suelta: se confirma que funciona, y vuelve la pregunta de la mesa.
     racimo: [
       { text: 'El racimo se desprende entero y se aleja girando, con todas las patas buscando algo de qué prenderse.' },
       { who: ['nico', 'amparo', 'dante', 'clara', 'vera', 'maidana', 'robles'], si: ['!solo'], text: '¡Se soltó! ¡Funciona!' },
-      { who: ['clara', 'greta', 'noemi', 'duarte', 'robles', 'vera', 'dante', 'maidana', 'nico', 'amparo'], si: ['!solo'], otro: true, text: 'Desde aquí se ve la bodega, y no tiene ni uno solo encima. Dan vueltas alrededor y no la tocan. Sacuden todo lo demás.' },
+      { who: ['clara', 'greta', 'noemi', 'duarte', 'robles', 'vera', 'dante', 'maidana', 'nico', 'amparo'], si: ['!solo'], otro: true, text: 'Desde aquí se ve la bodega, y no tiene ni uno solo encima. Dan vueltas alrededor y no la tocan. Rompen todo lo demás.' },
 
       // con el capitán vivo: no se abre, y no dice por qué
-      { who: '@contra', si: ['contra'], text: 'Es eso lo que quieren, capitán, y no van a parar hasta que se caiga. Abra la bodega y que se lo lleven.' },
+      { who: '@contra', si: ['contra'], text: 'Es eso lo que quieren, capitán, y no van a parar hasta tenerlo. Abra la bodega y que se lo lleven.' },
       { who: 'quiroga', si: ['contra'], text: 'No.' },
       { who: '@contra', si: ['contra', 'bodega_perdida'], text: 'Esa bodega ya la dimos por perdida. ¿Qué es lo que estamos cuidando?' },
       { who: '@contra', si: ['contra', '!bodega_perdida', 'dicho:carga=confiesa'], text: 'Usted dijo que era un solo bulto y que no se podía apagar. No dijo que tampoco se pudiera soltar.' },
@@ -135,13 +140,13 @@ export const sacudida = {
       { elige: 'bodega', si: ['contra'], titulo: '¿Qué contesta el capitán?', nota: 'La bodega no se abre. Lo que se elige es cómo decirlo.',
         opciones: [
           { v: 'orden', name: 'Es una orden', text: 'La bodega no se abre, y no se discute.' },
-          { v: 'mentira', name: 'No buscan nada', text: 'Decir que son animales, y que sacuden lo que encuentran. No es cierto, y quien los conozca lo va a notar.' },
+          { v: 'mentira', name: 'No buscan nada', text: 'Decir que son animales, y que rompen lo que encuentran. No es cierto, y quien los conozca lo va a notar.' },
           { v: 'admite', name: 'No puedo decir por qué', text: 'Admitir que hay un motivo, y que no lo puede contar.', marca: true }
         ] },
       { who: 'quiroga', si: ['contra', 'dec:bodega=orden'], text: 'La bodega no se abre, y es una orden. El que la toque responde ante mí.' },
       { who: ['maidana', 'robles', 'lucio'], si: ['contra', 'dec:bodega=orden'], text: 'Ya lo oyeron. Cada uno a lo suyo.' },
-      { who: ['noemi', 'greta', 'clara', 'duarte'], si: ['contra', 'dec:bodega=orden'], otro: true, text: 'Nos estamos cayendo de las paredes por una puerta cerrada. Quería que alguien lo dijera en voz alta.' },
-      { who: 'quiroga', si: ['contra', 'dec:bodega=mentira'], text: 'Son animales, no buscan nada. Sacuden lo que encuentran, y hoy nos encontraron a nosotros.' },
+      { who: ['noemi', 'greta', 'clara', 'duarte'], si: ['contra', 'dec:bodega=orden'], otro: true, text: 'Nos estamos tirando contra las paredes por una puerta cerrada. Quería que alguien lo dijera en voz alta.' },
+      { who: 'quiroga', si: ['contra', 'dec:bodega=mentira'], text: 'Son animales, no buscan nada. Rompen lo que encuentran, y hoy nos encontraron a nosotros.' },
       { who: ['nico', 'dante', 'maidana'], si: ['contra', 'dec:bodega=mentira'], text: 'Entonces nos los sacamos de encima y listo. Sigamos.' },
       { who: 'greta', si: ['contra', 'dec:bodega=mentira'], text: 'Hace meses que arreglo lo que rompen, capitán, y siempre rompen hacia el mismo lado.' },
       { who: 'duarte', si: ['contra', 'dec:bodega=mentira', 'sin:greta'], text: 'Un animal que no busca nada no da vueltas alrededor de una puerta, capitán.' },
@@ -175,11 +180,11 @@ export const sacudida = {
       { who: MANDA, si: ['!solo', '!acelera'], otro: true, text: 'Ahora no podemos parar. Agárrense bien y sigan.' }
     ],
 
-    // Se soltó el último: la nave se endereza, y los motores vienen empujando a fondo.
+    // Se soltó el último: la nave queda libre, y los motores vienen empujando a fondo.
     libre: [
-      { text: 'El último racimo se desprende, y por primera vez en horas la nave deja de girar.' },
+      { text: 'El último racimo se desprende, y por primera vez en horas no se oye nada que raspe el casco.' },
       { who: ['nico', 'vera', 'amparo', 'clara', 'dante', 'maidana', 'noemi'], si: ['!solo'], text: '¿Ya está? ¿Se terminó?' },
-      { who: 'ibarra', si: ['piloto:ibarra', '!solo'], text: 'Todavía no. Tuve los motores a fondo todo este tiempo para que no nos llevaran, y ahora no hay nada que los frene.' },
+      { who: 'ibarra', si: ['piloto:ibarra', '!solo'], text: 'Todavía no. Los motores están a fondo desde que empezó esto, para que no nos llevaran, y ahora no hay nada que los frene.' },
       { who: ['greta', 'duarte', 'robles', 'nico', 'clara', 'maidana', 'dante', 'noemi', 'ibarra', 'quiroga', 'lucio', 'amparo', 'vera'], si: ['!piloto:ibarra', '!solo'], otro: true, text: 'Todavía no. Los motores estuvieron a fondo todo este tiempo para que no nos llevaran, y ahora no hay nada que los frene.' },
       { who: ['greta', 'duarte', 'robles', 'nico', 'clara', 'maidana', 'dante', 'noemi', 'quiroga', 'lucio', 'amparo', 'vera', 'ibarra'], si: ['!solo'], text: 'Cuando la nave arranque, todo lo que esté suelto se va a ir contra el fondo, y esa pared no va a aguantar.' },
       { who: ['quiroga', 'noemi', 'robles', 'dante', 'maidana', 'duarte', 'clara', 'ibarra', 'greta', 'nico', 'lucio', 'amparo', 'vera'], si: ['!solo'], otro: true, text: 'Agárrense de lo que sea. Y el que esté firme, que le dé la mano a alguien.' },
@@ -230,7 +235,7 @@ export const sacudida = {
 
     // lo último que dice cada uno, cuando lo que se lo lleva es una compuerta
     'cae-quiroga': [{ si: ['perdido:espacio'], text: 'No abran la bodega. Pase lo que pase, no la abran.' }],
-    'cae-ibarra': [{ si: ['perdido:espacio'], text: 'El timón… que alguien tome el timón, no dejen que gire sola.' }],
+    'cae-ibarra': [{ si: ['perdido:espacio'], text: 'El control… que alguien tome el control, no dejen que descargue solo.' }],
     'cae-greta': [{ si: ['perdido:espacio'], text: 'La que soldé yo aguantaba. Era yo la que no llegaba.' }],
     'cae-maidana': [{ si: ['perdido:espacio'], text: 'Así que esto era lo que se veía desde afuera.' }],
     'cae-noemi': [{ si: ['perdido:espacio'], text: 'No vengan a buscarme. Es una orden médica.' }],

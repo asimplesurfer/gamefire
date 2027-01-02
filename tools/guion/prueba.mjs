@@ -904,12 +904,12 @@ for (const cap of DATOS.capitulos) {
   let d = dichos(g, 'intro');
   ok(dijo(d, 'Vera: Esto es todo lo que queda en la despensa: tres cajas de comida.') && dijo(d, 'La mesa se va de costado') && dijo(d, 'en cuatro racimos'), 'la mesa, y el vuelco');
   ok(dijo(d, 'El capitán deja el vaso y apoya las dos manos en la mesa.') && dijo(d, 'Lo que llevamos en la bodega…'), 'lo interrumpe justo antes de contestar');
-  ok(dijo(d, 'Ibarra: Voy al timón.') && dijo(d, 'tiene una compuerta de carga') && dijo(d, 'todos a una agarradera') && dijo(d, 'Cuiden a quien esté en el timón.'), 'y cómo se sale de esta');
-  ok(dijo(dichos(g, 'compuerta'), 'Ibarra: Avísenme cuándo la quieren abajo'), 'Ibarra está en el timón cuando se abre la primera');
+  ok(dijo(d, 'Ibarra: Voy al control.') && dijo(d, 'tiene una compuerta de carga') && dijo(d, 'todos a una agarradera') && dijo(d, 'Cuiden a quien esté en el control de la gravedad.'), 'y cómo se sale de esta');
+  ok(dijo(dichos(g, 'compuerta'), 'Ibarra: Avísenme cuándo la quieren abajo'), 'Ibarra está en el control cuando se abre la primera');
   d = dichos(g, 'racimo');
   ok(dijo(d, 'El racimo se desprende entero') && dijo(d, 'Abra la bodega y que se lo lleven.') && dijo(d, 'Quiroga: No.'), 'se suelta el primero, y el capitán no abre la bodega');
   ok(dijo(d, 'Por lo menos esta vez no nos está mintiendo.') && g.hechos.cambios.bodega.maidana === -1 && g.hechos.cambios.bodega.noemi === 1, 'lo que admite mueve la lealtad');
-  ok(dijo(dichos(g, 'libre'), 'Ibarra: Todavía no. Tuve los motores a fondo'), 'el último: la nave está por arrancar');
+  ok(dijo(dichos(g, 'libre'), 'Ibarra: Todavía no. Los motores están a fondo'), 'el último: la nave está por arrancar');
   d = dichos(g, 'final');
   ok(dijo(d, 'Ibarra: Pudo haberme soltado, capitán.') && dijo(d, 'Quiroga: Sí, y nadie se habría enterado.') && dijo(d, 'está el planeta que habían visto'), 'el capitán sostuvo a Ibarra, y adelante está el planeta');
   ok(g.hechos.racimos === 4 && g.hechos.libres && !ocurre(g, 'perdido'), 'cuatro racimos, y no se perdió a nadie');
@@ -939,7 +939,7 @@ for (const cap of DATOS.capitulos) {
   g = con(e => { e.preso = true; });
   ok(dijo(dichos(g, 'intro'), 'La única silla vacía es la de Ibarra') && dijo(dichos(g, 'intro'), 'Abran el calabozo.') && dijo(dichos(g, 'intro'), 'Ibarra: Cada vez que la nave se rompe'), 'a Ibarra lo sueltan para esto');
   g = con(e => { caen(e, ['ibarra']); e.piloto = 'nadie'; });
-  ok(dijo(dichos(g, 'intro'), 'Cualquiera de nosotros puede tomar el timón') && !dijo(dichos(g, 'compuerta'), 'Avísenme') && !dijo(dichos(g, 'final'), 'Ibarra:'), 'sin Ibarra, el timón lo toma cualquiera');
+  ok(dijo(dichos(g, 'intro'), 'Cualquiera de nosotros puede elegir para qué lado') && !dijo(dichos(g, 'compuerta'), 'Avísenme') && !dijo(dichos(g, 'final'), 'Ibarra:'), 'sin Ibarra, el control lo toma cualquiera');
 
   // quien no llega a agarrarse
   g = con(e => { e.seis.nico = 'espacio'; });

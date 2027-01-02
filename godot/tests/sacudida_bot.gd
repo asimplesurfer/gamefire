@@ -136,7 +136,7 @@ static func _turno(s: Dictionary, ver: bool) -> void:
 	# el timón
 	if Game.pilot(s) == null and gente.size() > 2:
 		for u in gente:
-			if u.acted or Cruz.en_pared(u.y): continue
+			if u.acted: continue
 			var va = _ir(s, u, func(n): return Game.can_take_helm(s, u, n.x, n.y))
 			if va == null: continue
 			Game.move_unit(s, u, va.x, va.y)
@@ -156,15 +156,6 @@ static func _turno(s: Dictionary, ver: bool) -> void:
 	# y otro a la del otro costado, para poder elegir
 	var otra: int = Game.next_down(s, -int(s.lado))
 	if s.get("bot", {}).get("dos", false) and not sueltos and not torpe and not bruto and Game.cluster(s, otra) != null and Game.cluster(s, otra).vivo and not Game.hatch_open(s, otra): _operar(s, gente, otra)
-	# la trampa: abrir la de abajo con bichos encima
-	var fondo := Cruz.sala_en(0, s.giro)
-	if not sueltos and not torpe and not bruto and Game.cluster(s, fondo) != null and Game.cluster(s, fondo).vivo and not Game.hatch_open(s, fondo) and Game.on_hatch(s, fondo).any(func(e): return e.team != "player"):
-		for u in gente:
-			if u.acted or not Game.on_map(u) or str(u.id) == s.piloto or Game.hatch_open(s, fondo): continue
-			var va = _ir(s, u, func(n): return Game.tile_at(s, n.x, n.y) != "ă" and Game.cranks_near(s, n.x, n.y).any(func(m): return m.r == fondo))
-			if va == null: continue
-			if [va.x, va.y] != [u.x, u.y]: Game.move_unit(s, u, va.x, va.y)
-			if not Game.on_hatch(s, fondo).any(func(e): return e.team == "player"): Game.act_hatch(s, u, fondo)
 	if s.get("bot", {}).get("cebo", false) and falta == 2 and not sueltos: _cebo(s, gente)
 	# cada uno, lo mejor que tenga a mano
 	for vuelta in range(2):
@@ -173,12 +164,6 @@ static func _turno(s: Dictionary, ver: bool) -> void:
 			if s.compuertas.keys().any(func(r): return s.compuertas[r].por == str(u.id) and not s.compuertas[r].fija and Game.cluster(s, int(r)) != null and Game.cluster(s, int(r)).vivo):
 				_pegar_desde(s, u)
 				continue
-			if Cruz.en_pared(u.y):
-				if falta == 1 or sueltos: 
-					_pegar_desde(s, u)
-					continue
-				Game.act_let_go(s, u)
-				if not Game.on_map(u): continue
 			_mejor(s, u, abajo, falta, sueltos, torpe)
 	# la aguanta si alguno de los suyos se cae al espacio
 	var i = Game.pilot(s)
@@ -198,15 +183,15 @@ static func _turno(s: Dictionary, ver: bool) -> void:
 static func _cebo(s: Dictionary, gente: Array) -> void:
 	var clara = null
 	for u in gente:
-		if not u.acted and Game.on_map(u) and u.cls in ["operadora", "radista"] and not Cruz.en_pared(u.y): clara = u
+		if not u.acted and Game.on_map(u) and u.cls in ["operadora", "radista"]: clara = u
 	if clara == null: return
-	var libres := gente.filter(func(u): return not u.acted and Game.on_map(u) and not Cruz.en_pared(u.y) and str(u.id) != s.piloto and not is_same(u, clara) and u.hp > 12)
+	var libres := gente.filter(func(u): return not u.acted and Game.on_map(u) and str(u.id) != s.piloto and not is_same(u, clara) and u.hp > 12)
 	libres.sort_custom(func(a, b): return a.hp + a.def * 3 > b.hp + b.def * 3)
 	var pasillo: Array = Cruz.pasillo(s.giro)
 	for u in libres.slice(0, 4):
 		var mejor = null
 		for n in Game.reachable(s, u, Game.occupancy(s)).values():
-			if not Game.can_stop(Game.occupancy(s), u, n.x, n.y) or Cruz.en_pared(n.y): continue
+			if not Game.can_stop(Game.occupancy(s), u, n.x, n.y) or n.y >= Cruz.MUROS: continue
 			var l := Cruz.lugar(n.x, n.y)
 			if l[3] != pasillo[1] or l[0] in [0, 2]: continue
 			var v := 0.0
@@ -234,45 +219,25 @@ static func _subir(s: Dictionary) -> void:
 		while not Game.skill_options(u).is_empty(): Game.pick_skill(s, u, Game.skill_options(u)[0])
 
 
-# El que esté más cerca va a la manivela de esa sala: si llega, la abre; si está en otro piso, trepa.
+# El que esté más cerca va a la manivela de esa sala, caminando por la cara que haga falta: si llega, la abre.
 static func _operar(s: Dictionary, gente: Array, r: int) -> void:
-	var piso = null
-	for m in s.manivelas:
-		var p := Game.tile_of(s, m)
-		if m.r == r and not Cruz.en_pared(p[1]): piso = p
-	if piso == null: return
-	var campo := Game.distance_field(s, [piso])
+	var campo := Game.distance_field(s, s.manivelas.filter(func(m): return m.r == r).map(func(m): return Game.tile_of(s, m)))
 	var quien = null
 	for u in gente:
 		if u.acted or not Game.on_map(u) or str(u.id) == s.piloto: continue
-		if Cruz.en_pared(u.y):
-			if u.hp <= 6: continue
-		var c := Cruz.cubo(u.x, u.y)
-		var q: int = Cruz.lugar(u.x, u.y)[0]
-		var d: int = (100 if q in [0, 2] else 0) + Cruz.lejos(u.x, u.y, piso[0], piso[1]) - (3 if Game.class_of(u).get("seals", false) or u.cls == "grumete" else 0) + (200 if u.hp < 8 else 0)
+		var d: int = int(campo.get(Game.key(u.x, u.y), 99)) - (3 if Game.class_of(u).get("seals", false) or u.cls == "grumete" else 0) + (200 if u.hp < 8 else 0)
 		if quien == null or d < quien.d: quien = {"u": u, "d": d}
 	if quien == null: return
 	var u: Dictionary = quien.u
-	if Cruz.en_pared(u.y): Game.act_let_go(s, u)
-	if not Game.on_map(u) or s.result != null: return
 	var occ := Game.occupancy(s)
-	var reach := Game.reachable(s, u, occ)
 	var va = null
-	var trepa: bool = Cruz.lugar(u.x, u.y)[0] in [0, 2]
-	for n in reach.values():
+	for n in Game.reachable(s, u, occ).values():
 		if not Game.can_stop(occ, u, n.x, n.y): continue
-		var v: float = campo.get(Game.key(n.x, n.y), 99)
-		if trepa:
-			var e := Game.climbs_from(s, n.x, n.y)
-			v = n.cost if (e.baja if Cruz.lugar(u.x, u.y)[0] == 2 else e.sube) != null else 50 + Cruz.lejos(n.x, n.y, 11, 5)
+		var v: int = campo.get(Game.key(n.x, n.y), 99)
 		if va == null or v < va.v: va = {"v": v, "n": n}
 	if va == null: return
 	Game.move_unit(s, u, va.n.x, va.n.y)
-	if trepa:
-		var e := Game.climbs_from(s, u.x, u.y)
-		var a = e.baja if Cruz.lugar(u.x, u.y)[0] == 2 else e.sube
-		if a != null: Game.act_climb(s, u, a)
-	elif Game.cranks_near(s, u.x, u.y).any(func(m): return m.r == r): Game.act_hatch(s, u, r)
+	if Game.cranks_near(s, u.x, u.y).any(func(m): return m.r == r): Game.act_hatch(s, u, r)
 	else: _pegar_desde(s, u)
 	u.acted = true
 
@@ -287,7 +252,7 @@ static func _elegir_lado(s: Dictionary, gente: Array) -> Dictionary:
 		if c != null and c.vivo:
 			v += 10.0 + 10.0 * float(c.lleva) / c.pide
 			for e in s.units:
-				if e.team == "enemy" and Game.on_map(e) and not Cruz.en_pared(e.y) and Cruz.lugar(e.x, e.y)[3] in Cruz.pasillo(s.giro): v += Game.weight_of(s, e)
+				if e.team == "enemy" and Game.on_map(e) and Game.drop_from(s, e.x, e.y, lado).pozo: v += Game.weight_of(s, e)
 			if Game.hatch_open(s, r): v += 12.0
 			elif gente.any(func(u): return not u.acted and Game.reachable(s, u).values().any(func(n): return Game.cranks_near(s, n.x, n.y).any(func(m): return m.r == r))): v += 8.0
 		if v > mejor.v: mejor = {"lado": lado, "v": v, "sala": r}
@@ -314,25 +279,23 @@ static func _pegar_desde(s: Dictionary, u: Dictionary) -> void:
 static func _mejor(s: Dictionary, u: Dictionary, abajo: int, falta: int, final: bool, torpe: bool) -> void:
 	var occ := Game.occupancy(s)
 	var mejor = null
-	var pasillo: Array = Cruz.pasillo(s.giro)
 	var piloto = Game.pilot(s)
 	var ca = Game.cluster(s, abajo)
-	var cy = Game.cluster(s, Cruz.sala_en(0, s.giro))
 	var bruto: bool = s.get("bot", {}).get("bruto", false)
 	var cuida: float = s.get("bot", {}).get("cuida", 1.0)
 	var sirve_abajo: bool = not bruto and not torpe and ca != null and ca.vivo and Game.hatch_open(s, abajo)
-	var sirve_ya: bool = not bruto and not torpe and cy != null and cy.vivo and Game.hatch_open(s, Cruz.sala_en(0, s.giro))
+	var se_va := func(x: int, y: int) -> bool: return Game.drop_from(s, x, y, int(s.lado)).pozo
 	for n in Game.reachable(s, u, occ).values():
 		if not Game.can_stop(occ, u, n.x, n.y): continue
 		var v: float = -0.02 * n.cost
-		var l := Cruz.lugar(n.x, n.y)
 		if not torpe:
 			if Game.holds(s, u, n.x, n.y): v += 4.0 if falta == 1 or final else 0.5
 			elif falta == 1:
-				v -= float(l[2] if s.lado > 0 else 6 - l[2]) * 1.5
+				var d := Game.drop_from(s, n.x, n.y, int(s.lado))
+				v -= minf(d.lejos, 7.0) * 1.5
 				for o in s.units:
-					if Game.on_map(o) and not is_same(o, u) and not Game.holds(s, o) and not Cruz.en_pared(o.y) and Cruz.lugar(o.x, o.y)[0] == l[0] and Cruz.lugar(o.x, o.y)[3] == l[3]: v -= 2.0
-				if l[3] in pasillo: v -= 60.0 if Game.hatch_open(s, abajo) else 12.0 * cuida
+					if Game.on_map(o) and not is_same(o, u) and not Game.holds(s, o) and Game.drop_from(s, o.x, o.y, int(s.lado)).a == d.a: v -= 2.0
+				if d.pozo: v -= 60.0 if Game.hatch_open(s, abajo) else 12.0 * cuida
 			elif final:
 				for g in s.agarres + s.manivelas + [s.timon]:
 					if g.has("rota"): continue
@@ -350,13 +313,12 @@ static func _mejor(s: Dictionary, u: Dictionary, abajo: int, falta: int, final: 
 			if not torpe and piloto != null and Game.steps_to(s, t.x, t.y, piloto.x, piloto.y) <= 2: w += 5.0
 			elif not torpe and piloto != null and t.cls == "mosquito": w += 2.5 * cuida
 			elif not torpe and not bruto and Game.weight_of(s, t) > 0 and t.hp > 5 and not final: w = v + (w - v) * 0.35      # vivo sirve más: pesa
-			if not torpe and sirve_abajo and falta == 1 and Cruz.lugar(t.x, t.y)[3] in pasillo and not Cruz.en_pared(t.y): w -= 8.0      # ese ya se va solo
+			if not torpe and sirve_abajo and falta == 1 and se_va.call(t.x, t.y): w -= 8.0      # ese ya se va solo
 			if w > mejor.v: mejor = {"v": w, "n": n, "que": "attack", "t": t}
 		for e in c.empujar:
 			var kilos: float = Game.weight_of(s, e.u)
 			var w: float = v - 1.0
-			if e.pozo: w += 14.0 + 3.0 * kilos if sirve_ya else (4.0 if e.u.team == "enemy" else -3.0)
-			elif falta == 1 and sirve_abajo and Cruz.lugar(e.x, e.y)[3] in pasillo and not Cruz.lugar(e.u.x, e.u.y)[3] in pasillo: w += 6.0 + 3.0 * kilos
+			if falta == 1 and sirve_abajo and se_va.call(e.x, e.y) and not se_va.call(e.u.x, e.u.y): w += 6.0 + 3.0 * kilos
 			if w > mejor.v: mejor = {"v": w, "n": n, "que": "empujar", "t": e.u}
 		for h in c.heal:
 			var w: float = v + minf(10.0, h.maxhp - h.hp) * 0.8
@@ -367,9 +329,4 @@ static func _mejor(s: Dictionary, u: Dictionary, abajo: int, falta: int, final: 
 		"attack": Game.act_attack(s, u, mejor.t)
 		"empujar": Game.act_shove(s, u, mejor.t)
 		"heal": Game.act_heal(s, u, mejor.t)
-	if mejor.que == "" and not final and falta != 1:      # nada que hacer acá: a la sala donde está el timón
-		var e: Dictionary = Game.commands_at(s, u, u.x, u.y).escala
-		var q: int = Cruz.lugar(u.x, u.y)[0]
-		if q == 2 and e.baja != null: Game.act_climb(s, u, e.baja)
-		elif q == 0 and e.sube != null: Game.act_climb(s, u, e.sube)
 	u.acted = true

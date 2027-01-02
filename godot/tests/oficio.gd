@@ -132,6 +132,12 @@ func reglas() -> void:
 	p.caidos[p.caidos.size() - 1].erase("dormido")
 	ok(Game.unit_by_id(Game.create_game(Data.chapter("chapter_nave3"), 1, p), "vera") != null, "si Clara murió antes y nadie tomó el puesto, lo toma ahora")
 
+	# en todos los capítulos entra parada en el piso, sea que Clara haya muerto antes o ahí mismo
+	for cap in ["chapter_nave3", "chapter_tunel", "chapter_casco", "chapter_sacudida", "chapter_motin"]:
+		var n: Dictionary = Game.create_game(Data.chapter(cap), 1, {"caidos": [{"id": "clara", "name": "Clara"}], "tripulacion": {}, "leal": {}})
+		var w = Game.unit_by_id(n, "vera")
+		ok(w != null and Game.walkable(n, w.x, w.y) and n.units.filter(func(u): return u.alive and not u.escaped and u.x == w.x and u.y == w.y).size() == 1, "%s: Vera arranca en una casilla con piso, y sola: %s" % [cap, [w.x, w.y] if w != null else null])
+
 	el_logro()
 
 

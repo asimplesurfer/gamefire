@@ -122,7 +122,7 @@ var _logro: AvisoLogro                      # el aviso de un logro, arriba a la 
 var _logros_por_avisar: Array = []
 var _marcador: Control                  # el objetivo, siempre a la vista arriba a la derecha
 var _plano: Control                     # el plano de la nave en cruz, debajo del objetivo (La sacudida)
-var rumbo := 0:                         # el que se está por elegir en el timón, para verlo en el plano
+var rumbo := 0:                         # el lado que se está por elegir en el control, para verlo en el plano
 	set(v):
 		rumbo = v
 		if _plano != null and _plano.visible: _plano.plano = _plano_de(state)
@@ -232,6 +232,10 @@ var _ayuda_txt: Label
 var _logros: Control                        # los logros de la campaña y cómo va cada uno
 var _logros_rollo: ScrollContainer
 var _logros_caja: VBoxContainer
+var vista := 0:                         # qué cara de la nave se está mirando como piso: el plano se dibuja igual
+	set(v):
+		vista = v
+		if _plano != null and _plano.visible: _plano.plano = _plano_de(state)
 var _logros_plano: PlanoLogros
 var _logros_cab: VBoxContainer
 var _logros_botones: HBoxContainer
@@ -859,12 +863,12 @@ static func lo_que_falta_del_frio(s: Dictionary) -> String:
 	return " · ".join(dichos)
 
 
-# En cuántos turnos gira la nave. Recién girada, todavía es el turno en que giró: ese no se cuenta.
+# En cuántos turnos se descarga la gravedad. Recién descargada, todavía es el turno en que fue: ese no se cuenta.
 static func gira_en(s: Dictionary) -> int:
 	return mini(Game.roll_in(s), int(s.cada)) if s.has("cada") else Game.roll_in(s)
 
 
-# La nave que gira: cuántos racimos van, y qué viene. Cada racimo está en el plano.
+# La gravedad que se descarga: cuántos racimos van, y qué viene. Cada racimo está en el plano.
 func _filas_de_la_sacudida(s: Dictionary) -> Array:
 	var total: int = s.racimos.size()
 	var sueltos: int = total - Game.clusters_left(s).size()
@@ -877,9 +881,9 @@ func _filas_de_la_sacudida(s: Dictionary) -> Array:
 		filas.append({"icono": "viento", "aparte": true, "color": ROJO if n <= 1 else AMBAR, "texto": "La nave acelera al final de este turno" if n <= 1 else "La nave acelera en %d turnos" % n})
 		return filas
 	var en: int = gira_en(s)
-	filas.append({"icono": "giro", "aparte": true, "color": ROJO if en <= 1 else TINTA, "texto": "La nave gira al final de este turno" if en <= 1 else "La nave gira en %d turnos" % en})
-	if Game.pilot(s) == null: filas.append({"icono": "timon", "color": AMBAR, "texto": "Nadie en el timón"})
-	if int(s.aguanta) <= 4: filas.append({"icono": "peligro", "color": ROJO if int(s.aguanta) <= 2 else AMBAR, "texto": "El casco aguanta %s más" % _plural(int(s.aguanta), "giro", "giros")})
+	filas.append({"icono": "giro", "aparte": true, "color": ROJO if en <= 1 else TINTA, "texto": "La gravedad descarga al final de este turno" if en <= 1 else "La gravedad descarga en %d turnos" % en})
+	if Game.pilot(s) == null: filas.append({"icono": "timon", "color": AMBAR, "texto": "Nadie en el control"})
+	if int(s.aguanta) <= 4: filas.append({"icono": "peligro", "color": ROJO if int(s.aguanta) <= 2 else AMBAR, "texto": "El casco aguanta %s más" % _plural(int(s.aguanta), "descarga", "descargas")})
 	return filas
 
 
@@ -889,7 +893,7 @@ static func lo_que_viene(s: Dictionary) -> String:
 	if int(s.final) > 0:
 		return "La nave acelera al final de este turno: todos agarrados" if Game.stand_in(s) <= 1 else "La nave acelera en %d turnos: hay que agarrarse" % Game.stand_in(s)
 	var en: int = gira_en(s)
-	return "Racimos sueltos: %d de %d · %s" % [total - Game.clusters_left(s).size(), total, "La nave gira al final de este turno" if en <= 1 else "La nave gira en %d turnos" % en]
+	return "Racimos sueltos: %d de %d · %s" % [total - Game.clusters_left(s).size(), total, "La gravedad descarga al final de este turno" if en <= 1 else "La gravedad descarga en %d turnos" % en]
 
 
 # El motín: qué tiene que lograr el bando del jugador. Adentro de la bóveda, adónde ir.
@@ -951,14 +955,14 @@ func _plano_de(s: Dictionary) -> Dictionary:
 	if s.get("kind") != "sacudida": return {}
 	var salas := []
 	for r in range(5):
-		salas.append({"r": r, "q": Cruz.ahora(r, int(s.giro)), "propios": 0, "bichos": 0, "abierta": r < 4 and Game.hatch_open(s, r), "racimo": null, "tuvo": r < 4 and Game.cluster(s, r) != null})
+		salas.append({"r": r, "q": Cruz.ahora(r, int(s.giro) - vista), "propios": 0, "bichos": 0, "abierta": r < 4 and Game.hatch_open(s, r), "racimo": null, "tuvo": r < 4 and Game.cluster(s, r) != null})
 		if r < 4 and Game.cluster(s, r) != null and Game.cluster(s, r).vivo: salas[r].racimo = {"lleva": int(Game.cluster(s, r).lleva), "pide": int(Game.cluster(s, r).pide)}
 	for u in s.units:
 		if not Game.on_map(u) or u.has("cosa"): continue
 		var d: Array = Game.spot_of(s, u.x, u.y)
 		var r: int = d[0] if not d.is_empty() else 4      # quien está en una puerta cuenta en el puente
 		salas[r]["propios" if u.team == "player" else "bichos"] += 1
-	return {"salas": salas, "lado": rumbo if rumbo != 0 else int(s.lado), "en": gira_en(s), "punta": Game.stand_in(s)}
+	return {"salas": salas, "lado": rumbo if rumbo != 0 else int(s.lado), "en": gira_en(s), "vista": vista, "punta": Game.stand_in(s)}
 
 
 # El marcador se ve mientras hay una partida en el tablero.
@@ -1817,7 +1821,7 @@ const TITULOS := {
 		["CAPÍTULO 5", "CIMBEL", "Puertas adentro", "Turno franco en la cubierta central. La tripulación come en el comedor, a puertas cerradas, y en algún lugar de la cubierta, a oscuras, hay suministros para lo que viene. Hay que abrir compuertas para encontrarlos, y por cada compuerta abierta puede entrar el enjambre que corre por los pasillos. Mientras tanto, alguien falta a la mesa."],
 		["CAPÍTULO 6", "CIMBEL", "El mismo cable", "Las grietas de la bodega no se pueden cerrar desde adentro: hay que salir al casco, y el casco está cubierto de enjambre. Afuera no hay peso: cualquier golpe puede sacar a alguien de la nave, así que se sale de a dos y atados. El capitán va en el mismo cable que quien más preguntas tiene, con la radio abierta y todos escuchando."],
 		["CAPÍTULO 7", "CIMBEL", "Todos arriba", "Hace falta gente, y en la sala de relevo ya no queda nadie. Pero la gente de la bodega dormía aparte: abajo, en la cubierta de carga, sin calefacción. El enjambre también está ahí, congelado. Bajan unos pocos, sin el capitán ni el primer oficial: el calor de cada uno es lo que lo despierta. Se sube por el montacargas, que está al fondo de todo."],
-		["CAPÍTULO 8", "CIMBEL", "La sacudida", "El enjambre se prendió del casco en racimos, y la nave gira sobre sí misma sin que nadie pueda frenarla. Cada dos turnos, lo que era pared pasa a ser piso. La única forma de quitárselos de encima es tirarles peso: abrir las compuertas y dejar que los suyos les caigan encima. Y lo que no esté agarrado, cae."],
+		["CAPÍTULO 8", "CIMBEL", "La sacudida", "El enjambre se prendió del casco en racimos, y la nave se quedó sin gravedad. Desde el puente todavía se la puede descargar de golpe, hacia un lado o hacia el otro: cada dos turnos, una pared pasa a ser el piso y cae todo lo que no esté agarrado. Así se les puede tirar encima el peso de los suyos, por las compuertas abiertas."],
 		["CAPÍTULO 9", "CIMBEL", "Mantener encendido", "Ibarra pone sobre la mesa lo que encontró y pide que se abra la bóveda. Lo que conteste el capitán decide quién se levanta de la mesa y de qué lado se para. Después hay que elegir a quién seguir, y pelear contra la gente con la que se hizo todo el viaje, con el enjambre adentro de la nave."]]
 }
 
@@ -3095,15 +3099,17 @@ func show_help() -> void:
 		_ayuda_txt.text = "\n".join([
 			"El enjambre está prendido del casco en racimos, uno en cada punta de la nave. Hay que soltarlos tirándoles peso encima. Con el último, la nave queda libre, y hay que estar agarrado para cuando acelere.",
 			"",
-			"• La nave gira un cuarto de vuelta cada dos turnos, al terminar el de la tripulación: una pared pasa a ser el piso. Todo lo que no esté agarrado cae hacia ahí, y pierde un punto de vida por cada casilla que cae después de la primera (diez, como mucho). Si cae encima de alguien, se lastiman los dos.",
-			"• En el turno del giro, sobre cada pieza se ve lo que va a perder. El arco verde quiere decir que no se cae. Con una pieza en la mano, el número cambia según dónde se la vaya a dejar.",
-			"• Las agarraderas sostienen a una persona cada una. También sostienen las manivelas de las compuertas. Quien queda colgado de una pared no camina, pero puede atacar, curar y soltarse.",
-			"• El puente tiene dos pozos cruzados: cuando uno es el pasillo, el otro es un agujero en el piso. Por los costados del pozo se baja o se sube una sala por la escalerilla.",
+			"• No hay gravedad, y las botas sostienen a cualquiera en el piso, en las paredes y en el techo. Para pasar de una cara a otra se llega hasta el borde y se sigue caminando. El enjambre también lo hace.",
+			"• Girar la cámara inclina la vista un cuarto de vuelta, y la pared se ve como piso. La nave no se mueve: el dibujo de las cinco salas muestra cómo se la está mirando, y la flecha, hacia dónde va a caer todo.",
+			"• Cada dos turnos, al terminar el de la tripulación, la gravedad se descarga hacia un costado: esa pared pasa a ser el piso. Todo lo que no esté agarrado cae hacia ahí, y pierde un punto de vida por cada casilla que cae después de la primera (diez, como mucho). Si cae encima de alguien, se lastiman los dos. Después, deja de haber gravedad otra vez.",
+			"• En ese turno, sobre cada pieza se ve lo que va a perder. El arco verde quiere decir que no se cae. Con una pieza en la mano, el número cambia según dónde se la vaya a dejar.",
+			"• Las botas no aguantan la descarga. Las agarraderas sí: sostienen a una persona cada una. También sostienen las manivelas de las compuertas. Quien se agarró queda en la cara donde estaba, y desde ahí sigue caminando.",
+			"• El puente tiene dos pozos cruzados, y nadie se cae por ellos mientras no haya gravedad. Lo que desde una cara es un pozo, desde la de al lado es el pasillo hacia otra sala.",
 			"• Cada punta tiene una compuerta. Se abre con su manivela, y se queda abierta mientras haya alguien ahí. Con ocho personas o menos, alcanza con abrirla una vez.",
-			"• Lo que cae por la compuerta que quedó abajo sale al espacio y le pega al racimo: un roedor pesa 1, un cortador 2, una persona 2, un bulto 3 y un perforador 4. Para lograrlo se puede esperar al giro, empujar al pozo, traer con el gancho o usar una carga.",
-			"• El timón está en el puente. Quien lo tiene elige hacia qué lado gira la nave, todas las veces que quiera antes de terminar el turno, pero no camina, no ataca y no contraataca: hay que cuidarlo. Sin nadie, gira siempre hacia la derecha.",
-			"• Ibarra es quien sabe pilotar: puede aguantar la nave un turno más, dos veces. Si falta, cualquiera puede tomar el timón, pero no aguantarla.",
-			"• Los mosquitos vuelan y no se caen: suelen ir por quien está en el timón. Los perforadores arrancan de su agarradera a quien golpean. Los roedores se comen las agarraderas.",
+			"• Lo que la descarga tira por una compuerta abierta sale al espacio y le pega al racimo: un roedor pesa 1, un cortador 2, una persona 2, un bulto 3 y un perforador 4. Empujar, traer con el gancho o usar una carga sirve para dejarlos donde vayan a caer.",
+			"• El control de la gravedad está en el puente. Quien lo tiene elige hacia qué lado cae todo, las veces que quiera antes de terminar el turno, pero no camina, no ataca y no contraataca: hay que cuidarlo. Sin nadie, descarga sola, siempre hacia el mismo lado.",
+			"• Ibarra es quien mejor lo maneja: puede demorar la descarga un turno, dos veces. Si falta, cualquiera puede tomar el control, pero no demorarla.",
+			"• Los mosquitos vuelan y no se caen: suelen ir por quien está en el control. Los perforadores arrancan de su agarradera a quien golpean. Los roedores se comen las agarraderas.",
 			"• Quien sabe soldar arregla las rotas y puede poner tres nuevas. Lucio puede plantar el escudo para no caerse.",
 			"• Cuando la nave acelera, quien esté agarrado puede sostener a una persona que tenga al lado.",
 			"",
@@ -3942,8 +3948,8 @@ func _llenar_objetivo(s: Dictionary) -> void:
 		_meta_lena.add_theme_color_override("font_color", TINTA)
 		_meta_vecinos.text = "· Que siga alguien en pie"
 		_meta_vecinos.add_theme_color_override("font_color", TINTA)
-		_meta_pie.text = "Cada racimo se suelta cuando le cae encima peso suficiente, por la compuerta abierta de la sala que quedó abajo."
-		_meta_suelo.text = "El casco aguanta %s más. Quien está en el timón elige hacia qué lado gira la nave." % _plural(int(s.aguanta), "giro", "giros")
+		_meta_pie.text = "Cada racimo se suelta cuando le cae encima peso suficiente, por la compuerta abierta de la sala hacia la que se descarga la gravedad."
+		_meta_suelo.text = "El casco aguanta %s más. Quien está en el control de la gravedad elige hacia qué lado cae todo." % _plural(int(s.aguanta), "descarga", "descargas")
 		return
 	if s.get("kind") == "helada":
 		var f: Dictionary = Game.frost_left(s)
@@ -4891,9 +4897,9 @@ func _fin_de_la_sacudida(s: Dictionary, sigue: bool) -> void:
 	if win:
 		_fin_txt.text = "Sin el enjambre encima, la nave aceleró de golpe y se paró de punta. La pared del fondo de la sala trasera no aguantó. Lo que queda apunta derecho al planeta."
 	elif s.reason == "todos":
-		_fin_txt.text = "No quedó nadie agarrado a nada. La nave siguió girando sola."
+		_fin_txt.text = "No quedó nadie agarrado a nada. La gravedad siguió descargando sola, de un lado al otro."
 	else:
-		_fin_txt.text = "Fueron demasiadas vueltas con el enjambre encima: el casco se abrió por las juntas."
+		_fin_txt.text = "Fueron demasiadas descargas con el enjambre encima: el casco se abrió por las juntas."
 	for c in _fin_stats.get_children():
 		_fin_stats.remove_child(c)
 		c.queue_free()
@@ -4908,7 +4914,7 @@ func _fin_de_la_sacudida(s: Dictionary, sigue: bool) -> void:
 		if not sigue:
 			notas.append("Es el último capítulo hecho hasta ahora.")
 	else:
-		notas.append("Conviene elegir una sola punta por vez: alguien en la manivela, el timón para ponerla abajo, y el resto lejos del pasillo cuando la nave gire, para que lo que venga detrás caiga solo.")
+		notas.append("Conviene elegir una sola punta por vez: alguien en la manivela, la gravedad hacia ese lado, y el resto agarrado o lejos del pasillo con cada descarga, para que lo que venga detrás caiga solo.")
 	_fin_eleccion.text = " ".join(notas)
 	_fin_otra.text = "Jugar de nuevo" if win else "Reintentar"
 	_aparecer(_fin)

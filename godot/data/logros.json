@@ -483,7 +483,7 @@
 			"dificultad": 3,
 			"name": "Carga viva",
 			"pista": "Si hay que soltar peso, que sea del que muerde.",
-			"text": "En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.",
+			"text": "En «La sacudida», que en una misma descarga salgan por la compuerta cinco o más del enjambre, y nadie de la tripulación.",
 			"steps": [
 				{
 					"kind": "cuenta",

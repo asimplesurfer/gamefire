@@ -1630,8 +1630,8 @@ func _step_zoom(f: float) -> void:
 
 # gira la cámara un cuarto de vuelta
 func rotate_step(dir: int) -> void:
-	if sacudida.visible:                                    # de frente, o asomada a una de las dos paredes
-		cam.yaw_to = clampf(cam.yaw_to + dir * Sacudida.ASOMA, -Sacudida.ASOMA, Sacudida.ASOMA)
+	if sacudida.visible:                                    # gira de lado: la pared pasa a ser el piso
+		sacudida.rodar(dir)
 		return
 	cam.yaw_to += dir * PI / 2
 	if not s.is_empty() and tunel.visible:             # en el túnel, el frente sin abrir se baja si queda adelante
@@ -2000,6 +2000,11 @@ func anim_move(id: String, path: Array, ms_per_tile: float = 75) -> void:
 	for i in range(1, path.size()):
 		var a: Array = path[i - 1]
 		var b: Array = path[i]
+		if sacudida.visible and absi(int(b[1]) - int(a[1])) > 1:      # dobla el rincón, a otra cara
+			v.face = null
+			v.yaw = PI / 2.0 if int(b[0]) % 8 == 0 else -PI / 2.0
+			await sacudida.anim_rincon(v, a[0], a[1], b[0], b[1], ms_per_tile * 1.7)
+			continue
 		var h0 := stand(a[0], a[1])
 		var h1 := stand(b[0], b[1])
 		var hop := 0.16 if absf(h1 - h0) > 0.05 else 0.0       # un saltito al cambiar de nivel
@@ -2634,7 +2639,8 @@ static func pose(p: Vector3, yaw: float, tilt: float, k: float, lx: float = 0.0,
 func _luz_de_la_camara() -> Vector3:            # de dónde viene: siempre de arriba y a la izquierda
 	var cy: float = cos(cam.yaw)
 	var sy: float = sin(cam.yaw)
-	return Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
+	var luz := Vector3(-0.5 * cy - 0.48 * sy, 0.72, -0.5 * sy + 0.48 * cy)
+	return luz if not sacudida.visible or not sacudida.rolando else Basis(Vector3.BACK, sacudida._rola) * luz
 
 
 # ¿Se la ve en gris, porque ya no hace nada más en este turno?
@@ -2877,6 +2883,9 @@ func _poner_resaltes() -> void:
 			var p1: Array = hl.path[i]
 			var dx: int = p1[0] - p0[0]
 			var dy: int = p1[1] - p0[1]
+			if sacudida.visible and absi(dy) > 1:            # dobla un rincón: hasta el borde de una cara, y desde el de la otra
+				dx = -1 if int(p0[0]) % 8 == 0 else 1
+				dy = 0
 			# media tira en cada casilla, cada una a su altura
 			for tramo in [[p0[0], p0[1], 0.0, 0.5], [p1[0], p1[1], -0.5, 0.0]]:
 				var ax: float = 0.5 + dx * tramo[2]

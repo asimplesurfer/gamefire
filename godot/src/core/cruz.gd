@@ -12,11 +12,15 @@ extends RefCounted
 #   ahora           lo mismo, contando desde donde está abajo: posición q (0 abajo, 1 derecha, 2
 #                   arriba, 3 izquierda, 4 centro) y cara p (0 piso, 1 pared derecha, 2 techo, 3
 #                   pared izquierda). Con la nave girada g cuartos, q = r + g y p = f + g.
-#   en el tablero   una casilla (x, y), que es lo que usan las reglas de siempre. Los pisos de ahora
-#                   forman tres franjas: arriba, el medio (izquierda, puerta, centro, puerta y
-#                   derecha, en una sola fila) y abajo. Las paredes y los techos van más abajo, cada
-#                   cara en su bloque, separadas de sobra para que ninguna regla las confunda con
-#                   casillas vecinas.
+#   en el tablero   una casilla (x, y), que es lo que usan las reglas de siempre. Hay un tablero por
+#                   cara, uno debajo del otro (CARA filas cada uno): el 0 es el piso de ahora, y los
+#                   otros, lo que tiene bajo los pies quien camina por una pared o por el techo. Cada
+#                   uno está dibujado como si esa cara fuera el piso, con sus tres franjas: arriba, el
+#                   medio (izquierda, puerta, centro, puerta y derecha, en una sola fila) y abajo. Por
+#                   eso las reglas de siempre valen en cualquier cara. Las franjas y los tableros están
+#                   separados de sobra para que ninguna regla los confunda con casillas vecinas.
+#
+# El cuadro de una cara p es la nave vista con esa cara abajo: la posición q de ahora es la q - p en él.
 #
 # Las caras se numeran como se ven de frente, en contra de las agujas del reloj: el carril crece
 # hacia la derecha en el piso, hacia arriba en la pared derecha, hacia la izquierda en el techo y
@@ -26,14 +30,15 @@ extends RefCounted
 
 const N := 7                                      # el lado de cada sala
 const D := 12                                     # y su fondo
-const ANCHO := 59                                 # el tablero
-const ALTO := 102
+const ANCHO := 23                                 # los cuatro tableros, uno debajo del otro
+const CARA := 54                                  # las filas de cada uno
+const ALTO := CARA * 4
 const PASO := 8                                   # de una sala a la de al lado: la sala y el mamparo
 const FRANJA := {2: 0, 1: 18, 3: 18, 4: 18, 0: 36}      # posición -> primera fila de su piso
 const COLUMNA := {3: 0, 4: 8, 1: 16, 2: 8, 0: 8}        # y su primera columna
-const MUROS := 54                                 # primera fila de las paredes
+const MUROS := CARA                               # primera fila de las paredes: más arriba, el piso
 const CENTRO := 4
-const PUERTA_IZQ := 5                             # las dos puertas del pasillo no son de ninguna sala
+const PUERTA_IZQ := 5                             # las dos puertas del pasillo de cada tablero no son de ninguna sala
 const PUERTA_DER := 6
 const POZO_A := [2, 3, 4]                         # lo que se abre entre la cubierta y el dormitorio
 const POZO_B := [7, 8, 9]                         # y entre el comedor y el taller
@@ -60,34 +65,47 @@ static func cara_de(p: int, g: int) -> int:
 # ---------- el tablero ----------
 
 static func casilla(q: int, p: int, a: int, k: int) -> Vector2i:
-	if p == 0: return Vector2i(int(COLUMNA[q]) + a, int(FRANJA[q]) + D - 1 - k)
-	return Vector2i(13 * q + a, MUROS + (p - 1) * 18 + D - 1 - k)
+	var qq := q if q == CENTRO else posmod(q - p, 4)
+	return Vector2i(int(COLUMNA[qq]) + a, p * CARA + int(FRANJA[qq]) + D - 1 - k)
 
 
-# Lo que hay en (x, y): [q, p, a, k], con q de PUERTA_IZQ o PUERTA_DER en las puertas. Vacío, si
-# esa casilla no es de ninguna cara.
+# Lo que hay en (x, y): [q, p, a, k], con q de PUERTA_IZQ o PUERTA_DER en las puertas (las de ese
+# tablero). Vacío, si esa casilla no es de ninguna cara.
 static func lugar(x: int, y: int) -> Array:
 	if x < 0 or y < 0 or x >= ANCHO or y >= ALTO: return []
-	if y >= MUROS:
-		var b := (y - MUROS) / 18
-		var f := (y - MUROS) % 18
-		var q := x / 13
-		if f >= D or x % 13 >= N or q > 4: return []
-		return [q, b + 1, x % 13, D - 1 - f]
 	var fila := y % 18
 	if fila >= D: return []
+	var p := y / CARA
 	var k := D - 1 - fila
-	match y / 18:
-		0: return [2, 0, x - 8, k] if x >= 8 and x < 15 else []
-		2: return [0, 0, x - 8, k] if x >= 8 and x < 15 else []
-	if x > 22: return []
-	if x == 7: return [PUERTA_IZQ, 0, 0, k]
-	if x == 15: return [PUERTA_DER, 0, 0, k]
-	return [3 if x < 7 else (4 if x < 15 else 1), 0, x % PASO, k]
+	var franja := (y % CARA) / 18
+	if franja != 1: return [posmod((2 if franja == 0 else 0) + p, 4), p, x - 8, k] if x >= 8 and x < 15 else []
+	if x == 7: return [PUERTA_IZQ, p, 0, k]
+	if x == 15: return [PUERTA_DER, p, 0, k]
+	return [CENTRO if x > 7 and x < 15 else posmod((3 if x < 7 else 1) + p, 4), p, x % PASO, k]
+
+
+# De qué cara es: 0 el piso, 1 la pared derecha, 2 el techo, 3 la pared izquierda.
+static func cara_en(y: int) -> int:
+	return y / CARA
 
 
 static func en_pared(y: int) -> bool:
 	return y >= MUROS
+
+
+# ¿Son de la misma cara, y de la misma franja de salas? Entre ellas valen las reglas de un piso cualquiera.
+static func mismo_piso(y0: int, y1: int) -> bool:
+	return y0 / 18 == y1 / 18
+
+
+# La casilla de al lado al doblar el rincón: del final de una cara, el principio de la que sigue, y al
+# revés. Por ahí se sigue caminando. null, si no está en un rincón (o es una puerta).
+static func rincon(x: int, y: int) -> Variant:
+	var l := lugar(x, y)
+	if l.is_empty() or l[0] > 4: return null
+	if l[2] == N - 1: return casilla(l[0], (l[1] + 1) % 4, 0, l[3])
+	if l[2] == 0: return casilla(l[0], (l[1] + 3) % 4, N - 1, l[3])
+	return null
 
 
 # El piso de la posición q empieza a esta altura, en cubos: −8 abajo, 0 en el medio y 8 arriba.
@@ -95,27 +113,29 @@ static func nivel(q: int) -> int:
 	return -PASO if q == 0 else (PASO if q == 2 else 0)
 
 
+# El piso de la sala donde está esa casilla.
 static func nivel_de(x: int, y: int) -> int:
-	if y >= MUROS: return nivel(x / 13)
-	return [PASO, 0, -PASO][mini(y / 18, 2)]
+	if y < MUROS: return [PASO, 0, -PASO][mini(y / 18, 2)]
+	var l := lugar(x, y)
+	return 0 if l.is_empty() or l[0] > 4 else nivel(l[0])
 
 
 # El cubo de aire que tiene encima la casilla (x, y): x y altura como se ven de frente, y el fondo.
 static func cubo(x: int, y: int) -> Vector3i:
-	if y < MUROS: return Vector3i(x, [PASO, 0, -PASO][mini(y / 18, 2)], D - 1 - y % 18)
-	var l := lugar(x, y)
-	if l.is_empty(): return Vector3i(-99, -99, -99)
-	return cubo_de(l[0], l[1], l[2], l[3])
+	return del_cuadro(Vector3i(x, [PASO, 0, -PASO][(y % CARA) / 18], D - 1 - y % 18), y / CARA)
 
 
-static func cubo_de(q: int, p: int, a: int, k: int) -> Vector3i:
-	var x0: int = COLUMNA[q]
-	var y0 := nivel(q)
+# Un cubo del cuadro de la cara p, visto con la nave como está; y al revés.
+static func del_cuadro(c: Vector3i, p: int) -> Vector3i:
 	match p:
-		0: return Vector3i(x0 + a, y0, k)
-		1: return Vector3i(x0 + N - 1, y0 + a, k)
-		2: return Vector3i(x0 + N - 1 - a, y0 + N - 1, k)
-	return Vector3i(x0, y0 + N - 1 - a, k)
+		1: return Vector3i(14 - c.y, c.x - 8, c.z)
+		2: return Vector3i(22 - c.x, 6 - c.y, c.z)
+		3: return Vector3i(8 + c.y, 14 - c.x, c.z)
+	return c
+
+
+static func al_cuadro(c: Vector3i, p: int) -> Vector3i:
+	return del_cuadro(c, (4 - p) % 4)
 
 
 # A cuántos cubos queda una casilla de otra. Dos en el mismo rincón, una en el piso y otra en la
@@ -126,9 +146,16 @@ static func lejos(x0: int, y0: int, x1: int, y1: int) -> int:
 	return maxi(1, absi(d.x) + absi(d.y) + absi(d.z))
 
 
-# A qué altura del piso de su sala está esa casilla.
-static func alto(x: int, y: int) -> int:
-	return 0 if y < MUROS else cubo(x, y).y - nivel_de(x, y)
+# Hasta qué altura cae derecho lo que esté en el cubo c, con la nave girada g: el piso de su sala o, por
+# el pozo, el de la sala de abajo.
+static func fondo(c: Vector3i, g: int) -> int:
+	if c.y < 0 or (c.x >= 8 and c.x <= 14 and c.z in pozo(g)): return -PASO
+	return PASO if c.y >= PASO else 0
+
+
+# La casilla del piso de ahora que queda a esa altura, en la vertical del cubo.
+static func piso_de(c: Vector3i, h: int) -> Vector2i:
+	return Vector2i(c.x, (0 if h == PASO else (18 if h == 0 else 36)) + D - 1 - c.z)
 
 
 # ---------- los pozos ----------
@@ -168,16 +195,12 @@ static func hay_aire(c: Vector3i, g: int) -> bool:
 # Las casillas (del piso, de las paredes o del techo) que dan a ese cubo.
 static func caras_de(c: Vector3i) -> Array:
 	var out := []
-	if c.y >= 0 and c.y < N and (c.x == 7 or c.x == 15):
-		return [casilla(4, 0, c.x - 8, c.z)] if c.y == 0 else []
-	var q: int = (3 if c.x < 7 else (4 if c.x < 15 else 1)) if c.y >= 0 and c.y < N else (2 if c.y >= PASO else 0)
-	var a: int = c.x - int(COLUMNA[q])
-	var h: int = c.y - nivel(q)
-	if h < 0 or h >= N or a < 0 or a >= N: return out
-	if h == 0: out.append(casilla(q, 0, a, c.z))
-	if a == N - 1: out.append(casilla(q, 1, h, c.z))
-	if h == N - 1: out.append(casilla(q, 2, N - 1 - a, c.z))
-	if a == 0: out.append(casilla(q, 3, N - 1 - h, c.z))
+	if c.z < 0 or c.z >= D: return out
+	for p in range(4):
+		var v := al_cuadro(c, p)
+		if v.y != 0 and v.y != PASO and v.y != -PASO: continue
+		if v.x < (0 if v.y == 0 else 8) or v.x > (22 if v.y == 0 else 14): continue
+		out.append(piso_de(v, v.y) + Vector2i(0, p * CARA))
 	return out
 
 

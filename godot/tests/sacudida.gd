@@ -1,6 +1,6 @@
 extends SceneTree
-# Prueba de «La sacudida»: la cruz que gira, las caídas, los pozos y sus compuertas, los racimos, el
-# timón, las agarraderas y cómo termina.
+# Prueba de «La sacudida»: la cruz que gira, caminar por todas las caras, las caídas, los pozos y sus
+# compuertas, los racimos, el control de la gravedad, las agarraderas y cómo termina.
 #
 #   $GODOT --headless --path godot --script res://tests/sacudida.gd
 #   $GODOT --headless --path godot --script res://tests/sacudida.gd -- medir 6        juega 6 partidas de cada caso
@@ -122,6 +122,7 @@ func _initialize() -> void:
 func _correr() -> void:
 	_geometria()
 	_tablero()
+	_caras()
 	_arranque()
 	_giros()
 	_pozos()
@@ -129,6 +130,7 @@ func _correr() -> void:
 	_agarres()
 	_comandos()
 	_enjambre()
+	_relevo()
 	_final()
 	_partida_entera()
 	print("%d pruebas, %d fallas" % [pruebas, fallas])
@@ -142,9 +144,9 @@ func _arranque() -> void:
 	for u in s.units:
 		if u.team == "ally": continue
 		var l := Cruz.lugar(u.x, u.y)
-		if not l.is_empty() and l[0] < 5 and l[1] == 0: (gente if u.team == "player" else bichos).get_or_add(l[0], []).append(u)
+		if not l.is_empty() and l[0] < 5 and (l[1] == 0 or u.team == "enemy"): (gente if u.team == "player" else bichos).get_or_add(l[0], []).append(u)
 	ok(gente.size() == 5 and gente.values().all(func(g): return g.size() >= 2 and g.size() <= 3) and gente.values().reduce(func(n, g): return n + g.size(), 0) == 12, "los doce arrancan repartidos: dos o tres en cada sala")
-	ok(bichos.size() == 4 and not bichos.has(4) and bichos.values().all(func(b): return b.size() == 2), "y los que ya entraron, de a dos en cada punta")
+	ok(bichos.size() == 4 and not bichos.has(4) and bichos.values().all(func(b): return b.size() == 3 and b.filter(func(u): return Cruz.en_pared(u.y)).size() == 1), "y los que ya entraron, de a tres en cada punta, uno por una pared o por el techo")
 	ok(gente[4].any(func(u): return u.id == "ibarra") and Game.pilot(s).id == "ibarra", "Ibarra ya está en el timón")
 	var mal := []
 	for u in s.units:
@@ -180,8 +182,10 @@ func _geometria() -> void:
 	var piso := Cruz.casilla(4, 0, 6, 5)
 	var pared := Cruz.casilla(4, 1, 0, 5)
 	ok(Cruz.cubo(piso.x, piso.y) == Cruz.cubo(pared.x, pared.y) and Cruz.lejos(piso.x, piso.y, pared.x, pared.y) == 1, "en el rincón se tocan")
-	ok(Cruz.alto(Cruz.casilla(4, 1, 3, 5).x, Cruz.casilla(4, 1, 3, 5).y) == 3 and Cruz.alto(Cruz.casilla(4, 2, 3, 5).x, Cruz.casilla(4, 2, 3, 5).y) == 6, "y el techo queda a seis")
-	# de la pared que va a ser piso, no hay caída; de la otra punta, seis
+	ok(Cruz.rincon(piso.x, piso.y) == pared and Cruz.rincon(pared.x, pared.y) == piso and Cruz.rincon(piso.x - 1, piso.y) == null, "y por ahí se pasa de una cara a la otra")
+	ok(Cruz.rincon(Cruz.casilla(4, 0, 0, 5).x, Cruz.casilla(4, 0, 0, 5).y) == Cruz.casilla(4, 3, 6, 5), "del otro borde del piso se pasa a la pared izquierda")
+	for p in range(4):                                # cada cara tiene su tablero, y los dos cuadros dicen lo mismo
+		for c in [Vector3i(3, 2, 5), Vector3i(11, -6, 1), Vector3i(20, 5, 10)]: ok(Cruz.al_cuadro(Cruz.del_cuadro(c, p), p) == c, "se va y se vuelve del cuadro de la cara %d" % p)
 	for g in range(4):
 		ok(Cruz.pasillo(g) != Cruz.pozo(g) and Cruz.pasillo(g) == Cruz.pozo(g + 1), "con %d cuartos, el pasillo es el pozo del giro que sigue" % g)
 	ok(Cruz.se_ven(Vector3i(1, 0, 5), Vector3i(1, 4, 5), 0) and not Cruz.se_ven(Vector3i(5, 0, 1), Vector3i(9, 0, 1), 0), "no se ve a través de un mamparo")
@@ -198,15 +202,16 @@ func _tablero() -> void:
 		var mal := []
 		for h in s.agarres + s.manivelas + [s.timon]:
 			var p := Game.tile_of(s, h)
-			if not s.tiles[p[1]][p[0]] in ["ē", "ī", "ō", "ŏ"]: mal.append([h.r, h.f, h.a, h.k])
-		ok(mal.is_empty(), "con %d cuartos, todas las agarraderas caen en una casilla que se pisa o una pared: %s" % [g, mal])
+			if not s.tiles[p[1]][p[0]] in ["ē", "ī", "ō"]: mal.append([h.r, h.f, h.a, h.k])
+		ok(mal.is_empty(), "con %d cuartos, todas las agarraderas caen en una casilla que se pisa: %s" % [g, mal])
 		for q in [0, 2, 3, 1, 4]:
-			var libres := 0
-			for a in range(7):
-				for k in range(12):
-					var p := Cruz.casilla(q, 0, a, k)
-					if Game.walkable(s, p.x, p.y): libres += 1
-			ok(libres >= 55, "y el piso de la posición %d tiene lugar: %d" % [q, libres])
+			for p in range(4):
+				var libres := 0
+				for a in range(7):
+					for k in range(12):
+						var c := Cruz.casilla(q, p, a, k)
+						if Game.walkable(s, c.x, c.y): libres += 1
+				ok(libres >= 55, "y la cara %d de la posición %d tiene lugar: %d" % [p, q, libres])
 	# nada atornillado se pisa con otra cosa
 	var usa := {}
 	var choca := []
@@ -227,6 +232,77 @@ func _tablero() -> void:
 	for h in s.agarres:
 		if h.r == 4 and h.f == 0 and absi(h.a - s.timon.a) + absi(h.k - s.timon.k) < 4: lejos = false
 	ok(lejos, "y no hay ninguna agarradera cerca")
+
+
+# Sin la descarga no hay gravedad: se camina por cualquier cara, y de una a la otra por el borde.
+func _caras() -> void:
+	var s := solos(["quiroga", "nico"])
+	var q: Dictionary = u_de(s, "quiroga")
+	poner(u_de(s, "nico"), Cruz.casilla(3, 0, 3, 0))
+	poner(q, Cruz.casilla(4, 0, 5, 5))
+	var va := Game.reachable(s, q)
+	var pared := Cruz.casilla(4, 1, 1, 5)
+	ok(va.has(Game.key(pared.x, pared.y)) and va[Game.key(pared.x, pared.y)].cost == 3, "del piso a la pared hay un paso más, como en un piso cualquiera: uno al borde, otro al doblar y otro hacia arriba")
+	var camino: Array = Game.path_to(va, pared.x, pared.y)
+	ok(camino.size() == 4 and camino[1] == [14, Cruz.casilla(4, 0, 6, 5).y] and Vector2i(camino[2][0], camino[2][1]) == Cruz.casilla(4, 1, 0, 5), "y el camino pasa por los dos tableros: %s" % [camino])
+	var hp: int = q.hp
+	Game.move_unit(s, q, pared.x, pared.y, camino)
+	ok(q.dir == [1, 0], "al llegar mira hacia donde iba: %s" % [q.dir])
+	s.turn = 1
+	Game.end_phase(s)
+	Game.end_phase(s)
+	ok([q.x, q.y] == [pared.x, pared.y] and q.hp == hp, "sin descarga, se queda en la pared")
+	# dando la vuelta entera se vuelve al piso
+	var c := Vector2i(Cruz.casilla(4, 0, 6, 5))
+	for n in range(4):
+		c = Cruz.rincon(c.x, c.y)
+		c.x += 6
+	ok(c == Cruz.casilla(4, 0, 6, 5), "y con cuatro caras se da la vuelta")
+	# lo que es un pozo para quien está en el piso es un pasillo para quien camina por la pared
+	for g in range(4):
+		s.giro = g
+		Game._armar_cruz(s)
+		for p in range(4):
+			var campo := Game.distance_field(s, [[Cruz.casilla(4, p, 3, 6).x, Cruz.casilla(4, p, 3, 6).y]])
+			var faltan := 0
+			for qq in range(5):
+				for pp in range(4):
+					for a in range(7):
+						for k in range(12):
+							var d := Cruz.casilla(qq, pp, a, k)
+							if Game.walkable(s, d.x, d.y) and not campo.has(Game.key(d.x, d.y)): faltan += 1
+			ok(faltan == 0, "con %d cuartos, desde la cara %d del puente se llega caminando a toda la nave: %d" % [g, p, faltan])
+	s.giro = 0
+	Game._armar_cruz(s)
+	# y cae desde donde haya quedado: nada, si esa pared pasa a ser el piso
+	poner(q, Cruz.casilla(4, 1, 3, 5))
+	s.lado = -1
+	var caida = Game.roll_preview(s).caen.filter(func(x): return x.id == "quiroga")[0]
+	ok(caida.lejos == 0 and caida.dmg == 0 and caida.a == [Cruz.casilla(4, 0, 3, 5).x, Cruz.casilla(4, 0, 3, 5).y], "parado en la pared que pasa a ser el piso, no cae: %s" % [caida])
+	s.lado = 1
+	caida = Game.roll_preview(s).caen.filter(func(x): return x.id == "quiroga")[0]
+	ok(caida.lejos == 6 and caida.dmg == 5, "en la que pasa a ser el techo, cae seis: %s" % [caida])
+	# quien se agarró sigue caminando por esa cara
+	var h = s.agarres.filter(func(x): return x.r == 4 and x.f == 1)[0]
+	poner(q, Vector2i(Game.tile_of(s, h)[0], Game.tile_of(s, h)[1]))
+	s.lado = 1
+	Game._girar(s, [])
+	ok(Cruz.cara_en(q.y) == 2 and q.hp == hp and Game.reachable(s, q).size() > 15, "agarrado en el giro queda en el techo, y de ahí camina: %s" % Game.reachable(s, q).size())
+	# el enjambre también pasa de una cara a la otra
+	for u in s.units: u.alive = is_same(u, q)
+	poner(q, Cruz.casilla(4, 2, 1, 5))
+	var b := bicho(s, "cortador", Cruz.casilla(4, 0, 5, 5))
+	for n in range(6):
+		var plan := AI.plan_enemy(s, b)
+		if plan.action != null: break
+		poner(b, Vector2i(plan.x, plan.y))
+	ok(AI.plan_enemy(s, b).action != null, "un cortador llega hasta el techo")
+	# y un empujón va por la chapa: nadie cae a un pozo sin la descarga
+	s = solos(["quiroga"])
+	q = u_de(s, "quiroga")
+	poner(q, Cruz.casilla(4, 0, 2, 0))
+	b = bicho(s, "cortador", Cruz.casilla(4, 0, 2, 1))
+	ok(Game.tile_at(s, 10, Cruz.casilla(4, 0, 2, 2).y) == "ū" and Game.commands_at(s, q, q.x, q.y).empujar.is_empty(), "al borde de un pozo no se lo puede empujar adentro")
 
 
 func _giros() -> void:
@@ -301,7 +377,7 @@ func _pozos() -> void:
 	p = Game.roll_preview(s, 1)
 	dq = p.caen.filter(func(x): return x.id == "quiroga")[0]
 	ok(dq.sale and p.peso == 4 + 2, "abierta, sale al espacio: el perforador pesa 4, y el capitán, 2")
-	ok(p.quedan.has("nico"), "quien está en la manivela no se cae")
+	ok(p.quedan.has("nico"), "quien está en la manivela no cae")
 	s.lado = 1
 	s.turn = 2
 	ok(Game.lost_if_ends(s).any(func(x): return x.u.id == "quiroga" and x.por == "espacio"), "y avisa a quién se pierde")
@@ -314,8 +390,8 @@ func _pozos() -> void:
 	ok(not Game.cluster(s, 3).vivo and ev.any(func(e): return e.t == "racimo" and e.cae), "y se lleva el racimo del comedor")
 	ok(n.xp + n.lvl * 100 > xp, "a quien tenía la compuerta abierta le da experiencia")
 	ok(int(s.final) == 0 and Game.clusters_left(s).size() == 1, "queda el otro racimo: no termina")
-	ok(Game.hatch_open(s, 3) and Cruz.en_pared(n.y), "sigue abierta mientras no la suelte, colgado de la pared")
-	# la compuerta de abajo es una trampa: abrirla se lleva a los que estén encima
+	ok(Game.hatch_open(s, 3) and Cruz.en_pared(n.y), "sigue abierta mientras no la suelte, agarrado en la pared")
+	# al abrir una compuerta, quien está encima se corre al borde
 	s = solos(["nico"])
 	n = u_de(s, "nico")
 	s.giro = 1                                       # el comedor, abajo
@@ -323,35 +399,29 @@ func _pozos() -> void:
 	m = s.manivelas.filter(func(x): return x.r == 3)[0]
 	poner(n, Vector2i(Game.tile_of(s, m)[0], Game.tile_of(s, m)[1]))
 	b = bicho(s, "cortador", Cruz.casilla(0, 0, 3, 8))
-	ok(Game.tile_at(s, b.x, b.y) == "ă" and Game.on_hatch(s, 3).size() == 1, "está parado encima de la compuerta")
-	var antes: int = Game.cluster(s, 3).lleva
-	Game.act_hatch(s, n, 3)
-	ok(not b.alive and Game.cluster(s, 3).lleva == antes + 2, "se abre, y se va: pesa 2")
+	ok(Game.tile_at(s, b.x, b.y) == "ă", "está parado encima de la compuerta")
+	ev = Game.act_hatch(s, n, 3)
+	ok(b.alive and Game.walkable(s, b.x, b.y) and ev.any(func(e): return e.t == "shove" and e.id == b.id), "se abre, y se corre al borde: sin descarga no cae nadie")
 	ok(Game.tile_at(s, 10, Cruz.casilla(0, 0, 2, 8).y) == "ū", "y queda un agujero")
 	# si la suelta, se cierra
 	poner(n, Cruz.casilla(0, 0, 0, 0))
 	Game._revisar_compuertas(s, [])
 	ok(not Game.hatch_open(s, 3) and Game.tile_at(s, 10, Cruz.casilla(0, 0, 2, 8).y) == "ă", "si se aleja de la manivela, se cierra")
-	# empujar: al pozo, desde el borde
+	# empujar: una casilla, para dejarlo donde la descarga se lo lleve
 	s = solos(["quiroga", "dante"])
 	q = u_de(s, "quiroga")
-	poner(q, Cruz.casilla(4, 0, 2, 0))
-	b = bicho(s, "cortador", Cruz.casilla(4, 0, 2, 1))
+	poner(q, Cruz.casilla(3, 0, 2, 5))
+	b = bicho(s, "cortador", Cruz.casilla(3, 0, 2, 6))
 	c = Game.commands_at(s, q, q.x, q.y)
-	ok(c.empujar.size() == 1 and c.empujar[0].pozo, "al borde del pozo, lo empuja adentro")
-	hp_antes = b.hp
+	ok(c.empujar.size() == 1 and not Game.drop_from(s, b.x, b.y, 1).pozo and not Game.drop_from(s, b.x, b.y, -1).pozo, "al que tiene al lado lo puede empujar")
 	Game.act_shove(s, q, b)
-	ok(b.hp == hp_antes - 7 or not b.alive, "y cae ocho: %d de %d" % [b.hp, hp_antes])
-	ok(Cruz.lugar(b.x, b.y)[0] == 0, "hasta la sala de abajo")
+	ok(Vector2i(b.x, b.y) == Cruz.casilla(3, 0, 2, 7) and Game.drop_from(s, b.x, b.y, 1).pozo and Game.drop_from(s, b.x, b.y, -1).pozo, "y lo deja en el pasillo, que va a ser un pozo caiga para donde caiga")
 	var d: Dictionary = u_de(s, "dante")
-	poner(d, Cruz.casilla(4, 0, 3, 6))
-	poner(q, Cruz.casilla(4, 0, 2, 5))
+	poner(d, Cruz.casilla(4, 0, 3, 5))
+	poner(q, Cruz.casilla(4, 0, 2, 6))
 	q.acted = false
-	var g := bicho(s, "perforador", Cruz.casilla(4, 0, 3, 5))
+	var g := bicho(s, "perforador", Cruz.casilla(4, 0, 3, 6))
 	ok(not Game.commands_at(s, q, q.x, q.y).empujar.any(func(v): return v.u == g) and Game.commands_at(s, d, d.x, d.y).empujar.any(func(v): return v.u == g), "a un perforador solo lo empuja Dante")
-
-
-var hp_antes := 0
 
 
 func _timon() -> void:
@@ -381,27 +451,25 @@ func _timon() -> void:
 	ok(c.timon, "otro lo puede tomar")
 	Game.act_take_helm(s, q)
 	ok(s.piloto == "quiroga" and [q.x, q.y] == Game.tile_of(s, s.timon) and not Game.can_hold(s, q), "pero no la sabe aguantar")
-	# en la pared, a ese puesto solo se llega de lejos o volando
+	# con la nave girada, sigue ahí: ahora es una pared, y a pie le llegan igual
 	b.alive = false
 	s.lado = 1
 	Game._girar(s, [])
-	ok(Cruz.en_pared(q.y) and Cruz.alto(q.x, q.y) == 3, "con la nave girada, queda en la pared")
-	b = bicho(s, "cortador", Cruz.casilla(4, 0, 6, 5))
-	b.stun = 0
-	var plan := AI.plan_enemy(s, b)
-	ok(plan.action == null or plan.action.target != "quiroga", "a pie no le llegan")
-	b = bicho(s, "mosquito", Cruz.casilla(3, 0, 3, 5))
-	for n in range(4):
-		plan = AI.plan_enemy(s, b)
-		if plan.action != null: break
-		poner(b, Vector2i(plan.x, plan.y))
-	ok(plan.action != null and plan.action.target == "quiroga", "un mosquito, sí: %s" % [plan.action])
-	# dejarlo ahí arriba es caerse
-	for u in s.units:
-		if u.team == "enemy": u.alive = false
+	ok(Cruz.cara_en(q.y) == 1 and [q.x, q.y] == Game.tile_of(s, s.timon), "con la nave girada, queda en la pared")
+	for cls in ["cortador", "mosquito"]:
+		b = bicho(s, cls, Cruz.casilla(3, 0, 3, 5) if cls == "mosquito" else Cruz.casilla(4, 0, 6, 5))
+		var plan := {}
+		for n in range(4):
+			plan = AI.plan_enemy(s, b)
+			if plan.action != null: break
+			poner(b, Vector2i(plan.x, plan.y))
+		ok(plan.action != null and plan.action.target == "quiroga", "un %s le llega: %s" % [cls, plan.action])
+		b.alive = false
+	# lo deja, y sigue con su turno en esa cara
 	var hp: int = q.hp
+	q.acted = false
 	Game.act_leave_helm(s, q)
-	ok(s.piloto == "" and q.hp == hp - 2 and not Cruz.en_pared(q.y), "si lo deja estando en la pared, se cae")
+	ok(s.piloto == "" and q.hp == hp and Cruz.en_pared(q.y) and not q.acted and Game.reachable(s, q).size() > 10, "si lo deja estando en la pared, camina por ahí")
 
 
 func _agarres() -> void:
@@ -420,14 +488,11 @@ func _agarres() -> void:
 	s.lado = 1
 	Game._girar(s, [])
 	ok(Cruz.en_pared(q.y) and Cruz.en_pared(l.y) and Game.holds(s, l) and Game.holds(s, q), "los dos quedan en la pared")
-	ok(Game.reachable(s, q).size() == 1, "colgado no se camina")
-	var c := Game.commands_at(s, q, q.x, q.y)
-	ok(c.soltarse == 4, "se puede soltar: %s" % c.soltarse)
-	var hp: int = q.hp
-	Game.act_let_go(s, q)
-	ok(q.hp == hp - 3 and not Cruz.en_pared(q.y) and not q.acted, "cae cuatro y sigue con su turno")
 	# soldar
 	ok(Cruz.lugar(g.x, g.y)[1] == 0, "Greta cayó al piso")
+	poner(g, Cruz.casilla(0, 1, 3, 0))
+	var c := Game.commands_at(s, g, g.x, g.y)
+	ok(c.soldar.size() >= 2 and c.soldar.keys().all(func(k): return Cruz.cara_en(k >> 6) == 1), "Greta puede soldar también en la pared donde esté parada: %s" % c.soldar.size())
 	poner(g, Cruz.casilla(0, 0, 3, 0))
 	c = Game.commands_at(s, g, g.x, g.y)
 	ok(c.soldar.size() >= 2, "Greta puede soldar alrededor: %s" % c.soldar.size())
@@ -457,26 +522,15 @@ func _agarres() -> void:
 
 
 func _comandos() -> void:
-	# la escalerilla
-	var s := solos(["quiroga"])
-	var q: Dictionary = u_de(s, "quiroga")
-	poner(q, Cruz.casilla(4, 0, 3, 5))
-	var c := Game.commands_at(s, q, q.x, q.y)
-	ok(c.escala.baja != null and Cruz.lugar(c.escala.baja[0], c.escala.baja[1])[0] == 0, "desde el borde del pozo se baja a la cubierta")
-	ok(c.escala.sube != null and Cruz.lugar(c.escala.sube[0], c.escala.sube[1])[0] == 2, "y se sube al dormitorio")
-	Game.act_climb(s, q, c.escala.baja)
-	ok(q.acted and q.hp == q.maxhp, "gasta la acción, y no lastima")
-	poner(q, Cruz.casilla(3, 0, 3, 5))
-	ok(Game.commands_at(s, q, q.x, q.y).escala.baja == null, "en el comedor no hay pozo")
 	# las armas, en cubos
-	s = solos(["robles", "quiroga", "maidana", "duarte"])
+	var s := solos(["robles", "quiroga", "maidana", "duarte"])
 	var r: Dictionary = u_de(s, "robles")
 	poner(r, Cruz.casilla(4, 0, 6, 5))
 	var b := bicho(s, "mosquito", Cruz.casilla(4, 1, 2, 5))
 	ok(Game.targets_from(s, r, r.x, r.y).has(b), "Robles le tira a uno que está en la pared")
 	poner(b, Cruz.casilla(4, 1, 1, 5))
 	ok(not Game.targets_from(s, r, r.x, r.y).has(b), "pero no si lo tiene encima")
-	q = u_de(s, "quiroga")
+	var q: Dictionary = u_de(s, "quiroga")
 	poner(q, Cruz.casilla(4, 0, 6, 6))
 	poner(b, Cruz.casilla(4, 1, 1, 6))
 	ok(Game.targets_from(s, q, q.x, q.y).has(b), "a la altura de la cabeza, llega cualquiera")
@@ -487,6 +541,17 @@ func _comandos() -> void:
 	b.alive = false
 	b = bicho(s, "cortador", Cruz.casilla(4, 0, 3, 0))
 	ok(Game.targets_from(s, d, d.x, d.y).has(b), "el gancho llega por el piso")
+	poner(d, Cruz.casilla(4, 3, 0, 0))
+	poner(b, Cruz.casilla(4, 3, 3, 0))
+	ok(Game.targets_from(s, d, d.x, d.y).has(b), "y por la pared donde está parado")
+	poner(b, Cruz.casilla(4, 0, 3, 0))
+	ok(not Game.targets_from(s, d, d.x, d.y).has(b), "pero no a otra cara")
+	# la lanza, en una misma pared, pasa a los dos
+	var m: Dictionary = u_de(s, "maidana")
+	poner(m, Cruz.casilla(4, 3, 1, 1))
+	poner(b, Cruz.casilla(4, 3, 2, 1))
+	var otro := bicho(s, "roedor", Cruz.casilla(4, 3, 3, 1))
+	ok(Game.pierce_hits(s, m, b, m.x, m.y).any(func(h): return str(h).contains(str(otro.id))), "la lanza de Maidana pasa de largo también en una pared")
 
 
 func _enjambre() -> void:
@@ -499,6 +564,9 @@ func _enjambre() -> void:
 	var n: int = ev.filter(func(e): return e.t == "spawn").size()
 	ok(n == int(s.spawn.turno), "los racimos mandan %d por turno, entre todos: %d" % [int(s.spawn.turno), n])
 	ok(s.units.filter(func(u): return u.team == "enemy" and u.alive).all(func(u): return Game.walkable(s, u.x, u.y)), "y entran en una casilla que se pisa")
+	for i in range(8):
+		for o in range(4): ok(Game._donde_entra(s, o, i) != null, "la punta %d siempre tiene por dónde entrar" % o)
+	ok(range(8).map(func(i): return Cruz.cara_en(Game._donde_entra(s, 1, i)[1])).any(func(p): return p != 0), "y no siempre por el piso")
 	Game.cluster(s, 0).vivo = false
 	s.phase = "player"
 	Game.start_phase(s, "enemy")
@@ -508,6 +576,50 @@ func _enjambre() -> void:
 	# lo congelado en el capítulo 7 sale con el racimo de la cubierta
 	s = nueva(1, {"tripulacion": {}, "caidos": [], "heladas": {"cortador": 3, "roedor": 1}})
 	ok(s.descongelan.size() == 4, "lo que quedó congelado en la cubierta: %s" % [s.descongelan])
+
+
+# Si Clara muere, Vera entra en el puente, y parada en el piso: los pozos cambian de lugar con cada descarga.
+func _relevo() -> void:
+	for g in 4:
+		for lleno in [false, true]:
+			var s := nueva()
+			s.giro = g
+			Game._armar_cruz(s)
+			if lleno:                                          # alguien ya está parado ahí
+				var q: Dictionary = Game.unit_by_id(s, "quiroga")
+				q.x = int(s.stand.x)
+				q.y = int(s.stand.y)
+			var clara: Dictionary = Game.unit_by_id(s, "clara")
+			var ev := []
+			Game._kill(s, clara, ev, "combat")
+			var v = Game.unit_by_id(s, "vera")
+			ok(v != null and ev.any(func(e): return e.t == "stand") and Game.walkable(s, v.x, v.y) and s.units.filter(func(u): return u.alive and not u.escaped and u.x == v.x and u.y == v.y).size() == 1
+				and Cruz.lugar(v.x, v.y)[0] == Cruz.CENTRO and Cruz.cara_en(v.y) == 0,
+				"con la gravedad caída %d veces, Vera entra en el piso del puente%s: %s" % [g, ", al lado de quien ya está ahí" if lleno else "", [v.x, v.y] if v != null else null])
+	# también si lo que la mata es la descarga misma, cuando el piso acaba de cambiar
+	var cayeron := 0
+	for g in 4:
+		for x in [8, 14]:                                      # contra una pared y contra la otra: de un lado cae de lejos
+			var d := nueva()
+			d.giro = g
+			Game._armar_cruz(d)
+			var c: Dictionary = Game.unit_by_id(d, "clara")
+			c.hp = 1
+			c.x = x
+			c.y = 23
+			d.turn = int(d.proximo)
+			Game._girar(d, [])
+			if c.alive: continue
+			cayeron += 1
+			var w = Game.unit_by_id(d, "vera")
+			ok(int(d.giro) != g and w != null and Game.walkable(d, w.x, w.y) and Cruz.cara_en(w.y) == 0, "si Clara muere en la descarga, Vera entra en el piso de ahora: %s" % [[w.x, w.y] if w != null else null])
+	ok(cayeron >= 4, "y eso se probó con la nave en las cuatro posiciones: %d" % cayeron)
+	# y aunque la casilla no tuviera piso (una partida guardada de antes)
+	var s := nueva()
+	s.stand.y = 26
+	Game._kill(s, Game.unit_by_id(s, "clara"), [], "combat")
+	var v = Game.unit_by_id(s, "vera")
+	ok(not Game.walkable(s, int(s.stand.x), 26) and v != null and Game.walkable(s, v.x, v.y) and absi(v.y - 26) <= 2, "nadie entra donde no hay piso: va al más cercano, %s" % [[v.x, v.y] if v != null else null])
 
 
 func _final() -> void:
@@ -565,9 +677,7 @@ static func _revisar(s: Dictionary) -> Array:
 		var k := Game.key(u.x, u.y)
 		if occ.has(k): out.append("turno %d: %s y %s en la misma casilla" % [s.turn, u.id, occ[k]])
 		occ[k] = u.id
-		if Cruz.en_pared(u.y):
-			if not (Game.flies(u) or Game.holds(s, u)): out.append("turno %d: %s en la pared sin agarrarse" % [s.turn, u.id])
-		elif not Game.walkable(s, u.x, u.y) and not Game.flies(u): out.append("turno %d: %s en %s" % [s.turn, u.id, Game.tile_at(s, u.x, u.y)])
+		if not Game.walkable(s, u.x, u.y): out.append("turno %d: %s en %s" % [s.turn, u.id, Game.tile_at(s, u.x, u.y)])
 	return out
 
 

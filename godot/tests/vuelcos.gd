@@ -1,6 +1,7 @@
 extends "res://tests/exterior.gd"
-# La sacudida (Cimbel, capítulo 8) jugada por la interfaz: la mesa, el plano, el timón, las manivelas,
-# empujar al pozo, el giro, el racimo que se suelta, lo que contesta el capitán, guardar y el final.
+# La sacudida (Cimbel, capítulo 8) jugada por la interfaz: la mesa, el plano, la vista que gira, caminar de
+# una cara a otra, el control de la gravedad, las manivelas, la descarga, el racimo que se suelta, lo que
+# contesta el capitán, guardar y el final.
 # Las reglas solas se prueban en sacudida.gd.
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/vuelcos.gd
@@ -92,6 +93,35 @@ func a_salvo(menos: Array = []) -> void:
 	main.refresh()
 
 
+func abrir(id: String) -> Array:
+	gente(id).acted = false
+	await menu_de(id)
+	return menu()
+
+
+func rotulos() -> Array:
+	return main.hud._menu_items.map(func(i): return str(i.texto))
+
+
+# Con la cara v como piso, tocar el medio de cada casilla de las que se ven tiene que dar esa casilla.
+func al_tocar(v: int) -> String:
+	var t = main.tablero
+	var bien := 0
+	for q in [1, 3, 4]:
+		for a in range(Cruz.N):
+			for k in range(Cruz.D):
+				var c := Cruz.casilla(q, 0, a, k) + Vector2i(0, Cruz.CARA * v)
+				if t.sacudida.lugar(c.x, c.y) != [q, 0, a, k]: return "%s no es %s" % [c, [q, 0, a, k]]
+				if not Game.walkable(main.s, c.x, c.y): continue
+				var w: Vector3 = t.sacudida.mundo(c.x + 0.5, 0.0, c.y + 0.5)
+				var p: Vector3 = t.project(w.x, w.y, w.z)
+				if p.x < 0 or p.y < 0 or p.x > t._css.x or p.y > t._css.y: continue
+				var hay: Array = t.pick(p.x, p.y)
+				if hay != [c.x, c.y]: return "en %s se toca %s" % [c, hay]
+				bien += 1
+	return "" if bien > 40 else "solo se ven %d" % bien
+
+
 func hacer(id: String, que: String) -> bool:
 	gente(id).acted = false
 	await menu_de(id)
@@ -120,11 +150,11 @@ func _correr() -> void:
 	await empezar(3, Sacudida.legado_con())
 	var s: Dictionary = main.s
 	ok(dijo("Lo que llevamos en la bodega…") and dijo("La mesa se va de costado") and dijo("en cuatro racimos"), "la mesa, y el vuelco: %s" % [dichos.slice(-3)])
-	ok(dijo("Ibarra: Voy al timón.") and dijo("Cada punta de la nave tiene una compuerta"), "y cómo se sale de esta")
+	ok(dijo("Ibarra: Voy al control.") and dijo("hagamos a propósito lo que recién pasó solo") and dijo("cada punta de la nave tiene una compuerta"), "y cómo se sale de esta")
 	ok(preguntas.has(RACION), "se reparte la comida: %s" % [preguntas])
 	ok(sin_completar().is_empty(), "sin datos sin completar: %s" % [sin_completar()])
 	ok(nave.visible and nuestros().size() == 12 and en_su_lugar() == "", "están los doce, cada pieza en su lugar: %s" % en_su_lugar())
-	ok(marcador().contains("Soltar los racimos 0/4") and marcador().contains("La nave gira en 2 turnos"), "el marcador: %s" % marcador())
+	ok(marcador().contains("Soltar los racimos 0/4") and marcador().contains("La gravedad descarga en 2 turnos"), "el marcador: %s" % marcador())
 	ok(hud._plano.visible and hud._plano.plano.salas.size() == 5 and hud._plano.plano.salas.filter(func(c): return c.racimo != null).size() == 4, "y el plano, con las cinco salas y los cuatro racimos")
 
 	# --- tocar una sala en el plano lleva la cámara ahí; otra vez, se aleja ---
@@ -146,11 +176,42 @@ func _correr() -> void:
 	llevar("duarte", estaba[0], estaba[1])
 	await cuadros(4)
 
-	# --- el timón ---
+	# --- girar la cámara: la pared pasa a ser el piso ---
+	for v in range(1, 5):
+		main.girar(1)
+		ok(nave.rolando and nave.vista == v % 4 and is_equal_approx(nave._rola, -PI / 2.0), "la vista %d arranca girada lo que le falta" % (v % 4))
+		await cuadros(80)
+		ok(not nave.rolando and nave._rola == 0.0 and en_su_lugar() == "" and hud._plano.plano.vista == v % 4, "y termina derecha, con cada pieza en su lugar: %s" % en_su_lugar())
+		ok(al_tocar(v % 4) == "", "lo que se toca es lo que se ve: %s" % al_tocar(v % 4))
+		ok(hud._plano.plano.salas.all(func(q): return q.q == Cruz.ahora(q.r, int(s.giro) - v)), "y el plano, girado igual")
+	ok(s.giro == 0 and nave.vista == 0, "la nave no se movió, y a la cuarta vuelta se está como al principio")
+	# a quien está en una pared se lo mira parado; desde ahí camina, y pasa al piso por el borde
 	calma()
-	ok(str(s.piloto) == "ibarra", "Ibarra empieza en el timón")
+	var en_la := Vector2i(-1, -1)
+	for k in Cruz.pasillo(int(s.giro) + 1):                 # al lado del piso
+		var c1 := Cruz.casilla(4, 1, 1, k)
+		if Game.walkable(s, c1.x, c1.y) and Game.unit_at(s, c1.x, c1.y) == null: en_la = c1
+	llevar("dante", en_la.x, en_la.y)
+	gente("dante").acted = false
+	main.click_tile(en_la.x, en_la.y)
+	await cuadros(90)
+	ok(main.mode == "move" and nave.vista == 1, "al elegir a quien está en una pared, esa pared pasa a ser el piso: %s" % [[main.mode, nave.vista]])
+	var del_piso: Array = main.stops.keys().filter(func(k): return Cruz.cara_en(Game.key_y(k)) == 0)
+	ok(not del_piso.is_empty() and main.stops.keys().any(func(k): return Cruz.cara_en(Game.key_y(k)) == 1 and Game.key(en_la.x, en_la.y) != k), "puede caminar por ella, y seguir por el piso: %d casillas" % del_piso.size())
+	if not del_piso.is_empty():
+		main.click_tile(Game.key_x(del_piso[0]), Game.key_y(del_piso[0]))
+		ok(await hasta_que(func(): return hud.menu_open()), "se la lleva al piso")
+		await cuadros(60)
+		ok(Cruz.cara_en(gente("dante").y) == 0 and nave.vista == 0 and en_su_lugar() == "", "camina por el rincón, y el piso vuelve a quedar abajo: %s" % en_su_lugar())
+		main.pick_menu("wait")
+		await hasta("idle")
+
+	# --- el control de la gravedad ---
+	calma()
+	ok(str(s.piloto) == "ibarra", "Ibarra empieza en el control de la gravedad")
 	await menu_de("ibarra")
-	ok(menu().slice(0, 3) == ["rumbo_izq", "rumbo_der", "soltar_timon"] and not menu().has("attack"), "su menú es el del timón: %s" % [menu()])
+	ok(menu().slice(0, 3) == ["rumbo_izq", "rumbo_der", "soltar_timon"] and not menu().has("attack"), "su menú es el del control: %s" % [menu()])
+	ok(rotulos().slice(0, 2) == ["Que todo caiga a la izquierda", "Que todo caiga a la derecha"], "elige el lado: %s" % [rotulos()])
 	main.pick_menu("rumbo_izq")
 	await hasta("idle")
 	ok(int(s.lado) == 1 and hud._plano.plano.lado == 1, "elige el otro lado, y el plano lo muestra")
@@ -170,10 +231,10 @@ func _correr() -> void:
 	ok(Game.hatch_open(s, 1) and nave._abiertas.has(1) and dijo("La compuerta está abierta."), "se abre, y lo explican: %s" % [dichos])
 	ok(hud._plano.plano.salas.any(func(c): return c.r == 1 and c.abierta), "y en el plano")
 
-	# --- el turno del giro: qué le pasa a cada uno ---
+	# --- el turno de la descarga: qué le pasa a cada uno ---
 	await otro_turno()
 	s = main.s
-	ok(Game.roll_in(s) == 1 and marcador().contains("gira al final de este turno"), "llega el turno del giro: %s" % marcador())
+	ok(Game.roll_in(s) == 1 and marcador().contains("descarga al final de este turno"), "llega el turno de la descarga: %s" % marcador())
 	calma()
 	a_salvo(["nico", "dante", "duarte"])
 	a_la("dante", 4, 0, 0, Cruz.pasillo(s.giro)[1])        # en el pasillo: se va por la compuerta abierta
@@ -192,17 +253,17 @@ func _correr() -> void:
 	ok(s.phase == "player" and main.mode == "idle", "y decir que no deja seguir jugando")
 	contesta = true
 
-	# --- Ibarra la aguanta un turno más ---
+	# --- Ibarra la demora un turno ---
 	gente("ibarra").acted = false
 	await menu_de("ibarra")
-	ok(menu().has("aguantar"), "el turno del giro, Ibarra la puede aguantar: %s" % [menu()])
+	ok(menu().has("aguantar"), "en ese turno, Ibarra la puede demorar: %s" % [menu()])
 	main.pick_menu("aguantar")
 	await hasta("idle")
-	ok(Game.roll_in(s) == 2 and int(s.timon.quedan) == 1 and marcador().contains("La nave gira en 2 turnos"), "un turno más: %s" % marcador())
+	ok(Game.roll_in(s) == 2 and int(s.timon.quedan) == 1 and marcador().contains("La gravedad descarga en 2 turnos"), "un turno más: %s" % marcador())
 	s.proximo -= 1
 	main.refresh()
 
-	# --- gira, con cuatro del enjambre en el pasillo ---
+	# --- la descarga, con cuatro del enjambre en el pasillo ---
 	a_la("dante", 4, 0, 0, 0)
 	var ev := []
 	for i in 4: Game._nace_en(s, "cortador", _xy(Cruz.casilla(4, 0, 1 + i, Cruz.pasillo(s.giro)[0])), ev, {})
@@ -213,47 +274,38 @@ func _correr() -> void:
 	pedidos.clear()
 	respuestas = {POR_QUE: 2}
 	await otro_turno()
-	ok(pedidos.is_empty() and int(s.giros) == 1 and nave._g == int(s.giro) and nave.entera() == nave.entera(), "la nave gira: %s" % [pedidos])
+	ok(pedidos.is_empty() and int(s.giros) == 1 and nave._g == int(s.giro) and nave.entera() == nave.entera(), "se descarga la gravedad: %s" % [pedidos])
 	ok(en_su_lugar() == "", "y cada pieza queda donde cayó: %s" % en_su_lugar())
-	ok(dijo("Hasta hace un momento eso era una pared."), "la primera vez, lo comentan")
+	ok(dijo("Se cayó todo para el costado, de golpe.") and dijo("puede seguir caminando por ahí"), "la primera vez, lo comentan")
 	ok(Game.cluster(s, 1).lleva >= int(Game.cluster(s, 1).pide) and not Game.cluster(s, 1).vivo and marcador().contains("1/4"), "los cuatro cortadores sueltan el racimo del taller: %s" % marcador())
 	ok(dijo("El racimo se desprende entero") and dijo("no tiene ni uno solo encima") and preguntas.has(POR_QUE), "y vuelve la pregunta: %s" % [preguntas])
 	ok(dijo("Quiroga: No puedo abrirla.") and s.decisiones.bodega == "admite" and sin_completar().is_empty(), "el capitán contesta lo elegido: %s" % [s.decisiones])
 
-	# --- colgar de la pared, soltarse y empujar al pozo ---
+	# --- quien se agarró sigue en su pared, y camina por ahí; nadie se cae ---
 	calma()
-	var colgado = nuestros().filter(func(u): return Game.on_wall(u))
-	ok(not colgado.is_empty(), "alguno quedó colgado de una pared")
-	var id: String = colgado[0].id
+	ok(nave.vista == 0, "después de la descarga se mira con lo que quedó abajo como piso")
+	var en_pared = nuestros().filter(func(u): return Game.on_wall(u) and str(u.id) != str(s.piloto))
+	ok(not en_pared.is_empty(), "alguno quedó en una pared")
+	var id: String = en_pared[0].id
 	gente(id).acted = false
+	var cara: int = Cruz.cara_en(gente(id).y)
 	main.click_tile(gente(id).x, gente(id).y)
-	await hasta_que(func(): return main.hud.menu_open())
-	ok(menu().has("soltarse") and not menu().has("bajar"), "quien cuelga abre el menú directo, y puede soltarse: %s" % [menu()])
-	main.pick_menu("soltarse")
+	await cuadros(90)
+	ok(main.mode == "move" and nave.vista == cara and main.stops.size() > 1, "camina desde ahí, sin bajarse: %s" % [[main.mode, main.stops.size()]])
+	await menu_de(id)
+	ok(not menu().has("soltarse") and not menu().has("bajar") and menu().has("wait"), "nadie se suelta, porque no se caería: %s" % [menu()])
+	main.pick_menu("wait")
 	await hasta("idle")
-	ok(not Game.on_wall(gente(id)) and en_su_lugar() == "", "cae al piso de su sala: %s" % en_su_lugar())
+	ok(Game.on_wall(gente(id)), "y se queda en la pared")
 	var borde: int = Cruz.pozo(s.giro)[0] - 1
-	var hondo: int = Cruz.pozo(s.giro)[0]
 	if gente("maidana").alive:
 		a_la("maidana", 4, 0, 2, borde - 1)
 		Game._nace_en(s, "roedor", _xy(Cruz.casilla(4, 0, 2, borde)), ev, {})
 		main.tablero.sync_views()
-		var b: Dictionary = s.units[-1]
-		ok(await hacer("maidana", "empujar"), "al lado del pozo se puede empujar: %s" % [menu()])
-		await cuadros(20)
-		if main.mode == "target": main.confirm_target() if main.has_method("confirm_target") else main.click_tile(b.x, b.y)
+		ok(not (await abrir("maidana")).has("empujar"), "sin gravedad no se empuja a nadie a un pozo: %s" % [menu()])
+		main.cancel()
+		main.cancel()
 		await hasta("idle")
-		ok(not b.alive or Cruz.nivel_de(b.x, b.y) < 0, "y cae a la sala de abajo: %s" % [[b.alive, b.x, b.y]])
-		ok(Cruz.hay_aire(Cruz.cubo(Cruz.casilla(4, 0, 2, hondo).x, Cruz.casilla(4, 0, 2, hondo).y), s.giro), "porque ahí no hay piso")
-
-	# --- la escalerilla ---
-	a_la("noemi", 4, 0, 3, borde)
-	gente("noemi").acted = false
-	await menu_de("noemi")
-	ok(menu().has("bajar"), "desde el borde del pozo se baja por la escalerilla: %s" % [menu()])
-	main.pick_menu("bajar")
-	await hasta("idle")
-	ok(Cruz.nivel_de(gente("noemi").x, gente("noemi").y) < 0 and en_su_lugar() == "", "y llega a la sala de abajo: %s" % en_su_lugar())
 
 	# --- guardar, salir y continuar ---
 	main.checkpoint()
@@ -262,7 +314,7 @@ func _correr() -> void:
 	await hasta("idle")
 	s = main.s
 	ok(JSON.stringify(s) == antes, "la partida a medias se guarda entera")
-	ok(nave._g == int(s.giro) and en_su_lugar() == "" and not nave._grupos[1].nodo.visible, "y la nave vuelve girada, sin el racimo que se soltó: %s" % en_su_lugar())
+	ok(nave._g == int(s.giro) and en_su_lugar() == "" and not nave._grupos[1].nodo.visible, "y vuelve como estaba, sin el racimo que se soltó: %s" % en_su_lugar())
 
 	# --- el cursor da la vuelta a la sala ---
 	var x := Cruz.casilla(0, 0, 6, 0)

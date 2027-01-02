@@ -163,17 +163,16 @@ export const TERRAIN = {
   Þ: { name: 'La baliza', group: 'Nave', nave: true, h: 0, hint: 'Mantener encendido.' },
   Ð: { name: 'El timón', group: 'Nave', nave: true, h: 0, hint: 'Desde aquí se cambia el rumbo.' },
 
-  // La nave que gira (capítulo 8; ver src/data/sacudida.map.js y godot/src/core/cruz.gd). El tablero se
-  // arma solo, con lo que quedó de piso en cada giro: estas letras no se dibujan en ningún plano.
-  ā: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Ahora es el piso. En otro giro, una pared o el techo.' },
-  ē: { name: 'Agarradera', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Sostiene a una persona: quien está aquí no se cae cuando la nave gira.' },
+  // La nave de costado (capítulo 8; ver src/data/sacudida.map.js y godot/src/core/cruz.gd). El tablero de
+  // cada cara se arma solo: estas letras no se dibujan en ningún plano.
+  ā: { name: 'Sala', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Las botas se pegan a cualquier cara: al llegar al borde se sigue por la de al lado.' },
+  ē: { name: 'Agarradera', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Sostiene a una persona: quien está aquí no cae con la descarga.' },
   ī: { name: 'Manivela', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Abre la compuerta de esta sala, y sostiene a quien la mueve.' },
-  ō: { name: 'Timón', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Quien lo toma queda atado: elige hacia qué lado gira la nave, y nada más.' },
+  ō: { name: 'Control de la gravedad', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Quien lo toma queda atado: elige hacia qué lado tira la gravedad, y nada más.' },
   ă: { name: 'Compuerta', group: 'Nave', nave: true, walk: true, h: 0, hint: 'Cerrada, se camina por encima. Abierta, da al espacio.' },
-  ū: { name: 'Pozo', group: 'Nave', nave: true, h: -1.2, hint: 'Lo que cae por aquí no para hasta la última sala. Si la compuerta de abajo está abierta, sale al espacio.' },
+  ū: { name: 'Pozo', group: 'Nave', nave: true, h: -1.2, hint: 'Da a la sala de al lado. Se pasa caminando por las paredes. Con la compuerta abierta, da al espacio.' },
   ĕ: { name: 'Mueble', group: 'Nave', nave: true, h: 0.6, hint: 'Atornillado. No se pisa.' },
-  ĭ: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Separa dos salas.' },
-  ŏ: { name: 'Pared', group: 'Nave', nave: true, h: 0, hint: 'Ahora es una pared o el techo. En otro giro, el piso.' }
+  ĭ: { name: 'Mamparo', group: 'Nave', nave: true, opaque: true, wall: true, h: 1.5, hint: 'Separa dos salas.' }
 };
 
 export const TILE_CHARS = Object.keys(TERRAIN);

@@ -8,6 +8,12 @@ extends Node3D
 # casilla: el tablero lo aplica a las piezas, a los resaltes y a los carteles (mundo), y lo demás queda
 # igual que en los otros capítulos.
 #
+# La vista: como adentro no hay gravedad, cualquier cara puede mirarse como el piso. vista dice cuál (0 es
+# la que quedó abajo con la última descarga) y rodar la cambia de a cuartos de vuelta. El mundo es siempre
+# la nave tal como se la mira: al cambiar de vista se rearma todo de una vez, girado, y la cámara arranca
+# girada lo mismo (_rola) y se endereza, así que lo que se ve es que gira la cámara. Lo que dependa de qué
+# hay abajo a la vista usa _gv, fila() y lugar(), y no _g ni las cuentas de cruz.gd a secas.
+#
 # La cámara: de cerca mira una franja (un piso) desde arriba, y no se dibuja lo que le queda encima
 # (techo); al alejarse baja y se ve la cruz entera.
 
@@ -69,7 +75,14 @@ var _nivel := 0                               # el piso que se mira: -8, 0 u 8
 var girando := false
 var de_punta := 0.0                           # al final: 0 a 1
 var alto := 1.1                               # a qué altura apunta la cámara
-var _g := 0                                   # cómo está girada, a la vista: las reglas van adelante de lo que se cuenta
+var _g := 0                                   # cómo está girada: las reglas van adelante de lo que se cuenta
+var vista := 0                                # qué cara de ahora se mira como si fuera el piso
+var _gv := 0                                  # y cómo queda girada la nave con esa cara abajo
+var rolando := false                          # la cámara está pasando de una vista a otra
+var _rola := 0.0                              # cuánto le falta para enderezarse
+var _rola_n := 0
+var _vref := 0                                # con qué vista se decide qué se transparenta y qué no se muestra (cambia a mitad de camino)
+var _nref := 0
 var _abiertas := {}                           # y qué compuertas se ven abiertas
 var _asomada := false                         # se corrió sola: vuelve sola
 var _era_entera := false
@@ -92,32 +105,39 @@ static func es_de(estado: Dictionary) -> bool:
 
 # ---------- del tablero al mundo ----------
 
-# De qué cara es lo que está en (x, z) del plano: la más cercana, para lo que se sale un poco.
-static func _bloque(x: float, z: float) -> Vector2i:
-	if z >= Cruz.MUROS - 3:
-		return Vector2i(clampi(floori((x + 3.0) / 13.0), 0, 4), clampi(floori((z - Cruz.MUROS + 3.0) / 18.0) + 1, 1, 3))
-	return Vector2i(-1 - clampi(floori((z + 3.0) / 18.0), 0, 2), 0)
+# De qué tira del plano es lo que está en (x, z): tres por cara (arriba, el medio y abajo).
+static func _tira(z: float) -> int:
+	return clampi(floori((z + 3.0) / 18.0), 0, 11)
 
 
-func marco(x: float, z: float) -> Transform3D:
-	var b := _bloque(x, z)
-	if not _marcos.has(b):
-		_marcos[b] = _marco_de(b)
-	return _marcos[b]
+func marco(_x: float, z: float) -> Transform3D:
+	var i := _tira(z)
+	if not _marcos.has(i):
+		_marcos[i] = _marco_de(i, vista)
+	return _marcos[i]
 
 
-static func _marco_de(b: Vector2i) -> Transform3D:
-	if b.y == 0:
-		var franja := -1 - b.x
-		return Transform3D(Basis(), Vector3(0, [Cruz.PASO, 0, -Cruz.PASO][franja], -18.0 * franja))
-	var q := b.x
-	var p := b.y
-	var base := Basis(Vector3.BACK, p * PI / 2.0)
-	# el principio del carril 0 de esa cara, adelante... y de dónde sale en el plano
-	var n := float(Cruz.N)
-	var esquina: Vector3 = Vector3(Cruz.COLUMNA[q], Cruz.nivel(q), 0) + [Vector3.ZERO, Vector3(n, 0, 0), Vector3(n, n, 0), Vector3(0, n, 0)][p]
-	var plano := Vector3(13.0 * q, 0, Cruz.MUROS + (p - 1) * 18.0)
-	return Transform3D(base, esquina - base * plano)
+static func _marco_de(i: int, v: int) -> Transform3D:
+	@warning_ignore("integer_division")
+	return _giro(posmod(i / 3 - v, 4) * PI / 2.0) * Transform3D(Basis(), Vector3(0, [Cruz.PASO, 0, -Cruz.PASO][i % 3], -18.0 * i))
+
+
+# La fila que tendría esa casilla si lo que se mira abajo fuera el piso de verdad, y al revés.
+func fila(y: int) -> int:
+	return posmod(y - Cruz.CARA * vista, Cruz.ALTO)
+
+
+func _de_fila(y: int) -> int:
+	return posmod(y + Cruz.CARA * vista, Cruz.ALTO)
+
+
+# Dónde está, como se la ve: [sala (0 abajo, 1 a la derecha…), cara (0 el piso), carril y fondo].
+func lugar(x: int, y: int) -> Array:
+	return Cruz.lugar(x, fila(y))
+
+
+func _nivel_de(x: int, y: int) -> int:
+	return Cruz.nivel_de(x, fila(y))
 
 
 func mundo(x: float, h: float, z: float) -> Vector3:
@@ -175,6 +195,14 @@ func soltar() -> void:
 	_plano = null
 	_plano_k = 0.0
 	_asomada = false
+	vista = 0
+	cambio_vista.emit(0)
+	_gv = 0
+	_vref = 0
+	_nref = 0
+	_rola = 0.0
+	_rola_n += 1
+	rolando = false
 	s = {}
 
 
@@ -200,9 +228,12 @@ func poner_estado(estado: Dictionary) -> void:
 		_avisos.material_override = t._material(t.SH_SOBRE, t._tex_muros, 1)
 		_avisos.extra_cull_margin = 1000.0
 		add_child(_avisos)
+	if not misma: _poner_vista(0)
 	_g = s.giro
-	nave.transform = _giro(_g * PI / 2.0)
+	_gv = posmod(_g - vista, 4)
+	nave.transform = _giro(_gv * PI / 2.0)
 	_nivel = 0
+	_nref = 0
 	for c in s.racimos:
 		_grupos[int(c.r)].nodo.visible = c.vivo
 	for r in range(4):
@@ -217,7 +248,8 @@ func poner_estado(estado: Dictionary) -> void:
 func al_dia() -> void:
 	if not visible: return
 	_g = s.giro
-	if not girando: nave.transform = _giro(_g * PI / 2.0)
+	_gv = posmod(_g - vista, 4)
+	if not girando: nave.transform = _giro(_gv * PI / 2.0)
 	_abiertas.clear()
 	for r in range(4):
 		if Game.hatch_open(s, r): _abiertas[r] = true
@@ -459,7 +491,7 @@ func _muebles() -> void:
 
 
 # De cerca no se muestra lo que cuelga del techo ni lo atornillado a un mamparo transparentado: flotaría
-# delante de lo que se mira. q: qué sala (por su lugar), p: qué cara.
+# delante de lo que se mira. q: qué sala (por su lugar), p: qué cara, como se las ve.
 func _cuelga(q: int, p: int) -> bool:
 	if girando or de_punta > 0.0 or Cruz.nivel(q) != _piso_velado(): return false
 	if p == 2: return not entera()
@@ -471,19 +503,19 @@ func _cuelga(q: int, p: int) -> bool:
 func _mostrar() -> void:
 	var tomados := {}
 	for u in s.units:
-		if Game.on_map(u) and Cruz.en_pared(u.y): tomados[Game.key(u.x, u.y)] = true
-	var firma := hash([entera(), girando, de_punta > 0.0, _piso_velado(), _g, _velo.x > 0.5, _velo.y > 0.5, _velo.z > 0.5, _velo.w > 0.5, tomados])
+		if Game.on_map(u) and lugar(u.x, u.y)[1] != 0: tomados[Game.key(u.x, u.y)] = true
+	var firma := hash([entera(), girando, de_punta > 0.0, _piso_velado(), _g, _vref, _velo.x > 0.5, _velo.y > 0.5, _velo.z > 0.5, _velo.w > 0.5, tomados])
 	if firma == _firma_fijos: return
 	_firma_fijos = firma
-	for e in _fijos: e[0].visible = not _cuelga(Cruz.ahora(e[1], _g), Cruz.cara(e[2], _g))
+	for e in _fijos: e[0].visible = not _cuelga(Cruz.ahora(e[1], _g - _vref), Cruz.cara(e[2], _g - _vref))
 	for r in _hojas:
-		for h in _hojas[r]: h[0].visible = not _cuelga(Cruz.ahora(r, _g), Cruz.cara(r, _g))
+		for h in _hojas[r]: h[0].visible = not _cuelga(Cruz.ahora(r, _g - _vref), Cruz.cara(r, _g - _vref))
 	_firma_agarres = 0
 	_poner_agarres()
 
 
 func _se_ve_agarre(h: Dictionary) -> bool:
-	if not _cuelga(Cruz.ahora(h.r, _g), Cruz.cara(h.f, _g)): return true
+	if not _cuelga(Cruz.ahora(h.r, _g - _vref), Cruz.cara(h.f, _g - _vref)): return true
 	var c: Array = Game.tile_of(s, h)
 	return Game.unit_at(s, c[0], c[1]) != null
 
@@ -566,7 +598,7 @@ func _racimos() -> void:
 func lugar_del_racimo(r: int) -> Variant:
 	if not _grupos.has(r) or not _grupos[r].nodo.visible: return null
 	var p: Vector3 = nave.transform * ((_grupos[r].de as Transform3D) * Vector3(0, 0.7, 3.2))
-	if p.y > _techo + 1.5: return null
+	if rolando or p.y > _techo + 1.5: return null
 	return p
 
 
@@ -584,22 +616,26 @@ func poner(delta: float) -> void:
 	_poner_hojas(delta)
 	# lo que queda encima del piso que se mira no se dibuja, salvo de lejos
 	var meta: float = 30.0 if entera() or girando or de_punta > 0.0 else _nivel + Cruz.N - 0.14
-	_techo = meta if t.reduced else lerpf(_techo, meta, 1.0 - pow(0.00001, delta)) if absf(_techo - meta) > 0.02 else meta
+	if not rolando: _techo = meta if t.reduced else lerpf(_techo, meta, 1.0 - pow(0.00001, delta)) if absf(_techo - meta) > 0.02 else meta
 	_cartelas.visible = _techo > _nivel + Cruz.N + 0.5
 	var ahora := entera()
 	if _era_entera and not ahora and t._zoom_meta == null and t.hl.cursor != null:      # el jugador se acerca con la rueda: al piso que está señalando
-		_nivel = Cruz.nivel_de(t.hl.cursor[0], t.hl.cursor[1])
+		_nivel = _nivel_de(t.hl.cursor[0], t.hl.cursor[1])
 		_ir(adonde(t.hl.cursor[0], t.hl.cursor[1]))
 	_era_entera = ahora
 	var alto_meta := altura(t.cam.zoom)
-	alto = alto_meta if t.reduced or absf(alto_meta - alto) < 0.01 else lerpf(alto, alto_meta, 1.0 - pow(0.0009, delta))
+	if not rolando: alto = alto_meta if t.reduced or absf(alto_meta - alto) < 0.01 else lerpf(alto, alto_meta, 1.0 - pow(0.0009, delta))
 	_plano_k = move_toward(_plano_k, 1.0 if _plano != null and t.de_cerca != null else 0.0, 1.0 if t.reduced else delta / 0.34)
 	var aviso: float = 1.0 if girando or (s.result == null and s.phase == "player" and (Game.roll_in(s) == 1 or Game.stand_in(s) == 1)) else 0.0
 	_sirena = move_toward(_sirena, aviso, delta * 2.0)
 	_velar(delta)
 	_mostrar()
 	_poner_bultos()
+	var cuadro := _giro(-_rola)
+	var cuadro_velo := _giro((vista - _vref) * PI / 2.0)
 	for m in _mats:
+		m.set_shader_parameter("cuadro", cuadro)
+		m.set_shader_parameter("cuadro_velo", cuadro_velo)
 		m.set_shader_parameter("velo", _velo)
 		m.set_shader_parameter("piso", float(_piso_velado()))
 		m.set_shader_parameter("techo", _techo)
@@ -616,13 +652,14 @@ func poner(delta: float) -> void:
 
 # ¿Se ve esta pieza? No, si quedó por encima de lo que se mira.
 func a_la_vista(v: Dictionary) -> bool:
-	return cabeza(v).y < _techo + 0.6
+	return (_giro(-_rola) * cabeza(v)).y < _techo + 0.6
 
 
 # ¿La tapa la nave? Lo que está debajo de un piso se ve solo por el hueco del pozo: lo demás queda detrás
 # de ese piso, de su canto o del casco de las salas de al lado. Con toda la cruz a la vista también.
 func tapada(p: Vector3) -> bool:
-	var h := Cruz.pozo(_g)
+	if rolando: return true
+	var h := Cruz.pozo(_gv)
 	var z0: float = FONDO - h[2] - 1.0
 	var z1: float = FONDO - h[0]
 	for l in LOSAS:
@@ -723,34 +760,39 @@ func hacia(a: Dictionary, b: Dictionary) -> Vector2:
 
 # De qué piso son los mamparos que se transparentan: con la cruz entera a la vista, los del medio.
 func _piso_velado() -> int:
-	return 0 if entera() else _nivel
+	return 0 if entera() else _nref
 
 
 # Los dos mamparos del medio taparían a quien está en una puerta, y las salas de al lado: quedan en su
 # trama, sobre un zócalo. De cerca, si la cámara está corrida, también el costado del casco que le queda adelante.
 func _velar(delta: float) -> void:
+	if not rolando:
+		_vref = vista
+		_nref = _nivel
 	var meta := Vector4.ZERO
 	var piso := _piso_velado()
-	if girando or de_punta > 0.0: pass
+	if girando or rolando or de_punta > 0.0: pass
 	elif entera(): meta = Vector4(1, 1, 0, 0)
 	else:
 		var yaw: float = t.cam.yaw
-		if _nivel == 0: meta = Vector4(1, 1, 1.0 if yaw > 0.12 else 0.0, 1.0 if yaw < -0.12 else 0.0)
+		if piso == 0: meta = Vector4(1, 1, 1.0 if yaw > 0.12 else 0.0, 1.0 if yaw < -0.12 else 0.0)
 		else: meta = Vector4(1.0 if yaw > 0.12 else 0.0, 1.0 if yaw < -0.12 else 0.0, 0, 0)
 	for i in 4: _velo[i] = meta[i] if t.reduced else move_toward(_velo[i], meta[i], delta / 0.22)
 	_trama.visible = _velo != Vector4.ZERO
-	var firma := hash([piso, _g, _velo.x > 0.0, _velo.y > 0.0, _velo.z > 0.0, _velo.w > 0.0])
+	_zocalos.transform = _giro((_vref - vista) * PI / 2.0)
+	var firma := hash([piso, _g, _vref, _velo.x > 0.0, _velo.y > 0.0, _velo.z > 0.0, _velo.w > 0.0])
 	if firma == _zocalos_de: return
 	_zocalos_de = firma
 	var m := Malla.new()
-	var libre := Cruz.pasillo(_g)
+	var gr := posmod(_g - _vref, 4)
+	var libre := Cruz.pasillo(gr)
 	for e in [[7.0, 8.0, _velo.x], [15.0, 16.0, _velo.y], [-1.0, 0.0, _velo.z], [23.0, 24.0, _velo.w]]:
 		if e[2] <= 0.0: continue
 		var tramos := [[0.0, FONDO]]
 		if piso == 0 and e[0] > 0.0 and e[0] < 20.0: tramos = [[0.0, FONDO - libre[2] - 1.0], [FONDO - libre[0], FONDO]]
 		for z in tramos:
 			m.caja(Vector3(e[0], piso, z[0]), Vector3(e[1], piso + 0.34, z[1]), CORTE)
-			for x in [e[0], e[1] - 0.07]: m.caja(Vector3(x, piso + 0.34, z[0]), Vector3(x + 0.07, piso + 0.36, z[1]), LUZ[Cruz.sala_en(4 if (x > 7.5 and x < 15.5) else (3 if x < 8 else 1), _g) if piso == 0 else Cruz.sala_en(2 if piso > 0 else 0, _g)], 0.0)
+			for x in [e[0], e[1] - 0.07]: m.caja(Vector3(x, piso + 0.34, z[0]), Vector3(x + 0.07, piso + 0.36, z[1]), LUZ[Cruz.sala_en(4 if (x > 7.5 and x < 15.5) else (3 if x < 8 else 1), gr) if piso == 0 else Cruz.sala_en(2 if piso > 0 else 0, gr)], 0.0)
 	_zocalos.mesh = m.malla()
 
 
@@ -769,23 +811,27 @@ func _poner_bultos() -> void:
 		else: n.transform = marco(v.x + 0.5, v.y + 0.5) * Transform3D(Basis(Vector3.UP, 0.0), Vector3(v.x + 0.5 + v.ox, v.lift, v.y + 0.5 + v.oz))
 
 
-# Las flechas del suelo: por dónde se va a caer lo que esté en el pasillo, y hacia dónde. Van siempre, tenues;
-# en el turno en que gira, encendidas, y en rojo si la compuerta de esa punta está abierta.
+# Las flechas: por dónde se va a caer lo que esté en el pasillo, y hacia dónde. Van siempre, tenues; en el
+# turno de la descarga, encendidas, y en rojo si la compuerta de esa punta está abierta. Las hay en las dos
+# caras a las que da ese pozo: la que ahora está abajo y la de enfrente.
 func _poner_avisos() -> void:
 	var falta := Game.roll_in(s)
 	var late := floori(_hora * 3.0) % 4 if falta == 1 else 0
 	var lado: int = rumbo if rumbo != 0 else int(s.lado)
-	var firma := hash([_g, lado, falta, late, _abiertas.keys(), girando, int(s.final) > 0])
+	var firma := hash([_g, vista, lado, falta, late, _abiertas.keys(), girando, int(s.final) > 0])
 	if firma == _firma_avisos: return
 	_firma_avisos = firma
 	var b := Terreno.Buf.new()
 	if not girando and falta > 0 and de_punta == 0.0:
 		var abajo := Game.next_down(s, lado)
 		var tono := ROJO if _abiertas.has(abajo) else AMBAR
-		var hacia := -1.0 if lado > 0 else 1.0
-		for x in range(23):
+		for xp in range(46):
+			var x := xp % 23
+			var otra := xp > 22                             # en la cara de enfrente, los carriles van al revés
+			var de: int = int(Cruz.FRANJA[4]) + (2 * Cruz.CARA if otra else 0)
+			var hacia := (-1.0 if lado > 0 else 1.0) * (-1.0 if otra else 1.0)
 			for k in [Cruz.pasillo(_g)[1]]:
-				var y: int = int(Cruz.FRANJA[4]) + Cruz.D - 1 - k
+				var y: int = de + Cruz.D - 1 - k
 				var n := posmod(x if hacia > 0 else -x, 4)
 				var fuerza := 0.3 if falta > 1 else (0.95 if n == late else 0.42)
 				var cx := x + 0.5
@@ -798,7 +844,7 @@ func _poner_avisos() -> void:
 					t._quad(b, p[0], p[0] + g, p[1] + g, p[1], Color(tono, fuerza * 0.8))
 					t._quad(b, p[1], p[1] + g, p[2] + g, p[2], Color(tono, fuerza * 0.8))
 			for k in [Cruz.pasillo(_g)[0], Cruz.pasillo(_g)[2]]:
-				var y: int = int(Cruz.FRANJA[4]) + Cruz.D - 1 - k
+				var y: int = de + Cruz.D - 1 - k
 				var z: float = y + (0.94 if k == Cruz.pasillo(_g)[0] else 0.0)
 				t._quad(b, Vector3(x, 0.018, z), Vector3(x + 1, 0.018, z), Vector3(x + 1, 0.018, z + 0.06), Vector3(x, 0.018, z + 0.06), Color(tono, 0.75 if falta == 1 else 0.35))
 	t._poner(_avisos, b)
@@ -888,35 +934,30 @@ func sostienen(donde) -> Dictionary:
 # la otra pared, o por la puerta a la sala de al lado. Hacia el fondo, del final de una sala se pasa al
 # piso de arriba, y desde el frente, al de abajo.
 func paso(x: int, y: int, dx: int, dy: int) -> Vector2i:
-	var v := Vector2i(x + dx, y - dy)
+	var l := lugar(x, y)
+	if l.is_empty(): return Vector2i(x, y)
 	if dx != 0:
-		var l := Cruz.lugar(x, y)
-		if l.is_empty(): return Vector2i(x, y)
-		var b := Cruz.lugar(v.x, y)
-		if not b.is_empty():
-			if b[0] == l[0] and b[1] == l[1]: return Vector2i(v.x, y)
-			if l[0] > 4 or (b[0] > 4 and Game.walkable(s, v.x, y)): return Vector2i(v.x, y)
-		if l[0] > 4: return Vector2i(x, y)
-		var p: int = posmod(int(l[1]) + (1 if dx > 0 else -1), 4)
-		return Cruz.casilla(l[0], p, 0 if dx > 0 else Cruz.N - 1, l[3])
+		var b := Cruz.lugar(x + dx, y)
+		if not b.is_empty() and (l[0] > 4 or b[0] < 5 or Game.walkable(s, x + dx, y)): return Vector2i(x + dx, y)
+		var r = Cruz.rincon(x, y)
+		return Vector2i(x, y) if r == null else r
 	if dy != 0:
-		var l := Cruz.lugar(x, y)
-		if l.is_empty(): return Vector2i(x, y)
-		if l[0] > 4: return v if Game.walkable(s, v.x, v.y) else Vector2i(x, y)      # en una puerta: a lo ancho de ella
+		if l[0] > 4: return Vector2i(x, y - dy) if Game.walkable(s, x, y - dy) else Vector2i(x, y)      # en una puerta: a lo ancho de ella
 		var k: int = int(l[3]) + dy
-		if k >= 0 and k < Cruz.D: return Cruz.casilla(l[0], l[1], l[2], k)
+		if k >= 0 and k < Cruz.D: return Vector2i(x, y - dy)
 		if l[1] != 0 or not l[0] in [0, 2, 4]: return Vector2i(x, y)
 		var q = {0: {1: 4}, 4: {1: 2, -1: 0}, 2: {-1: 4}}[int(l[0])].get(dy)
 		if q == null: return Vector2i(x, y)
-		return Cruz.casilla(q, 0, l[2], 0 if dy > 0 else Cruz.D - 1)
-	return v
+		var c := Cruz.casilla(q, 0, l[2], 0 if dy > 0 else Cruz.D - 1)
+		return Vector2i(c.x, _de_fila(c.y))
+	return Vector2i(x, y)
 
 
 # Mira una sala de cerca; si ya la estaba mirando, se aleja hasta que entra la nave.
 func ir_a(r: int) -> void:
-	var q := Cruz.ahora(r, _g)
+	var q := Cruz.ahora(r, _gv)
 	var c := Cruz.casilla(q, 0, 3, 6)
-	var p := adonde(c.x, c.y)
+	var p := adonde(c.x, _de_fila(c.y))
 	var cerca: bool = not entera() and _nivel == Cruz.nivel(q) and absf(t.cam.x - p.x) < 2.5
 	t.cam.yaw_to = 0.0
 	_asomada = false
@@ -974,7 +1015,7 @@ func _ir(p: Vector3) -> void:
 
 # Se corre un poco al costado si lo que mira está en una pared, y vuelve al frente cuando deja de hacer falta.
 func _asomar(x: int, y: int) -> void:
-	var l := Cruz.lugar(x, y)
+	var l := lugar(x, y)
 	var p: int = l[1] if not l.is_empty() else 0
 	if p == 1 or p == 3:
 		t.cam.yaw_to = ASOMA if p == 1 else -ASOMA
@@ -984,13 +1025,124 @@ func _asomar(x: int, y: int) -> void:
 		_asomada = false
 
 
+# ---------- la vista ----------
+
+signal cambio_vista(v: int)
+
+
+func _poner_vista(v: int) -> void:
+	vista = v
+	cambio_vista.emit(v)
+	_gv = posmod(_g - vista, 4)
+	_marcos.clear()
+	_firma_avisos = 0
+	t._hl_sucio = true
+	if nave != null: nave.transform = _giro(_gv * PI / 2.0)
+
+
+# La casilla que queda debajo de (x, y), en la misma sala, cuando se mira con la cara v abajo.
+func debajo(x: int, y: int, v: int) -> Vector2i:
+	var c := Cruz.al_cuadro(Cruz.cubo(x, y), v)
+	var h := 0 if c.x < 8 or c.x > 14 else floori(c.y / 8.0) * 8
+	return Cruz.piso_de(c, h) + Vector2i(0, Cruz.CARA * v)
+
+
+# Lo que se está mirando: la casilla del cursor o, si no hay, la del medio de la pantalla.
+func mirada() -> Vector2i:
+	if t.hl.cursor != null and not Cruz.lugar(t.hl.cursor[0], t.hl.cursor[1]).is_empty(): return Vector2i(t.hl.cursor[0], t.hl.cursor[1])
+	var x := clampi(floori(t.cam.x), 0 if _nivel == 0 else 8, 22 if _nivel == 0 else 14)
+	return Vector2i(x, _de_fila({8: 0, 0: 18, -8: 36}[_nivel] + clampi(floori(t.cam.z), 0, Cruz.D - 1)))
+
+
+# Gira la vista un cuarto de vuelta: con dir 1, la pared de la derecha pasa a ser el piso. Devuelve la
+# casilla que queda debajo de lo que se estaba mirando.
+func rodar(dir: int) -> Vector2i:
+	var va := debajo(mirada().x, mirada().y, posmod(vista + dir, 4))
+	mirar_cara(posmod(vista + dir, 4), va)
+	return va
+
+
+# Gira la vista hasta que esa cara quede abajo, y centra esa casilla (o deja más al fondo lo que diga corre).
+func mirar_cara(v: int, foco: Vector2i, corre: float = 0.0) -> void:
+	if v == vista or girando or de_punta > 0.0 or nave == null: return
+	var gira := wrapi(v - vista, -1, 3)
+	var x0: float = t.cam.x
+	var z0: float = t.cam.z
+	t.stop_glide()
+	var desde := _rola - gira * PI / 2.0
+	var alto0 := alto
+	var techo0 := _techo
+	rolando = true
+	_poner_vista(v)
+	_nivel = _nivel_de(foco.x, foco.y)
+	t.cam.yaw_to = 0.0
+	_asomada = false
+	_rola_n += 1
+	var n := _rola_n
+	t._son("desliza", -9.0, 0.8)
+	var a_mitad := false
+	var b: Dictionary = t._bounds_at(t.zoom_goal())
+	var p := adonde(foco.x, foco.y)
+	var x1 := clampf(p.x, b.min_x, b.max_x)
+	var z1 := clampf(p.z - corre, b.min_z, b.max_z)
+	var dur: float = 0.0 if t.reduced else (430.0 if absi(gira) == 1 else 640.0) / t.speed
+	var t0: float = t._ahora()
+	while true:
+		var k := 1.0 if dur <= 0.0 else minf(1.0, (t._ahora() - t0) / dur)
+		var u := smoothstep(0.0, 1.0, k)
+		_rola = desde * (1.0 - u)
+		t.cam.x = lerpf(x0, x1, u)
+		t.cam.z = lerpf(z0, z1, u)
+		alto = lerpf(alto0, altura(t.cam.zoom), u)
+		_techo = lerpf(techo0, 30.0 if entera() else _nivel + Cruz.N - 0.14, u)
+		if k >= 0.5 and not a_mitad:
+			a_mitad = true
+			_vref = vista
+			_nref = _nivel
+			_velo = Vector4.ZERO
+		if k >= 1.0: break
+		await t.get_tree().process_frame
+		if n != _rola_n: return                               # pidieron otra en el medio: la que sigue arranca de donde quedó esta
+	_rola = 0.0
+	rolando = false
+	rodo.emit()
+
+
+signal rodo
+
+
+# Espera a que la vista termine de girar.
+func quieta() -> void:
+	while rolando: await t.get_tree().process_frame
+
+
+# Mira a esa casilla parada en su piso: si está en otra cara, gira la vista.
+func pararse_en(x: int, y: int) -> void:
+	var v := Cruz.cara_en(y)
+	if v == vista: return
+	mirar_cara(v, Vector2i(x, y))
+	await quieta()
+
+
+# El cursor llegó a una cara que no se ve (el techo): gira la vista lo justo para que pase a ser una pared.
+func seguir(x0: int, y0: int, x: int, y: int) -> void:
+	var l := lugar(x, y)
+	if l.is_empty() or l[1] != 2: return
+	var de := lugar(x0, y0)
+	mirar_cara(posmod(vista + (-1 if not de.is_empty() and de[1] == 3 else 1), 4), Vector2i(x, y))
+
+
 # Centra una casilla. Con la cruz entera a la vista no hace falta moverse.
 func enfocar(x: int, y: int, force: bool) -> void:
+	await quieta()
+	if lugar(x, y)[1] == 2 and s.phase == "player":         # en el techo no se ve: se la pone abajo
+		await pararse_en(x, y)
+		return
 	if entera() and t._zoom_meta == null: return
-	var n := Cruz.nivel_de(x, y)
+	var n := _nivel_de(x, y)
 	var p := adonde(x, y)
 	var cambia := n != _nivel
-	if not force and not cambia and not Cruz.en_pared(y):
+	if not force and not cambia and lugar(x, y)[1] == 0:
 		var w := mundo(x + 0.5, 0.0, y + 0.5)
 		var q: Vector3 = t.project(w.x, w.y, w.z)
 		var mx: float = minf(t._css.x * 0.2, t.cam.zoom * 2)
@@ -1013,7 +1165,17 @@ func enfocar(x: int, y: int, force: bool) -> void:
 
 func acercarse(x: int, y: int, z: float, bajo: float) -> void:
 	z = clampf(z, t._min_zoom, t._max_zoom)
-	_nivel = Cruz.nivel_de(x, y)
+	# a alguien de la tripulación se lo mira parado: su cara pasa a ser el piso. A quien está en el control
+	# de la gravedad, no: lo que elige es para qué lado cae todo, y eso se mira derecho
+	var u = Game.unit_at(s, x, y)
+	if u != null and u.team == "player" and s.phase == "player":
+		var v := 0 if str(u.id) == str(s.piloto) else Cruz.cara_en(y)
+		if v != vista:
+			t._libre = false
+			t.zoom_to(z)
+			mirar_cara(v, Vector2i(x, y), bajo / (z * sin(CERCA)))
+			return
+	_nivel = _nivel_de(x, y)
 	_asomar(x, y)
 	var p := mundo(x + 0.5, 0.0, y + 0.5)
 	var f: float = bajo / (z * sin(CERCA))
@@ -1025,10 +1187,18 @@ func acercarse(x: int, y: int, z: float, bajo: float) -> void:
 	t.zoom_to(z)
 
 
+# Un combate. Se pone derecho a quien es de la tripulación si no se lo vería; en el turno de la tripulación,
+# siempre.
+func de_pie(x: int, y: int) -> void:
+	await quieta()
+	var p: int = lugar(x, y)[1]
+	if p == 2 or (p != 0 and s.phase == "player"): await pararse_en(x, y)
+
+
 func entre(x0: int, y0: int, x1: int, y1: int, z: float) -> void:
 	z = clampf(z, t._min_zoom, t._max_zoom)
-	_nivel = Cruz.nivel_de(x1, y1)
-	if Cruz.en_pared(y0): _asomar(x0, y0)
+	_nivel = _nivel_de(x1, y1)
+	if lugar(x0, y0)[1] != 0: _asomar(x0, y0)
 	else: _asomar(x1, y1)
 	var p := (mundo(x0 + 0.5, 0.5, y0 + 0.5) + mundo(x1 + 0.5, 0.5, y1 + 0.5)) / 2.0
 	var b: Dictionary = t._bounds_at(z)
@@ -1042,12 +1212,13 @@ func entre(x0: int, y0: int, x1: int, y1: int, z: float) -> void:
 # Que se vean todas esas casillas: las de un mismo piso, de cerca; si son de varios, la cruz entera.
 func abarcar(casillas: Array) -> void:
 	if entera() and t._zoom_meta == null: return
-	var n := Cruz.nivel_de(casillas[0][0], casillas[0][1])
+	await quieta()
+	var n := _nivel_de(casillas[0][0], casillas[0][1])
 	var c := Vector3.ZERO
 	var x0 := INF
 	var x1 := -INF
 	for q in casillas:
-		if Cruz.nivel_de(q[0], q[1]) != n:
+		if _nivel_de(q[0], q[1]) != n:
 			t.zoom_to(zoom_entera())
 			await t.pause(420)
 			return
@@ -1078,7 +1249,7 @@ func primer_plano(x: int, y: int, alza: float, z: float, lugar: Vector2) -> void
 	var pieza := Vector3(x + 0.5, alza + 0.62, y + 0.5)
 	var ojo := pieza - rayo * lejos
 	_plano = marco(x + 0.5, y + 0.5) * Transform3D(Basis(), ojo).looking_at(ojo + mira, Vector3.UP)
-	_nivel = Cruz.nivel_de(x, y)
+	_nivel = _nivel_de(x, y)
 
 
 func soltar_plano() -> void:
@@ -1086,6 +1257,7 @@ func soltar_plano() -> void:
 
 
 func camara(c: Camera3D) -> void:
+	if _rola != 0.0: c.global_transform = _giro(_rola) * c.global_transform
 	if _plano != null and _plano_k > 0.0:
 		c.global_transform = c.global_transform.interpolate_with(_plano, smoothstep(0.0, 1.0, _plano_k))
 	elif _plano != null and t.de_cerca == null: _plano = null
@@ -1122,26 +1294,24 @@ func bounds(e: Vector2) -> Dictionary:
 func pick(o: Vector3, d: Vector3) -> Array:
 	var mejor := INF
 	var out := [-1, -1]
-	for q in range(5):
-		for p in range(4):
-			var c0 := Cruz.casilla(q, p, 0, Cruz.D - 1)
-			var m := marco(c0.x + 0.5, c0.y + 0.5)
-			var n := m.basis.y
-			var baja := d.dot(n)
-			if baja >= -1e-4: continue
-			var l := (m.origin - o).dot(n) / baja
-			if l <= 0.0 or l >= mejor: continue
-			var w := o + d * l
-			if w.y > _techo: continue
-			var u := m.affine_inverse() * w
-			var x := floori(u.x)
-			var y := floori(u.z)
-			var esta := Cruz.lugar(x, y)
-			if esta.is_empty() or esta[1] != p: continue
-			if p == 0 and int(Cruz.FRANJA[q]) != floori(y / 18.0) * 18: continue
-			if p != 0 and esta[0] != q: continue
-			mejor = l
-			out = [x, y]
+	if rolando: return out
+	for i in range(12):
+		var m := marco(0, i * 18.0)
+		var n := m.basis.y
+		var baja := d.dot(n)
+		if baja >= -1e-4: continue
+		var l := (m.origin - o).dot(n) / baja
+		if l <= 0.0 or l >= mejor: continue
+		var w := o + d * l
+		if w.y > _techo: continue
+		var u := m.affine_inverse() * w
+		var x := floori(u.x)
+		var y := floori(u.z)
+		var esta := Cruz.lugar(x, y)
+		if esta.is_empty() or _tira(y) != i: continue
+		if esta[0] > 4 and lugar(x, y)[1] != 0 and not Game.walkable(s, x, y): continue      # el canto de un mamparo, en una pared
+		mejor = l
+		out = [x, y]
 	return out
 
 
@@ -1150,6 +1320,10 @@ func pick(o: Vector3, d: Vector3) -> Array:
 # Gira la nave un cuarto de vuelta. Lo que está agarrado gira con ella; lo demás resbala hacia la pared
 # que pasa a ser el piso, o se va por el pozo. ev: el aviso de las reglas (ver _girar en game.gd).
 func anim_giro(ev: Dictionary) -> void:
+	await quieta()
+	if vista != 0:                                          # cae hacia donde cae: primero, derecha
+		mirar_cara(0, debajo(mirada().x, mirada().y, 0))
+		await quieta()
 	var antes: float = t.zoom_goal()
 	var donde: Vector2 = t.meta()
 	var piso := _nivel
@@ -1215,6 +1389,7 @@ func anim_giro(ev: Dictionary) -> void:
 	await t.tween(dur, paso)
 	if nave == null: return
 	_g = int(ev.giro)
+	_gv = _g
 	nave.transform = _giro(_g * PI / 2.0)
 	_firma_avisos = 0
 	for id in ev.quedan:
@@ -1255,51 +1430,23 @@ func _pose_en(v: Dictionary, x: int, y: int) -> Transform3D:
 	return marco(x + 0.5, y + 0.5) * t.pose(Vector3(x + 0.5, 0.012, y + 0.5), v.yaw if v.yaw != null else 0.0, 0.0, t.TALLA)
 
 
-# Una sola cae: la empujaron al pozo, se soltó de la pared o le abrieron la compuerta debajo.
-# ev: { id, de, por, a, dmg, hp, sale }.
-func anim_cae(ev: Dictionary) -> void:
-	var v = t.views.get(ev.id)
-	if v == null: return
+# Alguien da un paso de una cara a la de al lado, por el rincón: se inclina hasta quedar parado en la otra.
+func anim_rincon(v: Dictionary, x0: int, y0: int, x: int, y: int, ms: float) -> void:
+	v.x = float(x0)
+	v.y = float(y0)
 	var p0 := _pose_de(v)
-	var por: Vector3 = centro(ev.por[0], ev.por[1], 0.012) if not ev.get("por", []).is_empty() else p0.origin
-	var desde := Vector3(por.x, p0.origin.y, por.z)
-	var fin: Transform3D
-	if ev.a != null: fin = _pose_en(v, ev.a[0], ev.a[1])
-	else: fin = Transform3D(p0.basis, Vector3(por.x, -Cruz.PASO - 12.0, por.z))
-	var cae: float = absf(desde.y - fin.origin.y)
-	v["aire"] = p0
-	if desde.distance_to(p0.origin) > 0.05:
-		await t.tween(170, func(k: float) -> void: v.aire = Transform3D(p0.basis, p0.origin.lerp(desde, k)))
-	_mirar_caida(fin.origin.y if ev.a != null else -float(Cruz.PASO))
-	t._son("desliza")
+	var fin := _pose_en(v, x, y)
 	var q0 := p0.basis.get_rotation_quaternion()
 	var q1 := fin.basis.get_rotation_quaternion()
 	var esc := p0.basis.get_scale()
-	await t.tween(140.0 + 95.0 * sqrt(cae) * 1.6, func(k: float) -> void:
-		var alto := lerpf(desde.y, fin.origin.y, k * k)
-		var lado := smoothstep(0.6, 1.0, k)
-		var b := Basis(q0.slerp(q1, smoothstep(0.0, 0.8, k))) * Basis(Vector3.RIGHT, sin(k * PI) * 0.5)
-		v.aire = Transform3D(b.scaled(esc), Vector3(lerpf(desde.x, fin.origin.x, lado), alto, lerpf(desde.z, fin.origin.z, lado)))
-		if ev.a == null: v.alpha = 1.0 - smoothstep(0.7, 1.0, k))
-	if ev.a == null:
-		v.alpha = 0.0
-		v.erase("aire")
-		return
+	var medio_ := (p0.origin + fin.origin) / 2.0 + (p0.basis.y.normalized() + fin.basis.y.normalized()) * 0.1
+	v["aire"] = p0
+	await t.tween(ms, func(k: float) -> void:
+		var a := p0.origin.lerp(medio_, k)
+		v.aire = Transform3D(Basis(q0.slerp(q1, smoothstep(0.0, 1.0, k))).scaled(esc), a.lerp(medio_.lerp(fin.origin, k), k)))
 	v.erase("aire")
-	t.place(ev.id, ev.a[0], ev.a[1])
-	t._son("golpe_fuerte" if int(ev.dmg) >= 5 else "cae")
-	polvo(fin.origin, 7)
-	if int(ev.dmg) > 0:
-		v.hp = int(ev.hp)
-		v.flash = t._ahora() + 130
-		t.number(v, "-%d" % int(ev.dmg), Color("ffd9c9"))
-		if int(ev.dmg) >= 5: t.shake(120)
-	await t.pause(200)
-
-
-# Que se vea adónde cae: si es a otro piso, la cámara se aleja hasta que entran los dos.
-func _mirar_caida(y: float) -> void:
-	if y < _nivel - 1.0 and not entera(): t.zoom_to(zoom_entera())
+	v.x = float(x)
+	v.y = float(y)
 
 
 # Un mosquito vuela de una cara a otra.
@@ -1308,7 +1455,7 @@ func anim_vuelo(id: String, x: int, y: int) -> void:
 	if v == null: return
 	var p0 := _pose_de(v)
 	var fin := _pose_en(v, x, y)
-	var camino: Array = Game.fly_path(s, roundi(v.x), roundi(v.y), x, y).map(func(c): return Vector3(c.x + 0.5, c.y + 0.45, FONDO - c.z - 0.5))
+	var camino: Array = Game.fly_path(s, roundi(v.x), roundi(v.y), x, y).map(func(c): return Cruz.al_cuadro(c, vista)).map(func(c): return Vector3(c.x + 0.5, c.y + 0.45, FONDO - c.z - 0.5))
 	camino[0] = p0.origin
 	camino[-1] = fin.origin
 	if camino.size() > 1:
@@ -1367,28 +1514,6 @@ func x_normal(r: int) -> Vector3:
 	return nave.transform.basis * _en_la_nave(r, r).basis.y if r >= 0 else Vector3.ZERO
 
 
-# Por la escalerilla del pozo, de un piso a otro.
-func anim_trepa(ev: Dictionary) -> void:
-	var v = t.views.get(ev.id)
-	if v == null: return
-	var p0 := _pose_de(v)
-	var fin := _pose_en(v, ev.a[0], ev.a[1])
-	var borde := Vector3(p0.origin.x, 0, p0.origin.z)
-	var k_pozo: int = Cruz.pozo(_g)[1]
-	borde.z += signf((FONDO - k_pozo - 0.5) - p0.origin.z) * 0.62
-	v["aire"] = p0
-	_mirar_caida(minf(fin.origin.y, p0.origin.y))
-	t._son("desliza")
-	await t.tween(720, func(k: float) -> void:
-		var hacia := smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.82, 1.0, k))
-		var pos := p0.origin.lerp(fin.origin, smoothstep(0.18, 0.82, k))
-		pos.z = lerpf(pos.z, borde.z, hacia)
-		v.aire = Transform3D(p0.basis, pos + Vector3(0, 0.05 * absf(sin(k * 18.0)), 0)))
-	v.erase("aire")
-	t.place(ev.id, ev.a[0], ev.a[1])
-	t._son("apoya")
-
-
 func anim_compuerta(ev: Dictionary) -> void:
 	if ev.abre: _abiertas[int(ev.r)] = true
 	else: _abiertas.erase(int(ev.r))
@@ -1425,6 +1550,10 @@ func anim_racimo(ev: Dictionary) -> void:
 # El final: la nave acelera y se para de punta. Lo que no está sujeto se va hacia atrás; las paredes del
 # fondo ceden y se ve el planeta.
 func anim_de_punta(ev: Dictionary) -> void:
+	await quieta()
+	if vista != 0:
+		mirar_cara(0, debajo(mirada().x, mirada().y, 0))
+		await quieta()
 	_poner_planeta()
 	t.zoom_to(zoom_entera() * 1.02)
 	de_punta = 0.001

@@ -405,7 +405,7 @@ desde el título:
   ya estaban despiertos hay que matarlos igual, porque el montacargas no sube con ellos cerca. Se cruza el
   depósito entre todos, de a uno y sin encender la calefacción. Con Nico, el jugador automático lo logró en 11 de 12 partidas (en 28 a 37
   turnos); sin él, en 3 de 16 (ver «Dificultad medida», en el nivel 7).
-- **Carga viva.** En «La sacudida», que en un mismo giro salgan por la compuerta cinco o más del enjambre, y
+- **Carga viva.** En «La sacudida», que en una misma descarga salgan por la compuerta cinco o más del enjambre, y
   nadie de la tripulación. Al jugador automático casi siempre le salen cuatro; cinco, en una de unas setenta partidas,
   sin buscarlo.
 - **Mudanza.** Llevar al comedor las ocho cajas de suministros de «Puertas adentro», las cuatro salas
@@ -1986,73 +1986,87 @@ Las reglas están en `godot/src/core/game.gd` (sección «la nave: la helada»),
 
 ## Nivel 8: La sacudida
 
-La mañana siguiente, en la mesa. El capitán va a contestar, y la nave se da vuelta con todos adentro: el
-enjambre se prendió del casco en racimos, uno en cada punta, y la sacude como a una caja para que se caiga
-lo que tiene adentro. Desde adentro no se les puede disparar. Se los suelta tirándoles peso encima, y lo
-que pesa son ellos mismos.
+La mañana siguiente, en la mesa. El capitán va a contestar, y la gravedad falla: tira para un costado, con todos
+sentados, y se apaga. El enjambre se prendió del casco en racimos, uno en cada punta, y está rompiendo lo que hay
+debajo. Desde adentro no se les puede disparar. Pero lo que pasó solo se puede hacer a propósito: desde el puente se
+enciende la gravedad de golpe, hacia un lado o hacia el otro, y todo lo que esté suelto cae para ahí. Con una
+compuerta abierta en esa punta, les cae encima. Lo que pesa son ellos mismos.
 
 ### La nave
 
 Cinco salas en cruz, cortadas de frente como una casa de muñecas: el puente en el medio y, en las
 puntas, la cubierta de carga, el taller, el dormitorio y el comedor. Cada una mide 7 por 7 y tiene 12 de
-fondo. Se camina por el piso de cada sala, y el piso es el que esté abajo en ese momento: **cada dos turnos,
-al terminar el de la tripulación, la nave gira un cuarto de vuelta** y la pared pasa a ser el piso.
+fondo.
+
+**No hay gravedad.** Con las botas magnéticas (las mismas de los niveles 1 y 6) se camina por el piso, por las paredes
+y por el techo. Para pasar de una cara a otra se llega hasta el borde y se sigue caminando: el alcance de cada uno
+cuenta las casillas de las dos. El enjambre hace lo mismo. Nadie puede soltarse ni caerse por un pozo: solo se cae
+con la descarga.
 
 Dos franjas del fondo atraviesan la nave entera. En cada posición, una es el **pasillo** por el que se va
-de una sala a la otra y la otra es un **pozo** que cae hasta la punta de abajo. Con cada giro se cambian:
-quien quedó parado en el pasillo queda en el pozo.
+de una sala a la otra y la otra es un **pozo** que llega hasta la punta de abajo. Lo que para quien está en el piso es
+un pozo, para quien está en la pared es el pasillo.
+
+### Mirar la nave
+
+Los botones de girar la cámara inclinan la vista un cuarto de vuelta: la pared se ve como piso. La nave no se mueve. Al
+elegir a alguien de la tripulación que está en otra cara, la vista gira sola hasta que quede parado, y también cuando
+el cursor llega al techo o cuando pelea alguien que no se vería. Antes de cada descarga vuelve a quedar derecha.
 
 ### Cómo arranca
 
 La tripulación empieza **repartida, con alguien en cada sala**: antes de que se abra el telón, el capitán (o
-quien siga vivo) da la orden de repartirse. Ya entraron ocho del enjambre, dos en cada punta, del otro lado de
-la sala. En cada una hay agarraderas en el piso para todos los que empiezan ahí, y el primer turno es de la
+quien siga vivo) da la orden de repartirse. Ya entraron doce del enjambre, tres en cada punta, del otro lado de
+la sala, y uno de cada tres está en una pared o en el techo. En cada una hay agarraderas en el piso para todos los que empiezan ahí, y el primer turno es de la
 tripulación.
 
 | Sala | Quiénes | Qué tienen enfrente |
 | --- | --- | --- |
-| Puente | Ibarra en el timón, Quiroga y Clara (o Vera) | nada todavía: es adonde van a venir |
-| Cubierta de carga | Maidana y Duarte | dos cortadores, del otro lado de la compuerta |
-| Taller | Robles y Greta | un cortador y un perforador |
-| Dormitorio | Dante y Amparo | un mosquito y un cortador |
-| Comedor | Lucio, Nico y Noemí | un roedor y un cortador |
+| Puente | Ibarra en el control de la gravedad, Quiroga y Clara (o Vera) | nada todavía: es adonde van a venir |
+| Cubierta de carga | Maidana y Duarte | tres cortadores, del otro lado de la compuerta |
+| Taller | Robles y Greta | un cortador, un perforador y un roedor |
+| Dormitorio | Dante y Amparo | un mosquito, un cortador y un roedor |
+| Comedor | Lucio, Nico y Noemí | un roedor y dos cortadores |
 
 Si faltan algunos, los demás conservan su lugar. Con poca gente también hay menos bichos al empezar, y los
 primeros están en el taller y en el comedor: uno encerrado en la punta de abajo sería peso regalado.
 
-En el marcador de arriba a la derecha está la nave en chico: cómo está ahora, hacia dónde cae, qué
-compuertas están abiertas y cuánto le falta a cada racimo.
+En el marcador de arriba a la derecha está la nave en chico, puesta como se la está mirando: qué compuertas están
+abiertas, cuánto le falta a cada racimo y, con una flecha, hacia dónde va a caer todo en la próxima descarga.
 
-### El giro
+### La descarga
 
-- Todo lo que no esté agarrado cae hacia la pared que va a ser el piso. Un solo cubo no duele; desde ahí, un punto por cada
-  uno, hasta 10.
+- **Cada dos turnos, al terminar el de la tripulación, la gravedad se descarga hacia un costado**: esa pared pasa a ser
+  el piso, y después vuelve a no haber gravedad.
+- Todo lo que no esté agarrado cae hacia ahí. Un solo cubo no duele; desde ahí, un punto por cada uno, hasta 10.
   Quien ya estaba contra esa pared no se lastima.
 - Si alguien cae encima de otro, se lastiman los dos.
 - Lo que cae por el pozo sigue hasta la punta de abajo; si la compuerta está abierta, sale de la nave.
   También la tripulación.
-- **Los mosquitos vuelan** y no se caen: entre giro y giro van a buscar a quien está en el timón.
-- Antes de cada giro se ve adónde va a parar cada pieza. El turno en que gira, suena la alarma.
+- El enjambre trepa, pero no se agarra: con cada descarga cae todo, menos **los mosquitos, que vuelan**. Entre una y
+  otra van a buscar a quien está en el control.
+- Antes se ve adónde va a parar cada pieza. En ese turno suena la alarma.
 
-### El timón
+### El control de la gravedad
 
-Está en el puente, sin nada cerca de donde agarrarse. Quien lo toma queda atado: no se cae, pero no se mueve,
-no ataca, no contesta los golpes y su defensa vale la mitad. Hay que cuidarlo. Elige **hacia qué lado**
-gira la nave. Ibarra, que sabe pilotarla, puede además **aguantarla un turno más**, dos veces en todo el
-capítulo. Si no hay nadie, gira sola y siempre hacia la derecha; si Ibarra murió, puede tomarlo cualquiera.
+Está en el puente, sin nada cerca de donde agarrarse. Tarda dos turnos en cargar y descarga solo. Quien lo toma
+queda atado: no se cae, pero no se mueve, no ataca, no contesta los golpes y su defensa vale la mitad. Hay que
+cuidarlo. Elige **hacia qué lado** cae todo. Ibarra, que es quien mejor lo maneja, puede además **demorar la
+descarga un turno**, dos veces en todo el capítulo. Si no hay nadie, descarga siempre hacia el mismo lado; si Ibarra
+murió, puede tomarlo cualquiera.
 
 ### Agarrarse
 
-- Cada **agarradera** sostiene a una persona. Están atornilladas a pisos, paredes y techos, y por eso las
-  que sirven cambian en cada giro.
-- Quien se agarra queda colgado donde estaba. Desde ahí ataca y usa lo suyo, o se **suelta** y cae.
+- Las botas alcanzan para caminar, pero no aguantan la descarga. Cada **agarradera** sí, y sostiene a una persona.
+  Están atornilladas a pisos, paredes y techos.
+- Quien se agarra queda en la cara donde estaba, y desde ahí sigue caminando: por esa pared, a la sala de al lado o,
+  por el borde, a otra cara.
 - Los roedores las muerden: a la segunda, se rompen. Un perforador arranca a quien golpea.
-- Por el borde del pozo hay una **escalerilla**: se sube o se baja un piso, y gasta la acción.
 
 ### Soltar los racimos
 
 Cada punta tiene una compuerta con dos manivelas. Está abierta mientras alguien se quede al lado de una.
-Cuando esa punta queda abajo, lo que sale le pega al racimo, y cada cosa pesa lo suyo: un roedor 1, un
+Cuando la descarga va hacia esa punta, lo que sale le pega al racimo, y cada cosa pesa lo suyo: un roedor 1, un
 cortador 2, un perforador 4, una persona 2. Cuando junta lo que aguanta, se suelta:
 
 | Punta | Aguanta | Qué manda adentro |
@@ -2062,18 +2076,18 @@ cortador 2, un perforador 4, una persona 2. Cuando junta lo que aguanta, se suel
 | Dormitorio | 4 | mosquitos, cortadores y roedores |
 | Comedor | 5 | roedores y cortadores |
 
-Entran dos por turno entre todos los que queden prendidos, hasta doce a la vez, y nunca más de dos mosquitos. A los
-dieciséis giros el casco no aguanta más y se pierde.
+Entran tres por turno entre todos los que queden prendidos, hasta dieciocho a la vez, y nunca más de dos mosquitos. A las
+dieciséis descargas el casco no aguanta más y se pierde.
 
 ### Para qué sirve cada uno
 
 | Quién | Qué hace aquí |
 | --- | --- |
-| Ibarra | El timón: elige el lado y puede aguantar un giro |
+| Ibarra | El control de la gravedad: elige el lado y puede demorar la descarga |
 | Nico | Llega antes que nadie a las manivelas |
-| Duarte | Con el gancho trae a quien quedó lejos, o tira a un bicho al pasillo |
-| Amparo | Su carga empuja a varios a la vez, también al pozo |
-| Clara (o Vera) | El señuelo los junta donde haga falta; la burbuja cubre a quien esté en el timón |
+| Duarte | Con el gancho trae a quien quedó lejos, o tira a un bicho al pasillo, para que se lo lleve la descarga |
+| Amparo | Su carga empuja a varios a la vez, hacia donde vaya a caer todo |
+| Clara (o Vera) | El señuelo los junta donde haga falta; la burbuja cubre a quien esté en el control |
 | Dante | Tapa el pasillo, y es el único que puede empujar a un perforador |
 | Greta (o Nico) | Repara agarraderas y suelda hasta tres nuevas donde quiera |
 | Lucio | Planta el escudo y no se cae |
@@ -2085,16 +2099,16 @@ Cualquiera puede **empujar** a un enemigo una casilla, en vez de atacarlo.
 
 | Vivos | Racimos | Lo que aguantan | A la vez, como mucho |
 | --- | --- | --- | --- |
-| 9 o más | 4 | todo | 12 |
-| 5 a 8 | 3 | todo | 9 |
-| 3 o 4 | 2 | tres cuartos | 6 |
-| 1 o 2 | 2 | la mitad | 3 |
+| 9 o más | 4 | todo | 18 |
+| 5 a 8 | 3 | todo | 13 |
+| 3 o 4 | 2 | tres cuartos | 9 |
+| 1 o 2 | 2 | la mitad | 4 |
 
 Con ocho o menos, las compuertas quedan abiertas con abrirlas una vez.
 
 ### Cómo termina
 
-Con el último racimo la nave deja de girar, pero los motores venían a fondo y ya nada los frena: hay un
+Con el último racimo la nave queda libre, pero los motores venían a fondo y ya nada los frena: hay un
 turno para agarrarse. Cuando arranca, se para de punta, el fondo pasa a ser el piso y se lleva la pared. Se salvan los que
 estén agarrados y, al lado de cada uno, una persona más: **le da la mano**. Si el capitán sostiene a alguien,
 esa persona gana dos puntos de lealtad; si lo sostienen a él, gana uno quien lo sostuvo.
@@ -2108,26 +2122,27 @@ abre la bodega.
 
 ### Dificultad medida
 
-Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 32`), treinta y dos partidas por caso, con
-la tripulación en los niveles que trae el mapa. No usa bien las manos del final y muchas veces llega
-al giro sin la compuerta abierta:
+Un jugador automático sencillo (`godot/tests/sacudida.gd -- medir 8`), ocho partidas por caso, con la tripulación en
+los niveles que trae el mapa. La última columna es la versión anterior, con menos enemigos, que no trepaban:
 
-| Con quiénes | Gana | Turnos | Siguen vivos |
-| --- | --- | --- | --- |
-| Los doce | 27 de 32 | 28,4 | 7,2 de 12 |
-| Ocho | 32 de 32 | 16,1 | 7,1 de 8 |
-| Seis | 32 de 32 | 17,1 | 5,2 de 6 |
-| Cuatro | 32 de 32 | 10,0 | 3,4 de 4 |
-| Cuatro, sin Ibarra | 32 de 32 | 10,0 | 3,6 de 4 |
-| Dos fuertes: Quiroga e Ibarra | 1 de 32 | 31,9 | 1,0 de 2 |
-| El capitán solo | 0 de 32 | 18,8 | 0 de 1 |
-| Los doce, sin prever los giros | 0 de 32 | 25,6 | 0 de 12 |
-| Los doce, sin abrir ninguna compuerta (16 partidas) | 0 de 16 | 33,3 | 7,0 de 12 |
+| Con quiénes | Gana | Turnos | Siguen vivos | Antes |
+| --- | --- | --- | --- | --- |
+| Los doce | 0 de 8 | 32,5 | 9,0 de 12 | 27 de 32 |
+| Los doce, juntándolos con el señuelo | 3 de 8 | 31,5 | 9,8 de 12 | |
+| Los doce, con dos compuertas a la vez | 4 de 8 | 31,4 | 9,1 de 12 | |
+| Ocho | 8 de 8 | 21,5 | 7,6 de 8 | 32 de 32 |
+| Seis | 8 de 8 | 21,5 | 5,6 de 6 | 32 de 32 |
+| Cuatro | 8 de 8 | 14,0 | 2,4 de 4 | 32 de 32 |
+| Cuatro, sin Ibarra | 0 de 8 | 27,8 | 0,6 de 4 | 32 de 32 |
+| Dos fuertes: Quiroga e Ibarra | 4 de 8 | 15,2 | 1,0 de 2 | 1 de 32 |
+| El capitán solo | 0 de 8 | 8,6 | 0 de 1 | 0 de 32 |
+| Los doce, sin prever las descargas | 0 de 8 | 18,9 | 0 de 12 | 0 de 32 |
+| Los doce, sin abrir ninguna compuerta | 0 de 8 | 32,5 | 7,1 de 12 | 0 de 16 |
 
-Lo que más vida saca no es el enjambre sino caerse: por eso caer de un solo cubo no lastima. Con esa caída
-también contando, los doce ganaban 14 de 32.
+Los doce no pierden gente: se les acaban las dieciséis descargas con un racimo sin soltar. Queda para balancear
+jugándolo.
 
-Las reglas están en `godot/src/core/game.gd` (sección «la nave: la sacudida»), la geometría de la nave que gira en
+Las reglas están en `godot/src/core/game.gd` (sección «la nave: la sacudida»), la geometría de la cruz, con sus cuatro caras, en
 `godot/src/core/cruz.gd`, el mapa en `src/data/sacudida.map.js`, el guion en `src/data/sacudida.js`, el
 tablero en `godot/src/render/sacudida.gd`, y se prueban con `godot/tests/sacudida.gd` (reglas),
 `godot/tests/vuelcos.gd` (por la interfaz, y partidas enteras) y `godot/tests/mando_sacudida.gd` (con el mando).
@@ -2377,7 +2392,7 @@ la tripulación con el capitán), quién quedó a la deriva, qué contesta el ca
 se vuelve. Debajo de cada respuesta dice a quién le cambió la confianza, y arriba, de qué lado
 quedó cada uno.
 
-En el capítulo 8 se elige quién está en el timón, cuántos racimos se sueltan, qué contesta el capitán de la
+En el capítulo 8 se elige quién está en el control de la gravedad, cuántos racimos se sueltan, qué contesta el capitán de la
 bodega, quién no aguanta una caída, sale por una compuerta o no se agarra a tiempo, y quién le da la mano a
 quién al final. La página deduce cuántos racimos hay, quién le discute al capitán y de qué lado queda
 cada uno.

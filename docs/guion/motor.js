@@ -177,9 +177,9 @@ export const ESCENAS = {
   ],
   sacudida: [
     { id: 'intro', titulo: 'En la mesa', momento: 'antes',
-      cuando: 'Antes del nivel: la mañana siguiente, en el comedor. El capitán va a contestar lo que le preguntan, y la nave se da vuelta con todos adentro.' },
+      cuando: 'Antes del nivel: la mañana siguiente, en el comedor. El capitán va a contestar lo que le preguntan, y la gravedad falla con todos en la mesa.' },
     { id: 'primer_giro', titulo: 'La pared es el piso', momento: 'asedio',
-      cuando: 'Apenas la nave gira por primera vez, con cada cual donde haya quedado.' },
+      cuando: 'Apenas se descarga la gravedad por primera vez, con cada cual donde haya quedado.' },
     { id: 'compuerta', titulo: 'La compuerta', momento: 'asedio',
       cuando: 'La primera vez que alguien abre la compuerta de una de las puntas.' },
     { id: 'racimo', titulo: 'Lo que quieren', momento: 'asedio',
@@ -278,7 +278,7 @@ export const ESTADOS = {
   motin: { seis: ['vivo', 'antes', 'antesala', 'cae', 'comido', 'rematado'], tropa: ['despierta', 'dormida', 'muerta', 'antesala', 'cae', 'comido', 'rematado'], relevos: ['vivo', 'antes', 'antesala', 'cae', 'comido', 'rematado'] }
 };
 
-// Quiénes pueden estar en el timón del capítulo 8, y darle la mano a alguien al final.
+// Quiénes pueden estar en el control de la gravedad del capítulo 8, y darle la mano a alguien al final.
 const TODOS = ['quiroga', 'ibarra', 'noemi', 'greta', 'maidana', 'nico', 'dante', 'robles', 'clara', 'duarte', 'amparo', 'lucio', 'vera'];
 
 // Lo demás que se puede tocar en los capítulos 3 a 9, con los valores que admite.
@@ -876,7 +876,7 @@ function hechosDeLaHelada(datos, cap, e, h) {
 const PREGUNTAN = ['ibarra', 'duarte', 'greta', 'maidana', 'robles', 'noemi', 'dante', 'clara', 'nico', 'amparo', 'lucio', 'vera'];
 
 // Lo que se deduce de un estado del capítulo 8: quién cae y cómo, cuántos racimos hay y se sueltan,
-// quién lleva el timón, quién le da la mano a quién y a quién le cambia la lealtad cada cosa. Son las
+// quién lleva el control de la gravedad, quién le da la mano a quién y a quién le cambia la lealtad cada cosa. Son las
 // reglas de «la sacudida» en godot/src/core/game.gd (_crear_sacudida, _responder y _se_para).
 function hechosDeLaSacudida(datos, cap, e, h) {
   const S = cap.sacudida, sup = cap.suplente, capitan = 'quiroga';
@@ -1691,7 +1691,7 @@ export function motivo(cond, datos) {
     return no ? `solo si el capitán no ${que}` : `solo si el capitán ${que}`;
   }
   if (k === 'falta:comedor') return no ? 'solo si la nave todavía tiene comedor' : 'solo si la nave ya no tiene comedor';
-  if (k.startsWith('piloto:')) return no ? `solo si en el timón no está ${nombre(k.slice(7))}` : `solo si en el timón está ${nombre(k.slice(7))}`;
+  if (k.startsWith('piloto:')) return no ? `solo si en el control de la gravedad no está ${nombre(k.slice(7))}` : `solo si en el control de la gravedad está ${nombre(k.slice(7))}`;
   if (k.startsWith('sostiene:')) return no ? `solo si al final no es ${nombre(k.slice(9))} quien le da la mano a alguien` : `solo si al final ${nombre(k.slice(9))} le da la mano a alguien`;
   if (k.startsWith('sostenido:')) return no ? `solo si al final no le dan la mano a ${nombre(k.slice(10))}` : `solo si al final alguien le da la mano a ${nombre(k.slice(10))}`;
   if (k.startsWith('racimos_min:')) {
@@ -1873,7 +1873,7 @@ export function motivo(cond, datos) {
     con_contra: ['solo si quien le discute sigue ahí', 'solo si quien le discute ya no está'],
     mayoria: ['solo si la mayoría está con el capitán', 'solo si la mayoría no está con el capitán'],
     bodega_perdida: ['solo si la bodega se perdió desde el casco', 'solo si la bodega no se perdió desde el casco'],
-    piloto: ['solo si hay alguien en el timón', 'solo si no hay nadie en el timón'],
+    piloto: ['solo si hay alguien en el control de la gravedad', 'solo si no hay nadie en el control de la gravedad'],
     acelera: ['solo si la nave está por acelerar', 'solo si todavía quedan racimos'],
     manos: ['solo si al final alguien le da la mano a alguien', 'solo si al final nadie le da la mano a nadie'],
     cuenta: ['solo si la puerta cedió con la tripulación en la sala', 'solo si la puerta cedió con el carro todavía en el túnel'],
@@ -2061,7 +2061,7 @@ export function decir(datos, lineas, c, decidido = null) {
     // una voz sola habla aunque no esté en el tablero, mientras siga viva; '@intruso' es
     // quien se llevó la tarjeta, sea quien sea; '@rescata', quien va por refuerzos, y '@rocia',
     // quien lleva el señuelo; '@contra', quien le discute al capitán, y '@antena', quien la
-    // revisa; '@por', quien abrió la cuna; '@piloto', quien lleva el timón; '@sostiene' y '@sostenido', quien le da la mano a alguien y a quién;
+    // revisa; '@por', quien abrió la cuna; '@piloto', quien está en el control de la gravedad; '@sostiene' y '@sostenido', quien le da la mano a alguien y a quién;
     // en el motín, '@manda', '@lector', '@abrio' y '@remata' (ver src/data/motin.js). Por radio habla también quien no va en el carro.
     const sola = typeof l.who === 'string';
     const papel = sola && l.who[0] === '@' ? { '@intruso': c.h.intruso, '@rescata': c.h.rescata, '@rocia': c.rocia, '@contra': c.contra, '@antena': c.h.revisa, '@por': c.h.por?.[c.ultimo], '@piloto': c.piloto, '@sostiene': c.h.mano?.[0], '@sostenido': c.h.mano?.[1],
@@ -2076,7 +2076,7 @@ export function decir(datos, lineas, c, decidido = null) {
     const sinVoz = !!candidatos && !voz;
     let porque = '';
     if (falla) porque = motivo(falla, datos);
-    else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo', '@contra': 'no queda quien le discuta', '@antena': 'nadie revisa la antena', '@por': 'nadie abre la cuna', '@piloto': 'no hay nadie en el timón', '@sostiene': 'nadie le da la mano a nadie', '@sostenido': 'nadie le da la mano a nadie', '@manda': 'no queda quien mande', '@lector': 'nadie leyó los registros', '@abrio': 'nadie llega a la puerta', '@remata': 'nadie termina con quien está en el suelo' }[l.who] : l.otro && candidatos.some(puede) ? 'no queda otro que lo diga' : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
+    else if (sinVoz) porque = !candidatos.length ? { '@intruso': 'nadie se llevó la tarjeta', '@rescata': 'nadie fue por refuerzos', '@rocia': 'nadie lleva el señuelo', '@contra': 'no queda quien le discuta', '@antena': 'nadie revisa la antena', '@por': 'nadie abre la cuna', '@piloto': 'no hay nadie en el control de la gravedad', '@sostiene': 'nadie le da la mano a nadie', '@sostenido': 'nadie le da la mano a nadie', '@manda': 'no queda quien mande', '@lector': 'nadie leyó los registros', '@abrio': 'nadie llega a la puerta', '@remata': 'nadie termina con quien está en el suelo' }[l.who] : l.otro && candidatos.some(puede) ? 'no queda otro que lo diga' : candidatos.length === 1 ? `falta ${datos.elenco[candidatos[0]].nombre}` : 'no queda quién lo diga';
     out.push({
       i, k: l.k, tipo: l.text ? 'linea' : 'efecto', dicha: !falla && !sinVoz, motivo: porque,
       quien: voz || (candidatos ? candidatos[0] || null : null),

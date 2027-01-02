@@ -9,28 +9,33 @@ uniform float techo = 1000.0;             // de esta altura para arriba no se di
 uniform float sirena = 0.0;               // la luz de alarma del turno en que gira
 uniform vec4 velo = vec4(0.0);            // cuánto se transparentan: los dos mamparos del medio, y el casco de cada costado
 uniform float piso = 0.0;                 // desde qué altura
+uniform mat4 cuadro = mat4(1.0);          // del mundo a lo que ve la cámara mientras pasa de una vista a otra (ver sacudida.gd)
+uniform mat4 cuadro_velo = mat4(1.0);     // y a la vista con la que se decide qué se transparenta
 
-varying vec3 v_m;
+varying vec3 v_m;                         // en el cuadro: la luz y el corte giran con la cámara
 varying vec3 v_n;
+varying vec3 v_q;
 
 float azar(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
 void vertex() {
-	v_m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec4 m = MODEL_MATRIX * vec4(VERTEX, 1.0);
+	v_m = (cuadro * m).xyz;
+	v_q = (cuadro_velo * m).xyz;
+	v_n = normalize((cuadro * (MODEL_MATRIX * vec4(NORMAL, 0.0))).xyz);
 }
 
 // Cuánto se transparenta este punto: lo que tapa la sala que se mira.
 float velado() {
-	if (suelto || v_m.y < piso + 0.03 || v_m.y > piso + 7.0) {      // solo los de ese piso
+	if (suelto || v_q.y < piso + 0.03 || v_q.y > piso + 7.0) {      // solo los de ese piso
 		return 0.0;
 	}
-	if (v_m.x > 6.97 && v_m.x < 8.03) return velo.x;
-	if (v_m.x > 14.97 && v_m.x < 16.03) return velo.y;
-	if (v_m.x < 0.03) return velo.z;
-	if (v_m.x > 22.97) return velo.w;
+	if (v_q.x > 6.97 && v_q.x < 8.03) return velo.x;
+	if (v_q.x > 14.97 && v_q.x < 16.03) return velo.y;
+	if (v_q.x < 0.03) return velo.z;
+	if (v_q.x > 22.97) return velo.w;
 	return 0.0;
 }
 

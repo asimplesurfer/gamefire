@@ -1,6 +1,6 @@
 extends "res://tests/mando.gd"
 # La sacudida (Cimbel, capítulo 8) jugada solo con el mando: la mesa, abrir una compuerta, elegir el rumbo,
-# agarrarse de una pared, el giro, soltarse, la ficha y la nave entera.
+# agarrarse de una pared, girar la vista, la descarga, caminar por la pared, la ficha y la nave entera.
 #
 #   godot --headless --path godot --fixed-fps 60 --script res://tests/mando_sacudida.gd
 
@@ -96,8 +96,8 @@ func _correr() -> void:
 	await hasta("idle")
 	ok(Game.hatch_open(s, 3), "queda abierta")
 
-	# --- el timón ---
-	ok(await tomar(str(s.piloto)), "R2 también pasa por quien está en el timón")
+	# --- el control de la gravedad ---
+	ok(await tomar(str(s.piloto)), "R2 también pasa por quien está en el control")
 	await apretar(EQUIS)
 	ok(await hasta_que(func(): return hud.menu_open(), 900), "✕ abre su menú")
 	ok(await del_menu("rumbo_izq"), "que todo caiga a la izquierda")
@@ -112,7 +112,7 @@ func _correr() -> void:
 	var va = null
 	var quien := ""
 	for id in ["dante", "maidana", "robles", "greta", "lucio"]:
-		va = cerca_de(id, func(p): return Game.grip_at(s, p.x, p.y) != null and Cruz.en_pared(p.y))
+		va = cerca_de(id, func(p): return Game.grip_at(s, p.x, p.y) != null and Cruz.cara_en(p.y) in [1, 2])      # (la otra pared va a ser el piso)
 		quien = id
 		if va != null: break
 	if va == null:
@@ -124,10 +124,14 @@ func _correr() -> void:
 	ok(Game.holds(s, Game.unit_by_id(s, quien)), "agarrado")
 
 	# --- la cámara ---
+	var nave = main.tablero.sacudida
+	var antes: int = nave.vista
 	await apretar(JOY_BUTTON_RIGHT_SHOULDER)
-	await cuadros(40)
+	await cuadros(60)
+	var luego: int = nave.vista
 	await apretar(JOY_BUTTON_LEFT_SHOULDER)
-	await cuadros(40)
+	await cuadros(60)
+	ok(posmod(luego - antes, 4) in [1, 3] and nave.vista == antes and not nave.rolando, "R1 pone una pared como piso, y L1 vuelve: %s" % [[antes, luego, nave.vista]])
 	await ir_a(int(Game.unit_by_id(s, "clara").x), int(Game.unit_by_id(s, "clara").y))
 	await apretar(TRIANGULO)
 	await cuadros(30)
@@ -136,7 +140,7 @@ func _correr() -> void:
 	await cuadros(40)
 	ok(not hud.detail_open() and main.mode == "idle", "○ la cierra")
 
-	# --- dos turnos, y gira ---
+	# --- dos turnos, y la descarga ---
 	Sacudida.calma(s)
 	main.tablero.sync_views()
 	for vuelta in 2:
@@ -148,15 +152,18 @@ func _correr() -> void:
 				elif main.mode == "idle" and int(s.turn) == t: await apretar(JOY_BUTTON_START if not hud.menu_open() else EQUIS)
 				elif hud.menu_open(): await del_menu("end") if hud._menu_items.any(func(m): return m.id == "end") else await apretar(EQUIS)
 			await process_frame
-	ok(int(s.giros) == 1 and int(s.turn) == 3 and main.mode == "idle", "se termina el turno desde el menú, y la nave gira: %s" % [[s.giros, s.turn, main.mode]])
-	var colgado = s.units.filter(func(u): return u.team == "player" and Game.on_wall(u) and str(u.id) != str(s.piloto))
-	ok(not colgado.is_empty(), "alguno quedó colgado")
-	if not colgado.is_empty():
-		ok(await tomar(str(colgado[0].id)), "R2 lo señala")
-		if not hud.menu_open(): await apretar(EQUIS)
-		ok(await hasta_que(func(): return hud.menu_open(), 900) and await del_menu("soltarse"), "✕ abre su menú, y se suelta")
-		await hasta("idle")
-		ok(not Game.on_wall(colgado[0]), "cae al piso")
+	ok(int(s.giros) == 1 and int(s.turn) == 3 and main.mode == "idle", "se termina el turno desde el menú, y la gravedad se descarga: %s" % [[s.giros, s.turn, main.mode]])
+	var en_pared = s.units.filter(func(u): return u.team == "player" and Game.on_wall(u) and str(u.id) != str(s.piloto))
+	ok(not en_pared.is_empty(), "alguno quedó en una pared")
+	if not en_pared.is_empty():
+		var u: Dictionary = en_pared[0]
+		var cara: int = Cruz.cara_en(u.y)
+		ok(await tomar(str(u.id)) and main.mode == "move", "R2 lo toma")
+		await cuadros(60)
+		ok(nave.vista == cara, "y su pared pasa a ser el piso")
+		var x := Game.key(u.x, u.y)
+		var otra: Array = main.stops.keys().filter(func(k): return k != x and Cruz.cara_en(Game.key_y(k)) == cara)
+		ok(not otra.is_empty(), "desde ahí camina")
 	limpiar()
 	print("\nmando, capítulo 8 · comprobaciones: %d · fallas: %d" % [cuenta, fallas])
 	quit(1 if fallas > 0 else 0)

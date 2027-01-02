@@ -617,7 +617,7 @@ static func ai_order(s: Dictionary, team: String) -> Array:
 
 # ---------- la sacudida ----------
 #
-# El enjambre no sabe cuándo va a girar la nave: por eso se lo puede tirar por la compuerta. El mosquito,
+# El enjambre no sabe cuándo se va a descargar la gravedad: por eso se lo puede tirar por la compuerta. El mosquito,
 # que no se cae, va derecho a quien tenga el timón. El roedor busca una agarradera libre y la muerde
 # (Game._roen), salvo que tenga a alguien al lado. Los demás van a lo más cercano, y primero al timón.
 
@@ -655,14 +655,8 @@ static func _plan_sacudida(s: Dictionary, e: Dictionary) -> Dictionary:
 			var d := Game.steps_to(s, p.x, p.y, a.x, a.y)
 			if m == null or d < m.d: m = {"d": d, "p": p}
 		return _stay(e) if m == null or m.d >= Game.steps_to(s, e.x, e.y, a.x, a.y) else _go(reach, m.p, null)
-	# a pie, por el pasillo: hacia las casillas que quedan debajo o al lado de la gente
-	var metas := []
-	for u in s.units:
-		if u.team != "player" or not Game.on_map(u): continue
-		var c := Game.Cruz.cubo(u.x, u.y)
-		var piso := Vector2i(u.x, u.y) if not Game.Cruz.en_pared(u.y) else Game.Cruz.casilla(Game.Cruz.lugar(u.x, u.y)[0], 0, c.x - int(Game.Cruz.COLUMNA[Game.Cruz.lugar(u.x, u.y)[0]]), c.z)
-		metas.append([piso.x, piso.y])
-	return _acercarse(s, e, reach, es.stops, metas)
+	# a pie, por la cara que sea: hacia la gente
+	return _acercarse(s, e, reach, es.stops, s.units.filter(func(u): return u.team == "player" and Game.on_map(u)).map(func(u): return [u.x, u.y]))
 
 
 static func _alcance_girando(s: Dictionary, e: Dictionary, stops: Array, wmax: int) -> Dictionary:
@@ -671,14 +665,14 @@ static func _alcance_girando(s: Dictionary, e: Dictionary, stops: Array, wmax: i
 	for p in stops:
 		var c := Game.Cruz.cubo(p.x, p.y)
 		for dz in range(-wmax, wmax + 1):
-			for dy in range(0, wmax - absi(dz) + 1):
-				var queda := wmax - absi(dz) - dy
+			for dy in range(absi(dz) - wmax, wmax - absi(dz) + 1):
+				var queda := wmax - absi(dz) - absi(dy)
 				for dx in range(-queda, queda + 1):
 					var v := Vector3i(c.x + dx, c.y + dy, c.z + dz)
 					if not Game.Cruz.hay_aire(v, s.giro): continue
 					for q in Game.Cruz.caras_de(v):
 						var k := Game.key(q.x, q.y)
-						if not out.has(k) and Data.WALKABLE.has(s.tiles[q.y][q.x]) or Game.grip_at(s, q.x, q.y) != null or Game.crank_at(s, q.x, q.y) != null: out[k] = true
+						if not out.has(k) and Data.WALKABLE.has(s.tiles[q.y][q.x]): out[k] = true
 	return out
 
 

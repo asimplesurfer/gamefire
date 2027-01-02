@@ -15,8 +15,8 @@ const DE := {
 	"despertar": "cuna", "traer": "gancho", "bomba": "bomba", "calefaccion": "calefaccion", "palanca": "palanca",
 	"charla": "charla", "registrar": "terminal", "cosechar": "hoja", "quemar": "llama", "espuma": "espuma", "recargar": "recarga", "recoger": "gancho", "manejar": "carro",
 	"elegir": "gente", "timon": "timon", "boveda": "boveda", "hablar": "charla", "quitar": "tarjeta", "rematar": "peligro",
-	"rumbo_izq": "cae_izq", "rumbo_der": "cae_der", "aguantar": "firme", "soltar_timon": "suelta", "tomar_timon": "timon", "soltarse": "suelta",
-	"compuerta": "compuerta", "empujar": "empujar", "soldar": "agarradera", "reparar": "agarradera", "plantar": "defensa", "bajar": "escala_baja", "subir": "escala_sube",
+	"rumbo_izq": "cae_izq", "rumbo_der": "cae_der", "aguantar": "firme", "soltar_timon": "suelta", "tomar_timon": "timon",
+	"compuerta": "compuerta", "empujar": "empujar", "soldar": "agarradera", "reparar": "agarradera", "plantar": "defensa",
 	"mirar_placa": "ojo", "mirar_carga": "ojo", "mirar_rumbo": "ojo", "mirar_enjambre": "ojo", "mirar_baliza": "baliza"}
 
 
@@ -249,12 +249,6 @@ static func dibujar(ci: CanvasItem, icono: String, c: Vector2, r: float, color: 
 			Arma._linea(ci, c, r, [[0.58, 0.24], [0.58, 0.6]], color, w * 1.5)
 			Arma._linea(ci, c, r, [[-0.9, 0.66], [-0.26, 0.66]], color, w)
 			Arma._linea(ci, c, r, [[0.26, 0.66], [0.9, 0.66]], color, w)
-		"escala_baja", "escala_sube":
-			var l := 1.0 if icono == "escala_baja" else -1.0
-			for x in [-0.78, -0.14]: Arma._linea(ci, c, r, [[x, -0.84], [x, 0.84]], color, w)
-			for y in [-0.5, 0.0, 0.5]: Arma._linea(ci, c, r, [[-0.78, y], [-0.14, y]], color, w * 0.9)
-			Arma._linea(ci, c, r, [[0.54, -0.6], [0.54, 0.6]], color, w)
-			Arma._linea(ci, c, r, [[0.24, 0.28 * l], [0.54, 0.6 * l], [0.84, 0.28 * l]], color, w)
 		"cajon":                                            # una caja de carga, con sus flejes
 			Arma._linea(ci, c, r, [[-0.8, -0.62], [0.8, -0.62], [0.8, 0.7], [-0.8, 0.7], [-0.8, -0.62]], color, w)
 			Arma._linea(ci, c, r, [[-0.8, -0.2], [0.8, -0.2]], color, w)

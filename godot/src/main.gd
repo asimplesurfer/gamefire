@@ -114,6 +114,7 @@ func _ready() -> void:
 	hud.al_apuntar = _al_apuntar
 	hud.pedido.connect(_pedido)
 	hud.toco_la_sala.connect(_ir_a_la_sala)
+	tablero.sacudida.cambio_vista.connect(func(v: int): hud.vista = v)
 	mando = Mando.new()
 	mando.main = self
 	add_child(mando)
@@ -1214,7 +1215,7 @@ func _escena(lineas: Array) -> void:
 				linea.who = str(s.get("antena", {}).get("por", ""))
 			elif str(l.who) in ["@sostiene", "@sostenido"]:      # al final de la sacudida: quien sostuvo a alguien, y a quién
 				linea.who = _la_mano()[0 if str(l.who) == "@sostiene" else 1]
-			elif str(l.who) == "@piloto":               # quien tiene el timón
+			elif str(l.who) == "@piloto":               # quien tiene el control de la gravedad
 				linea.who = str(s.get("piloto", ""))
 			elif str(l.who) == "@por":                  # quien acaba de despertar a alguien
 				linea.who = _quien_lo_saco()
@@ -2451,7 +2452,7 @@ func play(events: Array) -> void:
 				await scene("antena")
 			"welded":
 				pass                                                # lo dice la tripulación (ver _hablan_en_el_casco)
-			"giro", "cae", "encima", "racimo", "libre", "compuerta", "timon", "rumbo", "aguanta", "trepa", "suelda", "planta", "roe", "de_punta", "sin_piloto":
+			"giro", "encima", "racimo", "libre", "compuerta", "timon", "rumbo", "aguanta", "suelda", "planta", "roe", "de_punta", "sin_piloto":
 				await _pasa_en_la_sacudida(ev)
 			"shove":                                                # el empuje: la corre
 				if _casco():
@@ -3055,6 +3056,9 @@ func _zoom_de_pelea(a: Dictionary, d: Dictionary) -> void:
 		return
 	_zoom_pelea = _zoom_antes if _zoom_antes != null else tablero.zoom_goal()
 	_zoom_antes = null
+	if _sacudida():
+		var quien: Dictionary = a if a.team == "player" else d
+		await tablero.sacudida.de_pie(quien.x, quien.y)
 	tablero.lean_between(a.x, a.y, d.x, d.y, minf(96.0, float(_zoom_pelea) * PELEA))
 	await tablero.pause(260)
 
@@ -3495,9 +3499,9 @@ func _cerca(x: int, y: int, lejos: int = 1) -> bool:
 	return false
 
 
-# En la sacudida, quien está atado al timón o cuelga de una pared no camina.
+# En la sacudida, quien está atado al control de la gravedad no camina.
 func _no_camina(u: Dictionary) -> bool:
-	return _sacudida() and (str(u.id) == str(s.piloto) or Game.on_wall(u))
+	return _sacudida() and str(u.id) == str(s.piloto)
 
 
 # Elegir a alguien. Si no puede caminar, se abre derecho lo que puede hacer.
@@ -3599,7 +3603,7 @@ func select(u: Dictionary) -> void:
 			metas.append_array(s.boveda.puerta)
 		if not metas.is_empty():
 			tablero.hl.targets = metas
-	if _sacudida() and not solo_mueve and not u.get("fijo", false):      # las manivelas que alcanza, y el timón si no lo tiene nadie
+	if _sacudida() and not solo_mueve and not u.get("fijo", false):      # las manivelas que alcanza, y el control de la gravedad si no lo tiene nadie
 		var usos := {}
 		for k in stops:
 			for m in Game.cranks_near(s, Game.key_x(k), Game.key_y(k)):
@@ -3685,6 +3689,8 @@ func move_sel(x: int, y: int) -> void:
 		await tablero.drop(u.id, x, y)
 	else:
 		await tablero.anim_move(u.id, path, 60)
+	if _sacudida():                                         # si pasó a otra cara, se la mira como piso
+		await tablero.sacudida.pararse_en(x, y)
 
 
 func undo_move() -> void:
@@ -4063,14 +4069,8 @@ func pick_menu(id: String) -> void:
 		"compuerta":
 			_mover_la_compuerta(u, c.compuerta)
 			return
-		"soltarse":
-			act(func(): return Game.act_let_go(s, u))
-			return
 		"plantar":
 			act(func(): return Game.act_plant(s, u))
-			return
-		"bajar", "subir":
-			act(func(): return Game.act_climb(s, u, c.escala.baja if id == "bajar" else c.escala.sube))
 			return
 		"recoger":
 			act(func(): return Game.act_haul(s, u))
@@ -4197,7 +4197,7 @@ func run_target(k: String, t: Dictionary) -> void:
 	elif k == "despertar":
 		_con_la_cuna(u, t.cuna)
 	elif k == "empujar":
-		_empujar(u, t.va)
+		act(func(): return Game.act_shove(s, u, t.unit))
 	elif k in ["soldar", "reparar"]:
 		act(func(): return Game.act_weld(s, u, t.x, t.y))
 	else:
@@ -4261,9 +4261,6 @@ func _pasa_en_la_sacudida(ev: Dictionary) -> void:
 			await n.anim_giro(ev)
 			hud.sync(s)
 			_recien_giro = true
-		"cae":
-			await tablero.focus(int(ev.de[0]), int(ev.de[1]))
-			await n.anim_cae(ev)
 		"encima":
 			if v != null and int(ev.dmg) > 0:
 				v.flash = tablero.now + 130
@@ -4295,7 +4292,7 @@ func _pasa_en_la_sacudida(ev: Dictionary) -> void:
 			if ev.toma:
 				await tablero.anim_move(ev.id, [ev.from, [ev.x, ev.y]], 120)
 			if v != null:
-				tablero.number(v, "al timón" if ev.toma else "deja el timón", Color("ffe07a"))
+				tablero.number(v, "al control" if ev.toma else "deja el control", Color("ffe07a"))
 			hud.sync(s)
 			await tablero.pause(380)
 		"rumbo":
@@ -4306,11 +4303,9 @@ func _pasa_en_la_sacudida(ev: Dictionary) -> void:
 			sonido.tocar("motores", -4.0)
 			tablero.shake(500)
 			if v != null:
-				tablero.number(v, "la aguanta", Color("ffe07a"))
+				tablero.number(v, "la demora", Color("ffe07a"))
 			hud.sync(s)
 			await tablero.pause(620)
-		"trepa":
-			await n.anim_trepa(ev)
 		"suelda":
 			sonido.tocar("soldar")
 			await tablero.pause(520)
@@ -4338,7 +4333,7 @@ func _pasa_en_la_sacudida(ev: Dictionary) -> void:
 			tablero.sync_views()
 		"sin_piloto":
 			hud.sync(s)
-			await hud.banner("Nadie en el timón", "enemy", "La nave sigue girando sola, siempre hacia la derecha")
+			await hud.banner("Nadie en el control de la gravedad", "enemy", "Sigue descargando sola, siempre hacia el mismo lado")
 
 
 var _recien_giro := false                   # acaba de girar: lo que se diga de eso espera a que se cuente quién cayó
@@ -4367,10 +4362,10 @@ func _consejo_de_la_sacudida() -> void:
 	if int(s.final) > 0:
 		hud.toast("Cuando la nave acelere, todo lo que no esté agarrado sale por atrás. Sirve una agarradera, una manivela o el timón, y quien esté agarrado puede sostener a una persona que tenga al lado.", 14000.0)
 	elif s.turn == 1:
-		hud.toast("Cada dos turnos la nave gira, y todo lo que no esté agarrado se cae: la tripulación, la carga y el enjambre. Cada agarradera amarilla sostiene a una persona.", 14000.0)
+		hud.toast("No hay gravedad, y las botas sostienen en cualquier cara. Para pasar del piso a una pared se llega hasta el borde y se sigue caminando. Los botones de girar la cámara ponen esa pared como piso.", 14000.0)
 	elif Game.roll_in(s) == 1 and not s.flags.get("aviso_giro", false):
 		s.flags["aviso_giro"] = true
-		hud.toast("La nave gira al terminar este turno. El número sobre cada pieza es lo que pierde al caer. Quien termina en una agarradera, o contra la pared que va a ser el piso, no se lastima.", 14000.0)
+		hud.toast("Al terminar este turno se descarga la gravedad: todo lo que no esté agarrado cae hacia donde marca la flecha. El número sobre cada pieza es lo que pierde. Quien termina en una agarradera, o contra la pared que va a quedar abajo, no se lastima.", 14000.0)
 	elif not s.flags.get("aviso_compuerta", false) and int(s.giros) > 0:
 		s.flags["aviso_compuerta"] = true
 		hud.toast("Para soltar un racimo hay que tirarle peso: se abre la compuerta de su sala con la manivela, y lo que caiga por ella le pega. %s" % ("Una vez abierta, queda abierta." if s.flags.get("fijas", false) else "Se queda abierta mientras haya alguien en la manivela."), 14000.0)
@@ -4381,43 +4376,33 @@ func _items_de_la_sacudida(c: Dictionary, antes: Array) -> Array:
 	var out := []
 	if c.piloto:
 		if Game.roll_in(s) > 0:
-			for par in [["rumbo_izq", 1, "Izquierda", "a la izquierda"], ["rumbo_der", -1, "Derecha", "a la derecha"]]:
-				out.append({"id": par[0], "label": "Que todo caiga %s" % par[3], "corto": par[2],
+			for par in [["rumbo_izq", 1], ["rumbo_der", -1]]:
+				var hacia: Array = [["Abajo", "hacia abajo"], ["Derecha", "a la derecha"], ["Arriba", "hacia arriba"], ["Izquierda", "a la izquierda"]][posmod((3 if par[1] > 0 else 1) - int(tablero.sacudida.vista), 4)]      # según cómo se esté mirando la nave
+				out.append({"id": par[0], "label": "Que todo caiga %s" % hacia[1], "corto": hacia[0],
 					"nota": "elegido" if int(s.lado) == int(par[1]) else "abajo: %s" % str(s.salas[Game.next_down(s, par[1])].name).to_lower()})
 		if not sel.acted:
 			if Game.can_hold(s, sel):
-				out.append({"id": "aguantar", "label": "Aguantar la nave un turno más", "corto": "Aguantar", "nota": "queda 1" if int(s.timon.quedan) == 1 else "quedan %d" % int(s.timon.quedan)})
-			out.append({"id": "soltar_timon", "label": "Dejar el timón", "corto": "Soltar"})
+				out.append({"id": "aguantar", "label": "Demorar la descarga un turno", "corto": "Demorar", "nota": "queda 1" if int(s.timon.quedan) == 1 else "quedan %d" % int(s.timon.quedan)})
+			out.append({"id": "soltar_timon", "label": "Dejar el control", "corto": "Soltar"})
 		return out
 	out = antes
 	if c.timon:
-		out.push_front({"id": "tomar_timon", "label": "Tomar el timón", "corto": "Timón"})
+		out.push_front({"id": "tomar_timon", "label": "Tomar el control de la gravedad", "corto": "Control"})
 	if c.compuerta != null:
 		var abajo: bool = Cruz.ahora(int(c.compuerta.r), int(s.giro)) == 0
 		out.append({"id": "compuerta", "label": "Abrir la compuerta" if c.compuerta.abre else "Cerrar la compuerta", "corto": "Abrir" if c.compuerta.abre else "Cerrar", "nota": "está abajo" if abajo and c.compuerta.abre else ""})
 	if not c.empujar.is_empty():
-		out.append({"id": "empujar", "label": "Empujar", "nota": "al pozo" if c.empujar.any(func(v): return v.pozo and v.u.team == "enemy") else ""})
+		out.append({"id": "empujar", "label": "Empujar"})
 	if not c.reparar.is_empty():
 		out.append({"id": "reparar", "label": "Arreglar la agarradera", "corto": "Arreglar"})
 	if not c.soldar.is_empty():
 		out.append({"id": "soldar", "label": "Soldar una agarradera", "corto": "Soldar", "nota": "queda 1" if int(s.soldaduras) == 1 else "quedan %d" % int(s.soldaduras)})
 	if c.plantar:
 		out.append({"id": "plantar", "label": "Plantar el escudo", "corto": "Plantar", "nota": "no se cae"})
-	if c.escala.baja != null:
-		out.append({"id": "bajar", "label": "Bajar por la escalerilla", "corto": "Bajar", "nota": _sala_en(c.escala.baja)})
-	if c.escala.sube != null:
-		out.append({"id": "subir", "label": "Subir por la escalerilla", "corto": "Subir", "nota": _sala_en(c.escala.sube)})
-	if int(c.soltarse) > 0:
-		out.append({"id": "soltarse", "label": "Soltarse", "nota": "cae %s" % ("una casilla" if int(c.soltarse) == 1 else "%d casillas" % int(c.soltarse))})
 	return out
 
 
-func _sala_en(p: Array) -> String:
-	var r = Game.room_at(s, int(p[0]), int(p[1]))
-	return str(r.name).to_lower() if r != null else ""
-
-
-# Lo que dice el menú de quien se queda donde está: qué le pasa cuando la nave gire.
+# Lo que dice el menú de quien se queda donde está: qué le pasa con la próxima descarga.
 func _lo_que_le_espera(c: Dictionary) -> Array:
 	var out := []
 	if c.piloto:
@@ -4433,23 +4418,21 @@ func _lo_que_le_espera(c: Dictionary) -> Array:
 		else:
 			out.append(["Aquí no hay de dónde agarrarse cuando la nave acelere", Hud.ROJO if Game.stand_in(s) == 1 else Hud.AMBAR])
 	elif firme:
-		out.append(["Firme: no se cae cuando la nave gire", Hud.VERDE])
+		out.append(["Firme: la descarga no lo mueve", Hud.VERDE])
 	elif Game.roll_in(s) == 1:
 		for q in Game.roll_preview(s).caen:
 			if str(q.id) != str(sel.id): continue
 			if q.sale:
-				out.append(["Al girar la nave sale al espacio por la compuerta abierta", Hud.ROJO])
+				out.append(["Con la descarga sale al espacio por la compuerta abierta", Hud.ROJO])
 			elif int(q.dmg) <= 0:
-				out.append(["Al girar la nave cae una casilla, y no se lastima" if int(q.lejos) > 0 else "Al girar la nave no se lastima: ya está contra esa pared", Hud.VERDE])
+				out.append(["Con la descarga cae una casilla, y no se lastima" if int(q.lejos) > 0 else "La descarga no lo lastima: ya está contra esa pared", Hud.VERDE])
 			else:
-				out.append(["Al girar la nave cae y pierde %d de vida%s" % [int(q.dmg), ": no sobrevive" if int(q.hp) <= 0 else ""], Hud.ROJO if int(q.hp) <= 0 else Hud.AMBAR])
-	if Game.on_wall(sel):
-		out.append(["Cuelga de la pared: no camina. Para volver al piso, tiene que soltarse", Hud.TINTA])
+				out.append(["Con la descarga cae y pierde %d de vida%s" % [int(q.dmg), ": no sobrevive" if int(q.hp) <= 0 else ""], Hud.ROJO if int(q.hp) <= 0 else Hud.AMBAR])
 	return out
 
 
 # El rumbo se elige sin gastar nada, y se puede cambiar hasta que termine el turno. Quien está en el
-# timón ya no tiene más que hacer: queda como quien ya jugó.
+# control ya no tiene más que hacer: queda como quien ya jugó.
 func _poner_rumbo(lado: int) -> void:
 	var u: Dictionary = sel
 	_mirar_rumbo(0)
@@ -4473,25 +4456,11 @@ func _mirar_rumbo(lado: int) -> void:
 	hud.rumbo = lado
 
 
-# Abrir la compuerta que quedó abajo suelta en el acto a quien esté parado encima.
 func _mover_la_compuerta(u: Dictionary, q: Dictionary) -> void:
-	if q.abre:
-		var van: Array = Game.on_hatch(s, int(q.r)).filter(func(o): return o.team == "player").map(func(o): return str(o.name))
-		if not van.is_empty() and not await hud.ask("Esa compuerta es el piso de la sala, y encima %s %s. Si se abre, %s al espacio. ¿Abrirla igual?" % ["está" if van.size() == 1 else "están", _lista(van), "cae" if van.size() == 1 else "caen"], "Abrirla", "Todavía no"):
-			back_to_menu()
-			return
 	act(func(): return Game.act_hatch(s, u, int(q.r)) if q.abre else Game.act_shut(s, u, int(q.r)))
 
 
-# Empujar a alguien de la tripulación al pozo se pregunta; a los demás, no.
-func _empujar(u: Dictionary, v: Dictionary) -> void:
-	if v.pozo and v.u.team == "player" and not await hud.ask("%s cae por el pozo. ¿Empujar igual?" % str(v.u.name), "Empujar", "No"):
-		back_to_menu()
-		return
-	act(func(): return Game.act_shove(s, u, v.u))
-
-
-# Tocar una manivela o el timón: va quien está en la mano, y lo usa.
+# Tocar una manivela o el control de la gravedad: va quien está en la mano, y lo usa.
 func _atajo_de_la_sacudida(x: int, y: int) -> bool:
 	var me: Dictionary = sel
 	var t: Array = Game.tile_of(s, s.timon)
@@ -4531,7 +4500,7 @@ func _como_esta_la_sala(x: int, y: int) -> Array:
 			dicho.append("racimo: %d de %d" % [int(q.lleva), int(q.pide)] if q.vivo else "sin racimo")
 	var out := [[" · ".join(dicho), Hud.AMBAR]]
 	if Game.roll_in(s) > 0 and Game.next_down(s, int(s.lado)) == i:
-		out.append(["Queda abajo en el próximo giro", Hud.TINTA])
+		out.append(["Hacia aquí cae todo en la próxima descarga", Hud.TINTA])
 	return out
 
 
@@ -4544,9 +4513,9 @@ func _quienes_se_pierden() -> String:
 	if not van.final.is_empty():
 		dicho.append("Al terminar este turno la nave acelera, y nadie sostiene a %s: %s por atrás." % [_lista(van.final), "sale" if van.final.size() == 1 else "salen"])
 	if not van.espacio.is_empty():
-		dicho.append("La nave gira al terminar este turno, y %s %s por la compuerta abierta." % [_lista(van.espacio), "sale al espacio" if van.espacio.size() == 1 else "salen al espacio"])
+		dicho.append("La gravedad se descarga al terminar este turno, y %s %s por la compuerta abierta." % [_lista(van.espacio), "sale al espacio" if van.espacio.size() == 1 else "salen al espacio"])
 	if not van.caida.is_empty():
-		dicho.append("La nave gira al terminar este turno, y %s no %s a la caída." % [_lista(van.caida), "sobrevive" if van.caida.size() == 1 else "sobreviven"])
+		dicho.append("La gravedad se descarga al terminar este turno, y %s no %s a la caída." % [_lista(van.caida), "sobrevive" if van.caida.size() == 1 else "sobreviven"])
 	return " ".join(dicho)
 
 
@@ -5674,7 +5643,7 @@ func click_tile(x: int, y: int) -> void:
 			if u != null and u.team == "player" and not u.acted and s.phase == "player":
 				_elegir(u)
 			elif u != null and _sacudida() and str(u.id) == str(s.piloto) and s.phase == "player" and Game.roll_in(s) > 0:
-				_elegir(u)                                  # ya jugó, pero el rumbo se puede cambiar hasta el final del turno
+				_elegir(u)                                  # ya jugó, pero el lado se puede cambiar hasta el final del turno
 			elif u != null:
 				inspect(u)
 			elif hud.shown != null:
@@ -6186,7 +6155,9 @@ func step_cursor(sx: int, sy: int) -> void:
 	y = clampi(y, 0, tablero.filas() - 1)
 	if tablero.hl.cursor == null or tablero.hl.cursor != [x, y]:
 		sonido.tocar("cursor", -4.0)
+	var venia = tablero.hl.cursor
 	point_at(x, y)
+	if _sacudida() and venia != null: tablero.sacudida.seguir(venia[0], venia[1], x, y)
 	tablero.focus(x, y)
 
 

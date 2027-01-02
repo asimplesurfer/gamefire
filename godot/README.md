@@ -158,7 +158,7 @@ un mapa editado).
 | `src/render/mamparos.gd` | Los mamparos de la nave: siempre levantados, y cuál tramo se baja un momento porque tapa algo |
 | `src/render/macizo.gd` | La nave que el perforador todavía no abrió, delante de él en el túnel: el corte del frente, lo que corre por encima (caños, conductos, vigas) y cómo se deshace al paso de la boca |
 | `src/render/casco.gd` | El casco por afuera: la isla de chapa con sus huecos y grietas, la sombra del sol, los cables entre las parejas, quien flota, la espuma y, lejos, lo que se descubre al salir (los cuerpos, el enjambre entero y el planeta), con las miradas de la cámara a cada cosa. El enjambre son dos capas: los de adelante, un MultiMesh que el shader mueve como bandada, y atrás una masa de puntos y bruma |
-| `src/render/sacudida.gd` | La nave que gira: las cinco salas en corte, los pozos, las compuertas y los racimos, las agarraderas, el timón, la cámara que gira con la nave, las caídas y adónde va a parar cada pieza. La geometría (qué casilla es cada lugar según el giro) está en `src/core/cruz.gd`, y la nave en chico del marcador, en `src/ui/plano_cruz.gd` |
+| `src/render/sacudida.gd` | La sacudida: las cinco salas en corte, los pozos, las compuertas y los racimos, las agarraderas, el control de la gravedad, la vista que pone cualquier cara como piso, el paso de una cara a otra, la descarga y adónde va a parar cada pieza. La geometría (qué casilla es cada lugar según qué haya quedado abajo, y cómo se doblan los rincones) está en `src/core/cruz.gd`, y la nave en chico del marcador, en `src/ui/plano_cruz.gd` |
 | `src/render/motin.gd` | El motín: los que van y vienen de la mesa, quien queda en el suelo y quien lo carga, las compuertas, la tarjeta, el timón y los aros de cada bando |
 | `src/render/boveda.gd` | La bóveda: la baliza y su latido, la luz que corre por el piso hasta las paredes y el enjambre quieto alrededor (dos MultiMesh: los de adelante, con su pieza, y atrás una masa más simple) |
 | `src/render/shaders/` | Los materiales del tablero (sin luces: el sombreado ya viene pintado). Las salas a oscuras (`dark` en el mapa) llevan además **la penumbra**: una textura chica, tres muestras por casilla, con la luz que llega a cada punto del piso, que `tablero.gd` arma con lo que alumbra (cápsulas, cunas ocupadas, conductos abiertos, la salida y la lámpara de cada tripulante) y por la que el terreno y las piezas multiplican su color |
@@ -580,19 +580,19 @@ reglas.
 godot --headless --path godot --script res://tests/sacudida.gd
 ```
 
-Comprueba las reglas del capítulo 8 (137 cosas): las salas y los pozos según cómo esté girada la nave, las
-caídas y a quién le pegan, las agarraderas, las compuertas, lo que pesa cada cosa, los racimos, el timón, los
-mosquitos, con poca gente, el final y quién le da la mano a quién. Con `-- medir 16` juega dieciséis partidas
+Comprueba las reglas del capítulo 8 (279 cosas): las salas y los pozos según qué haya quedado abajo, caminar por
+las cuatro caras y doblar los rincones, las caídas y a quién le pegan, las agarraderas, las compuertas, lo que pesa
+cada cosa, los racimos, el control de la gravedad, los mosquitos, con poca gente, el final y quién le da la mano a quién. Con `-- medir 16` juega dieciséis partidas
 por caso con un bot, `tests/sacudida_bot.gd` (`parte=0/6` reparte los casos; `ver=0` muestra una).
 
 ```bash
 godot --headless --path godot --fixed-fps 60 --script res://tests/vuelcos.gd
 ```
 
-Juega ese capítulo por la interfaz (53 cosas): la mesa, el primer giro, subir por la pared, agarrarse, el
-timón, la compuerta, adónde va a caer cada uno, el plano de la nave, lo que contesta el capitán, guardar y
+Juega ese capítulo por la interfaz (73 cosas): la mesa, la vista que gira y qué se toca en cada una, caminar por
+una pared y volver al piso, el control de la gravedad, la compuerta, la descarga, adónde va a caer cada uno, el plano de la nave, lo que contesta el capitán, guardar y
 continuar, y el final. Con `-- entera` juega partidas enteras con el bot y compara en cada turno el
-tablero con las reglas. `tests/mando_sacudida.gd` lo juega con el mando (23 cosas).
+tablero con las reglas. `tests/mando_sacudida.gd` lo juega con el mando (24 cosas).
 
 ```bash
 godot --headless --path godot --script res://tests/motin.gd -- medir 6

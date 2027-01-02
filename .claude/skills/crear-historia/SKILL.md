@@ -45,6 +45,8 @@ alcanza con una o dos, las que la premisa pida.
 - El viaje acogedor, con paisaje que cambia y ratos tranquilos entre peleas.
 - Descubrir la historia jugando, con una verdad que estuvo desde el principio. Incluye
   descubrir que uno era el malo.
+- Que lo que el jugador hizo en un nivel vuelva después en la historia: que los personajes lo
+  cuenten, lo discutan o mientan sobre eso.
 - El terror fantasmal, de clima más que de sangre.
 - Mundos imaginados que dicen algo de una persona.
 

@@ -107,7 +107,7 @@ trabada hasta las seis. Hace veinte años, Inés, de 19, murió en el tren fanta
 el mayordomo), quien ya lo sabe no tiene motivo para volver a jugar.
 
 **Regla.** Se maneja a los nueve, también al asesino, sin saber quién es. Se sortea al empezar y
-queda guardado. Si termina el turno sin que nadie lo vea, hace algo por su cuenta.
+queda guardado. Actúa por su cuenta en los cortes de luz.
 
 **Los nueve.** Cada uno tiene un secreto que, si es culpable, es su motivo y, si no, lo hace
 sospechoso igual. Cruzar cómo y por qué señala a uno solo:
@@ -118,13 +118,31 @@ sospechoso igual. Cruzar cómo y por qué señala a uno solo:
 | **Con la copa** | Octavio (el mayordomo): la crió | Nélida (la Doctora): falsificó el informe | Gastón (el Detective): su familia cobró el seguro |
 | **Con un engaño** | Susana (la Actriz): su hermana | Tito (el Cura): lo vio y calló | Ramón (el Coronel): chantajeaba a Baltar |
 
-**También se sortea la actitud del asesino:** se arrepiente y ayuda a escondidas, quiere borrar a los
-testigos o quiere que lo descubran.
+**La ronda** (pedido). Al terminar cada nivel, todos cuentan qué hicieron, y sale de lo que de verdad
+pasó en el tablero. El inocente puede callarse algo o equivocarse sobre lo que vio a oscuras, pero
+nunca miente sobre lo que hizo él. Solo miente el asesino, y no en todas las rondas. El cuaderno guarda
+lo que dijo cada uno, sin marcar contradicciones: las encuentra el jugador. Los objetivos de cada
+nivel obligan a todos a hacer cosas sospechosas.
+
+**El ataque.** Uno por nivel como máximo, en un corte de luz y solo contra quien quedó sin nadie al
+lado o a solas con el asesino. Si no hay nadie así, sabotea algo.
+
+**El encierro** (gustó). Entre nivel y nivel se puede encerrar a uno, que no juega el siguiente; no al
+mismo dos veces seguidas. Si hay un ataque, el encerrado era inocente. Si no lo hay, puede ser él o
+puede que nadie haya quedado solo: para probarlo hay que dejar una carnada. Los cortes y los
+autómatas son de la casa y siguen igual.
+
+**Los cortes de luz** (pedido). Uno o dos por nivel; la luz parpadea un turno antes. A oscuras la
+casa corre a las piezas, gira cuartos o cambia a dos personas de lugar, y el asesino aprovecha.
+
+**Descartado:** que se sortee la actitud del asesino (arrepentido, y así). Arruina la prueba del
+encierro. Puede aparecer en su final.
 
 **Giro.** El sobre con la solución del juego es la confesión de Baltar, que iba a leerla esa noche, y
 está dirigida a quien lo mató. Hay una carta distinta para cada uno de los nueve.
 
 **Capítulos.** La cena · El guion · La galería de cera · La casa gira · Los espejos · El tren
-fantasma · La reconstrucción (se repiten los turnos a oscuras del 1 y se acusa) · La última función.
+fantasma · La reconstrucción (se repite el
+corte de luz del 1, se confrontan los testimonios de toda la noche y se acusa) · La última función.
 
 **Se pierde** si quedan menos de tres vivos. Acusar mal no corta la partida: cambia el final.

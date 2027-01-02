@@ -219,7 +219,7 @@ func correr() -> void:
 	if "8" in cuales:
 		poner_sacudida()
 		main.hud.visible = false
-		await cruz(Vector2i(10, 24), 64)
+		await cruz(Vector2i(11, 23), 64)
 		await par("cruz")
 		t.cam.zoom = t.sacudida.zoom_entera()
 		await esperar(70)
@@ -229,6 +229,7 @@ func correr() -> void:
 		Game._armar_cruz(main.s)
 		t.set_state(main.s)
 		t.resize()
+		for b in PERFIL: main.tablero.ocultos[b] = true        # estas dos valen esté quien esté con vida: sin nadie
 		await cruz(Vector2i(10, 41), 62)
 		await par("cruz-pozo", true)
 		poner_sacudida()
@@ -237,7 +238,8 @@ func correr() -> void:
 		Game._girar(main.s, [])
 		t.set_state(main.s)
 		t.resize()
-		await cruz(Vector2i(10, 24), 64)
+		for b in PERFIL: main.tablero.ocultos[b] = true
+		await cruz(Vector2i(11, 23), 64)
 		await par("cruz-girada", true)
 	if "9" in cuales:
 		await empezar(8, se_dice("De un lado de la mesa"))
